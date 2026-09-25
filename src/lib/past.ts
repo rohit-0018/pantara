@@ -23,6 +23,10 @@ export const STEPS = [1, 3, 10] as const;
 export interface Past {
   /** how many rows to render now */
   cap: number;
+  /** ⛔ THE CAP THIS LIST STARTS AT, CARRIED RATHER THAN PASSED. *The refusal
+   *  has to name it, and a prop would be a second copy of a number the answer
+   *  was already computed from — free to disagree the day one moves.* */
+  base: number;
   /** the next rung, or null when everything is already shown */
   next: number | null;
   /** what the address asked for and this product does not offer */
@@ -44,17 +48,17 @@ export function past(asked: string | string[] | undefined, base: number, total: 
      the wall again, one rung further along.** */
   const rungs = STEPS.map((s) => base * s).filter((n, i) => i === 0 || n < total);
   if (rungs[rungs.length - 1] < total) rungs.push(total);
-  if (asked === undefined) return { cap: rungs[0], next: rungs[1] ?? null, refused: null };
+  if (asked === undefined) return { cap: rungs[0], base, next: rungs[1] ?? null, refused: null };
   /* ⛔ `?more=1&more=3` ARRIVES AS AN ARRAY, AND IT IS NOT A VALUE THIS PRODUCT
      OFFERS. *Taking the first would be the quiet default the row forbids: the
      address asked for two things and would silently get one.* */
-  if (Array.isArray(asked)) return { cap: rungs[0], next: rungs[1] ?? null, refused: asked.join(", ").slice(0, 40) };
+  if (Array.isArray(asked)) return { cap: rungs[0], base, next: rungs[1] ?? null, refused: asked.join(", ").slice(0, 40) };
   const n = Number(asked);
   /* ⛔ A CLOSED SET, AND THE REFUSAL NAMES IT. *Not `Number(asked) || base` —
      that is the quiet default `/wire`'s lens refusal exists to refuse.* */
-  if (!rungs.includes(n)) return { cap: rungs[0], next: rungs[1] ?? null, refused: String(asked).slice(0, 40) };
+  if (!rungs.includes(n)) return { cap: rungs[0], base, next: rungs[1] ?? null, refused: String(asked).slice(0, 40) };
   const i = rungs.indexOf(n);
-  return { cap: n, next: rungs[i + 1] ?? null, refused: null };
+  return { cap: n, base, next: rungs[i + 1] ?? null, refused: null };
 }
 
 /** ⛔ THE SENTENCE A WALL SAYS ABOUT ITSELF — THE TOTAL, IN PLAIN WORDS.

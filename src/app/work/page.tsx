@@ -464,13 +464,6 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     );
                   })}
                 </Stagger>
-                {open.refused && (
-                  <Refusal label="There is no such step">
-                    The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this band.
-                    It opens thirty-six at a time — {STEPS.map((x) => 36 * x).filter((n) => n < group.length).concat(group.length).join(", ")} —
-                    and nothing else. You are reading the first thirty-six.
-                  </Refusal>
-                )}
                 <PastEnd shown={Math.min(open.cap, group.length)} total={group.length}
                   what="in this band" past={open} param={`more-${bd.id}`} href="/work" />
               </section>

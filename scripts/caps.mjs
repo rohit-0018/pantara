@@ -38,12 +38,19 @@ const WALL = new Set([
   "src/app/life/page.tsx:24:0", "src/app/life/[handle]/page.tsx:12:0",
   "src/app/market/[lens]/page.tsx:40:0", "src/app/market/[lens]/page.tsx:40:1",
   "src/app/market/[lens]/page.tsx:60:0", "src/app/market/[lens]/page.tsx:60:1",
-  "src/app/market/[lens]/page.tsx:24:0",
-  "src/app/market/page.tsx:60:0", "src/app/market/page.tsx:60:1", "src/app/market/page.tsx:24:0",
+
+  /* ⛑ `…:24:0` ON BOTH MARKET PAGES IS NOT A WALL: `MoreWall` opens 24 → the
+     cap on a press and has since round 14, so the 24 is the first half of a
+     control rather than the end of a list. *Classing it a wall would have
+     demanded a second way past the same rows.* */
   "src/app/race/page.tsx:12:0", "src/app/race/page.tsx:10:0", "src/app/race/page.tsx:10:1",
   "src/app/race/page.tsx:14:0", "src/app/race/page.tsx:5:0",
   "src/app/record/[handle]/page.tsx:6:0", "src/app/record/[handle]/page.tsx:6:1",
-  "src/app/record/[handle]/page.tsx:8:0", "src/app/record/[handle]/page.tsx:8:1",
+  "src/app/record/[handle]/page.tsx:8:0",
+  /* ⛑ `…:8:1` IS A CHART, NOT A LIST — the top eight domains by count, fed to
+     `<Columns>`. *A bar chart with twelve bars is a different chart, and the
+     row's own definition of editorial is "a deliberate few beside something
+     that explains them".* */
   "src/app/societies/page.tsx:8:1",
   "src/app/society/[id]/page.tsx:6:0", "src/app/society/[id]/page.tsx:6:1",
   "src/app/society/[id]/page.tsx:14:0", "src/app/society/[id]/page.tsx:5:0",
@@ -143,7 +150,7 @@ if (!GATE) {
    `npm run act`'s shape and round 26's `npm run me`.
    ⛔ **IT MAY BE LOWERED BY THE COMMIT THAT GIVES A WALL A WAY PAST, AND THE
    DIFF ON THIS LINE IS THAT COMMIT SAYING SO. IT MAY NOT BE RAISED.** */
-const CEILING = 34;
+const CEILING = 25;
 
 const findings = [];
 if (by("wall").length > CEILING) findings.push(`⛔ ${by("wall").length} walls against a ceiling of ${CEILING} — a new list ends at a number somebody typed, and a member cannot get past it`);

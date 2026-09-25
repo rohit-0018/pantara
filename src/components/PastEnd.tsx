@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { says, type Past } from "@/lib/past";
+import { says, STEPS, type Past } from "@/lib/past";
+import { Refusal } from "./prim";
 
 /* ─── ROUND 38 · N2 · THE BOTTOM EDGE OF A LIST THAT HAS MORE IN IT ────────
 
@@ -32,7 +33,25 @@ export function PastEnd({ shown, total, what, past, param = "more", href }: {
      consequence is the label, and "show more" with nothing more is a lie.* */
   const more = past.next !== null && shown < total;
   const join = href.includes("?") ? "&" : "?";
+  /* ─── ⛔ THE REFUSAL LIVES HERE, BECAUSE THREE TIMES IT DID NOT ────────────
+
+     *`past()` computes a refusal and the first three call sites rendered it in
+     two of them and forgot the third, then the fourth and the fifth.* **A rule
+     in the record that nothing reads is not a rule — `ROUND-15`, and the
+     failure repeated often enough to be a property of the design rather than of
+     the author.**
+     ⛑ **SO IT IS NOT OPTIONAL ANY MORE.** *Every list that has a way past has
+     the refusal that guards it, because they are the same component.*      */
+  const rungs = STEPS.map((x) => past.base * x).filter((n) => n < total).concat(total);
   return (
+  <>
+    {past.refused && (
+      <Refusal label="There is no such step">
+        The address asked to show <b style={{ fontWeight: 650 }}>“{past.refused}”</b> of this list.
+        It opens {past.base} at a time — {rungs.join(", ")} — and nothing else.
+        You are reading the first {past.base}.
+      </Refusal>
+    )}
     <div style={{
       display: "flex", alignItems: "baseline", justifyContent: "space-between",
       gap: 12, flexWrap: "wrap",
@@ -47,5 +66,6 @@ export function PastEnd({ shown, total, what, past, param = "more", href }: {
         </Link>
       )}
     </div>
+  </>
   );
 }

@@ -656,13 +656,6 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             )
           )}
           </div>
-          {open.refused && (
-            <Refusal label="There is no such step">
-              The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of the market.
-              It opens sixty at a time — {STEPS.map((x) => 60 * x).filter((n) => n < rows.length).concat(rows.length).join(", ")} —
-              and nothing else. You are reading the first sixty.
-            </Refusal>
-          )}
           {rows.length > 0 && (
             <PastEnd shown={Math.min(open.cap, rows.length)} total={rows.length}
               what="listings on this market" past={open} href="/market" />

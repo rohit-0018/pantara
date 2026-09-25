@@ -378,13 +378,6 @@ export default async function MarketLayer({
             twenty-one rows behind a cap of sixty is withholding, whatever the
             filters do.* **Now the way past is right there and the sentence can
             say what it always meant.** */}
-        {open.refused && (
-          <Refusal label="There is no such step">
-            The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this lens.
-            It opens {CAP} at a time — {STEPS.map((x) => CAP * x).filter((n) => n < rows.length).concat(rows.length).join(", ")} —
-            and nothing else. You are reading the first {CAP}.
-          </Refusal>
-        )}
         {rows.length > 0 && (
           <PastEnd shown={Math.min(open.cap, rows.length)} total={rows.length}
             what="listings in this lens" past={open} href={`/market/${lens.id}`} />

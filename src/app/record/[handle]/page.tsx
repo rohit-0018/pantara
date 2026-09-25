@@ -41,6 +41,8 @@ import type { DomainId } from "@/lib/types";
 import { myBlocks, blockRecordOf } from "@/lib/blocks";
 import { defaultAcceptance, designatedCount } from "@/lib/accept";
 import { roomMeta } from "@/lib/surfaces";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -59,7 +61,13 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 export const dynamic = "force-dynamic";
 
-export default async function Record({ params }: { params: Promise<{ handle: string }> }) {
+/* ⛔ ROUND 38 · N2 · THREE WALLS ON A MEMBER'S OWN RECORD — the projects at
+   six, the voices at six and the accepted deliveries at eight. *A record that
+   grows is a record whose older half becomes unreachable.* */
+export default async function Record(
+  { params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -168,6 +176,12 @@ export default async function Record({ params }: { params: Promise<{ handle: str
      would make the database a liability before it is an asset. */
   let named: NamedIn[] = [];
   try { named = await namedIn(handle); } catch { named = []; }
+
+  /* ⛔ ROUND 38 · N2 · EACH LIST GETS ITS OWN RUNG — three different questions
+     about one member, and opening one is not asking to open the others. */
+  const openBlocks = past(sp.blocks, 6, rec.blocks.length);
+  const openVoices = past(sp.voices, 6, voices.length);
+  const openAccepted = past(sp.accepted, 8, accepted.length);
 
   const hue = SURFACE_HUE.record;
   /* T17 · the mark, read from the one place it is computed */
@@ -503,7 +517,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       ))}
                     </div>
                     <div style={{ display: "grid", gap: 8 }}>
-                      {rec.blocks.slice(0, 6).map((x) => (
+                      {rec.blocks.slice(0, openBlocks.cap).map((x) => (
                         <Link key={x.block.id} href={`/block/${x.block.id}`} className="hoverable" style={{
                           display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 14, alignItems: "center",
                           padding: "11px 14px", borderRadius: "var(--r-sm)", background: "var(--color-surface)",
@@ -523,6 +537,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           }}>{x.closed ? "Finished" : "Still running"}</span>
                         </Link>
                       ))}
+                      <PastEnd shown={Math.min(openBlocks.cap, rec.blocks.length)} total={rec.blocks.length}
+                        what="projects on this record" past={openBlocks} param="blocks" href={`/record/${handle}`} />
                     </div>
                   </div>
                 </Panel>
@@ -707,7 +723,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                       What the people who paid for it wrote
                     </H>
                     <div style={{ display: "grid", gap: 8 }}>
-                      {voices.slice(0, 6).map((v) => (
+                      {voices.slice(0, openVoices.cap).map((v) => (
                         <div key={v.who} className="rc-voice">
                           <span className="rc-voice-who">
                             <MemberName handle={v.who} size={13} squareSize={26} />
@@ -725,6 +741,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           </blockquote>
                         </div>
                       ))}
+                      <PastEnd shown={Math.min(openVoices.cap, voices.length)} total={voices.length}
+                        what="people who have spoken for them" past={openVoices} param="voices" href={`/record/${handle}`} />
                     </div>
                     {/* ⛔ ROUND 10 · §AO1 · twenty-three words, and the second
                         half was a promise the six cards above already keep in
@@ -757,7 +775,7 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           the other place in the product where you arrive at a
                           job from a list of jobs, and it was the one list that
                           did not carry the continuity. */}
-                      {accepted.slice(0, 8).map((v) => (
+                      {accepted.slice(0, openAccepted.cap).map((v) => (
                         <Link key={v.id} href={`/brick/${v.brick}`}>
                           <SharedJob code={v.brick}>
                           <div className="hoverable" style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 14, alignItems: "center", padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
@@ -771,6 +789,8 @@ export default async function Record({ params }: { params: Promise<{ handle: str
                           </SharedJob>
                         </Link>
                       ))}
+                      <PastEnd shown={Math.min(openAccepted.cap, accepted.length)} total={accepted.length}
+                        what="accepted deliveries" past={openAccepted} param="accepted" href={`/record/${handle}`} />
                     </div>
                   </section>
                 )}

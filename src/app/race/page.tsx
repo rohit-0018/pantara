@@ -83,12 +83,17 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
      against the boards — this page learned that lesson in round three when
      `/race?b=bogus` returned HTTP 500. */
   const open = past(sp.more, 12, list.length);
+
   const top = list.slice(0, 3);
   /* the field renders 30 — the bands must describe those 30 and no others */
   const FIELD = 30;
   const shown = list.slice(0, FIELD);
   const bs = bands(shown, which, weighting);
   const none = unranked();
+  /* ⛔ THE UNRANKED ARE THEIR OWN LIST AND GET THEIR OWN RUNG. *A member opening
+     the leaderboard is not asking to open the list of people who have not
+     started, and the two totals are different questions.* */
+  const openNone = past(sp.none, 5, none.length);
   /* ⛔ ROUND 26 · K2 · WHOSE PLACE THIS IS. *The brief calls this the sharp one
      and it is right: **a leaderboard that highlights the wrong person is worse
      than one that highlights nobody.** Four boards, a tinted row in a field of
@@ -241,15 +246,6 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     validated against a closed set since round three. `?more=7`
                     quietly showing 12 is the silent default that refusal
                     exists to refuse.* */}
-                {open.refused && (
-                  <div style={{ paddingTop: 10 }}>
-                    <Refusal label="There is no such step">
-                      The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this board.
-                      It opens twelve at a time — {STEPS.map((x) => 12 * x).filter((n) => n <= list.length).join(", ")} or all {list.length} —
-                      and nothing else. You are reading the first twelve.
-                    </Refusal>
-                  </div>
-                )}
                 <PastEnd shown={Math.min(open.cap, list.length)} total={list.length}
                   what="on this board" past={open} href={`/race?b=${which}`} />
               </div>
@@ -258,7 +254,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
             {/* Shape 3 — flow is a river */}
             {which === "flow" && (
               <div style={{ display: "grid", gap: 11 }}>
-                {list.slice(0, 10).map((e) => (
+                {list.slice(0, open.cap).map((e) => (
                   <Link key={e.handle} href={`/record/${e.handle}`}>
                     <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 100px", gap: 14, alignItems: "center" }} className="flow-row">
                       <span style={{ display: "inline-flex", gap: 9, alignItems: "center", minWidth: 0 }}>
@@ -283,8 +279,10 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                 uncomfortable thing about a record and nothing else here says it. */}
             {which === "chain" && (
               <div style={{ display: "grid", gap: 11 }}>
-                {list.slice(0, 10).map((e) => {
+                {list.slice(0, open.cap).map((e) => {
                   const rec = blockRecordOf(e.handle);
+                  /* per member: their own record of projects, with its own total */
+                  const openBlocks = past(sp[`blocks-${e.handle}`], 14, rec.blocks.length);
                   return (
                     <Link key={e.handle} href={`/record/${e.handle}`}>
                       <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0,1fr) 92px", gap: 14, alignItems: "center" }} className="flow-row">
@@ -293,7 +291,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                           <span style={{ fontSize: 13, color: e.face ? e.face.lit : "var(--color-oink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}</span>
                         </span>
                         <span style={{ display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap" }}>
-                          {rec.blocks.slice(0, 14).map((x) => (
+                          {rec.blocks.slice(0, openBlocks.cap).map((x) => (
                             <span key={x.block.id} title={`${x.block.name} — ${x.mine} of ${x.total} closed by them${x.closed ? ", project finished" : ", project still running"}`}
                               style={{
                                 width: 26, height: 12, borderRadius: 3,
@@ -301,6 +299,8 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                                 outline: x.closed ? "none" : "1.5px solid rgba(255,255,255,.28)", outlineOffset: -1,
                               }} />
                           ))}
+                      <PastEnd shown={Math.min(openBlocks.cap, rec.blocks.length)} total={rec.blocks.length}
+                        what="projects on this record" past={openBlocks} param={`blocks-${e.handle}`} href={`/race?b=${which}`} />
                           {rec.blocks.length === 0 && (
                             <span style={{ fontSize: 11.5, color: "var(--color-oink-3)" }}>no project work</span>
                           )}
@@ -463,11 +463,13 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                       and their records are exactly where the sentence above
                       them is demonstrated.* **A stack may borrow its card's
                       door; this had no card and no door.** */}
-                  {none.slice(0, 5).map((m) => (
+                  {none.slice(0, openNone.cap).map((m) => (
                     <Link key={m.handle} href={`/record/${m.handle}`} aria-label={m.name}>
                       <Avatar handle={m.handle} size={24} />
                     </Link>
                   ))}
+                  <PastEnd shown={Math.min(openNone.cap, none.length)} total={none.length}
+                    what="who have not started" past={openNone} param="none" href={`/race?b=${which}`} />
                 </div>
               </div>
             </Panel>

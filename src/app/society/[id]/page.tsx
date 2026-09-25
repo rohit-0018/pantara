@@ -382,13 +382,6 @@ export default async function Society(
                           `?who=42` fell back to fourteen in silence — the
                           refusal existed in `past()` and nothing read it, which
                           is `ROUND-15`'s rule and the second time this round.* */}
-                      {openRoster.refused && (
-                        <Refusal label="There is no such step">
-                          The address asked to show <b style={{ fontWeight: 650 }}>“{openRoster.refused}”</b> of this roster.
-                          It opens fourteen at a time — {STEPS.map((x) => 14 * x).filter((n) => n < roster.length).concat(roster.length).join(", ")} —
-                          and nothing else. You are reading the first fourteen.
-                        </Refusal>
-                      )}
                       <PastEnd shown={Math.min(openRoster.cap, roster.length)} total={roster.length}
                         what="members in this room" past={openRoster} param="who" href={`/society/${id}`} />
                     </div>
