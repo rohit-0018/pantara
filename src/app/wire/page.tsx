@@ -10,7 +10,7 @@ import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
 import { StandingInline } from "@/components/Standing";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens, repliesByParent } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
@@ -130,6 +130,13 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
   const full = applyHouseRules(lensFeed(lens, you, rows));
   const ordered = full.slice(0, FEED);
+  /* ⛔ ROUND 38 · N1 · EVERY REPLY BUCKET, IN ONE PASS. *`repliesTo(post.id,
+     rows)` ran twice per rendered row on adjacent lines below, the first result
+     discarded — eighty-four whole-set scans to draw one screen.* **The answer is
+     the same filter and the same sort; what changed is how many times the
+     archive is walked to get it.** */
+  const byParent = repliesByParent(rows);
+  const repliesOf = (id: string) => byParent.get(id) ?? [];
   const feed: FeedPost[] = ordered.map((post, i) => {
     const aboveFold = i < FOLD;
     const { atRest, onDemand } = foldSplit(post, aboveFold);
@@ -138,8 +145,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
     return {
       post, atRest, onDemand, aboveFold,
       /* ⛔ ROUND THREE W9 · the rows, not just the count. */
-      replies: repliesTo(post.id, rows).length,
-      replyRows: repliesTo(post.id, rows).map((r) => ({
+      replies: repliesOf(post.id).length,
+      replyRows: repliesOf(post.id).map((r) => ({
         id: r.id, author: r.author, body: r.body, at: r.at, likes: r.likes.length, refs: r.refs,
       })),
       /* ⛔ ROUND 21 · D7 · WHETHER YOU LIKED IT IS A ROW WITH YOUR ID IN IT.
@@ -251,7 +258,21 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
             today={today} reach={reach} tone={SURFACE_HUE.wire.solid} />
         </div>
         <LensTabs hue={SURFACE_HUE.wire} active={lens}
-          lenses={LENSES.map((l) => ({ id: l.id, name: l.name, icon: l.icon, count: applyHouseRules(lensFeed(l.id, you, rows)).length }))} />
+          /* ⛔ ROUND 38 · N1 · THE LENS BEING READ IS NOT COMPUTED TWICE. *One of
+             these three IS the feed above — same lens, same viewer, same rows,
+             same two functions — and it was folded and sorted a second time to
+             produce a number this request already held.*
+             ⛒ **AND THE OTHER TWO STILL WALK THE WHOLE SET, ON PURPOSE.** *The
+             comment above `const FEED` records why: the tabs once printed one
+             set of numbers while the feed rendered another and said nothing
+             about the difference. A tab count may not become the rendered
+             count, so it stays the true count of its lens — making it cheap is
+             a query, and that is the next commit rather than a silent change of
+             meaning here.* */
+          lenses={LENSES.map((l) => ({
+            id: l.id, name: l.name, icon: l.icon,
+            count: l.id === lens ? full.length : applyHouseRules(lensFeed(l.id, you, rows)).length,
+          }))} />
       </div>
 
       {/* ⛔ ROUND THREE W15 · THE TAPE WAS 1 300px OVER 972px OF COLUMNS —

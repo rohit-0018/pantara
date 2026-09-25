@@ -251,6 +251,29 @@ export function repliesTo(id: string, posts: Post[] = POSTS) {
   return posts.filter((p) => p.parent === id).sort((a, z) => a.at - z.at);
 }
 
+/* ─── ⛔ ROUND 38 · N1 · THE SAME ANSWER, ONCE FOR THE WHOLE PAGE ────────────
+
+   > # ⛔ **`repliesTo` WAS CALLED TWICE PER RENDERED POST, ON ADJACENT LINES, AND THE FIRST RESULT WAS THROWN AWAY.**
+   > *Forty-two rendered rows × two full `.filter`s over every post the platform
+   > has ever held = **eighty-four whole-set scans to draw one screen**, and the
+   > work grows with the archive rather than with what is shown.*
+
+   ⛔ **ONE PASS BUILDS EVERY BUCKET, AND A POST READS ITS OWN.** *The answer is
+   identical — same filter, same sort — so nothing on the screen moves.*
+   ⚑ **`repliesTo` STAYS.** *Its `= POSTS` default is argued in this file's own
+   header until Stage 3, and deleting a function because one caller stopped
+   needing it is a different decision from the one this row is making.* */
+export function repliesByParent(posts: Post[]): Map<string, Post[]> {
+  const by = new Map<string, Post[]>();
+  for (const p of posts) {
+    if (!p.parent) continue;
+    const at = by.get(p.parent);
+    if (at) at.push(p); else by.set(p.parent, [p]);
+  }
+  for (const rows of by.values()) rows.sort((a, z) => a.at - z.at);
+  return by;
+}
+
 /* J2 · BREAKING — live and rotating.
    Every item is an event that actually happened on this platform in the last day
    and each opens onto the row it came from, which is the honest reading of "takes
