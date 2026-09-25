@@ -11,6 +11,8 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, date } from "@/lib/fmt";
 import { roomMeta } from "@/lib/surfaces";
 import { Reach } from "@/components/Reach";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -44,7 +46,12 @@ const gbp = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`
    ⛔ NO NEW DATA. REQUESTS, THREADS and BRICKS filtered to two handles, and
    `approvals` — which has always stored the two ticks separately — is what
    makes "who is waiting on whom" readable exactly rather than guessed. */
-export default async function Pair({ params }: { params: Promise<{ handle: string }> }) {
+/* ⛔ ROUND 38 · N2 · a list on this page ended at a number somebody typed; the
+   rung and its total sit with the list. */
+export default async function Pair(
+  { params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -97,7 +104,9 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
   }
 
   const p = pairWith(handle, you);
-  const others = openPairs(you).filter((x) => x.handle !== handle).slice(0, 6);
+  const allOthers = openPairs(you).filter((x) => x.handle !== handle);
+  const openOthers = past(sp.others, 6, allOthers.length);
+  const others = allOthers.slice(0, openOthers.cap);
   const hue = SURFACE_HUE.inbox;
 
   return (

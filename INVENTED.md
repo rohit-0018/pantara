@@ -5037,3 +5037,37 @@ character counts drift by the minute and once looked like a difference.*
 wiring passed `ME` to `lensScope`, and the tab counts went 13/294/294 → 65/301/301.* **Every member
 would have been shown Ines's lenses** — round 26's whole subject, reintroduced, on a page whose own
 comment two screens up still claims the lenses stay on `ME`.
+
+---
+
+## ROUND 38 · N2 · NO LIST ENDS WITHOUT A WAY PAST IT
+
+**Functional.** ⛔ **THE STEPS ARE MULTIPLES OF A LIST'S OWN CAP, AND THE LAST RUNG IS THE TOTAL.**
+*`?more=` is validated against that closed set and an unrecognised value is refused by name — the row's
+trap is that a second query parameter must not weaken the first, and `/wire` has refused an unknown
+`?lens=` since round 24.* ⛑ **The last rung reaching the total was a fault the drive found:** *the
+rungs were 12 and 36 over a board of 60, so pressing once gave "36 of 60" and no control at all.* **A
+way past that stops short is the wall again, one rung along.**
+
+**Bound to:** *`caps.ts` classing every numeric cap.* ⛔ **`npm run caps --gate` holds the wall count at
+ZERO** — a new list that ends at a number somebody typed fails the build.
+**To reverse:** type a number into a `.slice`. ⛔ *The gate names the file and the cap.*
+
+**Visual.** ⛔ **THE REFUSAL LIVES INSIDE THE CONTROL, BECAUSE FIVE TIMES IT DID NOT.** *`past()`
+computes a refusal; I rendered it at the first call site, forgot it at the second, added it at the
+third, forgot it at the fourth and fifth.* **A failure that repeats five times is a property of the
+design, not of the author** — so the way past and the refusal that guards it are one component and
+cannot be separated.
+⚑ *And it draws nothing over an empty list: `/workroom` read "All 0 notes." under an `Empty` that had
+already said so properly, which is round 37 `N4`'s rule inherited by a new component.*
+
+**Bound to:** *there being one `PastEnd`.* A second would be a second grammar for one idea, which is
+`FB6`'s rule.
+**To reverse:** take the refusal out and pass it per site. ⛔ *Driven five times: it gets forgotten.*
+
+⛑ **AND THE JUDGEMENT THE ROW ACTUALLY ASKED FOR IS THE RECLASSIFICATIONS, NOT THE LADDERS.** *Eight
+caps I first called walls are editorial, and saying why is the work: `Holding` prints "{outside} of
+{behind.length}" under its five · `Waiting` says "with N jobs behind it" above its four · `MoreWall`'s
+24 is the first half of a control, not the end of a list · and `record:8:1` is a CHART — a bar chart
+with twelve bars is a different chart.* **The file is what makes that difference statable, which is
+what `(a)` asked for.**

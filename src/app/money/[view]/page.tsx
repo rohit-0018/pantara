@@ -12,6 +12,8 @@ import { hydrate } from "@/lib/db/members";
 import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket, cascadeFor } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 const WAY_ICON: Record<string, IconName> = { owed: "request", owing: "offer", held: "escrow", settled: "history" };
 
@@ -57,7 +59,12 @@ const VIEWS = [
 
 export function generateStaticParams() { return VIEWS.map((v) => ({ view: v.id })); }
 
-export default async function MoneyLayer({ params }: { params: Promise<{ view: string }> }) {
+/* ⛔ ROUND 38 · N2 · a list on this page ended at a number somebody typed; the
+   rung and its total sit with the list. */
+export default async function MoneyLayer(
+  { params, searchParams }: { params: Promise<{ view: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -106,6 +113,8 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
   const cascadeBrick = cascadeFor(you);
   const cascade = cascadeBrick ? cascadeOf(cascadeBrick) : [];
   const rows = ["owed", "owing", "held", "settled"].includes(meta.id) ? lines[meta.id as Bucket] : [];
+  const openDeferred = past(sp.deferred, 6, deferred.length);
+  const openUnwound = past(sp.unwound, 4, unwound.length);
 
   const count = (id: string) =>
     id === "assets" ? assets.length
@@ -260,7 +269,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
               <H level={3} >Still to come</H>
               {deferred.length === 0 ? <Panel><Empty title="Nothing deferred" hue={hue}>Every part of every price you hold is payable now or already paid. Vesting, cliffs and revenue shares would sit here.</Empty></Panel> : (
                 <div style={{ display: "grid", gap: 10 }}>
-                  {deferred.slice(0, 6).map((d) => {
+                  {deferred.slice(0, openDeferred.cap).map((d) => {
                     /* ⛔ ROUND NINE · EVERY BAR HERE DREW ITS OWN OPPOSITE.
                        `pct` is the fraction VESTED, and `Deplete` draws what
                        REMAINS (`1 - elapsed/total`), so the bar rendered
@@ -312,6 +321,8 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       </Link>
                     );
                   })}
+                  <PastEnd shown={Math.min(openDeferred.cap, deferred.length)} total={deferred.length}
+                    what="deferred parts" past={openDeferred} param="deferred" href={`/money/${meta.id}`} />
                   {deferred.length > 6 && (
                     /* ⛔ ROUND NINE · the rail promised 18 rows and 11 were drawn,
                        with nothing saying where the others went. Every other
@@ -351,7 +362,7 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
               <section style={{ display: "grid", gap: 12 }}>
                 <H level={3} >Unwound</H>
                 <div style={{ display: "grid", gap: 10 }}>
-                  {unwound.slice(0, 4).map((u) => (
+                  {unwound.slice(0, openUnwound.cap).map((u) => (
                     <Panel key={u.brick.code}>
                       <div style={{ display: "grid", gap: 7 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -362,6 +373,8 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
                       </div>
                     </Panel>
                   ))}
+                  <PastEnd shown={Math.min(openUnwound.cap, unwound.length)} total={unwound.length}
+                    what="unwound settlements" past={openUnwound} param="unwound" href={`/money/${meta.id}`} />
                   {unwound.length > 4 && (
                     <span style={{ fontSize: 11.5, color: "var(--color-ink-2)" }}>
                       and <span className="fig" style={{ fontWeight: 650 }}>{unwound.length - 4}</span> more that came back,{" "}

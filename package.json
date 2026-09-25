@@ -111,7 +111,8 @@
     "whose": "node scripts/whose.mjs",
     "grow": "node scripts/grow.mjs",
     "lens": "node scripts/lens.mjs",
-    "caps": "node scripts/caps.mjs"
+    "caps": "node scripts/caps.mjs",
+    "weight": "node scripts/weight.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -18,6 +18,8 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { priceReference } from "@/lib/consensus";
 import { gbp } from "@/lib/fmt";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 import { STAGES } from "@/lib/progression";
 import { creditsOf } from "@/lib/credits";
@@ -94,7 +96,9 @@ const FREE_FOREVER = [
   "Be paid", "Hold standing", "Join a room", "Be found",
 ];
 
-export default async function Premium({ searchParams }: { searchParams: Promise<{ frame?: string }> }) {
+export default async function Premium(
+  { searchParams }: { searchParams: Promise<{ frame?: string; rates?: string }> },
+) {
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -109,7 +113,10 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
 
   /* A locked frame links here naming itself. The card it lands on says what you
      came for — the other half of the chain `Frames.tsx` starts. */
-  const wanted = (await searchParams).frame;
+  /* ⛔ ROUND 38 · N2 · ONE AWAIT, TWO PARAMETERS. *The page read `.frame` off
+     the promise inline; a second reader would have awaited it twice.* */
+  const sp = await searchParams;
+  const wanted = sp.frame;
   const came = FRAMES.find((f) => f.id === wanted) ?? null;
   const hue = SURFACE_HUE.premium;
   const me = MEMBER_BY_HANDLE[you];
@@ -164,7 +171,9 @@ export default async function Premium({ searchParams }: { searchParams: Promise<
     ? null
     : ORDER.find((id) => atLimit.every((u) => u.used < CAPS[id][u.key])) ?? "house";
 
-  const rates = priceReference().filter((p) => !p.thin).slice(0, 6);
+  const allRates = priceReference().filter((p) => !p.thin);
+  const openRates = past(sp.rates, 6, allRates.length);
+  const rates = allRates.slice(0, openRates.cap);
   const medianRate = rates.length ? [...rates].map((r) => r.median).sort((a, z) => a - z)[Math.floor(rates.length / 2)] : 0;
   const extraSlots = next && Number.isFinite(CAPS[next].open) ? CAPS[next].open - C.open : 0;
 

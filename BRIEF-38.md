@@ -245,7 +245,7 @@ state, not a cleanup to slip in.***
 mechanism with `grep -n "postsFromDb\|catch" src/app/wire/page.tsx`. **Both branches must survive**,
 including the empty-table one.*
 
-- [ ] **N2 · NO LIST IN THE PRODUCT ENDS WITHOUT A WAY PAST IT**
+- [x] **N2 · NO LIST IN THE PRODUCT ENDS WITHOUT A WAY PAST IT**
 
 **THE END:** *A member who reaches the bottom of a list that is a wall can see the rest of it, and that
 list says how many there are in total. At a thousand members nothing on the platform is unreachable

@@ -28,6 +28,8 @@ import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { DOMAIN_BY_ID, NOW } from "@/lib/taxonomy";
 import { hash } from "@/lib/rng";
 import { totalGbp, ago, money, date } from "@/lib/fmt";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 const LENSES: { id: Lens; name: string; icon: IconName; what: string }[] = [
   { id: "following", name: "Following", icon: "societies", what: "people you have worked with" },
@@ -241,6 +243,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
   }));
   const tick = ticker();
   const note = notices(you, rows);
+  const openNotes = past(sp.notices, 7, note.length);
   const houseAbove = feed.slice(0, FOLD).filter((f) => f.post.house).length;
   const openBricks = BRICKS.filter((b) => b.state === "open").slice(0, 40).map((b) => ({ code: b.code, title: b.title }));
   /* ─── ROUND 21 · D6 · WHAT THE COMPOSER NEEDS TO RESOLVE A NAME ───────────
@@ -443,7 +446,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
 
           <Panel pad={false}>
             <PanelHead title="Notifications" />
-            {note.slice(0, 7).map((n) => (
+            {note.slice(0, openNotes.cap).map((n) => (
               <div key={n.id} style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-line-2)", display: "grid", gap: 3 }}>
                 <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
                   <Avatar handle={n.who} size={14} />
@@ -460,6 +463,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
                 <span className="fig" style={{ fontSize: 10, color: "var(--color-ink-3)" }}>{rowWords(n.row)}</span>
               </div>
             ))}
+            <PastEnd shown={Math.min(openNotes.cap, note.length)} total={note.length}
+              what="things that happened to you" past={openNotes} param="notices" href={`/wire?lens=${lens}`} />
             <div style={{ padding: "9px 12px" }}>
               <Micro style={{ color: "var(--color-ink-3)" }}>
                 Every notification names the row that caused it.

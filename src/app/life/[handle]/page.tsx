@@ -25,6 +25,8 @@ import { CAPITAL_BAND_LABEL, ASSET_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { gbp, totalGbp } from "@/lib/fmt";
 import { roomMeta } from "@/lib/surfaces";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -40,7 +42,12 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 export const dynamic = "force-dynamic";
 
-export default async function LifePage({ params }: { params: Promise<{ handle: string }> }) {
+/* ⛔ ROUND 38 · N2 · a list on this page ended at a number somebody typed; the
+   rung and its total sit with the list. */
+export default async function LifePage(
+  { params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   const { handle } = await params;
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) notFound();
@@ -100,7 +107,8 @@ export default async function LifePage({ params }: { params: Promise<{ handle: s
      the count, while keyInfoFor printed the number of EDGES (36) under the same
      label */
   const workedAll = [...new Set(neighbours(handle).map((e) => other(e, handle)))];
-  const workedWith = workedAll.slice(0, 12);
+  const openWorked = past(sp.worked, 12, workedAll.length);
+  const workedWith = workedAll.slice(0, openWorked.cap);
   const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
   const lp = lifeProfile(handle);
   const lifeAttach = attachmentsOn("member", handle, "life").map((a) => ({ a, ...mayOpen(a, you) }));

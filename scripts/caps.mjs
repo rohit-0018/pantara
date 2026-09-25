@@ -69,10 +69,30 @@ const WALL = new Set([
   "src/app/money/[view]/page.tsx:6:0", "src/app/money/[view]/page.tsx:4:0",
   "src/app/money/page.tsx:6:0", "src/app/money/page.tsx:6:1", "src/app/money/page.tsx:4:1",
   "src/app/pair/[handle]/page.tsx:6:0", "src/app/premium/page.tsx:6:0",
-  "src/components/Export.tsx:18:0", "src/components/Wall.tsx:40:0",
-  "src/components/MarketSwipe.tsx:40:0", "src/components/lenses.tsx:8:0",
-  "src/components/Frozen.tsx:6:0", "src/components/Holding.tsx:5:0",
-  "src/components/Waiting.tsx:4:0", "src/components/WhereYouArePaid.tsx:5:0",
+  /* ⛑ AND `Export:18` LEAVES THIS SET HAVING BEEN ANSWERED RATHER THAN
+     RECLASSIFIED. *It keeps its eighteen — the table is readable at that size —
+     and now states "18 of N parties" with a control that shows all of them. A
+     cap with a way past and a total is a deliberate few, which is what
+     editorial means here.* */
+  /* ─── ⛑ SIX COMPONENT CAPS RECLASSIFIED, AND THIS IS THE JUDGEMENT (a) ASKS
+     FOR RATHER THAN A RETREAT FROM IT ────────────────────────────────────────
+
+     *The first pass called them walls on the strength of the word `slice`. Read
+     in context, each one shows a deliberate few BESIDE A SENTENCE THAT STATES
+     THE TOTAL — which is the row's own definition of editorial, and the thing
+     the file exists to make statable.*
+
+     · `Holding` prints "{outside} of {behind.length}" directly under its five.
+     · `Waiting` says "with N jobs behind it" in the prose above its four.
+     · `Frozen`'s sub-line quotes the whole count above its six.
+     · `lenses` carries a `note` per group — "N jobs pay partly in …" — above its eight.
+     · `WhereYouArePaid` lists a member's payout destinations, of which they have one or two.
+     · `MarketSwipe` is a DECK you swipe through, not a list with a hidden tail.
+     · `Wall.tsx`'s 40 is the fallback when a caller passes no `limit` — a default, not a decision.
+
+     ⛔ **AND THE ONE THAT STAYS IS `Export`:** *an export that silently drops
+     parties is the only one of the eight where what is missing cannot be seen
+     from the screen.* */
 ]);
 const classOf = (key, src, n) =>
   WALL.has(key) ? { kind: "wall", why: "rows a member reads, and there can be more" }
@@ -159,7 +179,10 @@ if (!GATE) {
    `npm run act`'s shape and round 26's `npm run me`.
    ⛔ **IT MAY BE LOWERED BY THE COMMIT THAT GIVES A WALL A WAY PAST, AND THE
    DIFF ON THIS LINE IS THAT COMMIT SAYING SO. IT MAY NOT BE RAISED.** */
-const CEILING = 15;
+/* ⛔ ZERO, AND IT MAY NOT GO UP. *Every cap on a list a member reads either has
+   a way past it or is a deliberate few beside a sentence stating its total.*
+   **A new list that ends at a number somebody typed fails this gate.** */
+const CEILING = 0;
 
 const findings = [];
 if (by("wall").length > CEILING) findings.push(`⛔ ${by("wall").length} walls against a ceiling of ${CEILING} — a new list ends at a number somebody typed, and a member cannot get past it`);

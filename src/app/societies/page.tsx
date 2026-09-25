@@ -24,6 +24,8 @@ import { SURFACE_HUE, DOMAIN_HUE, inkOn } from "@/lib/palette";
 import { CAPITAL_BAND_LABEL } from "@/lib/types";
 import { DOMAIN_BY_ID, DOMAINS } from "@/lib/taxonomy";
 import { date, totalGbp } from "@/lib/fmt";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 export const metadata = pageMeta("societies");
 
@@ -69,7 +71,12 @@ const ROUTES: Record<string, { label: string; how: string }> = {
   bar: { label: "By a stated bar", how: "Clear the numbers and you are in. The bar is built from columns the product already writes." },
 };
 
-export default async function Societies() {
+/* ⛔ ROUND 38 · N2 · a list on this page ended at a number somebody typed; the
+   rung and its total sit with the list. */
+export default async function Societies(
+  { searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   const hue = SURFACE_HUE.societies;
   /* ⛔ ROUND 26 · K2 · WHICH ROOMS ARE YOURS. *It was the protagonist's nine, so
      every member arrived already inside them — the directory hid the rooms Ines
@@ -96,7 +103,9 @@ export default async function Societies() {
     return { delivered: s.delivered, standing: trustOf(m.handle).score, n: 1 };
   });
 
-  const trail = ADMIN_TRAIL.filter((e) => e.scope !== "platform").slice(0, 8);
+  const allTrail = ADMIN_TRAIL.filter((e) => e.scope !== "platform");
+  const openTrail = past(sp.trail, 8, allTrail.length);
+  const trail = allTrail.slice(0, openTrail.cap);
 
   return (
     <Shell title="The Societies" hue={hue} wide>

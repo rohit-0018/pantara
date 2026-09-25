@@ -21,6 +21,15 @@ import { MEMBER_BY_HANDLE } from "@/lib/seed";
 
 export function Export({ handle }: { handle: string }) {
   const [open, setOpen] = React.useState(false);
+  /* ⛔ ROUND 38 · N2 · AN EXPORT THAT SILENTLY DROPS PARTIES IS THE ONE COMPONENT
+     CAP WHERE WHAT IS MISSING CANNOT BE SEEN FROM THE SCREEN. *The other seven
+     show a deliberate few beside a sentence stating the total; this one is a
+     table a member reads as the whole record of who they have dealt with.*
+     ⚑ **It holds its own state rather than taking a rung from an address,
+     because it is a client component inside a panel — `RunLedger` already does
+     exactly this (`showAll ? runs : runs.slice(0, 9)`), and a second mechanism
+     would be a second grammar for one idea.** */
+  const [allParties, setAllParties] = React.useState(false);
   const reduced = useReducedMotion();
   const { rows, byAsset } = React.useMemo(() => exportRows(handle), [handle]);
 
@@ -63,7 +72,7 @@ export function Export({ handle }: { handle: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {perParty.slice(0, 18).map(([who, rec]) => {
+                    {(allParties ? perParty : perParty.slice(0, 18)).map(([who, rec]) => {
                       const tot = Object.values(rec).reduce((s, v) => s + v, 0);
                       return (
                         <tr key={who} style={{ borderBottom: "1px solid var(--color-line-2)" }}>
@@ -78,6 +87,25 @@ export function Export({ handle }: { handle: string }) {
                       );
                     })}
                   </tbody>
+                  {perParty.length > 18 && (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={assets.length + 2} style={{ ...td, paddingTop: 10 }}>
+                          <span style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
+                            <span style={{ fontSize: 11.5, color: "var(--color-ink-3)" }}>
+                              {allParties ? `All ${perParty.length} parties.` : `18 of ${perParty.length} parties.`}
+                            </span>
+                            {!allParties && (
+                              <button type="button" onClick={() => setAllParties(true)} className="hoverable"
+                                style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-brand)", background: "none", border: 0, cursor: "pointer" }}>
+                                Show all {perParty.length} →
+                              </button>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
                   <tfoot>
                     <tr style={{ background: "var(--color-sunk)", borderTop: "1px solid var(--color-line)" }}>
                       <td style={td}><Micro>Total</Micro></td>
