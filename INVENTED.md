@@ -4878,3 +4878,34 @@ since round 15 and a refusal without a `clears` is a wall.*
 take, that sentence becomes a lie — and what the Market shows is `N2`'s subject, not this row's.*
 **To reverse:** return zero rows and let the generic refusal answer. ⛔ *Then the one refusal a member
 could never guess reads as "somebody already holds it".*
+
+---
+
+## ROUND 37 · N2 · THE RECORD SAYS WHAT IT IS MADE OF
+
+**Visual.** ⛔ **THE DISCLOSURE REPLACES THE CLAIM RATHER THAN SITTING BESIDE IT.** *`"read from the
+record, live"` was the only thing in this product that said anything about liveness, on the seven
+surfaces passing `shape="doctrine"` — and it asserted the opposite of the truth.* **So the honest
+sentence goes in that slot, in that type, at that size: no new block, no new row, three more words.**
+⛒ *The row's trap is that a badge on every card is a badge nobody reads, and `npm run seeded` fails a
+surface carrying the disclosure twice — decoration that claims to be a disclosure is worse than none.*
+
+**Bound to:** *the Doorway's doctrine band being where a liveness claim is made.* ⛔ **If another
+surface starts making one, this disclosure does not cover it** — which is why the gate hunts the old
+string by name across every route rather than counting the new one.
+**To reverse:** put the old string back. ⛔ *Driven: six surfaces go red by name.*
+
+**Functional.** ⛔ **ONE WORDING, TWO LENGTHS, ON ADJACENT LINES.** *`SEEDED_LONG` has rendered on a
+member's record since round 28; `SEEDED_SHORT` is the same fact where only a line fits.* ⚑ **They sit
+together in `trust.ts` so a rewording cannot move one and leave the other** — `FB6`'s rule is pick one,
+delete two, and the row says explicitly not to write a fourth wording of something the product already
+says once.
+
+**Bound to:** *both being about the same subject — what the record is made of.*
+**To reverse:** inline the string at the one call site. ⛔ *Then the product has two sentences about
+one fact and no way to notice when they disagree.*
+
+⛑ **AND ONE SURFACE WAS CONSIDERED AND RULED OUT, WHICH THE ROW MAKES PART OF THE WORK:**
+*`WireClock` renders `Live` / `Quiet` — and that asserts RECENCY, computed from the newest post's own
+timestamp, not authenticity.* **A different claim with a different answer**, and its own header has
+said so since it was written: *"a live clock in a fixed-time fixture."*

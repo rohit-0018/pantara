@@ -44,6 +44,37 @@ import { standingOf, betaQuantile, type Standing } from "./standing";
 import { JOINED } from "./joined";
 import type { Member } from "./types";
 
+/* ─── ⛔ ROUND 37 · N2 · WHAT THE RECORD IS, IN ONE GRAMMAR AND TWO LENGTHS ──
+
+   ⛔ **HIS RULING, `BRIEF-21.md`:** *"when someone is onboarded they should be
+   able to see the simulated accounts there for the meantime and we can always
+   remove them there is no rush in that regard."* **The seeded world STAYS
+   VISIBLE — so labelling it honestly is what that ruling requires, and deleting
+   it would contradict him outright.**
+
+   ⛔ **AND THERE IS ONE WORDING, WHICH IS `FB6`'s RULE: pick one, delete two.**
+   *The long form has been in this product since round 28 and renders on a
+   member's record. The short form is the same sentence with the same subject,
+   and it exists because the place that needed it could not hold a paragraph —
+   not because a second voice was wanted.* ⚑ **They live on adjacent lines so a
+   rewording cannot move one and leave the other.**
+
+   ⛑ **AND THE SHORT FORM SAYS TWO THINGS BECAUSE TWO ARE TRUE.** *Round 36 `N3`
+   put a member's own project on `/projects` beside the fixture's twenty-four,
+   and round 23 put member-posted jobs in the Market — so "seeded" alone
+   understates it now, and "live" was always an overstatement.*           */
+export const SEEDED_LONG =
+  "This member is part of the record Pantara was seeded with. There is no account behind them and no address to prove.";
+
+/** ⛔ THE SAME FACT WHERE ONLY A LINE FITS — and it is EIGHT words against the
+ *  five it replaces, which is the whole of the budget this was allowed.
+ *  *`BRIEF-13`'s rule is subtract before you add, and this adds three words to
+ *  the first screen of seven surfaces.* **It buys the one thing a member could
+ *  not get any other way, and the first version — "seeded, plus what members
+ *  have done since" — was eleven and said the second half twice, because every
+ *  one of those surfaces already draws what members have done.** */
+export const SEEDED_SHORT = "read from the record — most of it seeded";
+
 /* ─── THE CEILINGS, IN ONE PLACE, BECAUSE A SURFACE PRINTS THEM ─────────────
    ⛔ *`Trust` carries `of` on every part and `REACH` is where it comes from, so
    no component can print a denominator this file does not hold.* */
@@ -118,7 +149,7 @@ function identity(m: Member): Part {
       worth: 8,
       would: walkedIn
         ? "The one-time code sent to this address has not been entered."
-        : "This member is part of the record Pantara was seeded with. There is no account behind them and no address to prove.",
+        : SEEDED_LONG,
     },
     {
       says: "Identity checked",

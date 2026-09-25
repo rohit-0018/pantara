@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Room } from "./Room";
 import { Icon, type IconName } from "./icons";
 import { SpringNum, FigText } from "./draw";
+import { SEEDED_SHORT } from "@/lib/trust";
 
 /* THE DOORWAY — the first screen of every surface.
    Research: Netflix Tudum (9a2c4b14) puts the mark, one line of purpose and one
@@ -416,8 +417,20 @@ function DoctrineDoor({ eyebrow, icon, job, fact, hue, state, actions, ways, asi
             copy — a washed-out string cannot be contrast-checked. On a dark
             ground the quiet is carried by size and letter-spacing, which is the
             same decision the room inks take one level up. */}
+        {/* ⛔ ROUND 37 · N2 · IT SAID "read from the record, live" AND THAT WAS
+            THE ONE CLAIM IN THIS PRODUCT ABOUT LIVENESS — on the seven surfaces
+            that pass `shape="doctrine"`, over a record of 1,470 jobs and 65
+            members that were generated. *A member had no way to tell, and the
+            product asserted the opposite of the truth in the one place it said
+            anything at all.*
+            ⛔ **THE DISCLOSURE GOES WHERE THE CLAIM ALREADY WAS** — one line, on
+            the surfaces that make the claim, and not a badge on forty-two
+            cards, which is the row's own trap: decoration claiming to be a
+            disclosure is worse than none.
+            ⚑ *The wording is `trust.ts`'s, beside the long form it abbreviates;
+            `FB6`'s rule is pick one, delete two.* */}
         <span className="fig" style={{ fontSize: 11.5, letterSpacing: "0.04em", color: "#fff" }}>
-          read from the record, live
+          {SEEDED_SHORT}
         </span>
       </div>
 

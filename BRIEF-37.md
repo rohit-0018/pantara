@@ -218,7 +218,7 @@ what exists or say in the round notes why it could not carry this.*
 > eight hits on 2026-09-24; the two that matter are the `takeRefusals` call and the `.map(` that
 > renders them.* **Do not invent a second shape for a refusal.**
 
-- [ ] **N2 · A MEMBER CAN TELL WHAT IS REAL WITHOUT HAVING TO ASK**
+- [x] **N2 · A MEMBER CAN TELL WHAT IS REAL WITHOUT HAVING TO ASK**
 
 **THE END:** *on every surface that renders invented rows, a member can tell that the record was
 seeded — in ONE form, in the product's own voice — and no surface claims the opposite.*
