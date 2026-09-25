@@ -4348,3 +4348,46 @@ the member cannot sign in.**
 
 ⛑ **WHAT IS HIS, AND THE ROW SAYS SO:** *where a copy lives, who pays for it, and how often one is
 taken. **This proves the mechanism and opens no account.***
+
+---
+
+## ROUND 31 · P5 · WHEN IT BREAKS FOR A MEMBER, SOMEBODY KNOWS
+
+**Functional.** ⛔ **A FAULT IS A ROW IN THE STORE, NOT A LINE IN A LOG.** *The row is explicit that
+`console.error` into a log nobody opens is the state we are already in — `lib/db/overlay.ts` does
+exactly that — and `ROUND-23` spent three dev-server restarts on a fault whose message existed and was
+thrown away.* ⛔ **And it is not the existing ledger, because `lib/db/reached.ts` keeps that on
+`globalThis`: per-instance, in a product where 55 files under `src/app` are `force-dynamic` against 43
+page routes.** *A health answer assembled from it describes the lambda that happened to answer.* **The
+store is the one thing every instance shares.** ⚑ *The log line is kept as well: a log somebody opens
+is how a fault is found in the first minute, and it costs nothing.*
+
+**Bound to:** *the store being reachable when the throw happens.* A fault during a store outage
+reaches the log and `PANTARA_ERRORS_URL`, which is the case that variable exists for.
+**To reverse:** log only. ⛔ **Then nobody knows, which is the state `instrumentation.ts` not existing
+already produced: Next's `onRequestError` hands you every server-side throw for free and nothing was
+there to catch them.**
+
+**Functional.** ⛔ **THE STATUS ROUTE ANSWERS THREE THINGS AND REFUSES TO ANSWER 200 ON ONE.** *A
+health route that answers 200 because the process is alive is a lie with a green tick — and that is
+precisely this product's worst failure mode, because with no rows it renders perfectly and says
+nothing (`P3`).* **Up, store reachable, and migrations at the version this build expects — the third
+is only trustworthy because `P2` makes the `.sql` files travel.** ⚑ *A build that cannot SEE its own
+migrations fails too, rather than reading as "nothing missing".*
+
+**Bound to:** *`P2`.* Before it, the expected set was whatever happened to be next to `process.cwd()`.
+**To reverse:** drop `schema` from the answer. ⛔ **Then a product serving against a store two
+migrations behind reports itself healthy, and the first member to touch the newest column is the
+monitor.**
+
+⚑ **AND IT IS PUBLIC, DELIBERATELY:** *a status endpoint behind a session cannot be polled by the
+thing that restarts the product.* **It carries no member content and no figures — three booleans, two
+counts and a list of what is missing. Nothing there says who is on the platform.**
+
+⛑ **AND NO MEMBER CONTENT EVER REACHES A FAULT ROW:** *the route, the phase, one line, React's digest
+and the handle — never a body.* **A crash reporter that copies what a member typed is a second
+incident.** ⚑ *The digest is the point: `error.tsx` prints it to the member, so the row and the screen
+name the same event.*
+
+⛑ **HIS, AND NAMED RATHER THAN SIGNED UP FOR:** `PANTARA_ERRORS_URL`. *Unset, the row in the store is
+the whole mechanism and it works.*

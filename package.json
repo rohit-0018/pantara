@@ -93,7 +93,8 @@
     "twostore": "node scripts/twostore.mjs",
     "travel": "node scripts/travel.mjs",
     "fresh": "node scripts/fresh.mjs",
-    "putback": "node scripts/putback.mjs"
+    "putback": "node scripts/putback.mjs",
+    "alarm": "node scripts/alarm.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

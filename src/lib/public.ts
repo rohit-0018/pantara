@@ -39,6 +39,11 @@ export const PUBLIC = [
      from one route. A `/twitter-image` entry here was a path nothing serves,
      and `npm run front` said so.* */
   "/opengraph-image",
+  /* ⛔ ROUND 31 · P5 · AND THE STATUS ROUTE. *A status endpoint behind a session
+     is a status endpoint that cannot be polled by the thing that restarts the
+     product.* ⚑ **It carries no member content and no figures — three booleans,
+     two counts and a list of what is missing.** */
+  "/api/health",
   "/welcome",      // the front door
   "/onboarding",   // the join funnel — four links, all of them on the door
   "/enter",        // the sign-in act

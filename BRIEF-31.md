@@ -412,7 +412,7 @@ ledger with no way back is the one fault that cannot be apologised for.*
 
 ---
 
-- [ ] **P5 · WHEN IT BREAKS FOR A MEMBER, SOMEBODY KNOWS**
+- [x] **P5 · WHEN IT BREAKS FOR A MEMBER, SOMEBODY KNOWS**
 
 **THE END:** *A failure that reaches a member in production is recorded somewhere a person will
 actually look, with enough to say what broke and for whom. And one request answers three things: the
