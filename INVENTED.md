@@ -4391,3 +4391,42 @@ name the same event.*
 
 ⛑ **HIS, AND NAMED RATHER THAN SIGNED UP FOR:** `PANTARA_ERRORS_URL`. *Unset, the row in the store is
 the whole mechanism and it works.*
+
+---
+
+## ROUND 31 · P6 · THE GATE THAT GUARDS A DEPLOY IS TRUE ABOUT THE PRODUCT THAT EXISTS
+
+**Functional.** ⛔ **`ships`'s DATABASE CLAIM IS DERIVED FROM WHAT `src/lib/db/pg.ts` IMPORTS, NEVER
+TYPED.** *It read `const DB = "@electric-sql/pglite"` — correct in round 25, when the fault was that
+the deployed install contained no database at all, and **the opposite of correct once the store is not
+a folder in the deployment**.* ⚑ **The row refused the tempting version and was right: "`ships`
+asserts the store the product actually uses" is an acceptance that cannot fail before `P1` lands,
+because the store it actually used WAS PGlite in `dependencies`.** *A check that passes without being
+changed has not been changed.* ⛑ *And `pg.ts` is the file the architecture record calls the whole
+database layer, so the day it imports a different driver this follows without an edit — and if it ever
+imports nothing by name, the gate SAYS the spine reaches its store over a wire rather than passing
+silently.*
+
+**Bound to:** *`pg.ts` being the one file the store lives in.* That is `arch/BACKEND.md`'s own ruling,
+and `P1` cashed it rather than changing it.
+**To reverse:** type the name again. ⛔ **Then the gate asserts a fault as if it were the fix, which is
+the state this row found it in.**
+
+**Functional.** ⛔ **AND `ships` JOINS AN ACCOUNT NOW — NOT HAVING ONE IS THE SAME FAULT `BRIEF-32`
+`P1` FOUND SEVENTY-EIGHT TIMES ON THE FRONT DOOR.** *`/brick/[code]` is private. `lib/public.ts`
+landed on 2026-09-23 and this gate has been fetching that route COOKIELESS ever since — the middleware
+turned it round to `/welcome`, the page never rendered, and the gate reported "the built product did
+not render it" **about a product that renders it perfectly**.* **Round 25's rule for the fourth time:
+a gate that does not join a real account is asserting facts about scenery.** ⚑ *It joins against the
+BUILT PRODUCT on its own port, so it still runs with the dev server up or down, exactly as its header
+says.*
+
+**Bound to:** *`/brick/[code]` being private.* If a public read-only view of a job ever exists — the
+thing `BRIEF-32` `P1` refused to invent — this can go back to a cookieless fetch.
+**To reverse:** drop the join. ⛔ **Then the one claim that proves the product reads its own database
+is asserted against a redirect.**
+
+⛔ **AND THE REPORT NAMES THE CLAIM IT CANNOT MAKE, IN ITS OUTPUT RATHER THAN IN ITS HEADER.** *The
+refusal — whether the HOST installs what the lock file says — has always been in this file's comments,
+where nobody reading a green tick sees it.* **It prints now: three claims, never four, and never
+permission to deploy.**

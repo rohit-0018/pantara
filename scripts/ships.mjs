@@ -40,12 +40,40 @@ const findings = [];
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 
-/* ─── ① THE DATABASE IS WHERE A PRODUCTION INSTALL LOOKS ────────────────── */
-const DB = "@electric-sql/pglite";
-if (!pkg.dependencies?.[DB]) findings.push(`${DB} is not in dependencies — a production install would not have it`);
-if (pkg.devDependencies?.[DB]) findings.push(`${DB} is in devDependencies as well — one home, not two`);
-if (!lock.packages?.[""]?.dependencies?.[DB]) findings.push(`${DB} is in package.json's dependencies and NOT in the lock file's — run npm install`);
-if (lock.packages?.[`node_modules/${DB}`]?.dev) findings.push(`${DB} is still marked dev in the lock file, so --omit=dev would drop it`);
+/* ─── ① THE DATABASE IS WHERE A PRODUCTION INSTALL LOOKS ──────────────────
+
+   ⛔ **ROUND 31 · P6 · THE NAME IS DERIVED FROM WHAT THE SPINE IMPORTS, NEVER
+   TYPED.** *It read `const DB = "@electric-sql/pglite"` — correct in round 25,
+   when the fault was that the deployed install contained no database at all,
+   and **the opposite of correct once the store is not a folder in the
+   deployment**.*
+   > # ⛔ **AND THE ROW REFUSED THE TEMPTING VERSION OF THIS FOR A REASON WORTH KEEPING.**
+   > *"`ships` asserts the store the product actually uses" is an acceptance that
+   > cannot fail before `P1` lands, because the store it actually used WAS
+   > PGlite in `dependencies` — exactly what the gate already asserted.*
+   > **A check that passes without being changed has not been changed.**
+   ⚑ **SO IT READS `src/lib/db/pg.ts` AND TAKES WHATEVER THAT FILE IMPORTS BY
+   NAME.** *That file is the one the architecture record calls the whole
+   database layer — "moving from PGlite to Neon, or from Neon to RDS, is one
+   file" — so the day it imports a different driver, this assertion follows it
+   without an edit.* ⛑ *If it ever imports NOTHING by name, the spine talks over
+   a wire and needs no package: that is stated rather than passed silently.* */
+const SPINE = "src/lib/db/pg.ts";
+const spineSrc = readFileSync(SPINE, "utf8");
+const DRIVERS = [...new Set([...spineSrc.matchAll(/^\s*import\s+(?!type\b)[^;]*?from\s+["']([^"'./][^"']*)["']/gm)]
+  .map((m) => (m[1].startsWith("@") ? m[1].split("/").slice(0, 2).join("/") : m[1].split("/")[0]))
+  .filter((n) => !n.startsWith("node:")))];
+
+if (!DRIVERS.length) {
+  console.log(`  ⚑ ${SPINE} imports no package by name — the spine reaches its store over a wire,`);
+  console.log(`    so there is no runtime driver for a production install to be missing.\n`);
+}
+for (const DB of DRIVERS) {
+  if (!pkg.dependencies?.[DB]) findings.push(`${SPINE} imports ${DB} and it is not in dependencies — a production install would not have it`);
+  if (pkg.devDependencies?.[DB]) findings.push(`${DB} is in devDependencies as well — one home, not two`);
+  if (!lock.packages?.[""]?.dependencies?.[DB]) findings.push(`${DB} is in package.json's dependencies and NOT in the lock file's — run npm install`);
+  if (lock.packages?.[`node_modules/${DB}`]?.dev) findings.push(`${DB} is still marked dev in the lock file, so --omit=dev would drop it`);
+}
 
 /* ─── ② NOTHING THE PRODUCT RUNS IMPORTS A PACKAGE IT WOULD NOT HAVE ────── */
 const dev = new Set(Object.keys(pkg.devDependencies ?? {}));
@@ -103,7 +131,28 @@ try {
   if (!(await up())) { findings.push("the built product did not start"); }
   else {
     const browser = await chromium.launch();
+    /* ⛔ ROUND 31 · P6 · IT HAS A SESSION NOW, AND NOT HAVING ONE IS THE SAME
+       FAULT `BRIEF-32` `P1` FOUND SEVENTY-EIGHT TIMES ON THE FRONT DOOR.
+       *`/brick/[code]` is private. `lib/public.ts` landed on 2026-09-23 and this
+       gate has been fetching that route COOKIELESS ever since — the middleware
+       turns it round to `/welcome`, the page never renders, and the gate
+       reported "the built product did not render it" about a product that
+       renders it perfectly.*
+       ⛔ **THE ROW SAID SO IN ITS OWN WORDS: "the gate now asserts a fault as if
+       it were the fix."** *Round 25's rule, for the fourth time: a gate that
+       does not join a real account is asserting facts about scenery.* */
     const ctx = await browser.newContext();
+    if (!SELFTEST) {
+      /* joined against the BUILT PRODUCT itself, so this gate depends on no other
+         server being up — its header says it runs with the dev server up or down. */
+      const h = `ships${Date.now().toString(36)}`;
+      await ctx.request.post(`${AT}/api/join`, {
+        headers: { "x-forwarded-for": "10.93.1.1" },
+        data: { handle: h, email: `${h}@pantara.test`, password: "a gate drives the product",
+                kind: "person", picked: ["SC"], capital: "none",
+                consent: { record: "public", card: "private", contact: "members" } },
+      }).catch(() => null);
+    }
     /* sign in against the started server, not the dev one */
     /* ⛔ ROUND 25 · J4 · THE DOOR TAKES A CREDENTIAL NOW, AND THIS GATE READS A
        PAGE THAT NEEDS NO SESSION INSTEAD. *A production-mode drive that joined
@@ -148,9 +197,18 @@ if (SELFTEST) {
 }
 
 console.log(`\n  SHIPS — the built product, started in production mode on ${PORT}\n`);
-console.log(`    ${pkg.dependencies?.[DB] ? "✓" : "✗"}  ${DB} is a dependency, and the lock file agrees`);
+console.log(`    ${DRIVERS.every((d) => pkg.dependencies?.[d]) ? "✓" : "✗"}  ${DRIVERS.length ? `${DRIVERS.join(", ")} — what \`${SPINE}\` imports — ${DRIVERS.length === 1 ? "is a dependency" : "are dependencies"}, and the lock file agrees` : `${SPINE} imports no package by name: the spine reaches its store over a wire`}`);
 console.log(`    ${findings.some((f) => /devDependency/.test(f)) ? "✗" : "✓"}  nothing under src/ imports a package a production install would not have`);
-console.log(`    ${read ? "✓" : "✗"}  it rendered ${onlyInDb}, which exists only in the database\n`);
+console.log(`    ${read ? "✓" : "✗"}  it rendered ${onlyInDb}, which exists only in the database`);
+
+/* ⛔ ROUND 31 · P6 · AND THE REPORT SAYS WHICH CLAIM IT DID NOT PROVE. *The row:
+   "its own report states plainly which of its claims it proved and which one
+   only he can — so nobody reads a green tick as permission to deploy." The
+   refusal was in this file's HEADER, where nobody reading the output sees it.* */
+console.log(`\n    ⛔ WHAT THIS GATE CANNOT PROVE, AND IT IS THE FOURTH CLAIM:`);
+console.log(`       whether the HOST installs what the lock file says. That is confirmed on his`);
+console.log(`       first deploy and nowhere else — a green here is three claims, never four,`);
+console.log(`       and never permission to deploy.\n`);
 
 if (findings.length) {
   console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`);

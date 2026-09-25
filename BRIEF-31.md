@@ -453,7 +453,7 @@ it is short. **Every API route is a product route and not one is a health or sta
 
 ---
 
-- [ ] **P6 · THE TREE BUILDS, AND THE GATE THAT GUARDS A DEPLOY IS TRUE ABOUT THE PRODUCT THAT EXISTS**
+- [x] **P6 · THE TREE BUILDS, AND THE GATE THAT GUARDS A DEPLOY IS TRUE ABOUT THE PRODUCT THAT EXISTS**
 
 **THE END:** *`npm run build && npm run ships` passes on the tree as it stands, and `ships`'s database
 claim is DERIVED from what the product actually reads rather than typed as a package name — so the same
