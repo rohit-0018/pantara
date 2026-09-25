@@ -27,6 +27,7 @@ import "./_ts.mjs";
 await aim();
 
 const { BRICKS } = await import("../src/lib/seed.ts");
+const { readiness } = await import("../src/lib/blocks.ts");
 const B = budget({ seconds: 420, label: "ghost", every: 20 });
 const findings = [];
 const browser = await chromium.launch();
@@ -58,7 +59,12 @@ B.spend("a take that is allowed");
    reading of the store.*
    ⚑ *Capturing the act's address needs only that a POST was made, which a
    refused take makes too — so this presses whatever offers the control.* */
-const open = BRICKS.filter((b) => b.state === "open" && !b.holder);
+/* ⛔ AND NOT ONE THAT IS ALSO WAITING ON ANOTHER JOB. *Driven: `RS-0108` is
+   issued by an account nobody can answer for AND waits on `PR-0409`, so it met
+   round 36's dependency refusal first — both sentences are true and the gate
+   was asserting on an ambiguous subject.* **A gate that cannot tell which of
+   two guards refused is measuring neither.** */
+const open = BRICKS.filter((b) => b.state === "open" && !b.holder && readiness(b).state !== "waiting");
 for (const b of open.slice(0, 14)) {
   await p.goto(`${BASE}/brick/${b.code}#act`, { waitUntil: "domcontentloaded" });
   await settleOn(p);
