@@ -247,3 +247,29 @@ anything fires** — which is `CLAUDE.md` rule 1 read from the other side.
 **To reverse:** *nothing to reverse; there is no animation to remove.* ⛔ **If one is ever added, the
 thing to ask is whether it would still be legible with JavaScript off, because `npm run at-rest`
 drives exactly that.**
+
+---
+
+## ROUND 39 · N1 · THE PLAN CONTROL TAKES NO NEW MOTION, AND THE CODEX DOES HOLD THE PATTERN
+
+**Searched the Motion codex for a control whose content changes in place (react) and it answered
+precisely:** *`motion://examples/react/multi-state-badge` (MotionScore B) — one control, `AnimatePresence
+mode="sync"` keyed on the state, the label measured off-screen and the width animated so the control
+resizes instead of jumping; and `motion://examples/react/state-updates` (MotionScore S).* ⛑ **Recording
+that it is there is the point: round 37 recorded a pattern refero does NOT hold, and the inverse is worth
+the same line.**
+
+⛔ **IT IS REFUSED BECAUSE THIS ROW'S WHOLE CONTENT IS THAT THE CONTROL NO LONGER MOVES THROUGH A STATE.**
+*`multi-state-badge` animates `idle → processing → success`. The fault being removed here IS a success
+state — `setDone(true)`, and the card then read "Moving to Operator — it starts on the 1st" about a
+charge nobody made.* **Animating the transition into it would have made the untruth more convincing,
+which is the most expensive thing motion can do.**
+
+⚑ **WHAT IS LEFT IS ALREADY ANIMATED AND ITS SOURCE IS UNCHANGED:** *the dialog's own mount and unmount,
+`motion://examples/react/exit-animation`.* **The refusal, the disabled action and the WHEN IT WOULD START
+slot are all present on the first frame** — `CLAUDE.md` rule 1, and the brief's own condition that
+movement fires only on a press or on the state actually changing. *Neither happens here: nothing changes.*
+
+**To reverse:** *the day an act exists that moves a plan, the success state comes back and `multi-state-badge`
+is the pattern for it* — **one control, the label crossfading and the width springing, never a card that
+swaps for a different element.**

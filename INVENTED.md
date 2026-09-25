@@ -5176,3 +5176,40 @@ it.*
 provenance panel, to every member, while its two siblings on the same panel were already written in
 words.* **Round 24 requires the Analyst to say what its claim is made of. It never required a column
 name.**
+
+---
+
+## ROUND 39 · N1 · THE CONTROL THAT SELLS A PLAN STOPS CONFIRMING A CHARGE NOBODY MADE
+
+**Functional.** ⛔ **THE CONDITION IS NOT AN ENVIRONMENT VARIABLE, AND REFUSING TO MAKE IT ONE IS THE
+DECISION.** *The obvious move was `PANTARA_BILLING_URL` / `PANTARA_BILLING_KEY` and a
+`billingConfigured()` — `lib/db/mail.ts`'s shape, which `payout.ts` already follows and which round 38
+put on `/faults`.* ⛒ **It would have been a fact invented to look like the money-out path.** *What is
+actually missing is an ACT — a property of this tree, not of its environment — and the day somebody set
+those two variables this control would have started lying again with nothing else built.*
+**So `canMovePlan()` in `lib/pricing.ts` is honest about being unconditional**, and carries the one line
+whose deletion is the whole change: *delete it when an act exists that writes the plan column behind a
+payments partner, and not before.*
+
+**Bound to:** *there being no act that moves a plan.* ⛑ **It returns `null` when a plan CAN move, exactly
+as `canBePaid` does — following the product's own honest shape rather than inventing a second one, which
+is `BRIEF-39`'s own trap.** **To reverse:** *build the act, delete the one marked line.* ⛔ *Reversing it
+any other way — by deleting the refusal and leaving the control — restores the untruth exactly.*
+
+**Visual.** ⛔ **THE ACTION KEEPS ITS PLACE AND CANNOT BE PRESSED, AND THE REASON SITS BESIDE IT.**
+*Taken from **TikTok "Confirm order"** — `refero.design/pages/d880f1f1-9a24-4bae-89c1-9dbc82837f02`,
+image opened 2026-09-25 — where the full order summary and the fine print are all present, the total
+repeats on the action's own row, and `Pay now` sits greyed out in its usual place because what it needs
+is not there yet.* ⛑ **And the slot above it is **ClassPass "Update your plan"** —
+`refero.design/pages/0860c4d3-992b-43d2-800e-1bc039d1549f`, image opened the same day — *where the
+commitment and its date sit ruled off, immediately above the control that makes it, under `Next cycle:`.*
+**Ours now reads `WHEN IT WOULD START`, in that slot, and says nothing can move the account in either
+direction and who it waits on.**
+
+⚑ **IT IS THE SAME IDEA `BRIEF-39` CHOSE FOR `N2` FROM DOORDASH — keep the structure and the position,
+mark it, keep the criteria readable — so one round says one thing twice rather than two things once.**
+⛒ **`disabled` IS THE MECHANISM AND NOT A STYLE:** *a control that looks dead and still fires is worse
+than one that looks alive, and a keyboard finds the difference first.* ⛔ **AND IT COST THE ROUND-NINE
+KEYBOARD WORK A FIX:** *`confirm.current?.focus()` on a disabled element is a silent no-op — focus would
+have stayed on the trigger, OUTSIDE the dialog, and the first Tab would have walked the page behind it.*
+**So when the action cannot act, focus goes to the panel, which is made focusable for exactly that.**

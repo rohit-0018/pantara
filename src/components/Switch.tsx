@@ -2,7 +2,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { PRICE_OF, type PaidTier } from "@/lib/pricing";
+import { PRICE_OF, canMovePlan, type PaidTier } from "@/lib/pricing";
 
 /* MOTION SOURCE · the overlay, opened.
    A scrim fades and a panel arrives behind it, both mounted and unmounted under
@@ -35,8 +35,16 @@ export function SwitchTier({
 }) {
   const reduced = useReducedMotion();
   const [open, setOpen] = React.useState(false);
-  const [done, setDone] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
+  /* ⛔ ROUND 39 · N1 · `done` IS GONE, AND IT WAS THE WHOLE UNTRUTH.
+     *It was set by the confirm handler's entire body — `setDone(true);
+     setOpen(false);` — and the card then read "Moving to Operator — it starts
+     on the 1st", a completed fact after nothing had happened.* **A screen state
+     that only this component knows about is not a plan change; it is a screen
+     state that survives until the next navigation and then quietly stops being
+     claimed.** ⛑ *`canMovePlan()` is the one home for whether it can move.* */
+  const blocked = canMovePlan();
+  const whyId = React.useId();
   React.useEffect(() => setMounted(true), []);
   const p = PRICE_OF[to];
   const down = !!losing?.length;
@@ -55,7 +63,14 @@ export function SwitchTier({
   const panel = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
-    confirm.current?.focus();
+    /* ⛔ ROUND 39 · N1 · A DISABLED BUTTON CANNOT TAKE FOCUS, AND ROUND NINE
+       PAID FOR THIS FILE'S KEYBOARD. *`confirm.current?.focus()` on a disabled
+       element is a silent no-op — focus stays on the trigger, OUTSIDE the
+       dialog, and the first Tab walks the page behind it.* **So when the
+       confirm cannot act, focus goes to the panel itself**, which carries
+       `role="dialog"` and is made focusable for exactly this. ⚑ *Driven: the
+       dialog opens, Tab cycles Start → Close → Start, and Escape closes.* */
+    (blocked ? panel.current : confirm.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); setOpen(false); return; }
       if (e.key !== "Tab" || !panel.current) return;
@@ -72,7 +87,7 @@ export function SwitchTier({
       /* back where it came from, so a keyboard does not land at the top of the page */
       trigger.current?.focus();
     };
-  }, [open]);
+  }, [open, blocked]);
 
   if (current) {
     return (
@@ -81,18 +96,6 @@ export function SwitchTier({
         display: "flex", alignItems: "center", justifyContent: "center",
         background: "rgba(255,255,255,.1)", color: "var(--color-oink-2)",
       }}>You are here</span>
-    );
-  }
-
-  if (done) {
-    return (
-      <span style={{
-        height: 46, borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-        background: "var(--color-verified-room)", color: "var(--color-verified-deep)",
-      }}>
-        Moving to {name} — it starts on the 1st
-      </span>
     );
   }
 
@@ -110,7 +113,7 @@ export function SwitchTier({
               style={{ position: "fixed", inset: 0, background: "rgba(22,12,39,.55)", backdropFilter: "blur(5px)", zIndex: 95 }}
             />
             <div style={{ position: "fixed", inset: 0, zIndex: 96, display: "grid", placeItems: "center", padding: 18, pointerEvents: "none" }}>
-              <motion.div role="dialog" aria-modal="true" aria-label={`Move to ${name}`} ref={panel}
+              <motion.div role="dialog" aria-modal="true" aria-label={`Move to ${name}`} ref={panel} tabIndex={-1}
                 initial={{ opacity: 0, y: reduced ? 0 : 18, scale: reduced ? 1 : 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: reduced ? 0 : 10 }}
@@ -126,9 +129,16 @@ export function SwitchTier({
                   <span className="display" style={{ fontSize: 24, letterSpacing: "-0.03em" }}>
                     {name} · {p.label}
                   </span>
+                  {/* ⛔ ROUND 39 · N1 · THIS SENTENCE NAMED A DATE. *"It starts
+                      on the 1st and is charged monthly from then" — about a move
+                      nothing in this product can perform.* **What survives is
+                      the half that was always true: a plan never touches the
+                      record.** ⚑ *The commitment and its date have their own
+                      slot below, which is where the opened reference puts them.* */}
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                    It starts on the 1st and is charged monthly from then. You can move again at any
-                    time, and nothing on your record changes either way.
+                    {down
+                      ? "Moving down never touches your record — the work you have delivered and the standing it earned stay exactly as they are."
+                      : "A plan changes what you are allowed to do and what you are charged. It never touches your record: the work you have delivered and the standing it earned stay exactly as they are."}
                   </span>
                 </div>
 
@@ -150,15 +160,64 @@ export function SwitchTier({
                   </div>
                 )}
 
-                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
-                  <button type="button" ref={confirm} onClick={() => { setDone(true); setOpen(false); }} style={{
+                {/* ─── ⛔ ROUND 39 · N1 · WHEN IT WOULD START ──────────────
+
+                    REFERENCE · **ClassPass "Update your plan"**
+                    `refero.design/pages/0860c4d3-992b-43d2-800e-1bc039d1549f`
+                    *(image opened 2026-09-25 · Confirmation · Billing & Plans)*
+                    — **the commitment and its date sit in their own slot, ruled
+                    off, immediately above the control that makes it**, under the
+                    heading `Next cycle:`. *Ours announced a result instead, in
+                    the body, as a completed fact.*
+
+                    ⛑ **THE SLOT IS KEPT AND THE TRUTH GOES IN IT.** *That is the
+                    row's END: the control either starts it, or says plainly that
+                    it cannot be started yet and what is being waited on.* */}
+                {blocked && (
+                  <div style={{ display: "grid", gap: 5, paddingTop: 14, borderTop: "1px solid var(--color-line-2)" }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+                      When it would start
+                    </span>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      {blocked.clears}
+                    </span>
+                  </div>
+                )}
+
+                {/* ─── ⛔ THE CONTROL KEEPS ITS PLACE AND CANNOT BE PRESSED ────
+
+                    REFERENCE · **TikTok "Confirm order"**
+                    `refero.design/pages/d880f1f1-9a24-4bae-89c1-9dbc82837f02`
+                    *(image opened 2026-09-25 · Checkout · Dialog & Modal Window)*
+                    — **the full order summary and the fine print are all there,
+                    the total repeats on the control's own row, and `Pay now` sits
+                    in its usual place GREYED OUT** because what it needs is not
+                    there yet. *The reason is legible beside it, not instead of it.*
+
+                    ⛑ **IT IS THE SAME SHAPE `BRIEF-39` CHOSE FOR `N2` FROM
+                    DOORDASH: keep the structure and the position, mark it, and
+                    keep the criteria readable.** *One idea across both rows.*
+                    ⛒ **`disabled` IS THE MECHANISM, NOT A STYLE** — *a control
+                    that looks dead and still fires is worse than one that looks
+                    alive, and a keyboard finds the difference first.* */}
+                <div style={{ display: "flex", gap: 9, flexWrap: "wrap", alignItems: "center" }}>
+                  <button type="button" ref={confirm} disabled={!!blocked}
+                    aria-describedby={blocked ? whyId : undefined}
+                    onClick={() => { if (!blocked) setOpen(false); }} style={{
                     height: 42, padding: "0 20px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 700,
-                    background: "var(--color-ink)", color: "var(--color-paper)", cursor: "pointer",
-                  }}>{down ? `Move down to ${name}` : `Start ${name} on the 1st`}</button>
+                    background: blocked ? "var(--color-sunk)" : "var(--color-ink)",
+                    color: blocked ? "var(--color-ink-3)" : "var(--color-paper)",
+                    cursor: blocked ? "not-allowed" : "pointer",
+                  }}>{down ? `Move down to ${name}` : `Start ${name}`}</button>
                   <button type="button" onClick={() => setOpen(false)} style={{
                     height: 42, padding: "0 16px", borderRadius: "var(--r-pill)", fontSize: 13, fontWeight: 600,
                     color: "var(--color-ink-3)", cursor: "pointer",
-                  }}>Not now</button>
+                  }}>Close</button>
+                  {blocked && (
+                    <span id={whyId} style={{ fontSize: 12.5, color: "var(--color-ink-3)" }}>
+                      {blocked.why}
+                    </span>
+                  )}
                 </div>
               </motion.div>
             </div>

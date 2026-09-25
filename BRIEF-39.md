@@ -92,7 +92,7 @@ one pattern refero does not hold, and saying so is a result, not a failure.*
 
 ## THE ROWS
 
-- [ ] **N1 · THE CONTROL THAT SELLS A PLAN STOPS CONFIRMING A CHARGE NOBODY MADE**
+- [x] **N1 · THE CONTROL THAT SELLS A PLAN STOPS CONFIRMING A CHARGE NOBODY MADE**
 
   **THE END.** The control that offers a paid plan either starts it, or says plainly that it cannot be
   started yet and what is being waited on. **That holds in both directions — moving up to a paid plan and

@@ -161,7 +161,7 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **first:** Pay extra to make extra. Logical, no?
 - **second:** Money buys capacity. It cannot buy a better place in anything that is ranked.
 - **onward:** /premium
-- **facts:** three plans as three columns · a cap as a figure per plan · what money cannot buy as a refusal in print.
+- **facts:** three plans as three columns · a cap as a figure per plan · what money cannot buy as a refusal in print · ⛔ **ROUND 39 · N1 — the control that offers a plan opens a dialog carrying the plan, the price from the one price table, what opens and what a move down would lose; then, in its own ruled-off slot immediately above the action, WHEN IT WOULD START; and the action keeps its place, names the act, and is DISABLED with the reason legible beside it.** *Nothing on this surface may say a plan has moved, or name a date one would move on, while no act can move one.*
 
 ### `/race`
 - **for:** Four leaderboards. Only your counterparties can move you.
