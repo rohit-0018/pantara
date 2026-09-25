@@ -10,7 +10,7 @@ import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
 import { StandingInline } from "@/components/Standing";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens, repliesByParent, lensCount } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens, repliesByParent, lensCount, lensScope } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
@@ -18,14 +18,14 @@ import { SpringNum } from "@/components/draw";
 import { Avatar } from "@/components/Picture";
 import { BLOCKS, BRICKS, BRICK_BY_CODE, MEMBERS, MEMBER_BY_HANDLE, SOCIETIES } from "@/lib/seed";
 import { POSTS } from "@/lib/content";
-import { postsFromDb } from "@/lib/db/posts";
+import { lensPageFromDb, lensCountsFromDb, repliesFromDb, sinceFromDb, noticeSourceFromDb } from "@/lib/db/posts";
 import { youAre, viewer } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
 import type { Post } from "@/lib/types";
 import { blockRoll } from "@/lib/blocks";
 import { standingOf } from "@/lib/standing";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
-import { DOMAIN_BY_ID } from "@/lib/taxonomy";
+import { DOMAIN_BY_ID, NOW } from "@/lib/taxonomy";
 import { hash } from "@/lib/rng";
 import { totalGbp, ago, money, date } from "@/lib/fmt";
 
@@ -103,10 +103,55 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
      nobody.* **It goes into the ledger now**, so the strip at the top of every
      surface says it — `lib/db/reached.ts`. */
   let source: "the database" | "the generated record" = "the database";
-  try { rows = await postsFromDb(); noteRead("posts", true); }
-  catch (e) { source = "the generated record"; noteRead("posts", false, e); }
+  /* ─── ⛔ ROUND 38 · N1 · WHAT ONE REQUEST READS, AND IT IS BOUNDED ─────────
+
+     > # ⛔ **THIS READ EVERY POST EVER WRITTEN — no `limit`, no `where`, two correlated sub-selects per row — TO DRAW FORTY-TWO.**
+     > *At a hundred thousand posts that is a hundred thousand likes sub-selects
+     > every time anybody opens the Wire.*
+
+     ⛑ **THE PAGE STILL READS ONE ARRAY, WHICH IS WHY ALMOST NOTHING BELOW
+     MOVES.** *What changed is where the array comes from: the union of five
+     BOUNDED reads, each one everything a particular consumer on this page
+     needs — the lens windows the feed is drawn from, the replies under them,
+     the last day for the hot windows, and what could notify this viewer.*
+     **Every function below still gets exactly the rows it would have found in
+     the whole set, so each still tells the truth.**
+
+     ⛒ **THE ONE THING THE UNION CANNOT ANSWER IS A COUNT OF THE WHOLE SET**,
+     which is what a lens tab is — so the counts come from their own query and
+     the tabs go on counting everything. *That is the disagreement the comment
+     above `const FEED` records, and it is the reason this is two reads and not
+     one.*
+     ⚑ **AND THE FIXTURE PATH IS UNTOUCHED.** *Both fallbacks survive: a failed
+     read AND an empty table. The generated record is a file of a few hundred
+     posts that cannot grow, so bounding it would buy nothing and cost the one
+     definition that serves it.* */
+  /* ⛔ THE LENS'S OWN SCOPE, FROM THE FILE THAT DEFINES THE LENS, AND SCOPED TO
+     THE VIEWER. *Driven, and the render comparison is the only thing that
+     caught it: the first version passed `ME`, and the tab counts went 13/294/294
+     → 65/301/301 — every member would have been shown Ines's lenses. The feed
+     one screen below reads `lensFeed(lens, you, rows)`; round 26 moved this page
+     onto the viewer and the comment two screens up still says `ME`.* */
+  const { rooms, follows } = lensScope(you);
+  let counts: { following: number; trending: number; global: number } | null = null;
+  try {
+    const windows = await Promise.all(
+      LENSES.map((l) => lensPageFromDb(l.id, rooms, follows, FEED * 4)));
+    const seen = new Map<string, Post>();
+    for (const w of windows) for (const p of w) seen.set(p.id, p);
+    const [replies, recent, noticeable, n] = await Promise.all([
+      repliesFromDb([...seen.keys()]),
+      sinceFromDb(NOW - 25 * 3_600_000),
+      noticeSourceFromDb(you, NOW - 30 * 86_400_000),
+      lensCountsFromDb(rooms, follows),
+    ]);
+    for (const p of [...replies, ...recent, ...noticeable]) seen.set(p.id, p);
+    rows = [...seen.values()];
+    counts = n;
+    noteRead("posts", true);
+  } catch (e) { source = "the generated record"; rows = POSTS; counts = null; noteRead("posts", false, e); }
   if (!rows.length) {
-    rows = POSTS; source = "the generated record";
+    rows = POSTS; source = "the generated record"; counts = null;
     /* ⛔ AN EMPTY TABLE IS NOT A FAILED READ AND IT IS STILL A FALLBACK. *The
        database answered and had nothing; the page shows the generated record
        either way, so it says so either way.* */
@@ -275,7 +320,9 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
              counts; it is the same figure.* */
           lenses={LENSES.map((l) => ({
             id: l.id, name: l.name, icon: l.icon,
-            count: l.id === lens ? full.length : lensCount(l.id, you, rows),
+            /* the count is of the WHOLE set — from its own query where the
+               table answered, and from the array where the fixture is serving */
+            count: counts ? counts[l.id] : lensCount(l.id, you, rows),
           }))} />
       </div>
 

@@ -30,8 +30,20 @@ export type Lens = "following" | "trending" | "global";
    **One definition, read by both** — the alternative was a second predicate in a
    count function, which is how a tab and a feed came to disagree in the first
    place and is exactly what the comment above `const FEED` records. */
+/** ⛔ ROUND 38 · N1 · THE TWO SETS A LENS IS SCOPED BY, IN ONE PLACE.
+ *  *The rooms a viewer can read into and the people they follow. `lensPass`
+ *  needs them, the page needs them to ask the table, and `npm run lens` needs
+ *  them to compare the two — three readers and, until this, three copies
+ *  waiting to be written.* */
+export function lensScope(viewer: string): { rooms: string[]; follows: string[] } {
+  return {
+    rooms: MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society),
+    follows: [...new Set([...neighbours(viewer).map((e) => other(e, viewer)), "pantara"])],
+  };
+}
+
 function lensPass(lens: Lens, viewer: string, posts: Post[]): (p: Post) => boolean {
-  const rooms = MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society);
+  const { rooms } = lensScope(viewer);
   /* objective 18: a post's audience is set on the post. Same object either way. */
   /* ⛔ ROUND THREE W9 · a reply is not a post in the feed. It was appearing at
      top level, stripped of the thing it was answering — "Fair. I withdraw the
@@ -39,8 +51,7 @@ function lensPass(lens: Lens, viewer: string, posts: Post[]): (p: Post) => boole
      parent, where they mean something, and nowhere else. */
   const readable = (p: Post) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience));
   if (lens !== "following") return readable;
-  const follows = new Set(neighbours(viewer).map((e) => other(e, viewer)));
-  follows.add("pantara");
+  const follows = new Set(lensScope(viewer).follows);
   return (p) => readable(p) && follows.has(p.author);
 }
 

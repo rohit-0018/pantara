@@ -109,7 +109,8 @@
     "seeded": "node scripts/seeded.mjs",
     "counted": "node scripts/counted.mjs",
     "whose": "node scripts/whose.mjs",
-    "grow": "node scripts/grow.mjs"
+    "grow": "node scripts/grow.mjs",
+    "lens": "node scripts/lens.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -5008,3 +5008,32 @@ as `scripts/mine.mjs` — and round 26 already had one, 401 lines of it, link 39
 heredoc overwrote it.* **`git status` caught it inside a minute and `git checkout --` restored it; the
 new gate is `whose.mjs`.** ⛔ *A new gate takes a name nothing else has, and `ls scripts/` is the check
 that costs nothing.*
+
+---
+
+## ROUND 38 · N1 · THE WIRE'S COST STOPS GROWING WITH THE ARCHIVE
+
+**Functional.** ⛔ **THE LENS PREDICATE EXISTS TWICE — ONCE IN SQL, ONCE IN TYPESCRIPT — AND THAT IS A
+DECISION, NOT AN OVERSIGHT.** *`lensPass` in `wire.ts` serves the GENERATED RECORD, a file of a few
+hundred posts that cannot grow. `READABLE` in `db/posts.ts` serves the TABLE, which is the platform.*
+**The alternative was to keep one definition in TypeScript and go on loading every row to apply it,
+which is the fault this row exists to end.**
+⚑ **SO THE DUPLICATION IS A CHECKED EQUIVALENCE RATHER THAN TWO BELIEFS:** *`npm run lens` runs both
+over the same rows and fails if they disagree by one post.* ⛑ *Injured: drop `p.parent is null` from
+the SQL and it reports eight findings, naming the replies SQL would have let into the feed.*
+
+**Bound to:** *the fixture remaining a file.* ⛔ **The day the generated record is served from the
+table, one of the two definitions must go** — and his ruling already says that day comes: *"we can
+always remove them there is no rush in that regard."*
+**To reverse:** call `postsFromDb()` and filter in TypeScript. ⛔ *Then one `/wire` request reads every
+post the platform has ever held, with two correlated sub-selects per row.*
+
+**Visual.** ⛔ **NOTHING. THAT IS THE DECISION, AND THE ROW'S END SAYS SO: *"a member cannot tell
+anything changed except that it is faster."*** *Proven rather than asserted — the same 42 posts in
+byte-identical order, the same tab counts, before and after, with time-shaped text stripped because
+character counts drift by the minute and once looked like a difference.*
+
+⛑ **AND THE RENDER COMPARISON IS THE ONLY THING THAT CAUGHT THE ROUND'S WORST MISTAKE:** *the first
+wiring passed `ME` to `lensScope`, and the tab counts went 13/294/294 → 65/301/301.* **Every member
+would have been shown Ines's lenses** — round 26's whole subject, reintroduced, on a page whose own
+comment two screens up still claims the lenses stay on `ME`.

@@ -210,7 +210,7 @@ and how many do not. **Use one of the named transitions; do not add another with
 > `N3`: until a durable record exists, "somewhere a member is not" means the server process — whatever
 > `console.error` already reaches (⑮). `N3` later gives it a better home; `N5` closes without it.*
 
-- [ ] **N1 · THE WIRE'S COST STOPS GROWING WITH THE NUMBER OF POSTS**
+- [x] **N1 · THE WIRE'S COST STOPS GROWING WITH THE NUMBER OF POSTS**
 
 **THE END:** *Opening `/wire` costs about the same when the platform holds a hundred thousand posts as
 when it holds a hundred. The page shows exactly what it shows today — the same forty-two, the same three
