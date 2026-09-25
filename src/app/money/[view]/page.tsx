@@ -9,7 +9,7 @@ import { Export } from "@/components/Export";
 import { BRICKS, SETTLEMENTS, MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre, viewer } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
-import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket } from "@/lib/money";
+import { positionOf, cascadeOf, unwindings, deferredPositions, exportRows, disputeHolds, linesFor, type Bucket, cascadeFor } from "@/lib/money";
 import { SURFACE_HUE, STATE_HUE, DOMAIN_HUE, ASSET_TONE } from "@/lib/palette";
 import { date, gbp, totalGbp, compact, money } from "@/lib/fmt";
 
@@ -97,10 +97,14 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
     return { by, total };
   })();
 
-  const cascadeBrick = BRICKS.filter((b) => b.state === "settled" && (b.holder === you || b.issuer === you))
-    .sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0]
-    ?? BRICKS.filter((b) => b.state === "settled").sort((a, z) => totalGbp(z.consideration) - totalGbp(a.consideration))[0];
-  const cascade = cascadeOf(cascadeBrick);
+  /* ⛔ ROUND 37 · N5 · THEIRS, OR NOTHING. *This read the member's own largest
+     settled job `?? the biggest settled job in the entire record` — so a member
+     who joined five minutes ago met CP-0577, £1,034,760, issued by `esther` and
+     held by `tomasl`, neither of whom exists, under a heading answering what
+     THEY have.* **`cascadeFor` cannot express that fallback, which is the point:
+     the row says find the shape, not the line.** */
+  const cascadeBrick = cascadeFor(you);
+  const cascade = cascadeBrick ? cascadeOf(cascadeBrick) : [];
   const rows = ["owed", "owing", "held", "settled"].includes(meta.id) ? lines[meta.id as Bucket] : [];
 
   const count = (id: string) =>
@@ -111,7 +115,9 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
 
   const figure =
     meta.id === "assets" ? String(assets.length)
-    : meta.id === "cascade" ? mfig(totalGbp(cascadeBrick.consideration))
+    /* ⛔ ROUND 37 · N5 · a member with nothing settled has no cascade figure,
+       and an em dash is the honest answer where a number would be a stranger's. */
+    : meta.id === "cascade" ? (cascadeBrick ? mfig(totalGbp(cascadeBrick.consideration)) : "—")
     : meta.id === "pending" ? String(deferred.length + disputes.length + unwound.length)
     : mfig(p[meta.id as Bucket]);
 
@@ -203,7 +209,13 @@ export default async function MoneyLayer({ params }: { params: Promise<{ view: s
         </section>
         )}
 
-        {meta.id === "cascade" && (
+        {meta.id === "cascade" && !cascadeBrick && (
+          <Panel><Empty title="Nothing of yours has settled yet" hue={hue}>
+            When a job you hold or issued is delivered and ticked by both sides,
+            this is where you see what happened to every part of the price.
+          </Empty></Panel>
+        )}
+        {meta.id === "cascade" && cascadeBrick && (
           <section style={{ display: "grid", gap: 14 }}>
             <Label tone={hue.solid}>{cascadeBrick.code} · {gbp(totalGbp(cascadeBrick.consideration))}</Label>
             <Panel>

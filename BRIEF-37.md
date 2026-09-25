@@ -374,7 +374,7 @@ route tomorrow, the gate must find it without anyone editing the gate.*
 > ⚑ **DRAWN AND IT MOVES:** the empty grammar needs the reference base above, and any motion on it
 > takes one of the seven named transitions rather than a fresh literal.
 
-- [ ] **N5 · NO MONEY SURFACE SHOWS A MEMBER SOMEBODY ELSE'S MONEY**
+- [x] **N5 · NO MONEY SURFACE SHOWS A MEMBER SOMEBODY ELSE'S MONEY**
 
 **THE END:** *every figure, settlement and cascade on the money surfaces belongs to the member reading
 it, and a member with nothing in play is told so once.*

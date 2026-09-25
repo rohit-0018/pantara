@@ -4977,3 +4977,34 @@ second empty-state component would be invisible to the gate** — and that is th
 should not be one.
 **To reverse:** drop the attribute and test the prose. ⛔ *Driven: the gate then passes on a page whose
 empty state has been deleted.*
+
+---
+
+## ROUND 37 · N5 · NO MONEY SURFACE SHOWS A MEMBER SOMEBODY ELSE'S MONEY
+
+**Functional.** ⛔ **THE FALLBACK IS DELETED BY MAKING IT INEXPRESSIBLE.** *`cascadeFor(you)` returns
+the member's own largest settled job or `null`, and there is nowhere in it to put "…or the biggest one
+in the record".* ⚑ **The row said find the shape, not the line** — *two `??`s were the symptom, and
+patching them would have left the pattern available in 960 lines of money surface for a third call
+site next week.*
+⛑ **AND RETURNING `null` MADE THE TYPE CHECKER NAME EVERY PLACE THAT HAD ASSUMED OTHERWISE** — five
+of them, across two files, each one a place a stranger's figure could have been drawn.
+
+**Bound to:** *`null` being the true answer rather than an error.* **A member who has settled nothing
+has no cascade; that is not a failure state.**
+**To reverse:** put a `??` back. ⛔ *Driven: `npm run whose` goes red naming the code and the route.*
+
+**Visual.** ⛔ **WHERE THERE IS NO CASCADE, THE SECTION IS THE SENTENCE — NOT A HEADING WITH AN EM
+DASH UNDER IT.** *The old heading answered "what happens to YOUR money" with a stranger's job code and
+£1,034,760; the answer now is one `Empty` saying what will appear there and when.* ⚑ *On
+`/money/cascade` the hero figure is an em dash rather than a number, because a figure slot that must
+show something shows the absence rather than a value.*
+
+**Bound to:** *`N4`'s `data-empty`, which is what `npm run whose` counts to prove the absence was
+stated rather than merely left blank.*
+
+⛑ **AND A MISTAKE WORTH RECORDING BECAUSE IT NEARLY DESTROYED A ROUND:** *this gate was first written
+as `scripts/mine.mjs` — and round 26 already had one, 401 lines of it, link 39 of the walk. The
+heredoc overwrote it.* **`git status` caught it inside a minute and `git checkout --` restored it; the
+new gate is `whose.mjs`.** ⛔ *A new gate takes a name nothing else has, and `ls scripts/` is the check
+that costs nothing.*

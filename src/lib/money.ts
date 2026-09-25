@@ -71,6 +71,28 @@ export const CASCADE = {
 
 export interface CascadeSegment { label: string; share: number; gbp: number; to: string | null; link: string | null; why: string }
 
+/* ─── ⛔ ROUND 37 · N5 · WHOSE CASCADE IT IS, AND THERE IS NO FALLBACK ───────
+
+   > # ⛔ **A MEMBER WHO JOINED FIVE MINUTES AGO WAS SHOWN `CP-0577`, £1,034,760, ISSUED BY `esther` AND HELD BY `tomasl` — NEITHER OF WHOM EXISTS — UNDER THE HEADING "The cascade".**
+   > *Two call sites, character for character: the member's own largest settled
+   > job `?? the biggest settled job in the entire record`.*
+
+   ⛔ **THE ROW SAYS FIND THE SHAPE, NOT THE LINE — so the shape is deleted.**
+   *A function that cannot express the fallback is the only fix that stops a
+   third call site being written next week; patching two `??`s leaves the
+   pattern available and 960 lines for it to hide in.*
+
+   ⚑ **AND IT RETURNS `null` RATHER THAN THROWING OR SUBSTITUTING.** *`null` is
+   the true answer for a member who has settled nothing, and the surfaces say so
+   in words — which is the END: "a member with nothing in play is told so
+   once."* */
+export function cascadeFor(you: string): Brick | null {
+  const mine = BRICKS.filter((b) => b.state === "settled" && (b.holder === you || b.issuer === you));
+  if (!mine.length) return null;
+  const worth = (b: Brick) => b.consideration.reduce((t, x) => t + x.gbp, 0);
+  return mine.sort((a, z) => worth(z) - worth(a))[0];
+}
+
 export function cascadeOf(b: Brick): CascadeSegment[] {
   const total = b.consideration.reduce((s, x) => s + x.gbp, 0);
   const split = !!b.splitWith;
