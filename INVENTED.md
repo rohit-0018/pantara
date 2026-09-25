@@ -4945,3 +4945,35 @@ census moving for the WRONG MEMBER. `agreeCut`, `postBrick`, `takeJob` and `join
 overlays they write and not the members overlay — so a member entered `ACTIVE` on the NEXT person's
 page load.* **An overlay nobody refreshes is a write nobody can see, which is round 23's step ⑤ in a
 population rather than on a page.**
+
+---
+
+## ROUND 37 · N4 · AN ACCOUNT WITH NOTHING IN IT LOOKS DELIBERATE
+
+**Visual.** ⛔ **A MONEY MAP OF £0 DRAWS NOTHING AT ALL, NOT FOUR EQUAL STRIPES.** *Driven: three £0
+pools and a £0 settled band rendered as four coloured bands of identical width, because the
+denominator is floored at 1 and each share at `0.06` — so with nothing in play every share IS the
+floor.* **A member on their first day was shown a chart of their own money that was fabricated
+entirely by two guards against division by zero.**
+⚑ **The floors stay for every other case.** *They exist so a real £40 pool beside a real £400,000 one
+is still visible — a different problem, correctly answered.*
+
+**Bound to:** *his ruling.* **"If they sign on and they have some gaps becasue they ahve a fresh
+account that is normal."** *A fresh account LOOKING fresh is not a defect; looking BROKEN is, and four
+colours over £0 is not fresh.*
+**To reverse:** delete the early return. ⛔ *Then the first thing a new member learns about their money
+is a picture of a quantity that does not exist.*
+
+**Functional.** ⛔ **`data-empty` ON THE `Empty` PRIMITIVE, BECAUSE PROSE IS NOT A MODEL.** *The gate
+looked for an empty-state SENTENCE by pattern — and with the `Empty` deleted from `/projects` the page
+still passed, because the Doorway's own fact line says "nobody adds you to a project" and `nobody` was
+in the pattern.* **A gate legible only as English is not a gate**, which is `_shape.ts`'s reason for
+making a refusal a KIND rather than a sentence, one layer up.
+⚑ *The same reflex as `data-price` (round 30), `data-who` (29) and `data-payout`: the record can be
+asked instead of the prose read.*
+
+**Bound to:** *`Empty` being the one component this product renders when there is nothing.* ⛔ **A
+second empty-state component would be invisible to the gate** — and that is the right pressure: there
+should not be one.
+**To reverse:** drop the attribute and test the prose. ⛔ *Driven: the gate then passes on a page whose
+empty state has been deleted.*

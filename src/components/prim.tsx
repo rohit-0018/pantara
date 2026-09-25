@@ -422,7 +422,16 @@ export function Refusal({ children, label = "What the record cannot say" }: { ch
 
 export function Empty({ title, children, hue }: { title: string; children?: React.ReactNode; hue?: { room: string; solid: string } }) {
   return (
-    <div style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
+    /* ⛔ ROUND 37 · N4 · `data-empty` IS THE HOOK, AND IT EXISTS BECAUSE PROSE IS
+       NOT A MODEL. *Driven: `npm run empty` looked for an empty-state SENTENCE
+       by pattern, and with the `Empty` deleted from `/projects` the page still
+       passed — the Doorway's own fact line says "nobody adds you to a project",
+       and `nobody` was in the pattern.* **So the gate asks whether this
+       component is mounted, which is the same reason `_shape.ts` made a refusal
+       a KIND rather than a sentence: a model legible only as English is not a
+       model.** ⚑ *The same reflex as `data-price`, `data-who` and `data-payout`:
+       the record can be asked instead of the prose read.* */
+    <div data-empty style={{ padding: "44px 20px", textAlign: "center", display: "grid", gap: 10, justifyItems: "center" }}>
       {/* Nothing placed. The mark's own grid, waiting. */}
       <MarkGrid size={52} n={2} filled={[]} tint={hue?.room ?? "var(--color-sunk)"} drop />
       <span style={{ fontSize: 15, fontWeight: 650 }}>{title}</span>

@@ -321,7 +321,7 @@ with two real members, and `npm run seed` still prints `6690fc37698a8d63`.**
 > "appears" is conditional, and the checker must not assert the unconditional.
 > ⛔ **AND THE FIXTURE'S HASH IS UNTOUCHABLE.** `src/lib/db/members.ts:33-36`.
 
-- [ ] **N4 · AN ACCOUNT WITH NOTHING IN IT LOOKS DELIBERATE, ON EVERY ROUTE**
+- [x] **N4 · AN ACCOUNT WITH NOTHING IN IT LOOKS DELIBERATE, ON EVERY ROUTE**
 
 **THE END:** *on every route in the product, a member with no history is shown one true thing in one
 grammar — and no chart, band, bar, table or figure is drawn of nothing.*

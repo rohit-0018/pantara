@@ -3,6 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { money } from "@/lib/fmt";
+import { Empty } from "./prim";
+import { SURFACE_HUE } from "@/lib/palette";
 
 /* §AC3 · MONEY WAS THREE IDENTICAL CARD GRIDS AND NOTHING MOVED.
 
@@ -39,6 +41,32 @@ export function MoneyMap({ pools, settled, settledWhy }: { pools: Pool[]; settle
      obvious destination. All four go to their own view now; the behaviour a
      control has must be readable from the control. */
   const all = [...pools, { k: "settled", label: "Settled", v: settled, why: settledWhy, hue: "var(--color-verified)", href: "/money/settled" }];
+
+  /* ─── ⛔ ROUND 37 · N4 · A PICTURE OF NOTHING, PAINTED FOUR COLOURS ────────
+
+   > # ⛔ **THREE £0 POOLS AND A £0 SETTLED BAND RENDERED AS FOUR EQUAL STRIPES.**
+   > *The denominator is floored at 1 and each band at `0.06`, so with nothing
+   > in play every share is the floor and the floors are identical — a member on
+   > their first day was shown a chart of their money that was entirely
+   > fabricated by two guards against division by zero.*
+
+   ⛔ **HIS RULING IS THE SPECIFICATION:** *"if they sign on and they have some
+   gaps becasue they ahve a fresh account that is normal."* **A fresh account
+   LOOKING fresh is not a defect. Looking BROKEN is** — and four coloured
+   stripes over £0 is not fresh, it is wrong.
+   ⚑ *The floors stay for every other case: they exist so a real £40 pool beside
+   a real £400,000 one is still visible, which is a different problem and a
+   correct answer to it.* */
+  const inPlay = pools.reduce((t, p) => t + Math.abs(p.v), 0) + Math.abs(settled);
+  if (!inPlay) return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Empty title="No money is in play yet" hue={SURFACE_HUE.money}>
+        Nothing is owed to you, owed by you, held, or settled. The moment a job
+        of yours is taken or delivered, this is where the money sits and what it
+        is waiting on.
+      </Empty>
+    </div>
+  );
 
   return (
     <div style={{ display: "grid", gap: 12 }}>

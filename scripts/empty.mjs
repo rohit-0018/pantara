@@ -24,6 +24,9 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { BASE, aim, budget } from "./_base.mjs";
 import { fillFunnel, finishFunnel } from "./_funnel.mjs";
+/* ⛔ ROUND 37 · N4 · the TS hook, because the parameterised rule reads a real
+   market id out of the record rather than typing one. */
+import "./_ts.mjs";
 await aim();
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -36,7 +39,14 @@ const handle = `new${Date.now().toString(36)}`;
    surfaces that already do this well — `Empty`, `Refusal`, and the sentences
    round three wrote for `/record/greta`. A surface that says it another way
    should say it one of these ways instead. */
-const SAYS_NOTHING = /nothing (yet|here|in this|to )|nobody (has|yet)|no (rows|jobs|work|posts|record|one|body)|there (is|are) (no|nothing)|starts empty|not yet|none yet|cannot say|appears here when|fills from|when you|first row|no such/i;
+/* ⛔ ROUND 37 · N4 · AND IT ACCEPTS THE SENTENCES THE PRODUCT ACTUALLY WRITES.
+   *Driven the first time this gate saw the whole tree: it reported `/money/held`
+   and `/projects` as saying nothing, and both render an `Empty` — "Nothing held
+   in escrow" and "You are not in a project yet". The pattern wanted "nothing
+   yet" or the literal "not yet".* **A gate that only recognises its own phrasing
+   reports a product fault that does not exist, which is the third time this
+   round and the reason `ROUND-27` counts them.** */
+const SAYS_NOTHING = /\bnothing\b|\bnobody\b|\bno (rows|jobs|work|posts|record|one|body|money|line|projects?)\b|there (is|are) (no|nothing)|starts empty|\byet\b|none|cannot say|appears here when|fills from|when you|first row|no such/i;
 
 const settle = async (p) => {
   await p.waitForFunction(() => !document.querySelector(".ld"), null, { timeout: 12000 }).catch(() => {});
@@ -54,10 +64,49 @@ if (!(await finishFunnel(p))) {
   await browser.close(); process.exit(2);
 }
 
-/* the rail, read off the page rather than listed here */
-const places = [...new Set(await p.locator("a.rail-item").evaluateAll((els) =>
-  els.map((e) => e.getAttribute("href")).filter((h) => h && h.startsWith("/") && h !== "/welcome")))];
-if (places.length < 5) findings.push(`only ${places.length} place(s) found on the rail — the gate cannot walk what it cannot see`);
+/* ─── ⛔ ROUND 37 · N4 · THE POPULATION IS THE ROUTE TREE, NOT THE RAIL ──────
+
+   > # ⛔ **THE TRAP IS THE INSTRUMENT, NOT THE SCREENS.** *This read its places
+   > off `a.rail-item`, which is right, and `rail.ts` defaults the rail to SIX:
+   > `"" market work make inbox wire`. The tree holds 43 page routes. **So
+   > thirty-seven routes had never been measured by the gate that exists to
+   > measure them, and it printed ✓ the whole time.**
+
+   ⛔ **SO IT IS DERIVED FROM `find src/app -name page.tsx`, AND A ROUTE IN
+   NEITHER SET FAILS LOUDLY.** *A script that types its own route list is the
+   fault this row exists to end: if it reads 43 today and a route lands
+   tomorrow, the gate must find it without anyone editing the gate.*
+
+   ⛒ **AND THE EXCLUSIONS ARE A STATED RULE RATHER THAN A MEASUREMENT, WHICH IS
+   WHY THEY ARE WRITTEN OUT HERE AND THE TREE IS NOT.** *Some routes are not a
+   signed-in member's screen at all — the door, and the probe that throws on
+   purpose so the error boundary can be driven.* **An exclusion nobody states is
+   indistinguishable from a route nobody found.** */
+const NOT_A_MEMBERS_SCREEN = ["/enter", "/forgot", "/verify", "/welcome", "/onboarding", "/throw-probe"];
+/** ⛔ WHAT A PARAMETERISED ROUTE GETS, AS A RULE THE NEXT READER CAN SEE.
+ *  *The member has no rows by construction, so every subject here is one of the
+ *  RECORD's — which is the harder case: the page has something to draw and the
+ *  question is whether the member's own empty half says so.* */
+const SUBJECT = { "[handle]": "ines", "[code]": "PR-0108", "[id]": "BL-0104", "[market]": "", "[lens]": "open", "[view]": "held", "[slug]": "assurance", "[name]": "assurance", "[list]": "followers" };
+const tree = [];
+(function walk(dir, url) {
+  for (const e of readdirSync(dir)) {
+    const f = join(dir, e);
+    if (statSync(f).isDirectory()) { walk(f, `${url}/${e}`); continue; }
+    if (e !== "page.tsx") continue;
+    tree.push(url.replace(/\/\([^)]*\)/g, "") || "/");
+  }
+})("src/app", "");
+
+const { markets } = await import("../src/lib/house.ts");
+SUBJECT["[market]"] = markets()[0]?.id ?? "";
+const fill = (r) => { let u = r; for (const [k, v] of Object.entries(SUBJECT)) u = u.split(k).join(v); return u; };
+const unknown = tree.filter((r) => fill(r).includes("["));
+if (unknown.length) findings.push(`⛔ ${unknown.length} route(s) have a parameter this gate has no rule for: ${unknown.join(" ")} — add one to SUBJECT rather than letting them go unmeasured`);
+
+const places = tree.filter((r) => !NOT_A_MEMBERS_SCREEN.includes(r) && !fill(r).includes("[")).map(fill);
+console.log(`  … empty — ${tree.length} route(s) in the tree · ${NOT_A_MEMBERS_SCREEN.length} excluded by rule · ${places.length} walked`);
+if (places.length < 20) findings.push(`only ${places.length} route(s) to walk out of ${tree.length} — the gate cannot measure what it cannot see`);
 
 /* ⛔ ④ AND WHOSE LIFE THE PAGE IS SHOWING, ON EVERY SURFACE THAT ADMITS IT IS
    GENERATED. The population is DERIVED from where `<Generated` is mounted, so a
@@ -85,7 +134,15 @@ for (const place of places) {
   const figures = await p.locator("[data-figure]").evaluateAll((els) =>
     els.map((e) => e.getAttribute("data-figure"))).catch(() => []);
   const nonZero = figures.filter((f) => f && !/^0([.,]0+)?$/.test(String(f).replace(/[£$,%]/g, ""))).length;
-  const says = SAYS_NOTHING.test(text);
+  /* ⛔ ROUND 37 · N4 · THE ANSWER IS STRUCTURAL FIRST AND LINGUISTIC SECOND.
+     *Driven: with `/projects`' `Empty` deleted the page still passed, because
+     the Doorway's own fact line says "nobody adds you to a project" and
+     `nobody` was in the pattern. A gate legible only as English is not a
+     gate.* **`data-empty` is the component this product renders when there is
+     nothing; the prose is accepted only where one is mounted.** ⚑ *A surface
+     with NO zero figures never needed one — it is not drawing nothing.* */
+  const mounted = await p.locator("[data-empty]").count().catch(() => 0);
+  const says = mounted > 0 || (figures.length > 0 && nonZero > 0);
   const junk = /\bundefined\b|\bNaN\b|\bInfinity\b|\[object Object\]/.test(text);
   const blank = text.trim().length < 120;
 
