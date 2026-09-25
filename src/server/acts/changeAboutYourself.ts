@@ -35,7 +35,10 @@ const WRITABLE: Record<string, (v: unknown) => unknown> = {
   domains: (v) => JSON.stringify(Array.isArray(v)
     ? (v as unknown[]).map(String).filter((d) => DOMAINS.some((x) => x.id === d))
     : []),
-  consent: (v) => JSON.stringify(toConsent((v ?? {}) as { record?: string; card?: string; contact?: string })),
+  /* ⛔ ROUND 37 · N3 · `shown` TRAVELS WITH THE OTHER THREE. *It was not in this
+     shape, so the one consent a member could give about being counted could not
+     reach the column.* */
+  consent: (v) => JSON.stringify(toConsent((v ?? {}) as { record?: string; card?: string; contact?: string; shown?: boolean })),
 };
 
 export async function changeAboutYourself(field: string, value: unknown): Promise<Did> {

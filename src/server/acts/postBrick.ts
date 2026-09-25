@@ -21,6 +21,7 @@ import { sql } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { refreshJobs } from "@/lib/db/jobs";
+import { refreshMembers } from "@/lib/db/members";
 import { DOMAINS } from "@/lib/taxonomy";
 import { ASSET_LABEL } from "@/lib/types";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
@@ -121,6 +122,13 @@ export async function postBrick(draft: {
   if (!wrote.length) return refused("The record refused it — nothing was posted.", "refused");
 
   refreshJobs();
+  /* ⛔ ROUND 37 · N3 · AND THE MEMBER'S OWN STANDING IN THE CENSUSES. *This
+     act is one of the real events that puts a member into `ACTIVE` — so the
+     population that ten call sites count has changed, and an overlay nobody
+     refreshes is a write nobody can see.* ⛑ **Driven: without this the census
+     moved on the NEXT member's page load, and `npm run counted` reported the
+     change against the wrong person.** */
+  refreshMembers();
   const code = wrote[0].label;
   return did(
     price > 0

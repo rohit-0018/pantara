@@ -4909,3 +4909,39 @@ one fact and no way to notice when they disagree.*
 *`WireClock` renders `Live` / `Quiet` — and that asserts RECENCY, computed from the newest post's own
 timestamp, not authenticity.* **A different claim with a different answer**, and its own header has
 said so since it was written: *"a live clock in a fixed-time fixture."*
+
+---
+
+## ROUND 37 · N3 · COUNTED WHERE THEY ACTUALLY DID SOMETHING
+
+**Functional.** ⛔ **THE PUSH IS INTO `ACTIVE` AND NEVER INTO `MEMBERS`, AND THAT DISTINCTION IS THE
+WHOLE FIX.** *The last attempt pushed into `MEMBERS` and broke `/record/bea/followers` — declared 53,
+rendered 57 — because `social.ts` DERIVES the follower graph over `MEMBERS`, so five people who
+answered a door became followers of somebody they had never heard of.* ⚑ **`ACTIVE` is
+`MEMBERS.filter(...)`, a separate array that ten call sites count and `social.ts` does not read: a
+census can see a real member without a single edge being invented.**
+
+**Bound to:** *`social.ts` building from `MEMBERS`.* ⛔ **The day it builds from `ACTIVE`, this
+reintroduces the exact bug it was written to avoid** — and `npm run job` on `/record/<handle>/followers`
+is what would say so.
+**To reverse:** delete the push. ⛔ *Driven: `npm run counted` goes red saying the census did not move.*
+
+**Visual.** ⛔ **THE CONSENT IS A FOURTH ANSWER IN THE EDITOR THAT ALREADY HOLDS THREE, NOT A NEW
+PANEL.** *`shownInNetwork` was hardcoded `false` in `toConsent` and written nowhere in the product,
+while three files read it to decide whether a member is drawn and `asked.ts` already listed it as a
+question nobody had been asked.* ⚑ **And the control names its consequence — "Only where you have done
+something — posted work, taken it, or joined a room"** — because `ROUND-15`'s half of the Netflix rule
+is that the consequence is the label, and a consent control without one is a switch rather than a
+decision.
+
+**Bound to:** *silence still meaning refusal.* ⛔ **The default is untouched: absent is no.** *What
+changed is that a member can break the silence; the row's own trap is that a member who consented to
+nothing appearing nowhere is correct.*
+**To reverse:** hardcode the field again. ⛔ *Driven: `npm run counted` goes red on the second member,
+who said nothing and would be counted anyway.*
+
+⛑ **AND ONE THING THE DRIVE FOUND THAT NO READING WOULD HAVE:** *the first green run reported the
+census moving for the WRONG MEMBER. `agreeCut`, `postBrick`, `takeJob` and `joinSociety` refreshed the
+overlays they write and not the members overlay — so a member entered `ACTIVE` on the NEXT person's
+page load.* **An overlay nobody refreshes is a write nobody can see, which is round 23's step ⑤ in a
+population rather than on a page.**

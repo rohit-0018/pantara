@@ -179,6 +179,30 @@ export function ProfileEdit({ m }: { m: Member }) {
             {REACHED_BY.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
         </Row>
+        {/* ── ⛔ ROUND 37 · N3 · THE FOURTH, AND IT WAS A CONSTANT ────────────
+            *`shownInNetwork` was hardcoded `false` in `toConsent` and written
+            nowhere in the product, while THREE files read it to decide whether
+            a member is drawn — and `asked.ts` already listed it as a question
+            nobody has been asked.* **So a member could never be counted in any
+            population that describes the people here, because they could never
+            say yes.**
+            ⛒ **AND THE ANSWER IS STILL NO UNTIL THEY SAY OTHERWISE.** *Silence
+            is refusal in this record and stays refusal; what changed is that a
+            member can break the silence.* ⚑ *It reads as a question about being
+            counted rather than about a graph, because "the network" is a word
+            for a screen and this is a decision about being seen at all.* */}
+        <Row k="Counted among the people here" field="consent" state={undefined}>
+          <select defaultValue={seen.shown ? "Yes" : "No"} style={input} aria-label="counted in the network"
+            onChange={(e) => void save("consent", { ...seen, shown: e.target.value === "Yes" })}>
+            {["No", "Yes"].map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          {/* ⛔ AND IT SAYS WHAT SAYING YES ACTUALLY DOES. *A consent control
+              that does not name its consequence is a switch, not a decision —
+              `ROUND-15`'s Netflix half: the consequence is the label.* */}
+          <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.45 }}>
+            Only where you have done something — posted work, taken it, or joined a room.
+          </span>
+        </Row>
       </div>
     </Panel>
   );

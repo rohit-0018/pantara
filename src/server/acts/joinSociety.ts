@@ -23,6 +23,7 @@
 import { sql } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { refreshSocieties } from "@/lib/db/societies";
+import { refreshMembers } from "@/lib/db/members";
 import { SOCIETIES, MEMBERSHIPS } from "@/lib/seed";
 import { joinRefusal } from "@/lib/bar";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
@@ -63,6 +64,21 @@ export async function joinSociety(id: string): Promise<Did> {
     return refused("The room did not take it — its door or its cap moved while you were reading.", "refused");
 
   refreshSocieties();
+
+  /* ⛔ ROUND 37 · N3 · AND THE MEMBER'S OWN STANDING IN THE CENSUSES. *This
+
+     act is one of the real events that puts a member into `ACTIVE` — so the
+
+     population that ten call sites count has changed, and an overlay nobody
+
+     refreshes is a write nobody can see.* ⛑ **Driven: without this the census
+
+     moved on the NEXT member's page load, and `npm run counted` reported the
+
+     change against the wrong person.** */
+
+  refreshMembers();
+
   return did(`You are in ${s.name}. The roster says so, and it will tomorrow.`,
     `society_members[${s.id}/${who.handle}]`, { society: s.id }, `/society/${s.id}`);
 }

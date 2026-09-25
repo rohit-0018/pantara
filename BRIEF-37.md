@@ -279,7 +279,7 @@ this tree.**
 > what a world he has ruled STAYS requires; a row that deleted it would now contradict him outright,
 > not merely guess.*
 
-- [ ] **N3 · A MEMBER WHO JOINS IS COUNTED WHERE THEY ACTUALLY DID SOMETHING**
+- [x] **N3 · A MEMBER WHO JOINS IS COUNTED WHERE THEY ACTUALLY DID SOMETHING**
 
 **THE END:** *a member who joined at the door appears in every population a real event puts them in —
 the follower graph, the matcher, their Life profile, the pair ledger, and every census figure that

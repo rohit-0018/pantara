@@ -12,6 +12,7 @@
 import { sql } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { refreshJobs } from "@/lib/db/jobs";
+import { refreshMembers } from "@/lib/db/members";
 import { did, refused, type Did, mustBeVerified, isReal, noCounterparty } from "./_shape";
 
 export async function takeJob(code: string): Promise<Did> {
@@ -102,5 +103,12 @@ export async function takeJob(code: string): Promise<Did> {
   }
   /* ⛔ STEP ⑤: the next read sees it. A write nobody can see is a leak. */
   refreshJobs();
+  /* ⛔ ROUND 37 · N3 · AND THE MEMBER'S OWN STANDING IN THE CENSUSES. *This
+     act is one of the real events that puts a member into `ACTIVE` — so the
+     population that ten call sites count has changed, and an overlay nobody
+     refreshes is a write nobody can see.* ⛑ **Driven: without this the census
+     moved on the NEXT member's page load, and `npm run counted` reported the
+     change against the wrong person.** */
+  refreshMembers();
   return did("Taken — the clock is running.", `jobs.holder[${code}]`, { code, state: "held" }, `/brick/${code}`);
 }

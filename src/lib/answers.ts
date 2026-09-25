@@ -43,9 +43,24 @@ const CONTACT: Record<string, Consent["contactable"]> = {
   "Anyone": "anyone", "People we both know": "mutuals", "One room": "society", "Nobody": "nobody",
 };
 
-/** ⛔ THE THREE ASKED, AND THE SIX THAT ARE NOT. An unasked permission is
- *  REFUSED, never assumed — `E3` decides whether to ask. */
-export function toConsent(a: { record?: string | null; card?: string | null; contact?: string | null }): Consent {
+/** ⛔ THE FOUR ASKED, AND THE FIVE THAT ARE NOT. An unasked permission is
+ *  REFUSED, never assumed — `E3` decides whether to ask.
+ *
+ *  ── ⛔ ROUND 37 · N3 · `shownInNetwork` BECAME THE FOURTH, AND IT HAD TO ────
+ *
+ *  > # ⛔ **IT WAS HARDCODED `false` HERE AND WRITTEN NOWHERE IN THE PRODUCT.**
+ *  > *`asked.ts` already registered it as a question nobody has been asked —
+ *  > "Whether you appear in the network graph", `when: "default"` — and three
+ *  > files read it to decide whether a member is drawn.*
+ *
+ *  ⛔ **SO "ON THEIR OWN CONSENT TERMS" HAD NO TERMS TO EXPRESS.** *A member
+ *  could never be counted in any population, because they could never say yes;
+ *  and worse, this function DISCARDED whatever was stored, so a yes set any
+ *  other way was reset by the member's next save of an unrelated field.*
+ *  ⚑ **The default is untouched: absent still means no.** *Silence is refusal
+ *  and stays refusal — what changed is that a member can now break the
+ *  silence.* */
+export function toConsent(a: { record?: string | null; card?: string | null; contact?: string | null; shown?: boolean | null }): Consent {
   return {
     recordVisibility: VISIBILITY[a.record ?? ""] ?? "private",
     cardVisibility: VISIBILITY[a.card ?? ""] ?? "private",
@@ -55,17 +70,21 @@ export function toConsent(a: { record?: string | null; card?: string | null; con
     mayTagIntoWork: false,
     mayNameOnVenture: false,
     mayListAsReference: false,
-    shownInNetwork: false,
+    shownInNetwork: a.shown === true,
   };
 }
 
 /** the other direction, for `E4`'s editor: what the member sees for what is stored. */
-export function fromConsent(c: Consent): { record: string; card: string; contact: string } {
+export function fromConsent(c: Consent): { record: string; card: string; contact: string; shown: boolean } {
   const back = (v: string, table: Record<string, string>) =>
     Object.entries(table).find(([, id]) => id === v)?.[0] ?? "";
   return {
     record: back(c.recordVisibility, VISIBILITY),
     card: back(c.cardVisibility, VISIBILITY),
     contact: back(c.contactable, CONTACT),
+    /* ⛔ ROUND 37 · N3 · AND WHAT IS STORED COMES BACK, or the editor shows a
+       member a control that does not reflect their own answer — and every save
+       of any other field would silently reset it. */
+    shown: c.shownInNetwork === true,
   };
 }

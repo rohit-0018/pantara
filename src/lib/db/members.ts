@@ -36,7 +36,7 @@
      the re-roll landmine wearing a feature's clothes.*                     */
 import { sql } from "./pg";
 import { overlay } from "./overlay";
-import { MEMBER_BY_HANDLE } from "../seed";
+import { MEMBER_BY_HANDLE, ACTIVE } from "../seed";
 import { hash } from "../rng";
 import { NOW } from "../taxonomy";
 import { toConsent } from "../answers";
@@ -173,6 +173,50 @@ async function load(): Promise<void> {
        changed in the database is the tier every `isHouse()` in the product
        reads.* */
     if (r.tier != null) had.tier = (r.tier === "operator" || r.tier === "house" ? r.tier : "standard") as Member["tier"];
+  }
+
+  /* ─── ⛔ ROUND 37 · N3 · AND A REAL EVENT PUTS THEM IN THE CENSUSES ────────
+
+     > # ⛔ **`ACTIVE` IS WHAT TEN CALL SITES ACROSS NINE FILES COUNT WHEN THEY SAY "the people on this platform".**
+     > *The front page's "with a record", the societies page's per-member
+     > counts, the network's "people with no line yet", `/life/[handle]`'s
+     > clearing bar, `race.ts`'s ranked and unranked, `places.ts`, `content.ts`,
+     > `network.ts`'s verticals, `WorkActs`' candidates.* **A member who joined
+     > at the door entered none of them.**
+
+     ⛔ **AND THIS PUSHES INTO `ACTIVE` AND NEVER INTO `MEMBERS`, WHICH IS THE
+     WHOLE OF THE FIX AND THE WHOLE OF THE LAST ATTEMPT'S FAILURE.** *The note
+     above records what happened when a first version pushed into `MEMBERS`:
+     `npm run job` went red on `/record/bea/followers` — declared 53, rendered
+     57 — because `social.ts` DERIVES the follower graph over `MEMBERS`, so five
+     people who answered a door became followers of somebody they had never
+     heard of.* **`ACTIVE` is `MEMBERS.filter(...)`, a separate array, and
+     `social.ts` reads `MEMBERS`: so a census can see them without a single
+     edge being invented.**
+
+     ⛒ **TWO CONDITIONS, AND SILENCE IS REFUSAL.** *`shownInNetwork` defaults to
+     FALSE for a member who has only answered the door — so a member who
+     consented to nothing appears nowhere, which is correct and not a bug.*
+     **And they must have DONE something: the row's END is "counted where they
+     actually did something", not "counted for existing".**
+
+     ⚑ **IT IS `lib/db/societies.ts`'s PATTERN, WHICH THE ROW SAYS TO READ FIRST**
+     — a real join is pushed into the derived population it belongs in, keyed on
+     what is already there so a second hydrate adds nothing. */
+  const did = await sql<{ label: string }>(
+    `select distinct m.label
+       from members m
+       join credentials c on c.member_id = m.id
+      where exists (select 1 from jobs j where j.issuer = m.id or j.holder = m.id)
+         or exists (select 1 from society_members sm where sm.member_id = m.id)`).catch(() => []);
+  const already = new Set(ACTIVE.map((m) => m.handle));
+  for (const r of did) {
+    if (already.has(r.label)) continue;
+    const m = MEMBER_BY_HANDLE[r.label];
+    /* ⛔ THEIR OWN TERMS. A member who has not said yes is not counted. */
+    if (!m || m.removed || !m.consent?.shownInNetwork) continue;
+    ACTIVE.push(m);
+    already.add(r.label);
   }
 }
 

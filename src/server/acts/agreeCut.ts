@@ -23,6 +23,7 @@ import { tx } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { uuidv7 } from "@/lib/db/uuid";
 import { refreshJobs } from "@/lib/db/jobs";
+import { refreshMembers } from "@/lib/db/members";
 import { refreshProjects } from "@/lib/db/projects";
 import { did, refused, type Did, mustBeVerified } from "./_shape";
 import type { DraftBrick } from "@/lib/types";
@@ -128,6 +129,13 @@ export async function agreeCut(cutId: string, shape: string = "parallel"): Promi
 
     await q(`update cuts set agreed_at = $1::bigint, moved_at = $1::bigint where id = $2::uuid`, [at, cutId]);
     refreshJobs();
+    /* ⛔ ROUND 37 · N3 · AND THE MEMBER'S OWN STANDING IN THE CENSUSES. *This
+       act is one of the real events that puts a member into `ACTIVE` — so the
+       population that ten call sites count has changed, and an overlay nobody
+       refreshes is a write nobody can see.* ⛑ **Driven: without this the census
+       moved on the NEXT member's page load, and `npm run counted` reported the
+       change against the wrong person.** */
+    refreshMembers();
     refreshProjects();
     /* ⛔ AND THE SENTENCE SAYS ONLY WHAT IS TRUE. *It said "as one block" about
        a thing that did not exist; there IS one now, and it is named.* */
