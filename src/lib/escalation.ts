@@ -1,4 +1,11 @@
 import { BRICKS, BLOCKS, MEMBER_BY_HANDLE, MEMBERSHIPS, APPROVALS } from "./seed";
+/* ⛔ ROUND 39 · N2 · ALIASED, BECAUSE `confirmed` ALREADY MEANS SOMETHING ELSE
+   IN THIS FILE. *Line ~230 counts CONFIRMED DELIVERIES for the newcomer cap; a
+   bare import is shadowed inside that same function, and the gate would have
+   compared a registration list against a number.* **It is `BRIEF-39`'s
+   "credentials names three unrelated things" trap in miniature, and the
+   compiler only caught it because the shadow happened to be a `Number`.** */
+import { confirmed as confirmedRegistrations, declared, NOT_CONFIRMED } from "./registrations";
 import { NOW, DAY, DOMAIN_BY_ID } from "./taxonomy";
 import type { Brick } from "./types";
 
@@ -112,7 +119,15 @@ export type Refusal = { rule: string; why: string; clears: string; href?: string
 const CREDENTIAL_MEETS: Record<string, RegExp> = {
   sra: /^SRA\b/i,
   fca: /^FCA\b/i,
-  "audit-firm": /CREST|audit/i,
+  /* ⛔ ROUND 39 · N2 · THIS WAS `/CREST|audit/i` AND IT WAS NOT ANCHORED.
+     *Its two siblings are `^SRA\b` and `^FCA\b`; this one matched ANYWHERE in
+     free text, so a member typing "I have audited books for ten years" cleared
+     the gate on one of the exactly two licensed fields with takeable work.*
+     ⛑ **The looser case is the worse one, and a reader caught it** —
+     `BRIEF-39` names it as a trap and says to derive all three before touching
+     any. **Derived, and now all three are the same shape.**
+     ⚑ *`CREST SPECIMEN` — the string the fixture deals — still matches.* */
+  "audit-firm": /^(CREST|AUDIT)\b/i,
 };
 const CREDENTIAL_NAME: Record<string, string> = {
   sra: "an SRA number",
@@ -245,12 +260,31 @@ export function takeRefusals(handle: string, b: Brick): Refusal[] {
      difference between a market and a members' club. */
   const needs = DOMAIN_BY_ID[b.domain]?.requiresCredential;
   if (needs) {
-    const held = MEMBER_BY_HANDLE[handle]?.credentials ?? [];
-    const has = held.some((c) => CREDENTIAL_MEETS[needs]?.test(c));
+    /* ⛔ ROUND 39 · N2 · THIS READ EVERY STRING ON THE RECORD AND OPENED THE
+       WORK ON ANY OF THEM.
+       > **HIS RULING, 2026-09-25:** *"a declared number gets recorded but opens
+       > nothing until confirmed"* — ***"somebody else must confirm it."***
+       *Driven the same day: `pieter` wears `SRA SPECIMEN-0002` and this
+       function returned ZERO refusals against an open Legal job, while
+       `npm run credentials` said of that very string, in the same tree, that it
+       is "invalid on sight and could not belong to anybody".*
+       ⛑ **`confirmed()` IS THE ONLY LIST THAT MAY OPEN ANYTHING** and the
+       rename in `types.ts` is what made this line impossible to leave alone.
+       ⚑ **The refusal now tells the truth about what is on the record** — it
+       used to say "no credential at all" to a member who could see one printed
+       on their own page, which reads as a bug rather than a rule. */
+    const m2 = MEMBER_BY_HANDLE[handle];
+    const proven = m2 ? confirmedRegistrations(m2) : [];
+    const claimed = m2 ? declared(m2) : [];
+    const has = proven.some((c) => CREDENTIAL_MEETS[needs]?.test(c.number));
     if (!has) out.push({
       rule: `${DOMAIN_BY_ID[b.domain].name} is licensed`,
-      why: `Work in this field needs ${CREDENTIAL_NAME[needs]} on your record. Yours carries ${held.length ? held.join(", ") : "no credential at all"}.`,
-      clears: "A registered credential on your profile",
+      why: claimed.length
+        ? `Work in this field needs ${CREDENTIAL_NAME[needs]} somebody has checked. Your record carries ${claimed.map((c) => c.number).join(", ")}, put there by you and confirmed by nobody.`
+        : `Work in this field needs ${CREDENTIAL_NAME[needs]} on your record, and yours carries none.`,
+      /* ⛒ `G11`: it says what would lift it, and it no longer points a member
+         at something no member in this product can do. */
+      clears: claimed.length ? NOT_CONFIRMED.clears : "Put your registration on your record — then somebody other than you has to check it",
       href: `/record/${handle}`,
     });
   }

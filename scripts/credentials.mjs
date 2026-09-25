@@ -43,7 +43,14 @@ const REAL = [
   { who: "CREST", re: /\bCREST[\s-]*registered\b/i },
 ];
 
-const held = MEMBERS.flatMap((m) => m.credentials.map((c) => ({ handle: m.handle, c })));
+/* ⛔ ROUND 39 · N2 · `m.credentials` BECAME `m.registrations`, AND THE RENAME
+   IS WHY THIS LINE HAD TO BE LOOKED AT. *A bare `string[]` could not say
+   whether anybody had checked the string; this gate reads every one of them
+   either way, because its question — "is this the shape a real register
+   issues" — is about the STRING and not about who confirmed it.*
+   ⚑ **Its own header still holds: it measures the FIXTURE, not the database, so
+   a real-shaped string a member types is outside what it can see.** */
+const held = MEMBERS.flatMap((m) => m.registrations.map((r) => ({ handle: m.handle, c: r.number })));
 /* ⛔ AND THE INJURY IS A STRING, NOT THE TREE — `ROUND-24` §⑤'s rule: a gate
    that edits `src` to prove itself is a gate that can leave `src` edited. */
 if (SELFTEST) held.push({ handle: "__selftest", c: "SRA 8241173" });

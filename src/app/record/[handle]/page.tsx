@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ActBtn } from "@/components/ActBtn";
+import { declareARegistration } from "@/server/acts/declareARegistration";
+import { declared, confirmed, NOT_CONFIRMED, YOUR_OWN } from "@/lib/registrations";
 import { notFound } from "next/navigation";
 import { PLAIN } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
@@ -304,8 +307,52 @@ export default async function Record(
                 <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>{m.location}</span>
                 <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>Joined {date(m.joinedAt)}</span>
                 {m.identityVerified && <span style={{ paddingLeft: 9, borderLeft: "1px solid var(--color-line)" }}>Identity checked</span>}
-                {m.credentials.map((c) => <Chip key={c} hue={DOMAIN_HUE.LE}>{c}</Chip>)}
+                {/* ─── ⛔ ROUND 39 · N2 · A CLAIM KEEPS ITS SLOT AND IS MARKED ──
+
+                    > **HIS RULING, 2026-09-25:** *"a declared number gets
+                    > recorded but opens nothing until confirmed"* —
+                    > ***"somebody else must confirm it."***
+
+                    REFERENCE · **DoorDash "Profile badges"**
+                    `refero.design/pages/d7c5c752-9d6b-4b2f-b811-44205818b867`
+                    *(image opened 2026-09-25 · Empty State · Achievements)* —
+                    **two cards of identical shape; the unearned one is rendered
+                    entirely at a reduced weight, mark, title and every
+                    criterion, and it still occupies its slot.**
+                    ⛑ **SO THIS IS NOT HIDDEN AND NOT MOVED.** *It was a chip in
+                    the LE hue, which is this product's word for "licensed
+                    work" — the one colour it must not wear while nobody has
+                    checked it.* **It keeps the chip and loses the hue.**
+                    ⚑ *And the criteria stay legible: the line beneath says what
+                    would confirm it, once, because every claim here has the
+                    same answer.* */}
+                {declared(m).map((c) => (
+                  <Chip key={c.number} hue={c.confirmedAt !== null ? DOMAIN_HUE.LE : undefined}>{c.number}</Chip>
+                ))}
               </div>
+              {declared(m).length > 0 && confirmed(m).length === 0 && (
+                <span style={{ fontSize: 12.5, color: "var(--room-ink-3)", lineHeight: 1.5 }}>
+                  <b style={{ fontWeight: 700 }}>{NOT_CONFIRMED.mark}</b> · {isMe ? YOUR_OWN.says : NOT_CONFIRMED.says} {NOT_CONFIRMED.clears}
+                </span>
+              )}
+              {/* ⛔ ROUND 39 · N2 · AND THE ACT, ON YOUR OWN RECORD, BESIDE THE
+                  FACT THAT MOTIVATES IT. *`ROUND-16`'s first ordering rule.*
+                  ⛑ **UNTIL THIS COMMIT THERE WAS NO WAY TO DO THIS AT ALL**, and
+                  the take-refusal on a licensed field told members to do it:
+                  "A registered credential on your profile." *The product's own
+                  instruction pointed at something no member in it could do.*
+                  ⚑ **`kind="asks"` because it needs a line first**, and the
+                  `done` text is the second half of his ruling rather than a
+                  congratulation — it is recorded, and it opens nothing. */}
+              {isMe && (
+                <div style={{ display: "flex" }}>
+                  <ActBtn label={declared(m).length ? "Declare another registration" : "Declare a registration"} kind="asks" size="sm"
+                    act={declareARegistration}
+                    ask="The registration number as the register issued it — “SRA 123456”. It is kept on your record and shown as your own claim. It opens nothing until somebody other than you has checked it against the register."
+                    placeholder="Registration number"
+                    done="On your record — and nobody has checked it yet" />
+                </div>
+              )}
               {/* ⛔ ROUND 16 · §J1 · A RECORD YOU CANNOT WRITE STILL HAS ONE ACT,
                   AND IT IS THE ONLY ONE THIS PRODUCT GIVES ITS OWNER: choosing
                   which of it a stranger sees. `Credential.tsx` has been eight

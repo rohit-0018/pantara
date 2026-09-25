@@ -41,7 +41,7 @@ import { hash } from "../rng";
 import { NOW } from "../taxonomy";
 import { toConsent } from "../answers";
 import { JOINED } from "../joined";
-import type { Consent, Member, DomainId, EntityKind } from "../types";
+import type { Consent, Member, DomainId, EntityKind, Registration } from "../types";
 
 type Row = {
   label: string; name: string | null; kind: string | null; bio: string | null;
@@ -93,7 +93,14 @@ function fromRow(r: Row): Member {
        of an account that has only just joined is `0`, with nothing subtracted
        to make it so.* */
     addressProven: r.address_proven != null ? Number(r.address_proven) : undefined,
-    credentials: [],
+    /* ⛔ ROUND 39 · N2 · THIS WAS `credentials: []`, HARDCODED, FOR EVERY
+       ACCOUNT THAT WALKED IN. *So a real member could not have a registration
+       at all — while the take-refusal on a licensed field told them its way out
+       was "a registered credential on your profile".* **The product's own
+       instruction pointed at something no member in it could do.**
+       ⛑ *Filled from `member_registrations` by the loader below, which is where
+       the join lives; this is the empty start it overlays.* */
+    registrations: [],
     location: r.location ?? "",
     jurisdiction: r.jurisdiction ?? "",
     /* ⛔ THE COLUMN HOLDS A `Consent`, NOT THE LABELS A MEMBER PRESSED. The
@@ -132,6 +139,30 @@ async function load(): Promise<void> {
             m.tier,
             c.verified_at::text as address_proven
        from members m left join credentials c on c.member_id = m.id`);
+
+  /* ─── ⛔ ROUND 39 · N2 · WHAT THE MEMBER PUT THERE, AND WHO CONFIRMED IT ───
+
+     ⛒ **A SECOND STATEMENT RATHER THAN A JOIN, because a member may have more
+     than one.** *Folding it into the query above would multiply every member
+     row by their registrations and the overlay loop would run more than once
+     per member — which is how a count doubles quietly.*
+     ⚑ **It is one round trip for the whole table**, keyed by handle, and the
+     table is small by construction: nothing in this product writes a second
+     one for the same number (`member_registrations_once`). */
+  const regs = await sql<{ label: string; field: string; number: string; declared_at: string; confirmed_at: string | null }>(
+    `select m.label, r.field, r.number, r.declared_at::text, r.confirmed_at::text
+       from member_registrations r join members m on m.id = r.member_id
+      order by r.declared_at asc`).catch(() => []);
+  const byHandle = new Map<string, Registration[]>();
+  for (const r of regs)
+    (byHandle.get(r.label) ?? byHandle.set(r.label, []).get(r.label)!).push({
+      number: r.number, field: r.field,
+      declaredAt: Number(r.declared_at),
+      /* ⛔ NULL IS THE NORMAL STATE. *Nothing in this product writes
+         `confirmed_at`, and his ruling is what that implements: recorded,
+         shown, opening nothing.* */
+      confirmedAt: r.confirmed_at != null ? Number(r.confirmed_at) : null,
+    });
   for (const r of rows) {
     const had = MEMBER_BY_HANDLE[r.label];
     if (!had) {
@@ -148,6 +179,8 @@ async function load(): Promise<void> {
          derived population when something real puts them there. *That is `E5`'s
          subject — what is not yours yet, and what would make it yours.* */
       const m = fromRow(r);
+      /* ⛔ ROUND 39 · N2 · AND A MEMBER WHO WALKED IN CAN NOW CARRY ONE. */
+      m.registrations = byHandle.get(r.label) ?? [];
       MEMBER_BY_HANDLE[r.label] = m;
       JOINED.add(r.label);
       continue;
@@ -173,6 +206,15 @@ async function load(): Promise<void> {
        changed in the database is the tier every `isHouse()` in the product
        reads.* */
     if (r.tier != null) had.tier = (r.tier === "operator" || r.tier === "house" ? r.tier : "standard") as Member["tier"];
+    /* ⛔ ROUND 39 · N2 · AND WHAT THEY DECLARED, WHICH THE TABLE OWNS OUTRIGHT.
+       *Unlike the columns above, an empty result is not "ask the fixture" — a
+       seeded member's registrations come from the fixture and a real member's
+       come from here, and a member who has declared none has none.*
+       ⛑ **So it is appended to whatever the fixture dealt rather than replacing
+       it**, which keeps the 15 seeded claims exactly where they were while a
+       real member's own claim lands on the same list. */
+    const mine = byHandle.get(r.label);
+    if (mine) had.registrations = [...had.registrations.filter((x) => !mine.some((y) => y.number === x.number)), ...mine];
   }
 
   /* ─── ⛔ ROUND 37 · N3 · AND A REAL EVENT PUTS THEM IN THE CENSUSES ────────

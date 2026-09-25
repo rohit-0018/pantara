@@ -142,7 +142,7 @@ one pattern refero does not hold, and saying so is a result, not a failure.*
     list.** Changing what the control SAYS is not a change to what the plans sell. **This row does not
     touch the second thing.**
 
-- [ ] **N2 · A DECLARED REGISTRATION IS KEPT, AND OPENS NOTHING UNTIL SOMEBODY ELSE CONFIRMS IT**
+- [x] **N2 · A DECLARED REGISTRATION IS KEPT, AND OPENS NOTHING UNTIL SOMEBODY ELSE CONFIRMS IT**
 
   **THE END.** A member working in a field the law licenses can put their own registration number on
   their own record, **it is kept, and they can read it back there.** Until somebody other than the member

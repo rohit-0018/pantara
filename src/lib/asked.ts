@@ -105,8 +105,15 @@ export const ASKED: Asked[] = [
     where: "the first time money moves — the door says so on its last step" },
   { path: "Member.entityVerified", says: "Whether your company is checked", when: "platform",
     where: "the first time a company is paid" },
-  { path: "Member.credentials", says: "Credentials somebody else confirmed", when: "platform",
-    where: "a credential is issued to you; you cannot write one" },
+  /* ⛔ ROUND 39 · N2 · IT SAID "you cannot write one" AND HIS RULING OVERTURNS IT.
+     > **2026-09-25:** *"a declared number gets recorded but opens nothing until
+     > confirmed"* — ***"somebody else must confirm it."***
+     ⛑ **THE PRODUCT NOW TELLS A MEMBER THE SAME THING IT DOES.** *`BRIEF-39`'s
+     trap: this sheet and the profile act are two homes for one rule and they
+     agreed; changing one would have left the product telling a member something
+     it no longer does.* **Both moved in the same commit.** */
+  { path: "Member.registrations", says: "Registrations you have declared, and whether anybody confirmed them", when: "in-product",
+    where: "your own record — kept and shown, and opening nothing until somebody other than you has checked it" },
   { path: "Member.tier", says: "Your tier", when: "platform", where: "what you pay for, in the Premium room" },
   { path: "Member.restricted", says: "Whether you are restricted", when: "platform",
     where: "Trust & Safety, with the reason and the date on the record" },

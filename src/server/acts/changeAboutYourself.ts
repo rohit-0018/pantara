@@ -11,8 +11,12 @@
    somebody else does not fail a check — it updates nobody.**
 
    ⚑ **AND THE WRITABLE SET IS `E3`'s RULING RATHER THAN WHATEVER THE BODY
-   HOLDS.** Verification, credentials and a tier are the platform's own, and no
-   branch here can reach them.                                              */
+   HOLDS.** Verification and a tier are the platform's own, and no branch here
+   can reach them. ⛔ **ROUND 39 · N2 · A REGISTRATION CAME OFF THAT LIST** —
+   *his ruling of 2026-09-25 makes declaring one the member's, and only
+   CONFIRMING it somebody else's* — **and it lives in its own table, so
+   `declareARegistration` writes it and this act names that one rather than
+   telling a member it cannot be done.**                                              */
 import { sql } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { refreshMembers } from "@/lib/db/members";
@@ -50,7 +54,16 @@ export async function changeAboutYourself(field: string, value: unknown): Promis
   const unproven = mustBeVerified(who);
   if (unproven) return unproven;
   if (!Object.prototype.hasOwnProperty.call(WRITABLE, field))
-    return refused(`“${field}” is not a field you set. Verification, credentials and your tier are the platform's own — the ruling is on your record.`, "not-yours");
+    /* ⛔ ROUND 39 · N2 · IT LISTED "credentials" AMONG THE PLATFORM'S OWN, AND
+       HIS RULING OF 2026-09-25 TOOK IT OFF THAT LIST. *A registration is now a
+       member's to declare — `declareARegistration` — and only its CONFIRMATION
+       is somebody else's.* ⚑ **It is still not writable HERE**, because it is a
+       row in its own table rather than a column on `members`, and this act
+       updates columns. **So the sentence names the act that does it** rather
+       than telling a member it cannot be done. */
+    return refused(field === "registrations" || field === "credentials"
+      ? "A registration goes on your own record, and it is yours to put there — but not through this. What nobody but the platform can do is CONFIRM it."
+      : `“${field}” is not a field you set. Verification and your tier are the platform's own — the ruling is on your record.`, "not-yours");
 
   try {
     await sql(`update members set ${field} = $1 where id = $2`, [WRITABLE[field](value), who.id]);

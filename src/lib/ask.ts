@@ -1,4 +1,5 @@
 import { BRICKS, MEMBER_BY_HANDLE, MEMBERS, MEMBERSHIPS, VENTURES, SOCIETIES } from "./seed";
+import { confirmed as confirmedRegistrations, declared } from "./registrations";
 import { DOMAINS, DOMAIN_BY_ID } from "./taxonomy";
 import { comparables, typePrice, typeSettlements, THIN } from "./consensus";
 import { PRICE } from "./credits";
@@ -341,7 +342,14 @@ function assess(s: Subject, base: Omit<AnalystTurn, "body">): AnalystTurn {
   if (s.kind === "member") {
     const m = MEMBER_BY_HANDLE[s.id];
     if (!m?.identityVerified) missing.push("identity is not checked on this account");
-    if (!m?.credentials?.length) missing.push("no credential is registered, so nothing is licensed as far as this record knows");
+    /* ⛔ ROUND 39 · N2 · IT ASKED WHETHER ANY STRING WAS PRESENT. *The sentence
+       it prints is a claim about LICENSING, so the list it may ask is the
+       confirmed one.* ⚑ **And when there IS a claim it says so, rather than
+       reading as an empty record to a member looking at their own.** */
+    if (!m || !confirmedRegistrations(m).length)
+      missing.push(m && declared(m).length
+        ? "a registration is on this record and nobody else has checked it, so nothing is licensed as far as this record knows"
+        : "no registration is on this record, so nothing is licensed as far as this record knows");
   }
   if (s.kind === "society") {
     const n = MEMBERSHIPS.filter((x) => x.society === s.id).length;

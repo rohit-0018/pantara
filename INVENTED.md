@@ -5213,3 +5213,44 @@ than one that looks alive, and a keyboard finds the difference first.* ⛔ **AND
 KEYBOARD WORK A FIX:** *`confirm.current?.focus()` on a disabled element is a silent no-op — focus would
 have stayed on the trigger, OUTSIDE the dialog, and the first Tab would have walked the page behind it.*
 **So when the action cannot act, focus goes to the panel, which is made focusable for exactly that.**
+
+---
+
+## ROUND 39 · N2 · A DECLARED REGISTRATION IS KEPT, AND OPENS NOTHING UNTIL SOMEBODY ELSE CONFIRMS IT
+
+**Functional.** ⛔ **THE RENAME IS THE FIX, AND IT IS THE ONLY PART OF THIS ROW THAT COULD NOT HAVE BEEN
+FORGOTTEN LATER.** *`Member.credentials: string[]` became `Member.registrations: Registration[]`, where a
+registration carries `confirmedAt`.* **A bare string cannot hold his distinction, so six call sites each
+decided for themselves what it meant — the take gate read it as a licence, the public score read it as a
+filled ground, the record page printed it as a fact, and two of those three were wrong.**
+⛑ *`ROUND-26`'s lesson for the third time this month: what made each of them wrong was that getting it
+right was OPTIONAL.* **Making it required turned one edit into twelve compiler errors across eight
+files, every one a real call site that had to choose `declared` or `confirmed`.**
+
+**Bound to:** *`lib/registrations.ts` staying the only place that answers which list is which* — `declared`
+for showing, `confirmed` for opening — **and nothing else taking `.number` off a row without going through
+one of them.** ⛒ **AND TO `confirmed_at` STAYING UNWRITABLE.** *The table's own check constraints carry the
+other half of his ruling structurally: a confirmation needs a confirmer, and the confirmer may never be the
+member.* **To reverse:** *nothing to reverse without overturning his ruling.* ⛔ *If it is ever reversed,
+the thing to grep for is `NOT_CONFIRMED` — `ROUND-17`: a retraction that removes the code and leaves the
+arguments is how a product ends up explaining a rule it no longer has.*
+
+⚑ **WHO may confirm is NOT settled and this row deliberately does not settle it.** *`confirmed_by` holds
+whoever did; nothing in the product writes it. The row ends at recorded, shown, opening nothing.*
+
+**Visual.** ⛔ **THE CLAIM KEEPS ITS SLOT AND LOSES THE HUE.** *Taken from **DoorDash "Profile badges"** —
+`refero.design/pages/d7c5c752-9d6b-4b2f-b811-44205818b867`, image opened 2026-09-25 — where two cards of
+identical shape sit in the same list and the unearned one is rendered entirely at a reduced weight, mark,
+title and every criterion, **still occupying its slot**.* ⛑ **So the number is printed in the muted ink
+rather than the Legal hue, and what would confirm it is legible underneath.** *The hue is the decision: it
+is this product's word for licensed work, and it is the one thing a string nobody checked must not wear.*
+
+⛒ **AND IT IS MARKED STRUCTURALLY, NOT ONLY IN ENGLISH** — `data-registration="claimed"` / `"confirmed"`.
+*`ROUND-37`: a check legible only as English is not a check, and `npm run claimed` reads the attribute.*
+
+⛔ **DRIVING FOUND THE CONTROL WAS ON THE WRONG SURFACE, WHICH IS THIS ROW'S OWN FAULT ONE LEVEL UP.**
+*It went onto `/record/[handle]`'s hero first — and that file's own header says the full record page is the
+GENERATED branch: a member who walked in through the door reaches `Arrived` and never sees it.* **So the
+control existed and no real account could press it — an instruction pointing at something nobody can do,
+which is exactly what this row was fixing.** ⚑ *It is on both now, and the gate signs in as a real account
+precisely so it cannot be built on the wrong one again.*

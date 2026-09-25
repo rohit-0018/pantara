@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ActBtn } from "./ActBtn";
+import { declareARegistration } from "@/server/acts/declareARegistration";
+import { declared, confirmed, NOT_CONFIRMED, YOUR_OWN } from "@/lib/registrations";
 import { Shell } from "./Shell";
 import { Avatar } from "./Picture";
 import { Label, Panel, Btn, Chip } from "./prim";
@@ -85,6 +88,69 @@ export function Arrived({ m, isYou, named = [] }: {
             the profile component counts only facts the door does not ask.*
             **Four components at zero is four true statements, not a penalty.** */}
         <TrustScore t={trustOf(m.handle)} name={m.name} isYou={isYou} />
+
+        {/* ─── ⛔ ROUND 39 · N2 · A DECLARED REGISTRATION, ON THE RECORD A REAL
+            ACCOUNT ACTUALLY HAS ──────────────────────────────────────────────
+
+            > **HIS RULING, 2026-09-25:** *"a declared number gets recorded but
+            > opens nothing until confirmed"* — ***"somebody else must confirm
+            > it."***
+
+            ⛔ **DRIVING FOUND THAT THE CHIP AND THE ACT WERE ON THE WRONG
+            SURFACE.** *They went onto `/record/[handle]`'s hero first — which is
+            this file's own header's point: **the full record page is the
+            GENERATED branch**, and a member who walked in through the door
+            never reaches it.* **So the control existed and no real account
+            could see it**, which is the same fault this row is fixing one level
+            up: an instruction pointing at something nobody can do.
+
+            REFERENCE · **DoorDash "Profile badges"**
+            `refero.design/pages/d7c5c752-9d6b-4b2f-b811-44205818b867`
+            *(image opened 2026-09-25)* — **the unearned card keeps its shape
+            and its slot and is rendered entirely at a reduced weight, criteria
+            included.** ⛑ *So the number is printed, plainly, in the muted ink,
+            with what would confirm it legible underneath — never hidden.*
+
+            ⛒ **IT SITS DIRECTLY UNDER THE TRUST FIGURE, WHICH IS THE FIGURE IT
+            DOES NOT MOVE.** *`ROUND-16`: the primary action sits with the fact
+            that motivates it.* */}
+        <Panel pad={false}>
+          <div style={{ padding: "16px 18px", display: "grid", gap: 9 }}>
+            <Label>{isYou ? "Registrations you have declared" : "Registrations they have declared"}</Label>
+            {declared(m).length === 0 ? (
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                {isYou
+                  ? "None. If you work in a field the law licenses, put your registration number here — it is kept and shown, and it opens nothing until somebody other than you has checked it."
+                  : "None on this record."}
+              </span>
+            ) : (
+              <div style={{ display: "grid", gap: 7 }}>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {declared(m).map((c) => (
+                    <span key={c.number} className="fig" data-registration={c.confirmedAt === null ? "claimed" : "confirmed"}
+                      style={{ fontSize: 13, fontWeight: 700, color: c.confirmedAt === null ? "var(--color-ink-3)" : "var(--color-ink)" }}>
+                      {c.number}
+                    </span>
+                  ))}
+                </div>
+                {confirmed(m).length === 0 && (
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-3)", lineHeight: 1.5 }}>
+                    <b style={{ fontWeight: 700 }}>{NOT_CONFIRMED.mark}</b> · {isYou ? YOUR_OWN.says : NOT_CONFIRMED.says} {NOT_CONFIRMED.clears}
+                  </span>
+                )}
+              </div>
+            )}
+            {isYou && (
+              <div style={{ display: "flex" }}>
+                <ActBtn label={declared(m).length ? "Declare another registration" : "Declare a registration"} kind="asks" size="sm"
+                  act={declareARegistration}
+                  ask="The registration number as the register issued it — “SRA 123456”. It is kept on your record and shown as your own claim. It opens nothing until somebody other than you has checked it against the register."
+                  placeholder="Registration number"
+                  done="On your record — and nobody has checked it yet" />
+              </div>
+            )}
+          </div>
+        </Panel>
 
         {/* ⛔ EVERY ANSWER, UNDER THE FIELD IT BECAME. `E2`'s checker reads this
             panel, and so does the member. */}

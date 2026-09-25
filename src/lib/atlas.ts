@@ -111,7 +111,7 @@ export function atlas(me: string): PlaceState[] {
   const myCodes = new Set(BRICKS.filter((b) => b.issuer === me || b.holder === me).map((b) => b.code));
   const CONTRACTS_FOR_ME = CONTRACTS.filter((c) => myCodes.has(c.brick)).length;
   const mem = MEMBER_BY_HANDLE[me];
-  const declared = (mem?.domains.length ?? 0) + (mem?.credentials.length ?? 0)
+  const declared = (mem?.domains.length ?? 0) + (mem?.registrations.length ?? 0)
     + (mem?.capital && mem.capital !== "none" ? 1 : 0) + (mem?.location ? 1 : 0)
     + (mem?.personal ? 1 : 0);
 

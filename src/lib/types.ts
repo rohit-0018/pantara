@@ -189,6 +189,21 @@ export interface RegistryType {
   gapRequestedBy?: string;
 }
 
+/** ⛔ ROUND 39 · N2 · A PROFESSIONAL REGISTRATION, AND WHETHER ANYBODY BUT ITS
+ *  OWNER HAS CHECKED IT. *`db/migrations/0032_registrations.sql` is its table
+ *  and carries the reasoning; this is the same row in the domain model.*
+ *  ⛒ **`confirmedAt` NULL IS THE NORMAL STATE AND NOT A FAILURE** — it is what
+ *  every registration in this product is today, seeded and typed alike. */
+export interface Registration {
+  /** what the member typed, kept exactly as typed */
+  number: string;
+  /** the licensed field it is claimed for — `sra` · `fca` · `audit-firm` */
+  field: string;
+  declaredAt: number;
+  /** ⛔ WHEN SOMEBODY OTHER THAN THE MEMBER CHECKED IT AGAINST THE REGISTER. */
+  confirmedAt: number | null;
+}
+
 export interface Member {
   handle: string;
   name: string;
@@ -211,7 +226,26 @@ export interface Member {
    *  file that sets it, from that table, and nothing in `seed.ts` writes it —
    *  so no draw moves and the seed lock does not shift. */
   addressProven?: number;
-  credentials: string[];
+  /** ⛔ ROUND 39 · N2 · IT WAS `credentials: string[]` AND THAT IS WHY NOTHING
+   *  COULD TELL A CLAIM FROM A CHECK.
+   *
+   *  > **HIS RULING, 2026-09-25:** *"a declared number gets recorded but opens
+   *  > nothing until confirmed"* — and on who: ***"somebody else must confirm
+   *  > it."***
+   *
+   *  *A bare string cannot carry that distinction, so every reader had to
+   *  remember it — and they did not:* **`takeRefusals` offered `pieter` an open
+   *  Legal job on the strength of `SRA SPECIMEN-0002`, a string
+   *  `npm run credentials` says on the same day is "invalid on sight and could
+   *  not belong to anybody".**
+   *  ⛑ **THE RENAME IS THE FIX, NOT A TIDY-UP** — `ROUND-26`'s lesson: eleven
+   *  libraries took `me: string = ME` and what made each of them wrong was that
+   *  getting it right was OPTIONAL. *Making it required turned one edit into a
+   *  list of real call sites, and so does this: every reader of the old name is
+   *  now a compiler error that has to choose `declared` or `confirmed`.*
+   *  ⚑ *`lib/registrations.ts` holds both, and nothing else may take
+   *  `.number` off a row without going through one of them.* */
+  registrations: Registration[];
   location: string;
   jurisdiction: string;
   consent: Consent;

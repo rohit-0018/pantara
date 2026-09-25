@@ -1,4 +1,5 @@
 import { mulberry, hash, pick, int, chance, some } from "./rng";
+import { aClaim } from "./registrations";
 import { NOW, DAY, DOMAINS, REGISTRY, JURISDICTIONS, TYPE_BY_CODE } from "./taxonomy";
 import { PEOPLE, ORGS, BIOS_PERSON, BIOS_ORG } from "./names";
 import { firstLineFor } from "./geo/analyst";
@@ -93,7 +94,7 @@ MEMBERS.push({
   domains: [], capital: "none",
   joinedAt: NOW - 900 * DAY,
   identityVerified: true, entityVerified: true,
-  credentials: [], location: "London", jurisdiction: "GB",
+  registrations: [], location: "London", jurisdiction: "GB",
   consent: {
     recordVisibility: "open", cardVisibility: "private", contactable: "nobody",
     mayIntroduce: "nobody", introductionPrice: { kind: "none", value: 0 },
@@ -136,7 +137,16 @@ for (const [name, handle] of PEOPLE) {
        strings (green), then changing the three ORG rows alone — 6 rows for 3
        members.* **A count that looks like a re-roll is a hypothesis until the
        arithmetic is closed.** */
-    credentials: chance(rr, 0.18) ? [pick(rr, ["SRA SPECIMEN-0001", "SRA SPECIMEN-0002", "FCA SPECIMEN-0001", "CREST SPECIMEN"] as const)] : [],
+    /* ⛔ ROUND 39 · N2 · THE TWO DRAWS ARE UNTOUCHED AND THAT IS THE WHOLE
+       CARE TAKEN HERE. *`BRIEF-39`'s own trap: the fixture deals a registration
+       off the shared stream with a coin flip AND a pick, and the draw COUNT may
+       not change — a marker goes on the VALUE, never into the roll.* **So
+       `chance` still fires, `pick` still fires, from the same pool in the same
+       order; only the shape wrapped around the result is different.**
+       ⛑ **AND NOTHING SETS `confirmedAt`, WHICH IS THE POINT** — every seeded
+       registration is what his ruling calls a declared number: recorded, shown,
+       opening nothing. *It needs no draw to be unconfirmed.* */
+    registrations: aClaim(chance(rr, 0.18) ? [pick(rr, ["SRA SPECIMEN-0001", "SRA SPECIMEN-0002", "FCA SPECIMEN-0001", "CREST SPECIMEN"] as const)] : [], NOW - 400 * DAY),
     location: city, jurisdiction: juris,
     consent: makeConsent(rr, chance(rr, 0.7)),
     personal: makePersonal(rr, handle),
@@ -160,7 +170,8 @@ for (const [name, handle] of ORGS) {
     /* ⛔ ROUND 25 · J2 · `meridian` HARDCODED ONE OF THE FOUR THE POOL ABOVE
        ALSO DEALT — so one solicitor's number was worn by two members. It has
        its own specimen now, and no two members share a real-shaped string. */
-    credentials: handle === "meridian" ? ["SRA SPECIMEN-0003"] : handle === "blackwater" || handle === "thameside" ? ["CREST SPECIMEN"] : [],
+    /* ⛔ ROUND 39 · N2 · HARDCODED, SO NO DRAW IS INVOLVED EITHER WAY. */
+    registrations: aClaim(handle === "meridian" ? ["SRA SPECIMEN-0003"] : handle === "blackwater" || handle === "thameside" ? ["CREST SPECIMEN"] : [], NOW - 400 * DAY),
     location: city, jurisdiction: juris,
     consent: makeConsent(rr, true),
     personal: null,

@@ -1,4 +1,5 @@
 import { BRICKS, MEMBER_BY_HANDLE, VENTURES, MEMBERSHIPS, ACTIVE, SOCIETIES } from "./seed";
+import { declared } from "./registrations";
 import { blockRoll, isClosed, unlocks, readiness } from "./blocks";
 import { standingOf } from "./standing";
 import { DOMAIN_BY_ID, NOW, DAY } from "./taxonomy";
@@ -182,7 +183,12 @@ export function reachableCapitalAndPermissions(handle: string) {
     const m = MEMBER_BY_HANDLE[h];
     if (!m) continue;
     (capital.get(m.capital) ?? capital.set(m.capital, []).get(m.capital)!).push(h);
-    for (const c of m.credentials) (permissions.get(c) ?? permissions.set(c, []).get(c)!).push(h);
+    /* ⛔ ROUND 39 · N2 · THIS IS A MAP OF WHAT MEMBERS CLAIM, NOT OF WHAT ANYBODY
+       CHECKED. *It groups records by the registration printed on them, which is
+       a reading of the record and not a permission the platform granted.*
+       ⛑ **So it reads `declared` deliberately — and nothing drawing it may call
+       the result a licence.** */
+    for (const c of declared(m)) (permissions.get(c.number) ?? permissions.set(c.number, []).get(c.number)!).push(h);
   }
   return { capital, permissions };
 }

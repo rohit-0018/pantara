@@ -98,6 +98,15 @@ not how a screen LOOKS but how it is ORDERED and where the action sits.**
 - **onward:** /brick/
 - **facts:** ⛔ **on your own record, every row you may set is editable in place and saves on its own, naming the column it wrote** — and nothing the platform confirmed is among them · ⛔ **a member who joined at the door gets the answers they gave, under the field each became — and NOT the standing band, the wall or the repeat discount**, which are a formula run over nothing until somebody ticks something · confirmed deliveries as a figure · who accepted each as a named row · earlier work drawn unlike confirmed work · **every job code as a link** · standing as a band, never a badge · ⛔ **ROUND 28 · L4 · ONE PUBLIC TRUST SCORE OUT OF 100, DIRECTLY UNDER THE HERO, AND IT COMES APART** — four named components with their own ceilings, each opening into the rows behind it, and the dark one reading *not yet measured* rather than a zero · ⛔ **and no control anywhere on this page for saying what you think of the member**, which is the whole departure from a rating · ⛔ **the public posts that NAME this member, read back through their id** — a room post is never listed here, because a page a stranger can open may not publish a scoped row.
 
+⛔ **ROUND 39 · N2 · A PROFESSIONAL REGISTRATION IS SHOWN AND MARKED, NEVER HIDDEN.** *His ruling of
+2026-09-25: "a declared number gets recorded but opens nothing until confirmed" — "somebody else must
+confirm it."* **The number is printed in its own slot at a reduced weight, carrying `data-registration`,
+and the line under it says it is the member's own claim and what would confirm it** — in the first
+person on your own record and in the third on somebody else's. ⛒ **It wears the Legal hue ONLY once
+somebody other than the member has checked it**, because that hue is this product's word for licensed
+work. ⚑ *And the act that puts one there is on the record a real account actually has — `Arrived` — not
+only on the generated branch, which is what driving found.*
+
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.
 - **primary:** none — a ledger is a record of what other people's ticks did. **Nothing on this surface moves money**, and the product's own §11 says releasing held money is a decision only a person makes, on the job, with both ticks. A brand-filled control here would be the one place in the product that implied otherwise. The four lenses are filters and a filter is not an action.

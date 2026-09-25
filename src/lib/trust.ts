@@ -40,6 +40,7 @@
    100 stays at 100 and a member at 80 gains a way to reach it. The scale is
    0–100 before and after.                                                    */
 import { MEMBER_BY_HANDLE } from "./seed";
+import { confirmed, declared } from "./registrations";
 import { standingOf, betaQuantile, type Standing } from "./standing";
 import { JOINED } from "./joined";
 import type { Member } from "./types";
@@ -197,7 +198,22 @@ function profile(m: Member): Part {
     { says: "The law they contract under", held: !!m.jurisdiction.trim(), worth: FILLED, would: "No jurisdiction given, and it decides which contracts they can be party to." },
     { says: "A Pantara Life card", held: !!m.personal, worth: FILLED, would: "What they want and offer outside work is not filled in." },
     { says: "Work from before Pantara", held: !!(m.prior && m.prior.length), worth: FILLED, would: "Nothing declared from before Pantara. Nobody here ticked it either way." },
-    { says: "A credential", held: m.credentials.length > 0, worth: FILLED, would: "No registration or licence number given." },
+    /* ⛔ ROUND 39 · N2 · IT COUNTED A STRING NOBODY HAD CHECKED.
+       > **HIS RULING:** *a declared number "opens nothing until confirmed"* —
+       > and a public figure is something it was opening.
+       ⛑ **THE GROUND REMAINS AND HIS STANDING RULING SURVIVES WITH IT:** *six
+       grounds of five is thirty, and twenty for the checks makes the fifty a
+       member can reach.* **Deleting it would cap this half at 25 of a stated
+       30 — permanently unreachable — and drop his figure to 45.** *So it is
+       kept, and simply unheld until somebody else confirms one.*
+       ⚑ **AND THIS CARD WAS ALREADY SPLIT AGAINST ITSELF ON EXACTLY THIS
+       POINT:** *its identity half tells the member "Checks somebody else ran.
+       Nothing here is self-declared", while this half was counting a
+       self-declared string.* **His ruling settles it against this half.** */
+    { says: "A credential somebody checked", held: confirmed(m).length > 0, worth: FILLED,
+      would: declared(m).length
+        ? `${declared(m).length === 1 ? "A registration is" : `${declared(m).length} registrations are`} on this record, put there by the member. Nobody else has checked ${declared(m).length === 1 ? "it" : "them"}.`
+        : "No registration or licence number given." },
   ];
   const got = grounds.reduce((t, g) => t + (g.held ? g.worth : 0), 0);
   return {
