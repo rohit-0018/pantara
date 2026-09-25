@@ -147,7 +147,7 @@ near-black ground is measured on a ground this product does not serve.*
   as a sweep.* · ⛔ **ON SOMEBODY ELSE'S RECORD, SAYING THE PLATFORM WROTE IT IS CORRECT AND IS ROW N5.**
   *The existing constant uses the word he called jargon, so it cannot be N5's answer either.*
 
-- [ ] **N3 · NO SCREEN THAT ASKS FOR MONEY QUOTES A FIGURE THAT IS NOT THE MEMBER'S OWN**
+- [x] **N3 · NO SCREEN THAT ASKS FOR MONEY QUOTES A FIGURE THAT IS NOT THE MEMBER'S OWN**
 
   **THE END.** A screen that asks a member to pay may describe what they get. ⛔ **Every quantity, price
   and total on it is read from that member's own rows.** Where such a figure is removed, what replaces it

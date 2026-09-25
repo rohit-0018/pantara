@@ -43,15 +43,16 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
      markets are measured, how much search this member never appears in, and how
      many drafts are already waiting — none of which gives away the work. */
   if (!isHouse(you) && !preview) {
-    const ms0 = markets(), gs0 = gaps();
-    const never = ms0.reduce((t, m) => t + Math.round(m.searches * (1 - m.visibility)), 0);
     return <HouseGate name="SEO & GEO" hue={hue} what="read your own figures and turn the gaps into work" preview="/seo?preview=1"
-      withheld={{ shape: "rows", note: `${ms0.length} markets, a volume and your share in each.` }}
-      behind={[
-        { figure: String(ms0.length), label: "markets already measured" },
-        { figure: compact(never), label: `searches a month ${S.who} ${S.verb("miss", "misses")}` },
-        { figure: String(gs0.flatMap((g) => g.drafts).filter((d) => !d.posted).length), label: "jobs drafted, not posted" },
-      ]} />;
+      /* ⛔ ROUND 40 · N3 · THE FIGURES ON THIS DOOR WERE NOT THE READER'S.
+         > **HIS RULING, 2026-09-25: "No invented figures on a screen that asks for money."**
+         *Driven: this gate quoted "8 markets already measured", "4.1m searches a month" and "9 jobs drafted, not posted" — every one of them read off the fixture,
+         to a member who has nothing of their own behind it.* ⛑ **What replaces
+         them is not a number** — the row's END — *and `HouseGate` renders no
+         strip at all when `behind` is absent, so nothing reads zero in their
+         place.* ⚑ *`withheld` is the component's own answer for a door with no
+         worked example: show the SHAPE, never a borrowed instance.* */
+      withheld={{ shape: "rows", note: "Your own figures read against where you are invisible, the findings ranked as gaps, and jobs drafted from them — either from a conversation or on their own. ⛔ The note carried a market count too, and it came off the fixture like the three above it." }} />;
   }
 
   const ms = markets();

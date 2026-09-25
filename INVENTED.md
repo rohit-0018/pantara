@@ -5300,3 +5300,44 @@ seven route patterns it reached.* ⚑ **The constant itself stays in `trust.ts`,
 ⛑ **AND THE GATE FOUND A MISS AFTER THE ROW WAS TICKED:** *the empty Inbox said plainly that a thread
 appears when somebody writes or when you take a job — and offered a control for neither.* **The way in
 is the one its own sentence already names.**
+
+---
+
+## ROUND 40 · N3 · NO SCREEN THAT ASKS FOR MONEY QUOTES A FIGURE THAT IS NOT THE MEMBER'S OWN
+
+**Functional.** ⛔ **THE DISTRIBUTION IS REMOVED FROM `/premium` RATHER THAN SUPPRESSED, RE-LABELLED OR
+RECOMPUTED FROM THE READER.** *Three softer answers existed: label it illustrative — he was offered that
+and rejected it; suppress it under a settlement floor — it already was, at nine, and still drew six
+medians; or compute it from the reader's own settled jobs — which is zero for everybody the drive can
+create, so the panel would be a permanent blank pretending to be a measurement.*
+⛑ **`/consensus` is where a rate distribution belongs and where it still lives.** *Round nine moved it
+here deliberately, to make the record argue for the price instead of the page asserting it — and that is
+precisely the argument his ruling refuses on the screen that asks for the money.*
+
+**Bound to:** *`CAPS` remaining the source of the slot count.* **The number that survives — "Operator
+adds 48 open-job slots" — is a plan LIMIT the platform issues to the reader**, which the round's one
+distinction says is legitimately theirs. ⛒ **What went is the multiplication: the median, and the
+total it produced.** *The sentence even carried its own hedge — "Slots are not income" — which is a
+product knowing a figure was doing work it should not.*
+**To reverse:** *put the median back and the total returns with it* — ⛔ *there is no version of that
+sentence that is only half sourced from other people's rows.*
+
+**Visual.** ⛔ **A DOOR THAT CANNOT QUOTE A FIGURE SHOWS THE SHAPE INSTEAD, AND THE COMPONENT ALREADY
+HAD THE PROP.** *`HouseGate` takes `withheld={{ shape, note }}` — round 14's answer for a gate with no
+worked example: bones, never strings.* **The Clerk, SEO and Flows now use it and pass no `behind` at
+all**, so the figures strip does not render rather than rendering zeros. ⚑ *Round 13's own note on the
+Clerk says the labels used to carry the argument before the counts did — this is that argument
+returning, not a new one invented.*
+
+⛒ **AND THE CLERK'S WORKED EXAMPLE WENT WITH ITS FIGURES.** *It drew a real `CALL_NOTES` row and a real
+clause off the contract that call produced — another member's call, on the screen that asks for the
+money, with a re-priced figure in it.*
+
+⛑ **THE GATE READS THE PRICE TABLE RATHER THAN QUOTING IT.** *`npm run priced` derives `£48` and `£320`
+from `pricing.ts`, so the day he changes a price the gate does not start failing on the product.*
+⛔ **AND IT ASSERTS THE SOURCE STRUCTURALLY, BECAUSE A RENDER CANNOT SEE IT:** *the Clerk's three counts
+were `.length` on content arrays, so a test written against "members with no sign-in row" passes them
+green and leaves the exact string he killed on screen.* **Any of those routes passing `behind=` to
+`HouseGate` fails the gate.** ⚑ *`/invites` keeps its two and the exemption is named rather than silent:
+"1 token per cohort" is a rule stated as a figure and does not change if every invented member is
+removed from the record — which is the brief's own test.*

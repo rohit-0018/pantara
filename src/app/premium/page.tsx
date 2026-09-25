@@ -352,42 +352,52 @@ export default async function Premium(
                     for the price instead of the page asserting it, and the
                     counter-line is in the same breath. */}
                 <Label>What the money buys back</Label>
-                {next && extraSlots > 0 && medianRate > 0 ? (
+                {/* ─── ⛔ ROUND 40 · N3 · THIS COMPUTED A TOTAL OUT OF OTHER PEOPLE'S SETTLEMENTS ──
+
+                    > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "No invented figures on a screen that asks for money."**
+                    > *He was offered "allowed if labelled as illustrative" and rejected it.*
+
+                    ⛔ **IT READ:** *"Operator adds 48 open-job slots. At £38,200,
+                    the median settled rate across these fields, that is
+                    £1,833,600 of work you could have open at once."* **Every one
+                    of those figures but the slot count came from settled jobs
+                    belonging to invented members, multiplied into a total, on
+                    the screen that asks for the money.** ⚑ *The sentence even
+                    carried its own hedge — "Slots are not income" — which is the
+                    product knowing the figure was doing work it should not.*
+
+                    ⛑ **WHAT SURVIVES IS THE SLOT COUNT, WHICH IS THE PLAN'S OWN
+                    LIMIT FROM `CAPS`** — a number the platform issues to the
+                    reader, which the round's one distinction says is legitimately
+                    theirs. **The median, the product, and the distribution rows
+                    below are gone from this tab.** ⛒ *`/consensus` is where a
+                    rate distribution belongs and where it still lives; round nine
+                    moved it here to make the record argue for the price, and his
+                    ruling is that on this screen it may not.*
+
+                    ⚑ **AND WHAT REPLACES IT IS NOT A NUMBER** — the row's own END.
+                    *`/premium`'s `you: 0` figures beside every cap are untouched:
+                    those are his.*                                            */}
+                {next && extraSlots > 0 ? (
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.55 }}>
                     {TIER_NAME[next]} adds <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{extraSlots}</span> open-job
-                    slots. At <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{gbp(medianRate)}</span>, the median
-                    settled rate across these fields, that is{" "}
-                    <span className="fig" style={{ fontWeight: 700, color: "var(--color-ink)" }}>{gbp(extraSlots * medianRate)}</span> of work you
-                    could have open at once — <strong style={{ fontWeight: 650 }}>if you fill them</strong>. Slots are not income.
-                    The distribution below is where those medians come from; it is suppressed under nine settlements.
+                    slots — work you can have running at one time, not work you have.{" "}
+                    <strong style={{ fontWeight: 650 }}>Slots are not income.</strong> What any of it settles at is
+                    the market&rsquo;s answer and not this page&rsquo;s.
                   </span>
                 ) : (
                   <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
-                    A distribution of settled rates. Suppressed under nine settlements.
+                    What a plan changes is what you are allowed to have running at once. Nothing here
+                    estimates what that is worth.
                   </span>
                 )}
-                <div style={{ display: "grid", gap: 9 }}>
-                  {rates.map((r) => (
-                    <div key={r.domain} style={{ display: "grid", gap: 5 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span>{DOMAIN_BY_ID[r.domain].name}</span>
-                        <span className="fig" style={{ fontWeight: 650 }}>{gbp(r.median)}</span>
-                      </div>
-                      <div style={{ position: "relative", height: 7 }}>
-                        <span style={{ position: "absolute", inset: "2px 0", borderRadius: "var(--r-pill)", background: "var(--color-sunk)" }} />
-                        <span style={{
-                          position: "absolute", top: 0, bottom: 0, borderRadius: "var(--r-pill)", background: DOMAIN_HUE[r.domain].solid, opacity: 0.34,
-                          left: `${((r.p25 - r.low) / Math.max(1, r.high - r.low)) * 100}%`,
-                          width: `${((r.p75 - r.p25) / Math.max(1, r.high - r.low)) * 100}%`,
-                        }} />
-                        <span style={{
-                          position: "absolute", top: -2, bottom: -2, width: 3, borderRadius: "var(--r-pill)", background: DOMAIN_HUE[r.domain].solid,
-                          left: `${((r.median - r.low) / Math.max(1, r.high - r.low)) * 100}%`,
-                        }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {/* ⛒ THE DISTRIBUTION ROWS WENT WITH THE SENTENCE THEY EXISTED
+                    TO SOURCE. *Six domain medians drawn from settled jobs
+                    belonging to invented members, on the screen that asks for
+                    the money.* **`/consensus` is where a rate distribution
+                    belongs and where it still lives** — round nine moved it here
+                    to make the record argue for the price, and that is the
+                    argument his ruling refuses. */}
               </div>
             </Panel>
 

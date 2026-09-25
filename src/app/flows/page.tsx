@@ -41,15 +41,16 @@ export default async function FlowsPage({ searchParams }: { searchParams: Promis
      switched on out of how many exist, and what they have spent. A run's STEPS
      are the work; the count of runs is not. */
   if (!isHouse(you) && !preview) {
-    const runs0 = FLOWS.flatMap((f) => runsFor(f));
-    const on0 = FLOWS.filter((f) => f.on).length;
     return <HouseGate name="Pantara Flows" hue={hue} what="build a run once and watch it execute" preview="/flows?preview=1"
-      withheld={{ shape: "canvas", note: `${FLOWS.length} flows, each a chain that feeds the next.` }}
-      behind={[
-        { figure: String(runs0.length), label: runs0.length === 1 ? "run already on the sheet" : "runs already on the sheet" },
-        { figure: `${on0}`, label: `switched on, of ${FLOWS.length} built` },
-        { figure: compact(runs0.reduce((t, r) => t + r.spent, 0)), label: "credits they have spent between them" },
-      ]} />;
+      /* ⛔ ROUND 40 · N3 · THE FIGURES ON THIS DOOR WERE NOT THE READER'S.
+         > **HIS RULING, 2026-09-25: "No invented figures on a screen that asks for money."**
+         *Driven: this gate quoted "85 runs already on the sheet", "1 switched on" and "610 credits they have spent between them" — every one of them read off the fixture,
+         to a member who has nothing of their own behind it.* ⛑ **What replaces
+         them is not a number** — the row's END — *and `HouseGate` renders no
+         strip at all when `behind` is absent, so nothing reads zero in their
+         place.* ⚑ *`withheld` is the component's own answer for a door with no
+         worked example: show the SHAPE, never a borrowed instance.* */
+      withheld={{ shape: "canvas", note: "A run built from blocks, watched while it executes, and changed by dragging. Each block does a real thing the platform does, and every run spends credits from your own pool." }} />;
   }
 
   const id = one(sp, "f") ?? FLOWS[0].id;

@@ -77,26 +77,39 @@ export default async function Clerk({ searchParams }: { searchParams: Promise<SP
       /* ⚑ AND THE PREVIEW CARRIES WHAT WAS ASKED FOR. A gate that drops the
          subject sends a reader who followed one job to a different one. */
       what="put a clerk on your calls" preview={`/clerk?preview=1${carry}`}
-      behind={[
-        /* ⛔ ROUND 13 · F3 · FOURTEEN WORDS TO SEVEN. The labels explained what
-           the Clerk does — "contract already drafted FROM A CALL", "standing
-           forms IT FILLS", "questions IT ASKS BEFORE IT DRAFTS" — because the
-           counts were the only thing on the gate and had to carry the whole
-           argument. The worked example below them carries it now, so a label
-           can go back to naming its own figure. */
-        { figure: String(CONTRACTS.length), label: CONTRACTS.length === 1 ? "contract drafted" : "contracts drafted" },
-        { figure: String(FORMS.length), label: "standing forms" },
-        { figure: String(INTAKE_QUESTIONS.length), label: "intake questions" },
-      ]}
+      /* ─── ⛔ ROUND 40 · N3 · NO FIGURES ON THE DOOR THAT ASKS FOR MONEY ───
+
+         > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "No invented figures on a screen that asks for money."**
+         > *He was offered "allowed if labelled as illustrative" and rejected it.*
+
+         ⛔ **THIS READ "1 contract drafted · 3 standing forms · 6 intake
+         questions" AND ALL THREE WERE `.length` ON A CONTENT ARRAY** —
+         `CONTRACTS`, `FORMS`, `INTAKE_QUESTIONS`. *`BRIEF-40` names it as the
+         trap: a test written against "members with no sign-in row" passes those
+         green, because no member row is involved at all, and leaves the exact
+         string he killed on screen.*
+
+         ⛑ **WHAT REPLACES THEM IS NOT A NUMBER**, which is the row's own END:
+         *where such a figure is removed, what replaces it either comes from the
+         member's own record or is not a number at all.* **The door says what is
+         behind it in words** — round 13's own note says the labels used to carry
+         the argument before the counts did, so this is that argument returning
+         rather than a new one invented. ⚑ *`HouseGate` renders nothing when
+         `behind` is absent, so the strip disappears instead of reading zero.*
+
+         ⛒ **AND THE WORKED EXAMPLE GOES WITH THEM.** *It drew a real
+         `CALL_NOTES` row and a real clause off the contract that call produced —
+         another member's call, on the screen that asks for the money, with a
+         re-priced figure in it.* **Beta moves REAL money by his standing ruling,
+         which is what makes this different from copy.**                      */
       /* ⛔ ROUND 13 · AND ONE WORKED EXAMPLE, BOTH HALVES READ FROM THE RECORD.
          The said line is a real `CALL_NOTES` row and the clause is a real
          `schedule` line off the contract that call produced — they concern the
          same fact, depth 128, because that is what actually happened. Nothing
          here is written for the door. `components/ClerkDraft.tsx`. */
-      demo={demoNote && demoClause ? (
-        <ClerkDraft said={demoNote} clause={demoClause}
-          action={<Btn href={`/clerk?preview=1${carry}`} tone="ghost" size="sm">Read the whole document</Btn>} />
-      ) : undefined}
+      /* ⛑ BONES RATHER THAN A WORKED EXAMPLE — `HouseGate`'s own prop, round 14:
+         show the SHAPE of what is withheld, never a borrowed instance of it. */
+      withheld={{ shape: "rows", note: "A contract drafted from what was said on the call rather than retyped from it — the standing forms it fills, the questions it asks first, and every change as current-versus-proposed rather than rewritten in place." }}
     />;
   }
 
