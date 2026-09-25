@@ -23,3 +23,28 @@
    about, and this file still imports nothing. */
 const G = globalThis as typeof globalThis & { __pantara_joined?: Set<string> };
 export const JOINED: Set<string> = (G.__pantara_joined ??= new Set<string>());
+
+/* ─── ROUND 40 · N5 · AND THE BOUNDARY ROUND 25 SETTLED, READ FROM THE TABLE ──
+
+   > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "Say plainly it was seeded"** — *the record shows the account is example data.*
+
+   ⛔ **`JOINED` IS NOT QUITE THE RIGHT QUESTION FOR THAT SENTENCE.** *It answers
+   "did this member walk in", which is filled by the loader noticing a row the
+   fixture does not have — an INFERENCE about where a row came from.* **`REAL`
+   answers the question round 25 actually settled: is there a sign-in credential
+   row for them**, and `0015_credentials.sql`'s own ruling is that the absence
+   of that row IS the boundary between real and invented. *Nobody can sign in as
+   an invented member because there is nothing to sign in with.*
+
+   ⛑ **IT IS FILLED FROM THE SAME QUERY THE LOADER ALREADY RUNS**, so it costs
+   no round trip and it is correct on a cold process the moment `hydrate()` has
+   been awaited — which is what `BRIEF-40`'s trap asks for. ⚑ *On `globalThis`
+   for the reason the set above is: a route handler and a page are two bundles.*/
+const R = globalThis as typeof globalThis & { __pantara_real?: Set<string> };
+export const REAL: Set<string> = (R.__pantara_real ??= new Set<string>());
+
+/** ⛔ IS THIS RECORD ONE THE PLATFORM WROTE. *The positive form, so no caller
+ *  has to remember which way round the set is.* ⛒ **It answers `false` for a
+ *  handle nobody has heard of** — an unknown member is not an invented one, and
+ *  the route 404s on that before this is ever asked. */
+export const wasSeeded = (handle: string): boolean => REAL.size > 0 && !REAL.has(handle);

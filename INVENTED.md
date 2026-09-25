@@ -5374,3 +5374,41 @@ assert what is there, never that something is not.**
 record" from `/network`'s links, and `/network` links to the READER'S OWN record among the rest — so it
 reported six findings about a page that was correct.* **`ROUND-19` §③, the instrument describing
 itself.** *It excludes his own handle now.*
+
+---
+
+## ROUND 40 · N5 · A RECORD ABOUT AN INVENTED MEMBER SAYS SO
+
+**Functional.** ⛔ **THE BOUNDARY IS READ FROM THE TABLE, NOT INFERRED FROM WHERE A ROW CAME FROM.**
+*`JOINED` already existed and answers a nearby question — "did this member walk in" — which the loader
+fills by noticing a row the fixture does not have.* ⛑ **`REAL` answers the question round 25 actually
+settled: is there a sign-in credential row**, and `0015_credentials.sql`'s own ruling is that the absence
+of that row IS the boundary between real and invented. *Nobody can sign in as an invented member because
+there is nothing to sign in with.*
+
+⚑ **IT COSTS NO ROUND TRIP** — *one extra column, `(c.member_id is not null)`, on the join the loader
+already runs* — **and it is correct on a cold process the moment `hydrate()` has been awaited**, which is
+what `BRIEF-40`'s trap asks for: the in-memory sets three read surfaces use could not answer it.
+⛒ *It is REBUILT on every hydrate rather than added to, so a credential deleted between hydrates stops
+counting.*
+
+**Bound to:** *`credentials` remaining the sign-in table and nothing else.* ⛔ **The word names three
+unrelated things in this tree** — round 39's own trap — *and this reads the first of them.*
+**To reverse:** *delete `REAL` and the statement disappears from every invented record at once.*
+
+**Visual.** ⛔ **IT SITS ABOVE THE BIO, NOT IN A FOOTER, BECAUSE THE BIO IS THE FIRST THING A READER
+BELIEVES.** *A disclosure below several thousand characters of a person's apparent history is a
+disclosure that arrives after the reader has formed the belief it exists to prevent.* ⛑ **A quiet sunk
+panel rather than a warning colour:** *this is not an error and the account is not suspect — the platform
+wrote it, deliberately, and it stays while the thing is built.*
+
+⛒ **AND IT USES HIS WORDS RATHER THAN THE CONSTANT `N2` REMOVED.** *"Seeded", "example data", "while the
+platform is being built" are his own, from the ruling and from what he said about the invented members
+staying.* **`SEEDED_SHORT` is not reused: he called that wording jargon and the brief says it cannot be
+this row's answer either.** ⚑ *`data-seeded` makes it structural — `ROUND-37`: a check legible only as
+English is not a check.*
+
+⛔ **AND THE GATE FOUND ITS OWN POPULATION EMPTY ON ITS FIRST RUN:** *it derived the records to read from
+`/network`, which `ROUND-14` draws from CONFIRMED WORK ONLY — so a freshly joined member reaches zero
+records through it and the gate exited 2 on a correct product.* **The Race lists members whatever the
+reader has done.**

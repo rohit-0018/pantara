@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { wasSeeded } from "@/lib/joined";
 import { ActBtn } from "@/components/ActBtn";
 import { declareARegistration } from "@/server/acts/declareARegistration";
 import { declared, confirmed, NOT_CONFIRMED, YOUR_OWN } from "@/lib/registrations";
@@ -285,6 +286,44 @@ export default async function Record(
                   </div>
                 </div>
               </div>
+              {/* ─── ⛔ ROUND 40 · N5 · A RECORD THE PLATFORM WROTE SAYS SO ──────
+
+                  > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "Say plainly it was seeded"** — *the record shows the account is example data.*
+
+                  ⛔ **DRIVEN THE SAME DAY: an invented member's record runs
+                  several thousand visible characters and says NOTHING about what
+                  it is.** *Probes for "written by the platform", "invented",
+                  "generated", "seeded" and "while it is being built" all returned
+                  false on `ines`, `pieter` and `lucia` — while the identical
+                  probe on a real member's own record returned true, so the
+                  search was alive and the empty result is the finding.*
+
+                  ⛑ **THIS IS THE ONE PLACE IN THE ROUND WHERE A PLAIN STATEMENT
+                  IS THE FIX RATHER THAN AN EXCUSE.** *`N1` and `N2` removed
+                  borrowed content because it was not the reader's; here the
+                  content genuinely is not a real person's, and saying so is the
+                  honest answer.* ⛒ **AND THE INVENTED MEMBERS STAY** — his
+                  ruling is that they remain while it is being built; this row is
+                  about those records SAYING what they are.
+
+                  ⚑ **IT DOES NOT REUSE `SEEDED_SHORT`.** *`N2` took that
+                  constant off seven route patterns because he called its wording
+                  jargon, and the brief says it cannot be this row's answer
+                  either.* **These are his own words: seeded, example data, while
+                  it is being built.** ⛔ *And it is above the bio rather than in
+                  a footer, because the bio is the first thing a reader believes.*/}
+              {wasSeeded(handle) && (
+                <div data-seeded="true" style={{
+                  display: "grid", gap: 5, padding: "13px 15px", borderRadius: "var(--r-sm)",
+                  background: "var(--color-sunk)", maxWidth: "56ch",
+                }}>
+                  <b style={{ fontSize: 13, fontWeight: 700 }}>Pantara wrote this account</b>
+                  <span style={{ fontSize: 12.5, color: "var(--room-ink-2)", lineHeight: 1.5 }}>
+                    There is no person behind it and no address to prove. It is example data, here
+                    while the platform is being built, and everything on this page was seeded with it.
+                  </span>
+                </div>
+              )}
               <p style={{ fontSize: 15, color: "var(--room-ink-2)", lineHeight: 1.5, maxWidth: "52ch" }}>{m.bio}</p>
               {/* ⛔ ROUND 13 · F3 · SEVEN CHIPS BECAME ONE LINE AND ONE CHIP.
                   Person · Paris · Joined 02 Aug 25 · Identity checked · FCA

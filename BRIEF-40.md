@@ -203,7 +203,7 @@ near-black ground is measured on a ground this product does not serve.*
   PAGE** — *two reads came back "0 cards, 105 chars" and that was the loader.* **Re-read until the main
   text is in the thousands.**
 
-- [ ] **N5 · A RECORD ABOUT AN INVENTED MEMBER SAYS SO, WHERE A MEMBER MEETS IT**
+- [x] **N5 · A RECORD ABOUT AN INVENTED MEMBER SAYS SO, WHERE A MEMBER MEETS IT**
 
   **THE END.** A record about one of the invented members **says on the page that the platform wrote
   it**, in the place a member actually reads, **in words a member would use.** ⚑ *This is the one place a

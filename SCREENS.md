@@ -107,6 +107,17 @@ somebody other than the member has checked it**, because that hue is this produc
 work. ⚑ *And the act that puts one there is on the record a real account actually has — `Arrived` — not
 only on the generated branch, which is what driving found.*
 
+⛔ **ROUND 40 · N5 · A RECORD THE PLATFORM WROTE SAYS SO, ABOVE THE BIO.** *His ruling of 2026-09-25:
+"Say plainly it was seeded" — the record shows the account is example data.* **"Pantara wrote this
+account · There is no person behind it and no address to prove. It is example data, here while the
+platform is being built"**, carrying `data-seeded`. ⛒ **The boundary is the absence of a sign-in
+credential row — round 25's ruling — read from the table on every hydrate, never inferred.** ⚑ *It does
+NOT appear on a real member's own record, and `npm run wrote` drives that as its control.*
+
+⛔ **ROUND 40 · N4 · AND EVERY LABEL KNOWS WHO IS READING.** *"Who vouched for you" to its owner and
+"Who vouched for them" to a stranger — both forms carried on the part, never a rename, because the
+third-person copy is correct on somebody else's record.*
+
 ### `/money`
 - **for:** Owed, owing, held and paid — in cash and in everything else.
 - **primary:** none — a ledger is a record of what other people's ticks did. **Nothing on this surface moves money**, and the product's own §11 says releasing held money is a decision only a person makes, on the job, with both ticks. A brand-filled control here would be the one place in the product that implied otherwise. The four lenses are filters and a filter is not an action.

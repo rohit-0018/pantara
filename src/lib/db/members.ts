@@ -40,7 +40,7 @@ import { MEMBER_BY_HANDLE, ACTIVE } from "../seed";
 import { hash } from "../rng";
 import { NOW } from "../taxonomy";
 import { toConsent } from "../answers";
-import { JOINED } from "../joined";
+import { JOINED, REAL } from "../joined";
 import type { Consent, Member, DomainId, EntityKind, Registration } from "../types";
 
 type Row = {
@@ -63,6 +63,12 @@ type Row = {
      which is every one of the 160-odd generated members, and `null` is their
      honest answer. */
   address_proven: string | number | null;
+  /** ⛔ ROUND 40 · N5 · WHETHER A SIGN-IN CREDENTIAL ROW EXISTS AT ALL.
+   *  *Distinct from `address_proven`, which is null for a member who joined and
+   *  has not entered their code yet — that member is REAL and unverified.*
+   *  **The absence of the ROW is round 25's boundary between real and
+   *  invented, and this is the only column that reads it.** */
+  has_credential: boolean | null;
   /* ⛔ ROUND 29 · N2 · AND THE TIER, WHICH `0025_tier.sql` FINALLY GAVE A HOME.
      *Two acts filtered on `m.tier` against a column that did not exist —
      Postgres `42703`, HTTP 500 — while `isHouse()` read the fixture map. One
@@ -122,7 +128,7 @@ function fromRow(r: Row): Member {
 /* ⚑ THE SET LIVES IN `lib/joined.ts`, WHICH IMPORTS NOTHING — `lib/match.ts`
    needs it and is reached from client components, and this file is the spine.
    Re-exported so a server caller has one import. */
-export { JOINED };
+export { JOINED, REAL };
 
 /* ⛔ THE CACHE IS ON THE PROCESS FOR THE SAME REASON THE SET IS — see
    `lib/joined.ts`. A route handler and a page are two bundles and two copies of
@@ -137,7 +143,8 @@ async function load(): Promise<void> {
     `select m.label, m.name, m.kind, m.bio, m.domains, m.capital, m.consent,
             m.joined_at, m.location, m.jurisdiction,
             m.tier,
-            c.verified_at::text as address_proven
+            c.verified_at::text as address_proven,
+            (c.member_id is not null) as has_credential
        from members m left join credentials c on c.member_id = m.id`);
 
   /* ─── ⛔ ROUND 39 · N2 · WHAT THE MEMBER PUT THERE, AND WHO CONFIRMED IT ───
@@ -153,6 +160,11 @@ async function load(): Promise<void> {
     `select m.label, r.field, r.number, r.declared_at::text, r.confirmed_at::text
        from member_registrations r join members m on m.id = r.member_id
       order by r.declared_at asc`).catch(() => []);
+  /* ⛔ ROUND 40 · N5 · AND WHO IS REAL, FROM THE SAME QUERY. *Rebuilt rather
+     than added to, so a credential deleted between hydrates stops counting.* */
+  REAL.clear();
+  for (const r of rows) if (r.has_credential) REAL.add(r.label);
+
   const byHandle = new Map<string, Registration[]>();
   for (const r of regs)
     (byHandle.get(r.label) ?? byHandle.set(r.label, []).get(r.label)!).push({
