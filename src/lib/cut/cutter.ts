@@ -63,6 +63,23 @@ const PLAIN = new Set([
 ]);
 const ofTheTrade = (m: string) => !PLAIN.has(m);
 
+/** ⛔ ROUND 36 · N6 · THE TERMS A SENTENCE WOULD BE MATCHED ON, FOR WRITING ONE
+ *  UP. *A template's `matches` is the only thing that decides whether the next
+ *  member's sentence finds it — so a member writing up a trade must not be
+ *  asked to invent a term list, and this product must not invent one either.*
+ *  **It is the same reading `fits()` does, in the same file, so a trade written
+ *  up from a sentence is matched by the words that sentence actually used.**
+ *  ⚑ *Plain English is dropped, because a template matching on `review` and
+ *  `ship` is the marriage sentence with a £299,900 price on it.* */
+export function termsOf(objective: string): string[] {
+  const seen = new Set<string>();
+  for (const w of words(objective)) {
+    if (w.length < 3 || !ofTheTrade(w)) continue;
+    seen.add(stem(w));
+  }
+  return [...seen].sort();
+}
+
 export interface Hit {
   t: Template;
   n: number;
@@ -126,7 +143,16 @@ export async function cutFor(objective: string): Promise<Cut> {
          good the trade is, is the template's own property.* **Multiplying them
          would produce a figure with two meanings and no source.** */
       confidence: best.t.confidence,
-      from: `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`,
+      /* ⛔ ROUND 36 · N6 · AND WHO WROTE IT UP. *The surface has said "cut from
+         a trade somebody wrote up" since round 24 and never named them, which
+         was harmless while every row said `platform` and is not harmless now
+         that a member can write one.* **His ruling's first consequence, on
+         every row always: a member is entitled to know whether the jobs in
+         front of them came from a written-up trade or from a guess — and a
+         trade written up by another member is a third answer to that.** */
+      from: best.t.source && best.t.source !== "platform"
+        ? `${best.t.label} · ${best.n} of ${best.t.matches.length} terms · written up by @${best.t.source}`
+        : `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`,
       rows: best.t.rows.map((r) => ({ ...r, openingPrice: 0, timing: "on-confirmation" as const, upfront: 0 })),
     };
   }

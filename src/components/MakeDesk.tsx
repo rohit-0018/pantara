@@ -3,6 +3,7 @@ import * as React from "react";
 import { postBrick } from "@/server/acts/postBrick";
 import { startCut } from "@/server/acts/startCut";
 import { correctCut } from "@/server/acts/correctCut";
+import { teachTheLibrary } from "@/server/acts/teachTheLibrary";
 import { agreeCut } from "@/server/acts/agreeCut";
 import { ActBtn } from "./ActBtn";
 import type { SavedCut } from "@/lib/db/cuts";
@@ -55,7 +56,11 @@ export interface PriceNote { gbp: number; n: number; thin: boolean; from: string
 
 export function MakeDesk({
   shapes, prices, objective, typed = false, saved = null, refusals, allowance, hue, accepts,
+  asked = [],
 }: {
+  /** ⛔ ROUND 36 · N6 · what members asked the cutter for and did not get, with
+   *  no handle attached. See `lib/db/asked.ts` for why there is none. */
+  asked?: { body: string; times: number; at: number }[];
   /* ⛔ ROUND 28 · L1 · WHAT THIS MEMBER SAYS THEY TAKE, FROM THE RECORD. *It
      pre-selects; it does not gate. `accept.ts` says so itself and it is the
      only way a brand-new member posts anything but cash.* */
@@ -306,6 +311,51 @@ export function MakeDesk({
                 ask="Three changes are understood: drop a job, split one in two, or say what you will pay for one. Name which job by its place."
                 done="Changed"
                 act={correctCut.bind(null, saved.id)} />
+            </span>
+          )}
+          {/* ─── ⛔ ROUND 36 · N6 · AND THE CONVERSATION CAN BECOME A TRADE ────
+              **His ruling, carried in `0013_cuts.sql` since round 24: "A
+              template is a row, not a file. Operators write them up, they grow
+              with the record."** *`templates.source` has held `platform` on
+              every row since the day it was created, and `refreshTemplates`
+              was exported and called by nobody.*
+              ⚑ **IT SITS WITH THE CUT RATHER THAN ON A SETTINGS PAGE**, for
+              the same reason the correction box does: the decision is about
+              THIS conversation, and everything the row needs — the terms, the
+              jobs, the domain, the title — is already in it. *There is no form
+              and there is no operator role; `templates.source` says a handle is
+              enough.* */}
+          {saved && (
+            <span className="mk-teach">
+              {/* ⛔ IT ASKS WHICH SENTENCE THIS ANSWERS, AND THAT IS THE
+                  WHOLE FLYWHEEL. *A member whose own sentence was refused has
+                  no cut to write up — so they build the nearest trade the
+                  library does hold and teach it under THEIR words. Left empty
+                  it is the sentence that made the cut, which is the ordinary
+                  case and the reason this is a placeholder and not a
+                  requirement.* */}
+              <ActBtn kind="asks" size="sm" label="Teach the library"
+                placeholder="the sentence this answers — leave it as it is to use your own"
+                ask="This writes the cut up as a trade under your name, so the next member who asks for that gets these jobs instead of a refusal. It carries a lower confidence than Pantara's own until it has been used."
+                done="Written up"
+                act={teachTheLibrary.bind(null, saved.id)} />
+              {asked.length > 0 && (
+                <span className="mk-asked">
+                  {/* ⛔ WHAT THE LIBRARY IS MISSING, ACROSS EVERYBODY'S CUTS AND
+                      WITH NOBODY'S NAME ON IT. *`cut_turns` was built for this
+                      — "the sentence that would have become a template" — and
+                      until now nothing read a refused turn outside the one cut
+                      that owned it.* **`db/asked.ts` states the privacy
+                      decision and selects no member to make it true.** */}
+                  <em>Asked for and refused, across everybody&rsquo;s drafts</em>
+                  {asked.slice(0, 5).map((a, i) => (
+                    <i key={`${a.at}-${i}`}>
+                      <b>{a.body}</b>
+                      {a.times > 1 && <s>{a.times} people</s>}
+                    </i>
+                  ))}
+                </span>
+              )}
             </span>
           )}
         </div>

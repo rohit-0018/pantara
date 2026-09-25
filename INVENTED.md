@@ -4817,3 +4817,35 @@ is already the three brick codes beside it.**
 **Bound to:** *the median staying the eight most recent.* If the draw ever widens, the count and the
 median become the same number and the sentence has nothing left to say.
 **To reverse:** it is one expression in `priced()`.
+
+---
+
+## ROUND 36 · N6 · THE LIBRARY GROWS
+
+**Functional.** ⛔ **A TRADE IS WRITTEN UP FROM A CUT THAT EXISTS, AND THE MEMBER SAYS WHICH SENTENCE
+IT ANSWERS.** *The alternative was a form — label, domain, term list, row set — and every one of those
+fields is already sitting in a conversation the member has just had.* ⚑ **The second half is what makes
+the flywheel turn rather than spin:** *a member whose own sentence was REFUSED has no cut of their own
+to write up, so they build the nearest trade the library does hold and teach it under THEIR words.*
+**That is his ruling word for word — "the day a human corrects a model's cut, that correction becomes a
+template" — and without it the act could only ever re-write up trades that already exist.**
+
+**Bound to:** *`templates.source` accepting a handle, which `0013_cuts.sql` says it does, and there
+being no operator role to invent.*
+**To reverse:** drop the second argument. ⛔ *Then a refused sentence stays refused for ever, because
+the only trades that can be written up are the ones already written up.*
+
+**Visual.** ⛔ **THE ACT PRINTS THE WORDS ITS TRADE WILL MATCH ON, NOT A COUNT OF THEM.** *"Matched on
+4 terms" is precisely the figure that cannot tell a member their trade is about to fire on the word
+`want` — which is what it did, driven, and the gate only saw it a run later.* **A term list is the
+thing that decides whether a template is deterministic help or a deterministic coincidence, so it is
+what the member is shown.**
+
+**Bound to:** *the terms being derived rather than typed.* They are `termsOf(titleOf(...))`.
+**To reverse:** print `terms.length`. ⛔ *Then the one fault this act can commit is invisible to the
+person committing it.*
+
+⛑ **AND A THIRD DECISION THAT IS A PRIVACY RULING, STATED IN `lib/db/asked.ts` RATHER THAN HERE:** *the
+refused corrections are listed across everybody's drafts **with no handle attached**, and the query
+selects no member, so the anonymity is a property of the statement rather than a rule applied after
+it.* **What is useful to whoever writes trades up is the sentence; the name is not part of it.**

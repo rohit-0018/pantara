@@ -679,3 +679,23 @@ all green on the same tree.**
 mechanism and every one of the eighteen is a door that does not carry it.* ⛔ **Not a patch: which
 place a record page should return you to depends on where you came from, which is the whole reason
 `withFrom` exists and the reason nobody has just added a fixed link.**
+
+---
+
+## ⛔ A TRADE CAN BE WRITTEN UP AND NOTHING CAN RETIRE ONE — ROUND 36 `N6`
+
+**Found by the gate that proves the flywheel turns, which poisoned the library three times while being
+built.** *`npm run library` taught a trade from "I want a zorbex quexil **arranged**", and `arrang`
+stayed a matching term in the store for every later sentence. Three rows had to be deleted by hand,
+with the dev server stopped, because there is no act that removes one.*
+
+⛔ **THE ROW'S OWN SECOND TRAP IS EXACTLY THIS AND IT HAS NO ESCAPE: "a bad template is worse than no
+template, because it is deterministic."** *The product can now make one and cannot unmake one.*
+
+**WHAT IT WOULD TAKE:** *an act — `retireATrade(label)`, guarded on `source = who.handle` so a member
+may only retire their own — **and a surface it can be reached from**, which is the part that is not
+small: nothing in this product lists the trades you have written up.* ⛔ **An act with no door is a
+leak by this repo's own rule, so it is not half-built here.** ⚑ *Mitigated meanwhile: `teachTheLibrary`
+reads `titleOf(...)` so the ask's grammar never becomes a term, the act prints the terms it matched on
+so a member can see a bad one before it spreads, and `npm run library` mints a sentence whose every
+matching word is invented — its rows can never answer anybody else's question.*

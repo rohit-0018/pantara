@@ -270,7 +270,7 @@ limit.*
 > ⛒ **Second trap: the fixture's hash must not move.** `npm run seed` imports `seed.ts` under plain Node
 > with no database, and every overlay in this product is written to keep it that way.
 
-- [ ] **N6 · THE LIBRARY GROWS**
+- [x] **N6 · THE LIBRARY GROWS**
 
 **THE END:** *a trade this product could not cut on Monday can be cut on Tuesday, because a person wrote
 it up — and the writing-up is an act inside the product, not a seed script.*

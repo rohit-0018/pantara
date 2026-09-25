@@ -6,6 +6,7 @@ import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { Panel, Label, H, Btn, Chip, MemberName, Empty } from "@/components/prim";
 import { MakeDesk, type PriceNote } from "@/components/MakeDesk";
+import { whatWasAskedFor } from "@/lib/db/asked";
 import { CutRefused } from "@/components/CutRefused";
 import { AcceptForm } from "@/components/Accept";
 import { BrickRow } from "@/components/brick";
@@ -84,6 +85,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      his ruling, and `lib/cut/cutter.ts` carries why the ORDER is the ruling
      rather than an implementation detail.* */
   await hydrateTemplates();
+  /* ⛔ ROUND 36 · N6 · WHAT THE LIBRARY IS MISSING, ACROSS EVERYBODY'S DRAFTS.
+     *`cut_turns` has kept every refused correction since round 24 — "the
+     sentence that would have become a template" — and nothing has ever read
+     one outside the cut that owned it.* **No handle comes back with them; the
+     query selects no member.** */
+  const asked = await whatWasAskedFor();
   /* ⛔ ROUND 36 · N3 · AND A MEMBER'S OWN PROJECTS COUNT. *`blocksOwnedBy`
      filters `BLOCKS` by owner and `blockAllowance` counts that — and the only
      `BLOCKS.push` in the product was `seed.ts`, so a member's own project could
@@ -236,7 +243,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts} asked={asked}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (
@@ -257,7 +264,7 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
                 {cut.ok ? (
-                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts}
+                  <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts} asked={asked}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (

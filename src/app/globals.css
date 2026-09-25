@@ -1173,6 +1173,31 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 }
 .mk-turns i[data-changed] em { color: var(--color-verified-deep); font-weight: 600; }
 
+/* ─── ⛔ ROUND 36 · N6 · TEACHING THE LIBRARY, AND WHAT IT IS MISSING ────────
+   *The control sits with the conversation it is about, so it inherits the
+   correction band's measure and its hairlines rather than opening a second
+   panel with a second voice.* ⚑ **The list under it is quieter than the turns
+   above it on purpose: those are this member's own words and these are
+   everybody's, so the type is the same and the ink is one step back.** */
+.mk-teach { display: grid; gap: 10px; padding-top: 10px; }
+.mk-asked { display: grid; gap: 0; }
+.mk-asked > em {
+  font-style: normal; font-size: var(--t-meta); font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink-3);
+  padding-bottom: 4px;
+}
+.mk-asked i {
+  display: flex; gap: 8px; align-items: baseline; font-style: normal;
+  padding: 7px 0; border-top: 1px solid var(--color-line-2);
+}
+.mk-asked b { font-size: var(--t-meta); font-weight: 600; color: var(--color-ink-2); }
+/* ⛔ THE SAME ASK FROM SIX PEOPLE IS THE STRONGEST SIGNAL IN THAT TABLE, so the
+   count is the one thing here that carries the brand. A flat list buries it. */
+.mk-asked s {
+  text-decoration: none; font-size: 11px; font-weight: 700; white-space: nowrap;
+  color: var(--color-brand); 
+}
+
 /* ⛔ ROUND THREE §2 · FOUR OF THE NINE LENSES COLLAPSED THE COLUMN HOLDING THE
    WORDS TO ZERO — OR TO 44 PIXELS — AT 390. Every one declares fixed px tracks
    that exceed the 362px content box, and CSS Grid takes the whole deficit out of
