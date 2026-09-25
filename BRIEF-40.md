@@ -76,7 +76,7 @@ near-black ground is measured on a ground this product does not serve.*
 
 ## THE ROWS
 
-- [ ] **N1 · NOTHING IS PRESENTED AS A MEMBER'S THAT ANOTHER MEMBER'S RECORD PRODUCED**
+- [x] **N1 · NOTHING IS PRESENTED AS A MEMBER'S THAT ANOTHER MEMBER'S RECORD PRODUCED**
 
   **THE END.** **Nothing is presented as the reader's own that was read from another member's record.**
   *A surface may show the fixture; it may not show it as his.* ⛔ **On the Studio and the Analyst his

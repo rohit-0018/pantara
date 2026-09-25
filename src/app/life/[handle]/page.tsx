@@ -49,13 +49,23 @@ export default async function LifePage(
 ) {
   const sp = await searchParams;
   const { handle } = await params;
+  /* ⛔ ROUND 40 · N1 · `hydrate()` WAS CALLED FIVE LINES BELOW THIS GUARD.
+     *`MEMBER_BY_HANDLE` is the fixture map until it is filled from the table, so
+     a member who joined at the front door is NOT in it on a cold process — and
+     this route answered* **"NOT IN THE RECORD · Nothing answers to that
+     address"** *for their own Life card.* ⛑ **IT LOOKED INTERMITTENT AND WAS
+     NOT:** *any earlier request in the same bundle warms the map, so it renders
+     perfectly until the route recompiles — which is why driving it twice in one
+     session is the only way to see it.* **`members.ts`'s own header says the
+     cache is per bundle and a route handler and a page are two copies.** */
+  await hydrate();
   const m = MEMBER_BY_HANDLE[handle];
   if (!m) notFound();
   const hue = SURFACE_HUE.life;
   /* ⛔ ROUND 26 · K2 · "THIS IS YOU" WAS A CLAIM ABOUT THE PROTAGONIST. *So
      `ines`'s Life page said it to every reader, nobody could see their own, and
      the mutuals strip counted her connections into somebody else's profile.* */
-  await hydrate();
+  /* ⛔ hydrated above the guard — `ROUND 40 · N1`. */
   /* ⛔ ROUND 28 · L3 · THE STANDING EVENTS A MEMBER CAUSED. *Step ⑤: without
      it an act writes a row and every figure on this page is unchanged.* */
   await hydrateStanding();
@@ -109,7 +119,16 @@ export default async function LifePage(
   const workedAll = [...new Set(neighbours(handle).map((e) => other(e, handle)))];
   const openWorked = past(sp.worked, 12, workedAll.length);
   const workedWith = workedAll.slice(0, openWorked.cap);
-  const introBricks = BRICKS.filter((b) => b.domain === "IT").slice(0, 3);
+  /* ⛔ ROUND 40 · N1 · THIS WAS `BRICKS.filter(b => b.domain === "IT").slice(0, 3)`.
+     *The first three introduction jobs in the whole record, drawn on EVERY
+     member's Life card as that member's business.* **Driven 2026-09-25 on an
+     account thirty seconds old: three priced introductions, £900 among them,
+     each with a consent line — none of them his, and the block names nobody, so
+     a detector looking for a seeded member's name would never have fired.**
+     ⛑ **The round's one distinction: the test is not who made it, it is whose
+     record it is read from.** *These are read from this member's record now —
+     the introductions they issued or are holding.* */
+  const introBricks = BRICKS.filter((b) => b.domain === "IT" && (b.issuer === handle || b.holder === handle)).slice(0, 3);
   const lp = lifeProfile(handle);
   const lifeAttach = attachmentsOn("member", handle, "life").map((a) => ({ a, ...mayOpen(a, you) }));
 
@@ -169,7 +188,19 @@ export default async function LifePage(
           <TwoCards handle={handle} mine={isMe} seed={{
             general: {
               headline: m.bio,
-              about: `${m.kind === "person" ? "Person" : "Organisation"} in ${m.location}. ${lp ? `Confirmed work in ${lp.fields.length} ${lp.fields.length === 1 ? "field" : "fields"}.` : ""}`.trim(),
+              /* ⛔ ROUND 40 · N4 · THIS RENDERED `Person in .` — A FULL STOP
+                 WITH NOTHING BEFORE IT.
+                 *The eight questions at the door never ask for a location and
+                 the column defaults to empty, so every member who joined for
+                 real read that sentence on their own card.* ⛑ **The clause is
+                 dropped when there is nothing to put in it**, rather than the
+                 field being invented or the sentence being padded. ⚑ *`BRIEF-40`
+                 says this was the ONLY instance of its class the walk found —
+                 it is fixed here and not generalised into a sweep.* */
+              about: [
+                `${m.kind === "person" ? "Person" : "Organisation"}${m.location.trim() ? ` in ${m.location.trim()}` : ""}.`,
+                lp ? `Confirmed work in ${lp.fields.length} ${lp.fields.length === 1 ? "field" : "fields"}.` : "",
+              ].filter(Boolean).join(" "),
               open: lp ? lp.offers.map((o) => INTENT_BY_ID[o].offer).join(", ") : "",
             },
             /* ⛔ AND `TwoCards` HAD NO GATE AT ALL — not a leaky one, none. It
@@ -247,6 +278,23 @@ export default async function LifePage(
           <H level={2} >
             Introductions are priced work
           </H>
+          {/* ⛒ AND WITH NONE OF THEIR OWN IT SAYS SO AND OFFERS THE ONE THING
+              THAT WOULD START IT — `N1`'s END for a surface he did not rule on.
+              *The adidas empty bag, opened 2026-09-25: the emptiness is the
+              statement, one control, and nothing borrowed to fill the space.* */}
+          {introBricks.length === 0 ? (
+            <Panel hue={hue}>
+              <div style={{ display: "grid", gap: 9 }}>
+                <Label tone={hue.deep}>{isMe ? "You have not been asked for one" : "None on this card"}</Label>
+                <span style={{ fontSize: 13, lineHeight: 1.5, maxWidth: "58ch" }}>
+                  {isMe
+                    ? "An introduction is a job like any other: somebody asks for one, names a price, and you decide. None has been asked of you yet, and nothing here is placed by paying for it."
+                    : "Nobody has asked this member for an introduction yet."}
+                </span>
+                {isMe && <div><Btn size="sm" href="/market/open" tone="brand">Find work</Btn></div>}
+              </div>
+            </Panel>
+          ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
             {introBricks.map((b) => (
               <Link key={b.code} href={`/brick/${b.code}`}>
@@ -270,6 +318,7 @@ export default async function LifePage(
               </div>
             </Panel>
           </div>
+          )}
         </section>
 
         <Panel tone="sunk">
