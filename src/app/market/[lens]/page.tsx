@@ -5,7 +5,7 @@ import { hydrateJobs } from "@/lib/db/jobs";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/Shell";
 import { LayerBar, LayerHead } from "@/components/Layer";
-import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark } from "@/components/prim";
+import { Label, H, Panel, Chip, Btn, Empty, DomainMark, StateMark, Refusal } from "@/components/prim";
 import { BrickCard, brickSpan } from "@/components/brick";
 import { BrickWall } from "@/components/BrickWall";
 import { FieldBar } from "@/components/FieldBar";
@@ -23,6 +23,8 @@ import { priceReference } from "@/lib/consensus";
 import type { IconName } from "@/components/icons";
 import type { DomainId } from "@/lib/types";
 import { roomMeta } from "@/lib/surfaces";
+import { past, STEPS } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · this room had no name — `lib/surfaces.ts` `roomMeta`. */
 export async function generateMetadata({ params }: { params: Promise<{ lens: string }> }) {
@@ -120,7 +122,13 @@ export default async function MarketLayer({
      ladder returned null for exactly those three, the page could not even
      print "Showing N of M". An uncapped list is a volume bomb at seed scale
      and a silent truncation of nothing at real scale. */
+  /* ⛔ ROUND 38 · N2 · THE CAPS ON THIS PAGE BECOME A LADDER. *`caps.ts` classes
+     four of them as walls: 48, 40, 40 and 60, each the end of a list a member
+     browses, with nothing past it.* ⛑ **This page was already half-way there —
+     it derives "Showing 60 of 81" per branch, which is the TOTAL the row asks
+     for.** *What it had no answer for was the member who wants the other 21.* */
   const CAP = 48;
+  const open = past(sp.more, CAP, rows.length);
 
   /* ⛔ §7 · THE FIGURE IS THE COUNT OF WHAT IS DRAWN, OR IT SAYS WHAT IT IS
      THE COUNT OF. Two of the nine lenses draw something other than `rows`:
@@ -316,19 +324,19 @@ export default async function MarketLayer({
              structurally always empty and then asserted the market had none —
              which is false, and the Market itself shows otherwise. It is fed
              the overdue rows explicitly now. */
-          <Deadlines bricks={rows.slice(0, CAP)} overdue={overdueOpen.slice(0, CAP)} />
+          <Deadlines bricks={rows.slice(0, open.cap)} overdue={overdueOpen.slice(0, open.cap)} />
         ) : lens.id === "quiet" ? (
           /* the question is how ignored a job is, so draw the attention */
-          <Ignored bricks={rows.slice(0, 40)} median={medianOpens} />
+          <Ignored bricks={rows.slice(0, open.cap)} median={medianOpens} />
         ) : lens.id === "barter" ? (
-          <Banded bricks={rows.slice(0, CAP)} by="asset" />
+          <Banded bricks={rows.slice(0, open.cap)} by="asset" />
         ) : lens.id === "rooms" ? (
-          <Banded bricks={rows.slice(0, CAP)} by="room" />
+          <Banded bricks={rows.slice(0, open.cap)} by="room" />
         ) : lens.id === "returned" ? (
-          <Ledger bricks={rows.slice(0, 40)} />
+          <Ledger bricks={rows.slice(0, open.cap)} />
         ) : lens.id === "cut" ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 14, gridAutoFlow: "dense" }}>
-            {rows.slice(0, 60).map((b, i) => {
+            {rows.slice(0, open.cap).map((b, i) => {
               const cut = repriceOf(b);
               return (
                 <div key={b.code} className={brickSpan(b) > 1 ? "arrive span2" : "arrive"} style={{
@@ -355,7 +363,7 @@ export default async function MarketLayer({
             })}
           </div>
         ) : (
-          <BrickWall me={you} bricks={rows.slice(0, 60)} take={!block.blocked}
+          <BrickWall me={you} bricks={rows.slice(0, open.cap)} take={!block.blocked}
             blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />
         )}
 
@@ -364,10 +372,22 @@ export default async function MarketLayer({
             listings on it at all. Each branch renders a different number, so the
             line is derived from the branch rather than from a constant — and it
             is absent where the lens shows everything. */}
-        {shownCount !== null && shownCount < rows.length && (
-          <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-            Showing {shownCount} of {rows.length}. Narrow it by field above — nothing is being withheld by this page.
-          </span>
+        {/* ⛔ ROUND 38 · N2 · IT SAID "nothing is being withheld by this page"
+            UNDER A LIST THAT ENDED AT A NUMBER SOMEBODY TYPED. *The sentence was
+            true about FILTERING and read as a claim about reachability — and
+            twenty-one rows behind a cap of sixty is withholding, whatever the
+            filters do.* **Now the way past is right there and the sentence can
+            say what it always meant.** */}
+        {open.refused && (
+          <Refusal label="There is no such step">
+            The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this lens.
+            It opens {CAP} at a time — {STEPS.map((x) => CAP * x).filter((n) => n < rows.length).concat(rows.length).join(", ")} —
+            and nothing else. You are reading the first {CAP}.
+          </Refusal>
+        )}
+        {rows.length > 0 && (
+          <PastEnd shown={Math.min(open.cap, rows.length)} total={rows.length}
+            what="listings in this lens" past={open} href={`/market/${lens.id}`} />
         )}
 
         {lens.id !== "fields" && rows.length > 0 && (

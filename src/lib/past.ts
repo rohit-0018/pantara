@@ -57,8 +57,14 @@ export function past(asked: string | string[] | undefined, base: number, total: 
   return { cap: n, next: rungs[i + 1] ?? null, refused: null };
 }
 
-/** the sentence a wall says about itself — the total, in plain words */
+/** ⛔ THE SENTENCE A WALL SAYS ABOUT ITSELF — THE TOTAL, IN PLAIN WORDS.
+ *  ⚑ *Driven on `/market/quiet`, which holds exactly one listing: it read "All 1
+ *  listings in this lens." The noun is singularised where the count is one,
+ *  because a list of one is the case every plural sentence gets wrong.* */
 export function says(shown: number, total: number, what: string): string {
+  const [head, ...rest] = what.split(" ");
+  const one = [head.replace(/ies$/, "y").replace(/s$/, ""), ...rest].join(" ");
+  if (total === 1) return `One ${one}.`;
   if (shown >= total) return `All ${total} ${what}.`;
   return `${shown} of ${total} ${what}.`;
 }

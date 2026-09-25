@@ -135,9 +135,20 @@ if (!GATE) {
   process.exit(0);
 }
 
+/* ─── ⛔ THE CEILING, AND IT ONLY EVER GOES DOWN ────────────────────────────
+
+   *A wall that gets a way past stops being a typed cap at all — `rows.slice(0,
+   12)` becomes `rows.slice(0, open.cap)` — so it leaves this census by itself.*
+   **That makes the number below a ratchet rather than a report**, which is
+   `npm run act`'s shape and round 26's `npm run me`.
+   ⛔ **IT MAY BE LOWERED BY THE COMMIT THAT GIVES A WALL A WAY PAST, AND THE
+   DIFF ON THIS LINE IS THAT COMMIT SAYING SO. IT MAY NOT BE RAISED.** */
+const CEILING = 42;
+
 const findings = [];
+if (by("wall").length > CEILING) findings.push(`⛔ ${by("wall").length} walls against a ceiling of ${CEILING} — a new list ends at a number somebody typed, and a member cannot get past it`);
 if (undeclared.length) findings.push(`⛔ ${undeclared.length} cap(s) decide what a member can reach and are named nowhere: ${undeclared.slice(0, 3).map((c) => c.key).join(" · ")}`);
 if (stale.length) findings.push(`⛔ ${stale.length} declared cap(s) are no longer in the tree: ${stale.slice(0, 3).join(" · ")} — a declaration nobody can reach is a claim about code that is gone`);
 if (findings.length) { console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`); process.exit(1); }
-console.log("  Every numeric cap in this product is named, and its class is stated.\n");
+console.log(`  Every numeric cap is named, and ${by("wall").length} wall(s) remain of the ${CEILING} this ceiling allows.\n`);
 process.exit(0);
