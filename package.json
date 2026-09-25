@@ -97,7 +97,8 @@
     "alarm": "node scripts/alarm.mjs",
     "tell": "node scripts/tell.mjs",
     "converge": "node scripts/converge.mjs",
-    "promise": "node scripts/promise.mjs"
+    "promise": "node scripts/promise.mjs",
+    "terms": "node scripts/terms.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -4640,3 +4640,44 @@ regex did not.* **It says what is true now: "nothing here watches for you yet".*
 ⚑ **FIVE act-less controls DO name a second person and are deliberately OUT of the check** — *two rows
 of `FOUND-NOT-FIXED.md` own them as a `calls` table and a human queue.* **They name a person without
 claiming that person is TOLD, which is the distinction the gate is keyed to.**
+
+---
+
+## ROUND 36 · N1 · THE STUDIO ANSWERS A SENTENCE A REAL MEMBER WOULD TYPE
+
+**Functional.** ⛔ **A TERM IS EITHER PLAIN OR IT IS OF THE TRADE, AND A CUT NEEDS AT LEAST ONE OF THE
+TRADE.** *The row is explicit that a floor cannot be this: at 3 the marriage sentence still cuts, at 4
+it dies and so does every real sentence scoring 3, and **no threshold reaches a score of nought**.*
+**`mainnet`, `perps`, `tokenomics`, `rollup` are said by people doing this work and nobody else;
+`review`, `ship`, `launch`, `round`, `design`, `app` are said by everybody.** ⛑ *Driven: "I want to
+review my marriage and ship my divorce to production" scores **3 hits and 0 of the trade** — which is
+exactly what it is — and it cut into five jobs at £299,900 before this.*
+
+**Bound to:** *the registry being entirely protocol work.* `starters.ts` drove that before a template
+was written, and the day a template is written for another trade its distinctive words go in the same
+place.
+**To reverse:** count hits alone. ⛔ **Then three ordinary English words are a £299,900 cut.**
+
+**Functional.** ⛔ **A WORD AND ITS ENDINGS ARE ONE TERM, AND THE VOCABULARY WAS MISSING ITS OWN
+TRADE.** *Five plausible crypto sentences scored **ZERO** against all forty terms — not one hit, not a
+near miss, so `refuse()` could not even name a nearest trade. `audited` is not `audit`; `secure` is
+not `security`; and `bridge`, `rollup`, `sequencer`, `stablecoin`, `vault` and `restaking` were absent
+at any stem.* ⚑ **A stem, not a stemmer: four suffixes on both sides, plus hyphenated forms counting
+as their parts — "cross-chain" is `chain`, "MEV-resistant" is `mev`.**
+
+**Bound to:** *English morphology being this simple for this vocabulary.* It is; a real stemmer would
+be a dependency and a set of surprises.
+**To reverse:** exact matching. ⛔ **Then a member who types "audited" instead of "audit" is refused
+by a library that has their trade in it.**
+
+⛔ **AND THE FIX REACHED NOTHING UNTIL A SPANNER RAN, WHICH IS THE ROUND'S REAL LESSON.** *The library
+is a TABLE and `starters.ts` is only its seed — `db-seed.mjs` writes it `on conflict (label) do
+nothing`, correctly, because an operator's edits must never be overwritten by a re-seed.* **So adding
+terms to the literals reached nothing already stored: the matcher scored the new sentences correctly
+in process while the running product refused every one of them.** ⛑ *`npm run terms` is the spanner —
+it adds the missing terms to `source = 'platform'` rows only, as a UNION so a term an operator added
+by hand survives, and it says what it touched.*
+
+⚑ **AND A POSITIONAL PICK IN THE GATE BROKE SILENTLY:** *`seen.filter(x => x.want === "cut")[0..1]`
+started comparing my four new sentences instead of the two the library always cut.* **It finds them by
+name now — a positional pick is the same stale fact as a typed line number.**

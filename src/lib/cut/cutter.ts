@@ -28,16 +28,58 @@ import type { DomainId } from "../types";
    not a protocol.* **One word is a coincidence; two is a subject.** */
 const FLOOR = 2;
 
-const words = (s: string) => new Set(s.toLowerCase().match(/[a-z][a-z0-9-]{1,}/g) ?? []);
+/* ⛔ ROUND 36 · N1 · A WORD AND ITS ENDINGS ARE ONE TERM. *Driven: "Get my smart
+   contracts audited" scored ZERO because `audited` is not `audit`, and "need it
+   secure" scored zero because `secure` is not `security`.* **A member types
+   English, not a term list.** ⚑ *A stem, not a stemmer: four suffixes, applied
+   to both sides, which is enough for this vocabulary and has no surprises in
+   it.* */
+const stem = (w: string) => w.replace(/(ed|ing|s|e)$/, "");
+const words = (s: string) => {
+  const raw = s.toLowerCase().match(/[a-z][a-z0-9-]{1,}/g) ?? [];
+  /* the hyphenated forms count as their parts too: "cross-chain" is `chain`,
+     "MEV-resistant" is `mev`. */
+  const all = raw.flatMap((w) => (w.includes("-") ? [w, ...w.split("-")] : [w]));
+  return new Set(all.flatMap((w) => [w, stem(w)]));
+};
 
-export interface Hit { t: Template; n: number }
+/* ─── ⛔ THE SECOND MECHANISM, AND THE ROW IS EXPLICIT THAT A FLOOR CANNOT BE IT ─
+
+   > # ⛔ **"I want to review my marriage and ship my divorce to production" CUT INTO FIVE JOBS AT £299,900.**
+   > *Three hits — `review`, `ship`, `production` — and every one of them is
+   > ordinary English that happens to appear in a protocol template.*
+   ⛔ **A FLOOR IS AT MOST ONE OF THE TWO MECHANISMS AND THE ROW DROVE THAT:** *at
+   3 the marriage sentence still cuts; at 4 it dies but so does every real
+   sentence scoring 3, and **no threshold reaches a score of nought**.*
+   ⚑ **SO A TERM IS EITHER PLAIN OR IT IS OF THE TRADE, AND A CUT NEEDS AT LEAST
+   ONE OF THE TRADE.** *`mainnet`, `perps`, `tokenomics`, `rollup` are said by
+   people doing this work and nobody else; `review`, `ship`, `launch`, `round`,
+   `design`, `app` are said by everybody.* **The marriage sentence hits three
+   plain words and nothing else, which is exactly what it is.** */
+const PLAIN = new Set([
+  "review", "ship", "production", "release", "launch", "round", "design", "app",
+  "front", "interface", "dashboard", "ui", "website", "surface", "distribution",
+  "exchange", "protocol", "chain", "equity", "seed", "token", "vault", "contract", "contracts",
+]);
+const ofTheTrade = (m: string) => !PLAIN.has(m);
+
+export interface Hit {
+  t: Template;
+  n: number;
+  /** ⛔ how many of the hits are words only this trade says. *A cut needs at
+   *  least one; three plain words are a coincidence with a template.* */
+  trade: number;
+}
 
 /** every template that fits, best first — exported because the refusal needs to
  *  say what NEARLY fitted, and a near miss is the most useful thing it knows. */
 export function fits(objective: string): Hit[] {
   const w = words(objective);
   return TEMPLATES
-    .map((t) => ({ t, n: t.matches.filter((m) => w.has(m)).length }))
+    .map((t) => {
+      const hit = t.matches.filter((m) => w.has(m) || w.has(stem(m)));
+      return { t, n: hit.length, trade: hit.filter(ofTheTrade).length };
+    })
     .filter((h) => h.n > 0)
     .sort((a, z) => z.n - a.n || z.t.confidence - a.t.confidence);
 }
@@ -72,7 +114,10 @@ export async function cutFor(objective: string): Promise<Cut> {
   const best = near[0];
 
   /* ① THE LIBRARY. */
-  if (best && best.n >= FLOOR) {
+  /* ⛔ ROUND 36 · N1 · TWO CONDITIONS, BECAUSE THERE ARE TWO FAULTS. *The floor
+     is the old one and it is kept; `trade >= 1` is the new one and it is what a
+     threshold could never be.* */
+  if (best && best.n >= FLOOR && best.trade >= 1) {
     return {
       ok: true,
       path: "template",

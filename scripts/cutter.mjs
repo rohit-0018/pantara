@@ -36,7 +36,15 @@ const B = budget({ seconds: 300, label: "cutter", every: 20 });
 const browser = await chromium.launch();
 const findings = [];
 
-/* ⛔ THE BRIEF'S OWN FOUR, PLUS THE TWO THE LIBRARY CAN ACTUALLY CUT. */
+/* ⛔ THE BRIEF'S OWN FOUR, PLUS THE TWO THE LIBRARY CAN ACTUALLY CUT —
+   ⛔ **AND ROUND 36 · N1'S FIVE, WHICH IS THE POINT OF THAT ROW.** *This gate
+   drove 2 cuttable and 4 absurd and **had never driven a plausible crypto
+   sentence that misses**. Five of them scored ZERO against all forty terms —
+   not one hit, not a near miss — so the refusal could not even name a nearest
+   trade.* **Every one was driven to FAIL before a line was changed.**
+   ⚑ *A sentence that lands BELOW the floor with a real hit is `nearmiss`: the
+   row accepts either outcome — cut, or refused NAMING what nearly fitted — and
+   silence on the near miss is what it does not accept.* */
 const ASKS = [
   { s: "I want to launch a settlement layer for perps clearing on mainnet.", want: "cut" },
   { s: "I want a token launch with an emission schedule and a tokenomics review.", want: "cut" },
@@ -44,6 +52,14 @@ const ASKS = [
   { s: "I want a carbon registry for smallholder farms in Kenya.", want: "refuse" },
   { s: "I want somebody to walk my dog on weekday mornings.", want: "refuse" },
   { s: "asdfgh qwerty zxcvbn", want: "refuse" },
+  { s: "Get my smart contracts audited before we go live", want: "cut" },
+  { s: "we are building a cross-chain bridge and need it secure", want: "cut" },
+  { s: "an MEV-resistant sequencer", want: "cut" },
+  { s: "a liquid restaking vault", want: "cut" },
+  { s: "I need a zero knowledge rollup", want: "nearmiss" },
+  /* ⛔ THE FALSE POSITIVE, AND IT IS THE HALF NO FLOOR COULD FIX. *Three hits —
+     `review`, `ship`, `production` — and it cut into FIVE JOBS AT £299,900.* */
+  { s: "I want to review my marriage and ship my divorce to production", want: "refuse" },
 ];
 /* ⛔ ONE TERM IS A COINCIDENCE. *`cutter.ts` FLOOR = 2, and this is the sentence
    that proves it: "settlement" alone hits the settlement-layer template, and a
@@ -97,7 +113,15 @@ for (const a of ASKS) {
   const r = await open(a.s);
   seen.push({ ...a, ...r });
 
-  if (a.want === "refuse") {
+  /* ⛔ ROUND 36 · N1 · A NEAR MISS IS REFUSED **AND NAMES WHAT NEARLY FITTED**.
+     *The row: "is cut, or is refused naming `audit-and-ship` and what is missing
+     from the sentence — either outcome closes the clause; **silence on the near
+     miss does not**."* */
+  if (a.want === "nearmiss") {
+    if (!r.refused) findings.push(`"${a.s}" was CUT on a single hit — one word is a coincidence`);
+    else if (!/touches "/.test(r.says ?? "")) findings.push(`"${a.s}" refused without naming what nearly fitted — a refusal that only says no is a wall`);
+    else if (!r.wouldPass) findings.push(`"${a.s}" refused and did not say what would make it pass`);
+  } else if (a.want === "refuse") {
     if (!r.refused) findings.push(`"${a.s}" was CUT — the registry has no types for it and the cut is invented`);
     else if (!r.wouldPass) findings.push(`"${a.s}" refused and did not say what would make it pass`);
   } else {
@@ -114,7 +138,10 @@ for (const a of ASKS) {
 
 /* ⛔ AND TWO SENTENCES PRODUCE TWO DIFFERENT CUTS, which is this row's END and
    was explicitly NOT `H1`'s. */
-const [one, two] = seen.filter((x) => x.want === "cut");
+/* ⛔ THE TWO THE LIBRARY ALWAYS CUT, BY NAME. *Round 36 `N1` added four more
+   `cut` asks and `filter(…)[0..1]` silently started comparing those instead —
+   a positional pick is the same stale fact as a typed line number.* */
+const [one, two] = ["settlement layer", "token launch"].map((k) => seen.find((x) => x.s.includes(k)));
 const differ = one && two && one.codes.join() !== two.codes.join();
 if (!differ) findings.push("two unrelated objectives produced the same rows — the cut still does not read the sentence");
 
@@ -122,8 +149,13 @@ await browser.close();
 
 console.log(`\n  CUTTER — ${ASKS.length} sentences, template-only (no provider is configured)\n`);
 for (const r of seen) {
-  const ok = r.want === "refuse" ? r.refused : !r.refused && !!r.path;
-  console.log(`    ${ok ? "✓" : "✗"}  ${r.want === "refuse" ? "refused" : `${r.path}, ${r.rows} jobs`}  ·  "${r.s.slice(0, 56)}"`);
+  const ok = r.want === "refuse" ? r.refused
+    : r.want === "nearmiss" ? r.refused && /touches "/.test(r.says ?? "")
+    : !r.refused && !!r.path;
+  const what = r.want === "refuse" ? "refused"
+    : r.want === "nearmiss" ? "refused, near miss named"
+    : `${r.path}, ${r.rows} jobs`;
+  console.log(`    ${ok ? "✓" : "✗"}  ${what}  ·  "${r.s.slice(0, 56)}"`);
 }
 console.log(`\n    ${differ ? "✓" : "✗"}  and the two it cut are different cuts: ${one?.codes.length ?? 0} codes against ${two?.codes.length ?? 0}\n`);
 

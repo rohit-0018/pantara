@@ -31,7 +31,15 @@ export const STARTERS: Template[] = [
     label: "settlement-layer",
     title: "A settlement or exchange layer, taken to mainnet",
     domain: "PR",
-    matches: ["settlement", "exchange", "mainnet", "protocol", "clearing", "amm", "perps", "orderbook"],
+    matches: ["settlement", "exchange", "mainnet", "protocol", "clearing", "amm", "perps", "orderbook",
+      /* ⛔ ROUND 36 · N1 · THE TRADE'S OWN WORDS, WHICH WERE MISSING. *Driven: "a
+         cross-chain bridge", "a zero knowledge rollup", "an MEV-resistant
+         sequencer" and "a liquid restaking vault" scored ZERO against all forty
+         terms — not one, not a near miss — so `refuse()` could not even name a
+         nearest trade.* **These are the vocabulary of the registry this library
+         is written against, and their absence was the fault, not the floor.** */
+      "bridge", "rollup", "zk", "sequencer", "mev", "stablecoin", "vault", "restaking",
+      "oracle", "custody", "l2", "chain"],
     source: "platform",
     /* ⛔ 0.72, AND IT IS NOT A ROUND NUMBER BY ACCIDENT. This is the cut the
        record itself is made of — most of the 1,470 jobs sit in these types —
@@ -73,7 +81,11 @@ export const STARTERS: Template[] = [
     label: "audit-and-ship",
     title: "An existing codebase reviewed and put into production",
     domain: "SC",
-    matches: ["audit", "review", "ship", "production", "harden", "security", "release", "deploy"],
+    matches: ["audit", "review", "ship", "production", "harden", "security", "release", "deploy",
+      /* ⛔ AND THE THING BEING AUDITED. *"Get my smart contracts audited" scored
+         zero: `audited` is not `audit` without stemming, and nothing in the list
+         named a contract at all.* */
+      "contract", "contracts", "codebase", "invariant", "fuzz", "pentest"],
     source: "platform",
     confidence: 0.64,
     rows: [

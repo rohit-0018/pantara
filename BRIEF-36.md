@@ -85,7 +85,7 @@ is for *rows changing in place*, which is what N1's re-cut and N4's refusal both
 > NAMED, not solved. The construction is yours, including every column, index and seam.*
 > **Each row is takeable on its own. Take them in any order.**
 
-- [ ] **N1 · THE STUDIO ANSWERS A SENTENCE A REAL MEMBER WOULD TYPE**
+- [x] **N1 · THE STUDIO ANSWERS A SENTENCE A REAL MEMBER WOULD TYPE**
 
 **THE END:** *an objective that plainly belongs to one of the twelve registry domains is cut, or is
 refused with the near miss named — and an objective that plainly does not belong to any of them is still
