@@ -731,3 +731,53 @@ card is decoration that claims to be a disclosure.* ⚑ *Three searches on `styl
 test-mode banner family), and the queries that found it were not these.* **`src/lib/trust.ts`'s
 sentence — "This member is part of the record Pantara was seeded with. There is no account behind them
 and no address to prove." — is the wording to reuse; `FB6`'s rule is pick one, delete two.**
+
+---
+
+## ⛔ ROUND 38 · N5 · `npm run job` HAS BEEN BLIND SINCE ROUND 38 `N3`, AND WHAT IT SAW WHEN IT OPENED ITS EYES
+
+> # ⛔ **THE GATE DID NOT FAIL. IT DIED ONE LINE BEFORE MEASURING ANYTHING, AND THAT IS WORSE.**
+> *`N3` added `src/app/faults/page.tsx` and no key for it in `scripts/_screens.mjs`. Every gate that
+> calls `requireEveryScreen` — `job` among them, link 21 of the walk — exits 1 on "a route pattern the
+> tree serves and this gate cannot load", **before a single surface is opened.*** ⛑ **That is the
+> module working exactly as designed** — its own header says a new route must be a MISSING KEY rather
+> than a row nobody notices is absent — *and the cost is that `job`'s findings were invisible for the
+> two commits in between.*
+
+⛔ **WHAT IT WAS HIDING WAS A BLOCKING PRODUCT FAULT AND IT WAS ON THE FRONT DOOR.** *`N3` also added
+`faults` to `SURFACES` and no row to `SURFACE_STATUS`; `src/app/page.tsx:132` reads
+`SURFACE_STATUS[x.slug].status` inside a `.filter`, so `/` threw* **`TypeError: Cannot read properties
+of undefined (reading 'status')`** *for every signed-in member, and `/enter` with it, because signing
+in lands there.* ⛔ **`tsc` PASSED ON ALL OF IT — `Record<string, …>` says every string is a key.**
+⛑ **BOTH ARE FIXED IN THIS COMMIT and the second is fixed structurally**: `SURFACES` is `as const`,
+`SurfaceSlug` is derived from it, and `SURFACE_STATUS` is keyed on that union — *driven by deleting the
+`faults` row, which now reads* `Property 'faults' is missing … but required in type Record<"market" | …>`.
+
+### ⛔ WHAT IS LEFT, AND IT IS 33 FINDINGS ON 14 SURFACES THIS ROW DID NOT TOUCH
+
+**`npm run job` exits 1 and the walk stops there.** *This is stated rather than hidden, and the count
+is what one run reports today:*
+
+| class | n | what it is |
+|---|---:|---|
+| `J1` the primary action is not the one declared | 12 | `/brick/PR-0108` `/pair/lucia` `/projects` `/record/ines` `/venture/ostium` — **every one is a row that was true when it was written and is describing a surface that has since moved**, and `/venture`'s declared value is a paragraph of round-25 commentary that was never a control name |
+| `J1` no primary action above the fold | 6 | `/call/call-15` `/help` `/inbox` — *nothing carries the brand fill* |
+| `J3` the declared way onward is not on the page | 7 | `/call/call-15` `/inbox` `/life?preview=1` `/projects` `/society/assurance` `/throw-probe` `/workroom` |
+| `J2` the first thing a stranger sees is not the thing declared | 4 | `/call/call-15` `/pair/lucia` `/workroom` |
+| `J1` declared no primary action and renders one | 2 | `/verify` |
+| `J1` more than one primary action above the fold | 2 | `/evidence/in` |
+
+⛔ **AND TWO OF THOSE ARE THE INSTRUMENT, NOT THE PRODUCT — READ `ROUND-38.md` §① BEFORE FIXING THEM.**
+*`/enter` is driven signed in, so it redirects to `/` and is measured against Home's render while being
+compared to `/enter`'s row; and `/throw-probe`'s declared onward is a row value with markdown
+commentary appended to the path.* **Both are `ROUND-19` §③: the gate describing itself.**
+
+**Size:** *one round.* ⛒ **NOT A SWEEP.** *Each row is a decision about what that surface is FOR, and
+`ROUND-16`'s three ordering rules decide it — the primary action sits with the fact that motivates it,
+on a list the SCREEN's act is the screen's and the ROW's is quiet, and a flow ends where it started.*
+⛔ **The wrong fix is to edit `SCREENS.md` until the gate is green**: *the contract is the thing being
+kept, and a contract rewritten to match whatever shipped is not a contract.*
+
+**CONDITION:** *a round that takes the fourteen surfaces one at a time.* ⚑ **Until then `npm run walk`
+stops at link 21 and everything behind it is unmeasured** — *which is `ROUND-28`'s finding again, and
+`npm run chain` is the instrument that says which of clean / faulty / could-not-measure each link is.*

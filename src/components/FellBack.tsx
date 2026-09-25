@@ -40,11 +40,17 @@ export function FellBack() {
           ? <>The database could not be reached for <b>{SAYS[fell[0].source] ?? fell[0].source}</b>, so what is below is the generated record and not what has happened.</>
           : <>The database could not be reached for {fell.length} things — {fell.map((f) => SAYS[f.source] ?? f.source).join(" · ")} — so what is below is the generated record and not what has happened.</>}
       </span>
-      {/* ⛔ THE REASON, IN THE DATABASE'S OWN WORDS. *A member cannot act on it
-          and the person who can is reading the same screen* — and `ROUND-23`
-          spent three dev-server restarts on a fault whose message existed and
-          was thrown away. */}
-      <i className="fig">{fell.map((f) => f.why).join(" · ")}</i>
+      {/* ⛔ ROUND 38 · N5 · THE REASON, AND IT IS NO LONGER THE DATABASE'S OWN
+          WORDS. *This line printed a Postgres message — and a PGlite failure
+          carries `PANTARA_DB_DIR`, a filesystem path, inside one — to every
+          member on every surface that mounts `Shell`.*
+          ⛑ **`ROUND-23`'s LESSON SURVIVES: the message is not thrown away.**
+          *It goes to the server's own error channel, where the person who can
+          fix it reads it and a member does not* — `lib/db/reached.ts` redacts
+          in the STORED RECORD, which is the opened reference's own answer to
+          where this belongs. ⚑ *So this renders what the ledger kept, and the
+          ledger never kept the rest.* */}
+      <i className="fig">{[...new Set(fell.map((f) => f.why))].join(" · ")}</i>
     </aside>
   );
 }

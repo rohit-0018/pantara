@@ -22,7 +22,7 @@ import { H, Label, Panel, Refusal } from "@/components/prim";
 import { ActBtn } from "@/components/ActBtn";
 import { makeInvite } from "@/server/acts/makeInvite";
 import { revokeInvite } from "@/server/acts/revokeInvite";
-import { roster, inviteOnly, INVITE_ONLY } from "@/lib/db/invites";
+import { roster, inviteOnly } from "@/lib/db/invites";
 import { isHouse } from "@/lib/house";
 import { youAre } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
@@ -55,9 +55,14 @@ export default async function Invites() {
         {/* ⛔ THE LOCK'S OWN STATE FIRST — see the header. */}
         {!locked && (
           <Refusal label="The door is not locked, so a token is not required to join">
+            {/* ⛔ ROUND 38 · N5 · THE VARIABLE'S NAME WAS PRINTED AT MEMBERS.
+                *A member cannot set it, cannot find it and cannot act on it; the
+                person who can already knows what it is called.* **What is true
+                for the reader is that the door is open and these tokens are not
+                the reason anybody gets in.** */}
             Anybody who reaches the funnel can make an account with or without one. Tokens are still
-            counted, so this page is true either way — but it is a list of keys to an open room until{" "}
-            <b className="fig">{INVITE_ONLY}</b> is set to 1.
+            counted, so this page is true either way — but it is a list of keys to an open room until
+            somebody closes the door.
           </Refusal>
         )}
 

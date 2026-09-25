@@ -131,6 +131,15 @@ export const EXAMPLE = {
   /* ⛔ ROUND 27 · K5 · house-gated; a gate account sees the gate, which IS the
      screen for everybody but him. */
   "/invites": "/invites",
+  /* ⛔ ROUND 38 · N5 · AND `N3`'s OWN ROUTE, WHICH SHIPPED WITHOUT A KEY HERE.
+     *Driven 2026-09-25: `screens()` reported `missing: ["/faults"]`, so every
+     gate calling `requireEveryScreen` — `job` among them — was exiting 1 on the
+     commit that created the page rather than on anything about the product.*
+     **This module's own header is why that is a finding and not a chore: a new
+     route is a MISSING KEY, on purpose, so nobody can add a screen nothing
+     loads.** ⚑ *House-gated like `/invites`, and for the same reason the
+     refusal is the screen almost everybody meets.* */
+  "/faults": "/faults",
 };
 
 /** ⛔ THE POPULATION, AND WHAT IT COULD NOT RESOLVE. A caller that ignores

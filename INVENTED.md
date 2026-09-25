@@ -5132,3 +5132,47 @@ passed green on a build **eleven hours old containing none of that day's work** 
 and never `next build`, which is the right division, and it said nothing at all about the age of what
 it was starting.* **Three true claims read as claims about the code in front of you.** *It names its
 build now, in one line, before its first tick.*
+
+---
+
+## ROUND 38 · N5 · A MEMBER NEVER READS THE MACHINE'S OWN WORDS
+
+**Functional.** ⛔ **THE DETAIL IS MOVED, NEVER DELETED, AND `/faults` GREW A SECOND SECTION FOR IT.**
+*The row's END is two sentences and the second one is the whole difference: "the person who can
+actually fix it still gets every one of those, somewhere a member is not."* **So `src/lib/settings.ts`
+is the operator's list — eight environment variables, each with what it turns on and what members see
+today because it is unset — rendered on `/faults` behind the same `isHouse` the fault rows are behind.**
+⛑ **IT IMPORTS EVERY NAME AND RETYPES NONE**, *which is what makes a rename a compiler error rather
+than a page that has quietly gone wrong* — the four rounds of "derive it, or make it structural" in one
+import list. ⚑ **And it reports `!!process.env[v]` and nothing else: this file cannot leak a value
+because it never looks at one.**
+
+**Bound to:** *the store's own two — `PANTARA_DATABASE_URL` and `PANTARA_DB_DIR` — staying OUT of it,
+because `/api/health` already answers whether the store is reachable, which is a better answer than
+whether a string is present.* ⛔ **Two answers to one question is how they come to disagree.**
+**To reverse:** *delete `settings.ts` and the section that renders it.* ⛒ **Then the four variable
+names are gone from the product entirely and nobody can find out which of eight is the one that is not
+set — which is `ROUND-23`'s swallowed error wearing the other sign.**
+
+**Visual.** ⛔ **THE ROW IS A CONSEQUENCE, NOT A CHORE.** *`set` / `not set` as a `Label`, the name in
+the mono face beside it, and underneath it the sentence for whichever state it is in* — **what it turns
+on when it is set, what members see today when it is not.** ⚑ *`ROUND-15`'s rule, which is the only one
+that makes a settings list worth reading: the consequence is the label.* ⛒ **And the count joins the
+Doorway's state row — "3 settings waiting on you" — beside the faults, because both are the same
+question: what is this install's operator on the hook for.**
+
+⛑ **AND THE REDACTION IS AT THE STORE, WHICH IS WHERE THE OPENED REFERENCE PUTS IT.** *`reached.ts`
+maps the raw message to one of six member sentences before the ledger keeps it, and sends the raw
+string to `console.error` on the server.* **A fix at the RENDER would have missed `/welcome`, which
+mounts `FellBack` a second time without `Shell`.**
+
+⛔ **THE ROW'S FOURTH CLAIM IS REFUTED AND THE FIX WAS KEPT ANYWAY:** *`/invites` is `isHouse`-gated at
+line 41, so `PANTARA_INVITE_ONLY` never reached a member.* **The sentence still reads better without it
+and the name is on `/faults` now, so nothing was lost** — *but a brief that says a variable is printed
+"at people" is a claim about the product, and `ROUND-17`'s rule is to drive it before building against
+it.*
+
+⛒ **AND THE GATE FOUND ONE NOBODY HAD NAMED:** *`/analyst` printed `bricks.depends_on` in its
+provenance panel, to every member, while its two siblings on the same panel were already written in
+words.* **Round 24 requires the Analyst to say what its claim is made of. It never required a column
+name.**

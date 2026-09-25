@@ -429,6 +429,22 @@ declared.**
 
 ---
 
+### `/invites`
+- **for:** The founder makes and withdraws the links that let people in — and from any other account it is a door you can read but not open.
+- **primary:** See what House opens
+- **first:** Invitations
+- **second:** Where you make and withdraw the links that let people in.
+- **onward:** /premium
+- **facts:** ⛔ **`isHouse`-gated, so the door is the screen almost everybody meets** — its counts come from the record and never from a feature list. **Behind it:** every token as a row with its note, its cap, how many accounts it has made and whether it is live, spent or withdrawn · a link beside each that can be sent · ⛑ **ROUND 38 · N5 — it no longer prints the environment variable that closes the door; `/faults` carries that name.**
+
+### `/faults`
+- **for:** Somebody can see what has broken for members and match a report to the row that caused it — and from any account that is not House it is a door that sends you where your own report belongs.
+- **primary:** Report what happened
+- **first:** Faults
+- **second:** It lists what has broken for members — the route, the moment and the one-line reason — so somebody can act on it before it is reported.
+- **onward:** /trust
+- **facts:** ⛔ **the refusal names what would lift it and carries no fault row**, which is the screen everybody but him meets. **Behind it:** how many broke in the last day and since the ledger began · how many settings wait on him · one row per environment variable — its name in the mono face, `set` / `not set` as a label, the sentence for whichever state it is in, and ⛔ **never its value** · one line per fault, time and phase left, the message clipped and never wrapped, the route and the digest underneath on demand. ⛑ **ROUND 38 · N5 — this is the ONLY place in the product that prints a variable name, and `npm run plain` asserts both halves of that.**
+
 ## `/faults` — THE OPERATOR'S LOG
 
 **WHAT IT IS FOR:** *somebody can see what has broken for members, act on it, and match a member's
@@ -437,8 +453,9 @@ report to the row that caused it — without watching a terminal.*
 ⛔ **THE ONE PRIMARY ACTION:** open a fault and read the structured half. *There is no act here: the
 log is a record, and a record whose rows could be edited would be worth less than one that cannot.*
 
-**FIRST, SECOND, THIRD:** *how many broke in the last day · the newest fault's own line, clipped ·
-the route and the digest underneath it on demand.*
+**FIRST, SECOND, THIRD:** *how many broke in the last day · what this install is missing, one row per
+environment variable · the newest fault's own line, clipped, with the route and the digest underneath
+it on demand.*
 
 **THE WAY ONWARD:** `/api/health` — what a machine polling this product sees, from the same figures.
 
@@ -451,6 +468,13 @@ the route and the digest underneath it on demand.*
 | the route | the pattern Next reports, not the address a member typed |
 | React's digest | ⛔ **the only thing tying a row to what the member saw** — `error.tsx` prints it |
 | who it happened to | a handle, or "nobody signed in". **Never what they typed** |
+| how many settings wait on him | a figure in the state row, beside the faults |
+| each environment variable | ⛔ **ROUND 38 · N5** — its name in the mono face, `set` / `not set` as a label, and the sentence for whichever state it is in. **Never its value** |
+
+⛔ **AND THIS IS THE ONLY PLACE IN THE PRODUCT THAT PRINTS A VARIABLE NAME.** *Nothing a member can see
+carries a Postgres message, a filesystem path, a column name, a SQL fragment, a stack trace or the name
+of an environment variable — `npm run plain` walks every route as an ordinary member and asserts it,
+and asserts in the same run that the detail still reaches whoever can act on it.*
 
 ⛔ **AND A MEMBER WHO IS NOT HOUSE MEETS A REFUSAL THAT NAMES WHAT WOULD LIFT IT** — and a control
 that takes them to the place their own report belongs.

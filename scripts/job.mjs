@@ -508,7 +508,15 @@ const seenRoutes = [];
 for (const [route, slug] of ROUTES) {
   B.spend(route);
   if (only && route !== only) continue;
-  const row = ROWS[route];
+  /* ⛔ ROUND 38 · N5 · THE ROUTE KEY HAD TWO HOMES AND THEY DISAGREED.
+     *`_screens.mjs` gives the concrete route WITH its query — `/promises?d=held`
+     is the document with more holes in it, and that is deliberate — while
+     `SCREENS.md` keys the row on the surface, `/promises`.* **So two rows that
+     have existed since round 27 read as "the surface has not declared its
+     job", which is the instrument describing itself** — `ROUND-19` §③.
+     ⚑ *A row keyed WITH the query still wins, because a query that changes the
+     screen deserves its own row; the strip is the fallback, not the rule.* */
+  const row = ROWS[route] ?? ROWS[route.split("?")[0]];
   seenRoutes.push({ route, slug, row: !!row });
   if (!row) { add(route, "—", "0 · no row in SCREENS.md", "a blank is not an answer — the surface has not declared its job"); }
 

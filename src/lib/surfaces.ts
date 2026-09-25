@@ -16,7 +16,17 @@ export interface Surface {
    every one — an agent found the home page citing the manifest by name while
    printing 254 against a file holding 224, because the two House surfaces were
    counted here and absent there. They are in it now. */
-export const SURFACES: Surface[] = [
+/* ⛔ ROUND 38 · N5 · `as const`, AND IT IS NOT A TIDY-UP — IT IS WHAT MAKES A
+   MISSING STATUS ROW A COMPILER ERROR.
+   *This was `Surface[]`, so `slug` was `string`, so `SURFACE_STATUS`'s
+   `Record<string, …>` said every string is a key.* **`N3` added `faults` here
+   and not there, `tsc` passed, and `/` — the front door — served "Something on
+   this page failed" to every signed-in member until this round drove it.**
+   ⚑ *`ROUND-26`'s lesson word for word: eleven libraries took `me: string =
+   ME` and what made each of them wrong was that getting it right was
+   OPTIONAL.* **Making it required turned one edit into a list of real call
+   sites there, and turns a forgotten row into a red build here.** */
+export const SURFACES = [
   { slug: "market",     name: "The Market",     group: "Market",  section: "1 · The Core Business", objectives: 31, blurb: "Where anyone states what they want and anyone states what they will supply.", plain: "Say what you want, or take what somebody else wants done.", job: "Find work", icon: "market", primary: true },
   { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used.", plain: "Ask for anything. It answers from work that was actually finished.", job: "Find work", icon: "analyst" },
   { slug: "clerk",      name: "The Clerk",      group: "System",  section: "2 · The System",        objectives: 17, blurb: "Writes the contract for work two members already agreed on.", plain: "Turns what you agreed into a contract both sides sign.", job: "Do the work", icon: "clerk" },
@@ -64,7 +74,11 @@ export const SURFACES: Surface[] = [
      the honest figure: `TOTAL_OBJECTIVES` sums this column and a made-up number
      here would make the index claim more than the manifest holds. */
   { slug: "projects",   name: "My Projects",    group: "Work",    section: "1 · The Core Business", objectives: 0,  blurb: "Every block you are in, what it is waiting on, and when it lands.", plain: "Every project you are in, and what each is waiting on.", job: "Do the work", icon: "split" },
-];
+]  as const satisfies readonly Surface[];
+
+/** ⛔ EVERY SLUG THE INDEX WILL ASK ABOUT, AS A TYPE. *One home — the array
+ *  above — and anything keyed on it now has to be complete.* */
+export type SurfaceSlug = (typeof SURFACES)[number]["slug"];
 
 /* §Motion · not a place a member navigates to, so it is not in SURFACES — but
    it is seven numbered objectives in SPEC.md and seven rows in MANIFEST.tsv,
@@ -79,7 +93,10 @@ export const JOBS = [
   "Know the market", "Belong somewhere", "Run your account",
 ] as const;
 
-export const PRIMARY = SURFACES.filter((s) => s.primary);
+/* ⛔ `as const` DROPS AN ABSENT OPTIONAL FIELD FROM THE TYPE, so `s.primary`
+   no longer type-checks on the rows that do not carry it. *The runtime answer
+   is identical; the narrowing is the point of the `as const`.* */
+export const PRIMARY = SURFACES.filter((s) => "primary" in s && s.primary);
 export const SURFACE_BY_SLUG = Object.fromEntries(SURFACES.map((s) => [s.slug, s]));
 export const TOTAL_OBJECTIVES = SURFACES.reduce((s, x) => s + x.objectives, 0) + NON_SURFACE_OBJECTIVES;
 

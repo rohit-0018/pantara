@@ -5,6 +5,7 @@ import { Label, H, Panel, Empty, Refusal, Btn } from "@/components/prim";
 import { PastEnd } from "@/components/PastEnd";
 import { past } from "@/lib/past";
 import { faults, faultCount } from "@/lib/db/faults";
+import { settings, unset } from "@/lib/settings";
 import { youAre } from "@/lib/db/session";
 import { hydrate } from "@/lib/db/members";
 import { isHouse } from "@/lib/house";
@@ -63,6 +64,7 @@ export default async function Faults(
     );
   }
 
+  const conf = settings();
   const n = await faultCount();
   const open = past(sp.more, 40, n.all);
   const rows = await faults(open.cap);
@@ -83,9 +85,40 @@ export default async function Faults(
           state={[
             { figure: String(n.lastDay), label: n.lastDay === 1 ? "in the last day" : "in the last day" },
             { figure: String(n.all), label: "since the ledger began" },
+            { figure: String(unset(conf)), label: unset(conf) === 1 ? "setting waiting on you" : "settings waiting on you" },
           ]}
           actions={<Btn href="/api/health" tone="ghost">What the health address says</Btn>}
         />
+
+        {/* ─── ⛔ ROUND 38 · N5 · THE NAMES A MEMBER NO LONGER READS ─────────
+
+            > # ⛑ **THIS IS THE SECOND HALF OF THE ROW'S END, AND WITHOUT IT THE FIRST HALF IS JUST DELETION.**
+            > *Three surfaces printed four variable names at every member on the
+            > platform, and every one of those sentences was written for him.*
+            > **They are not gone. They are here, behind the same `isHouse` the
+            > faults are behind.**
+
+            ⛒ **AND IT SAYS WHAT MEMBERS SEE TODAY BECAUSE EACH IS UNSET**, so a
+            row is a decision rather than a chore — *`ROUND-15`'s rule: the
+            consequence is the label.*                                      */}
+        <section style={{ display: "grid", gap: 10 }}>
+          <H level={2} sub="Set on the host, never in the repo. This says whether each is present — never its value.">
+            What this install is missing
+          </H>
+          <Panel>
+            <div style={{ display: "grid", gap: 0 }}>
+              {conf.map((c) => (
+                <div key={c.name} style={{ display: "grid", gap: 3, borderTop: "1px solid var(--color-line-2)", padding: "9px 0" }}>
+                  <span style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
+                    <Label tone={c.set ? hue.solid : "var(--color-ink-3)"}>{c.set ? "set" : "not set"}</Label>
+                    <b className="fig" style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{c.name}</b>
+                  </span>
+                  <span style={{ fontSize: 12.5, color: "var(--color-ink-2)" }}>{c.set ? c.turnsOn : c.without}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </section>
 
         {!rows.length ? (
           <Empty title="Nothing has broken" hue={hue}>

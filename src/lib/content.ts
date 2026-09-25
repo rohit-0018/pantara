@@ -1289,7 +1289,13 @@ export const ANALYST_OPENING: AnalystTurn[] = (() => {
       provenance: [
         { label: "opening prices", table: "bricks · state = settled", ids: settled.slice(0, 6).map((b) => b.code) },
         { label: "type registry", table: "registry_types", ids: drafts.map((d) => d.typeCode) },
-        { label: "sequence", table: "bricks.depends_on", ids: ["1→3→4", "1→6→7", "4→8"] },
+        /* ⛔ ROUND 38 · N5 · THIS READ `bricks.depends_on` AND THE GATE FOUND
+           IT ON ITS FIRST RUN. *Round 24's row requires the Analyst to say what
+           its claim is MADE OF — it does not require a column name, and a
+           member cannot do anything with one.* **Its two siblings on this same
+           panel were already written in words** (`bricks · state = settled`),
+           *so this line was the odd one out rather than the pattern.* */
+        { label: "sequence", table: "bricks · what each one waits on", ids: ["1→3→4", "1→6→7", "4→8"] },
       ],
     },
     { id: "a2", at: NOW - 33 * 60_000, role: "member", body: "Who has actually delivered the audit half of this?" },

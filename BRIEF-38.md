@@ -369,7 +369,7 @@ deploy.***
 · ⛔ *A build writes `.next/`. **Another session works in this tree.** Whatever you add must not make an
 ordinary edit expensive.*
 
-- [ ] **N5 · A MEMBER NEVER READS THE MACHINE'S OWN WORDS**
+- [x] **N5 · A MEMBER NEVER READS THE MACHINE'S OWN WORDS**
 
 **THE END:** *When a read fails, a member is told — in the product's voice — which part of the page is
 standing in for real data and what that means for what they are looking at. Nothing a member can see

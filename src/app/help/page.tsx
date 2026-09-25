@@ -21,7 +21,7 @@
 import { pageMeta } from "@/lib/surfaces";
 import { Shell } from "@/components/Shell";
 import { H, Label, Panel, Btn, Refusal } from "@/components/prim";
-import { SUPPORT_ADDRESS, supportAddress } from "@/lib/promises-contact";
+import { supportAddress } from "@/lib/promises-contact";
 import { wayTo } from "@/lib/way";
 import { viewer } from "@/lib/db/session";
 
@@ -78,9 +78,14 @@ export default async function Help() {
           </Panel>
         ) : (
           <Refusal label="There is no support address on this install yet">
+            {/* ⛔ ROUND 38 · N5 · IT NAMED THE ENVIRONMENT VARIABLE. *The
+                sentence is unchanged in what it PROMISES — that an address is a
+                commitment somebody answers — and no longer tells a member the
+                name of a thing only an operator can set.* */}
             A support address is a commitment somebody has to answer, so it is set rather than
-            invented — {SUPPORT_ADDRESS}. Until it is, nothing on this page can reach a person, and
-            saying so is better than a form that swallows a message into a table nobody reads.
+            invented, and on this install it has not been set yet. Until it is, nothing on this page
+            can reach a person, and saying so is better than a form that swallows a message into a
+            table nobody reads.
           </Refusal>
         )}
       </div>

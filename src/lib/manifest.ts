@@ -3,9 +3,19 @@
    when its page renders real rows at real volume; `partial` when it renders but
    objectives are outstanding; `absent` when there is no route. */
 
+import type { SurfaceSlug } from "./surfaces";
+
 export type Status = "built" | "partial" | "absent";
 
-export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = {
+/* ⛔ ROUND 38 · N5 · `Record<string, …>` WAS THE HOLE AND THIS IS THE PATCH.
+   *`/` reads `SURFACE_STATUS[x.slug].status` inside a `.filter` over every
+   surface, so ONE missing key throws the front door — and with `string` as the
+   key type, `tsc` had nothing to say about it.* **`SurfaceSlug` is derived from
+   `SURFACES` itself, so a surface added there without a row here is now a red
+   build.** ⚑ *`motion` is named separately because it is deliberately not a
+   place a member navigates to — `surfaces.ts` says so in its own comment — and
+   a union that admits it by name still refuses everything else.* */
+export const SURFACE_STATUS: Record<SurfaceSlug | "motion", { status: Status; note: string }> = {
   market:     { status: "built",   note: "Colour-led listing, pill filters, demand and settled price drawn before you post, matching with named reasons, brick detail." },
   analyst:    { status: "built",   note: "Decomposition into authorisable drafts, provenance chips on every claim, refusals where the sample is thin, flagged gap rows, live metering against the allowance." },
   clerk:      { status: "built",   note: "Assembly from the job's own rows, typed slots with their source, the five checks with the blocking one enforced on the sign button, the differences panel that computes no score, tracked changes, intake disqualifiers that name their door, signature and version binding, the disclaimer and the stop." },
@@ -32,6 +42,17 @@ export const SURFACE_STATUS: Record<string, { status: Status; note: string }> = 
      way to find one — so it is `built` against nothing, which is what the
      `EXTRA` list on the index has always been for and what this row says. */
   projects:   { status: "built",   note: "Every block you hold work in or issued, with what it is waiting on, when it lands and what is still yours to answer. No objective asked for it." },
+  /* ⛔ ROUND 38 · N5 · THE ROW THAT WAS MISSING, AND `/` THREW FOR EVERY MEMBER WITHOUT IT.
+     *`N3` put `faults` into `SURFACES` and not here; `page.tsx` reads
+     `SURFACE_STATUS[x.slug].status` inside a `.filter`, so the index — the
+     product's front door — served "Something on this page failed" to every
+     signed-in member from the commit that created the page.* ⛔ **AND `tsc`
+     PASSED ON ALL OF IT, because `Record<string, …>` says every string is a
+     key** — `ROUND-26`'s lesson in another coat: what made it wrong is that
+     getting it right was OPTIONAL. *The union below is the fix that is not
+     optional.* ⚑ **`npm run job` is the gate that would have caught it and it
+     was dying one link earlier, on `N3`'s other missing key.** */
+  faults:     { status: "built",   note: "Every request that threw, written by the server as it failed — route, phase, React's digest and the member it happened to, never what they typed. House only, with a refusal that names what would lift it, and the list of what this install is still missing." },
 };
 
 /* ⛔ ROUND THREE NEW-4 · A STATUS FIELD WITH ONE VALUE IS NOT A STATUS FIELD.

@@ -34,9 +34,20 @@ export function payoutConfigured(): boolean {
 
 /** ⛔ THE SENTENCE, IN ONE PLACE, because three surfaces say it and a product
  *  that says it three ways has said it none. */
+/* ⛔ ROUND 38 · N5 · `needs` NAMED THE TWO VARIABLES AND A MEMBER READ THEM.
+   *It was written for the person who can set them, and rendered at the person
+   who cannot: `WhereYouArePaid` puts it under the money panel of every account
+   on the platform.* **A member cannot act on a variable name — they cannot
+   even see the machine it would be set on — so to them it is noise that reads
+   like a leak.**
+   ⛑ **THE DETAIL IS NOT DELETED, IT IS MOVED**, which is the row's END word
+   for word: the person who can fix it still gets every one of those, somewhere
+   a member is not. **`lib/settings.ts` is that somewhere** — it imports the two
+   consts below rather than retyping them, and `/faults` renders it behind
+   `isHouse`. ⚑ *So there is still exactly ONE home for each name.* */
 export const NO_PARTNER = {
   says: "No payments partner is connected, so nothing can be paid out yet.",
-  needs: `Paying money out to third parties is a different regulated product from taking it in — a different partner and different onboarding. It is set with ${PAYOUT_URL} and ${PAYOUT_KEY}.`,
+  needs: "Paying money out to third parties is a different regulated product from taking it in — a different partner and different onboarding, and this install has not connected one.",
   waitingOn: "the founder",
 } as const;
 

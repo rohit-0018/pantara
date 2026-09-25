@@ -24,11 +24,46 @@ type Ledger = { fell: Record<string, string> };
 const G = globalThis as unknown as { __pantara_reached?: Ledger };
 const L: Ledger = (G.__pantara_reached ??= { fell: {} });
 
+/* ─── ⛔ ROUND 38 · N5 · THE REDACTION IS IN THE STORED RECORD ──────────────
+
+   > # ⛔ **`FellBack` PRINTED THE DATABASE'S OWN WORDS TO EVERY MEMBER ON EVERY SURFACE THAT MOUNTS `Shell`.**
+   > *And `.slice(0, 160)` was not a redaction — the row says it plainly: a
+   > truncated Postgres message is still a Postgres message, and a PGlite
+   > failure carries `PANTARA_DB_DIR`, a filesystem path, straight into it.*
+
+   ⛔ **THE OPENED REFERENCE ANSWERS WHERE, AND IT IS NOT AT THE DISPLAY: the
+   log redacts the identifier IN THE STORED RECORD.** *So the raw string never
+   enters this ledger at all, and no future reader of `fellBack()` can leak what
+   was never kept.* **A rule enforced at one call site is a rule the next call
+   site forgets.**
+
+   ⚑ **AND IT IS A CLOSED SET OF SENTENCES, WHICH IS `rowWords()`'s PRECEDENT
+   ONE TYPE OVER** — *that function turns `posts.likes[p105,ferrous]` into a
+   sentence for the same reason.* **What a member needs is what it means for
+   what they are looking at; what they cannot use is the column name.**
+
+   ⛔ **AND THE PERSON WHO CAN FIX IT STILL GETS EVERY CHARACTER.** *`console.error`
+   on the server, where a member is not — and it is the only channel left when
+   the thing that failed IS the store, which is why this cannot write a `faults`
+   row: that would need the database this is reporting the loss of.* ⚑ *`/api/health`
+   says `store: false` in the same breath, so the operator is not relying on a
+   terminal alone.*                                                          */
+const SAYS_WHAT_IT_MEANS: [RegExp, string][] = [
+  [/econnrefused|could not connect|connection refused|connect timed out/i, "the database did not answer"],
+  [/timeout|timed out|etimedout/i, "the database took too long to answer"],
+  [/does not exist|no such (table|column|relation)|undefined (table|column)/i, "the database is not the shape this build expects"],
+  [/permission denied|not authori[sz]ed|role .* does not exist/i, "this build is not allowed to read it"],
+  [/is empty|no rows/i, "the database answered and had nothing in it"],
+  [/lock|single[- ]writer|already in use/i, "something else is holding the database open"],
+];
+
 /** every read that may fall back to the generated record says how it went. */
 export function noteRead(source: string, ok: boolean, why?: unknown): void {
   if (ok) { delete L.fell[source]; return; }
   const said = why instanceof Error ? why.message : String(why ?? "the database could not be reached");
-  L.fell[source] = said.slice(0, 160);
+  /* ⛔ THE RAW STRING GOES WHERE A MEMBER IS NOT, AND NOWHERE ELSE. */
+  if (typeof window === "undefined") console.error(`[pantara] ${source} fell back:`, said);
+  L.fell[source] = (SAYS_WHAT_IT_MEANS.find(([re]) => re.test(said)) ?? [, "the database refused the read"])[1]!;
 }
 
 /** what is standing in for the database right now, if anything. */
