@@ -4516,3 +4516,33 @@ AGAINST A PRODUCT THAT WAS WORKING:** *it asked for a bell labelled `*"otice"` w
 says **"What happened to you"**, and then for `a[href="/brick/…"]` in a panel that calls
 `router.push(n.href)` on press and renders **no anchor at all**.* **Both reported a product fault that
 did not exist.**
+
+---
+
+## ROUND 33 · R-NOTICE-WHO · A NOTICE NAMES WHO DID IT
+
+**Functional.** ⛔ **THE JOB'S STATE COMES WITH THE EVENT, BECAUSE IT IS THE ONLY THING THAT TELLS THE
+TWO FAILURES APART.** *`returnJob` and `disputeJob` write the identical `kind='failure'` row shape
+with different meanings — so one sentence served both and was wrong in both directions: a hand-back
+told the HOLDER "was handed back by @the-issuer" when the holder did it, and a dispute told them the
+same words for a different event.* ⚑ **The same key `R-TELL` found one row earlier: a hand-back leaves
+the job `open` and unheld, a dispute leaves it `disputed`.**
+
+**Bound to:** *the two acts leaving the job in different states.* They do, and it is the thing a member
+can see on the page.
+**To reverse:** one sentence again. ⛔ **Then a member is told somebody else did the thing they just
+did, and a dispute reads as a hand-back.**
+
+**Functional.** ⛔ **AND IT IS AN EXPLICIT THREE-WAY, NOT AN `else`.** *The old branch was the `else` of
+`kind === "completion"`, so it caught **every** non-completion kind — present and future — with one
+verb. **A kind this file has never seen now reads as itself.*** *An `else` is exactly how one sentence
+came to serve two events, and the next kind added would have inherited the same fault silently.*
+
+**Bound to:** *nothing. A fallback that names the kind is correct for any kind.*
+**To reverse:** an `else`. ⛔ **Then the third failure event this product grows is mislabelled the day
+it is written, and nothing says so.**
+
+⚑ **AND WHAT WAS DELIBERATELY NOT TOUCHED: `handle_id`.** *It is whose STANDING moved, and the trust
+score counts what it always counted — `npm run standing` green.* **What changed is only what a member
+is told about their own row.** *The reader of a notice and the owner of a standing row are not the
+same question, and conflating them would have moved the score.*

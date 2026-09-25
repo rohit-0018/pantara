@@ -112,13 +112,60 @@ const hFeed = (await notices(H)) ?? "";
 const forHolder = (hFeed.match(new RegExp(code, "g")) ?? []).length;
 if (forHolder > 1) findings.push(`⛔ the holder now gets ${forHolder} notices for one job — a second source is saying what source ③ already says`);
 
+/* ─── ④ ⛔ R-NOTICE-WHO · A HAND-BACK AND A DISPUTE READ AS THEMSELVES ──────
+   *One sentence served both: a hand-back told the HOLDER "was handed back by
+   @the-issuer" — the holder did it — and a dispute told them the same words for
+   a different event.* **Both are performed here and the bell is read as each
+   party, never asserted from the table.** */
+B.spend("a hand-back and a dispute, read as each");
+const I2 = await member();
+const H2 = await member();
+await I2.page.goto(`${BASE}/make`, { waitUntil: "domcontentloaded" });
+await settle(I2.page);
+const one2 = I2.page.locator("button").filter({ hasText: /^One brick/ }).first();
+if (await one2.count()) { await one2.click({ timeout: 8000 }).catch(() => {}); await I2.page.waitForTimeout(700); }
+const post2 = I2.page.locator("button").filter({ hasText: /^Post the (brick|block)( · .*)?$/ }).first();
+if ((await post2.count()) && !(await post2.isDisabled().catch(() => true))) {
+  await post2.click({ timeout: 8000 }).catch(() => {}); await I2.page.waitForTimeout(3600);
+}
+const said2 = await I2.page.locator("main").innerText().catch(() => "");
+const m2 = said2.indexOf("Posted —");
+const back = m2 === -1 ? null : ([...said2.slice(m2).matchAll(/\b([A-Z]{2}-\d{4})\b/g)].map((x) => x[1])[0] ?? null);
+let handBackReads = null, disputeReads = null;
+if (back) {
+  await H2.page.goto(`${BASE}/brick/${back}`, { waitUntil: "domcontentloaded" });
+  await settle(H2.page);
+  await confirm(H2.page, /^Take it$/);
+  await H2.page.goto(`${BASE}/brick/${back}`, { waitUntil: "domcontentloaded" });
+  await settle(H2.page);
+  await confirm(H2.page, /Hand it back|Give it back|Let it go/i);
+  const hb = (await notices(H2)) ?? "";
+  handBackReads = (hb.match(new RegExp(`[^\n]*${back}[^\n]*`)) ?? [])[0] ?? "";
+  /* ⛔ THE HOLDER DID IT, SO IT MUST NOT NAME SOMEBODY ELSE AS THE ACTOR. */
+  if (/handed back by @/.test(handBackReads))
+    findings.push(`⛔ the member who handed it back is told somebody else did — “${handBackReads.trim().slice(0, 90)}”`);
+}
+/* the dispute, on the job from ① — the issuer disputes what was delivered */
+await I.page.goto(`${BASE}/brick/${code}`, { waitUntil: "domcontentloaded" });
+await settle(I.page);
+const disputed = await confirm(I.page, /It is not what I asked for/i);
+if (!disputed) {
+  const hd = (await notices(H)) ?? "";
+  disputeReads = (hd.match(new RegExp(`[^\n]*${code}[^\n]*disputed[^\n]*`)) ?? [])[0]
+    ?? (hd.match(new RegExp(`[^\n]*${code}[^\n]*`)) ?? [])[0] ?? "";
+  if (/handed back/.test(disputeReads))
+    findings.push(`⛔ a dispute reads as a hand-back — “${disputeReads.trim().slice(0, 90)}”. Nobody handed anything back.`);
+}
+
 await browser.close();
 
 const t = (b) => (b ? "✓" : "✗");
 console.log(`\n  TELL — @${I.handle} issued ${code}, @${H.handle} delivered it\n`);
 console.log(`    ${t(toldDelivered)}  ⛔ the issuer learns it, without being messaged`);
 console.log(`    ${t(toldDelivered && landed === `/brick/${code}`)}  ⛔ and pressing it lands on that job`);
-console.log(`    ${t(forHolder <= 1)}  ⛔ and the holder still gets ${forHolder}, not two\n`);
+console.log(`    ${t(forHolder <= 1)}  ⛔ and the holder still gets ${forHolder}, not two`);
+console.log(`    ${t(handBackReads !== null && !/handed back by @/.test(handBackReads))}  ⛔ a hand-back names no other actor — “${(handBackReads ?? "").trim().slice(0, 76)}”`);
+console.log(`    ${t(disputeReads !== null && !/handed back/.test(disputeReads))}  ⛔ and a dispute reads as a dispute — “${(disputeReads ?? "").trim().slice(0, 76)}”\n`);
 
 if (findings.length) { console.log(`  ⛔ ${findings.length} finding(s)\n${findings.map((f) => "    " + f).join("\n")}\n`); process.exit(1); }
 console.log("  An issuer learns what happened to a job they issued.\n");

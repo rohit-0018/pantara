@@ -231,7 +231,7 @@ not two · **driven end to end with two real accounts, read as each, not asserte
 
 ---
 
-- [ ] **R-NOTICE-WHO · A NOTICE REACHES THE PERSON IT HAPPENED TO AND NAMES WHO DID IT**
+- [x] **R-NOTICE-WHO · A NOTICE REACHES THE PERSON IT HAPPENED TO AND NAMES WHO DID IT**
 
 **THE END:** *no member is told something that did not happen to them. The member who reads a
 hand-back notice is not the member who did the handing back; the actor a notice names is the member who

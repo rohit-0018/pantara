@@ -139,16 +139,41 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
 
   /* ── ③ your standing moved ──────────────────────────────────────────────
      the causing row IS the standing event, which is the cleanest of the four. */
-  const evs = await sql<{ id: string; job: string; kind: string; counterparty: string; at: string; weight: string }>(
-    `select id::text as id, job, kind, counterparty, at::text as at, weight::text as weight
-       from standing_events where handle_id = $1::uuid
-      order by at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  /* ⛔ ROUND 33 · R-NOTICE-WHO · THE JOB'S STATE COMES WITH THE EVENT, AND IT
+     IS THE ONLY THING THAT TELLS THE TWO FAILURES APART.
+     > # ⛔ **ONE SENTENCE SERVED TWO EVENTS AND WAS WRONG IN BOTH DIRECTIONS.**
+     > *`returnJob` and `disputeJob` write the identical `kind='failure'` row
+     > shape with different meanings, and this branch was the `else` of
+     > `kind === "completion"` — so it caught **every** non-completion kind,
+     > present and future, with one verb.*
+     > · **a hand-back** told the HOLDER *"was handed back by @the-issuer"* —
+     >   the holder did it, so the actor was wrong;
+     > · **a dispute** told the holder the same sentence — the reader and actor
+     >   were right and **the event was wrong. Nobody handed anything back.**
+     ⚑ **`handle_id` is whose STANDING moved and that is untouched** — the trust
+     score counts what it always counted; what changes is only what the member is
+     told about their own row. */
+  const evs = await sql<{ id: string; job: string; kind: string; counterparty: string; at: string; weight: string; state: string | null }>(
+    `select e.id::text as id, e.job, e.kind, e.counterparty, e.at::text as at,
+            e.weight::text as weight, j.state
+       from standing_events e
+  left join jobs j on j.label = e.job
+      where e.handle_id = $1::uuid
+      order by e.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
   for (const e of evs) {
+    /* ⛔ AND IT IS AN EXPLICIT THREE-WAY, NOT AN `else`. *An `else` is what made
+       one sentence serve two events; a kind this file has never seen should
+       read as itself rather than as a hand-back.* */
+    const says = e.kind === "completion"
+      ? `@${e.counterparty} ticked ${e.job} — it counts on your record now`
+      : e.kind === "failure" && e.state === "disputed"
+        ? `@${e.counterparty} disputed ${e.job} — they say it is not what they asked for`
+        : e.kind === "failure"
+          ? `you handed ${e.job} back — it is open again, and it is on your record`
+          : `${e.job} moved on your record — ${e.kind}`;
     out.push({
       id: causedBy("standing", e.id), kind: "standing", at: Number(e.at),
-      says: e.kind === "completion"
-        ? `@${e.counterparty} ticked ${e.job} — it counts on your record now`
-        : `${e.job} was handed back by @${e.counterparty}`,
+      says,
       href: `/brick/${e.job}`, who: e.counterparty, read: false,
     });
   }
