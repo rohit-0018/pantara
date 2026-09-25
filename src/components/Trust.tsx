@@ -179,7 +179,8 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
               <div key={p.key} className="tr-part">
                 <div className="tr-dark">
                   <span style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>{p.name}</span>
+                    {/* ⛔ ROUND 40 · N4 · WHOEVER IS READING, ADDRESSED AS THEMSELVES. */}
+                    <span style={{ fontSize: 15, fontWeight: 650, color: "var(--color-ink-2)" }}>{(isYou && p.yourName) || p.name}</span>
                     <span className="fig" style={{ fontSize: 11.5, fontWeight: 650, color: "var(--color-ink-3)" }}>not yet measured</span>
                   </span>
                   <span style={{ fontSize: 11.5, lineHeight: 1.5, maxWidth: "70ch", color: "var(--color-ink-3)" }}>{p.notYet}</span>
@@ -192,8 +193,8 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
               <button type="button" className="tr-open" aria-expanded={is} aria-controls={`tr-${p.key}`}
                 onClick={() => setOpen(is ? null : p.key)}>
                 <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                  <span style={{ fontSize: 15, fontWeight: 650 }}>{p.name}</span>
-                  <span style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-3)" }}>{p.what}</span>
+                  <span style={{ fontSize: 15, fontWeight: 650 }}>{(isYou && p.yourName) || p.name}</span>
+                  <span style={{ fontSize: 11.5, lineHeight: 1.45, color: "var(--color-ink-3)" }}>{(isYou && p.yourWhat) || p.what}</span>
                 </span>
                 <Ruler part={p} share={p.of ? p.got / p.of : 0} i={i} />
                 <span style={{ display: "grid", gap: 2, justifyItems: "end", whiteSpace: "nowrap" }}>
@@ -233,10 +234,20 @@ export function TrustScore({ t, name, isYou = false }: { t: Trust; name: string;
           is enforced by there being no control, anywhere, for typing an opinion
           about a member.* */}
       <p style={{ fontSize: 11.5, lineHeight: 1.55, color: "var(--color-ink-3)", maxWidth: "76ch" }}>
-        Nobody rates {name}. There is no control anywhere in Pantara for saying what you think of
-        somebody, and this figure reads no field that could hold one. Every point above is a row
-        somebody had to act to create — an address proven, a check run, a fact filled in, or a job
-        two different people both ticked.
+        {/* ⛔ ROUND 40 · N4 · IT READ "Nobody rates @<him>" TO HIM, ABOUT HIMSELF.
+            *A sentence in the third person about the person reading it, on the
+            page whose first line is "This is you."* ⛑ **The claim is unchanged
+            and only its address is** — the stranger's form is kept verbatim,
+            which the acceptance re-checks on an invented member's record. */}
+        {isYou
+          ? <>Nobody rates you. There is no control anywhere in Pantara for saying what you think of
+            somebody, and this figure reads no field that could hold one. Every point above is a row
+            somebody had to act to create — an address proven, a check run, a fact filled in, or a job
+            two different people both ticked.</>
+          : <>Nobody rates {name}. There is no control anywhere in Pantara for saying what you think of
+            somebody, and this figure reads no field that could hold one. Every point above is a row
+            somebody had to act to create — an address proven, a check run, a fact filled in, or a job
+            two different people both ticked.</>}
       </p>
     </section>
   );

@@ -98,10 +98,29 @@ export interface Ground {
 
 export interface Part {
   key: PartKey;
-  /** the heading a reader scans */
+  /** the heading a reader scans, about SOMEBODY ELSE */
   name: string;
   /** one line saying what this component IS. Never what to do about it. */
   what: string;
+  /* ─── ⛔ ROUND 40 · N4 · THE SAME TWO THINGS, SAID TO THEIR OWNER ─────────
+
+     ⛔ **HIS OWN RECORD IS TITLED "This is you. The row exists and it is yours"
+     AND THEN DESCRIBES HIM IN THE THIRD PERSON THROUGHOUT** — *"Who vouched for
+     them", "What they have filled in — Their own words, and nobody checked
+     them".* **Those labels are correct when he is reading a stranger and they
+     were served to him about himself.**
+
+     ⛑ **A RENAME WOULD BREAK THE STRANGER'S VIEW, AND THE ACCEPTANCE RE-CHECKS
+     IT:** *open an INVENTED member's record as the same member, and it FAILS if
+     any of these now addresses that member in the second person.* **So the part
+     carries both forms and the surface picks by who is reading** — which is the
+     row's own instruction: copy that knows who is reading, never a rename.
+     ⚑ *Optional, so a part that reads identically either way says so by leaving
+     them out rather than by repeating itself.* */
+  /** the same heading when the reader is its owner */
+  yourName?: string;
+  /** the same line when the reader is its owner */
+  yourWhat?: string;
   got: number;
   of: number;
   grounds: Ground[];
@@ -169,7 +188,7 @@ function identity(m: Member): Part {
   }
   const got = grounds.reduce((t, g) => t + (g.held ? g.worth : 0), 0);
   return {
-    key: "identity", name: "Who vouched for them", of: REACH.identity, got, grounds,
+    key: "identity", name: "Who vouched for them", yourName: "Who vouched for you", of: REACH.identity, got, grounds,
     what: "Checks somebody else ran. Nothing here is self-declared.",
     rows: grounds.filter((g) => g.held).length,
     open: null,
@@ -217,8 +236,9 @@ function profile(m: Member): Part {
   ];
   const got = grounds.reduce((t, g) => t + (g.held ? g.worth : 0), 0);
   return {
-    key: "profile", name: "What they have filled in", of: REACH.profile, got, grounds,
+    key: "profile", name: "What they have filled in", yourName: "What you have filled in", of: REACH.profile, got, grounds,
     what: "Their own words, and nobody checked them. The eight answers at the door are not counted here — those are what it takes to have an account.",
+    yourWhat: "Your own words, and nobody checked them. The eight answers you gave at the door are not counted here — those are what it takes to have an account.",
     rows: grounds.filter((g) => g.held).length,
     /* its rows ARE its grounds — the fields, filled and empty, are what is
        behind it, and the disclosure is the opening. */
@@ -282,7 +302,7 @@ function delivery(m: Member, s: Standing): Part {
     },
   ];
   return {
-    key: "delivery", name: "Work other people accepted", of: REACH.delivery, got, grounds,
+    key: "delivery", name: "Work other people accepted", yourName: "Work other people accepted from you", of: REACH.delivery, got, grounds,
     what: "Every point here is a job two different people both ticked. Saying you finished is not enough.",
     rows: s.events.length,
     /* ⛔ THE ONE COMPONENT WHOSE ROWS LIVE SOMEWHERE ELSE, AND IT POINTS AT THEM
@@ -313,7 +333,7 @@ function delivery(m: Member, s: Standing): Part {
    forbidden from drawing a bar for a part that carries `notYet`.**           */
 function paying(): Part {
   return {
-    key: "paying", name: "What they paid for", of: REACH.paying, got: 0, grounds: [], rows: 0, open: null,
+    key: "paying", name: "What they paid for", yourName: "What you paid for", of: REACH.paying, got: 0, grounds: [], rows: 0, open: null,
     what: "Money moving between members is the other half of a completed deal.",
     notYet: "Not yet measured. Nothing in Pantara records that anybody paid anybody, so this is empty for every member alike — it is not a zero anyone earned. When it is measured it will add to the figure and take nothing away: no score falls the day it arrives.",
   };

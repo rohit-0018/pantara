@@ -5341,3 +5341,36 @@ green and leaves the exact string he killed on screen.* **Any of those routes pa
 `HouseGate` fails the gate.** ⚑ *`/invites` keeps its two and the exemption is named rather than silent:
 "1 token per cohort" is a rule stated as a figure and does not change if every invented member is
 removed from the record — which is the brief's own test.*
+
+---
+
+## ROUND 40 · N4 · THE SENTENCES ON A MEMBER'S OWN PAGES WERE WRITTEN FOR THAT MEMBER
+
+**Functional.** ⛔ **THE PART CARRIES BOTH FORMS AND THE SURFACE PICKS — `yourName` AND `yourWhat`
+BESIDE `name` AND `what`.** *The obvious fix is a rename, and `BRIEF-40` forbids it in the row's own
+words: those labels are CORRECT when he is reading a stranger.* **"Who vouched for them" is right on
+somebody else's record and was being served to him about himself.**
+
+⛑ **AND THE TWO FIELDS ARE OPTIONAL, SO A PART THAT READS IDENTICALLY EITHER WAY SAYS SO BY LEAVING
+THEM OUT** rather than by repeating itself. *`(isYou && p.yourName) || p.name` is the whole mechanism —
+one expression, in the component that already knew who was reading.*
+
+**Bound to:** *`TrustScore` receiving `isYou`, which it has taken since round 28.* **To reverse:**
+*delete the two optional fields and the card falls back to the stranger's copy everywhere* — ⛔ *which
+is the state this row found, so it fails loudly rather than quietly.*
+
+**Visual.** ⛔ **THE CLAIM IS UNCHANGED AND ONLY ITS ADDRESS MOVES.** *"Nobody rates you" and "Nobody
+rates {name}" are the same sentence about the same absent mechanism; nothing about the figure, its
+grounds or its arithmetic differs between the two readings.* ⚑ *That is deliberate: a record that argued
+differently to its owner than to a stranger would be a second, softer set of facts, which is the fault
+this whole round is about wearing better manners.*
+
+⛒ **THE GATE DRIVES BOTH DIRECTIONS AND FAILS EITHER WAY ROUND, WHICH IS THE POINT.** *A rename empties
+the first list AND the second — so a gate asserting only the absence of the third person would print a
+perfect score on a product that had just started telling strangers "Who vouched for you".* **`ROUND-32`:
+assert what is there, never that something is not.**
+
+⛔ **AND `npm run addressed` FOUND ITS OWN SUBJECT WRONG ON ITS FIRST RUN:** *it derived "a stranger's
+record" from `/network`'s links, and `/network` links to the READER'S OWN record among the rest — so it
+reported six findings about a page that was correct.* **`ROUND-19` §③, the instrument describing
+itself.** *It excludes his own handle now.*

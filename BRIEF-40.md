@@ -176,7 +176,7 @@ near-black ground is measured on a ground this product does not serve.*
   he killed on screen.* · **The trust score is PUBLIC and reads 0 to 50 by his ruling; identity plus
   profile is exactly 50 and delivery carries the rest — that denominator is not a broken ruling.**
 
-- [ ] **N4 · THE SENTENCES ON A MEMBER'S OWN PAGES WERE WRITTEN FOR THAT MEMBER**
+- [x] **N4 · THE SENTENCES ON A MEMBER'S OWN PAGES WERE WRITTEN FOR THAT MEMBER**
 
   **THE END.** Every heading, label and sentence whose subject is the reader **addresses the reader as
   himself**, **no rendered sentence contains an empty gap where a field was absent**, and ⛔ **the same
