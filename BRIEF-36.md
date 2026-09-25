@@ -237,7 +237,7 @@ actually runs in.*
 > **driven: 1,298 of the 1,470, and 34 of the 76 that are open.** The whole record is 1,298 solo · 126
 > ready · 46 waiting.*
 
-- [ ] **N5 · THE FIGURES COME FROM WORK THAT ACTUALLY HAPPENED**
+- [x] **N5 · THE FIGURES COME FROM WORK THAT ACTUALLY HAPPENED**
 
 **THE END:** *a price the Studio quotes is a median over the record of finished work — including work
 members finished here — and the count printed beside it is the real number of settlements, not a display
@@ -315,3 +315,46 @@ verdict. **The refuted premises are marked ⚑ throughout** — the term count, 
 floor-of-three trap and the pill's number. **Seven of those nine were the desk's INFERENCES sitting on top
 of correct measurements**, which is the fault class this brief was re-read for: where a line says
 "therefore X", X itself was driven.*
+
+---
+
+### ⛔ `N5` FAULT ① — DRIVEN, PART-REFUTED, AND CLOSED INTO THIS SECTION. 2026-09-25.
+
+**The row offered two endings and this is the second: *"the row closes with the finding written into
+`§ AUDIT`, naming what in the money round it waits on."*** ⛑ **But the finding is not the one the row
+wrote, and round 20's rule applies — suspect the definition before the document.**
+
+⛔ **THE ROW SAID A MEMBER'S FINISHED JOB *NEVER* BECOMES A COMPARABLE. DRIVEN AGAINST THE STORE, IT
+SOMETIMES DOES — AND THE ROUTE IS THE PERVERSE ONE THE ROW ITSELF NAMED.**
+
+*The six member-posted jobs that have finished in this store, newest first:*
+
+| job | type | state | in the price population |
+|---|---|---|---|
+| `PR-2964` | `PROTO.SOL.CORE` | **settled** | ✅ yes |
+| `PR-2943` | `PROTO.SOL.CORE` | verified | ⛔ no |
+| `PR-2936` | `PROTO.SOL.CORE` | **settled** | ✅ yes |
+| `PR-2929` | `PROTO.SOL.CORE` | verified | ⛔ no |
+| `PR-2915` | `PROTO.SOL.CORE` | verified | ⛔ no |
+| `PR-2719` | `PROTO.SOL.CORE` | **settled** | ✅ yes |
+
+⛔ **THREE OF SIX TEACH THE STUDIO A PRICE AND THREE DO NOT, AND THE THREE THAT DO ARE THE ONES THAT
+WENT WRONG.** *`tickJob` writes `verified` on the transition that needs both ticks — and moves the
+holder's standing on it, so the record already treats verification as the thing that counts. The only
+act that writes `settled` is `sayHowItEnds`, on a dispute.* **So a job both parties ticked cleanly is
+invisible to the price, and a job that had to be argued over is what the next member is quoted from.**
+
+### ⛔ WHAT IT WAITS ON, NAMED: `R26`, AND THE REASON IS NOT A MISSING LINE OF CODE.
+
+**`settled` means an ending in which money moved, and there is no money in this product** — the record
+says so itself at `db/jobs.ts`: *"Nothing is committed — no escrow exists yet."* ⛔ **Writing `settled`
+on both ticks would put that word on a job where nothing was paid, which is the second meaning for a
+word this record already uses that the row's own trap forbids.** *And widening `typeSettlements` to
+`isClosed` — `settled || verified`, which is what eleven other readers mean by finished — moves every
+quoted price in the Studio and needs a sort key that `verified` rows have not got (`settledAt` is
+undefined on them).* **That is a money-round decision about what a price is made of, not a patch.**
+
+⚑ **WHAT THIS ROUND DID INSTEAD, AND IT IS NOT NOTHING:** *fault ② is closed unconditionally — the
+count beside a median is the population — and `npm run counts` is link 65, driven to fail with 36
+findings the moment it is put back.* **The flywheel is proven to turn; what is not proven is that it
+turns for the members who did everything right.**

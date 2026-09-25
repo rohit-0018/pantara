@@ -19,7 +19,7 @@
    trail states, and the one that used to be stated and then broken two elements
    later. `thin` is how the surface knows to refuse.                          */
 
-import { comparables } from "./consensus";
+import { comparables, typeSettlements } from "./consensus";
 import { TYPE_BY_CODE, DAY } from "./taxonomy";
 import { BRICKS } from "./seed";
 import type { DraftBlock, DraftBrick, DomainId, CutPath } from "./types";
@@ -92,7 +92,22 @@ export function priced(domain: DomainId, typeCode: string): { gbp: number; n: nu
   const c = comparables(domain, typeCode);
   const vals = c.map((x) => x.gbp).sort((a, z) => a - z);
   const median = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
-  return { gbp: vals.length >= 3 ? median : 0, n: vals.length, thin: vals.length < 3, from: c.slice(0, 3).map((x) => x.brick) };
+  /* ⛔ ROUND 36 · N5 · THE COUNT IS THE POPULATION; THE MEDIAN IS THE DRAW.
+     *`n` was `vals.length` — the length of a `.slice(0, 8)` — so the Studio
+     printed "median of 8 settled" for `SEC.AUDIT.DIFF`, whose real settled
+     population is 16. **36 of the 44 registry types understated themselves the
+     same way.*** ⛔ **A DISPLAY LIMIT WEARING A POPULATION, and `consensus.ts`
+     already carries the rule this broke in a third place: "`typeSettlements`
+     reports the real population; `comparables` stays the eight most recent to
+     draw."**
+     ⚑ **THE MEDIAN DOES NOT MOVE.** *The draw is the eight most recent on
+     purpose — a price is what this type settles for NOW — and widening it to
+     the population would be a different figure wearing the same label.*
+     ⚑ *And the thin bar is unchanged in every case: the draw is
+     `min(population, 8)`, so fewer than three of one is fewer than three of the
+     other.* */
+  const population = typeSettlements(domain, typeCode).length;
+  return { gbp: vals.length >= 3 ? median : 0, n: population, thin: population < 3, from: c.slice(0, 3).map((x) => x.brick) };
 }
 
 /* ⛔ ROUND 24 · H2 · `base()` IS GONE AND THIS IS WHAT REPLACED IT.

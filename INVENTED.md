@@ -4793,3 +4793,27 @@ version passed the "what would make it pass" sentence as that third argument —
 in the record, 34 of the 76 that are open**, and `npm run bind` takes one every run to prove it.* And
 *`acts.ts` stopped offering a take the act would refuse: a control that runs, re-renders and writes a
 sentence about a world that did not change is `npm run act`'s rule 18, and it would have been new.*
+
+---
+
+## ROUND 36 · N5 · THE COUNT IS THE POPULATION
+
+**Functional.** ⛔ **THE THIN BAR IS TESTED AGAINST THE POPULATION, NOT THE DRAW.** *It was
+`vals.length < 3` over a `.slice(0, 8)`; it is now `population < 3`.* ⚑ **The two agree in every case
+that exists — the draw is `min(population, 8)`, so fewer than three of one is fewer than three of the
+other — and they would stop agreeing the day the draw is capped below three.** *Which is exactly when
+a refusal must still mean "the record has not seen enough", not "the screen did not fit enough".*
+
+**Bound to:** *the draw staying at eight.* `npm run counts` asserts `drawn === min(population, 8)`.
+**To reverse:** test `vals.length` again. ⛔ *Identical today, and wrong the first time anybody tunes
+the draw.*
+
+**Visual.** ⛔ **NOTHING ON THE SURFACE CHANGED SHAPE — ONE NUMBER GOT BIGGER AND TRUER.** *"median of
+8 settled" became "median of 16 settled" for `SEC.AUDIT.DIFF` and "median of 95" for `PROTO.BRIDGE`,
+in the same slot, in the same type.* **The decision is that this is not an opportunity to say more:
+the member is being told how much evidence stands behind a figure, and the figure's own working trail
+is already the three brick codes beside it.**
+
+**Bound to:** *the median staying the eight most recent.* If the draw ever widens, the count and the
+median become the same number and the sentence has nothing left to say.
+**To reverse:** it is one expression in `priced()`.
