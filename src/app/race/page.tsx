@@ -19,6 +19,8 @@ import { MEMBER_BY_HANDLE } from "@/lib/seed";
 import { youAre } from "@/lib/db/session";
 import { hydrateStanding } from "@/lib/db/standing";
 import { hydrate } from "@/lib/db/members";
+import { past, STEPS } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 export const metadata = pageMeta("race");
 
@@ -74,6 +76,13 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
      flow or chain. It belongs to Height and it travels nowhere else. */
   const weighting = which === "height" && weighted;
   const list = board(which, weighting);
+  /* ⛔ ROUND 38 · N2 · THE BOARD NO LONGER ENDS AT A NUMBER SOMEBODY TYPED.
+     *`caps.ts` classes this as a WALL: a leaderboard holds everybody who has
+     finished work, and it stopped at twelve with nothing past it.* ⚑ `?more=`
+     is validated against a closed set of rungs, exactly as `?b=` is validated
+     against the boards — this page learned that lesson in round three when
+     `/race?b=bogus` returned HTTP 500. */
+  const open = past(sp.more, 12, list.length);
   const top = list.slice(0, 3);
   /* the field renders 30 — the bands must describe those 30 and no others */
   const FIELD = 30;
@@ -209,7 +218,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                   {DOMAIN_IDS.map((d) => (
                     <span key={d} className="fig" style={{ fontSize: 10, color: "var(--color-oink-3)", textAlign: "center", fontWeight: 700 }}>{d}</span>
                   ))}
-                  {list.slice(0, 12).map((e) => (
+                  {list.slice(0, open.cap).map((e) => (
                     <React.Fragment key={e.handle}>
                       <Link href={`/record/${e.handle}`}>
                         <span style={{ display: "inline-flex", gap: 8, alignItems: "center", minWidth: 0, height: 26 }}>
@@ -226,6 +235,23 @@ export default async function Race({ searchParams }: { searchParams: Promise<SP>
                     </React.Fragment>
                   ))}
                 </div>
+                {/* ⛔ AND AN ADDRESS THAT ASKS FOR SOMETHING THIS PRODUCT DOES
+                    NOT OFFER IS REFUSED BY NAME. *The row's trap: a second query
+                    parameter must not weaken the first, and `?b=` has been
+                    validated against a closed set since round three. `?more=7`
+                    quietly showing 12 is the silent default that refusal
+                    exists to refuse.* */}
+                {open.refused && (
+                  <div style={{ paddingTop: 10 }}>
+                    <Refusal label="There is no such step">
+                      The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this board.
+                      It opens twelve at a time — {STEPS.map((x) => 12 * x).filter((n) => n <= list.length).join(", ")} or all {list.length} —
+                      and nothing else. You are reading the first twelve.
+                    </Refusal>
+                  </div>
+                )}
+                <PastEnd shown={Math.min(open.cap, list.length)} total={list.length}
+                  what="on this board" past={open} href={`/race?b=${which}`} />
               </div>
             )}
 
