@@ -144,7 +144,7 @@ it is here so a new component does not add the fifty-third.*
 > NAMED, not solved. The construction is yours, and where the desk has prescribed one before it has
 > been wrong about the seams.*
 
-- [ ] **N1 · NOTHING A MEMBER PRESSES CAN BIND THEM TO AN ACCOUNT THAT DOES NOT EXIST**
+- [x] **N1 · NOTHING A MEMBER PRESSES CAN BIND THEM TO AN ACCOUNT THAT DOES NOT EXIST**
 
 **THE END:** *a signed-in member cannot enter a commitment whose counterparty has no account — and
 where one is refused, the refusal says so in the product's own voice and names what they can do

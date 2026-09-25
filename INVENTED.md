@@ -4849,3 +4849,32 @@ person committing it.*
 refused corrections are listed across everybody's drafts **with no handle attached**, and the query
 selects no member, so the anonymity is a property of the statement rather than a rule applied after
 it.* **What is useful to whoever writes trades up is the sentence; the name is not part of it.**
+
+---
+
+## ROUND 37 · N1 · NOTHING BINDS A MEMBER TO AN ACCOUNT NOBODY CAN ANSWER FOR
+
+**Functional.** ⛔ **THE COUNTERPARTY TEST IS A `WHERE`-CLAUSE FRAGMENT, `isReal(col)`, THAT TAKES THE
+COLUMN HOLDING THE OTHER SIDE.** *The row's END is that the refusal holds on a path that rendered no
+screen, read no cache and ran in a process that had just started — so it cannot be a check above the
+statement, and `JOINED` cannot answer it: a process-local cache of handles, correct only in a bundle
+that has awaited `hydrate()`.* **Taking the column rather than assuming `issuer` is what lets the next
+act ask it of a member it is about to open a room with.**
+
+**Bound to:** *the absence of a credentials row being the boundary*, which is `0015_credentials.sql`'s
+own ruling — **not** a column on `members`, which the trap names and which `db-seed` gives to all 65
+invented accounts anyway.
+**To reverse:** delete the clause from the act. ⛔ *`npm run ghost` goes red naming the job and saying
+it can never close.*
+
+**Visual.** ⛔ **THE REFUSAL NAMES WHAT THE OTHER SIDE CANNOT DO, AND NEVER CALLS THE ACCOUNT FAKE.**
+*"Nobody can answer for that account, so taking it would be a commitment with one side missing — it
+could never be ticked, paid or closed."* ⚑ **The member reading it did nothing wrong and the account is
+not an accusation**; what is true is that nobody can act for it, and that is the whole sentence. *It
+ends by pointing at what IS open to them, because `escalation.ts` has returned `{ rule, why, clears }`
+since round 15 and a refusal without a `clears` is a wall.*
+
+**Bound to:** *there being something else to point at.* ⛔ *The day the Market holds nothing a member can
+take, that sentence becomes a lie — and what the Market shows is `N2`'s subject, not this row's.*
+**To reverse:** return zero rows and let the generic refusal answer. ⛔ *Then the one refusal a member
+could never guess reads as "somebody already holds it".*

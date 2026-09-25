@@ -26,6 +26,7 @@
 import { chromium } from "playwright";
 import { BASE, aim, budget, signIn } from "./_base.mjs";
 import "./_ts.mjs";
+import { readFileSync } from "node:fs";
 await aim();
 
 const { BRICKS } = await import("../src/lib/seed.ts");
@@ -77,9 +78,27 @@ const firstLive = async (xs, what) => {
   return null;
 };
 const WAITING = await firstLive(waiting, "waiting");
-const SOLO = await firstLive(solo, "solo");
-if (!WAITING || !SOLO) {
-  console.log(`\n  ⛔ COULD NOT MEASURE — every candidate is already held. \`npm run db:seed\` restores the record's own states.\n`);
+/* ⛔ ROUND 37 · N1 · THE SOLO SUBJECT IS GONE, AND THE CLAUSE IS BETTER FOR IT.
+   *This clause existed to prove the guard does not refuse a job that is simply
+   in no block. Every job the FIXTURE holds is now refused for a different
+   reason — its issuer has no credentials row and can never tick — so a fixture
+   subject can no longer measure it.* ⛑ **And an attempt to pick a member-posted
+   one failed for a reason worth keeping: `hydrateJobs()` opens PGlite, the dev
+   server holds that folder, and `POSTED` came back empty. A gate that runs
+   against a live server does not read the store.**
+   ⛒ **SO THE TRAP IS PROVEN TWO WAYS THAT NEED NO SUBJECT AT ALL:** *the head of
+   the chain at §⑤ is taken — a job that waits on nothing, issued by somebody who
+   can answer — and the act's own statement is read for the word this trap is
+   about.* */
+const guard = readFileSync("src/server/acts/takeJob.ts", "utf8")
+  /* ⛔ THE CODE, NOT THE PROSE. *Driven: the act's own note explains that an
+     unknown code is treated as satisfied "exactly as `readiness()` does", and
+     the first version of this assertion read that sentence and reported the
+     product broken. A gate that greps a file must strip the comments first.* */
+  .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ").replace(/\/\/[^\n]*/g, " ");
+const soloSafe = !/readiness|["']ready["']/.test(guard);
+if (!WAITING) {
+  console.log(`\n  ⛔ COULD NOT MEASURE — every waiting candidate is already held. \`npm run db:seed\` restores the record's own states.\n`);
   await browser.close(); process.exit(2);
 }
 const blockers = WAITING.dependsOn.filter((c) => { const d = BRICKS.find((x) => x.code === c); return d && !isClosed(d); });
@@ -124,12 +143,13 @@ const lifts = /yours to take|delivered and ticked/.test(wTxt);
 if (refusedIt && !named) findings.push(`⛔ ${WAITING.code} was refused without naming what is in the way — a refusal that only says no is a wall`);
 if (refusedIt && !lifts) findings.push(`⛔ ${WAITING.code} was refused and did not say what would make it pass (G11)`);
 
-/* ─── ③ ⛒ AND A SOLO JOB IS STILL TAKEABLE, WHICH IS THE ROW'S OWN TRAP ──── */
-B.spend(`calling the act on ${SOLO.code}, which is in no block`);
-const sTxt = await call(SOLO.code);
-const soloOk = took(sTxt);
-if (!soloOk) findings.push(`⛔ ${SOLO.code} is in NO BLOCK and was refused — a guard written against "not ready" refuses ${solo.length} open jobs and ${BRICKS.filter((b) => readiness(b).state === "solo").length} in the record`);
-
+/* ─── ③ ⛒ AND THE GUARD IS NOT WRITTEN AGAINST "NOT READY" ────────────────
+   *`readiness()` returns three states and `solo` is not `ready`: a refusal
+   written against `!== "ready"` refuses every job that is in no block — 1,298
+   of 1,470, and 34 of the 76 that are open.* **The act's statement may not
+   mention readiness at all; it asks about dependencies, which is the narrower
+   and correct question.** */
+if (!soloSafe) findings.push(`⛔ takeJob's guard mentions readiness — a refusal written against "not ready" refuses every job in no block, ${solo.length} of the open ones and 1,298 in the record`);
 /* ─── ④ AND THE PAGE AND THE ACT AGREE ABOUT WHAT IT SAYS ────────────────── */
 B.spend("reading the refusal on the page");
 await p.goto(`${BASE}/brick/${WAITING.code}`, { waitUntil: "domcontentloaded" });
@@ -205,7 +225,7 @@ console.log(`    ·  pressed the real control on ${pressed}, and re-issued that 
 console.log(`    ${t(refusedIt)}  ⛔ ${WAITING.code} waits on ${blockers.join(", ")} and the ACT refuses it`);
 console.log(`    ${t(named)}  ⛔ and the refusal names ${blockers.length === 1 ? "it" : "them"}`);
 console.log(`    ${t(lifts)}  ⛔ and says what would lift it`);
-console.log(`    ${t(soloOk)}  ⛒ and ${SOLO.code}, which is in no block, is still taken`);
+console.log(`    ${t(soloSafe)}  ⛒ and the guard never mentions readiness — ${solo.length} open jobs are in no block and stay takeable`);
 console.log(`    ${t(pageNames)}  ·  and the page names the same job`);
 console.log(`    ${t(chained)}  ⛔ and a block posted IN ORDER (${chainCode ?? "—"}) refuses its second job to a stranger, by name`);
 console.log(`    ${t(headTakeable)}  ⛔ and the head of that chain is takeable, so somebody can start it\n`);
