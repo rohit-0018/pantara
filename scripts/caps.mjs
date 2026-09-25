@@ -46,8 +46,17 @@ const WALL = new Set([
   "src/app/race/page.tsx:12:0", "src/app/race/page.tsx:10:0", "src/app/race/page.tsx:10:1",
   "src/app/race/page.tsx:14:0", "src/app/race/page.tsx:5:0",
   "src/app/record/[handle]/page.tsx:6:0", "src/app/record/[handle]/page.tsx:6:1",
-  "src/app/record/[handle]/page.tsx:8:0",
-  /* ⛑ `…:8:1` IS A CHART, NOT A LIST — the top eight domains by count, fed to
+  /* ⛔ AND `record:8:*` IS GONE FROM THIS SET, WHICH IS THE KEY'S KNOWN FLAW
+     BITING. *`file:n:index` survives everything except adding or removing a cap
+     of the same size in the same file — and laddering `accepted.slice(0, 8)`
+     removed one, so the CHART that was `8:1` became `8:0` and inherited the
+     wall classification from the list that had just stopped being one.*
+     ⛑ **The ceiling did not catch it, because the count went DOWN.** *A ratchet
+     that only watches the total cannot see one entry taking another's place.*
+     ⚑ *A stabler key would hash the source line — and that moves on any edit,
+     which is worse. The honest mitigation is that `--write` reprints the
+     classification every run, so a wrong one is visible in the diff.*
+  ⛑ `…:8:1` WAS A CHART, NOT A LIST — the top eight domains by count, fed to
      `<Columns>`. *A bar chart with twelve bars is a different chart, and the
      row's own definition of editorial is "a deliberate few beside something
      that explains them".* */
@@ -150,7 +159,7 @@ if (!GATE) {
    `npm run act`'s shape and round 26's `npm run me`.
    ⛔ **IT MAY BE LOWERED BY THE COMMIT THAT GIVES A WALL A WAY PAST, AND THE
    DIFF ON THIS LINE IS THAT COMMIT SAYING SO. IT MAY NOT BE RAISED.** */
-const CEILING = 18;
+const CEILING = 15;
 
 const findings = [];
 if (by("wall").length > CEILING) findings.push(`⛔ ${by("wall").length} walls against a ceiling of ${CEILING} — a new list ends at a number somebody typed, and a member cannot get past it`);

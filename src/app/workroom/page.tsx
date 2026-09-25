@@ -78,7 +78,10 @@ export default async function Workroom(
   const deadlines = BRICKS.filter((b) => b.holder === you && ["held", "delivered"].includes(b.state) && b.deadline > NOW - 3 * DAY)
     .map((b) => ({ kind: "deadline" as const, at: b.deadline, brick: b }));
   const callItems = upcoming.filter((c) => c.state === "accepted").map((c) => ({ kind: "call" as const, at: c.start, call: c }));
-  const diary = [...deadlines, ...callItems].sort((a, z) => a.at - z.at).slice(0, 12);
+  /* ⛔ ROUND 38 · N2 · the diary's rung sits with the diary. */
+  const dayRows = [...deadlines, ...callItems].sort((a, z) => a.at - z.at);
+  const open_diary = rungFor(sp.diary, 12, dayRows.length);
+  const diary = dayRows.slice(0, open_diary.cap);
   const next = diary[0];
 
   const liveCall = upcoming[0] ?? mine[0];
@@ -304,6 +307,8 @@ export default async function Workroom(
                   </React.Fragment>
                 );
               })}
+              <PastEnd shown={Math.min(open_diary.cap, dayRows.length)} total={dayRows.length}
+                what="entries in the diary" past={open_diary} param="diary" href={`/workroom`} />
             </div>
           </section>
 

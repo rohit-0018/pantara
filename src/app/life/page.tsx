@@ -17,6 +17,8 @@ import { standingOf } from "@/lib/standing";
 import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { SURFACE_HUE } from "@/lib/palette";
 import { PAID } from "@/lib/escalation";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 export const metadata = pageMeta("life");
 
@@ -145,7 +147,11 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
     );
   }
 
-  const rows = matchesFor(you, want).slice(0, 24).map((m) => {
+  /* ⛔ ROUND 38 · N2 · the rung sits with the list it caps, because the list is
+     computed before anything renders. */
+  const matches = matchesFor(you, want);
+  const open_matches = past(sp.matches, 24, matches.length);
+  const rows = matches.slice(0, open_matches.cap).map((m) => {
     const p = lifeProfile(m.handle)!;
     const mem = MEMBER_BY_HANDLE[m.handle]!;
     const st = standingOf(m.handle);
@@ -223,6 +229,8 @@ export default async function Life({ searchParams }: { searchParams: Promise<SP>
                 }}>{i.want}</span>
               </Link>
             ))}
+            <PastEnd shown={Math.min(open_matches.cap, matches.length)} total={matches.length}
+              what="people who fit" past={open_matches} param="matches" href={`/life`} />
           </div>
 
           {mine && (
