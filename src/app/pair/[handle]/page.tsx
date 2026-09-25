@@ -10,6 +10,7 @@ import { hydrate } from "@/lib/db/members";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { totalGbp, money, ago, date } from "@/lib/fmt";
 import { roomMeta } from "@/lib/surfaces";
+import { Reach } from "@/components/Reach";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -129,6 +130,12 @@ export default async function Pair({ params }: { params: Promise<{ handle: strin
                 </Btn>
               : <Btn href={`/make?t=make&to=${handle}`} tone="brand" size="sm">Ask them for something</Btn>}
             <Btn href={`/record/${handle}`} size="sm">Their record</Btn>
+            {/* ⛔ ROUND 33 · R-TALK · AND A WAY TO SAY SOMETHING. *This page's
+                whole subject is two members and it had two controls — ask them
+                for work, or read their record — and no way to speak. Driven:
+                `reachAMember` had no caller anywhere in the tree, and nothing
+                in `src/` had ever inserted a `room_members` row.* */}
+            <Reach to={handle} name={m?.name?.split(" ")[0] ?? `@${handle}`} />
           </div>
 
           {/* ⛔ WHO IS WAITING ON WHOM, as one sentence with numbers. This is

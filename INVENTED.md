@@ -4430,3 +4430,51 @@ is asserted against a redirect.**
 refusal — whether the HOST installs what the lock file says — has always been in this file's comments,
 where nobody reading a green tick sees it.* **It prints now: three claims, never four, and never
 permission to deploy.**
+
+---
+
+## ROUND 33 · R-TALK · A MEMBER CAN REACH A MEMBER
+
+**Functional.** ⛔ **`reachAMember(to, body)` — THE ROOM, BOTH MEMBERS AND THE FIRST MESSAGE, IN ONE
+TRANSACTION.** *Driven: `grep -rn "insert into room_members" src/` returned **nothing**. `roomsFor()`
+joins through that table, `sayToRoom` guards on it, `npm run room` asserts against it — and the only
+rows in it were seeded once from `THREADS`, whose members are invented and cannot sign in.*
+⛔ **And `openARoom` is not that act, which is why reading its name is not enough: it writes a
+`societies` row and a `society_members` row.** *Two words, two tables, and the gap between them was
+this row.* ⚑ **The first message is part of the act, not a second press — an empty room is a promise,
+and a conversation with nothing in it says nothing.**
+
+**Bound to:** *`rooms`/`room_members`/`messages` being the object two people talk in,* which
+`roomsFor` and `sayToRoom` already assumed.
+**To reverse:** drop the act. ⛔ **Then the product has a write path, a read path, a guard and a gate
+for messaging, and no way to create the row all four ask about — which is where round 25 left it, and
+`FOUND-NOT-FIXED.md` has carried since.**
+
+**Functional.** ⛔ **THE LABEL IS THE TWO HANDLES, SORTED — SO ONE PAIR NEVER MAKES TWO ROOMS.** *A
+second press finds the room you already have and says so: `BRIEF-30` `M5`'s outstanding-window rule,
+one object over, and the guard is the `WHERE` — a direct room whose membership is exactly these two.*
+**`unique (label)` is a second guard behind it, and sorting is what stops the same pair making two
+labels depending on who spoke first.**
+
+**Bound to:** *a direct room being exactly two people.* A third member joining makes the label a lie,
+and that is a different act with a different name.
+**To reverse:** key it to who pressed. ⛔ **Then @a→@b and @b→@a are two rooms and neither of them is
+the conversation.**
+
+**Visual.** ⛔ **THE CONTROL IS QUIET, AND IT SAYS WHAT IT WILL DO BEFORE THE PRESS.** *Round 16: the
+brand fill means "this is the control to press", and on `/pair` that is the act that moves WORK —
+`Ask them for something`. A message is the other thing you might do.* ⚑ *Round 15: the consequence is
+the label — "This opens a room the two of you can see, and nobody else. It stays on your Inbox."*
+**And at rest it is one control, not an open form: a textarea nobody asked for is a surface deciding
+what a member came to do.**
+
+**Bound to:** *work being what `/pair` is for.* If it ever becomes a conversation surface, the weights
+swap.
+**To reverse:** make it the primary. ⛔ **Then two controls wear the brand fill on one page, which
+`npm run job` correctly calls a finding.**
+
+⚑ **AND TWO GATES CAUGHT ME ON THE WAY:** *`npm run acts` refused a parameter called `handle` beside a
+session read — "an impersonation hole with a friendly signature" — and it was right: the argument is
+the OTHER person and is called `to` now.* ⛑ *And `npm run vars` caught `--color-confirm-deep`, which
+is the NAME `lib/palette.ts` gives a hue in JS and is not a CSS token at all — **a token invented from
+a hue's name resolves to nothing, and only that gate would have said so.***

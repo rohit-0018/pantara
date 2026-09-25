@@ -5266,3 +5266,37 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 /* ⚑ the sample is dimmed a touch so it never reads as the reader's own at a
    glance — the one visual difference, and it is legible rather than decorative. */
 .fr-sample { opacity: 0.82; }
+
+/* ─── ROUND 33 · R-TALK · SAYING SOMETHING TO SOMEBODY ─────────────────────
+   *Quiet on purpose: round 16's rule is that the brand fill means "this is the
+   control to press", and on `/pair` that is the act that moves WORK. A message
+   is the other thing you might do, not the thing the page is for.* */
+.rc-open {
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  padding: 7px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink-2);
+}
+.rc-open:hover { border-color: var(--color-ink-3); }
+
+.rc { display: grid; gap: 8px; max-width: 46ch; padding-top: 4px; }
+.rc-box {
+  width: 100%; padding: 9px 11px; font: inherit; font-size: 13px; line-height: 1.5;
+  border: 1px solid var(--color-line); border-radius: var(--r-sm);
+  background: var(--color-surface); color: var(--color-ink); resize: vertical;
+}
+/* ⛔ WHAT IT WILL DO, BEFORE THE PRESS — round 15's rule, and it is the half
+   that makes a private room legible as private. */
+.rc-cost { font-size: var(--t-meta); line-height: 1.45; color: var(--color-ink-3); }
+.rc-acts { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.rc-cancel {
+  font: inherit; font-size: var(--t-meta); font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  border: 0; background: transparent; color: var(--color-ink-3);
+}
+/* ⛔ `--color-verified-deep`, NOT `--color-confirm-deep`. *`npm run vars` caught
+   the second: it is the name `lib/palette.ts` gives the hue in JS
+   (`STATE_HUE.verified.name === "Confirm"`) and it is not a CSS token. **A
+   token invented from a hue's NAME is a token that resolves to nothing** — the
+   text would have rendered in the inherited colour and nothing but that gate
+   would have said so.* */
+.rc-done { font-size: 13px; line-height: 1.5; color: var(--color-verified-deep); max-width: 46ch; }

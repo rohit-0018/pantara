@@ -130,7 +130,7 @@ open room.*
 
 ---
 
-- [ ] **R-TALK · A MEMBER CAN REACH A MEMBER, AND A THIRD SEES NOTHING**
+- [x] **R-TALK · A MEMBER CAN REACH A MEMBER, AND A THIRD SEES NOTHING**
 
 **THE END:** *a signed-in member can start a conversation with another member through the product;
 both of them see it, it is there after a restart, and a third member sees no trace of it. A room a
