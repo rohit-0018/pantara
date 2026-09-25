@@ -83,9 +83,13 @@ export async function takeJob(code: string): Promise<Did> {
        holds it, or it is yours" is a true sentence and a useless one when the
        real answer is that nobody can answer for the other side.* ⚑ **Read after
        the guard, so it explains the refusal rather than widening it.** */
-    const ghost = await sql<{ label: string; issuer: string }>(
-      `select j.label, m.handle as issuer from jobs j
-         join members m on m.id = j.issuer
+    /* ⛔ AND IT ASKS ONLY THE TABLE THAT KNOWS. *The first version joined
+       `members` for a handle it never used and named the column `m.handle` —
+       `members` keys on `label`, so the statement threw, the action returned no
+       pill at all, and the gate read the silence as a refusal.* **A join that
+       carries nothing is a join that can only cost you.** */
+    const ghost = await sql<{ label: string }>(
+      `select j.label from jobs j
         where j.label = $1 and not ${isReal("j.issuer")}`, [code]);
     if (ghost.length) return refused(
       noCounterparty(
