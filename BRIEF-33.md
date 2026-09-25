@@ -281,7 +281,7 @@ by inspecting the table.
 
 ---
 
-- [ ] **R-CONVERGE · BOTH SIDES OF A DISPUTE LEARN A PROPOSAL IS WAITING, AND BOTH LEARN WHEN THE MONEY MOVED**
+- [x] **R-CONVERGE · BOTH SIDES OF A DISPUTE LEARN A PROPOSAL IS WAITING, AND BOTH LEARN WHEN THE MONEY MOVED**
 
 **THE END:** *after one party says how a disputed job should end, the other learns **that** a proposal
 is waiting and where to answer it — **without learning what it is**. When the two sentences agree and

@@ -42,7 +42,7 @@ import { trustOf, deliveryPoints } from "../trust";
    can mint the same string in `notice_read`'s shared text key** (`0024`: the
    causes live on different tables, so there is no foreign key to catch a
    collision). */
-export type NoticeKind = "like" | "message" | "bar" | "standing" | "delivered" | "handed-back";
+export type NoticeKind = "like" | "message" | "bar" | "standing" | "delivered" | "handed-back" | "waiting" | "moved";
 
 export interface Notice {
   /** ⛔ DERIVED FROM THE CAUSING ROW, AND IT IS THE STORAGE KEY TOO. *A notice
@@ -293,6 +293,68 @@ export async function noticesFor(handle: string): Promise<Notice[]> {
       id: causedBy("handed-back", h.id), kind: "handed-back", at: Number(h.at),
       says: `@${h.who} handed ${h.job} back — it is open again and nobody is holding it`,
       href: `/brick/${h.job}`, who: h.who, read: false,
+    });
+  }
+
+  /* ── ⑦ ⛔ THE OTHER SIDE HAS SAID HOW IT SHOULD END, AND YOU HAVE NOT ───
+
+     > # ⛔ **IT SAYS THAT A PROPOSAL IS WAITING. IT NEVER SAYS WHAT IT IS.**
+     > *`lib/db/endings.ts` is a standing decision and it is right: "the OTHER
+     > side's sentence is deliberately not returned — a surface that could read
+     > the other party's position before saying its own would turn a resolution
+     > into a negotiation with one side holding the cards."*
+     ⛔ **SO NO OUTCOME AND NO FIGURE IS SELECTED HERE, NOT EVEN TO BE THROWN
+     AWAY.** *The query reads the job, the counterparty and the moment — a
+     notice cannot leak a column it never fetched.*
+     ⚑ *And it stops the moment this member says theirs: `not exists` on their
+     own resolution, so it is a thing waiting on you rather than a fact about
+     the past.* */
+  const waiting = await sql<{ job: string; who: string; at: string }>(
+    `select r.job, m.label as who, r.at::text as at
+       from resolutions r
+       join jobs j    on j.label = r.job
+       join members m on m.id = (case when j.issuer = $1::uuid then j.holder else j.issuer end)
+      where (j.issuer = $1::uuid or j.holder = $1::uuid)
+        and r.said_by <> (select label from members where id = $1::uuid)
+        and j.state = 'disputed'
+        and not exists (
+          select 1 from resolutions mine
+           where mine.job = r.job
+             and mine.said_by = (select label from members where id = $1::uuid))
+      order by r.at desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const w of waiting) {
+    out.push({
+      id: causedBy("waiting", w.job, w.who), kind: "waiting", at: Number(w.at),
+      /* ⛔ THE WORDING CARRIES NOTHING. *"has said how it should end" is the
+         FACT; what they said is on the page, after this member has said
+         theirs.* */
+      says: `@${w.who} has said how ${w.job} should end — it is waiting on your answer`,
+      href: `/brick/${w.job}`, who: w.who, read: false,
+    });
+  }
+
+  /* ── ⑧ ⛔ AND THE MONEY MOVED, WHICH BOTH OF YOU LEARN ──────────────────
+
+     *The settlement rows land in `sayHowItEnds`, the job leaves `disputed`, and
+     the only sentence produced is the `did()` returned to whoever PRESSED.*
+     ⛔ **The party who spoke first was told nothing, ever — a member whose
+     funds moved and who found out by reloading a page.**
+     ⚑ **A split writes TWO settlement rows and a one-sided outcome writes one,
+     so the id is keyed to the JOB, not to a row** — *"both learn it" is a
+     statement about members, never about rows, and two rows must not become two
+     notices.* */
+  const moved = await sql<{ job: string; at: string }>(
+    `select s.job, max(s.at)::text as at
+       from settlements s
+       join jobs j on j.label = s.job
+      where j.issuer = $1::uuid or j.holder = $1::uuid
+      group by s.job
+      order by max(s.at) desc limit $2::int`, [me.id, HOW_MANY]).catch(() => []);
+  for (const v of moved) {
+    out.push({
+      id: causedBy("moved", v.job), kind: "moved", at: Number(v.at),
+      says: `${v.job} ended and the money moved — the rows are on the job`,
+      href: `/brick/${v.job}`, read: false,
     });
   }
 

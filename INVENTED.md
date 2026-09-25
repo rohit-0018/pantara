@@ -4546,3 +4546,35 @@ it is written, and nothing says so.**
 score counts what it always counted — `npm run standing` green.* **What changed is only what a member
 is told about their own row.** *The reader of a notice and the owner of a standing row are not the
 same question, and conflating them would have moved the score.*
+
+---
+
+## ROUND 33 · R-CONVERGE · BOTH SIDES LEARN, AND NEITHER LEARNS TOO MUCH
+
+**Functional.** ⛔ **THE NOTICE SAYS THAT A PROPOSAL IS WAITING. IT NEVER SAYS WHAT IT IS — AND THE
+QUERY DOES NOT FETCH IT.** *`lib/db/endings.ts` is a standing decision: "a surface that could read the
+other party's position before saying its own would turn a resolution into a negotiation with one side
+holding the cards."* ⛑ **So no outcome and no figure is SELECTED here, not even to be discarded — a
+notice cannot leak a column it never fetched.** ⚑ *And it stops the moment this member says theirs:
+`not exists` on their own resolution, so it is a thing waiting on you rather than a fact about the
+past.*
+
+**Bound to:** *the ruling in `endings.ts`.* If that is ever reversed, this becomes the wrong shape
+immediately.
+**To reverse:** select the outcome. ⛔ **Driven: adding `r.outcome` to the query and the sentence makes
+the gate go red on "learns NOTHING of what it is" — which is the point of asserting an absence.**
+
+**Functional.** ⛔ **THE "MONEY MOVED" NOTICE IS KEYED TO THE JOB, NOT TO A SETTLEMENT ROW.** *A split
+writes TWO settlement rows and a one-sided outcome writes one — **"both learn it" is a statement about
+MEMBERS, never about rows**, and keying it to a row would have made one ending two notices for a
+split and one for everything else.* ⚑ *`group by s.job` with `max(s.at)`, so the moment is the last
+row that landed.*
+
+**Bound to:** *a settlement being per-job from a member's point of view.* The rows are the evidence and
+they are on the job; the notice is the fact that they exist.
+**To reverse:** one notice per row. ⛔ **Then the two parties to a split each read the same event
+twice, and a member who was refunded and released reads it as two endings.**
+
+⛑ **AND THE HOLE THIS CLOSES HAD REAL MONEY IN IT:** *the settlements landed, the job left `disputed`,
+and the only sentence produced was the `did()` returned to whoever PRESSED.* **The party who spoke
+first was told nothing, ever — a member whose funds had moved, finding out by reloading a page.**
