@@ -1,6 +1,6 @@
 import { money, present } from "./fmt";
 import { POSTS, POST_BY_ID, DISPUTES } from "./content";
-import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, SETTLEMENTS, MEMBERSHIPS } from "./seed";
+import { BRICKS, BLOCKS, SOCIETIES, MEMBER_BY_HANDLE, SETTLEMENTS, MEMBERSHIPS, BRICK_BY_CODE } from "./seed";
 import { NOW, DAY } from "./taxonomy";
 import { neighbours, other } from "./network";
 import type { Post } from "./types";
@@ -59,24 +59,41 @@ export const FOLD = 6;
    dropped — the post exists, it just does not sit next to its own twin. */
 export function applyHouseRules(posts: Post[]): Post[] {
   const out: Post[] = [];
+  /* ─── ⛔ ROUND 38 · N1 · A HEAD POINTER, NOT `shift()` ────────────────────
+
+     > # ⛔ **DRIVEN: THIS FUNCTION GREW 261.7× WHEN THE ARCHIVE GREW 8× — 3.6ms over 20,000 posts, 953.6ms over 160,000 — AND IT RUNS ON EVERY PAGE VIEW.**
+     > *`Array.shift()` is O(n): it moves every remaining element down one slot.
+     > Doing it once per post over the whole set is quadratic before any of the
+     > house rules are considered.*
+
+     ⛔ **EVERY RULE BELOW IS UNCHANGED, TO THE CHARACTER.** *The dedupe is still
+     on `next.body` — the whole post text, which is what stops the Wire gaining
+     twins. `pushedBack < remaining` is still the termination proof, with
+     `remaining` being what `queue.length` meant: how many are still waiting.*
+     ⚑ *What changed is that reading the next post is now a pointer move rather
+     than a copy of the rest of the array.* */
   const queue = [...posts];
+  let head = 0;
   const seen = new Set<string>();
   let houseAboveFold = 0;
   let pushedBack = 0;
-  while (queue.length) {
-    const next = queue.shift()!;
+  while (head < queue.length) {
+    const next = queue[head++]!;
     const isHouse = !!next.house;
     const aboveFold = out.length < FOLD;
     const prevHouse = !!out[out.length - 1]?.house;
     const overCeiling = aboveFold && houseAboveFold + 1 > Math.floor(FOLD / 3);
     if (isHouse && (out.length === 0 || prevHouse || overCeiling)) {
       /* defer it rather than drop it — the post still exists, it just does not lead */
-      const swapAt = queue.findIndex((p) => !p.house);
+      /* the first non-house post still WAITING — the search starts at the head
+         rather than at zero, because everything before it has already printed */
+      let swapAt = -1;
+      for (let i = head; i < queue.length; i++) if (!queue[i].house) { swapAt = i; break; }
       if (swapAt >= 0) { queue.splice(swapAt + 1, 0, next); continue; }
     }
     /* `pushedBack` is the termination proof: once every remaining post in the
        queue has been passed over once, the queue is all twins and they print. */
-    if (seen.has(next.body) && pushedBack < queue.length) {
+    if (seen.has(next.body) && pushedBack < queue.length - head) {
       queue.push(next); pushedBack++; continue;
     }
     pushedBack = 0;
@@ -239,9 +256,14 @@ export function notices(viewer: string, posts: Post[] = POSTS): Notice[] {
       if (r.kind === "member" && r.label === viewer && p.author !== viewer)
         out.push({ id: `${p.id}-@${r.label}`, kind: "mention",
                    row: `post_refs[${p.id},${r.label}]`, at: p.at, who: p.author, post: p.id });
-    if (p.kind === "verify" && p.brick && BRICKS.find((b) => b.code === p.brick)?.holder === viewer)
+    /* ⛔ ROUND 38 · N1 · `BRICK_BY_CODE`, NOT `BRICKS.find`. *These two lines
+       ran a linear scan of every brick in the record INSIDE a loop over every
+       post — 382 × 1,470 at today's size, and the product of both populations
+       at any size.* **The map is built once at module load and has been there
+       since round one; the answer is identical.** */
+    if (p.kind === "verify" && p.brick && BRICK_BY_CODE[p.brick]?.holder === viewer)
       out.push({ id: `${p.id}-v`, kind: "verify", row: `verifications[${p.brick}]`, at: p.at, who: p.author, post: p.id });
-    if (p.kind === "offer" && p.brick && BRICKS.find((b) => b.code === p.brick)?.issuer === viewer)
+    if (p.kind === "offer" && p.brick && BRICK_BY_CODE[p.brick]?.issuer === viewer)
       out.push({ id: `${p.id}-o`, kind: "offer", row: `posts[${p.id}]`, at: p.at, who: p.author, post: p.id });
   }
   return out.sort((a, z) => z.at - a.at).slice(0, 14);
