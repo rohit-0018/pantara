@@ -12,7 +12,7 @@
 import { sql } from "@/lib/db/pg";
 import { viewer } from "@/lib/db/session";
 import { refreshJobs } from "@/lib/db/jobs";
-import { did, refused, type Did, mustBeVerified } from "./_shape";
+import { did, refused, type Did, mustBeVerified, isReal, noCounterparty } from "./_shape";
 
 export async function takeJob(code: string): Promise<Did> {
   const who = await viewer();
@@ -26,6 +26,15 @@ export async function takeJob(code: string): Promise<Did> {
   const moved = await sql<{ label: string }>(
     `update jobs set holder = $1, state = 'held', moved_at = $2
       where jobs.label = $3 and jobs.state = 'open' and jobs.holder is null and jobs.issuer <> $1
+        -- ⛔ ROUND 37 · N1 · AND SOMEBODY CAN ANSWER FOR THE OTHER SIDE.
+        -- The launch blocker: 41 of the 76 open jobs are takeable by a member
+        -- who joined this morning, and the accounts issuing them have no
+        -- credentials row, so they can never tick. A job taken from one reaches
+        -- delivered and stops there for ever.
+        -- ⛔ It is a clause and not a check above the statement, because the
+        -- refusal has to hold on a path that rendered no screen and read no
+        -- cache. _shape.ts carries the reasoning.
+        and ${isReal("jobs.issuer")}
         -- ⛔ ROUND 36 · N4 · AND NOTHING IT WAITS ON IS STILL OPEN. A FIFTH
         -- CLAUSE, not a check above the statement: the four above it are what
         -- stop a second caller, and a rule enforced anywhere else is a rule a
@@ -69,6 +78,20 @@ export async function takeJob(code: string): Promise<Did> {
         "not-yet",
         `/brick/${names[0]}`);
     }
+    /* ⛔ AND WHICH OF THE FIVE CLAUSES REFUSED IT, WHERE THE ANSWER IS THE ONE
+       A MEMBER CANNOT POSSIBLY GUESS. *"It is not open, or somebody already
+       holds it, or it is yours" is a true sentence and a useless one when the
+       real answer is that nobody can answer for the other side.* ⚑ **Read after
+       the guard, so it explains the refusal rather than widening it.** */
+    const ghost = await sql<{ label: string; issuer: string }>(
+      `select j.label, m.handle as issuer from jobs j
+         join members m on m.id = j.issuer
+        where j.label = $1 and not ${isReal("j.issuer")}`, [code]);
+    if (ghost.length) return refused(
+      noCounterparty(
+        "taking it",
+        "Every job on the Market that a person can actually answer for is still open to you — and if you posted this one, it is yours to re-scope."),
+      "not-here");
     return refused(
       "It is not open, or somebody already holds it, or it is yours — a job you issued is not a job you can take.",
       "not-yours");

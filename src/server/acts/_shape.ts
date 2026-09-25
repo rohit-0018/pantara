@@ -87,3 +87,41 @@ export function mustBeVerified(who: { handle: string; verified: boolean } | null
     "The address on this account has not been proven yet, so nothing can be written from it. Prove it and this works — the code was sent when you joined, and you can ask for another.",
     "not-yours", "/verify");
 }
+
+/* ─── ⛔ ROUND 37 · N1 · THE COUNTERPARTY HAS TO BE A PERSON ─────────────────
+
+   > # ⛔ **A STRANGER WHO JOINED THIS MORNING CAN TAKE £3.8M OF WORK FROM ACCOUNTS THAT CAN NEVER SIGN IN.**
+   > *41 of the 76 open jobs are takeable by a brand-new member, and the largest
+   > is issued by an account with no credentials row. The job reaches `held`,
+   > then `delivered`, and stops there for ever — no tick, no settlement, no
+   > standing, and a stated price nobody can pay.* **This product's own thesis
+   > is what makes it terminal: there is no third party who can close it.**
+
+   ⛔ **THE BOUNDARY IS THE ABSENCE OF A CREDENTIALS ROW, WHICH IS
+   `0015_credentials.sql`'s OWN RULING** — *"a nullable column on `members`
+   would have made that boundary a value somebody could set by accident; a
+   missing row cannot be set at all."* **So the question is asked of that table
+   and of nothing else.**
+
+   ⛔ **AND IT IS A `WHERE` CLAUSE, NOT A CHECK ABOVE THE STATEMENT.** *The row's
+   END is that the refusal holds on every path into the act — including a
+   request that rendered no screen, read no cache, and was made by a process
+   that has just started.* **`JOINED` cannot answer it: it is a process-local
+   cache that is only correct in a bundle which has awaited `hydrate()`, and it
+   holds handles rather than rows.** *A clause in the statement is correct on a
+   cold process by construction.*
+
+   ⚑ **IT TAKES THE COLUMN THAT HOLDS THE COUNTERPARTY, so one act can ask it of
+   an issuer and another of a member it is about to open a room with.**        */
+export const isReal = (col: string) =>
+  `exists (select 1 from credentials c where c.member_id = ${col})`;
+
+/** ⛔ AND THE REFUSAL IS A PANTARA SENTENCE, NOT ZERO ROWS. *It names what the
+ *  other side cannot do, rather than saying no — `escalation.ts` has returned
+ *  `{ rule, why, clears }` since round 15 and this is that shape in words.*
+ *  ⚑ **It never says "fake" or "invented".** *The member reading it did nothing
+ *  wrong and the account is not an accusation; what is true is that nobody can
+ *  answer for it, and that is what the sentence says.* */
+export const noCounterparty = (what: string, instead: string): string =>
+  `Nobody can answer for that account, so ${what} would be a commitment with one side missing — `
+  + `it could never be ticked, paid or closed. ${instead}`;
