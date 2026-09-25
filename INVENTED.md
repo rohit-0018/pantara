@@ -4762,3 +4762,34 @@ type-checked, it ran clean, and the act's own default validated the unknown valu
 so every post in this product stored a shape its member had not chosen.* ⛔ **A default parameter made
 it silent, which is round 26's lesson in another file — and only reading the value back off the
 rendered page caught it.**
+
+---
+
+## ROUND 36 · N4 · A DEPENDENCY BINDS THE ACT
+
+**Functional.** ⛔ **A REFUSAL KIND OF ITS OWN — `not-yet` — BECAUSE "NOT YOURS" IS A DIFFERENT
+SENTENCE ABOUT A DIFFERENT PERSON.** *`_shape.ts` had four kinds and `statusOf` maps `not-yours` to
+403. **A job you may not take today is not a permission failure**: nothing about the member is wrong,
+nothing has to be granted, and a named job has to close.* **`not-yet` falls through to 400, which is
+the true answer.**
+
+**Bound to:** *`Why` being a KIND rather than a sentence — `G2`'s own rule, written after a route
+decided its status code by grepping the refusal's prose.*
+**To reverse:** return `not-yours` instead. ⛔ *Then a member who can have the job tomorrow gets the
+same 403 as somebody trying to take their own work, and a gate asserting on the code cannot tell them
+apart.*
+
+**Visual.** ⛔ **THE REFUSAL CARRIES A LINK TO THE JOB THAT IS IN THE WAY.** *`Did.href` has meant
+"where it can be read" since round 23 and round 30 opened it to refusals — so the thing that is
+blocking you is one press away rather than a code to copy.* ⚑ *Driven while writing it: the first
+version passed the "what would make it pass" sentence as that third argument — a paragraph in a link
+— which is why the whole of `G11` is in `says` and the href is the brick.*
+
+**Bound to:** *the blocked job being nameable at all.* The guard's own follow-up query names it.
+**To reverse:** drop the third argument. ⛔ *Then the refusal names a code and gives no way to it.*
+
+⛑ **AND THE TWO THINGS THE ROUND'S OWN TRAPS FORCED, NEITHER OF WHICH IS A DECISION:** *`solo` is not
+`ready`, so the guard is written against WAITING and a job in no block is untouched — **1,298 of 1,470
+in the record, 34 of the 76 that are open**, and `npm run bind` takes one every run to prove it.* And
+*`acts.ts` stopped offering a take the act would refuse: a control that runs, re-renders and writes a
+sentence about a world that did not change is `npm run act`'s rule 18, and it would have been new.*

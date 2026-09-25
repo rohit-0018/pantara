@@ -661,3 +661,21 @@ name — and leave `BUSINESS.name` free to be edited. One `geoStream(kind, key)`
 and its own trap says a row that edits every reader is a round and not a row. **The rename was
 reverted the moment the gate reported it** and `/seo` was fixed the correct way instead — by not
 telling a fresh account it owns the example. **Nothing about the fixture moved.***
+
+---
+
+## ⛔ `npm run loop` IS RED AT 18 OF 219 DOORS — DRIVEN 2026-09-25, ROUND 36
+
+**It is not in the walk chain and nothing was watching it.** *Round 19 left it at 140 of 140; the
+population has since grown to 219 doors and eighteen of them cannot get back to the work in one press.*
+
+⛑ **AND IT IS NOT ROUND 36's:** *the eighteen are `/record/<handle>` (twelve of them, including one of a
+gate's own fresh accounts), `/promises`, `/promises?d=held` and `/help` — **no block, no job and no
+take among them**, and `N4` touched only which jobs an act will move.* **Driven immediately after `N4`
+landed, with `studio`, `life`, `paid`, `real`, `refund`, `standing`, `tell`, `converge` and `private`
+all green on the same tree.**
+
+**WHAT IT WOULD TAKE:** *a way back on a member's record page and on `/promises` — `withFrom` is the
+mechanism and every one of the eighteen is a door that does not carry it.* ⛔ **Not a patch: which
+place a record page should return you to depends on where you came from, which is the whole reason
+`withFrom` exists and the reason nobody has just added a fixed link.**

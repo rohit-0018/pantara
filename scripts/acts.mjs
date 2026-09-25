@@ -85,7 +85,12 @@ try {
        count two**, which is the thing the rule exists to catch. *A CTE is one
        round trip and one atomic unit; two calls are neither.* */
     const writeCalls = [...bare.matchAll(/\b(?:sql|q)\s*(?:<[^>]*>)?\s*\(\s*`([^`]*)`/gs)]
-      .filter((m) => /\b(insert\s+into|update\s+\w+\s+set|delete\s+from)\b/i.test(m[1]));
+      /* ⛔ ROUND 36 · N4 · AN ALIAS IS ORDINARY SQL AND THIS SAW A READ. *Driven:
+         `update jobs j set holder = …` — a guarded take — was reported as
+         "writes nothing", which is a gate describing a product fault that does
+         not exist, and round 27 paid four times for that shape.* **`[as] alias`
+         is optional between the table and `set`.** */
+      .filter((m) => /\b(insert\s+into|update\s+\w+(?:\s+as)?(?:\s+\w+)?\s+set|delete\s+from)\b/i.test(m[1]));
     const writes = writeCalls.length;
     const inTx = /\btx\s*\(/.test(bare);
     if (writes > 1 && !inTx)

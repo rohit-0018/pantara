@@ -212,7 +212,7 @@ to them, and the pill's sentence is true.***
 > handles; `ines` owns two) while a member's own new project can never count at all — which is the limit
 > they meet at `MakeDesk.tsx:186`.**
 
-- [ ] **N4 · A DEPENDENCY BINDS THE ACT, NOT JUST THE PAGE**
+- [x] **N4 · A DEPENDENCY BINDS THE ACT, NOT JUST THE PAGE**
 
 **THE END:** *a job that is waiting on another job cannot be taken — refused by the act, in the Analyst's
 voice, naming what must close first — and the order a member chose in the Studio is the order the work

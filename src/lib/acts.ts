@@ -29,6 +29,7 @@
 
 
 import { MEMBER_BY_HANDLE } from "./seed";
+import { readiness } from "./blocks";
 import type { Brick } from "./types";
 
 const OPEN = ["settled", "verified", "expired", "returned"];
@@ -119,7 +120,16 @@ export function actsOn(bricks: Brick[], me: string): Act[] {
   });
 
   /* ⑤ TAKE ONE. The outsider's act, and the one the block page already had. */
-  const toTake = live.filter((b) => b.state === "open" && !b.holder && b.issuer !== me);
+  /* ⛔ ROUND 36 · N4 · AND NOT ONE THE ACT WILL REFUSE. *Until this round
+     `takeJob` had no dependency clause, so offering a waiting job was merely
+     optimistic; now the act refuses it, and a control that leads to a refusal
+     is the lying control `npm run act`'s rule 18 was written about — it runs,
+     it re-renders, and it writes a sentence about a world that did not change.*
+     ⚑ **`readiness` is the act's own definition, read here rather than
+     re-stated** — the Studio counting one number and the record enforcing
+     another is how "Take one of the 3 that are open" comes to mean two. */
+  const toTake = live.filter((b) => b.state === "open" && !b.holder && b.issuer !== me
+    && readiness(b).state !== "waiting");
   if (toTake.length) out.push({
     id: "take", weight: 0, bricks: toTake, moves: toTake.slice(0, 1),
     label: toTake.length === 1 ? "Take the one job that is open" : `Take one of the ${toTake.length} that are open`,

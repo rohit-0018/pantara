@@ -27,7 +27,7 @@ import "./_ts.mjs";
 await aim();
 
 const { BLOCKS } = await import("../src/lib/seed.ts");
-const { blockRoll } = await import("../src/lib/blocks.ts");
+const { blockRoll, readiness } = await import("../src/lib/blocks.ts");
 const { isLive } = await import("../src/lib/acts.ts");
 
 const SELFTEST = process.argv.includes("--selftest");
@@ -97,7 +97,16 @@ for (const bl of BLOCKS) {
      has closed renders a sentence where the chart goes, and a gate asserting
      a chart moved against a project that has no chart is measuring nothing. */
   if (!live.length) continue;
-  const open = live.filter((b) => b.state === "open" && !b.holder && b.visibility === "public");
+  /* ⛔ ROUND 36 · N4 · AND NOTHING IT WAITS ON IS STILL RUNNING. *Until this
+     round a job whose blocker was open could be taken, and this gate took one —
+     `PR-0381`, which waits on `DS-0227`. The act refuses it now, correctly, and
+     the gate went red reporting that the CHART had not moved.* **A gate that
+     fails because the product got stricter is not the same as a gate that
+     fails: the subject was wrong, not the product.** ⚑ *`readiness` is the same
+     function the act's fifth clause is written from and the same one eleven
+     surfaces draw — one definition, three readers.* */
+  const open = live.filter((b) => b.state === "open" && !b.holder && b.visibility === "public"
+    && readiness(b).state !== "waiting");
   if (!open.length) continue;
   candidates.push({ block: bl, code: open[0].code });
 }
@@ -168,12 +177,17 @@ if (rowAfter && rowAfter.ran < 0) findings.push(`⛔ ${code} has run ${rowAfter.
 
 /* ─── ④ AND THE PAGE AROUND IT AGREES ───────────────────────────────────── */
 /* ⛔ IT LEAVES "READY NOW" *OR* "WAITING", AND THE GATE MAY NOT PICK ONE.
-   *Driven: `PR-0381` was open and takeable and sat under WAITING, because
-   `blockRoll` splits the open jobs by `readiness` and nothing in `takeJob`
-   refuses a job whose blocker is still running.* **The first version of this
-   assertion demanded ready fall by one and went red on a green product** —
-   round twenty's rule, from the inside: when a driven figure disagrees with a
-   written one, suspect the definition before the document. */
+   *The first version of this assertion demanded ready fall by one and went red
+   on a green product* — round twenty's rule, from the inside: when a driven
+   figure disagrees with a written one, suspect the definition before the
+   document.
+   ⛑ **AND THE REASON PRINTED HERE IS RETRACTED, WHICH ROUND 17 SAYS TO GO AND
+   DO RATHER THAN LEAVE.** *It read: "`PR-0381` was open and takeable and sat
+   under WAITING, because nothing in `takeJob` refuses a job whose blocker is
+   still running." **Round 36 `N4` made that refusal, so a waiting job is no
+   longer takeable and `PR-0381` is no longer this gate's subject.*** The
+   assertion stays as it is: the two bands are still summed, because which of
+   them a job leaves is not this gate's business. */
 const waitingBefore = before.band["Ready now"] + before.band.Waiting;
 const waitingAfter = after.band["Ready now"] + after.band.Waiting;
 const moved = after.band["In hand"] === before.band["In hand"] + 1 && waitingAfter === waitingBefore - 1;

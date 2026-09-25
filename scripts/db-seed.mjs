@@ -230,8 +230,14 @@ const [mem, job, prj, ven, soc] = await Promise.all(
 {
   const beforeJ = (await sql(`select count(*)::int as n from jobs where issuer is not null`))[0].n;
   for (const b of BRICKS) {
-    await sql(`update jobs set issuer = $1, holder = $2, state = $3 where label = $4`,
-      [mem.get(b.issuer) ?? null, b.holder ? mem.get(b.holder) ?? null : null, b.state, b.code]);
+    /* ⛔ ROUND 36 · N4 · AND THE GRAPH. *`dependsOn` is 164 fixture jobs'
+       worth of ordering that lived only in the generated record — so the act
+       could not see it and `takeJob` let a member take work that is waiting on
+       somebody else's.* **An empty array, not a null, where a job waits on
+       nothing: the column then says "asked and answered" rather than "never
+       asked".** */
+    await sql(`update jobs set issuer = $1, holder = $2, state = $3, depends_on = $5 where label = $4`,
+      [mem.get(b.issuer) ?? null, b.holder ? mem.get(b.holder) ?? null : null, b.state, b.code, b.dependsOn ?? []]);
   }
   const afterJ = (await sql(`select count(*)::int as n from jobs where issuer is not null`))[0].n;
   console.log(`    jobs       ${String(afterJ).padStart(5)} with an issuer  ${afterJ - beforeJ ? `(+${afterJ - beforeJ})` : "(unchanged)"}`);

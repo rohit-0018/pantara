@@ -21,6 +21,12 @@ export type Why =
   | "nobody"     /* there is no session — nobody is acting */
   | "not-yours"  /* you are acting, and this is not yours to act on */
   | "not-here"   /* the thing named is not in the record */
+  | "not-yet"    /* ⛔ ROUND 36 · N4 · it is yours to take, but not today.
+                    *Distinct from `not-yours` on purpose: nothing about the
+                    member is wrong and nothing has to be granted — a named job
+                    has to close, and then it is theirs.* **`statusOf` maps it
+                    to 400 rather than 403, which is the true answer: this is
+                    not a permission failure.** */
   | "refused";   /* the record itself said no */
 
 export interface Did {

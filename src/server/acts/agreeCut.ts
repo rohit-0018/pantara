@@ -63,6 +63,17 @@ export async function agreeCut(cutId: string, shape: string = "parallel"): Promi
 
     const at = Date.now();
     const made: string[] = [];
+    /* ⛔ ROUND 36 · N4 · THE ORDER THE MEMBER CHOSE IS WRITTEN, NOT DISCARDED.
+       *`shapes()` builds three genuinely different graphs and `depthOf` prices
+       the time off them — the Studio quotes 31 weeks in sequence against 25 in
+       parallel — and this act wrote fifteen columns with `dependsOn` in scope
+       and unwritten, while `db/jobs.ts` stamped `[]` on the way back.* **So the
+       figure a member was shown was a figure about an ordering the record did
+       not keep.**
+       ⚑ **THE DRAFT SPEAKS IN `seq`, THE RECORD SPEAKS IN LABELS**, and a label
+       is only known once its row is written — so the map is filled as we go and
+       a dependency on a row that was skipped is dropped rather than dangling. */
+    const labelBySeq = new Map<number, string>();
 
     /* ⛔ THE PROJECT, FIRST AND IN THE SAME TRANSACTION. *A partial project is
        not a thing a member can mean — the project, its shape and all of its
@@ -84,23 +95,35 @@ export async function agreeCut(cutId: string, shape: string = "parallel"): Promi
          type fits; posting it would put a job on the Market that nobody can
          price and nobody can match.* **It stays in the conversation.** */
       if (r.gap) continue;
+      /* ⛔ ONE · nothing waits on anything: it is a single job by construction.
+         SEQUENCE · a straight chain, every job on the one before it — the
+         ordering the member picked, not the one the Analyst drafted.
+         PARALLEL · the drafted dependencies and nothing invented on top.
+         ⚑ *These three lines are `making.ts`'s `shapes()` read back out of the
+         choice: the same rule, applied to rows that now have names.* */
+      const waitsOn: string[] =
+        kept === "one" ? []
+        : kept === "sequence" ? (made.length ? [made[made.length - 1]] : [])
+        : r.dependsOn.map((d) => labelBySeq.get(d)).filter((x): x is string => !!x);
       const wrote = await q<{ label: string }>(
         `insert into jobs (id, label, issuer, state, domain, type_code, title, brief,
-                           price, timing, upfront, deadline, posted_at, moved_at, transferable, block)
+                           price, timing, upfront, deadline, posted_at, moved_at, transferable, block,
+                           depends_on)
          select $1::uuid,
                 $2::text || '-' || lpad((coalesce(max(substring(j.label from '[0-9]+$')::int), 94) + 7)::text, 4, '0'),
                 $3::uuid, 'open', $2::text, $4::text, $5::text, $6::text,
                 $7::bigint, $8::text, $9::double precision, $10::bigint, $11::bigint, $11::bigint, false,
-                $12::uuid
+                $12::uuid, $13::text[]
            from jobs j
           where j.label like $2::text || '-%'
          returning label`,
         [uuidv7(at + made.length), r.domain, who.id, r.typeCode, r.title,
          `Agreed from a cut of "${found[0].objective}".`,
          Math.max(0, Math.round(r.openingPrice || 0)), r.timing ?? "on-confirmation",
-         Number(r.upfront ?? 0), at + 21 * 86_400_000, at, project[0].id]);
+         Number(r.upfront ?? 0), at + 21 * 86_400_000, at, project[0].id, waitsOn]);
       if (!wrote.length) return refused("The record refused one of the jobs — nothing was posted.", "refused");
       made.push(wrote[0].label);
+      labelBySeq.set(r.seq, wrote[0].label);
     }
 
     await q(`update cuts set agreed_at = $1::bigint, moved_at = $1::bigint where id = $2::uuid`, [at, cutId]);

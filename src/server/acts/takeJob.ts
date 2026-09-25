@@ -25,14 +25,54 @@ export async function takeJob(code: string): Promise<Did> {
 
   const moved = await sql<{ label: string }>(
     `update jobs set holder = $1, state = 'held', moved_at = $2
-      where label = $3 and state = 'open' and holder is null and issuer <> $1
-      returning label`,
+      where jobs.label = $3 and jobs.state = 'open' and jobs.holder is null and jobs.issuer <> $1
+        -- ⛔ ROUND 36 · N4 · AND NOTHING IT WAITS ON IS STILL OPEN. A FIFTH
+        -- CLAUSE, not a check above the statement: the four above it are what
+        -- stop a second caller, and a rule enforced anywhere else is a rule a
+        -- second caller walks past.
+        -- ⚑ settled and verified is blocks.ts's isClosed, to the word — the act
+        -- and the eleven surfaces that draw this rule must not disagree about
+        -- what closed means.
+        -- ⚑ A code this store has never been told about is treated as
+        -- satisfied, exactly as readiness() does: a dependency on an unknown
+        -- job is not evidence that the work is blocked.
+        and not exists (
+          select 1 from jobs n
+           where n.label = any (jobs.depends_on)
+             and n.state not in ('settled', 'verified'))
+      returning jobs.label`,
     [who.id, Date.now(), code]);
 
-  if (!moved.length)
+  if (!moved.length) {
+    /* ⛔ `G11`, AND THE ROW ASKS FOR IT BY NAME: A REFUSAL SAYS WHAT WOULD MAKE
+       IT PASS. *Read AFTER the guard has already refused, so it cannot widen
+       what the guard allows — it only explains the refusal the `where` made.*
+       ⚑ **AND IT IS ASKED ONLY OF THE JOB THAT WAS ACTUALLY REFUSED**, so the
+       common refusals — not open, already held, yours — cost nothing. */
+    const blocking = await sql<{ label: string; state: string }>(
+      `select n.label, n.state from jobs j
+         join jobs n on n.label = any (j.depends_on)
+        where j.label = $1 and n.state not in ('settled', 'verified')
+        order by n.label`, [code]);
+    if (blocking.length) {
+      const names = blocking.map((b) => b.label);
+      const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+      const one = names.length === 1;
+      /* ⛔ THE WHOLE OF `G11` IS IN `says`, AND THE THIRD ARGUMENT IS AN `href`.
+         *Driven while writing this: the first version passed the "what would
+         make it pass" sentence as the third argument, which `_shape.ts` spends
+         on `Did.href` — a paragraph in a link.* **The link is the job that is
+         in the way, which is the screen a member would actually go to.** */
+      return refused(
+        `Not yet — this one waits on ${one ? "" : "all of "}${list}, and ${one ? "it is" : "they are"} not finished. `
+        + `${one ? "It has" : "They have"} to be delivered and ticked by both sides; the moment ${one ? "it is" : "they are"}, this job is yours to take and nobody has to let you have it.`,
+        "not-yet",
+        `/brick/${names[0]}`);
+    }
     return refused(
       "It is not open, or somebody already holds it, or it is yours — a job you issued is not a job you can take.",
       "not-yours");
+  }
   /* ⛔ STEP ⑤: the next read sees it. A write nobody can see is a leak. */
   refreshJobs();
   return did("Taken — the clock is running.", `jobs.holder[${code}]`, { code, state: "held" }, `/brick/${code}`);

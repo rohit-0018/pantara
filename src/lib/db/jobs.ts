@@ -28,6 +28,8 @@ type Row = {
   visibility: string | null;
   /** ⛔ ROUND 28 · L1 · what it pays in — one of the eight, defaulted to cash. */
   kind: string | null;
+  /** ⛔ ROUND 36 · N4 · the order its issuer chose, in brick codes. */
+  depends_on: string[] | null;
 };
 
 /** ⛔ ROUND 23 · G5 · THE JOBS A MEMBER POSTED, WHICH THE RECORD HAS NEVER
@@ -43,7 +45,7 @@ async function load(): Promise<void> {
   const rows = await sql<Row>(`
     select j.label, j.state, m.label as holder, j.moved_at, mi.label as issuer,
            j.domain, j.type_code, j.title, j.brief, j.price, j.timing, j.upfront,
-           j.deadline, j.posted_at, j.visibility, j.kind
+           j.deadline, j.posted_at, j.visibility, j.kind, j.depends_on
       from jobs j
  left join members m  on m.id  = j.holder
  left join members mi on mi.id = j.issuer
@@ -116,7 +118,15 @@ async function load(): Promise<void> {
         when: (r.timing ?? "on-delivery") as PaymentTiming,
       }],
       criteria: [], jurisdiction: "England and Wales", transferable: false,
-      opens: 0, watchers: 0, block: null, dependsOn: [],
+      opens: 0, watchers: 0, block: null,
+      /* ⛔ ROUND 36 · N4 · READ BACK, NOT STAMPED EMPTY. *This line was
+         `dependsOn: []` while `agreeCut` had the member's chosen ordering in
+         scope and wrote none of it — so every surface that draws readiness,
+         depth, what a late job holds up and how long a block takes read an
+         empty graph for every job a member has ever posted.* **The eleven
+         readers were right; they were reading a record that had been emptied on
+         the way in.** */
+      dependsOn: r.depends_on ?? [],
     };
     BRICK_BY_CODE[r.label] = made;
     BRICKS.push(made);
