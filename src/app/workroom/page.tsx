@@ -377,23 +377,45 @@ export default async function Workroom(
             <Panel hue={SURFACE_HUE.analyst}>
               <div style={{ display: "grid", gap: 12 }}>
                 <Label tone={SURFACE_HUE.analyst.deep}>Ask for a call in a sentence</Label>
+                {/* ─── ⛔ ROUND 40 · N1 · THIS CARD NAMED A MAN HE HAS NEVER HEARD OF ──
+
+                    ⛔ **DRIVEN 2026-09-25 ON A BRAND-NEW ACCOUNT:** *the panel
+                    parsed a sentence into a card reading* **Who: Ravi
+                    Subramanian · When: Thu 17 Sep, 09:00 · About: PR-0143**
+                    *— a seeded member and a job code the reader has no
+                    connection to — under a live* **"Confirm and ask them"**.
+                    **Nothing on it was his and the control looked ready to
+                    send.**
+
+                    ⛑ **THE TEACHING SURVIVES AND THE BORROWED ROW DOES NOT.**
+                    *The shape of the sentence is the product explaining itself,
+                    which is legitimate; the parsed card was another member's
+                    record presented as this member's business.*
+                    ⛒ **AND WHERE THERE IS NOTHING, IT SAYS SO AND OFFERS THE
+                    ONE THING THAT WOULD START IT** — *`N1`'s END for the four
+                    surfaces he did not rule on.* **The way in is not a control
+                    invented for this panel: the five ways in are listed
+                    directly below and they all begin with work.** */}
                 <div style={{ padding: "13px 16px", borderRadius: "var(--r-sm)", background: "var(--color-surface)", fontSize: 13, lineHeight: 1.5 }}>
-                  “@pantara set up 30 minutes with Ravi on Thursday morning about PR-0143”
+                  “@pantara set up 30 minutes with them on Thursday morning about that job”
                 </div>
-                <div style={{ display: "grid", gap: 8, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
-                  <Label>Parsed into an editable card</Label>
-                  <Row k="Who" v="Ravi Subramanian" />
-                  <Row k="When" v="Thu 17 Sep, 09:00" />
-                  <Row k="How long" v="30 minutes" />
-                  <Row k="About" v={<Link href="/brick/PR-0143" className="fig hoverable">PR-0143</Link>} />
-                  <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                    <ActBtn label="Confirm and ask them" records="the note, for their tick" tone="brand" kind="decides" ask="This sends the request as it is parsed above. They can accept, propose another time, or decline." done="Asked — waiting on them" />
-                    <ActBtn label="Edit" records="the note, as a draft" kind="asks" placeholder="Say it again, differently" done="Re-read — the card above is parsed from this" />
+                {mine.length === 0 ? (
+                  <div style={{ display: "grid", gap: 9, padding: 16, borderRadius: "var(--r-sm)", background: "var(--color-surface)" }}>
+                    <Label>Nothing to parse yet</Label>
+                    <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                      There is nobody the record puts you next to yet, so there is nobody to ask. Take a job
+                      or issue one, and the person on the other side of it becomes somebody you can call.
+                    </span>
+                    <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+                      <Btn href="/market/open" tone="brand" size="sm">Find work</Btn>
+                    </div>
                   </div>
-                </div>
-                <span style={{ fontSize: 11.5, lineHeight: 1.45 }}>
-                  The other party still has to approve.
-                </span>
+                ) : (
+                  <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.5 }}>
+                    It comes back as an editable card — who, when, how long and what it is about — and
+                    nothing is sent until you confirm it. The other party still has to approve.
+                  </span>
+                )}
               </div>
             </Panel>
 

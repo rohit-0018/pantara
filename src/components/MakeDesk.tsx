@@ -54,6 +54,85 @@ const TIMINGS: PaymentTiming[] = ["on-signing", "on-delivery", "on-confirmation"
 
 export interface PriceNote { gbp: number; n: number; thin: boolean; from: string[] }
 
+/* ─── ROUND 40 · N1 · THE STUDIO A MEMBER WHO HAS ASKED NOTHING MEETS ──────
+
+   > # ⛔ **"Genuinely empty — just the ask box"** — *his words, 2026-09-25.*
+
+   ⛑ **THE CHROME IS WHOLE AND THE BODY IS HONEST**, which is the opened
+   FlutterFlow reference exactly: *title, explanation and the single action keep
+   their places; the statement of absence sits in the body.* **Nothing is
+   invented to fill the space** — the adidas empty bag, opened the same day, is
+   the other half of that: it does not apologise and it does not suggest.
+
+   ⛔ **THE ONE THING THAT WOULD START IT IS THE BOX ITSELF**, so there is no
+   second control. *A "see an example" link would put the borrowed trade back on
+   the page one press away, which is the fault wearing a hyperlink.*          */
+function AskOnly({ ask, setAsk, cutting, recut, refused, hue }: {
+  ask: string; setAsk: (v: string) => void; cutting: boolean;
+  recut: () => void | Promise<void>; refused: string | null;
+  hue: { room: string; deep: string; solid: string };
+}) {
+  return (
+    <div style={{ display: "grid", gap: 0 }} data-objective="" data-asked="nothing">
+      <section style={{
+        background: hue.room, borderRadius: "var(--r-room)", padding: "40px clamp(20px, 4vw, 52px) 34px",
+        display: "grid", gap: 24,
+      }}>
+        <div style={{ display: "grid", gap: 10, justifyItems: "center", textAlign: "center" }}>
+          <h1 style={{
+            fontFamily: "var(--font-display)", fontSize: "clamp(32px, 4.6vw, 52px)",
+            letterSpacing: "-0.04em", lineHeight: 1.02, margin: 0, color: hue.deep,
+          }}>Make the work</h1>
+          <p style={{ fontSize: 15, color: `color-mix(in srgb, ${hue.deep} 74%, ${hue.room})`, margin: 0, maxWidth: "56ch", lineHeight: 1.5 }}>
+            Describe what you need. It comes back as priced jobs, in the order they have to happen.
+          </p>
+        </div>
+
+        <div style={{
+          background: "var(--color-surface)", borderRadius: "var(--r-card)",
+          outline: "2px solid var(--color-ink)", outlineOffset: -2,
+          padding: "16px 18px 12px", display: "grid", gap: 10, maxWidth: 780, width: "100%", justifySelf: "center",
+        }}>
+          <label htmlFor="mk-ask" style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--color-ink-3)" }}>
+            What do you need done?
+          </label>
+          {/* ⛔ NO PLACEHOLDER SENTENCE. *A greyed example is still a trade
+              somebody else wrote up, sitting in his box — and the whole point of
+              the ruling is that nothing there is anybody else's.* */}
+          <textarea id="mk-ask" value={ask} onChange={(e) => setAsk(e.target.value)} rows={3}
+            style={{
+              width: "100%", resize: "vertical", minHeight: 74, border: 0, outline: "none", padding: 0,
+              background: "transparent", fontSize: 15, lineHeight: 1.5, color: "var(--color-ink)", fontFamily: "inherit",
+            }} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 11.5, color: "var(--color-ink-3)" }}>
+              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 2, background: "var(--color-brand)" }} />
+              Pantara Analyst · 3 credits a cut
+            </span>
+            <Btn tone="solid" size="sm" onClick={recut} disabled={cutting || ask.trim().length < 8}>
+              {cutting ? "Cutting…" : "Cut it into jobs"}
+            </Btn>
+          </div>
+          {refused && (
+            <span style={{ fontSize: 12.5, color: "var(--color-disputed-deep)", lineHeight: 1.45 }}>{refused}</span>
+          )}
+        </div>
+
+        {/* ⛒ THE BODY SAYS WHAT IS TRUE AND STOPS. *One quiet line, and then
+            the page ends — the adidas bag's wide expanse rather than a shelf of
+            somebody else's work.* */}
+        <p style={{
+          fontSize: 13.5, color: `color-mix(in srgb, ${hue.deep} 64%, ${hue.room})`,
+          margin: 0, maxWidth: "52ch", justifySelf: "center", textAlign: "center", lineHeight: 1.55,
+        }}>
+          You have not cut anything yet. Nothing appears below until you describe something — and
+          nothing is posted until you say so.
+        </p>
+      </section>
+    </div>
+  );
+}
+
 export function MakeDesk({
   shapes, prices, objective, typed = false, saved = null, refusals, allowance, hue, accepts,
   asked = [],
@@ -84,7 +163,14 @@ export function MakeDesk({
 }) {
   const reduced = useReducedMotion();
   const router = useRouter();
-  const [ask, setAsk] = React.useState(objective);
+  /* ⛔ ROUND 40 · N1 · THE BOX STARTS EMPTY WHEN NOBODY HAS TYPED.
+     *It was `useState(objective)`, and with no `?ask=` in the address the page
+     handed it `WORKED_EXAMPLE` — so a member who joined thirty seconds ago
+     found "I want to launch a settlement layer for physical commodity delivery
+     on mainnet in twelve weeks" already in their own box.* **He never typed
+     it.** ⚑ *`typed` has been a prop since round 24; it was only ever used to
+     change a button's label.* */
+  const [ask, setAsk] = React.useState(typed ? objective : "");
   /* ⛔ EVERY HOOK RUNS WHETHER OR NOT THERE IS A CUT. *A refusal is a state of
      this surface, not a different component, and an early return above a hook
      is the one thing React will not have.* */
@@ -158,6 +244,36 @@ export function MakeDesk({
     };
     return rs.length ? Math.max(...rs.map((r) => depth(r.seq))) : 0;
   };
+
+  /* ─── ⛔ ROUND 40 · N1 · A MEMBER WHO HAS ASKED NOTHING SEES THE ASK BOX ───
+
+      > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "Genuinely empty — just the ask box".**
+      > *He was offered a labelling option and took the cause instead.*
+
+      ⛔ **WHAT WAS HERE INSTEAD:** *a member who joined at the front door
+      thirty seconds earlier opened the Studio on a trade they had never
+      described, cut three ways, priced, with one option marked* **"Building
+      this"** *in the present tense.* **Two different brand-new accounts read
+      that block byte-identical.** *`WORKED_EXAMPLE` was the objective whenever
+      the address carried no `?ask=`, and round 24's comment says so in its own
+      words — "the sentence the Workshop opens on when nobody has typed one".*
+      ⛑ **That was written when a blank surface was the fault. His ruling is
+      that a borrowed one is worse.**
+
+      REFERENCE · **FlutterFlow, a section with nothing in it**
+      `refero.design/pages/22c5d90d-1a1d-4a0c-8f27-590b1d4a971d`
+      *(image opened 2026-09-25 · Empty State)* — **the chrome stays whole: the
+      title, its explanatory lines and its single action all keep their places,
+      and the BODY carries the statement of absence.** *Which is his ruling in
+      a layout: the box keeps its place and its explanation, and nothing is
+      invented to fill the space below it.*
+
+      ⚑ **THE EARLY RETURN IS BEFORE EVERY DERIVATION AND AFTER EVERY HOOK** —
+      *`shape` is `shapes[0]` and the page passes NO shapes when nobody has
+      asked, so anything computed below would throw.* **Nothing is cut, nothing
+      is priced, and no credit is spent on a sentence the member did not
+      write.**                                                              */
+  if (!typed) return <AskOnly ask={ask} setAsk={setAsk} cutting={cutting} recut={recut} refused={refused} hue={hue} />;
 
   /* how many rows a block cut has — the figure the worked-example row quotes,
      derived from the cut rather than typed. */

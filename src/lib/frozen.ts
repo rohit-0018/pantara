@@ -92,8 +92,21 @@ export interface FrozenSum {
   inProject: number; inProjectGbp: number;
 }
 
+/** ⛔ ROUND 40 · N1 · THE SUM ON A MEMBER'S OWN STUDIO IS THE MEMBER'S OWN.
+ *
+ *  > **THE ROUND'S ONE DISTINCTION:** *the test is not who made it, it is whose
+ *  > record it is read from.*
+ *
+ *  ⛔ **`frozen(me)` RETURNS EVERY DELIVERED-UNAPPROVED BRICK IN THE RECORD** —
+ *  it only MARKS which are the member's, with `yoursToSign` and
+ *  `yoursToWaitFor`. *Driven 2026-09-25: an account thirty seconds old opened
+ *  the Studio and read* **"Finished work nobody has closed · £527k locked
+ *  behind a signature"** *— the whole fixture's money, on his page, as his.*
+ *  ⛑ **THE ROWS ARE THE SAME ROWS; ONLY THE FILTER IS NEW**, so nothing that
+ *  reads the market-wide list changes. **`frozen()` is still there and still
+ *  whole** — a surface that genuinely wants the market's figure asks for it. */
 export function frozenSum(me: string): FrozenSum {
-  const rows = frozen(me);
+  const rows = frozen(me).filter((r) => r.yoursToSign || r.yoursToWaitFor);
   const yours = rows.filter((r) => r.yoursToWaitFor);
   const inP = rows.filter((r) => r.inProject);
   return {

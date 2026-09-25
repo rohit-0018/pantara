@@ -32,6 +32,15 @@ import type { Step } from "@/lib/working";
 const EASE = [0.16, 1, 0.3, 1] as const;
 const BEAT = 220;
 
+/* ⛔ ROUND 40 · N1 · NO STEPS, NO PANEL.
+   *`working()` builds its five steps out of `ANALYST_OPENING`'s drafts — the
+   consultation a member never had — so on a fresh account the ask box carried
+   "THE WORKING · Read the objective · One sentence resolved to 6 fields",
+   naming domains, prices and a seeded member, under a heading that reads as a
+   description of what is happening to THEIR question.*
+   ⛑ **The Analyst passes `[]` until something is asked**, and this returns
+   nothing rather than an empty frame — *the opened references leave the space
+   alone rather than drawing a placeholder in it.* */
 export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: number; rows: number }) {
   const reduced = useReducedMotion();
   const [run, setRun] = React.useState(0);
@@ -50,6 +59,12 @@ export function Working({ steps, runKey = 0, rows }: { steps: Step[]; runKey?: n
     const t = setTimeout(() => setLive(false), span);
     return () => clearTimeout(t);
   }, [run, span]);
+
+  /* ⛔ AFTER EVERY HOOK, NEVER BEFORE ONE. *The first draft of this guard sat on
+     the line above `useReducedMotion` — which skips four hooks on an empty list
+     and is the "rendered fewer hooks than expected" crash the moment `steps`
+     goes from empty to full, which is exactly what asking a question does.* */
+  if (!steps.length) return null;
 
   return (
     <div style={{ display: "grid", gap: 14, alignContent: "start" }}>

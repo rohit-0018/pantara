@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CutRefusal } from "@/lib/cut/types";
 import { handleOf, viewer } from "@/lib/db/session";
 import { hydrateProjects } from "@/lib/db/projects";
 import { Generated } from "@/components/Generated";
@@ -45,7 +46,18 @@ const one = (sp: SP, k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as
    ⚑ **IT STAYS, AS WHAT IT ALWAYS ACTUALLY WAS: the sentence the Workshop
    opens on when nobody has typed one.** A blank Workshop is the empty surface
    §FOUR-P forbids, and an example that says it is an example is not a lie. */
-const WORKED_EXAMPLE = "I want to launch a settlement layer for physical commodity delivery on mainnet in twelve weeks.";
+/* ⛔ ROUND 40 · N1 · `WORKED_EXAMPLE` IS DELETED, NOT DEMOTED. *A placeholder
+   is still somebody else's trade sitting in his box, and his ruling is that
+   nothing there is anybody else's.* **What stands in its place is a refusal
+   nobody ever sees rendered**, because `MakeDesk` returns the ask box alone
+   before it is reached — it exists so the type stays honest rather than being
+   widened with an inline literal. ⚑ *`G11`'s shape: a refusal says what would
+   make it pass, and here that is the member typing a sentence.* */
+const NOTHING_ASKED = {
+  ok: false as const,
+  says: "Nothing has been described yet.",
+  wouldPass: "Describe what you need in the box above.",
+} satisfies CutRefusal;
 
 export default async function Make({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -79,7 +91,17 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      where a READ parameter belongs, it costs no table `H3` will have to
      replace, and it is shareable, which a piece of React state is not.* */
   const typed = one(sp, "ask")?.trim();
-  const typedObjective = typed || WORKED_EXAMPLE;
+  /* ⛔ ROUND 40 · N1 · IT WAS `typed || WORKED_EXAMPLE` AND THAT WAS THE WHOLE
+     FAULT. *With no `?ask=` the Studio cut a trade the member had never
+     described, priced it three ways, and marked one option "Building this" in
+     the present tense — to an account thirty seconds old.*
+     > **HIS RULING, 2026-09-25: "Genuinely empty — just the ask box".**
+     ⛑ **NOTHING IS CUT NOW, so no credit is spent and no other member's trade
+     is read** — `MakeDesk` returns the box alone. ⚑ *Round 24's comment kept
+     the constant as "the sentence the Workshop opens on when nobody has typed
+     one", written when a blank surface was the fault; his ruling is that a
+     borrowed one is worse.* */
+  const typedObjective = typed || "";
   /* ⛔ ROUND 24 · H2 · THE CUTTER, AND IT MAY REFUSE. *Template first, a model
      where no template fits, and a refusal where neither can honestly answer —
      his ruling, and `lib/cut/cutter.ts` carries why the ORDER is the ruling
@@ -103,9 +125,12 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
      preview cannot hold what a member said to it. */
   const saved = who && one(sp, "cut") ? await savedCutFor(one(sp, "cut")!, who.id) : null;
   const objective = saved?.objective ?? typedObjective;
+  /* ⛔ AND THE CUTTER IS NOT RUN ON AN EMPTY SENTENCE. *`cutFor("")` would ask
+     the library and the model about nothing; worse, any fallback it has would
+     put a shape on the page nobody asked for.* */
   const cut = saved
     ? { ok: true as const, path: saved.path, confidence: saved.confidence, from: saved.source, rows: saved.rows }
-    : await cutFor(objective);
+    : objective ? await cutFor(objective) : NOTHING_ASKED;
   const cuts = cut.ok ? shapes(objective, cut) : [];
   const prices: Record<string, PriceNote> = {};
   for (const s of cuts) for (const r of s.bricks) if (!prices[r.typeCode]) prices[r.typeCode] = priced(r.domain, r.typeCode);
@@ -124,6 +149,13 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
   const stuck = frozenSum(you);
   /* ⛔ B1 · which half leads. Computed from the member's own record. */
   const running = floor.length > 0;
+  /* ⛔ ROUND 40 · N1 · HAS THIS MEMBER ASKED FOR ANYTHING AT ALL.
+     > **HIS RULING: "Genuinely empty — just the ask box".**
+     *`?ask=` is a preview a link can carry and `?cut=` is a saved row; with
+     neither, the member has described nothing and the surface says so and
+     stops.* ⚑ **It is not the same question as `running`** — a member with
+     projects has a floor to read whether or not they are typing. */
+  const nothingAsked = !typed && !saved;
 
   return (
     /* ─── ROUND 20B · B1 · ONE TAB, CALLED PANTARA STUDIO ────────────────────
@@ -242,7 +274,11 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     with no cut there is no desk, and mounting one with nine tenths
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
-                {cut.ok ? (
+                {/* ⛔ ROUND 40 · N1 · NOTHING ASKED IS NOT A REFUSAL. *With no
+                    sentence `cut.ok` is false, so this fell to `CutRefused` and
+                    printed "cannot cut" at a member who had not asked for
+                    anything — a refusal is an answer to a question.* */}
+                {cut.ok || nothingAsked ? (
                   <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts} asked={asked}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
@@ -263,15 +299,23 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
                     with no cut there is no desk, and mounting one with nine tenths
                     hidden is how a surface ends up with half its state
                     unreachable.* */}
-                {cut.ok ? (
+                {/* ⛔ ROUND 40 · N1 · NOTHING ASKED IS NOT A REFUSAL. *With no
+                    sentence `cut.ok` is false, so this fell to `CutRefused` and
+                    printed "cannot cut" at a member who had not asked for
+                    anything — a refusal is an answer to a question.* */}
+                {cut.ok || nothingAsked ? (
                   <MakeDesk shapes={cuts} prices={prices} objective={objective} typed={!!typed || !!saved} saved={saved} hue={hue} accepts={accepts} asked={asked}
                     refusals={refusals}
                     allowance={{ used: allow.used, limit: allow.limit, atLimit: allow.atLimit }} />
                 ) : (
                   <CutRefused objective={objective} says={cut.says} wouldPass={cut.wouldPass} hue={hue} />
                 )}
-                <FrozenMoney sum={stuck} home="/make" />
-                <Floor rows={floor} me={you} />
+                {/* ⛔ ROUND 40 · N1 · AND NEITHER IS SHOWN TO A MEMBER WITH
+                    NEITHER. *`Floor` is empty for them and `frozenSum` is now
+                    their own — both correctly render nothing of substance, and
+                    two empty panels under an empty ask box is the space the
+                    opened references leave alone.* */}
+                {!nothingAsked && <><FrozenMoney sum={stuck} home="/make" /><Floor rows={floor} me={you} /></>}
               </>
             )}
 
@@ -307,11 +351,19 @@ export default async function Make({ searchParams }: { searchParams: Promise<SP>
 
             {/* ⛔ ROUND 20 · W2 · THE CLAIM IS KEPT AND THE TAB IS NOT. One
                 line at the foot, carrying its own count. */}
-            <Link href="/make?t=accept" className="mk-accept" style={{ ["--fl-deep" as string]: hue.deep }}>
-              <b>What you will accept</b>
-              <span>A standing declaration, not a search — work arrives designated to you with the clauses it satisfied attached.</span>
-              <em className="fig">{count} matched to it right now</em>
-            </Link>
+            {/* ⛔ ROUND 40 · N1 · NOT ON A STUDIO NOBODY HAS ASKED ANYTHING OF.
+                *The line itself is a door to the member's own declaration, which
+                is theirs — but its figure counts open jobs across the market and
+                reads as "44 matched to it right now" on a page his ruling says
+                is "just the ask box".* ⛑ **It returns the moment there is a cut
+                to read it against**, which is where it was always useful. */}
+            {!nothingAsked && (
+              <Link href="/make?t=accept" className="mk-accept" style={{ ["--fl-deep" as string]: hue.deep }}>
+                <b>What you will accept</b>
+                <span>A standing declaration, not a search — work arrives designated to you with the clauses it satisfied attached.</span>
+                <em className="fig">{count} matched to it right now</em>
+              </Link>
+            )}
           </>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 26, alignItems: "start" }} className="mk-split">

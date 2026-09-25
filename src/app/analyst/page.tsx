@@ -78,6 +78,84 @@ export default async function AnalystPage({ searchParams }: { searchParams: Prom
     hue: [hue.solid, "var(--color-d-it)", "var(--color-d-tk)", "var(--color-d-gr)", "var(--color-d-rs)"][i],
   }));
 
+  /* ⛔ ROUND 40 · N1 · THE STEPS ARE ANOTHER MEMBER'S CONSULTATION.
+     *`working()` is built from `ANALYST_OPENING`'s drafts, so the ask box's own
+     "THE WORKING" panel described a question this member never asked.* ⛑ **It
+     is passed only once something has been asked**, and `Working` renders
+     nothing on an empty list. */
+  const askBox = (
+    <AskBox allowance={allowance} used={spent} steps={q.trim() ? working() : []} rows={evidenceCount()} examples={[
+      "Break this objective into priced jobs",
+      "Who has actually delivered audit work?",
+      "What does a token opinion cost, and how long does it take?",
+      "What is my network missing?",
+      "Find me somebody who has settled in three jurisdictions",
+    ]} />
+  );
+
+  const explains = (
+    <>
+      <Panel>
+        <div style={{ display: "grid", gap: 12 }}>
+          <Label>What it can do</Label>
+          {CAN.map(([t, d]) => (
+            <div key={t} style={{ display: "grid", gap: 3 }}>
+              <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
+              <span style={{ fontSize: 13, color: "var(--color-ink-3)", lineHeight: 1.45 }}>{d}</span>
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <Panel tone="sunk">
+        <div style={{ display: "grid", gap: 12 }}>
+          <Label>What it will not do</Label>
+          {WONT.map(([t, d]) => (
+            <div key={t} style={{ display: "grid", gap: 3 }}>
+              <span style={{ fontSize: 13, fontWeight: 650 }}>{t}</span>
+              <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.45 }}>{d}</span>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+
+  /* ─── ⛔ ROUND 40 · N1 · A MEMBER WHO HAS ASKED NOTHING SEES THE ASK BOX ───
+
+      > # ⛔ **HIS RULING, 2026-09-25, VERBATIM: "Genuinely empty — just the ask box".**
+
+      ⛔ **WHAT WAS HERE INSTEAD:** *the Analyst opened on a consultation the
+      member had never had — `ANALYST_OPENING`, a fixed transcript with
+      questions attributed to them, nine drafts, provenance rows and a control
+      to post the result.* **Beside it, a panel counting how many of "the drafts
+      below" fell inside their own declaration** — a sentence about somebody
+      else's consultation, addressed to them.
+
+      ⛑ **WHAT SURVIVES IS THE BOX AND THE PRODUCT EXPLAINING ITSELF.** *"What
+      it can do" and "What it will not do" are the Analyst describing its own
+      behaviour — no member's record is read for either* — **which is the
+      FlutterFlow reference's "chrome whole, body honest", and the acceptance's
+      "the ask box and its own explanation".*
+
+      ⚑ **THE CREDIT POOL IS INSIDE `AskBox` AND IT IS THE READER'S OWN** —
+      *the round's one distinction: a figure the platform issues to the READER
+      is legitimately theirs. The breakdown chart, the gaps panel and the
+      transcript are not, and they are gone until something is asked.*     */
+  if (!q.trim()) return (
+    <Shell title="Pantara Analyst" hue={hue} wide>
+      <div style={{ display: "grid", gap: 20, paddingTop: 6 }} data-asked="nothing">
+        {askBox}
+        <p style={{ fontSize: 13.5, color: "var(--color-ink-3)", margin: 0, maxWidth: "58ch", lineHeight: 1.55 }}>
+          You have not asked it anything yet. What it answers with appears here, and nothing it drafts
+          reaches the Market until you authorise it.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16, alignItems: "start" }}>
+          {explains}
+        </div>
+      </div>
+    </Shell>
+  );
+
   return (
     <Shell title="Pantara Analyst" hue={hue} wide>
       <div style={{ display: "grid", gap: 28, paddingTop: 6 }}>
