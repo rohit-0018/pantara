@@ -699,3 +699,35 @@ leak by this repo's own rule, so it is not half-built here.** ⚑ *Mitigated mea
 reads `titleOf(...)` so the ask's grammar never becomes a term, the act prints the terms it matched on
 so a member can see a bad one before it spreads, and `npm run library` mints a sentence whose every
 matching word is invented — its rows can never answer anybody else's question.*
+
+---
+
+## ⚑ ROUND 37 · N2's PREMISES ARE DRIVEN AND THE DRAWING HAS NOT STARTED
+
+**Committed so the next pass does not re-derive them.** *Run on 2026-09-25 and every figure matched
+the brief's dated reading exactly:*
+
+| command | 2026-09-25 |
+|---|---|
+| `grep -rln 'from "@/components/Doorway"' src/app` | **17** import the door |
+| `grep -rln 'shape="doctrine"' src/app` | **7** ASSERT liveness — `consensus` `evidence/[market]` `projects` `race` `trust` `seo` `premium` |
+| `grep -rln 'shape="state"' src/app` | **4** say nothing |
+| importers passing no `shape` | **6** — `societies` `network` `life` `market` `clerk` `onboarding` |
+
+⛔ **AND HIS RULING IS REAL, FOUND WHERE THE ROW SAID TO LOOK** — `BRIEF-21.md:204` and
+`BRIEF-22.md:419`: *"when someone is onboarded they should be able to see the simulated accounts there
+for the meantime and we can always remove them there is no rush in that regard."* **The seeded world
+STAYS VISIBLE; labelling it honestly is what that requires.**
+
+⛑ **ONE OF THE SEVEN MOVED UNDER THE BRIEF AND IT IS THIS BUILDER'S DOING:** *`/projects` asserts
+"read from the record, live" and, since round 36 `N3`, it is the one surface where that is now
+literally true for part of what it draws — a member's own project sits beside the fixture's 24.*
+**Whatever form the disclosure takes has to be able to say "some of this", not just "this".**
+
+**WHAT IS NOT DONE:** ⛔ **the reference base.** *The row is explicit that this is a DRAWN decision
+needing refero — all three layers, images opened — before the first line, and that a badge on every
+card is decoration that claims to be a disclosure.* ⚑ *Three searches on `styles`, `screens` and
+`flows` did not reach the pattern: the useful reference is a persistent environment strip (the
+test-mode banner family), and the queries that found it were not these.* **`src/lib/trust.ts`'s
+sentence — "This member is part of the record Pantara was seeded with. There is no account behind them
+and no address to prove." — is the wording to reuse; `FB6`'s rule is pick one, delete two.**
