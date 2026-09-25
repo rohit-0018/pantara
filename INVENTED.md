@@ -5071,3 +5071,36 @@ caps I first called walls are editorial, and saying why is the work: `Holding` p
 24 is the first half of a control, not the end of a list · and `record:8:1` is a CHART — a bar chart
 with twelve bars is a different chart.* **The file is what makes that difference statable, which is
 what `(a)` asked for.**
+
+---
+
+## ROUND 38 · N3 · WHERE A PERSON WILL LOOK
+
+**Functional.** ⛔ **THE PUBLIC HEALTH ANSWER CARRIES A COUNT OF FAULTS AND NOTHING ELSE ABOUT THEM.**
+*A fault row holds a route and a member's handle; that endpoint's own header says "nothing here tells
+anybody who is on the platform", and a count keeps it true while still making a failure noticeable by
+something that has never signed in — which is the END's second half.*
+⛒ **AND IT DOES NOT CHANGE `ok`.** *A product that served an error an hour ago is not unhealthy now,
+and a health check that latches on history is one an operator learns to ignore.*
+
+**Bound to:** *the `faults` table staying free of member content*, which `0028_faults.sql` rules: *"a
+crash reporter that copies what a member typed is a second incident."*
+**To reverse:** drop the field. ⛔ *Then a failure is noticed when a member reports it.*
+
+**Visual.** ⛔ **THE LOG IS A SURFACE, NOT A FEED, AND IT REFUSES BY NAME.** *`isHouse` has gated
+`/clerk` since round 15, and a second gating idea would be a second answer to one question.* ⚑ **The
+refusal says what the place is and sends a member where their own report belongs** — `G11` applied
+outside the geo module, which `cutter.ts` also does.
+⛔ **NO MOTION, AND THE ROW SAYS SO.** *A log that animates is a log that is harder to read the second
+time.* ⚑ *No new icon either: `trust` is the mark this product already uses for where things go wrong,
+and a thirty-sixth glyph drawn for one page is how an icon set stops being a set.*
+
+**Bound to:** *there being exactly one operator tier.* **`isHouse`, not a new role.**
+**To reverse:** remove the gate. ⛔ *Driven: `npm run seen` reports both the opened log and the leaked
+rows.*
+
+⛑ **AND THE FINDING THAT MATTERS MOST IS NOT A DECISION AT ALL.** *The durable ledger already worked.
+`instrumentation.ts` has written a row on every `onRequestError` since round 31, and the table held
+four saying "column m.handle does not exist" — a fault this builder introduced and fixed hours
+earlier, with route, phase and handle, outliving several restarts.* **It was written down exactly
+where nobody looked, which is this row's title read as a diagnosis.**

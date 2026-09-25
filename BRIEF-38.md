@@ -293,7 +293,7 @@ there reorders what was already on screen. **Driven today: it is the only one in
 **Do not create the second.***
 · *Motion on arriving rows is capped by the theme's own eight-item rule, above.*
 
-- [ ] **N3 · WHEN SOMETHING BREAKS, IT IS WRITTEN DOWN WHERE A PERSON WILL LOOK**
+- [x] **N3 · WHEN SOMETHING BREAKS, IT IS WRITTEN DOWN WHERE A PERSON WILL LOOK**
 
 **THE END:** *Something fails in production and there is a **durable** record of it — what failed, when,
 and enough to act on — that outlives the request and does not depend on anyone watching a terminal. And

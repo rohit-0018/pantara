@@ -21,6 +21,12 @@ export const SURFACES: Surface[] = [
   { slug: "analyst",    name: "Pantara Analyst",group: "System",  section: "2 · The System",        objectives: 14, blurb: "The conversation through which most of Pantara is used.", plain: "Ask for anything. It answers from work that was actually finished.", job: "Find work", icon: "analyst" },
   { slug: "clerk",      name: "The Clerk",      group: "System",  section: "2 · The System",        objectives: 17, blurb: "Writes the contract for work two members already agreed on.", plain: "Turns what you agreed into a contract both sides sign.", job: "Do the work", icon: "clerk" },
   { slug: "trust",      name: "Trust & Safety", group: "System",  section: "2 · The System",        objectives: 11, blurb: "Reports, blocks, restriction, removal, and the delivery dispute.", plain: "Report someone, block someone, or settle a disagreement.", job: "Run your account", icon: "trust" },
+  /* ⛔ ROUND 38 · N3 · the operator's log. *It is a SURFACE and not an api route
+     because a person reads it; `/api/health` is what a machine polls.*
+     ⛑ **Its `job` is "Run your account" — the closest of the seven, and the
+     seven are MEMBER jobs.** *An eighth invented for one operator page would
+     widen a member-facing taxonomy to describe something no member does.* */
+  { slug: "faults",     name: "Faults",         group: "System",  section: "2 · The System",        objectives: 1,  blurb: "Every request that threw, with the route, the moment and the reason.", plain: "What has broken, for whom, and when.", job: "Run your account", icon: "trust" },
   { slug: "onboarding", name: "Onboarding",     group: "Account", section: "3 · The Places",        objectives: 10, blurb: "From arriving to taking a first piece of work.", plain: "How you joined, and what you told us.", job: "Run your account", icon: "onboarding" },
   { slug: "wire",       name: "The Wire",       group: "Public",  section: "3 · The Places",        objectives: 18, blurb: "A public feed. Every name carries its owner's confirmed work.", plain: "The public feed. Every name shows work other people confirmed.", job: "Talk to people", icon: "wire" },
   { slug: "work",       name: "My Work",        group: "Yours",   section: "3 · The Places",        objectives: 6,  blurb: "Every job taken, ordered by which deadline arrives first.", plain: "Everything you took on, soonest deadline first.", job: "Do the work", icon: "work", primary: true },

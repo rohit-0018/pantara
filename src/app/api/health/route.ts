@@ -48,6 +48,30 @@ export async function GET() {
   const applied = (rows ?? []).map((r) => r.version).sort();
   const missing = expected.filter((v) => !applied.includes(v));
 
+  /* ─── ⛔ ROUND 38 · N3 · AND WHETHER ANYTHING HAS BROKEN LATELY ───────────
+
+     > # ⛑ **THE LEDGER ALREADY WORKED AND NOBODY WAS LOOKING, WHICH IS THIS ROW'S TITLE WORD FOR WORD.**
+     > *Driven 2026-09-25: the `faults` table held four rows reading "column
+     > m.handle does not exist" — a fault this builder introduced and fixed
+     > hours earlier — with the route, the phase and the handle, surviving
+     > several process restarts. **`instrumentation.ts` has written them since
+     > round 31 and nothing has ever read one.***
+
+     ⛔ **A COUNT, AND ONLY A COUNT, BECAUSE THIS ADDRESS IS PUBLIC.** *A fault
+     row carries a route and a member's handle; this endpoint's own header says
+     "nothing here tells anybody who is on the platform" and a count keeps that
+     true.* ⚑ **The count is what makes a failure NOTICEABLE by something that
+     has never signed in** — which is the END's second half — and the rows
+     themselves are read where a person is signed in.
+     ⛒ **AND IT DOES NOT CHANGE `ok`.** *A product that served an error an hour
+     ago is not unhealthy now, and a health check that latches on history is one
+     an operator learns to ignore.* */
+  const since = at - 3_600_000;
+  const recent = await sql<{ n: string }>(
+    `select count(*) as n from faults where at >= $1::bigint`, [since]).catch(() => null);
+  const newest = await sql<{ at: string }>(
+    `select at from faults order by at desc limit 1`).catch(() => null);
+
   /* ⛔ A BUILD THAT CANNOT SEE ITS OWN MIGRATIONS IS NOT HEALTHY EITHER. *That
      is `P2`'s fault exactly, and it would otherwise read as "nothing missing".* */
   const schema = store && expected.length > 0 && missing.length === 0;
@@ -59,6 +83,9 @@ export async function GET() {
     store,
     schema,
     migrations: { expected: expected.length, applied: applied.length, missing },
+    /* ⚑ `null` where the table could not be read — which is a different answer
+       from zero, and the difference matters to whoever is polling. */
+    faults: recent === null ? null : { lastHour: Number(recent[0]?.n ?? 0), newest: newest?.[0] ? Number(newest[0].at) : null },
     at,
   }, { status: ok ? 200 : 503 });
 }

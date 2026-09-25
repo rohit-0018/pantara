@@ -426,3 +426,31 @@ declared.**
 - **onward:** /record/ines
 - **facts:** the work half named as a half and reachable from here · what they are looking for, in their own words · ⛔ **the two halves are never merged and never compared — `BRIEF-10`'s rule, and this surface is where it is most tempting to break it.**
 
+
+---
+
+## `/faults` — THE OPERATOR'S LOG
+
+**WHAT IT IS FOR:** *somebody can see what has broken for members, act on it, and match a member's
+report to the row that caused it — without watching a terminal.*
+
+⛔ **THE ONE PRIMARY ACTION:** open a fault and read the structured half. *There is no act here: the
+log is a record, and a record whose rows could be edited would be worth less than one that cannot.*
+
+**FIRST, SECOND, THIRD:** *how many broke in the last day · the newest fault's own line, clipped ·
+the route and the digest underneath it on demand.*
+
+**THE WAY ONWARD:** `/api/health` — what a machine polling this product sees, from the same figures.
+
+**EVERY FACT AND THE FORM IT TAKES:**
+| fact | form |
+|---|---|
+| when it broke | relative, against the product's own present |
+| which phase threw | a label — render · action · route |
+| the one-line reason | clipped, never wrapped |
+| the route | the pattern Next reports, not the address a member typed |
+| React's digest | ⛔ **the only thing tying a row to what the member saw** — `error.tsx` prints it |
+| who it happened to | a handle, or "nobody signed in". **Never what they typed** |
+
+⛔ **AND A MEMBER WHO IS NOT HOUSE MEETS A REFUSAL THAT NAMES WHAT WOULD LIFT IT** — and a control
+that takes them to the place their own report belongs.
