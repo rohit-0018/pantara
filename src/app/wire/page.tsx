@@ -10,7 +10,7 @@ import { PostCard, type FeedPost } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { Ticker } from "@/components/Ticker";
 import { StandingInline } from "@/components/Standing";
-import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens, repliesByParent } from "@/lib/wire";
+import { lensFeed, applyHouseRules, foldSplit, FOLD, hotBricks, HOT_WINDOWS, breaking, breakingAge, worthFollowing, ticker, joinOutsideEvent, notices, repliesTo, dayMarks, dayLabel, type Lens, repliesByParent, lensCount } from "@/lib/wire";
 import { Hot, Breaking } from "@/components/WireFlank";
 import { LensTabs } from "@/components/LensTabs";
 import { WireClock } from "@/components/WireClock";
@@ -266,12 +266,16 @@ export default async function Wire({ searchParams }: { searchParams: Promise<SP>
              comment above `const FEED` records why: the tabs once printed one
              set of numbers while the feed rendered another and said nothing
              about the difference. A tab count may not become the rendered
-             count, so it stays the true count of its lens — making it cheap is
-             a query, and that is the next commit rather than a silent change of
-             meaning here.* */
+             count, so it stays the true count of its lens.*
+             ⛑ **AND MAKING IT CHEAP TURNED OUT NOT TO NEED A QUERY AT ALL.**
+             *Driven: `applyHouseRules` preserves length — it defers, it never
+             drops, which its own header has said since round three — so the
+             fold and the sort these counts paid for produced a number identical
+             to the length of the list they were given. `lensCount` filters and
+             counts; it is the same figure.* */
           lenses={LENSES.map((l) => ({
             id: l.id, name: l.name, icon: l.icon,
-            count: l.id === lens ? full.length : applyHouseRules(lensFeed(l.id, you, rows)).length,
+            count: l.id === lens ? full.length : lensCount(l.id, you, rows),
           }))} />
       </div>
 

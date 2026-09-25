@@ -24,22 +24,52 @@ export type Lens = "following" | "trending" | "global";
    already accepts its rows the moment the array becomes an argument, and the
    day the default is deleted is the day the seam closes — which is Stage 3 and
    is not this round.**                                                       */
-export function lensFeed(lens: Lens, viewer: string, posts: Post[] = POSTS): Post[] {
+/* ⛔ ROUND 38 · N1 · WHAT A LENS LETS THROUGH, SEPARATED FROM HOW IT ORDERS IT.
+   *The membership lookup, the reply rule and the follow set are the LENS; the
+   sort is the FEED. A tab count needs the first and pays for the second.*
+   **One definition, read by both** — the alternative was a second predicate in a
+   count function, which is how a tab and a feed came to disagree in the first
+   place and is exactly what the comment above `const FEED` records. */
+function lensPass(lens: Lens, viewer: string, posts: Post[]): (p: Post) => boolean {
   const rooms = MEMBERSHIPS.filter((m) => m.handle === viewer).map((m) => m.society);
   /* objective 18: a post's audience is set on the post. Same object either way. */
   /* ⛔ ROUND THREE W9 · a reply is not a post in the feed. It was appearing at
      top level, stripped of the thing it was answering — "Fair. I withdraw the
      second half." on its own, between two strangers. Replies read under their
      parent, where they mean something, and nowhere else. */
-  const readable = posts.filter((p) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience)));
+  const readable = (p: Post) => !p.parent && (p.audience === "everyone" || rooms.includes(p.audience));
+  if (lens !== "following") return readable;
+  const follows = new Set(neighbours(viewer).map((e) => other(e, viewer)));
+  follows.add("pantara");
+  return (p) => readable(p) && follows.has(p.author);
+}
 
-  if (lens === "trending") return [...readable].sort((a, z) => z.likes.length - a.likes.length);
-  if (lens === "following") {
-    const follows = new Set(neighbours(viewer).map((e) => other(e, viewer)));
-    follows.add("pantara");
-    return readable.filter((p) => follows.has(p.author)).sort((a, z) => z.at - a.at);
-  }
-  return [...readable].sort((a, z) => z.at - a.at);
+export function lensFeed(lens: Lens, viewer: string, posts: Post[] = POSTS): Post[] {
+  const pass = lensPass(lens, viewer, posts);
+  const out = posts.filter(pass);
+  if (lens === "trending") return out.sort((a, z) => z.likes.length - a.likes.length);
+  return out.sort((a, z) => z.at - a.at);
+}
+
+/** ⛔ ROUND 38 · N1 · HOW MANY A LENS HOLDS, WITHOUT ORDERING THEM.
+ *
+ *  > # ⛔ **THE THREE TAB COUNTS EACH RAN `applyHouseRules(lensFeed(…))` OVER THE WHOLE ARCHIVE — A FOLD AND A SORT — TO PRODUCE A NUMBER NEITHER OF THEM CHANGES.**
+ *  > *Driven: `applyHouseRules` PRESERVES LENGTH on distinct bodies, on twins,
+ *  > and on the real record — 500 → 500, 500 → 500, 116 → 116. Its own header
+ *  > has said so since round three: **"Deferred, never dropped — the post
+ *  > exists, it just does not sit next to its own twin."*** *It reorders.*
+ *
+ *  ⛒ **AND THE COUNT IS STILL THE WHOLE SET, WHICH IS THE TRAP.** *The tabs may
+ *  not become the rendered 42 — that is the disagreement the `FEED` comment
+ *  records. This counts exactly what the lens holds; what it stops paying for is
+ *  a sort and a fold whose result it threw away.*
+ *  ⚑ **`npm run grow` asserts the length property**, so the day the house rules
+ *  start dropping a post, the tabs do not silently over-report. */
+export function lensCount(lens: Lens, viewer: string, posts: Post[] = POSTS): number {
+  const pass = lensPass(lens, viewer, posts);
+  let n = 0;
+  for (const p of posts) if (pass(p)) n++;
+  return n;
 }
 
 /* Wire objective 7: a member speaks first, always. The institution may never

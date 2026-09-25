@@ -17,13 +17,14 @@
 
      npm run grow                                                            */
 import "./_ts.mjs";
-const { lensFeed, applyHouseRules, notices, repliesByParent, HOT_WINDOWS, hotBricks } = await import("../src/lib/wire.ts");
+const { lensFeed, applyHouseRules, notices, repliesByParent, HOT_WINDOWS, hotBricks, lensCount } = await import("../src/lib/wire.ts");
 
 /* ⛔ BIG ENOUGH THAT THE SMALL READING IS NOT NOISE. *Driven at 1,000 and 8,000:
    every measurement came back under a millisecond, the noise guard collapsed all
    four ratios to 1.0×, and the gate printed four ticks while measuring nothing —
    a green that could not go red.* **Below the floor is COULD NOT MEASURE, never
    a pass.** */
+const findingsEarly = [];
 const SMALL = 20_000, BIG = 160_000;
 /* ⛔ THE FLOOR MOVED DOWN WHEN THE CODE GOT FAST, AND THAT IS THE RIGHT ORDER.
    *At 2ms the gate reported COULD NOT MEASURE on a fixed product — honest, and
@@ -78,13 +79,40 @@ const runs = (rows) => {
   };
 };
 
+/* ─── ⛔ THE PROPERTY THE TAB COUNTS NOW REST ON ────────────────────────────
+
+   *The three lens tabs used to fold the whole archive through `applyHouseRules`
+   to produce their number. They call `lensCount` instead, which filters and
+   counts — and that is only the same figure because **the house rules defer, they
+   never drop**.*
+   ⛔ **THAT IS A PROPERTY, NOT A COMMENT, SO IT IS ASSERTED.** *The day a rule
+   starts dropping a post, the tabs would silently over-report and the feed would
+   quietly disagree with them — which is the exact fault the comment above
+   `const FEED` was written about.* */
+{
+  const twins = make(400).map((p, i) => ({ ...p, body: `same ${i % 3}`, house: i % 4 === 0 }));
+  for (const [what, xs] of [["distinct", make(400)], ["twins and house posts", twins]]) {
+    const out = applyHouseRules(xs);
+    if (out.length !== xs.length)
+      findingsEarly.push(`⛔ applyHouseRules DROPPED ${xs.length - out.length} of ${xs.length} on ${what} — the lens tab counts read `
+        + `lensCount, which counts what the lens holds, so a rule that drops makes every tab over-report`);
+  }
+  /* and the count agrees with the feed it describes, on the real shape */
+  const rows = make(2_000);
+  for (const lens of ["global", "trending", "following"]) {
+    const feed = applyHouseRules(lensFeed(lens, "m7", rows)).length;
+    const count = lensCount(lens, "m7", rows);
+    if (feed !== count) findingsEarly.push(`⛔ the ${lens} tab would say ${count} over a feed of ${feed} — a tab and a feed disagreeing is the fault the FEED comment records`);
+  }
+}
+
 /* warm the JIT on a throwaway set, or the first measurement carries compilation */
 runs(make(200));
 const small = runs(make(SMALL));
 const big = runs(make(BIG));
 
-const findings = [];
 const rows = [];
+const findings = [...findingsEarly];
 for (const k of Object.keys(small)) {
   if (small[k] < FLOOR_MS) {
     /* ⛔ AND "TOO SMALL TO MEASURE" IS NOT A PASS WHEN THE BIG ONE IS NOT SMALL.
