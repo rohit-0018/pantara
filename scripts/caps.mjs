@@ -143,7 +143,7 @@ if (!GATE) {
    `npm run act`'s shape and round 26's `npm run me`.
    ⛔ **IT MAY BE LOWERED BY THE COMMIT THAT GIVES A WALL A WAY PAST, AND THE
    DIFF ON THIS LINE IS THAT COMMIT SAYING SO. IT MAY NOT BE RAISED.** */
-const CEILING = 42;
+const CEILING = 34;
 
 const findings = [];
 if (by("wall").length > CEILING) findings.push(`⛔ ${by("wall").length} walls against a ceiling of ${CEILING} — a new list ends at a number somebody typed, and a member cannot get past it`);

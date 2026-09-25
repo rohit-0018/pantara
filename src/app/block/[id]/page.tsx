@@ -25,6 +25,8 @@ import { BLOCK_STATE_LABEL } from "@/lib/types";
 import type { Brick } from "@/lib/types";
 import { Steps } from "@/components/Steps";
 import { roomMeta } from "@/lib/surfaces";
+import { past } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -58,7 +60,13 @@ export async function generateStaticParams() { return BLOCKS.map((b) => ({ id: b
    product is laid out this way, because nothing else in the product is a
    sequence.                                                                  */
 
-export default async function BlockPage({ params }: { params: Promise<{ id: string }> }) {
+/* ⛔ ROUND 38 · N2 · THE PAGE TAKES ITS ADDRESS'S PARAMETERS NOW. *A project's
+   job list ended at thirty with nothing past it, and a page that cannot read
+   `?more=` cannot offer one.* */
+export default async function BlockPage(
+  { params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 23 · G6 · whose acts these are, and the jobs a member has moved. */
   await hydrateJobs();
   /* ⛔ ROUND 36 · N3 · AND THE PROJECTS, OR A MEMBER'S OWN BLOCK IS A 404 AT ITS
@@ -71,6 +79,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
   const roll = blockRoll(decodeURIComponent(id));
   if (!roll) notFound();
   const { block, bricks } = roll;
+
   /* ⛔ ROUND 19 · S1 · the one act the hero carries, or null. Same sort as the
      panel below, so the two can never disagree about which act is first. */
   const act = firstAct(bricks, you);
@@ -293,6 +302,12 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
               below is unchanged; it returns a node per step instead of
               rendering straight into a div. */}
           <Steps steps={ranks.map(({ i, rows }) => {
+              /* ⛔ ROUND 38 · N2 · THE CAP IS PER STEP, AND SO IS THE SENTENCE.
+                 *Driven: one `open` shared across the steps printed "One job in
+                 this project" three times — true of each step and false of the
+                 project, because the total it was quoting was the step's.*
+                 **A list says what IT holds, not what the page is about.** */
+              const open = past(sp[`step-${i}`], 30, rows.length);
               /* §AH2 · A DEPENDENCY UNLOCKING, SEEN AT REST.
                  A step is FREE when everything it waits on has closed — which
                  includes step one, and includes every later step whose whole
@@ -354,7 +369,7 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                       capped anyway so one enormous step cannot animate a
                       hundred rows at once. */}
                   <Stagger gap={0.03} style={{ display: "grid", gap: 8 }}>
-                    {rows.slice(0, 30).map((b) => (
+                    {rows.slice(0, open.cap).map((b) => (
                       <StaggerItem key={b.code}>
                         <div style={{ display: "grid", gap: 5 }}>
                           <BrickRow b={b} hideBlock />
@@ -369,6 +384,8 @@ export default async function BlockPage({ params }: { params: Promise<{ id: stri
                         </div>
                       </StaggerItem>
                     ))}
+                    <PastEnd shown={Math.min(open.cap, rows.length)} total={rows.length}
+                      what="jobs in this step" past={open} param={`step-${i}`} href={`/block/${block.id}`} />
                   </Stagger>
                 </div>
               );

@@ -26,6 +26,8 @@ import { DOMAIN_BY_ID } from "@/lib/taxonomy";
 import { date, ago, totalGbp } from "@/lib/fmt";
 import { BarGauge } from "@/components/BarGauge";
 import { roomMeta } from "@/lib/surfaces";
+import { past, STEPS } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 /* ⛔ ROUND 20 · W1 · THIS ROOM HAD NO NAME. Driven before: every dynamic route
    in the tree served `<title>Pantara</title>`, so four open projects were four
@@ -41,7 +43,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export const dynamic = "force-dynamic";
 
-export default async function Society({ params }: { params: Promise<{ id: string }> }) {
+/* ⛔ ROUND 38 · N2 · FOUR WALLS ON ONE PAGE — the roster at 14, the jobs at 6,
+   the applications at 5 and the admin trail at 6. *A society can hold more
+   members than fourteen, and a member at the bottom of that roster had no way
+   to see the rest of the room they are in.* */
+export default async function Society(
+  { params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> },
+) {
+  const sp = await searchParams;
   /* ⛔ ROUND 26 · K4 · WHOSE THIS IS, READ FROM THE SESSION. *Every figure,
      list and control below answered for the record's protagonist, so every
      member met somebody else's life on it.* ⚑ `npm run me` is the ledger of
@@ -70,7 +79,13 @@ export default async function Society({ params }: { params: Promise<{ id: string
   const roomBlocks = [...new Set(jobs.map((b) => b.block).filter(Boolean) as string[])]
     .map((bid) => blockRoll(bid)!).filter(Boolean).slice(0, 2);
   const thread = THREADS.find((t) => t.society === id);
-  const trail = ADMIN_TRAIL.filter((e) => e.scope === id).slice(0, 6);
+  const loose = jobs.filter((b) => !b.block);
+  const openJobs = past(sp.jobs, 6, loose.length);
+  const openRoster = past(sp.who, 14, roster.length);
+  const openApps = past(sp.apps, 5, apps.length);
+  const allTrail = ADMIN_TRAIL.filter((e) => e.scope === id);
+  const openTrail = past(sp.trail, 6, allTrail.length);
+  const trail = allTrail.slice(0, openTrail.cap);
 
   /* Both walls are conditions on the read. An outsider gets null, not zero. */
   const canSeeMembers = !s.hideMembers || !!meIn;
@@ -309,7 +324,9 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       </div>
                     )}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(268px, 1fr))", gap: 14 }}>
-                      {jobs.filter((b) => !b.block).slice(0, 6).map((b) => <BrickCard key={b.code} b={b} />)}
+                      {loose.slice(0, openJobs.cap).map((b) => <BrickCard key={b.code} b={b} />)}
+                      <PastEnd shown={Math.min(openJobs.cap, loose.length)} total={loose.length}
+                        what="jobs in this room" past={openJobs} param="jobs" href={`/society/${id}`} />
                     </div>
                     <Panel tone="sunk">
                       <div style={{ display: "grid", gap: 7 }}>
@@ -342,7 +359,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       { label: "member", value: roster.filter((r) => r.role === "member").length, hue: "var(--color-ink-4)" },
                     ]} />
                     <div style={{ display: "grid", gap: 8, maxHeight: 300, overflowY: "auto", overscrollBehavior: "contain" }}>
-                      {roster.slice(0, 14).map((r) => {
+                      {roster.slice(0, openRoster.cap).map((r) => {
                         const st = standingOf(r.handle);
                         return (
                           <div key={r.handle} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
@@ -361,6 +378,19 @@ export default async function Society({ params }: { params: Promise<{ id: string
                           </div>
                         );
                       })}
+                      {/* ⛔ AND THE REFUSAL IS RENDERED. *Driven:
+                          `?who=42` fell back to fourteen in silence — the
+                          refusal existed in `past()` and nothing read it, which
+                          is `ROUND-15`'s rule and the second time this round.* */}
+                      {openRoster.refused && (
+                        <Refusal label="There is no such step">
+                          The address asked to show <b style={{ fontWeight: 650 }}>“{openRoster.refused}”</b> of this roster.
+                          It opens fourteen at a time — {STEPS.map((x) => 14 * x).filter((n) => n < roster.length).concat(roster.length).join(", ")} —
+                          and nothing else. You are reading the first fourteen.
+                        </Refusal>
+                      )}
+                      <PastEnd shown={Math.min(openRoster.cap, roster.length)} total={roster.length}
+                        what="members in this room" past={openRoster} param="who" href={`/society/${id}`} />
                     </div>
                   </>
                 ) : (
@@ -375,7 +405,7 @@ export default async function Society({ params }: { params: Promise<{ id: string
               <Panel>
                 <div style={{ display: "grid", gap: 12 }}>
                   <Label>Applications, at their stage</Label>
-                  {apps.slice(0, 5).map((a) => (
+                  {apps.slice(0, openApps.cap).map((a) => (
                     <div key={a.id} style={{ display: "grid", gap: 8, padding: 14, borderRadius: "var(--r-sm)", background: "var(--color-sunk)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
                         <MemberName handle={a.handle} size={13} squareSize={20} />
@@ -389,6 +419,8 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       )}
                     </div>
                   ))}
+                  <PastEnd shown={Math.min(openApps.cap, apps.length)} total={apps.length}
+                    what="applications" past={openApps} param="apps" href={`/society/${id}`} />
                 </div>
               </Panel>
             )}
@@ -409,6 +441,8 @@ export default async function Society({ params }: { params: Promise<{ id: string
                       <span style={{ fontSize: 13, color: "var(--color-ink-2)", lineHeight: 1.4 }}>{e.detail}</span>
                     </div>
                   ))}
+                  <PastEnd shown={Math.min(openTrail.cap, allTrail.length)} total={allTrail.length}
+                    what="entries in the trail" past={openTrail} param="trail" href={`/society/${id}`} />
                 </div>
               </div>
             </Panel>

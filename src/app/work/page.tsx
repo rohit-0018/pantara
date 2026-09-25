@@ -21,6 +21,8 @@ import { hydrate } from "@/lib/db/members";
 import { NOW, DAY } from "@/lib/taxonomy";
 import { SURFACE_HUE, DOMAIN_HUE } from "@/lib/palette";
 import { date, dateLong, totalGbp, until, money } from "@/lib/fmt";
+import { past, STEPS } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 const mfig = (v: number) => { const m = money(v); return `£${m.figure}${m.unit}`; };
 import type { Brick } from "@/lib/types";
@@ -344,6 +346,13 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
           /* first band that matches wins, so no job appears twice and none is lost */
           (() => { const seen = new Set<string>(); return BANDS.map((bd) => {
             const group = rows.filter((b) => !seen.has(b.code) && bd.test(b));
+            /* ⛔ ROUND 38 · N2 · A BAND OF A MEMBER'S OWN WORK ENDED AT 36.
+               *And the line beneath it typed the 36 again — the same figure in
+               two homes, so changing one made the other a lie.* ⚑ **The rung is
+               per band, because the bands are the page's own division of the
+               member's work and a member opening one is not asking to open the
+               others.** */
+            const open = past(sp[`more-${bd.id}`], 36, group.length);
             group.forEach((b) => seen.add(b.code));
             if (!group.length) return null;
             return (
@@ -370,7 +379,7 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     them differs by state, and pretending otherwise cost 388px of
                     void every time somebody read a date. */}
                 <Stagger style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14, alignItems: "start" }} gap={0.03}>
-                  {group.slice(0, 36).map((b) => {
+                  {group.slice(0, open.cap).map((b) => {
                     const c = custody(b, you);
                     return (
                       <StaggerItem key={b.code}>
@@ -455,11 +464,15 @@ export default async function MyWork({ searchParams }: { searchParams: Promise<S
                     );
                   })}
                 </Stagger>
-                {group.length > 36 && (
-                  <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-                    Showing 36 of {group.length} in this band. Narrow it with the state filter above.
-                  </span>
+                {open.refused && (
+                  <Refusal label="There is no such step">
+                    The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of this band.
+                    It opens thirty-six at a time — {STEPS.map((x) => 36 * x).filter((n) => n < group.length).concat(group.length).join(", ")} —
+                    and nothing else. You are reading the first thirty-six.
+                  </Refusal>
                 )}
+                <PastEnd shown={Math.min(open.cap, group.length)} total={group.length}
+                  what="in this band" past={open} param={`more-${bd.id}`} href="/work" />
               </section>
             );
           }); })()

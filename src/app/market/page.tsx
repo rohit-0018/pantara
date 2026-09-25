@@ -34,6 +34,8 @@ import type { AssetKind, BrickState, DomainId } from "@/lib/types";
 import { MoreWall } from "@/components/MoreWall";
 import { canView } from "@/lib/viewbar";
 import { MarketSwipe } from "@/components/MarketSwipe";
+import { past, STEPS } from "@/lib/past";
+import { PastEnd } from "@/components/PastEnd";
 
 export const metadata = pageMeta("market");
 
@@ -291,7 +293,14 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
   /* Blocks whose work is in this view. A project is shown when the wall is
      showing any of its bricks, so the relationship is never asserted off-screen. */
-  const shownBlockIds = [...new Set(rows.slice(0, 60).map((b) => b.block).filter(Boolean) as string[])];
+  /* ⛔ ROUND 38 · N2 · THE MARKET'S OWN WALL, AND THE SENTENCE UNDER IT.
+     *Driven: the list ended at 60 and the line beneath typed "Showing 60 of
+     {rows.length}" — the same figure in two homes, so changing one silently
+     made the other a lie. **And it went on to say "nothing is being withheld by
+     this page" under exactly that.*** ⛑ `MoreWall` already opens 24 → 60 on a
+     press; what neither it nor the sentence had was anything past 60. */
+  const open = past(sp.more, 60, rows.length);
+  const shownBlockIds = [...new Set(rows.slice(0, open.cap).map((b) => b.block).filter(Boolean) as string[])];
   /* ⛔ ROUND THREE §4 · THE SORT MOVED NOTHING YOU COULD SEE. `wallBlocks` was
      sorted by `z.gbp - a.gbp` WHATEVER `sort` was, and `BrickWall` draws the
      blocks first, each spanning 3 × 2 cells. So the three largest objects on the
@@ -635,22 +644,28 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                source; the rest is in the DOM and the control says how many. */
             rows.length > 24 ? (
               <MoreWall
-                count={Math.min(rows.length, 60) - 24}
+                count={Math.min(rows.length, open.cap) - 24}
                 first={<BrickWall key="first" me={you} bricks={rows.slice(0, 24)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />}
-                rest={<BrickWall key="rest" me={you} bricks={rows.slice(24, 60)} take={!block.blocked}
+                rest={<BrickWall key="rest" me={you} bricks={rows.slice(24, open.cap)} take={!block.blocked}
                   blockedBy={block.blocked ? block.overdue[0]?.code : undefined} />}
               />
             ) : (
-            <BrickWall me={you} bricks={rows.slice(0, 60)} take={!block.blocked}
+            <BrickWall me={you} bricks={rows.slice(0, open.cap)} take={!block.blocked}
               blockedBy={block.blocked ? block.overdue[0]?.code : undefined} blocks={wallBlocks} />
             )
           )}
           </div>
-          {rows.length > 60 && (
-            <span style={{ fontSize: 13, color: "var(--color-ink-3)" }}>
-              Showing 60 of {rows.length}. Narrow the field or the state to see the rest — nothing is being withheld by this page.
-            </span>
+          {open.refused && (
+            <Refusal label="There is no such step">
+              The address asked to show <b style={{ fontWeight: 650 }}>“{open.refused}”</b> of the market.
+              It opens sixty at a time — {STEPS.map((x) => 60 * x).filter((n) => n < rows.length).concat(rows.length).join(", ")} —
+              and nothing else. You are reading the first sixty.
+            </Refusal>
+          )}
+          {rows.length > 0 && (
+            <PastEnd shown={Math.min(open.cap, rows.length)} total={rows.length}
+              what="listings on this market" past={open} href="/market" />
           )}
         </section>
       </div>
