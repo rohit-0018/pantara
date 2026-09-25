@@ -4681,3 +4681,45 @@ by hand survives, and it says what it touched.*
 ⚑ **AND A POSITIONAL PICK IN THE GATE BROKE SILENTLY:** *`seen.filter(x => x.want === "cut")[0..1]`
 started comparing my four new sentences instead of the two the library always cut.* **It finds them by
 name now — a positional pick is the same stale fact as a typed line number.**
+
+---
+
+## ROUND 36 · N2 · THE MODEL PATH HIS RULING AUTHORISED
+
+**Functional.** ⛔ **`BUILT["http"]` — THE FIRST IMPLEMENTATION, AND IT HOLDS NO CREDENTIAL.** *The
+`providers` table names a provider, its model and what a cut costs; **where the key lives is his** —
+`PANTARA_MODEL_URL` and `PANTARA_MODEL_KEY`, read from the environment exactly as `lib/db/mail.ts`
+and `lib/money/payout.ts` read theirs.* ⚑ **And it posts the REGISTRY with the objective, which is the
+whole point:** *a cutter that does not know the 44 codes can only invent type codes, and a row with an
+invented `typeCode` cannot be priced or matched.* ⛔ **A row naming a code the registry does not hold
+is DROPPED, never renamed to the nearest one** — *inventing a nearest code is the one thing this
+product refuses, and if that empties the cut, `cutFor` already calls it "a refusal wearing a
+success".*
+
+**Bound to:** *the ordering staying what `BRIEF-24`'s dissent ruled.* **"Template first means the
+common case is deterministic and auditable, and the model is the fallback rather than the default. If
+that ordering is ever inverted for convenience, this round's honesty goes with it."** *This registers
+an implementation; it does not move where it is consulted, and the gate asserts that a sentence the
+library answers never reaches the model at all.*
+**To reverse:** empty `BUILT`. ⛔ **Then the contract, the timeout, the empty-cut refusal and the
+registry column are all correct and none of them has ever run.**
+
+**Functional.** ⛔ **`npm run model` REFUSES A LABEL NO IMPLEMENTATION ANSWERS TO.** *A row naming a
+key nobody wrote reads as NO PROVIDER — correct at runtime, and **indistinguishable from a disabled
+model** to whoever typed it.* **So the spanner checks against `BUILT_LABELS` and says so, rather than
+letting a typo look like a decision.**
+
+**Bound to:** *`BUILT` being the registry of what can run.* It is.
+**To reverse:** insert rows by hand. ⛔ **Then a misspelled label is a Studio that silently never asks
+anybody anything.**
+
+⛑ **AND THE GATE'S LAST ASSERTION WAS IMPOSSIBLE BY CONSTRUCTION, WHICH IS AN INTERACTION BETWEEN TWO
+ROUNDS WORTH WRITING DOWN.** *It brings its own empty `PANTARA_DB_DIR`, so round 31 `P3`'s
+`unseedIfFresh` empties the generated record — and `priced()` counts SETTLED COMPARABLES, of which a
+fresh store has none.* **So a price of zero there is CORRECT**, and asserting a non-zero one reported
+"the record is not reaching them" about a record that is correctly empty. *It asserts the provider's
+half — no prices returned, `price()` the only thing that touches them — and `npm run cut` drives the
+priced case against a store with a record in it.*
+
+⛑ **AND THE SHIPPING STATE IS UNTOUCHED, DRIVEN:** *`providers` is empty, `npm run cutter` and
+`npm run cut` are green, and with the table empty the Studio refuses word for word as before.*

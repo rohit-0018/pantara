@@ -98,7 +98,9 @@
     "tell": "node scripts/tell.mjs",
     "converge": "node scripts/converge.mjs",
     "promise": "node scripts/promise.mjs",
-    "terms": "node scripts/terms.mjs"
+    "terms": "node scripts/terms.mjs",
+    "model": "node scripts/model.mjs",
+    "modelpath": "node scripts/modelpath.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",

@@ -140,7 +140,7 @@ about the crypto sentences that are refused and the domestic sentence that is no
 > writing in the module — it names the near miss, the distance, the whole library and what would make it
 > pass. Do not lose it to a matcher that answers everything.**
 
-- [ ] **N2 · THE MODEL PATH HIS RULING AUTHORISED ACTUALLY EXISTS**
+- [x] **N2 · THE MODEL PATH HIS RULING AUTHORISED ACTUALLY EXISTS**
 
 **THE END:** *a sentence no template fits reaches a configured model and comes back as rows the record
 prices — and with no provider enabled, nothing changes and the Studio refuses exactly as it does today.*
