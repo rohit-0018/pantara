@@ -3,6 +3,13 @@ import { db, tx } from "../../src/core/db/client";
 import { uuidv7 } from "../../src/core/ids";
 import { hashPassword } from "../../src/core/secret";
 import type { Actor, Role } from "../../src/core/session";
+import type { Outcome } from "../../src/core/act";
+
+/** The act's `shows`, or a thrown error carrying what the act said. */
+export function shows<T>(o: Outcome<T>): T {
+  if (!o.ok) throw new Error(`refused: ${o.says} (${o.code})`);
+  return o.shows as T;
+}
 
 export async function makePerson(opts: { email?: string; verified?: boolean; operator?: boolean; password?: string } = {}) {
   const id = uuidv7();

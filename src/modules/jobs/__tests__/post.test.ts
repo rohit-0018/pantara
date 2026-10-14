@@ -1,0 +1,164 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { post, saveDraft, edit, withdraw, repost, saveTemplate, postFromTemplate } from "../acts/post";
+import { market, jobByCode, historyOf, draftsOf, templatesOf } from "../queries";
+import { bodyFrom } from "../form";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+const tomorrow = () => new Date(Date.now() + 86400_000);
+const body = (over: Record<string, unknown> = {}) => ({ title: "Audit the bridge contracts", description: "Two contracts, one week.", fieldId: "PR", price: "125000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Report delivered" }, { text: "Findings triaged" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
+
+async function poster() {
+  const p = await makePerson();
+  const co = await makeCompany(p.id);
+  await db().insertInto("fields").values([
+    { id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 },
+    { id: "GR", name: "Growth", open: false, hue_solid: "#7bc618", hue_room: "#edf8dd", hue_deep: "#4a760f", position: 9 },
+  ]).onConflict((oc) => oc.doNothing()).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+
+describe("posting", () => {
+  it("post writes the job with a code, criteria and terms, and it is on the market at once; refusals name their reason", async () => {
+    // @spec §Posting · 1, 2, 3, 4, U1, U2; §The market · U2
+    const { p, co, actor } = await poster();
+    const out = await post(body(), { actor });
+    expect(out.ok).toBe(true);
+    if (!out.ok) throw new Error(out.says);
+    const { code } = out.shows as { code: string };
+    expect(code).toMatch(/^J-PR[A-Z2-9]{5}$/);
+    const job = await jobByCode(code, null);
+    expect(job).toMatchObject({ state: "open", price: 125000n, currency: "GBP", visibility: "public" });
+    expect(job!.criteria.map((c) => c.text)).toEqual(["Report delivered", "Findings triaged"]);
+    expect(job!.paymentTerms.hold).toBe("on_accept");
+    expect((await market({}, null)).rows.map((r) => r.code)).toContain(code);
+    expect((await historyOf(job!.id)).map((e) => e.name)).toEqual(["job.posted"]);
+
+    expect(await post(body({ fieldId: "GR" }), { actor })).toMatchObject({ ok: false, code: "field-closed" });
+    expect(await post(body({ fieldId: "ZZ" }), { actor })).toMatchObject({ ok: false, code: "bad-field" });
+    expect(await post(body({ deadline: new Date(Date.now() - 1000) }), { actor })).toMatchObject({ ok: false, code: "input" });
+    const viewer = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: viewer.id, company_id: co.id, role: "viewer" }).execute();
+    expect(await post(body(), { actor: await actorFor(viewer.id, co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "Two unpaid jobs" }).where("id", "=", co.id).execute();
+    const restricted = await post(body(), { actor: await actorFor(p.id, co.id, "owner") });
+    expect(restricted.ok).toBe(false);
+    if (!restricted.ok) expect(restricted.says).toContain("Two unpaid jobs");
+  });
+
+  it("a draft survives and is consumed by posting; the form maps money to minor units", async () => {
+    // @spec §Posting · 6, U4
+    const { co, actor } = await poster();
+    const d = await saveDraft({ body: { title: "Half written", price: "1,250.50" } }, { actor });
+    expect(d.ok).toBe(true);
+    const draftId = shows(d).draftId;
+    expect((await draftsOf(co.id)).map((x) => x.id)).toEqual([draftId]);
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ title: "From the draft", fieldId: "PR", price: "1,250.50", currency: "EUR", hold: "on_post", visibility: "members" })) fd.set(k, v);
+    fd.append("criteria", "Done"); fd.append("criteria", ""); fd.append("kinds", "fiat"); fd.append("kinds", "usdc");
+    const mapped = bodyFrom(fd);
+    expect(mapped.price).toBe("125050");
+    expect(mapped.criteria).toEqual([{ text: "Done" }]);
+    const out = await post({ ...mapped, draftId }, { actor });
+    expect(out.ok).toBe(true);
+    expect(await draftsOf(co.id)).toEqual([]);
+    const job = await jobByCode(shows(out).code, actor);
+    expect(job).toMatchObject({ price: 125050n, currency: "EUR", visibility: "members" });
+    expect(job!.paymentTerms).toEqual({ hold: "on_post", kinds: ["fiat", "usdc"], upfrontPct: 0 });
+  });
+
+  it("edit while open and unheld writes the diff to history; held or withdrawn jobs refuse; only the poster may", async () => {
+    // @spec §Posting · 7, 8, U5, U6
+    const { actor } = await poster();
+    const out = await post(body(), { actor });
+    if (!out.ok) throw new Error(out.says);
+    const { jobId, code } = out.shows as { jobId: string; code: string };
+    const stranger = await poster();
+    expect(await edit({ jobId, title: "Hijack" }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    const e = await edit({ jobId, title: "Audit the bridge contracts, v2", price: "130000" }, { actor });
+    expect(e.ok).toBe(true);
+    const h = await historyOf(jobId);
+    expect(h.map((x) => x.name)).toEqual(["job.posted", "job.edited"]);
+    expect(Object.keys((h[1]!.data as { changed: object }).changed).sort()).toEqual(["price", "title"]);
+    expect((await jobByCode(code, null))!.price).toBe(130000n);
+    expect(await edit({ jobId, title: "Audit the bridge contracts, v2" }, { actor })).toMatchObject({ ok: true, says: "Nothing changed." });
+
+    await db().updateTable("jobs").set({ holder_company_id: stranger.co.id, state: "accepted" }).where("id", "=", jobId).execute();
+    expect(await edit({ jobId, title: "Too late" }, { actor })).toMatchObject({ ok: false, code: "not-editable" });
+    expect(await withdraw({ jobId, reason: "Changed my mind" }, { actor })).toMatchObject({ ok: false, code: "not-open" });
+    await db().updateTable("jobs").set({ holder_company_id: null, state: "open" }).where("id", "=", jobId).execute();
+    const w = await withdraw({ jobId, reason: "Budget moved" }, { actor });
+    expect(w.ok).toBe(true);
+    expect((await jobByCode(code, null))).toMatchObject({ state: "withdrawn", withdrawn_reason: "Budget moved" });
+    expect((await market({}, null)).rows.map((r) => r.code)).not.toContain(code);
+    expect(await withdraw({ jobId, reason: "x again" }, { actor })).toMatchObject({ ok: false, code: "not-open" });
+  });
+
+  it("re-post copies a withdrawn job to a new open row linked to the old one, once", async () => {
+    // @spec §Posting · 9
+    const { actor } = await poster();
+    const out = await post(body(), { actor });
+    if (!out.ok) throw new Error(out.says);
+    const { jobId } = out.shows as { jobId: string };
+    expect(await repost({ jobId }, { actor })).toMatchObject({ ok: false, code: "not-repostable" });
+    await withdraw({ jobId, reason: "Pause" }, { actor });
+    const r = await repost({ jobId }, { actor });
+    expect(r.ok).toBe(true);
+    const n = await jobByCode(shows(r).code, null);
+    expect(n).toMatchObject({ state: "open", reposted_from: jobId, title: "Audit the bridge contracts", price: 125000n });
+    expect(n!.criteria.length).toBe(2);
+    expect(await repost({ jobId }, { actor })).toMatchObject({ ok: false, code: "already-reposted" });
+  });
+
+  it("a template is saved from a job and posts again without retyping", async () => {
+    // @spec §Posting · 10, U7
+    const { co, actor } = await poster();
+    const out = await post(body(), { actor });
+    if (!out.ok) throw new Error(out.says);
+    const t = await saveTemplate({ jobId: (out.shows as { jobId: string }).jobId, name: "Bridge audit" }, { actor });
+    expect(t.ok).toBe(true);
+    expect((await templatesOf(co.id)).map((x) => x.name)).toEqual(["Bridge audit"]);
+    const again = await postFromTemplate({ templateId: shows(t).templateId, deadline: tomorrow(), price: "99000" }, { actor });
+    expect(again.ok).toBe(true);
+    const j = await jobByCode(shows(again).code, null);
+    expect(j).toMatchObject({ title: "Audit the bridge contracts", price: 99000n, state: "open" });
+    expect(j!.criteria.length).toBe(2);
+  });
+});
+
+describe("market", () => {
+  it("one query: visibility, filters, search, sort and paging", async () => {
+    // @spec §The market · 1, 2, 3, 4, U1, U5; §Security · U7
+    const { actor } = await poster();
+    // every job in this test carries one rare word so the other tests' rows stay out of the counts
+    const tag = `zq${Date.now().toString(36)}`;
+    const m = (params: Parameters<typeof market>[0], v: Parameters<typeof market>[1]) => market({ ...params, q: params.q ? `${tag} ${params.q}` : tag }, v);
+    const codes: string[] = [];
+    for (const [i, over] of [
+      { title: "Alpha indexer", price: "10000" }, { title: "Beta bridge", price: "50000", visibility: "members" }, { title: "Gamma keeper", price: "30000", deadline: new Date(Date.now() + 3600_000) },
+      { title: "Delta relay", price: "20000", paymentTerms: { hold: "none", kinds: ["usdc"], upfrontPct: 0 } },
+    ].entries()) {
+      const out = await post(body({ ...over, description: `${tag} job number ${i}` }), { actor });
+      codes.push(shows(out).code);
+    }
+    const guest = (await m({}, null)).rows.map((r) => r.title);
+    expect(guest).not.toContain("Beta bridge");
+    expect(guest).toContain("Alpha indexer");
+    const member = await makePerson();
+    const signedIn = (await m({}, await actorFor(member.id))).rows.map((r) => r.title);
+    expect(signedIn).toContain("Beta bridge");
+    expect((await m({ q: "keeper" }, null)).rows.map((r) => r.title)).toEqual(["Gamma keeper"]);
+    expect((await m({ priceMin: 15000n, priceMax: 35000n }, null)).rows.map((r) => r.title).sort()).toEqual(["Delta relay", "Gamma keeper"]);
+    expect((await m({ paymentKind: "usdc" }, null)).rows.map((r) => r.title)).toEqual(["Delta relay"]);
+    expect((await m({ dueBefore: new Date(Date.now() + 7200_000) }, null)).rows.map((r) => r.title)).toEqual(["Gamma keeper"]);
+    expect((await m({ sort: "price_asc" }, null)).rows.map((r) => Number(r.price))).toEqual([10000, 20000, 30000]);
+    const p1 = await m({ sort: "price_asc", limit: 2 }, null);
+    expect(p1.rows.length).toBe(2);
+    expect(p1.nextCursor).toBe(p1.rows[1]!.id);
+    const p2 = await m({ sort: "price_asc", limit: 2, cursor: p1.nextCursor! }, null);
+    expect(p2.rows.map((r) => r.title)).toEqual(["Gamma keeper"]);
+    expect(p2.nextCursor).toBeNull();
+    expect(await jobByCode(codes[1]!, null)).toBeNull();
+    expect((await jobByCode(codes[1]!, actor))?.viewerIsPoster).toBe(true);
+  });
+});

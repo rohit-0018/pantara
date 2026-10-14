@@ -1,0 +1,33 @@
+// Money is bigint minor units + a currency (GUIDELINES §7). Two decimals everywhere we display, USDC included.
+export const CURRENCIES = ["GBP", "EUR", "USD", "USDC"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+const SYMBOL: Record<Currency, string> = { GBP: "£", EUR: "€", USD: "$", USDC: "USDC " };
+
+/** "1,250.50" → 125050n; refuses more than two decimals or anything that is not a number. */
+export function toMinor(text: string): bigint | null {
+  const clean = text.replace(/[,\s]/g, "");
+  const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(clean);
+  if (!m) return null;
+  const whole = BigInt(m[1]!);
+  const frac = m[2] ? BigInt(m[2].padEnd(2, "0")) : 0n;
+  return whole * 100n + frac;
+}
+
+export function fmt(minor: bigint | number | string, currency: string): string {
+  const n = BigInt(minor);
+  const neg = n < 0n;
+  const abs = neg ? -n : n;
+  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const frac = (abs % 100n).toString().padStart(2, "0");
+  const sym = SYMBOL[currency as Currency] ?? `${currency} `;
+  return `${neg ? "−" : ""}${sym}${whole}${frac === "00" ? "" : `.${frac}`}`;
+}
+
+/** Fee in minor units: round half to even on price × bps / 10000 (design/08). */
+export function feeFor(priceMinor: bigint, bps: number): bigint {
+  const num = priceMinor * BigInt(bps);
+  const q = num / 10000n, r = num % 10000n;
+  if (r * 2n < 10000n) return q;
+  if (r * 2n > 10000n) return q + 1n;
+  return q % 2n === 0n ? q : q + 1n;
+}

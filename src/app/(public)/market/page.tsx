@@ -1,19 +1,74 @@
+import Link from "next/link";
 import { viewer } from "@/core/session";
-import { Room, Display, Lead } from "@/ui/prim";
+import { fmt, toMinor } from "@/core/money";
+import { market } from "@/modules/jobs/queries";
+import { fieldCatalogue } from "@/modules/public/queries";
+import { STATE_LABEL } from "@/modules/jobs/schema";
+import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 
 export const metadata = { title: "Market" };
 
-// Read-only until the jobs module lands (design/12-plan week 2); it still says plainly that it is empty.
-export default async function Market() {
+type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string };
+
+export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
   const actor = await viewer();
+  const [fields, page] = await Promise.all([
+    fieldCatalogue(),
+    market({
+      q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay,
+      priceMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, priceMax: sp.max ? toMinor(sp.max) ?? undefined : undefined,
+      dueBefore: sp.due ? new Date(sp.due) : undefined, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor,
+    }, actor),
+  ]);
+  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open"));
+  const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
+  const tz = actor?.settings.timezone ?? "Europe/London";
   return (
     <div className="grid gap-6 pt-2">
       <Room>
-        <Display>The Market</Display>
-        <Lead className="mt-2">Open jobs with a price, a deadline and what done means. Anyone can read them; acting needs an account.</Lead>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div><Display>The Market</Display><Lead className="mt-2">Open jobs with a price, a deadline and what done means. Anyone can read them; acting needs an account.</Lead></div>
+          {actor?.companyId && <ButtonLink href="/jobs/new">Post a job</ButtonLink>}
+        </div>
+        <form method="get" className="mt-5 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
+          <Input name="q" defaultValue={sp.q ?? ""} placeholder="Words in the title or description" maxLength={120} aria-label="Search" />
+          <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
+          <Input name="min" defaultValue={sp.min ?? ""} placeholder="Min price" inputMode="decimal" aria-label="Minimum price" />
+          <Input name="max" defaultValue={sp.max ?? ""} placeholder="Max price" inputMode="decimal" aria-label="Maximum price" />
+          <Input name="due" type="date" defaultValue={sp.due ?? ""} aria-label="Due before" />
+          <Select name="sort" defaultValue={sp.sort ?? "newest"} aria-label="Sort"><option value="newest">Newest</option><option value="oldest">Open longest</option><option value="price_desc">Price, high first</option><option value="price_asc">Price, low first</option><option value="deadline">Deadline, soonest</option></Select>
+          <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Apply</button>
+          <div className="md:col-span-7 flex gap-2 flex-wrap text-[12.5px] items-center">
+            <span className="text-ink-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
+            <span className="text-ink-3 ml-3">Pays in:</span>{[["", "any"], ["fiat", "bank/card"], ["usdc", "USDC"]].map(([v, l]) => <Link key={v} href={qs({ pay: v || undefined, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.pay ?? "") === v ? "bg-line" : "bg-sunk"}`}>{l}</Link>)}
+            {filtered && <Link href="/market" className="underline ml-3">Clear</Link>}
+          </div>
+        </form>
       </Room>
-      <EmptyState title="No open jobs" what="Jobs appear here the moment somebody posts one. Nothing on this page is generated." next={actor ? { label: "Describe what you need", href: "/studio" } : { label: "Join to post the first", href: "/join?to=/market" }} />
+      {page.rows.length === 0 ? (
+        <EmptyState title={filtered ? "Nothing matches" : "No open jobs"} what={filtered ? "Loosen a filter or clear them all." : "Jobs appear here the moment somebody posts one. Nothing on this page is generated."} next={actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
+      ) : (
+        <div className="grid gap-3">
+          {page.rows.map((j) => (
+            <Card key={j.id} className="grid md:grid-cols-[1fr_auto] gap-4 items-start">
+              <div className="min-w-0">
+                <div className="text-[12px] text-ink-3"><Mono>{j.code}</Mono> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill>{j.state !== "open" && <Pill className="ml-1">{STATE_LABEL[j.state]}</Pill>}{j.demo && <DemoMark />}</div>
+                <Link href={`/jobs/${j.code}`} className="block font-display font-[800] text-[20px] tracking-[-0.02em] mt-1 hover:underline">{j.title}</Link>
+                {j.description && <p className="text-[13px] text-ink-2 mt-1 line-clamp-2">{j.description}</p>}
+                <div className="text-[12.5px] text-ink-3 mt-2">by <Link className="underline" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link> · score {j.poster_score}{j.posted_at && <> · posted {new Date(j.posted_at).toLocaleDateString("en-GB", { timeZone: tz })}</>}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-display font-[800] text-[24px] tracking-[-0.03em]">{fmt(j.price, j.currency)}</div>
+                <div className="text-[12px] text-ink-3">{j.deadline ? `due ${new Date(j.deadline).toLocaleDateString("en-GB", { timeZone: tz })}` : "no deadline"}</div>
+                <div className="mt-2"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink></div>
+              </div>
+            </Card>
+          ))}
+          {page.nextCursor && <div className="text-center"><Link href={qs({ cursor: page.nextCursor })} className="underline text-[13px]">Older jobs</Link></div>}
+        </div>
+      )}
     </div>
   );
 }

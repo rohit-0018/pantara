@@ -30,6 +30,36 @@ export const rules = {
   }) as Rule<{ personId: string; role: Role; to: Role }>,
   "session.end": (({ actor, subject }) => subject.personId === actor.personId ? true : "That session is not yours.") as Rule<{ personId: string }>,
   "operator": (({ actor }) => actor.operator ? true : "Not found.") as Rule<unknown>,
+  // ── jobs (SPEC §Posting · 1, §A job · 9, U1) ──
+  "job.post": (({ actor }) => {
+    if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can post work.";
+    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Posting is off until that is lifted.`;
+    return true;
+  }) as Rule<unknown>,
+  "job.poster": (({ actor, subject }) => {
+    if (subject.companyId !== actor.companyId) return "Only the company that posted this job can do that.";
+    if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can do that.";
+    return true;
+  }) as Rule<{ companyId: string }>,
+  "job.holder": (({ actor, subject }) => {
+    if (!subject.holderCompanyId || subject.holderCompanyId !== actor.companyId) return "Only the company holding this job can do that.";
+    if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can do that.";
+    return true;
+  }) as Rule<{ holderCompanyId: string | null }>,
+  "job.party": (({ actor, subject }) => {
+    if (subject.companyId !== actor.companyId && subject.holderCompanyId !== actor.companyId) return "Only the poster or the holder can do that.";
+    if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can do that.";
+    return true;
+  }) as Rule<{ companyId: string; holderCompanyId: string | null }>,
+  "job.accept": (({ actor, subject }) => {
+    if (subject.companyId === actor.companyId) return "You posted this job; you cannot hold it too.";
+    if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can accept work.";
+    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Accepting is off until that is lifted.`;
+    if (!subject.identityPassed) return "Pass an identity check before accepting work (Settings → Verification).";
+    if (subject.fieldId === "CP" && !subject.investorPassed) return "Capital jobs need a passed investor check for your company (Settings → Verification).";
+    if (subject.requiresLicence && !subject.hasLicence) return `This field needs a confirmed ${subject.requiresLicence} licence on your record.`;
+    return true;
+  }) as Rule<{ companyId: string; fieldId: string; identityPassed: boolean; investorPassed: boolean; requiresLicence: string | null; hasLicence: boolean }>,
 } as const;
 
 export type Action = keyof typeof rules;

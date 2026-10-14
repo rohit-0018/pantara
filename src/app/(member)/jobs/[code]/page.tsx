@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
+import { fmt } from "@/core/money";
+import { jobByCode, historyOf } from "@/modules/jobs/queries";
+import { STATE_LABEL } from "@/modules/jobs/schema";
+import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { withdrawAction, repostAction, saveTemplateAction } from "@/app/_actions/jobs";
+
+const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
+
+export default async function JobPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) notFound();
+  const actor = await viewer();
+  const job = await jobByCode(code, actor);
+  if (!job) notFound();
+  const history = await historyOf(job.id);
+  const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
+  const tz = actor?.settings.timezone ?? "Europe/London";
+  const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
+  const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);
+  return (
+    <div className="grid gap-6 pt-2">
+      <Room>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <Meta><Mono>{job.code}</Mono> · <Pill hue={{ room: job.hue_room, deep: job.hue_deep }}>{job.field_name}</Pill>{job.job_type_name && <> · {job.job_type_name}</>} · <Pill>{STATE_LABEL[job.state] ?? job.state}</Pill>{job.demo && <DemoMark />}</Meta>
+            <Display className="mt-2">{job.title}</Display>
+            <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}</Lead>
+          </div>
+          <div className="text-right">
+            <div className="font-display font-[800] text-[36px] tracking-[-0.04em] leading-none">{fmt(job.price, job.currency)}</div>
+            <div className="text-[12.5px] text-ink-3 mt-1">{job.deadline ? <>due {when(job.deadline)}{overdue && <Pill className="ml-1">overdue</Pill>}</> : "no deadline"}</div>
+          </div>
+        </div>
+        {job.description && <p className="text-[14px] text-ink-2 mt-5 max-w-[72ch] whitespace-pre-wrap">{job.description}</p>}
+        {job.withdrawn_reason && <p className="text-[13px] mt-4"><b>Withdrawn:</b> {job.withdrawn_reason}</p>}
+      </Room>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <Card>
+          <Meta>What done means</Meta>
+          {job.criteria.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No criteria were written. Both sides confirm against the description.</p> : <ol className="mt-2 grid gap-1.5 text-[13.5px] list-decimal pl-5">{job.criteria.map((c, i) => <li key={i}>{c.text}</li>)}</ol>}
+        </Card>
+        <Card>
+          <Meta>Payment terms</Meta>
+          <ul className="mt-2 text-[13.5px] grid gap-1">
+            <li>Funds {job.paymentTerms.hold === "none" ? "are not held through Pantara" : job.paymentTerms.hold === "on_post" ? "held from posting" : "held when accepted"}.</li>
+            <li>Paid in {job.paymentTerms.kinds.map((k) => k === "fiat" ? "bank, card or neobank" : k === "usdc" ? "USDC" : "something agreed").join(", ")}.</li>
+            {job.paymentTerms.upfrontPct > 0 && <li>{job.paymentTerms.upfrontPct}% up front.</li>}
+            <li>Visible to {job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society"}.</li>
+          </ul>
+        </Card>
+      </div>
+
+      {canPost.ok && (
+        <Room tone="soft">
+          <Meta>You posted this</Meta>
+          <div className="mt-3 flex gap-3 flex-wrap items-start">
+            {job.state === "open" && !job.holder_company_id && <ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink>}
+            {job.state === "open" && (
+              <ActForm action={withdrawAction} submit="Withdraw" tone="line" className="grid gap-2 min-w-[280px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+            )}
+            {["withdrawn", "handed_back", "expired"].includes(job.state) && (
+              <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field></ActForm>
+            )}
+            <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2 min-w-[240px]" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
+          </div>
+        </Room>
+      )}
+
+      <Room>
+        <Meta>History</Meta>
+        <ul className="mt-3 grid gap-1.5 text-[13px]">
+          {history.map((e) => (
+            <li key={e.id} className="flex gap-3 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2">{e.actor_company ?? e.actor_name ?? e.actor_email ?? "system"}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
+          ))}
+        </ul>
+      </Room>
+    </div>
+  );
+}
+
+function describe(name: string, data: Record<string, unknown>): string {
+  if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
+  if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
+  if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
+  if (name === "job.handed_back" && data.reason) return ` · ${String(data.reason)}`;
+  return "";
+}

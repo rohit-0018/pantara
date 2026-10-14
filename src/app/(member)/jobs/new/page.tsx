@@ -1,0 +1,59 @@
+import { redirect } from "next/navigation";
+import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
+import { draftById, draftsOf, templatesOf, jobTypes } from "@/modules/jobs/queries";
+import { allFields } from "@/modules/companies/queries";
+import { JobForm, type FormValues } from "@/modules/jobs/ui/JobForm";
+import { Room, Display, Lead, Card, Meta, Field, Input } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { postAction, saveDraftAction, deleteDraftAction, postFromTemplateAction, deleteTemplateAction } from "@/app/_actions/jobs";
+
+export const metadata = { title: "Post a job" };
+
+export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string }> }) {
+  const sp = await searchParams;
+  const actor = await viewer();
+  if (!actor) redirect("/enter?to=/jobs/new");
+  if (!actor.companyId) redirect("/settings");
+  const can = allowed(actor, "job.post", null);
+  const [fields, types, drafts, templates] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId)]);
+  const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
+  const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
+  const values = ((draft?.body ?? template?.body ?? {}) as FormValues);
+  if (values.price && /^\d+$/.test(values.price) && template) values.price = (Number(values.price) / 100).toFixed(2);
+  return (
+    <div className="grid gap-6 pt-2 max-w-[860px]">
+      <Room>
+        <Display>Post a job</Display>
+        <Lead className="mt-2">A title, a field, a price, a deadline and what done means. It is on the market the moment you post it.</Lead>
+        {!can.ok ? <p className="mt-4 text-[14px] text-disputed-deep">{can.why}</p> : (
+          <div className="mt-6">
+            <JobForm action={postAction} submit="Post it" values={values} fields={fields} jobTypes={types} hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}) }} />
+            <ActForm action={saveDraftAction} submit={draft ? "Save draft again" : "Save as draft"} tone="quiet" className="mt-3" follow={false}>
+              <p className="text-[12.5px] text-ink-3">Not ready? Saving keeps everything you typed on this page under Drafts. (Fill the form above, then press this.)</p>
+              {draft && <input type="hidden" name="draftId" value={draft.id} />}
+            </ActForm>
+          </div>
+        )}
+      </Room>
+      {(drafts.length > 0 || templates.length > 0) && (
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card>
+            <Meta>Drafts</Meta>
+            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{new Date(d.updated_at).toLocaleDateString("en-GB")}</span><ActForm action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
+          </Card>
+          <Card>
+            <Meta>Templates</Meta>
+            {templates.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None. Save one from a posted job.</p> : <ul className="mt-2 grid gap-3 text-[13px]">{templates.map((t) => (
+              <li key={t.id}>
+                <div className="flex items-center justify-between gap-2"><b>{t.name}</b><a className="underline" href={`/jobs/new?template=${t.id}`}>Open in the form</a></div>
+                <ActForm action={postFromTemplateAction} submit="Post now" tone="line" className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2 items-end"><input type="hidden" name="templateId" value={t.id} /><Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field><Field label="Price (optional)"><Input name="price" inputMode="decimal" /></Field></ActForm>
+                <ActForm action={deleteTemplateAction} submit="Remove" tone="line" follow={false} className="mt-1"><input type="hidden" name="templateId" value={t.id} /></ActForm>
+              </li>
+            ))}</ul>}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
