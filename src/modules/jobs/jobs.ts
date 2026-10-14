@@ -24,8 +24,8 @@ registerJob("searches.evaluate", async () => {
   const searches = await db().selectFrom("saved_searches").selectAll().execute();
   const now = new Date();
   for (const s of searches) {
-    const p = s.params as { q?: string; field?: string; priceMin?: string; priceMax?: string; paymentKind?: string };
-    const { rows } = await market({ q: p.q, field: p.field, priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, paymentKind: p.paymentKind, limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
+    const p = s.params as { q?: string; field?: string; priceMin?: string; priceMax?: string; paymentKind?: string; state?: string; dueBefore?: string };
+    const { rows } = await market({ q: p.q, field: p.field, priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, paymentKind: p.paymentKind, state: p.state, dueBefore: p.dueBefore ? new Date(p.dueBefore) : undefined, limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
     const since = s.last_run_at ? new Date(s.last_run_at) : new Date(0);
     const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > since && r.holder_company_id === null);
     await tx(async (t) => {

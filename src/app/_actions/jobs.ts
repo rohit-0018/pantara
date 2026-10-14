@@ -59,7 +59,7 @@ export async function disputeAction(_: Outcome | null, d: FormData): Promise<Out
 export async function saveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveJob({ jobId: str(d, "jobId") }); }
 export async function unsaveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return unsaveJob({ jobId: str(d, "jobId") }); }
 export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  const params = Object.fromEntries(["q", "field", "priceMin", "priceMax", "paymentKind"].map((k) => [k, opt(d, k)]).filter(([, v]) => v));
+  const params = Object.fromEntries(["q", "field", "priceMin", "priceMax", "paymentKind", "state", "dueBefore"].map((k) => [k, opt(d, k)]).filter(([, v]) => v));
   return saveSearch({ name: str(d, "name"), params });
 }
 export async function deleteSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteSearch({ searchId: str(d, "searchId") }); }

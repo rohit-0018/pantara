@@ -109,7 +109,9 @@ export const decideApplication = defineAct({
     await tx.updateTable("society_applications").set({ state: "refused", reason: input.reason ?? null, decided_by: actor.personId, decided_at: new Date() }).where("id", "=", a.id).execute();
     await emit({ name: "society.refused", subjectType: "society", subjectId: s.id, data: { companyId: a.company_id, reason: input.reason ?? null } });
     const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", a.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: input.reason ?? "No reason was written.", href: `/societies/${s.slug}` });
+    const door = s.door_params as { min?: number } | null;
+    const change = ({ score_min: `your score reaches ${door?.min ?? "the bar"}`, field: "your record shows confirmed work in the room's field", invite: "a runner invites you", vote: "the members vote you in", open: "you ask again" } as Record<string, string>)[s.door_kind] ?? "you ask again";
+    for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: `${input.reason ?? "No reason was written."} You can apply again when ${change}.`, href: `/societies/${s.slug}` });
     return did("Refused; they are told the reason.", { href: `/societies/${s.slug}` });
   },
 });
