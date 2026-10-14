@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { look } from "@/modules/jobs/acts/look";
@@ -19,6 +20,15 @@ import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "
 
 const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 
+/** The tab and a shared link name the job (SPEC §Platform · link previews); what a viewer may not see stays "Job". */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) return { title: "Job" };
+  const job = await jobByCode(code, await viewer());
+  if (!job) return { title: "Job" };
+  const line = `${job.code} · ${job.field_name ?? ""} · ${job.price.toString() !== "0" ? job.currency : ""}`.replace(/( · )+$/, "");
+  return { title: `${job.title}`, description: line, openGraph: { title: job.title, description: line, type: "article" } };
+}
 export default async function JobPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) notFound();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtLong } from "@/core/when";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -5,6 +6,12 @@ import { fmt } from "@/core/money";
 import { invoiceByNumber } from "@/modules/money/queries";
 import { Room, Display, Meta, Mono, ButtonLink } from "@/ui/prim";
 
+export async function generateMetadata({ params }: { params: Promise<{ number: string }> }): Promise<Metadata> {
+  const { number } = await params;
+  const actor = await viewer();
+  const inv = actor ? await invoiceByNumber(number, actor.companyId, actor.operator) : null;
+  return { title: inv ? `${inv.kind === "fee" ? "Fee invoice" : "Invoice"} ${inv.number}` : "Invoice" };
+}
 export default async function Invoice({ params }: { params: Promise<{ number: string }> }) {
   const { number } = await params;
   const actor = await viewer();

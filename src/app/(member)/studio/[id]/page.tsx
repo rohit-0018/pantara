@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -9,6 +10,12 @@ import { Room, Display, Lead, Card, Meta, Pill, Figure, Field, Input, Select, Te
 import { ActForm } from "@/ui/ActForm";
 import { savePlanAction, postPlanAction } from "@/app/_actions/studio";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const actor = await viewer();
+  const plan = actor?.companyId && /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId) : null;
+  return { title: plan ? `Studio · ${plan.objective.slice(0, 60)}` : "Studio" };
+}
 export default async function Plan({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

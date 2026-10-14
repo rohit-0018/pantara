@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtDate, fmtMonth } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -10,6 +11,12 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
 
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  const { handle } = await params;
+  const actor = await viewer();
+  const p = actor?.companyId ? await pair(actor.companyId, handle.toLowerCase(), actor) : null;
+  return { title: p ? `${p.me.name} & ${p.other.name}` : "Two companies" };
+}
 export default async function With({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }) {
   const { handle } = await params;
   const sp = await searchParams;

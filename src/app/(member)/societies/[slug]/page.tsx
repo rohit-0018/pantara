@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +11,12 @@ import { Room, Display, Lead, Card, Meta, Pill, Mono, Figure, Field, Input, Sele
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/societies";
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  if (!/^[a-z0-9-]{3,40}$/i.test(slug)) return { title: "Society" };
+  const s = await societyBySlug(slug.toLowerCase(), await viewer());
+  return s ? { title: s.name, description: s.door_description, openGraph: { title: s.name, description: s.door_description } } : { title: "Society" };
+}
 export default async function Society({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{3,40}$/i.test(slug)) notFound();

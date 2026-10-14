@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -12,6 +13,12 @@ import { addJobAction, removeJobAction, reorderAction, setDependencyAction, remo
 
 const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
 
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  const actor = await viewer();
+  const p = actor ? await projectByCode(code, actor) : null;
+  return { title: p ? p.title : "Project" };
+}
 export default async function Project({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const actor = await viewer();

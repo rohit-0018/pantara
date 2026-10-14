@@ -69,6 +69,14 @@ was a separate empty form (now a button inside the job form; week-2 journey); th
 rule was skipped once the recipient archived the thread; a hidden score showed on the Wire
 and in society rooms; USDC receipts never reached the operator's queue. The audit's SHOULD
 and NICE items are listed in DEVIATIONS as open work with who decides.
+A verifier over those fixes then found: Enter in a field saved a draft (the draft button
+came first in the DOM; ActForm now renders anything secondary after the primary button), the
+public market printed an unredacted poster score, a chargeback booked on an unreleased hold
+and for the gross amount, a dashboard refund was silently dropped, and the terms banner
+disagreed with the act gate. All fixed and tested (134 tests, 28 journeys). Phone navigation,
+the SEO/Help/Terms doors, the accept form on /promises, credits with the month's grant, the
+social-links form, ticket answers on /help, Decline on invitations and the Disputed market
+row were built in the same round.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
