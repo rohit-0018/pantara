@@ -39,7 +39,7 @@ export type CallOpts = { actor?: Actor | null; requestId?: string; opId?: string
 
 export const GUEST: Actor = {
   personId: "", email: "", personName: null, verified: false, operator: false, sessionId: "",
-  companyId: null, companyHandle: null, companyName: null, companyState: null, role: null,
+  companyId: null, companyHandle: null, companyName: null, companyState: null, companyStateReason: null, role: null,
   settings: { timezone: "Europe/London", currency: "GBP", dateFormat: "dd MMM yyyy" }, termsAcceptedVersionId: null,
 };
 
@@ -124,6 +124,9 @@ function requireActor(requires: Requires, actor: Actor | null): Didnt | null {
   if (requires === "operator") return actor.operator ? null : { ok: false, refused: true, says: "Not found.", code: "not-found" };
   if (!actor.verified) return { ok: false, refused: true, says: "Confirm your email address before acting. We sent you a code.", code: "unverified", href: "/verify" };
   if (requires === "company" && !actor.companyId) return { ok: false, refused: true, says: "Pick a company first.", code: "no-company", href: "/settings" };
+  if (requires === "company" && (actor.companyState === "suspended" || actor.companyState === "removed")) {
+    return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${actor.companyStateReason ?? "no reason was recorded"}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };
+  }
   return null;
 }
 

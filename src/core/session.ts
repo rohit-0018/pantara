@@ -22,6 +22,7 @@ export type Actor = {
   companyHandle: string | null;
   companyName: string | null;
   companyState: string | null;
+  companyStateReason: string | null;
   role: Role | null;
   settings: { timezone: string; currency: string; dateFormat: string };
   termsAcceptedVersionId: string | null;
@@ -98,7 +99,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
       "s.id as session_id", "s.company_id", "s.last_seen_at", "s.created_at as session_created",
       "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state",
       "p.timezone", "p.currency", "p.date_format",
-      "c.handle as company_handle", "c.name as company_name", "c.state as company_state",
+      "c.handle as company_handle", "c.name as company_name", "c.state as company_state", "c.state_reason as company_state_reason",
       "m.role",
     ])
     .where("s.token_hash", "=", sha256(rawToken))
@@ -118,7 +119,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
   return {
     personId: row.person_id, email: row.email, personName: row.person_name,
     verified: row.verified_at !== null, operator: row.is_operator, sessionId: row.session_id,
-    companyId: row.company_id, companyHandle: row.company_handle, companyName: row.company_name, companyState: row.company_state,
+    companyId: row.company_id, companyHandle: row.company_handle, companyName: row.company_name, companyState: row.company_state, companyStateReason: row.company_state_reason,
     role: (row.role as Role | null) ?? null,
     settings: { timezone: row.timezone, currency: row.currency, dateFormat: row.date_format },
     termsAcceptedVersionId: terms?.terms_version_id ?? null,

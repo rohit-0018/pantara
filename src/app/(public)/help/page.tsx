@@ -1,5 +1,9 @@
 import { env } from "@/core/env";
-import { Room, Display, Lead, Card } from "@/ui/prim";
+import { viewer } from "@/core/session";
+import { ticketsOf } from "@/modules/support/queries";
+import { Room, Display, Lead, Card, Field, Input, Textarea, Pill, Mono } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { openTicketAction } from "@/app/_actions/support";
 
 export const metadata = { title: "Help" };
 
@@ -7,10 +11,13 @@ const COMMON = [
   ["I never got the code", "Codes arrive within a minute and last ten. Press \"Send a new code\" on the confirm page; check the address shown there is right."],
   ["I cannot post or accept", "Acting needs a confirmed email address. The top bar tells you when it is not."],
   ["Somebody signed in that was not me", "Settings → Sessions: end that device, then change your password. Changing it signs every other device out."],
-  ["A page showed a code like PT-XXXXXX", "That is a fault reference. Quote it when you reach us and we can find exactly what happened."],
+  ["A page showed a code like PT-XXXXXX", "That is a fault reference. Quote it below and we can find exactly what happened."],
 ];
 
-export default function Help() {
+export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string }> }) {
+  const sp = await searchParams;
+  const actor = await viewer();
+  const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
   return (
     <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
       <Room>
@@ -20,10 +27,22 @@ export default function Help() {
           {COMMON.map(([q, a]) => (<Card key={q} tone="sunk"><div className="font-semibold">{q}</div><p className="text-[13.5px] text-ink-2 mt-1">{a}</p></Card>))}
         </div>
       </Room>
-      <Room tone="soft">
+      <Room tone="soft" id="reach">
         <div className="font-semibold">Reach a person</div>
-        <p className="text-[14px] text-ink-2 mt-1">Write to <a className="underline" href={`mailto:${env().SUPPORT_EMAIL}`}>{env().SUPPORT_EMAIL}</a>. You get a reference back, and you can follow it from Settings once tickets are live.</p>
+        <p className="text-[14px] text-ink-2 mt-1">You get a reference straight back and an answer at your address. Or write to <a className="underline" href={`mailto:${env().SUPPORT_EMAIL}`}>{env().SUPPORT_EMAIL}</a>.</p>
+        <ActForm action={openTicketAction} submit="Send" tone="dark" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
+          <Field label="Your email"><Input name="email" type="email" required defaultValue={actor?.email ?? ""} /></Field>
+          <Field label="Fault code, if a page showed one"><Input name="faultCode" defaultValue={sp.fault ?? ""} placeholder="PT-XXXXXX" pattern="(PT-[A-Z2-9]{6})?" /></Field>
+          <div className="md:col-span-2"><Field label="What is it about"><Input name="subject" required maxLength={160} /></Field></div>
+          <div className="md:col-span-2"><Field label="What happened"><Textarea name="body" required rows={4} maxLength={5000} /></Field></div>
+        </ActForm>
       </Room>
+      {mine.length > 0 && (
+        <Room>
+          <div className="font-semibold">What you have reported</div>
+          <ul className="mt-3 grid gap-2 text-[13.5px]">{mine.map((t) => <li key={t.id} className="flex justify-between gap-3 flex-wrap"><span><Mono>{t.reference}</Mono> · {t.subject}{t.fault_code && <> · {t.fault_code}</>}</span><span><Pill>{t.state}</Pill> <span className="text-ink-3">{new Date(t.updated_at).toLocaleDateString("en-GB")}</span></span></li>)}</ul>
+        </Room>
+      )}
     </div>
   );
 }

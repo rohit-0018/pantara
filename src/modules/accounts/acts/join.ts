@@ -74,6 +74,7 @@ export const join = defineAct({
     const device: DeviceInfo = input.device ?? { ua: "", ip: null, country: null };
     const { token, sessionId } = await openSession(tx, personId, companyId, device);
     await emit({ name: "person.joined", subjectType: "person", subjectId: personId, data: { companyId, handle: input.handle, inviteLinkId } });
+    await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle: input.handle, personId, inviteLinkId } });
     await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80) } });
     return did<JoinShows>(`@${input.handle} exists. We sent a six-digit code to ${input.email}; enter it to start acting.`, {
       href: "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },

@@ -2,7 +2,7 @@
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
-import { uuidv7 } from "@/core/ids";
+import { audit } from "@/core/audit";
 import { notify } from "@/core/notify";
 import { RecordResultInput, KIND_LABEL } from "../schema";
 
@@ -17,10 +17,7 @@ export const recordResult = defineAct({
     if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${row.checked_at?.toLocaleDateString("en-GB")} by ${row.checked_by}.`, "already-decided");
     const now = new Date();
     await tx.updateTable("identity_checks").set({ state: input.result, checked_by: actor.personId, checked_at: now, notes: input.notes || row.notes }).where("id", "=", row.id).execute();
-    await tx.insertInto("admin_actions").values({
-      id: uuidv7(), actor_person_id: actor.personId, action: "verification.recordResult", subject_type: row.company_id ? "company" : "person",
-      subject_id: row.company_id ?? row.person_id!, reason: input.notes || null, data: JSON.stringify({ checkId: row.id, kind: row.kind, result: input.result }),
-    }).execute();
+    await audit(tx, actor, "verification.recordResult", row.company_id ? "company" : "person", row.company_id ?? row.person_id!, input.notes || null, { checkId: row.id, kind: row.kind, result: input.result });
     const ev = await emit({ name: input.result === "passed" ? "identity.passed" : "identity.failed", subjectType: row.company_id ? "company" : "person", subjectId: row.company_id ?? row.person_id!, data: { checkId: row.id, kind: row.kind } });
 
     const label = KIND_LABEL[row.kind as keyof typeof KIND_LABEL];

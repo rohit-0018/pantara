@@ -1,0 +1,16 @@
+"use server";
+import type { Outcome } from "@/core/act";
+import { markFaultSeen, clearFault } from "@/modules/admin/acts/faults";
+import { setMemberState } from "@/modules/admin/acts/members";
+import { makeInviteLink, revokeInviteLink } from "@/modules/admin/acts/invites";
+import { reply, close } from "@/modules/support/acts/tickets";
+
+const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
+
+export async function faultSeenAction(_: Outcome | null, d: FormData): Promise<Outcome> { return markFaultSeen({ code: str(d, "code") }); }
+export async function faultClearAction(_: Outcome | null, d: FormData): Promise<Outcome> { return clearFault({ code: str(d, "code") }); }
+export async function memberStateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return setMemberState({ companyId: str(d, "companyId"), state: str(d, "state"), reason: str(d, "reason") }); }
+export async function makeInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return makeInviteLink({ cap: str(d, "cap"), note: str(d, "note") }); }
+export async function revokeInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return revokeInviteLink({ linkId: str(d, "linkId") }); }
+export async function ticketReplyAction(_: Outcome | null, d: FormData): Promise<Outcome> { return reply({ ticketId: str(d, "ticketId"), body: str(d, "body"), close: d.get("close") === "on" }); }
+export async function ticketCloseAction(_: Outcome | null, d: FormData): Promise<Outcome> { return close({ ticketId: str(d, "ticketId") }); }

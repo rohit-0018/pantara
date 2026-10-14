@@ -49,6 +49,14 @@ describe("act files", () => {
     }
   });
 
+  it("operator addresses are never linked from member surfaces", () => {
+    // @spec §Administration · 8, U6
+    for (const f of walk(SRC)) {
+      if (/\/\(operator\)\//.test(f) || /\/core\//.test(f) || /\/acts\//.test(f)) continue;
+      expect(/href=["'`{]*\/ops/.test(readFileSync(f, "utf8")), `${f} links to /ops`).toBe(false);
+    }
+  });
+
   it("nothing in src imports legacy", () => {
     for (const f of walk(SRC)) expect(/from\s+["'][^"']*legacy\//.test(readFileSync(f, "utf8")), `${f} imports legacy`).toBe(false);
   });

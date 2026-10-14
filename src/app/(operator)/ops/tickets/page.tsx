@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { ticketsForOps } from "@/modules/support/queries";
+import { Room, Display, Lead, Card, Pill, Field, Textarea, Mono } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { EmptyState } from "@/ui/EmptyState";
+import { ticketReplyAction, ticketCloseAction } from "@/app/_actions/ops";
+
+export const metadata = { title: "Tickets" };
+
+export default async function Tickets({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  const sp = await searchParams;
+  const state = sp.state === "answered" || sp.state === "closed" ? sp.state : sp.state === "all" ? undefined : "open";
+  const rows = await ticketsForOps(state);
+  return (
+    <Room>
+      <Display>Support tickets</Display>
+      <Lead className="mt-2">One queue behind the support address. Every answer is mailed to the person and kept as an event.</Lead>
+      <nav className="mt-3 flex gap-2 text-[12.5px]">{["open", "answered", "closed", "all"].map((s) => <Link key={s} href={`/ops/tickets?state=${s}`} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{s}</Link>)}</nav>
+      {rows.length === 0 ? <div className="mt-5"><EmptyState title="Queue empty" what="Tickets arrive from /help, with the fault code attached when there is one." /></div> : (
+        <div className="grid gap-2 mt-5">
+          {rows.map((t) => (
+            <Card key={t.id} tone="sunk" className="py-3 text-[13px]">
+              <div><Mono className="font-semibold">{t.reference}</Mono> · <b>{t.subject}</b> · {t.person_name ?? t.email} ({t.email}) · {new Date(t.created_at).toLocaleString("en-GB")} <Pill className="ml-1">{t.state}</Pill>{t.fault_code && <Link href={`/ops/faults?code=${t.fault_code}`} className="ml-2 underline">{t.fault_code}</Link>}</div>
+              <p className="mt-2 whitespace-pre-wrap text-ink-2">{t.body}</p>
+              {t.state !== "closed" && (
+                <div className="mt-3 flex gap-3 flex-wrap items-start">
+                  <ActForm action={ticketReplyAction} submit="Send answer" tone="dark" follow={false} className="grid gap-2 min-w-[320px] flex-1">
+                    <input type="hidden" name="ticketId" value={t.id} />
+                    <Field label="Answer"><Textarea name="body" rows={3} maxLength={5000} required /></Field>
+                    <label className="text-[12.5px] flex gap-2 items-center"><input type="checkbox" name="close" /> close after sending</label>
+                  </ActForm>
+                  <ActForm action={ticketCloseAction} submit="Close without answer" tone="line" follow={false}><input type="hidden" name="ticketId" value={t.id} /></ActForm>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+    </Room>
+  );
+}

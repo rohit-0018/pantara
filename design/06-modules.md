@@ -343,6 +343,19 @@ Routes: `/ops/*` — behind `is_operator`, path never linked from member surface
 test that fetches each as a member expects 404 (not 403, so the address stays unknown).
 Tests: unreachable DB → explicit failure page; fault code on the member's error page
 matches the `faults` row; member fetching `/ops` gets 404.
+Built 2026-10-14: `core/audit.ts` (one writer of `admin_actions`), `recordFault` tells
+operators once an hour per route+message, acts `admin.markFaultSeen`, `admin.clearFault`,
+`admin.setMemberState` (transition table, reason required, owners and managers told, acting
+sessions on the company dropped, `requires: "company"` refuses a suspended or removed
+company with the reason), `admin.makeInviteLink`, `admin.revokeInviteLink`; support module
+`support.openTicket` (anybody, rate-limited per email, reference `S-nnnnn`, receipt + mail
+to SUPPORT_EMAIL, fault code attached only when it matches a row), `support.reply`,
+`support.close`; pages `/ops`, `/ops/faults`, `/ops/checks`, `/ops/tickets`, `/ops/members`,
+`/ops/members/[company]`, `/ops/invites`, `/ops/audit`, `/ops/settings`, `/ops/platform`;
+`/help` carries the ticket form and the member's own tickets. The root `loading.tsx` was
+removed because its Suspense boundary flushed a 200 before the operator layout could 404.
+Reports and appeals land with the content they report (jobs, messages, feed) in week 2–3.
+Restricted state is enforced on posting/accepting by the jobs module (week 2).
 
 ## 26. `public` — §Signed out (7+5)
 

@@ -1,0 +1,105 @@
+import { sql } from "kysely";
+import { db, type Db } from "@/core/db/client";
+import { settingsPresence } from "@/core/env";
+
+/** Newest first; a quoted code finds its row (SPEC §Administration · 1). */
+export async function faults(opts: { code?: string; includeCleared?: boolean; limit?: number } = {}) {
+  let q = db().selectFrom("faults as f").leftJoin("persons as p", "p.id", "f.person_id").leftJoin("persons as by", "by.id", "f.cleared_by")
+    .select(["f.id", "f.code", "f.at", "f.route", "f.message", "f.request_id", "f.seen_at", "f.cleared_at", "p.email as person_email", "by.email as cleared_by_email"])
+    .orderBy("f.at", "desc").limit(opts.limit ?? 100);
+  if (opts.code) q = q.where("f.code", "=", opts.code);
+  else if (!opts.includeCleared) q = q.where("f.cleared_at", "is", null);
+  return q.execute();
+}
+
+export async function faultByCode(code: string) {
+  return db().selectFrom("faults").selectAll().where("code", "=", code).executeTakeFirst();
+}
+
+/** Explicit failure, never an empty list (SPEC §Administration · 3, U2). */
+export async function dbReachable(instance: Db = db()): Promise<{ ok: true; ms: number } | { ok: false; error: string }> {
+  const t0 = Date.now();
+  try {
+    await Promise.race([
+      sql`select 1`.execute(instance),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("no answer within 3 s")), 3000)),
+    ]);
+    return { ok: true, ms: Date.now() - t0 };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export function hostSettings() {
+  return settingsPresence();
+}
+
+/** Every link with the companies it produced and what each went on to do (events count). */
+export async function inviteLinks() {
+  const links = await db().selectFrom("invite_links as l").innerJoin("persons as p", "p.id", "l.created_by")
+    .select(["l.id", "l.code", "l.cap", "l.used", "l.note", "l.revoked_at", "l.created_at", "p.email as made_by"]).orderBy("l.created_at", "desc").execute();
+  const uses = await db().selectFrom("invite_uses as u").innerJoin("companies as c", "c.id", "u.company_id").innerJoin("persons as p", "p.id", "u.person_id")
+    .leftJoin(
+      // what a company went on to do: acts it performed, plus acts done to it (its own join is one of those)
+      db().selectFrom("events").select([sql<string>`coalesce(actor_company_id, case when subject_type = 'company' then subject_id end)`.as("cid"), sql<number>`count(*)`.as("acts")]).groupBy(sql`1`).as("e"),
+      (j) => j.on(sql.ref("e.cid"), "=", sql.ref("c.id")),
+    )
+    .select(["u.invite_link_id", "u.at", "c.id as company_id", "c.name", "c.handle", "c.state", "p.email", "e.acts"]).orderBy("u.at", "desc").execute();
+  return links.map((l) => ({ ...l, uses: uses.filter((u) => u.invite_link_id === l.id).map((u) => ({ ...u, acts: Number(u.acts ?? 0) })) }));
+}
+
+export async function auditLog(limit = 200) {
+  return db().selectFrom("admin_actions as a").innerJoin("persons as p", "p.id", "a.actor_person_id")
+    .select(["a.id", "a.at", "a.action", "a.subject_type", "a.subject_id", "a.reason", "a.data", "p.email as actor_email", "p.name as actor_name"])
+    .orderBy("a.at", "desc").limit(limit).execute();
+}
+
+export async function companiesForOps(opts: { state?: string; limit?: number } = {}) {
+  let q = db().selectFrom("companies as c")
+    .leftJoin(db().selectFrom("memberships").select(["company_id", sql<number>`count(*)`.as("people")]).where("removed_at", "is", null).groupBy("company_id").as("m"), (j) => j.onRef("m.company_id", "=", "c.id"))
+    .select(["c.id", "c.handle", "c.name", "c.state", "c.state_reason", "c.created_at", "m.people"]).orderBy("c.created_at", "desc").limit(opts.limit ?? 200);
+  if (opts.state) q = q.where("c.state", "=", opts.state);
+  return (await q.execute()).map((r) => ({ ...r, people: Number(r.people ?? 0) }));
+}
+
+export async function companyForOps(id: string) {
+  const c = await db().selectFrom("companies").selectAll().where("id", "=", id).executeTakeFirst();
+  if (!c) return null;
+  const members = await db().selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id")
+    .select(["m.role", "m.created_at", "m.removed_at", "p.id as person_id", "p.email", "p.name", "p.verified_at", "p.state"]).where("m.company_id", "=", id).orderBy("m.created_at").execute();
+  const actions = await db().selectFrom("admin_actions as a").innerJoin("persons as p", "p.id", "a.actor_person_id")
+    .select(["a.at", "a.action", "a.reason", "a.data", "p.email as actor_email"]).where("a.subject_type", "=", "company").where("a.subject_id", "=", id).orderBy("a.at", "desc").execute();
+  return { ...c, members, actions };
+}
+
+export async function opsCounts() {
+  const [openFaults, pendingChecks, openTickets, failedMail, dueJobs, failedJobs] = await Promise.all([
+    db().selectFrom("faults").select(sql<number>`count(*)`.as("n")).where("cleared_at", "is", null).executeTakeFirst(),
+    db().selectFrom("identity_checks").select(sql<number>`count(*)`.as("n")).where("state", "=", "started").executeTakeFirst(),
+    db().selectFrom("support_tickets").select(sql<number>`count(*)`.as("n")).where("state", "=", "open").executeTakeFirst(),
+    db().selectFrom("mail_outbox").select(sql<number>`count(*)`.as("n")).where("state", "=", "failed").executeTakeFirst(),
+    db().selectFrom("jobs_queue").select(sql<number>`count(*)`.as("n")).where("done_at", "is", null).where("failed_at", "is", null).executeTakeFirst(),
+    db().selectFrom("jobs_queue").select(sql<number>`count(*)`.as("n")).where("failed_at", "is not", null).executeTakeFirst(),
+  ]);
+  const n = (r: { n: number } | undefined) => Number(r?.n ?? 0);
+  return { openFaults: n(openFaults), pendingChecks: n(pendingChecks), openTickets: n(openTickets), failedMail: n(failedMail), dueJobs: n(dueJobs), failedJobs: n(failedJobs) };
+}
+
+/** Queue, schedules, outbox and the last restore drill, for /ops/platform (SPEC §Platform · 5, 9). */
+export async function platformStatus() {
+  const [queue, schedules, outbox, drill, backup] = await Promise.all([
+    db().selectFrom("jobs_queue").select(["kind", sql<number>`count(*) filter (where done_at is null and failed_at is null)`.as("waiting"), sql<number>`count(*) filter (where failed_at is not null)`.as("failed"), sql<number>`count(*) filter (where done_at is not null)`.as("done"), sql<Date | null>`max(done_at)`.as("last_done")]).groupBy("kind").orderBy("kind").execute(),
+    db().selectFrom("schedules").selectAll().orderBy("name").execute(),
+    db().selectFrom("mail_outbox").select(["state", sql<number>`count(*)`.as("n")]).groupBy("state").execute(),
+    db().selectFrom("settings_kv").select("value").where("scope", "=", "ops").where("key", "=", "last_restore_drill").executeTakeFirst(),
+    db().selectFrom("settings_kv").select("value").where("scope", "=", "ops").where("key", "=", "last_backup").executeTakeFirst(),
+  ]);
+  const failedMail = await db().selectFrom("mail_outbox").select(["id", "to_email", "template", "error", "attempts", "created_at"]).where("state", "=", "failed").orderBy("created_at", "desc").limit(20).execute();
+  const failedJobs = await db().selectFrom("jobs_queue").select(["id", "kind", "error", "attempts", "failed_at"]).where("failed_at", "is not", null).orderBy("failed_at", "desc").limit(20).execute();
+  return {
+    queue: queue.map((q) => ({ ...q, waiting: Number(q.waiting), failed: Number(q.failed), done: Number(q.done) })),
+    schedules, outbox: outbox.map((o) => ({ state: o.state, n: Number(o.n) })), failedMail, failedJobs,
+    drill: (drill?.value ?? null) as null | { at: string; ok: boolean; seconds: number; tables: Record<string, [number, number]>; note?: string },
+    backup: (backup?.value ?? null) as null | { at: string; ok: boolean; bytes: number; where: string; note?: string },
+  };
+}

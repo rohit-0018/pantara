@@ -1,0 +1,119 @@
+import { describe, it, expect } from "vitest";
+import { Kysely, PostgresDialect } from "kysely";
+import { Pool } from "pg";
+import { db } from "@/core/db/client";
+import type { DB } from "@/core/db/types";
+import { recordFault } from "@/core/faults";
+import { markFaultSeen, clearFault } from "../acts/faults";
+import { setMemberState } from "../acts/members";
+import { makeInviteLink, revokeInviteLink } from "../acts/invites";
+import { faults, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts } from "../queries";
+import { updateCompany } from "@/modules/companies/acts/company";
+import { join } from "@/modules/accounts/acts/join";
+import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
+
+const device = { ua: "test", ip: "10.9.0.1", country: null };
+
+describe("faults", () => {
+  it("a crash writes a row the quoted code finds; operators are told once; seen and clear are audited", async () => {
+    // @spec §Administration · 1, 2, U1, U5
+    const op = await makePerson({ operator: true });
+    const code = await recordFault({ route: "page", message: "boom at /x" });
+    const again = await recordFault({ route: "page", message: "boom at /x" });
+    expect(code).toMatch(/^PT-[A-Z2-9]{6}$/);
+    expect((await faults({ code })).map((f) => f.code)).toEqual([code]);
+    expect((await faults()).map((f) => f.code)).toContain(again);
+    const alerts = await db().selectFrom("notifications").selectAll().where("person_id", "=", op.id).where("kind", "=", "fault.new").execute();
+    expect(alerts.length).toBe(1);
+    expect(alerts[0]!.href).toBe(`/ops/faults?code=${code}`);
+
+    const opActor = await actorFor(op.id);
+    expect((await markFaultSeen({ code }, { actor: opActor })).ok).toBe(true);
+    expect((await clearFault({ code }, { actor: opActor })).ok).toBe(true);
+    const row = await db().selectFrom("faults").selectAll().where("code", "=", code).executeTakeFirstOrThrow();
+    expect(row.seen_at).toBeInstanceOf(Date);
+    expect(row.cleared_by).toBe(op.id);
+    expect((await faults()).map((f) => f.code)).not.toContain(code);
+    expect((await faults({ includeCleared: true })).map((f) => f.code)).toContain(code);
+    expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.markFaultSeen", "admin.clearFault"]));
+    expect(await clearFault({ code: "PT-ZZZZZZ" }, { actor: opActor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("a member cannot touch faults and is told 'Not found'", async () => {
+    // @spec §Administration · 8, U6
+    const me = await actorFor((await makePerson()).id);
+    expect(await markFaultSeen({ code: "PT-AAAAAA" }, { actor: me })).toMatchObject({ ok: false, code: "not-found", says: "Not found." });
+  });
+});
+
+describe("host", () => {
+  it("an unreachable database is an explicit failure, never an empty list", async () => {
+    // @spec §Administration · 3, U2
+    const dead = new Kysely<DB>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: "postgres://nobody:nothing@127.0.0.1:1/none", connectionTimeoutMillis: 500 }) }) });
+    const r = await dbReachable(dead);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.length).toBeGreaterThan(3);
+    await dead.destroy();
+    const ok = await dbReachable();
+    expect(ok.ok).toBe(true);
+    expect(hostSettings().map((s) => s.name)).toContain("DATABASE_URL");
+    expect(await opsCounts()).toMatchObject({ openFaults: expect.any(Number) });
+  });
+});
+
+describe("member states", () => {
+  it("suspending records the reason, tells the owners, stops acts for the company, and restoring reopens them", async () => {
+    // @spec §Administration · 5, U4
+    const owner = await makePerson();
+    const co = await makeCompany(owner.id);
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect(await setMemberState({ companyId: co.id, state: "suspended", reason: "" }, { actor: op })).toMatchObject({ ok: false, code: "input" });
+    expect((await setMemberState({ companyId: co.id, state: "suspended", reason: "Fake invoices reported twice" }, { actor: op })).ok).toBe(true);
+    const detail = await companyForOps(co.id);
+    expect(detail).toMatchObject({ state: "suspended", state_reason: "Fake invoices reported twice" });
+    expect(detail!.actions[0]).toMatchObject({ action: "admin.setMemberState", reason: "Fake invoices reported twice" });
+    const told = await db().selectFrom("notifications").selectAll().where("person_id", "=", owner.id).executeTakeFirstOrThrow();
+    expect(told.body).toBe("Fake invoices reported twice");
+
+    const asOwner = await actorFor(owner.id, co.id, "owner");
+    const blocked = await updateCompany({ name: "New name" }, { actor: asOwner });
+    expect(blocked).toMatchObject({ ok: false, code: "company-suspended" });
+    if (!blocked.ok) expect(blocked.says).toContain("Fake invoices reported twice");
+
+    expect(await setMemberState({ companyId: co.id, state: "suspended", reason: "again" }, { actor: op })).toMatchObject({ ok: false, code: "same-state" });
+    expect((await setMemberState({ companyId: co.id, state: "removed", reason: "Gone" }, { actor: op })).ok).toBe(true);
+    expect(await setMemberState({ companyId: co.id, state: "restricted", reason: "cannot go here" }, { actor: op })).toMatchObject({ ok: false, code: "bad-transition" });
+    expect((await setMemberState({ companyId: co.id, state: "active", reason: "Appeal upheld" }, { actor: op })).ok).toBe(true);
+    expect((await updateCompany({ name: "New name" }, { actor: await actorFor(owner.id, co.id, "owner") })).ok).toBe(true);
+    expect(await setMemberState({ companyId: co.id, state: "active", reason: "member trying" }, { actor: await actorFor(owner.id) })).toMatchObject({ ok: false, code: "not-found" });
+  });
+});
+
+describe("invite links", () => {
+  it("a link is capped and countable, shows the companies it produced, and a withdrawn link stops working", async () => {
+    // @spec §Administration · 6; §Account · 9, U3
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const made = await makeInviteLink({ cap: 1, note: "For the pilot" }, { actor: op });
+    expect(made.ok).toBe(true);
+    if (!made.ok) throw new Error(made.says);
+    const { id, code } = made.shows as { id: string; code: string };
+    const suffix = id.slice(-8);
+    const j1 = await join({ email: `inv-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv-${suffix}`, companyName: "Invited Co", inviteCode: code, device }, { actor: null });
+    expect(j1.ok).toBe(true);
+    const j2 = await join({ email: `inv2-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv2-${suffix}`, companyName: "Late Co", inviteCode: code, device: { ...device, ip: "10.9.0.2" } }, { actor: null });
+    expect(j2).toMatchObject({ ok: false, code: "invite-full" });
+    const links = await inviteLinks();
+    const link = links.find((l) => l.id === id)!;
+    expect(link).toMatchObject({ used: 1, cap: 1, note: "For the pilot" });
+    expect(link.uses.map((u) => u.name)).toEqual(["Invited Co"]);
+    expect(link.uses[0]!.acts).toBeGreaterThanOrEqual(1);
+
+    const two = await makeInviteLink({ cap: 5 }, { actor: op });
+    if (!two.ok) throw new Error(two.says);
+    const twoShows = two.shows as { id: string; code: string };
+    expect((await revokeInviteLink({ linkId: twoShows.id }, { actor: op })).ok).toBe(true);
+    const j3 = await join({ email: `inv3-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv3-${suffix}`, companyName: "Too Late", inviteCode: twoShows.code, device: { ...device, ip: "10.9.0.3" } }, { actor: null });
+    expect(j3).toMatchObject({ ok: false, code: "invite" });
+    expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.makeInviteLink", "admin.revokeInviteLink"]));
+  });
+});

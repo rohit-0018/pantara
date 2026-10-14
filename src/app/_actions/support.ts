@@ -1,0 +1,9 @@
+"use server";
+import type { Outcome } from "@/core/act";
+import { openTicket } from "@/modules/support/acts/tickets";
+
+const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
+
+export async function openTicketAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  return openTicket({ email: str(d, "email"), subject: str(d, "subject"), body: str(d, "body"), faultCode: str(d, "faultCode") });
+}

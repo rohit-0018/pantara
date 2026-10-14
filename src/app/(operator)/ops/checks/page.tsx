@@ -1,0 +1,38 @@
+import { pendingChecks, decidedChecks } from "@/modules/verification/queries";
+import { KIND_LABEL } from "@/modules/verification/schema";
+import { Room, Display, Lead, Card, Pill, Field, Textarea, Meta } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { EmptyState } from "@/ui/EmptyState";
+import { recordResultAction } from "@/app/_actions/verification";
+
+export const metadata = { title: "Identity checks" };
+
+export default async function Checks() {
+  const [pending, decided] = await Promise.all([pendingChecks(), decidedChecks(50)]);
+  return (
+    <div className="grid gap-5">
+      <Room>
+        <Display>Identity checks</Display>
+        <Lead className="mt-2">Waiting for a decision, oldest first. Your decision is recorded with the date and your name.</Lead>
+        {pending.length === 0 ? <div className="mt-5"><EmptyState title="Nothing waiting" what="A member starts a check from Settings → Verification; it lands here." /></div> : (
+          <div className="grid gap-2 mt-5">
+            {pending.map((c) => (
+              <Card key={c.id} tone="sunk" className="py-3 text-[13px]">
+                <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {new Date(c.created_at).toLocaleDateString("en-GB")} · via {c.provider}</div>
+                {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
+                <div className="flex gap-2 mt-3 flex-wrap items-start">
+                  <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>
+                  <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why (shown to them)"><Textarea name="notes" rows={2} maxLength={1000} /></Field></ActForm>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </Room>
+      <Room>
+        <Meta>Decided</Meta>
+        {decided.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{decided.map((c) => <li key={c.id}>{c.checked_at && new Date(c.checked_at).toLocaleString("en-GB")} · {KIND_LABEL[c.kind as keyof typeof KIND_LABEL]} · {c.company_name ?? c.person_email} · <Pill>{c.state}</Pill> by {c.checked_by_email ?? "provider"}{c.notes && <> · {c.notes}</>}</li>)}</ul>}
+      </Room>
+    </div>
+  );
+}

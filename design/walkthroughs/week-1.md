@@ -50,7 +50,7 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
     everywhere; `migrate verify` passes; the restore drill result is on `/ops/platform`.
 
 ## Status 2026-10-13
-Steps 1–7, 9, 10 and the refusal in 11 are built and driven locally. The identity half of
-step 3 is built and tested (`verification.test.ts`, 4 tests); the `/ops/checks` page lands
-with the admin module. Steps 8 (acts built and tested; the audit page is not yet), 11
-(worker command), 12 and 13 are next (design/12-plan week 1 days 3–5).
+Steps 1–10, the refusal in 11, and 12 are built and driven locally (identity:
+`verification.test.ts`; operator: `admin.test.ts`, `support.test.ts`; every `/ops/*` page
+returns 200 to an operator and 404 to a member, checked with curl). Step 11 (worker
+command) and 13 (restore drill, `/ops/platform` has the slot) are next.
