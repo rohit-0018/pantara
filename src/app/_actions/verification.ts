@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { startCheck } from "@/modules/verification/acts/start";
 import { recordResult } from "@/modules/verification/acts/record";

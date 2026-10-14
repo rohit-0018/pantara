@@ -1,0 +1,118 @@
+// design/walkthroughs/week-2.md as a script: post → match → agree → deliver → confirm → paid, and the Studio to a project.
+import { test, expect } from "@playwright/test";
+import { OPERATOR } from "./fixtures";
+import { member, join, signIn, passIdentity } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const poster = member("poster");
+const holder = member("holder");
+let code = "";
+
+test("two companies join; the holder passes an identity check", async ({ browser }) => {
+  const a = await browser.newContext(); const b = await browser.newContext(); const o = await browser.newContext();
+  const pa = await a.newPage(); const pb = await b.newPage(); const po = await o.newPage();
+  await join(pa, poster);
+  await join(pb, holder);
+  await passIdentity(pb, po, holder.email);
+  await a.close(); await b.close(); await o.close();
+});
+
+test("post a job with criteria and held funds; it is on the market at once", async ({ page }) => {
+  // @spec §Posting · 1, 2, 3; §The market · 8, U2
+  await signIn(page, poster.email, poster.password);
+  await page.goto("/jobs/new");
+  await page.locator('input[name="title"]').fill("Index the bridge events");
+  await page.locator('textarea[name="description"]').fill("A subgraph over the bridge contracts and a dashboard on top.");
+  await page.locator('select[name="fieldId"]').selectOption("PR");
+  await page.locator('input[name="price"]').fill("1,200.00");
+  await page.getByPlaceholder("Criterion 1").fill("Subgraph deployed and synced");
+  await page.getByPlaceholder("Criterion 2").fill("Dashboard shows the last 1,000 events");
+  await page.getByRole("button", { name: "Post it" }).click();
+  await expect(page).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
+  code = page.url().split("/").pop()!;
+  await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
+  await expect(page.getByText("£1,200")).toBeVisible();
+  await page.goto("/market");
+  await expect(page.getByRole("link", { name: "Index the bridge events" })).toBeVisible();
+});
+
+test("the holder accepts from the market; it is on their work list at once; the poster funds; the operator confirms receipt", async ({ browser }) => {
+  // @spec §A job · 4; §The work list · 2; SCOPE p4 Held funds
+  const h = await browser.newContext(); const p = await browser.newContext(); const o = await browser.newContext();
+  const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
+  await signIn(ph, holder.email, holder.password);
+  await ph.goto(`/jobs/${code}`);
+  await ph.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect(ph).toHaveURL(/\/work$/);
+  await expect(ph.getByText("your move: deliver")).toBeVisible();
+
+  await signIn(pp, poster.email, poster.password);
+  await pp.goto("/money");
+  await expect(pp.getByText("Waiting for your funding")).toBeVisible();
+  await pp.getByRole("button", { name: "Fund it" }).click();
+  await expect(pp.getByText(/Quote PT-/)).toBeVisible();
+
+  await signIn(po, OPERATOR.email, OPERATOR.password);
+  await po.goto("/ops/money");
+  const row = po.getByText(code).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await row.getByRole("button", { name: "Received" }).click();
+  await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
+  await pp.goto("/money");
+  await expect(pp.getByText("Held · 1")).toBeVisible();
+  await h.close(); await p.close(); await o.close();
+});
+
+test("deliver, both confirm, the operator records the transfer: settled, invoiced, on both records", async ({ browser }) => {
+  // @spec §A job · U3; design/08 lifecycle; review 13 A5
+  const h = await browser.newContext(); const p = await browser.newContext(); const o = await browser.newContext();
+  const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
+  await signIn(ph, holder.email, holder.password);
+  await ph.goto("/work");
+  await ph.getByRole("button", { name: "Mark delivered" }).click();
+  await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
+  await expect(ph.getByText("Hold: £1,200 · held")).toBeVisible();
+  await ph.getByRole("button", { name: "Confirm delivery" }).click();
+  await expect(ph.getByText("you confirmed · waiting on the other side")).toBeVisible();
+
+  await signIn(pp, poster.email, poster.password);
+  await pp.goto(`/jobs/${code}`);
+  await pp.getByRole("button", { name: "Confirm it is done" }).click();
+  await expect(pp.getByText("Both ticked")).toBeVisible();
+  await expect(pp.getByText("release pending")).toBeVisible();
+
+  await signIn(po, OPERATOR.email, OPERATOR.password);
+  await po.goto("/ops/money");
+  const row = po.getByText(code).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await row.locator('input[name="reference"]').fill("TRF-JOURNEY-1");
+  await row.getByRole("button", { name: "Sent to payee" }).click();
+  await expect(po.getByText("Releases to send · 0")).toBeVisible();
+
+  await pp.goto(`/jobs/${code}`);
+  await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
+  await ph.goto("/money");
+  await expect(ph.getByText("Settled · 1")).toBeVisible();
+  await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
+  await expect(ph.getByRole("link", { name: "£1,170 Settled from 1 jobs" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await h.close(); await p.close(); await o.close();
+});
+
+test("the Studio cuts an objective into priced rows, refuses what it cannot cut, and posts a project", async ({ page }) => {
+  // @spec §The Studio · 1, 2, 8, 11, U1, U5
+  await signIn(page, poster.email, poster.password);
+  await page.goto("/studio");
+  await page.locator('textarea[name="objective"]').fill("open a vegan bakery in Lisbon");
+  await page.getByRole("button", { name: /Cut it into jobs/ }).click();
+  await expect(page.getByText(/Nothing in the written-up trades/)).toBeVisible();
+  await page.locator('textarea[name="objective"]').fill("Get my smart contracts audited and shipped to production");
+  await page.getByRole("button", { name: /Cut it into jobs/ }).click();
+  await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Cut from audit-and-ship")).toBeVisible();
+  for (const seq of [1, 2, 3, 4, 5]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
+  await page.getByRole("button", { name: "Save the plan" }).click();
+  await expect(page.getByText("£4,500")).toBeVisible();
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
+  await expect(page.getByText("Jobs in order")).toBeVisible();
+  await expect(page.getByText("blocked").first()).toBeVisible();
+});

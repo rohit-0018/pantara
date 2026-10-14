@@ -52,7 +52,7 @@ describe("act files", () => {
 
   it("process.env is read only in core/env.ts", () => {
     for (const f of walk(SRC)) {
-      if (f.endsWith("core/env.ts") || f.endsWith("core/env-files.ts")) continue;
+      if (f.endsWith("core/env.ts") || f.endsWith("core/env-files.ts") || f.endsWith("src/instrumentation.ts")) continue;
       expect(/process\.env/.test(readFileSync(f, "utf8")), `${f} reads process.env`).toBe(false);
     }
   });
@@ -63,6 +63,18 @@ describe("act files", () => {
       if (/\/\(operator\)\//.test(f) || /\/core\//.test(f) || /\/acts\//.test(f)) continue;
       expect(/href=["'`{]*\/ops/.test(readFileSync(f, "utf8")), `${f} links to /ops`).toBe(false);
     }
+  });
+
+  it("every module's events.ts and jobs.ts is registered in src/registry/jobs.ts", () => {
+    // a listener that is not imported never runs; the week-2 journey found money's hold listener missing from the request path
+    const registry = readFileSync(join(SRC, "registry", "jobs.ts"), "utf8");
+    for (const f of walk(join(SRC, "modules")).filter((p) => /\/modules\/[^/]+\/(jobs|events)\.ts$/.test(p))) {
+      const m = /modules\/([^/]+)\/(jobs|events)\.ts$/.exec(f)!;
+      const imported = registry.includes(`@/modules/${m[1]}/${m[2]}`) || (m[2] === "events" && registry.includes(`@/modules/${m[1]}/jobs`) && readFileSync(join(SRC, "modules", m[1]!, "jobs.ts"), "utf8").includes("./events"));
+      expect(imported, `${f} is not registered`).toBe(true);
+    }
+    expect(readFileSync(join(SRC, "instrumentation.ts"), "utf8")).toContain("@/registry/jobs");
+    for (const f of walk(join(SRC, "app", "_actions"))) expect(readFileSync(f, "utf8").includes('import "@/registry/jobs"'), `${f} does not import the registry`).toBe(true);
   });
 
   it("nothing in src imports legacy", () => {

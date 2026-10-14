@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 // Three-line wrappers: read the form, call the act, set or clear the cookie, return what it said.
 import { redirect } from "next/navigation";
 import type { Outcome } from "@/core/act";

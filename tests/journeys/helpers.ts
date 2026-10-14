@@ -1,0 +1,45 @@
+// Shared journey steps: join (and confirm the mailed code), sign in, an operator passing an identity check.
+import { expect, type Page } from "@playwright/test";
+import { lastCode } from "./db";
+import { OPERATOR } from "./fixtures";
+
+export type Member = { email: string; password: string; handle: string; company: string };
+
+export function member(prefix: string): Member {
+  const stamp = `${prefix}-${Date.now().toString(36).slice(-5)}${Math.random().toString(36).slice(2, 5)}`;
+  return { email: `${stamp}@journey.test`, password: "a-long-enough-password-1", handle: stamp, company: `${prefix} Co` };
+}
+
+export async function join(page: Page, m: Member) {
+  await page.goto("/join");
+  await page.getByLabel("Company name").fill(m.company);
+  await page.getByLabel("Handle").fill(m.handle);
+  await page.getByLabel("Email").fill(m.email);
+  await page.getByLabel("Password").fill(m.password);
+  await page.getByRole("button", { name: "Join Pantara" }).click();
+  await expect(page).toHaveURL(/\/verify/);
+  await page.getByLabel(/code/i).fill(await lastCode(m.email));
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+export async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/enter");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/enter$/);
+}
+
+/** The member starts the identity check; the operator records it passed (SCOPE p4: identity before work). */
+export async function passIdentity(memberPage: Page, opsPage: Page, email: string) {
+  await memberPage.goto("/settings");
+  const card = memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await card.getByRole("button", { name: "Start" }).click();
+  await expect(card.getByText("started")).toBeVisible();
+  await signIn(opsPage, OPERATOR.email, OPERATOR.password);
+  await opsPage.goto("/ops/checks");
+  const row = opsPage.getByText(email).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await row.getByRole("button", { name: "Record passed" }).click();
+  await expect(opsPage.getByText(new RegExp(`Identity check · .*${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.* · passed by`))).toBeVisible();
+}

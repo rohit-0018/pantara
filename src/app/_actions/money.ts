@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";

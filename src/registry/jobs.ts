@@ -1,5 +1,5 @@
-// Composition root for background handlers: every module's jobs.ts, registered once.
-// Imported by the cron route and the worker; nothing else needs it.
+// Composition root: every module's jobs.ts (background handlers) and events.ts (in-transaction listeners), registered once.
+// Imported by src/instrumentation.ts at server start, by the cron route and by the worker. A contract test checks nothing is missing.
 import "@/core/jobs-core";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";

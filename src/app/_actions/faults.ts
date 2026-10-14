@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 // Records a page crash and returns the code the member sees.
 import { recordFault } from "@/core/faults";
 import { viewer } from "@/core/session";

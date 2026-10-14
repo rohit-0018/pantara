@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { markFaultSeen, clearFault } from "@/modules/admin/acts/faults";
 import { setMemberState } from "@/modules/admin/acts/members";

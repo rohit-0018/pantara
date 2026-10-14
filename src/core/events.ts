@@ -27,17 +27,24 @@ export async function writeEvent(t: Tx, actor: Who, e: EventInput, requestId: st
 }
 
 type Handler = (e: Emitted, t: Tx) => Promise<void>;
-const inTx: Map<string, Handler[]> = new Map();
-const afterCommit: Map<string, ((e: Emitted) => Promise<void>)[]> = new Map();
+// Kept on globalThis: Next bundles instrumentation, routes and actions separately, and a registry that lives in one
+// module instance is empty in another (the week-2 journey found no hold listener in the server-action bundle).
+const g = globalThis as unknown as { __pantaraInTx?: Map<string, Handler[]>; __pantaraAfter?: Map<string, ((e: Emitted) => Promise<void>)[]> };
+const inTx: Map<string, Handler[]> = (g.__pantaraInTx ??= new Map());
+const afterCommit: Map<string, ((e: Emitted) => Promise<void>)[]> = (g.__pantaraAfter ??= new Map());
 
 /** Runs inside the emitting transaction (e.g. score recompute, job room creation). */
 export function onEvent(name: string, h: Handler) {
-  inTx.set(name, [...(inTx.get(name) ?? []), h]);
+  const list = inTx.get(name) ?? [];
+  if (list.some((x) => x.toString() === h.toString())) return; // the same listener registered twice (HMR, two bundles) runs once
+  inTx.set(name, [...list, h]);
 }
 
 /** Runs after the transaction committed (e.g. notifications, enqueue jobs). */
 export function afterEvent(name: string, h: (e: Emitted) => Promise<void>) {
-  afterCommit.set(name, [...(afterCommit.get(name) ?? []), h]);
+  const list = afterCommit.get(name) ?? [];
+  if (list.some((x) => x.toString() === h.toString())) return;
+  afterCommit.set(name, [...list, h]);
 }
 
 export async function dispatchInTx(e: Emitted, t: Tx) {

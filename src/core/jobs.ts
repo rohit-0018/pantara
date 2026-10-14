@@ -8,7 +8,7 @@ import { deliverQueued } from "./ports/mailer";
 export type StepResult = { done: true } | { done: false; cursor: unknown; delayMs?: number };
 export type Handler = (payload: Record<string, unknown>, ctx: { cursor: unknown; jobId: string }) => Promise<StepResult | void>;
 
-const handlers = new Map<string, Handler>();
+const handlers: Map<string, Handler> = ((globalThis as unknown as { __pantaraJobs?: Map<string, Handler> }).__pantaraJobs ??= new Map());
 export function registerJob(kind: string, h: Handler) { handlers.set(kind, h); }
 
 export async function enqueue(kind: string, payload: Record<string, unknown> = {}, opts: { runAt?: Date; tx?: Tx; maxAttempts?: number } = {}): Promise<string> {

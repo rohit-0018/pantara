@@ -1,8 +1,9 @@
 // design/walkthroughs/week-1.md as a script. Runs on an empty, system-seeded database.
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { PUBLIC_ROUTES } from "../../src/core/public-routes";
 import { lastCode, mailsTo } from "./db";
 import { OPERATOR } from "./fixtures";
+import { signIn } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const member = { email: `ines-${stamp}@journey.test`, password: "a-long-enough-password-1", handle: `ines-${stamp}`, company: "Ines Studio" };
@@ -127,11 +128,3 @@ test("sessions: a second device shows up and can be ended from the first", async
   await expect(pb).toHaveURL(/\/enter/);
   await a.close(); await b.close();
 });
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/enter");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/enter$/);
-}

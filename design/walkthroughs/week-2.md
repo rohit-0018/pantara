@@ -1,0 +1,25 @@
+# Walkthrough · Week 2 — Work and money
+
+Run on the latest build. `npm run journeys` scripts steps 1–8 (`tests/journeys/week-2.spec.ts`).
+
+## Before
+- `npm run check` green; `migrate status` shows 0001–0003 applied; `seed:system` run (fields, job types, cut templates).
+- Two members with confirmed emails; the holder's identity check recorded passed by an operator (walkthrough 1, step 3).
+
+## Script
+1. **Post** (§Posting · 1–4, U1): `/jobs/new`, title, field, price `1,200.00`, two criteria, funds held when accepted → the job page shows the criteria and `£1,200`; `/market` lists it first.
+2. **Edit and history** (§Posting · 7, U5): edit the title → the history shows "Edited · changed title" with your name and the time. Withdraw and re-post (§Posting · 8, 9): the old job stays readable with the reason; the new one links back.
+3. **Market** (§The market · 1–4, 6, 7, U1, U5): search a word, narrow by field and price, sort by price; save a job; save a search and watch the notification arrive after `searches.evaluate` runs (worker or `/api/internal/jobs/run`).
+4. **Match** (§A job · 3, 4, 5, 9, U1, U2): ask a question as the holder and answer it as the poster; propose different terms and refuse them; Accept → `/work` shows the job under "Yours to move · deliver". A second company's Accept is refused with "Somebody already holds this job". An unverified company is refused with "Pass an identity check".
+5. **Fund** (SCOPE Held funds): poster `/money` → Fund it → a reference `PT-J-…`; operator `/ops/money` → Received → poster's Held shows `£1,200`; holder sees "funded".
+6. **Deliver and confirm** (§A job · U3): holder "Mark delivered" from `/work`; both confirm; the job reads "Both ticked" and the hold "release pending" (nothing says paid yet).
+7. **Settle** (design/08, 13 A5): operator "Sent to payee" with a reference → job "Settled"; holder `/money` Settled `£1,170` (2.5% fee), two invoices (`INV-…` to the payer, `INV-F-…` to the payee); poster's invoice page prints.
+8. **Studio** (§The Studio · 1–11): "open a vegan bakery in Lisbon" refuses and names the five written-up trades; "Get my smart contracts audited and shipped to production" cuts five rows from `audit-and-ship`, every price "record too thin"; set prices, save, Post → a project with five jobs and five dependencies, two of them blocked.
+9. **Hand back and dispute** (§A job · 6; design/08 §Disputes): on a second job, hand back before delivery → refund queued; on a third, deliver and dispute → hold frozen → operator decides a split with a reason → both parties notified, ledger balanced.
+10. **Projects** (§Projects · 1–8): make a project from posted jobs, set a dependency, try a loop (refused), the timeline reads from stored dates, totals derive from the jobs.
+
+## Status 2026-10-14
+Built and unit-tested: all of the above (`post.test.ts`, `work.test.ts`, `money.test.ts`,
+`projects.test.ts`, `prices.test.ts`, `studio.test.ts`). Journeys script steps 1, 4–8.
+Not yet: Stripe in test mode (needs the client's keys), invoice PDFs, society visibility
+(week 3), the production restore drill and the staging journey (need Vercel + Neon access).

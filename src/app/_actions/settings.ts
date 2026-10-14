@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
 import { changePassword, changeEmail, confirmEmailChange, enable2fa, confirm2fa, disable2fa } from "@/modules/accounts/acts/credentials";
