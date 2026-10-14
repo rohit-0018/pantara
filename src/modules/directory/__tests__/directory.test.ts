@@ -65,4 +65,20 @@ describe("the directory", () => {
     expect((await unshortlist({ companyId: a.co.id }, { actor: me.actor })).ok).toBe(true);
     expect((await shortlistOf(me.co.id)).map((x) => x.name)).toEqual(["Beta"]);
   });
+
+  it("lists obey the record's visibility: a hidden field and a members-only score vanish for a stranger, show to a member, and a filter on a hidden field cannot find it", async () => {
+    // @spec §How a record looks · 5, U2; §A company record · 7
+    await fields();
+    const a = await company("Hidden Co"); const b = await company("Nosy Co");
+    await db().updateTable("companies").set({ location: "Lisbon", score: 61, score_audience: "members", in_directory: true }).where("id", "=", a.co.id).execute();
+    await db().insertInto("record_visibility").values({ company_id: a.co.id, field: "location", audience: "nobody" }).execute();
+    const asStranger = (await companies({}, null, null)).find((c) => c.id === a.co.id)!;
+    expect(asStranger.location).toBeNull(); expect(asStranger.score).toBeNull(); expect(asStranger.hidden).toEqual(expect.arrayContaining(["location", "score"]));
+    const asMember = (await companies({}, b.co.id, b.actor)).find((c) => c.id === a.co.id)!;
+    expect(asMember.score).toBe(61); expect(asMember.location).toBeNull(); // members may see the score; nobody sees the location
+    const asSelf = (await companies({}, a.co.id, a.actor)).find((c) => c.id === a.co.id)!;
+    expect(asSelf.location).toBe("Lisbon");
+    expect((await companies({ location: "Lisbon" }, b.co.id, b.actor)).some((c) => c.id === a.co.id)).toBe(false); // the filter would otherwise reveal it
+    expect((await companies({ location: "Lisbon" }, a.co.id, a.actor)).some((c) => c.id === a.co.id)).toBe(true);
+  });
 });

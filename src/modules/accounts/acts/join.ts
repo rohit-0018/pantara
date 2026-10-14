@@ -1,5 +1,6 @@
 // accounts.join — SPEC §Account · 1 (signed in immediately), · 9 (invite link), §Terms · 1, §People (owner seat)
 import "../mail";
+import { safePath } from "@/core/public-routes";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { uuidv7 } from "@/core/ids";
@@ -77,7 +78,7 @@ export const join = defineAct({
     await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle: input.handle, personId, inviteLinkId } });
     await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80) } });
     return did<JoinShows>(`@${input.handle} exists. We sent a six-digit code to ${input.email}; enter it to start acting.`, {
-      href: "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },
+      href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },
     });
   },
 });

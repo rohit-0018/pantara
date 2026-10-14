@@ -3,10 +3,10 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { defineAct, did, GUEST } from "@/core/act";
+import { defineAct, did, GUEST, forgetTermsCache } from "@/core/act";
 import { db } from "@/core/db/client";
 import { Refused } from "@/core/errors";
-import { PUBLIC_ROUTES, isPublic } from "@/core/public-routes";
+import { PUBLIC_ROUTES, isPublic, safePath } from "@/core/public-routes";
 import { rules } from "@/core/authz";
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -154,6 +154,25 @@ describe("defineAct", () => {
     expect(a).toEqual(b);
   });
 
+  it("a material change to the terms blocks acting, not reading, until the new version is accepted", async () => {
+    // @spec §Terms and consent · 3, U2
+    const act = defineAct({ name: "test.terms", input: z.object({}), requires: "verified", async run() { return did("ok"); } });
+    const vid = "00000000-0000-7000-8000-00000000c0de";
+    await db().insertInto("terms_versions").values({ id: vid, kind: "terms", version: "9.0-test", body_md: "Material change.", material: true, published_at: new Date() }).execute();
+    forgetTermsCache();
+    try {
+      const stale = { ...GUEST, personId: "p", sessionId: "s", verified: true, termsAcceptedVersionId: "00000000-0000-7000-8000-00000000old0" };
+      const out = await act({}, { actor: stale });
+      expect(out.ok).toBe(false); if (!out.ok) { expect(out.code).toBe("terms"); expect(out.href).toBe("/promises"); }
+      expect((await act({}, { actor: { ...stale, termsAcceptedVersionId: vid } })).ok).toBe(true);
+      const readOnly = defineAct({ name: "test.terms-session", input: z.object({}), requires: "session", async run() { return did("ok"); } });
+      expect((await readOnly({}, { actor: stale })).ok).toBe(true); // accepting the new terms is itself a session act; it must not be blocked
+    } finally {
+      await db().deleteFrom("terms_versions").where("id", "=", vid).execute();
+      forgetTermsCache();
+    }
+  });
+
   it("requires: verified refuses an unverified actor with the /verify link", async () => {
     const act = defineAct({ name: "test.verified", input: z.object({}), requires: "verified", async run() { return did("ok"); } });
     const out = await act({}, { actor: { ...GUEST, personId: "p", sessionId: "s", verified: false } });
@@ -170,6 +189,12 @@ describe("public routes", () => {
     expect(isPublic("/settings")).toBe(false);
     expect(isPublic("/ops/faults")).toBe(false);
     expect(isPublic("/welcomex")).toBe(false);
+  });
+
+  it("a return path is a path on this site or the fallback", () => {
+    // @spec §Security · 2; §Signed out · 7
+    expect(safePath("/market?field=PR")).toBe("/market?field=PR");
+    for (const bad of ["//evil.example", "https://evil.example", "javascript:alert(1)", "/\\evil.example", "/x\r\nSet-Cookie: a=b", "", undefined, null]) expect(safePath(bad)).toBe("/");
   });
 });
 

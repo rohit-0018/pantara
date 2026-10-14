@@ -1,5 +1,6 @@
 // One box, one index, visibility at query time (SPEC §Search · 1–4, U1–U4). Every predicate mirrors the owning module's query; a test asserts parity.
 import { sql } from "kysely";
+import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
@@ -18,7 +19,7 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false)
     .where(sql<boolean>`to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')) @@ ${tsq}`)
     .where(f.field ? sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id = ${f.field})` : sql<boolean>`true`)
-    .orderBy("rank", "desc").limit(10).execute()).map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
+    .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows))).map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
   let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank")])
     .where(visibleTo(viewer)).where("poster.state", "=", "active").where(sql<boolean>`jobs.search @@ ${tsq}`).where("jobs.state", "<>", "draft");
   if (f.field) jq = jq.where("jobs.field_id", "=", f.field);

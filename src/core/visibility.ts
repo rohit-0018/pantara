@@ -49,3 +49,39 @@ export function visible(kind: ViewerKind, field: RecordField, map: VisibilityMap
   const audience = map[field] ?? "public";
   return RANK[kind] >= NEEDS[audience];
 }
+
+export const REDACTABLE = ["trade", "location", "size", "description", "headline", "summary", "fields"] as const;
+type Redactable = { id: string; score?: number | null } & Partial<Record<(typeof REDACTABLE)[number], unknown>>;
+
+/** The same rule as the record, applied to a list: each row loses what its company hides from this viewer (SPEC §How a record looks · 5, U2).
+ *  One query for the viewer's memberships, one for their counterparties, one for the maps, one for score audiences; never one per row. */
+export async function redactForViewer<T extends Redactable>(q: Kysely<DB>, viewer: Actor | null, rows: T[]): Promise<(T & { hidden: string[] })[]> {
+  if (rows.length === 0) return [];
+  if (viewer?.operator) return rows.map((r) => ({ ...r, hidden: [] }));
+  const ids = rows.map((r) => r.id);
+  const [mine, worked, maps, audiences] = await Promise.all([
+    viewer ? q.selectFrom("memberships").select("company_id").where("person_id", "=", viewer.personId).where("removed_at", "is", null).where("company_id", "in", ids).execute() : [],
+    viewer?.companyId ? q.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", ["confirmed", "paid"])
+      .where((eb) => eb.or([eb("company_id", "=", viewer.companyId!), eb("holder_company_id", "=", viewer.companyId!)])).execute() : [],
+    q.selectFrom("record_visibility").select(["company_id", "field", "audience"]).where("company_id", "in", ids).execute(),
+    q.selectFrom("companies").select(["id", "score_audience"]).where("id", "in", ids).execute(),
+  ]);
+  const self = new Set(mine.map((m) => m.company_id));
+  const counterparties = new Set(worked.flatMap((j) => [j.company_id, j.holder_company_id]).filter((x): x is string => !!x && x !== viewer?.companyId));
+  const mapOf = new Map<string, VisibilityMap>();
+  for (const m of maps) mapOf.set(m.company_id, { ...(mapOf.get(m.company_id) ?? {}), [m.field]: m.audience as Audience });
+  const audienceOf = new Map(audiences.map((a) => [a.id, a.score_audience as Audience]));
+  return rows.map((r) => {
+    const kind: ViewerKind = self.has(r.id) ? "self" : counterparties.has(r.id) ? "counterparty" : viewer ? "member" : "public";
+    const map = mapOf.get(r.id) ?? {};
+    const hidden: string[] = [];
+    const out = { ...r } as T & { hidden: string[] };
+    for (const f of REDACTABLE) {
+      if (!(f in r)) continue;
+      if (!visible(kind, f, map)) { (out as Record<string, unknown>)[f] = Array.isArray(r[f]) ? [] : null; hidden.push(f); }
+    }
+    if ("score" in r && !visible(kind, "score", map, audienceOf.get(r.id) ?? "public")) { (out as Record<string, unknown>).score = null; hidden.push("score"); }
+    out.hidden = hidden;
+    return out;
+  });
+}

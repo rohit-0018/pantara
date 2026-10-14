@@ -25,6 +25,12 @@ export const PUBLIC_ROUTES = [
   "/sitemap.xml",
 ] as const;
 
+/** A return path is a path on this site or nothing: never a scheme, never protocol-relative, never a header-breaking character (SPEC §Security · 2). */
+export function safePath(to: string | null | undefined, fallback = "/"): string {
+  if (!to || !to.startsWith("/") || to.startsWith("//") || /[\\\r\n]/.test(to) || to.length > 500) return fallback;
+  return to;
+}
+
 export function isPublic(pathname: string): boolean {
   for (const r of PUBLIC_ROUTES) {
     if (r.endsWith("/")) { if (pathname === r.slice(0, -1) || pathname.startsWith(r)) return true; }

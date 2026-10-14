@@ -2,6 +2,7 @@
 import "../mail";
 import { z } from "zod";
 import { TOTP } from "otpauth";
+import { safePath } from "@/core/public-routes";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { within } from "@/core/rate";
@@ -24,7 +25,7 @@ async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0][
     await queueMail(tx, { to: p.email, template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country } });
   }
   await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80), newDevice: !known } });
-  const href = to && to.startsWith("/") && !to.startsWith("//") ? to : "/";
+  const href = safePath(to);
   return did<SignInShows>("Signed in.", { href, shows: { sessionToken: token, personId } });
 }
 

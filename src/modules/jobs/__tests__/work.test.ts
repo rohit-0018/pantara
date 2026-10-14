@@ -262,4 +262,16 @@ describe("saved jobs, saved searches, expiry", () => {
     expect(await notices(poster.p.id)).toContain("job.expired");
     expect((await workList(poster.co.id)).ended.map((r) => r.code)).toContain(stale.code);
   });
+
+  it("a viewer reads only: saving a job and asking a question are refused with the role named", async () => {
+    // @spec §People inside a company · 3, U2
+    await fields();
+    const poster = await company();
+    const job = await posted(poster.actor);
+    const v = await makePerson(); await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: v.id, company_id: poster.co.id, role: "viewer" }).execute();
+    const viewerActor = await actorFor(v.id, poster.co.id, "viewer");
+    const saved = await saveJob({ jobId: job.jobId }, { actor: viewerActor });
+    expect(saved).toMatchObject({ ok: false, code: "not-allowed" }); if (!saved.ok) expect(saved.says).toContain("viewer reads");
+    expect(await ask({ jobId: job.jobId, body: "Which chain?" }, { actor: viewerActor })).toMatchObject({ ok: false, code: "not-allowed" });
+  });
 });

@@ -63,7 +63,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const input = parsed.data;
     // 2. actor
     const actor = opts.actor === undefined ? await currentViewer() : opts.actor;
-    const gate = requireActor(def.requires, actor);
+    const gate = requireActor(def.requires, actor) ?? await requireTerms(def.requires, actor);
     if (gate) return gate;
     const who = actor ?? GUEST;
     // 3. rate
@@ -115,6 +115,25 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   act.requires = def.requires;
   registry.set(def.name, act as Act<unknown, unknown>);
   return act;
+}
+
+let termsCache: { id: string | null; until: number } = { id: null, until: 0 };
+/** The id of the current material terms version, or null; re-read every 30 s so a newly published version bites within a minute. */
+async function currentMaterialTerms(): Promise<string | null> {
+  if (Date.now() < termsCache.until) return termsCache.id;
+  const v = await db().selectFrom("terms_versions").select(["id", "material"]).where("kind", "=", "terms").orderBy("published_at", "desc").limit(1).executeTakeFirst();
+  termsCache = { id: v?.material ? v.id : null, until: Date.now() + 30_000 };
+  return termsCache.id;
+}
+/** Test hook: forget the cached version so a test that publishes terms sees them at once. */
+export function forgetTermsCache() { termsCache = { id: null, until: 0 }; }
+
+/** A material change to the terms must be accepted before acting again; reading is never blocked (SPEC §Terms · 3, U2). */
+async function requireTerms(requires: Requires, actor: Actor | null): Promise<Didnt | null> {
+  if (!actor || requires === "none" || requires === "session" || requires === "operator") return null;
+  const current = await currentMaterialTerms();
+  if (!current || actor.termsAcceptedVersionId === current) return null;
+  return { ok: false, refused: true, says: "The terms changed in a way that matters. Read and accept the new version before acting again.", code: "terms", href: "/promises" };
 }
 
 function requireActor(requires: Requires, actor: Actor | null): Didnt | null {

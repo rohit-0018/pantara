@@ -37,6 +37,7 @@ export const signOut = defineAct({
   input: z.object({}),
   requires: "session",
   async run({ actor, tx, emit }) {
+    may(actor, "session.own", null);
     await revokeSession(tx, actor.sessionId, "signed out");
     await emit({ name: "session.ended", subjectType: "session", subjectId: actor.sessionId, data: { byOwner: true } });
     return did("Signed out.", { href: "/welcome" });
@@ -48,6 +49,7 @@ export const switchCompany = defineAct({
   input: SwitchCompanyInput,
   requires: "session",
   async run({ input, actor, tx, emit }) {
+    may(actor, "session.own", null);
     const m = await tx.selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
       .select(["memberships.company_id", "companies.name", "companies.state"])
       .where("person_id", "=", actor.personId).where("company_id", "=", input.companyId).where("removed_at", "is", null).executeTakeFirst();

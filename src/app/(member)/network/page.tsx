@@ -20,7 +20,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   if (!actor.companyId) redirect("/settings");
   const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
   const [edges, within, holes, avail, fields, path] = await Promise.all([
-    edgesFor(actor.companyId, { field: sp.field, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined, minPrice: sp.min ? BigInt(Math.round(Number(sp.min) * 100)) : undefined }),
+    edgesFor(actor.companyId, { field: sp.field, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined, minPrice: sp.min ? BigInt(Math.round(Number(sp.min) * 100)) : undefined }, actor),
     reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));

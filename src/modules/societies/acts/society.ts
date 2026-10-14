@@ -195,6 +195,7 @@ export const inviteCompany = defineAct({
   name: "societies.inviteCompany",
   input: MemberInput,
   requires: "company",
+  rate: { gate: "invites", subject: (_, a) => a.companyId! },
   async run({ input, actor, tx, emit }) {
     const { s } = await runs(tx, actor, input.societyId);
     await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId })).execute();

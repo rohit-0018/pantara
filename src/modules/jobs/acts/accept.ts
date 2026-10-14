@@ -110,6 +110,7 @@ export const withdrawCounterOffer = defineAct({
   input: WithdrawCounterOfferInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null);
     const offer = await tx.selectFrom("counter_offers").selectAll().where("id", "=", input.offerId).forUpdate().executeTakeFirst();
     if (!offer || offer.by_company_id !== actor.companyId) throw new Refused("No such offer of yours.", "not-found");
     if (offer.state !== "proposed") throw new Refused(`That offer was already ${offer.state}.`, "already-decided");
@@ -123,6 +124,7 @@ export const invite = defineAct({
   name: "jobs.invite",
   input: InviteInput,
   requires: "company",
+  rate: { gate: "invites", subject: (_, a) => a.companyId! },
   async run({ input, actor, tx, emit }) {
     const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "holder_company_id"]).where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");

@@ -9,7 +9,7 @@ import { joinAction } from "@/app/_actions/auth";
 
 export const metadata = { title: "Join" };
 
-export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string }> }) {
+export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string; to?: string }> }) {
   // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
   const already = await viewer();
   if (already) redirect(already.verified ? "/" : "/verify");
@@ -29,6 +29,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
         <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>
         {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
         {sp.member && <input type="hidden" name="memberInviteToken" value={sp.member} />}
+        {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1" /> Allow non-essential analytics (off unless you say so).</label>
         <p className="text-[12.5px] text-ink-3">By joining you accept the <Link href="/promises" className="underline">terms{terms ? ` (version ${terms.version})` : ""}</Link>. The version and the moment are recorded.</p>
       </ActForm>

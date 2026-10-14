@@ -12,6 +12,7 @@ export const JoinInput = z.object({
   password,
   handle,
   companyName: shortText(120).min(1, "Name the company."),
+  to: z.string().max(500).optional(),
   kind: z.enum(["company", "individual"]).default("company"),
   termsVersionId: z.string().uuid().optional(),
   inviteCode: z.string().trim().max(64).optional(),
@@ -22,7 +23,7 @@ export type JoinInput = z.infer<typeof JoinInput>;
 
 export const SignInInput = z.object({ email, password: z.string().min(1).max(200), to: z.string().max(500).optional() });
 export const SignInSecondInput = z.object({ ticket: z.string().min(10).max(200), code: z.string().trim().min(6).max(24) });
-export const VerifyInput = z.object({ code });
+export const VerifyInput = z.object({ code, to: z.string().max(500).optional() });
 export const CorrectEmailInput = z.object({ email });
 export const RequestResetInput = z.object({ email });
 export const ResetInput = z.object({ email, code, password });

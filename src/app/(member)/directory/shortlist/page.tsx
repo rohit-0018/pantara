@@ -15,7 +15,7 @@ export default async function Shortlist() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/directory/shortlist");
   if (!actor.companyId) redirect("/settings");
-  const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId), postedBy(actor.companyId)]);
+  const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor), postedBy(actor.companyId)]);
   const open = jobs.filter((j) => j.state === "open");
   const tz = actor.settings.timezone;
   return (
@@ -29,7 +29,7 @@ export default async function Shortlist() {
               <tbody>{rows.map((c) => (
                 <tr key={c.id} className="border-t border-line align-top">
                   <td className="py-2 pr-3"><Link className="font-semibold underline" href={`/record/${c.handle}`}>{c.name}</Link>{c.available && <Pill className="ml-1">available</Pill>}<div className="text-ink-3">{c.trade}</div></td>
-                  <td className="pr-3"><b>{c.score}</b><div className="text-ink-3 text-[11.5px]">id {c.components?.identity?.points ?? 0} · pr {c.components?.profile?.points ?? 0} · dl {c.components?.delivery?.points ?? 0} · pay {c.components?.paying?.points ?? 0}</div></td>
+                  <td className="pr-3">{c.score === null ? <span className="text-ink-3">kept private</span> : <b>{c.score}</b>}<div className="text-ink-3 text-[11.5px]">id {c.components?.identity?.points ?? 0} · pr {c.components?.profile?.points ?? 0} · dl {c.components?.delivery?.points ?? 0} · pay {c.components?.paying?.points ?? 0}</div></td>
                   <td className="pr-3">{c.deliveries}</td>
                   <td className="pr-3">{fmt(c.volume, "GBP")}</td>
                   <td className="pr-3">{c.last_delivered ? new Date(c.last_delivered).toLocaleDateString("en-GB", { timeZone: tz }) : "—"}</td>

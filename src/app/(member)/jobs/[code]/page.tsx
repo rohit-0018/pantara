@@ -24,7 +24,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (!job) notFound();
   const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
-  const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id) : [];
+  const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   const tz = actor?.settings.timezone ?? "Europe/London";
   const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
   const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);

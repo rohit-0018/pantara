@@ -15,7 +15,7 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 export async function joinAction(_: Outcome | null, data: FormData): Promise<Outcome> {
   const out = await join({
     email: str(data, "email"), password: str(data, "password"), handle: str(data, "handle"), companyName: str(data, "companyName"),
-    kind: str(data, "kind") ?? "company", inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined,
+    kind: str(data, "kind") ?? "company", inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined, to: str(data, "to") || undefined,
     consent: { analytics: data.get("analytics") === "on" }, device: await deviceFromRequest(),
   }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
@@ -42,7 +42,7 @@ export async function signInSecondAction(_: Outcome | null, data: FormData): Pro
 }
 
 export async function verifyAction(_: Outcome | null, data: FormData): Promise<Outcome> {
-  return verifyEmail({ code: str(data, "code") });
+  return verifyEmail({ code: str(data, "code"), to: str(data, "to") || undefined });
 }
 export async function resendAction(_: Outcome | null, __: FormData): Promise<Outcome> { return resendCode({}); }
 export async function correctEmailAction(_: Outcome | null, data: FormData): Promise<Outcome> { return correctEmail({ email: str(data, "email") }); }

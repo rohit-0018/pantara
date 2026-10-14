@@ -6,7 +6,8 @@ import { verifyAction, resendAction, correctEmailAction } from "@/app/_actions/a
 
 export const metadata = { title: "Confirm your email" };
 
-export default async function Verify() {
+export default async function Verify({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
+  const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/verify");
   if (actor.verified) redirect("/");
@@ -15,6 +16,7 @@ export default async function Verify() {
       <Display>Six digits, and you can act.</Display>
       <Lead className="mt-3">We sent a code to <b className="text-ink">{actor.email}</b>. Reading needs nothing; posting, accepting and messaging wait for it.</Lead>
       <ActForm action={verifyAction} submit="Confirm" className="mt-6 grid gap-4">
+        {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <Field label="Code"><Input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required autoComplete="one-time-code" className="font-mono text-[20px] tracking-[0.3em]" /></Field>
       </ActForm>
       <Rule />

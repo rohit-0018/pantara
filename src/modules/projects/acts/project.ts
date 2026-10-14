@@ -122,6 +122,7 @@ export const inviteCompany = defineAct({
   name: "projects.inviteCompany",
   input: InviteInput,
   requires: "company",
+  rate: { gate: "invites", subject: (_, a) => a.companyId! },
   async run({ input, actor, tx, emit }) {
     const p = await own(tx, actor, input.projectId);
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");

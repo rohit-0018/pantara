@@ -1,5 +1,6 @@
 // accounts.verifyEmail / resendCode / correctEmail — SPEC §Account · 2, 3
 import "../mail";
+import { safePath } from "@/core/public-routes";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { within } from "@/core/rate";
@@ -18,7 +19,7 @@ export const verifyEmail = defineAct({
     await spendCode(tx, actor.personId, "verify", input.code);
     await tx.updateTable("persons").set({ verified_at: new Date() }).where("id", "=", actor.personId).execute();
     await emit({ name: "person.verified", subjectType: "person", subjectId: actor.personId });
-    return did("Confirmed. You can act now.", { href: "/" });
+    return did("Confirmed. You can act now.", { href: safePath(input.to) });
   },
 });
 

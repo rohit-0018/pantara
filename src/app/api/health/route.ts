@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbReachable } from "@/modules/admin/queries";
+import { recordFault } from "@/core/faults";
 
 export const dynamic = "force-dynamic";
 
@@ -7,5 +8,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const r = await dbReachable();
   if (r.ok) return NextResponse.json({ ok: true, db: "reachable", ms: r.ms });
-  return NextResponse.json({ ok: false, db: "unreachable", error: r.error.slice(0, 200) }, { status: 503 });
+  const code = await recordFault({ route: "api/health", message: r.error }); // the detail goes to /ops/faults, the public gets a code
+  return NextResponse.json({ ok: false, db: "unreachable", code }, { status: 503 });
 }

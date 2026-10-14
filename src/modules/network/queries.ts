@@ -1,11 +1,13 @@
 // The map is built from real jobs for the signed-in member; reach is computed and bounded (SPEC §The network · 1–4, 6, 8, 9, U1–U3, U6).
 import { sql } from "kysely";
+import { redactForViewer } from "@/core/visibility";
+import type { Actor } from "@/core/session";
 import { db } from "@/core/db/client";
 
 export type EdgeFilters = { field?: string; from?: Date; to?: Date; minPrice?: bigint };
 
 /** First-degree edges: one per counterparty, from confirmed/paid jobs (solid) plus confirmed vouches (dotted). */
-export async function edgesFor(companyId: string, f: EdgeFilters = {}) {
+export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: Actor | null = null) {
   let q = db().selectFrom("jobs as j").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when j.company_id = ${companyId} then j.holder_company_id else j.company_id end`))
     .select(["c.id", "c.handle", "c.name", "c.score", sql<number>`count(*)`.as("jobs"), sql<Date>`min(coalesce(j.confirmed_at, j.paid_at))`.as("first_at"), sql<Date>`max(coalesce(j.confirmed_at, j.paid_at))`.as("last_at"), sql<string>`sum(j.price)::text`.as("total"), sql<string[]>`array_agg(distinct j.field_id)`.as("fields"), sql<string[]>`array_agg(distinct j.currency)`.as("currencies")])
     .where("j.state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb("j.company_id", "=", companyId), eb("j.holder_company_id", "=", companyId)]));
@@ -17,7 +19,7 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}) {
   const vouches = await db().selectFrom("vouches as v").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when v.from_company_id = ${companyId} then v.to_company_id else v.from_company_id end`))
     .select(["c.id", "c.handle", "c.name", "c.score"]).where("v.state", "=", "confirmed").where((eb) => eb.or([eb("v.from_company_id", "=", companyId), eb("v.to_company_id", "=", companyId)])).execute();
   const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id)).map((v) => ({ ...v, jobs: 0, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
-  return [...solid, ...dotted];
+  return redactForViewer(db(), viewer, [...solid, ...dotted]);
 }
 
 const EDGES = sql`select company_id as a, holder_company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null union select holder_company_id as a, company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null`;

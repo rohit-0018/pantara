@@ -33,7 +33,7 @@ export const PostInput = JobBody.extend({
   projectId: z.string().uuid().optional(),
 });
 export const EditInput = JobBody.partial().extend({ jobId: z.string().uuid() });
-export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()) });
+export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()).refine((b) => JSON.stringify(b).length <= 20_000, "A draft holds at most 20,000 characters.") });
 export const DeleteDraftInput = z.object({ draftId: z.string().uuid() });
 export const WithdrawInput = z.object({ jobId: z.string().uuid(), reason: z.string().trim().min(3, "Say why; it is recorded.").max(1000) });
 export const RepostInput = z.object({ jobId: z.string().uuid(), deadline: futureDate.optional().nullable() });

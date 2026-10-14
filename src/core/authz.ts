@@ -14,7 +14,8 @@ export type Rule<S> = (ctx: { actor: Actor; subject: S }) => true | string;
 export const rules = {
   // ── accounts / companies ──
   "person.self": (({ actor }) => actor.personId ? true : "You are not signed in.") as Rule<unknown>,
-  "company.act": (({ actor }) => actor.companyId ? true : "Pick a company first.") as Rule<unknown>,
+  "session.own": (({ actor }) => actor.sessionId ? true : "You are not signed in.") as Rule<unknown>,
+  "company.act": (({ actor }) => !actor.companyId ? "Pick a company first." : roleAtLeast(actor, "manager") ? true : "A viewer reads; ask an owner or a manager to act for the company.") as Rule<unknown>,
   "company.edit": (({ actor }) => roleAtLeast(actor, "manager") ? true : "Only an owner or a manager can change the company.") as Rule<unknown>,
   "company.manage_members": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change who is on the account.") as Rule<unknown>,
   "company.transfer": (({ actor }) => actor.role === "owner" ? true : "Only an owner can hand the account over.") as Rule<unknown>,

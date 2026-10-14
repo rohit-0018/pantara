@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { safePath } from "@/core/public-routes";
 import { Room, Display, Lead, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { signInAction } from "@/app/_actions/auth";
@@ -9,7 +10,7 @@ export const metadata = { title: "Sign in" };
 
 export default async function Enter({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
   const sp = await searchParams;
-  if (await viewer()) redirect(sp.to && sp.to.startsWith("/") ? sp.to : "/");
+  if (await viewer()) redirect(safePath(sp.to));
   return (
     <Room className="max-w-[480px] mx-auto mt-2">
       <Display>Sign in</Display>
@@ -19,7 +20,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>
         <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
       </ActForm>
-      <p className="mt-5 text-[13px] text-ink-3"><Link href="/forgot" className="underline">Forgotten your password?</Link> · Not a member yet? <Link href="/join" className="underline">Join</Link></p>
+      <p className="mt-5 text-[13px] text-ink-3"><Link href="/forgot" className="underline">Forgotten your password?</Link> · Not a member yet? <Link href={sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join"} className="underline">Join</Link></p>
     </Room>
   );
 }
