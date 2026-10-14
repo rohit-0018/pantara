@@ -57,6 +57,8 @@ dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-
 | Operator | `/ops/checks` (an entity check started), `/ops/tickets`, `/ops/reports` (a report taken, an appeal), `/ops/members` (Ione restricted), `/ops/invites`, `/ops/faults` (two), `/ops/settings` (plans), `/ops/platform` (last 24 h) |
 | Roles | sign in as dev-viewer@: every control is gone and `WhyNot` says why |
 
+Step by step, with what each screen should say: `design/walkthroughs/local-test-script.md`.
+
 ## Prove it
 
 | Command | What it proves |
