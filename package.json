@@ -20,6 +20,7 @@
     "seed:system": "tsx scripts/seed-system.ts",
     "release": "npm run migrate up && npm run seed:system",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:features": "tsx scripts/seed-features.ts",
     "seed:local": "tsx scripts/seed-local.ts",
     "worker": "tsx scripts/worker.ts",
     "backup": "tsx scripts/backup.ts",

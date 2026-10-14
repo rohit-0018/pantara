@@ -28,6 +28,34 @@ conversation, a vouch request and a room invite waiting, so every screen has som
 it. The demo seed goes through the real acts, resumes if it stops half way, and does
 nothing the second time.
 
+### Test every feature, one by one
+
+`npm run seed:features` (after `seed:local` and `seed:demo`, local only, safe to run twice) leaves
+every screen with something waiting for Dev Co and for the operator. Sign in as
+dev-owner@example.test (also dev-manager@ and dev-viewer@ for the roles), and as
+dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-staple`.
+
+| Feature | Where to look |
+|---|---|
+| Jobs in every state | `/work` (open, accepted, delivered waiting for your tick, paid, disputed, handed back, withdrawn and re-cut, expired); `/market` for the open ones, the "Disputed" state too |
+| Questions, counter-offer, invitation | the open job "Explorer front end…": one question to answer, a counter-offer to decide, an invitation Northwind can accept or decline |
+| Hand-on | Northwind's job "Held by Dev Co, hand-on proposed…": Northwind decides on its job page |
+| Draft, template, saved job, saved search | `/jobs/new` (Drafts, Templates), `/market/saved` |
+| Money | `/money`: You owe (accepted, unpaid), Held, Owed to you, Settled with invoices, a payout destination and a £1,000 payout request; the USDC job's instructions |
+| Operator money queues | `/ops/money`: a USDC receipt to confirm, a release and a refund to record, a dispute to decide, a payout to send |
+| Societies | `/societies`: Explorer builders (yours, vote door, two applicants), Score seventy (score door, try to apply), Capital table (invitation in your requests) |
+| Requests | `/inbox/requests`: a vouch offered to you, a society invitation, an offer on your Wire post |
+| Messages | `/inbox`: a live thread, an archived one, a muted one, and a message to Ione held by their contact rule |
+| Wire | `/wire`: your two posts with a reply, a quote and a like; a topic and a field followed |
+| Network | `/network`: lines from accepted jobs, reach, availability on, an introduction you asked for |
+| Record | `/record/devco`: headline, links, a declared licence waiting for confirmation, a credential link, location shown to members only |
+| Project and Studio | `/projects` (Explorer v2 with a dependency and an invitation out), `/studio` (a priced plan with one row posted) |
+| Assistant, prices, SEO | `/assistant` (a thread of two), `/prices` (a saved view and an alert), `/seo` (a finished scan with three proposed jobs) |
+| Plans | `/premium`: an Operator plan purchase pending until the operator records it on `/ops/money` |
+| Help | `/help`: two tickets, one answered |
+| Operator | `/ops/checks` (an entity check started), `/ops/tickets`, `/ops/reports` (a report taken, an appeal), `/ops/members` (Ione restricted), `/ops/invites`, `/ops/faults` (two), `/ops/settings` (plans), `/ops/platform` (last 24 h) |
+| Roles | sign in as dev-viewer@: every control is gone and `WhyNot` says why |
+
 ## Prove it
 
 | Command | What it proves |

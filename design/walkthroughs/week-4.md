@@ -98,6 +98,8 @@ A verifier over that round led to Stripe idempotency keys on transfers and refun
 scan being final, reconcile bounded to a day, the brand colour off every ground it failed
 contrast on, and a last-24-hours readout on the platform page (events, faults and their
 rate, mail, jobs). Axe over every page with demo data is clean; the perf budget holds.
+`npm run seed:features` (2026-10-14) then fills the local database so every feature can be
+tested one by one as Dev Co and as the operator; the README table says where each shows.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
