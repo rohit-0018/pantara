@@ -32,7 +32,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const [looking, typical] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency)]);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const when = (d: Date | null) => d ? fmtDateTime(d, tz) : null;
-  const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);
+  const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted", "delivered"].includes(job.state); // the same rule as the work list
   return (
     <div className="grid gap-6 pt-2">
       <Room>

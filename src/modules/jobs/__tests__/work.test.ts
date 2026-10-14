@@ -8,7 +8,7 @@ import { ask, answer } from "../acts/questions";
 import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute } from "../acts/move";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
-import { jobByCode, historyOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow } from "../queries";
+import { jobByCode, historyOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market } from "../queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
@@ -228,6 +228,7 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     await deliver({ jobId: second.jobId }, { actor: holder.actor });
     expect((await dispute({ jobId: second.jobId, reason: "The subgraph is not deployed" }, { actor: poster.actor })).ok).toBe(true);
     expect((await jobByCode(second.code, poster.actor))!.state).toBe("disputed");
+    expect((await market({ state: "disputed" }, poster.actor)).rows.map((r) => r.code)).toContain(second.code); // Figure 9: a Disputed row on the market
     expect(await notices(holder.p.id)).toContain("job.disputed");
   });
 });

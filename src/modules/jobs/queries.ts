@@ -29,7 +29,7 @@ export type MarketParams = {
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
 };
 
-const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid"]);
+const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]); // Figure 9 lists a Disputed row
 
 /** ONE query serves the market: filters, search, sort, paging, visibility (SPEC §The market · 1–4, 8, U1, U2, U5). */
 export async function market(params: MarketParams, viewer: Viewer) {

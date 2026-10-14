@@ -47,7 +47,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           <Select name="sort" defaultValue={sp.sort ?? "newest"} aria-label="Sort"><option value="newest">Newest</option><option value="oldest">Open longest</option><option value="price_desc">Price, high first</option><option value="price_asc">Price, low first</option><option value="deadline">Deadline, soonest</option></Select>
           <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Apply</button>
           <div className="md:col-span-7 flex gap-2 flex-wrap text-[12.5px] items-center">
-            <span className="text-ink-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
+            <span className="text-ink-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid", "disputed"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
             <span className="text-ink-3 ml-3">Pays in:</span>{[["", "any"], ["fiat", "bank/card"], ["usdc", "USDC"]].map(([v, l]) => <Link key={v} href={qs({ pay: v || undefined, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.pay ?? "") === v ? "bg-line" : "bg-sunk"}`}>{l}</Link>)}
             {filtered && <Link href="/market" className="underline ml-3">Clear</Link>}
           </div>
