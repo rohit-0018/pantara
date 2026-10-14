@@ -1,6 +1,7 @@
 # Local test script — every feature, one by one
 
-For a tester on the local build: http://localhost:3000 after `npm run dev`, with `seed:local`,
+For a tester on the local build: http://localhost:3000 after `npm run dev` in one terminal and
+`npm run worker` in another (exports, releases, mail and digests run there), with `seed:local`,
 `seed:demo` and `seed:features` run. Each step says what to do and what you should see. Anything
 else is a bug: note the page, the sentence you saw, and any `PT-XXXXXX` code.
 
