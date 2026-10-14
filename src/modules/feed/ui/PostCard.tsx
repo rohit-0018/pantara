@@ -5,12 +5,14 @@ import type { Actor } from "@/core/session";
 import { fmt } from "@/core/money";
 import { Card, Pill, Mono, Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { allowed } from "@/core/authz";
 import * as A from "@/app/_actions/feed";
 import type { feed } from "../queries";
 
 export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
 export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor | null; full?: boolean }) {
+  const gate = allowed(actor, "company.act", null); // a viewer reads the Wire; the controls give way to the reason
   const mine = !!actor?.companyId && actor.companyId === p.company_id;
   const tz = actor?.settings ?? DEFAULT_FMT;
   return (
@@ -26,13 +28,13 @@ export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor
       {p.job_code && <div className="mt-2 text-[13px]"><Mono>{p.job_code}</Mono> · <Link className="underline" href={`/jobs/${p.job_code}`}>{p.job_title}</Link> · {p.job_price !== null && fmt(p.job_price, p.job_currency ?? "GBP")} · {p.job_state}</div>}
       {!p.tombstone && actor?.companyId && (
         <div className="mt-2 flex gap-2 flex-wrap items-start text-[12.5px]">
-          {p.liked ? <ActForm action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm> : <ActForm action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm>}
+          {p.liked ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm> : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm>}
           {!p.parent_id && <Link href={`/wire/${p.id}`} className="self-center underline">{p.reply_count} repl{p.reply_count === 1 ? "y" : "ies"}</Link>}
-          {full && <ActForm action={A.quoteAction} submit="Quote" tone="line" className="flex gap-1 items-end"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" placeholder="Your words" className="py-1" maxLength={2000} required /></ActForm>}
-          {full && p.job_id && !mine && p.job_state === "open" && <ActForm action={A.offerAction} submit="Offer to fill it" tone="dark" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="body" placeholder="Your offer" className="py-1" maxLength={1000} required /></ActForm>}
-          {full && mine && <ActForm action={A.editPostAction} submit="Save edit" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="body" defaultValue={p.body} className="py-1" maxLength={2000} /></ActForm>}
-          {full && mine && <ActForm action={A.deletePostAction} submit="Delete" tone="line"><input type="hidden" name="postId" value={p.id} /></ActForm>}
-          {full && !mine && <ActForm action={A.reportPostAction} submit="Report" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="reason" placeholder="why" className="py-1" required /></ActForm>}
+          {full && <ActForm gate={gate} action={A.quoteAction} submit="Quote" tone="line" className="flex gap-1 items-end"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" placeholder="Your words" className="py-1" maxLength={2000} required /></ActForm>}
+          {full && p.job_id && !mine && p.job_state === "open" && <ActForm gate={gate} action={A.offerAction} submit="Offer to fill it" tone="dark" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="body" placeholder="Your offer" className="py-1" maxLength={1000} required /></ActForm>}
+          {full && mine && <ActForm gate={gate} action={A.editPostAction} submit="Save edit" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="body" defaultValue={p.body} className="py-1" maxLength={2000} /></ActForm>}
+          {full && mine && <ActForm gate={gate} action={A.deletePostAction} submit="Delete" tone="line"><input type="hidden" name="postId" value={p.id} /></ActForm>}
+          {full && !mine && <ActForm gate={gate} action={A.reportPostAction} submit="Report" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="postId" value={p.id} /><Input name="reason" placeholder="why" className="py-1" required /></ActForm>}
         </div>
       )}
     </Card>

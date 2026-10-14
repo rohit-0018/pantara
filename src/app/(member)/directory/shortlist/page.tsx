@@ -2,6 +2,7 @@ import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { shortlistOf } from "@/modules/directory/queries";
 import { postedBy } from "@/modules/jobs/queries";
@@ -19,6 +20,7 @@ export default async function Shortlist() {
   const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor), postedBy(actor.companyId)]);
   const open = jobs.filter((j) => j.state === "open");
   const tz = actor.settings;
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room><Display>Shortlist</Display><Lead className="mt-2">Side by side, from the record. Invite any of them straight to a job you posted.</Lead></Room>
@@ -38,8 +40,8 @@ export default async function Shortlist() {
                   <td className="pr-3">{c.location ?? "—"}{c.size && ` · ${c.size}`}</td>
                   <td className="pr-3 text-ink-2">{c.note ?? ""}</td>
                   <td className="grid gap-1">
-                    {open.length > 0 && <ActForm action={inviteFromShortlistAction} submit="Invite" tone="line" className="flex gap-1 items-end" follow={false}><input type="hidden" name="companyId" value={c.id} /><Select name="jobId" className="py-1 text-[12px]">{open.map((j) => <option key={j.id} value={j.id}>{j.code}</option>)}</Select></ActForm>}
-                    <ActForm action={unshortlistAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="companyId" value={c.id} /></ActForm>
+                    {open.length > 0 && <ActForm gate={canAct} action={inviteFromShortlistAction} submit="Invite" tone="line" className="flex gap-1 items-end" follow={false}><input type="hidden" name="companyId" value={c.id} /><Select name="jobId" className="py-1 text-[12px]">{open.map((j) => <option key={j.id} value={j.id}>{j.code}</option>)}</Select></ActForm>}
+                    <ActForm gate={canAct} action={unshortlistAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="companyId" value={c.id} /></ActForm>
                   </td>
                 </tr>
               ))}</tbody>

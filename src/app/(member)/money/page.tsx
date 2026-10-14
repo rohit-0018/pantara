@@ -23,6 +23,7 @@ export default async function Money() {
   const canManage = allowed(actor, "company.manage_members", null);
   const tz = actor.settings;
   const unfunded = d.owing.filter((h: HoldRow) => h.state === "pending");
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -42,7 +43,7 @@ export default async function Money() {
           <div className="grid gap-2 mt-3">{unfunded.map((h: HoldRow) => (
             <Card key={h.id} tone="paper" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
               <div><Mono>{h.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link> · {fmt(h.amount, h.currency)} · held by {h.payee_name ?? "nobody yet"}{h.rail_ref && <div className="text-ink-3 text-[12.5px]">Quote <Mono>{h.rail_ref}</Mono> on the transfer; an operator confirms receipt.</div>}</div>
-              <ActForm action={fundHoldAction} submit={h.rail_ref ? "Show instructions again" : "Fund it"} tone="brand" follow={false}><input type="hidden" name="holdId" value={h.id} /></ActForm>
+              <ActForm gate={canAct} action={fundHoldAction} submit={h.rail_ref ? "Show instructions again" : "Fund it"} tone="brand" follow={false}><input type="hidden" name="holdId" value={h.id} /></ActForm>
             </Card>
           ))}</div>
         </Room>
@@ -54,17 +55,17 @@ export default async function Money() {
       <Room id="payouts" as="section">
         <Meta>Payouts</Meta>
         <p className="text-[13.5px] text-ink-2 mt-2">Available: {sums(d.available)}. A destination pays out in its own currency only.</p>
-        {d.destinations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{d.destinations.map((x) => <li key={x.id} className="flex items-center gap-3 flex-wrap"><span>{x.label} · {x.masked} · {x.currency} · {x.rail}</span>{canManage.ok && <ActForm action={removeDestinationAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}</li>)}</ul>}
+        {d.destinations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{d.destinations.map((x) => <li key={x.id} className="flex items-center gap-3 flex-wrap"><span>{x.label} · {x.masked} · {x.currency} · {x.rail}</span>{canManage.ok && <ActForm gate={canAct} action={removeDestinationAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}</li>)}</ul>}
         {canManage.ok ? (
           <div className="grid md:grid-cols-2 gap-4 mt-4">
-            <ActForm action={addDestinationAction} submit="Add destination" tone="line" className="grid gap-2">
+            <ActForm gate={canAct} action={addDestinationAction} submit="Add destination" tone="line" className="grid gap-2">
               <Field label="Label"><Input name="label" maxLength={80} required /></Field>
               <Field label="Currency"><Select name="currency" defaultValue="GBP">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Account details (bank account, or a Stripe connected account id)"><Input name="details" maxLength={200} required /></Field>
               <input type="hidden" name="rail" value="manual" />
             </ActForm>
             {d.destinations.length > 0 && (
-              <ActForm action={requestPayoutAction} submit="Request payout" tone="dark" className="grid gap-2">
+              <ActForm gate={canAct} action={requestPayoutAction} submit="Request payout" tone="dark" className="grid gap-2">
                 <Field label="To"><Select name="destinationId">{d.destinations.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.currency}</option>)}</Select></Field>
                 <Field label="Amount"><Input name="amount" inputMode="decimal" required /></Field>
               </ActForm>

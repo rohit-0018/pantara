@@ -47,12 +47,12 @@ export async function counterOfferAction(_: Outcome | null, d: FormData): Promis
 }
 export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }
 export async function withdrawCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdrawCounterOffer({ offerId: str(d, "offerId") }); }
-export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return invite({ jobId: str(d, "jobId"), companyId: await companyIdOf(str(d, "companyId")) }); }
+export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const companyId = await companyIdOf(str(d, "companyId")); return companyId ? invite({ jobId: str(d, "jobId"), companyId }) : NO_COMPANY; } }
 export async function respondInvitationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToInvitation({ invitationId: str(d, "invitationId"), decision: str(d, "decision") }); }
 export async function askAction(_: Outcome | null, d: FormData): Promise<Outcome> { return ask({ jobId: str(d, "jobId"), body: str(d, "body") }); }
 export async function answerAction(_: Outcome | null, d: FormData): Promise<Outcome> { return answer({ questionId: str(d, "questionId"), answer: str(d, "answer") }); }
 export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return proposeHandOn({ jobId: str(d, "jobId"), toCompanyId: await companyIdOf(str(d, "toCompanyId")), reason: str(d, "reason") }); }
+export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
 export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
 export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
@@ -65,11 +65,5 @@ export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<
 }
 export async function deleteSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteSearch({ searchId: str(d, "searchId") }); }
 
-/** A company named by its handle (as on its record) or by id: forms ask for the handle, acts take the id. */
-async function companyIdOf(v: string | undefined): Promise<string | undefined> {
-  if (!v) return v;
-  const t = v.trim().replace(/^@/, "").toLowerCase();
-  if (/^[0-9a-f-]{36}$/.test(t)) return t;
-  const { companyByHandle } = await import("@/modules/companies/queries");
-  return (await companyByHandle(t))?.company.id ?? t;
-}
+const NO_COMPANY: Outcome = { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company" };
+async function companyIdOf(v: string | undefined): Promise<string | null> { const { companyIdFromHandleOrId } = await import("@/modules/companies/queries"); return companyIdFromHandleOrId(v); }

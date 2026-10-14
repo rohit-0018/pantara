@@ -1,4 +1,5 @@
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { boards, standing } from "@/modules/race/queries";
 import { Room, Display, Lead, Pill } from "@/ui/prim";
@@ -12,6 +13,7 @@ export const metadata = { title: "The Race" };
 export default async function Race() {
   const actor = await viewer();
   const [b, me] = await Promise.all([boards(), actor?.companyId ? standing(actor.companyId) : null]);
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -19,7 +21,7 @@ export default async function Race() {
         <Lead className="mt-2">Four boards from real rows, for companies that chose to be on them. Only counterparty confirmations move anybody; a company with no confirmed work has no rank.</Lead>
         {me && (
           <div className="mt-4 flex items-center gap-3 flex-wrap text-[13px]">
-            {me.optedIn ? <><Pill>you are on the boards</Pill>{me.height && <span>height #{me.height}</span>}{me.breadth && <span>breadth #{me.breadth}</span>}{me.flow && <span>flow #{me.flow}</span>}{me.chain && <span>chain #{me.chain}</span>}{me.face && <Pill>{me.face}</Pill>}<ActForm action={optOutAction} submit="Leave the boards" tone="line"><span /></ActForm></> : <ActForm action={optInAction} submit="Join the boards" tone="dark"><span /></ActForm>}
+            {me.optedIn ? <><Pill>you are on the boards</Pill>{me.height && <span>height #{me.height}</span>}{me.breadth && <span>breadth #{me.breadth}</span>}{me.flow && <span>flow #{me.flow}</span>}{me.chain && <span>chain #{me.chain}</span>}{me.face && <Pill>{me.face}</Pill>}<ActForm gate={canAct} action={optOutAction} submit="Leave the boards" tone="line"><span /></ActForm></> : <ActForm gate={canAct} action={optInAction} submit="Join the boards" tone="dark"><span /></ActForm>}
           </div>
         )}
       </Room>

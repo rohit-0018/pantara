@@ -39,3 +39,11 @@ export async function whoDid(companyId: string, limit = 50) {
     .select(["events.id", "events.at", "events.name", "events.data", "persons.email as actor_email", "persons.name as actor_name"])
     .where("events.actor_company_id", "=", companyId).orderBy("events.at", "desc").limit(limit).execute();
 }
+
+/** A form names a company by handle (as on its record) or by id; the acts take the id. Null when nothing answers to it. */
+export async function companyIdFromHandleOrId(v: string | undefined): Promise<string | null> {
+  if (!v) return null;
+  const t = v.trim().replace(/^@/, "").toLowerCase();
+  if (/^[0-9a-f-]{36}$/.test(t)) return t;
+  return (await companyByHandle(t))?.company.id ?? null;
+}

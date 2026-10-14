@@ -3,6 +3,7 @@ import { fmtDate, fmtMonth } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { pair } from "@/modules/pairs/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
@@ -32,6 +33,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
   const tz = actor.settings;
   const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
   const warn = p.concentration.mine >= 0.6 || p.concentration.theirs >= 0.6;
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -50,7 +52,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="quiet">Message them</ButtonLink>
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`} tone="quiet">Post a job to them</ButtonLink>
             <ButtonLink href="/jobs/new" tone="quiet">Start a new job</ButtonLink>
-            <ActForm action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" defaultValue={p.access} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
+            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" defaultValue={p.access} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
           </div>
         )}
       </Room>

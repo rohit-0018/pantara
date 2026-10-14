@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor } from "@/modules/records/queries";
@@ -32,6 +33,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const sp = await searchParams;
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) notFound();
   const actor = await viewer();
+  const editGate = allowed(actor, "company.edit", null); // pins, hides, vouches: an owner or a manager, not a viewer
   const previewAs: ViewerKind | null = sp.as === "public" || sp.as === "member" || sp.as === "counterparty" ? sp.as : null;
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
@@ -50,10 +52,10 @@ export default async function Record({ params, searchParams }: { params: Promise
         {r.social.length > 0 && <div className="mt-3 flex gap-3 text-[13px]">{r.social.map((s) => <a key={s.id} className="underline" href={s.url} rel="noopener nofollow">{s.kind}</a>)}</div>}
       </Card>
     ),
-    deliveries: <Deliveries r={r} tz={tz} />,
+    deliveries: <Deliveries r={r} tz={tz} gate={editGate} />,
     score: <ScoreCard r={r} tz={tz} />,
     documents: <DocumentsCard r={r} tz={tz} />,
-    vouches: <VouchesCard r={r} given={given} />,
+    vouches: <VouchesCard r={r} given={given} gate={editGate} />,
     people: <PeopleCard r={r} />,
   };
   return (
@@ -79,7 +81,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           </div>
           {self && <div className="ml-auto"><ViewsFigure r={r} /></div>}
         </div>
-        {!self && actor?.companyId && !previewAs && <div className="mt-5 flex gap-3 flex-wrap items-end"><OfferVouch toCompanyId={c.id} fields={await fieldCatalogue()} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /><ActForm action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm></div>}
+        {!self && actor?.companyId && !previewAs && <div className="mt-5 flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={await fieldCatalogue()} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /><ActForm action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm></div>}
       </Room>
       <div className="grid md:grid-cols-2 gap-4">{r.sections.filter((s) => s.shown || self).map((s) => cards[s.section] && <div key={s.section}>{cards[s.section]}</div>)}</div>
     </div>

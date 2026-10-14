@@ -2,6 +2,7 @@ import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { typicalPrice } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt, toMinor } from "@/core/money";
 import { market } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -36,6 +37,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
   const tz = actor?.settings ?? DEFAULT_FMT;
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-6 pt-2">
       <Room>
@@ -66,7 +68,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       </Room>
       {actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open")) && (
         <Room tone="soft">
-          <ActForm action={saveSearchAction} submit="Save this search" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
+          <ActForm gate={canAct} action={saveSearchAction} submit="Save this search" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
             <Field label="Name this search"><Input name="name" required maxLength={80} placeholder="e.g. Audits under 5k" /></Field>
             {sp.q && <input type="hidden" name="q" value={sp.q} />}{sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.state && <input type="hidden" name="state" value={sp.state} />}{sp.pay && <input type="hidden" name="paymentKind" value={sp.pay} />}{sp.due && <input type="hidden" name="dueBefore" value={sp.due} />}
             {sp.min && toMinor(sp.min) !== null && <input type="hidden" name="priceMin" value={toMinor(sp.min)!.toString()} />}{sp.max && toMinor(sp.max) !== null && <input type="hidden" name="priceMax" value={toMinor(sp.max)!.toString()} />}

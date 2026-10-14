@@ -2,6 +2,7 @@ import { fmtDate, fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { unreadMessages, roomCount, conversationsFor, openRequestCount, searchMessages } from "@/modules/messages/queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
@@ -19,6 +20,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const [all, requests, unread, rooms, target, hits] = await Promise.all([conversationsFor(actor.companyId, { archived: sp.archived === "1" }), openRequestCount(actor.companyId), unreadMessages(actor.companyId), roomCount(actor.companyId), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), actor.companyId) : []]);
   const rows = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? all.filter((c) => c.kind === sp.kind) : all;
   const tz = actor.settings;
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -35,7 +37,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       {target && target.company.id !== actor.companyId && (
         <Room tone="soft">
           <Meta>Write to {target.company.name}</Meta>
-          <ActForm action={openAction} submit="Send" tone="dark" className="mt-3 grid gap-2 max-w-[640px]"><input type="hidden" name="toCompanyId" value={target.company.id} /><Field label="Message" hint="Their contact rule is applied when you send, not just shown: a message outside it is held, and delivered if they open up."><Textarea name="body" rows={3} required maxLength={4000} /></Field></ActForm>
+          <ActForm gate={canAct} action={openAction} submit="Send" tone="dark" className="mt-3 grid gap-2 max-w-[640px]"><input type="hidden" name="toCompanyId" value={target.company.id} /><Field label="Message" hint="Their contact rule is applied when you send, not just shown: a message outside it is held, and delivered if they open up."><Textarea name="body" rows={3} required maxLength={4000} /></Field></ActForm>
         </Room>
       )}
       {rows.length === 0 ? <EmptyState title={sp.archived === "1" ? "Nothing archived" : "No conversations yet"} what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} /> : (

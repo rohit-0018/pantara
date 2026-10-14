@@ -200,6 +200,10 @@ export const inviteCompany = defineAct({
   rate: { gate: "invites", subject: (_, a) => a.companyId! },
   async run({ input, actor, tx, emit }) {
     const { s } = await runs(tx, actor, input.societyId);
+    if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
+    const target = await tx.selectFrom("companies").select("state").where("id", "=", input.companyId).executeTakeFirst();
+    if (!target) throw new Refused("No such company.", "not-found");
+    if (target.state !== "active") throw new Refused(`That company is ${target.state}; it cannot be invited now.`, "not-active");
     await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId })).execute();
     await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId } });
     const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", input.companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
