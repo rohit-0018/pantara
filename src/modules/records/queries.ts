@@ -20,7 +20,8 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   }
   const kind = await viewerKindFor(db(), viewer, company.id, previewAs);
   const self = kind === "self" || kind === "operator";
-  const listed = company.state === "active" && (company.in_directory || kind !== "public");
+  // a restricted company is still a company its counterparties deal with: members read it (the state says so); the public does not
+  const listed = (company.state === "active" && (company.in_directory || kind !== "public")) || (company.state === "restricted" && kind !== "public");
   if (!self && !listed) return null;
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);

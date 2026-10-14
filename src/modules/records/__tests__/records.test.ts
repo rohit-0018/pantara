@@ -61,6 +61,10 @@ describe("the resolver", () => {
     expect((await recordFor(me.co.handle, other.actor))!.company.location).toBe("Lisbon");
     expect((await recordFor(me.co.handle, me.actor, "member"))!.company.location).toBeNull();
     expect((await recordFor(me.co.handle, me.actor))!.company.location).toBe("Lisbon");
+    await db().updateTable("companies").set({ state: "restricted" }).where("id", "=", me.co.id).execute(); // restricted: members still read the record, the public does not
+    expect(await recordFor(me.co.handle, null)).toBeNull();
+    expect((await recordFor(me.co.handle, other.actor))!.company.state).toBe("restricted");
+    await db().updateTable("companies").set({ state: "active" }).where("id", "=", me.co.id).execute();
   });
 
   it("views count a kind and a country, nothing identifying; sections, headline, pins and hides apply on the read", async () => {
