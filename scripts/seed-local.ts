@@ -26,6 +26,9 @@ if (!co) {
     await t.insertInto("memberships").values({ id: uuidv7(), person_id: owner, company_id: id, role: "owner" }).execute();
   });
   co = { id };
+} else {
+  // a company made by an older version of this script: fill in what a record shows, without touching anything a person typed
+  await db().updateTable("companies").set((eb) => ({ trade: eb.fn.coalesce("trade", eb.val("Product engineering")), location: eb.fn.coalesce("location", eb.val("Bangalore")), size: eb.fn.coalesce("size", eb.val("2-10")) })).where("id", "=", co.id).execute();
 }
 // the owner can accept work: a passed identity check, recorded by the local operator
 const check = await db().selectFrom("identity_checks").select("id").where("person_id", "=", owner).where("state", "=", "passed").executeTakeFirst();

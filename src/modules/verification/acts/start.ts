@@ -1,4 +1,5 @@
 // verification.start — SPEC §Account · 11, U4; SCOPE p4 "Identity checks before work, and an investor check for capital bricks"
+import { fmtDate } from "@/core/when";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -24,7 +25,7 @@ export const startCheck = defineAct({
     let q = tx.selectFrom("identity_checks").select(["id", "state", "checked_at"]).where("kind", "=", input.kind).where("state", "in", ["started", "passed"]);
     q = onCompany ? q.where("company_id", "=", companyId) : q.where("person_id", "=", personId);
     const open = await q.executeTakeFirst();
-    if (open?.state === "passed") throw new Refused(`${KIND_LABEL[input.kind]} already passed on ${open.checked_at?.toLocaleDateString("en-GB")}.`, "already-passed");
+    if (open?.state === "passed") throw new Refused(`${KIND_LABEL[input.kind]} already passed on ${fmtDate(open.checked_at)}.`, "already-passed");
     if (open) throw new Refused(`${KIND_LABEL[input.kind]} is already under review.`, "already-started");
 
     const provider = identityProvider();

@@ -1,3 +1,4 @@
+import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -16,7 +17,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
   const s = await societyBySlug(slug.toLowerCase(), actor);
   if (!s) notFound();
   const fields = await fieldCatalogue();
-  const tz = actor?.settings.timezone ?? "Europe/London";
+  const tz = actor?.settings ?? DEFAULT_FMT;
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -50,7 +51,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
           </ActForm>
           <ActForm action={A.inviteToSocietyAction} submit="Invite" tone="line" follow={false} className="mt-3 flex gap-2 items-end"><input type="hidden" name="societyId" value={s.id} /><Field label="Company id"><Input name="companyId" required /></Field></ActForm>
           {s.queue.length > 0 && <div className="mt-4"><Meta>Queue · {s.queue.length}</Meta><div className="grid gap-2 mt-2">{s.queue.map((q) => (
-            <Card key={q.id} tone="paper" className="py-2 text-[13px] flex items-center justify-between gap-2 flex-wrap"><span><Link className="underline" href={`/record/${q.handle}`}>{q.name}</Link> · score {q.score} · {new Date(q.created_at).toLocaleDateString("en-GB", { timeZone: tz })}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>
+            <Card key={q.id} tone="paper" className="py-2 text-[13px] flex items-center justify-between gap-2 flex-wrap"><span><Link className="underline" href={`/record/${q.handle}`}>{q.name}</Link> · score {q.score} · {fmtDate(q.created_at, tz)}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>
               <div className="flex gap-1"><ActForm action={A.decideApplicationAction} submit="Admit" tone="dark" follow={false}><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="admit" /></ActForm><ActForm action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" placeholder="why" className="py-1 w-40" /></ActForm></div></Card>
           ))}</div></div>}
         </Room>
@@ -69,7 +70,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
           <Meta>Inside the room</Meta>
           {!s.me ? <p className="text-[13px] text-ink-3 mt-2">Posts inside the room are readable by its members only.</p> : (
             <>
-              {s.room.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing posted yet.</p> : <div className="grid gap-2 mt-2">{s.room.map((m) => <Card key={m.id} tone="sunk" className="py-2 text-[13px]"><div className="text-ink-3 text-[12px]">{m.company_name}{m.person_name && <> · {m.person_name}</>} · {new Date(m.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</div><p className="mt-0.5 whitespace-pre-wrap">{m.body}</p></Card>)}</div>}
+              {s.room.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing posted yet.</p> : <div className="grid gap-2 mt-2">{s.room.map((m) => <Card key={m.id} tone="sunk" className="py-2 text-[13px]"><div className="text-ink-3 text-[12px]">{m.company_name}{m.person_name && <> · {m.person_name}</>} · {fmtDateTime(m.created_at, tz)}</div><p className="mt-0.5 whitespace-pre-wrap">{m.body}</p></Card>)}</div>}
               <ActForm action={A.roomPostAction} submit="Post" tone="dark" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="societyId" value={s.id} /><Textarea name="body" rows={2} required maxLength={4000} /></ActForm>
               {s.jobs.length > 0 && <div className="mt-4"><Meta>Work scoped to this room</Meta><ul className="mt-2 grid gap-1 text-[13px]">{s.jobs.map((j) => <li key={j.id}><Mono>{j.code}</Mono> · <Link className="underline" href={`/jobs/${j.code}`}>{j.title}</Link> · {fmt(j.price, j.currency)} · <Pill>{STATE_LABEL[j.state]}</Pill></li>)}</ul></div>}
             </>

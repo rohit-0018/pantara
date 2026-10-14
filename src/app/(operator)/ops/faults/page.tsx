@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import { faults } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Mono, Field, Input, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -26,7 +27,7 @@ export default async function Faults({ searchParams }: { searchParams: Promise<{
             <Card key={f.id} tone="sunk" className="py-3">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="text-[13px] min-w-0">
-                  <div><Mono className="font-semibold">{f.code}</Mono> <span className="text-ink-3">{new Date(f.at).toLocaleString("en-GB")}</span> {f.route && <Pill className="ml-1">{f.route}</Pill>} {f.seen_at && !f.cleared_at && <Pill className="ml-1">seen</Pill>} {f.cleared_at && <Pill className="ml-1">cleared by {f.cleared_by_email}</Pill>}</div>
+                  <div><Mono className="font-semibold">{f.code}</Mono> <span className="text-ink-3">{fmtDateTime(f.at)}</span> {f.route && <Pill className="ml-1">{f.route}</Pill>} {f.seen_at && !f.cleared_at && <Pill className="ml-1">seen</Pill>} {f.cleared_at && <Pill className="ml-1">cleared by {f.cleared_by_email}</Pill>}</div>
                   <div className="mt-1 break-words">{f.message}</div>
                   {(f.person_email || f.request_id) && <div className="text-ink-3 text-[12px] mt-1">{f.person_email}{f.request_id && <> · request {f.request_id}</>}</div>}
                 </div>

@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { credentialByToken } from "@/modules/records/queries";
@@ -17,7 +18,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
       <Room tone={c.status === "valid" ? "paper" : "soft"}>
         <Meta>Pantara credential · <Pill>{c.status}</Pill></Meta>
         <Display className="mt-1">{c.name}</Display>
-        <Lead className="mt-2">Issued {new Date(c.issuedAt).toLocaleDateString("en-GB")}{c.expiresAt && <> · valid until {new Date(c.expiresAt).toLocaleDateString("en-GB")}</>} · checked just now against the live record.</Lead>
+        <Lead className="mt-2">Issued {fmtDate(c.issuedAt)}{c.expiresAt && <> · valid until {fmtDate(c.expiresAt)}</>} · checked just now against the live record.</Lead>
         {c.status !== "valid" && <p className="mt-4 text-[14px] font-semibold">This credential is {c.status.replace("-", " ")}. Treat its facts as unverified.</p>}
         <dl className="mt-5 grid gap-2 text-[14px]">
           {"score" in f && <div><dt className="text-ink-3 text-[12px] uppercase tracking-wide">Score</dt><dd className="font-display font-[800] text-[32px]">{f.score}</dd></div>}

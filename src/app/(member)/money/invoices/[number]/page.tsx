@@ -1,3 +1,4 @@
+import { fmtLong } from "@/core/when";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
@@ -10,7 +11,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   if (!actor) redirect(`/enter?to=/money/invoices/${number}`);
   const inv = await invoiceByNumber(number, actor.companyId, actor.operator);
   if (!inv) notFound();
-  const when = (d: Date | null) => d ? new Date(d).toLocaleDateString("en-GB", { timeZone: actor.settings.timezone, dateStyle: "long" }) : "—";
+  const when = (d: Date | null) => d ? fmtLong(d, actor.settings) : "—";
   return (
     <div className="grid gap-5 pt-2 max-w-[760px]">
       <Room>

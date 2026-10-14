@@ -1,4 +1,5 @@
 // Rows and sections of the work list (SPEC §The work list · 3, 4, 5, 7).
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { fmt } from "@/core/money";
@@ -8,7 +9,7 @@ import { STATE_LABEL } from "../schema";
 import { JobControls } from "./JobControls";
 
 export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const counts = [r.offers > 0 && `${r.offers} offer${r.offers === 1 ? "" : "s"}`, r.questions > 0 && `${r.questions} question${r.questions === 1 ? "" : "s"}`, r.handOns > 0 && "a hand-on"].filter(Boolean);
   return (
     <Card tone="sunk" className="py-3 grid md:grid-cols-[1fr_auto] gap-3 items-start">
@@ -17,7 +18,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
         <Link href={`/jobs/${r.code}`} className="font-semibold hover:underline block mt-0.5">{r.title}</Link>
         <div className="text-[12.5px] text-ink-3 mt-0.5">
           {r.mine ? <>for <Link className="underline" href={`/record/${r.poster_handle}`}>{r.poster_name}</Link></> : r.holder_name ? <>held by <Link className="underline" href={`/record/${r.holder_handle}`}>{r.holder_name}</Link></> : "nobody holds it yet"}
-          {" · "}{fmt(r.price, r.currency)}{r.deadline && <> · due {new Date(r.deadline).toLocaleDateString("en-GB", { timeZone: tz })}</>}
+          {" · "}{fmt(r.price, r.currency)}{r.deadline && <> · due {fmtDate(r.deadline, tz)}</>}
           {counts.length > 0 && <> · {counts.join(", ")}</>}
         </div>
       </div>

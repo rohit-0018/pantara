@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -17,7 +18,7 @@ export default async function Shortlist() {
   if (!actor.companyId) redirect("/settings");
   const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor), postedBy(actor.companyId)]);
   const open = jobs.filter((j) => j.state === "open");
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   return (
     <div className="grid gap-5 pt-2">
       <Room><Display>Shortlist</Display><Lead className="mt-2">Side by side, from the record. Invite any of them straight to a job you posted.</Lead></Room>
@@ -32,7 +33,7 @@ export default async function Shortlist() {
                   <td className="pr-3">{c.score === null ? <span className="text-ink-3">kept private</span> : <b>{c.score}</b>}<div className="text-ink-3 text-[11.5px]">id {c.components?.identity?.points ?? 0} · pr {c.components?.profile?.points ?? 0} · dl {c.components?.delivery?.points ?? 0} · pay {c.components?.paying?.points ?? 0}</div></td>
                   <td className="pr-3">{c.deliveries}</td>
                   <td className="pr-3">{fmt(c.volume, "GBP")}</td>
-                  <td className="pr-3">{c.last_delivered ? new Date(c.last_delivered).toLocaleDateString("en-GB", { timeZone: tz }) : "—"}</td>
+                  <td className="pr-3">{c.last_delivered ? fmtDate(c.last_delivered, tz) : "—"}</td>
                   <td className="pr-3">{c.fields.join(", ") || "—"}</td>
                   <td className="pr-3">{c.location ?? "—"}{c.size && ` · ${c.size}`}</td>
                   <td className="pr-3 text-ink-2">{c.note ?? ""}</td>

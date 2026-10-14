@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { scansOf } from "@/modules/seo/queries";
@@ -13,7 +14,7 @@ export default async function Seo() {
   if (!actor) redirect("/enter?to=/seo");
   if (!actor.companyId) redirect("/settings");
   const [scans, me] = await Promise.all([scansOf(actor.companyId), premiumOf(actor.companyId)]);
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -26,7 +27,7 @@ export default async function Seo() {
       </Room>
       {scans.length === 0 ? <p className="text-[13px] text-ink-3">No scans yet.</p> : scans.map((s) => (
         <Room key={s.id}>
-          <Meta>{s.site} · <Pill>{s.state}</Pill> · {new Date(s.created_at).toLocaleString("en-GB", { timeZone: tz })}{s.findings && <> · score {s.findings.score}/100</>}</Meta>
+          <Meta>{s.site} · <Pill>{s.state}</Pill> · {fmtDateTime(s.created_at, tz)}{s.findings && <> · score {s.findings.score}/100</>}</Meta>
           {s.state === "failed" && <p className="mt-2 text-[13.5px] text-disputed-deep">The scan failed: {s.error}. Nothing was guessed in its place.</p>}
           {s.findings && (
             <div className="grid md:grid-cols-2 gap-4 mt-3">

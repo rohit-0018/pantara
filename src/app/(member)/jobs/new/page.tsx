@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -23,6 +24,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   const values = ((draft?.body ?? template?.body ?? {}) as FormValues);
   if (sp.price && !values.price) values.price = sp.price;
   if (sp.field && !values.fieldId) values.fieldId = sp.field;
+  if (!values.currency) values.currency = actor.settings.currency; // the member's currency, from settings, unless the draft or template says otherwise
   if (sp.society && rooms.some((r) => r.id === sp.society)) { values.visibility = "society"; values.societyId = sp.society; }
   if (values.price && /^\d+$/.test(values.price) && template) values.price = (Number(values.price) / 100).toFixed(2);
   return (
@@ -44,7 +46,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <div className="grid md:grid-cols-2 gap-4">
           <Card>
             <Meta>Drafts</Meta>
-            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{new Date(d.updated_at).toLocaleDateString("en-GB")}</span><ActForm action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
+            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{fmtDate(d.updated_at)}</span><ActForm action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
           </Card>
           <Card>
             <Meta>Templates</Meta>

@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -19,7 +20,7 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
   // reading is an act, not a side effect of loading a list: this page is the room itself (SPEC §Messages · U3)
   await read({ conversationId: id }, { actor });
   const fields = await fieldCatalogue();
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const others = t.members.filter((m) => m.company_id !== actor.companyId);
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">
@@ -37,7 +38,7 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
         {t.messages.length === 0 ? <p className="text-[13px] text-ink-3">Nothing said yet.</p> : (
           <div className="grid gap-3">{t.messages.map((m) => (
             <Card key={m.id} tone={m.company_id === actor.companyId ? "paper" : "sunk"} className="py-3 text-[13.5px]">
-              <div className="text-[12px] text-ink-3">{m.company_name}{m.person_name && <> · {m.person_name}</>} · {new Date(m.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}{m.state === "held" && <Pill className="ml-2">held · {m.held_reason}</Pill>}{m.state === "released" && <Pill className="ml-2">released</Pill>}</div>
+              <div className="text-[12px] text-ink-3">{m.company_name}{m.person_name && <> · {m.person_name}</>} · {fmtDateTime(m.created_at, tz)}{m.state === "held" && <Pill className="ml-2">held · {m.held_reason}</Pill>}{m.state === "released" && <Pill className="ml-2">released</Pill>}</div>
               {m.body && <p className="mt-1 whitespace-pre-wrap">{m.body}</p>}
               {m.file_id && <a className="underline text-[13px] block mt-1" href={`/f/${m.file_id}`}>Attachment · {m.mime} · {(Number(m.bytes ?? 0) / 1024).toFixed(0)} KB</a>}
             </Card>

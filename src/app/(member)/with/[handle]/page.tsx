@@ -1,3 +1,4 @@
+import { fmtDate, fmtMonth } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -20,7 +21,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
   if (!myId) redirect("/settings");
   const p = await pair(myId, handle.toLowerCase(), actor);
   if (!p) notFound();
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
   const warn = p.concentration.mine >= 0.6 || p.concentration.theirs >= 0.6;
   return (
@@ -31,7 +32,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
         <Lead className="mt-2">Every job between the two, open and finished, from the record. Readable by {p.access === "parties" ? "the two parties only" : p.access}.</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-5">
           <Figure value={p.counts.all} label="jobs between you" n={p.counts.done} source="confirmed" />
-          <Figure value={p.counts.first ? `${new Date(p.counts.first).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: tz })} → ${new Date(p.counts.last!).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: tz })}` : "—"} label="period" thin={!p.counts.first} />
+          <Figure value={p.counts.first ? `${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}` : "—"} label="period" thin={!p.counts.first} />
           <Figure value={p.counts.largest ? fmt(p.counts.largest.price, p.counts.largest.currency) : "—"} label="largest" source={p.counts.largest?.code} thin={!p.counts.largest} />
           <Figure value={p.counts.handedBack} label="handed back" />
         </div>
@@ -52,7 +53,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
           <Meta>Every job between you</Meta>
           <div className="grid gap-2 mt-3">{p.jobs.map((j) => (
             <Card key={j.id} tone="sunk" className="py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
-              <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill><div className="text-[12.5px] text-ink-3 mt-0.5">{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {new Date(j.accepted_at).toLocaleDateString("en-GB", { timeZone: tz })}</>}{j.confirmed_at && <> · confirmed {new Date(j.confirmed_at).toLocaleDateString("en-GB", { timeZone: tz })}</>}</div></div>
+              <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill><div className="text-[12.5px] text-ink-3 mt-0.5">{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</div></div>
               <div className="font-semibold">{fmt(j.price, j.currency)}</div>
             </Card>
           ))}</div>

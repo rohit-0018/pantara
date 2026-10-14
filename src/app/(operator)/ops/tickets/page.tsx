@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { ticketsForOps } from "@/modules/support/queries";
 import { Room, Display, Lead, Card, Pill, Field, Textarea, Mono } from "@/ui/prim";
@@ -20,7 +21,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
         <div className="grid gap-2 mt-5">
           {rows.map((t) => (
             <Card key={t.id} tone="sunk" className="py-3 text-[13px]">
-              <div><Mono className="font-semibold">{t.reference}</Mono> · <b>{t.subject}</b> · {t.person_name ?? t.email} ({t.email}) · {new Date(t.created_at).toLocaleString("en-GB")} <Pill className="ml-1">{t.state}</Pill>{t.fault_code && <Link href={`/ops/faults?code=${t.fault_code}`} className="ml-2 underline">{t.fault_code}</Link>}</div>
+              <div><Mono className="font-semibold">{t.reference}</Mono> · <b>{t.subject}</b> · {t.person_name ?? t.email} ({t.email}) · {fmtDateTime(t.created_at)} <Pill className="ml-1">{t.state}</Pill>{t.fault_code && <Link href={`/ops/faults?code=${t.fault_code}`} className="ml-2 underline">{t.fault_code}</Link>}</div>
               <p className="mt-2 whitespace-pre-wrap text-ink-2">{t.body}</p>
               {t.state !== "closed" && (
                 <div className="mt-3 flex gap-3 flex-wrap items-start">

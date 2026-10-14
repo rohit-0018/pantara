@@ -1,3 +1,4 @@
+import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { typicalPrice } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
@@ -29,7 +30,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   for (const key of new Set(page.rows.map((j) => `${j.field_id}:${j.currency}`))) { const [f, c] = key.split(":"); typical.set(key, await typicalPrice(f!, null, c)); }
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open"));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
-  const tz = actor?.settings.timezone ?? "Europe/London";
+  const tz = actor?.settings ?? DEFAULT_FMT;
   return (
     <div className="grid gap-6 pt-2">
       <Room>
@@ -62,12 +63,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <div className="text-[12px] text-ink-3"><Mono>{j.code}</Mono> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill>{j.state !== "open" && <Pill className="ml-1">{STATE_LABEL[j.state]}</Pill>}{j.demo && <DemoMark />}</div>
                 <Link href={`/jobs/${j.code}`} className="block font-display font-[800] text-[20px] tracking-[-0.02em] mt-1 hover:underline">{j.title}</Link>
                 {j.description && <p className="text-[13px] text-ink-2 mt-1 line-clamp-2">{j.description}</p>}
-                <div className="text-[12.5px] text-ink-3 mt-2">by <Link className="underline" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link> · score {j.poster_score}{j.posted_at && <> · posted {new Date(j.posted_at).toLocaleDateString("en-GB", { timeZone: tz })}</>}</div>
+                <div className="text-[12.5px] text-ink-3 mt-2">by <Link className="underline" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link> · score {j.poster_score}{j.posted_at && <> · posted {fmtDate(j.posted_at, tz)}</>}</div>
               </div>
               <div className="text-right">
                 <div className="font-display font-[800] text-[24px] tracking-[-0.03em]">{fmt(j.price, j.currency)}</div>
                 <div className="text-[11.5px] text-ink-3">{(() => { const t = typical.get(`${j.field_id}:${j.currency}`); return !t || t.thin ? `typical: too few to say (${t?.n ?? 0})` : `typical ${fmt(t.p50!, t.currency)} (from ${t.n})`; })()}</div>
-                <div className="text-[12px] text-ink-3">{j.deadline ? `due ${new Date(j.deadline).toLocaleDateString("en-GB", { timeZone: tz })}` : "no deadline"}</div>
+                <div className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</div>
                 <div className="mt-2 flex gap-2 justify-end"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink><JobControls job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} compact /></div>
               </div>
             </Card>

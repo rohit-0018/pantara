@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -24,7 +25,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
     reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const byHop = [1, 2, 3].map((h) => within.filter((w) => w.hops === h).length);
   return (
     <div className="grid gap-5 pt-2">
@@ -46,7 +47,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <Meta>Lines · {edges.length}</Meta>
           <div className="grid gap-2 mt-3">{edges.map((e) => (
             <Card key={e.id} tone="sunk" className="py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
-              <div><span className={e.kind === "dotted" ? "border-b border-dashed border-ink" : "border-b-2 border-ink"}><Link className="font-semibold hover:underline" href={`/record/${e.handle}`}>{e.name}</Link></span> · score {e.score}{e.kind === "solid" ? <> · {e.jobs} job{e.jobs === 1 ? "" : "s"} · {e.currencies.map((c) => fmt(e.total, c)).join("/")} · {e.first_at && new Date(e.first_at).toLocaleDateString("en-GB", { timeZone: tz })} → {e.last_at && new Date(e.last_at).toLocaleDateString("en-GB", { timeZone: tz })}</> : " · vouch, dotted"}<div className="mt-1 flex gap-1 flex-wrap">{e.fields.map((f) => hue[f] && <Pill key={f} hue={{ room: hue[f].hue_room, deep: hue[f].hue_deep }}>{hue[f].name}</Pill>)}</div></div>
+              <div><span className={e.kind === "dotted" ? "border-b border-dashed border-ink" : "border-b-2 border-ink"}><Link className="font-semibold hover:underline" href={`/record/${e.handle}`}>{e.name}</Link></span> · score {e.score}{e.kind === "solid" ? <> · {e.jobs} job{e.jobs === 1 ? "" : "s"} · {e.currencies.map((c) => fmt(e.total, c)).join("/")} · {e.first_at && fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</> : " · vouch, dotted"}<div className="mt-1 flex gap-1 flex-wrap">{e.fields.map((f) => hue[f] && <Pill key={f} hue={{ room: hue[f].hue_room, deep: hue[f].hue_deep }}>{hue[f].name}</Pill>)}</div></div>
               <PairLink handle={e.handle} />
             </Card>
           ))}</div>

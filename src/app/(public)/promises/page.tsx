@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import { viewer } from "@/core/session";
 import { termsCurrent, termsStatus } from "@/modules/accounts/queries";
 import { Room, Display, Lead, Meta } from "@/ui/prim";
@@ -28,7 +29,7 @@ export default async function Promises() {
     <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
       <Room>
         <Meta>Terms · version {terms.version}{terms.version.includes("draft") && " · awaiting counsel"}</Meta>
-        {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {new Date(status.accepted.at).toLocaleDateString("en-GB")}.</Lead>}
+        {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {fmtDate(status.accepted.at)}.</Lead>}
         <div className="mt-4"><Md body={terms.body_md} /></div>
       </Room>
       {policy && (

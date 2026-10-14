@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -27,7 +28,7 @@ export default async function Notifications() {
               <div className="text-[13.5px] min-w-0">
                 <div className={n.read_at ? "" : "font-semibold"}>{n.title} <Pill className="ml-1">{n.category}</Pill></div>
                 {n.body && <div className="text-ink-2 mt-0.5">{n.body}</div>}
-                <div className="text-ink-3 text-[12px] mt-0.5">{new Date(n.created_at).toLocaleString("en-GB", { timeZone: actor.settings.timezone })}</div>
+                <div className="text-ink-3 text-[12px] mt-0.5">{fmtDateTime(n.created_at, actor.settings)}</div>
               </div>
               {n.read_at ? <Link href={n.href} className="underline text-[13px]">Open</Link> : <ActForm action={readAction} submit="Open" tone="line"><input type="hidden" name="id" value={n.id} /></ActForm>}
             </Card>

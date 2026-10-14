@@ -1,3 +1,4 @@
+import { fmtDate, fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -17,7 +18,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   if (!actor) redirect(`/enter?to=/projects/${code}`);
   const p = await projectByCode(code, actor);
   if (!p) notFound();
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   return (
     <div className="grid gap-5 pt-2">
@@ -39,7 +40,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
               <div className="font-mono text-ink-3">{i + 1}</div>
               <div className="min-w-0">
                 <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill> <Pill className={j.derived === "blocked" ? "bg-line" : ""}>{j.derived}</Pill></div>
-                <div className="text-[12.5px] text-ink-3 mt-0.5">{fmt(j.price, j.currency)}{j.holder_name && <> · held by <Link className="underline" href={`/record/${j.holder_handle}`}>{j.holder_name}</Link></>}{j.deadline && <> · due {new Date(j.deadline).toLocaleDateString("en-GB", { timeZone: tz })}</>}{j.waitsOn.length > 0 && <> · waits on {j.waitsOn.join(", ")}{j.blockedBy.length > 0 && <> (blocked by {j.blockedBy.join(", ")})</>}</>}</div>
+                <div className="text-[12.5px] text-ink-3 mt-0.5">{fmt(j.price, j.currency)}{j.holder_name && <> · held by <Link className="underline" href={`/record/${j.holder_handle}`}>{j.holder_name}</Link></>}{j.deadline && <> · due {fmtDate(j.deadline, tz)}</>}{j.waitsOn.length > 0 && <> · waits on {j.waitsOn.join(", ")}{j.blockedBy.length > 0 && <> (blocked by {j.blockedBy.join(", ")})</>}</>}</div>
                 {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 mt-1 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
               </div>
               {p.isOwner && (
@@ -62,7 +63,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
         </Room>
         <Room>
           <Meta>Timeline, from stored dates</Meta>
-          {p.timeline.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing has happened yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{p.timeline.map((t, i) => <li key={i}><span className="text-ink-3">{new Date(t.at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</span> · <Mono>{t.code}</Mono> {t.what}</li>)}</ul>}
+          {p.timeline.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing has happened yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{p.timeline.map((t, i) => <li key={i}><span className="text-ink-3">{fmtDateTime(t.at, tz)}</span> · <Mono>{t.code}</Mono> {t.what}</li>)}</ul>}
         </Room>
       </div>
     </div>

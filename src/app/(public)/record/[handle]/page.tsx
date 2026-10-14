@@ -1,3 +1,4 @@
+import { fmtMonth, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const r = await recordFor(handle.toLowerCase(), null, null);
   if (!r) return { title: "Record" };
   const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
-  return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile", images: [`/record/${r.company.handle}/opengraph-image`] }, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
+  return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
 }
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ as?: string }> }) {
@@ -37,7 +38,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
   if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await headers()).get("x-vercel-ip-country"));
   const c = r.company;
-  const tz = actor?.settings.timezone ?? "Europe/London";
+  const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
   const given = await vouchesBy(c.id); // confirmed ones show on both records; the offerer sees their open offers and may withdraw
   const cards: Record<string, React.ReactNode> = {
@@ -74,7 +75,7 @@ export default async function Record({ params, searchParams }: { params: Promise
             <Display className="mt-1">{c.name}{c.demo && <DemoMark />}</Display>
             {c.headline && <Lead className="mt-2">{c.headline}</Lead>}
             {c.summary && <p className="text-[14px] text-ink-2 mt-2 max-w-[70ch]">{c.summary}</p>}
-            <div className="mt-3 text-[12.5px] text-ink-3">{[c.trade, c.location, c.size && `${c.size} people`].filter(Boolean).join(" · ")}{(c.trade || c.location || c.size) && " · "}since {new Date(c.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })} · {r.people} {r.people === 1 ? "person" : "people"}</div>
+            <div className="mt-3 text-[12.5px] text-ink-3">{[c.trade, c.location, c.size && `${c.size} people`].filter(Boolean).join(" · ")}{(c.trade || c.location || c.size) && " · "}since {fmtMonth(c.created_at, undefined, true)} · {r.people} {r.people === 1 ? "person" : "people"}</div>
           </div>
           {self && <div className="ml-auto"><ViewsFigure r={r} /></div>}
         </div>

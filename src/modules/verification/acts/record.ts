@@ -1,4 +1,5 @@
 // verification.recordResult — SPEC §Account · U4 "a dated row naming who checked it, not a true-or-false flag"
+import { fmtDate } from "@/core/when";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -14,7 +15,7 @@ export const recordResult = defineAct({
     may(actor, "operator", null);
     const row = await tx.selectFrom("identity_checks").selectAll().where("id", "=", input.checkId).forUpdate().executeTakeFirst();
     if (!row) throw new Refused("No such check.", "not-found");
-    if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${row.checked_at?.toLocaleDateString("en-GB")} by ${row.checked_by}.`, "already-decided");
+    if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${fmtDate(row.checked_at)} by ${row.checked_by}.`, "already-decided");
     const now = new Date();
     await tx.updateTable("identity_checks").set({ state: input.result, checked_by: actor.personId, checked_at: now, notes: input.notes || row.notes }).where("id", "=", row.id).execute();
     await audit(tx, actor, "verification.recordResult", row.company_id ? "company" : "person", row.company_id ?? row.person_id!, input.notes || null, { checkId: row.id, kind: row.kind, result: input.result });

@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -36,7 +37,7 @@ export default async function Saved() {
           <Field label="Min price (minor units)"><Input name="priceMin" inputMode="numeric" /></Field>
           <Field label="Max price (minor units)"><Input name="priceMax" inputMode="numeric" /></Field>
         </ActForm>
-        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {new Date(s.last_run_at).toLocaleString("en-GB")}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
+        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
       </Room>
     </div>
   );

@@ -16,7 +16,7 @@ export default async function AssistantThread({ params }: { params: Promise<{ id
   if (!t) notFound();
   return (
     <div className="grid gap-4 pt-2 max-w-[860px]">
-      <Room><Meta>{t.title}</Meta><div className="mt-3"><Turns t={t} tz={actor.settings.timezone} /></div>
+      <Room><Meta>{t.title}</Meta><div className="mt-3"><Turns t={t} tz={actor.settings} /></div>
         <ActForm action={askAction} submit={`Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}`} tone="brand" className="mt-4"><input type="hidden" name="threadId" value={t.id} /><Field label="Follow up"><Textarea name="question" rows={2} required maxLength={2000} /></Field></ActForm>
       </Room>
     </div>

@@ -1,3 +1,4 @@
+import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -78,7 +79,7 @@ export default async function Settings() {
         <div className="mt-6"><TwoFactor enabled={!!me.totp_enabled_at} /></div>
       </Room>
 
-      <VerificationRoom actor={actor} timezone={me.timezone} />
+      <VerificationRoom actor={actor} timezone={actor.settings} />
 
       <Room id="sessions" as="section">
         <Meta>Sessions and devices</Meta>
@@ -87,7 +88,7 @@ export default async function Settings() {
             <Card key={s.id} tone="sunk" className="flex items-center justify-between gap-3 py-3">
               <div className="text-[13.5px]">
                 <div className="font-semibold">{s.device_label}{s.current && <Pill className="ml-2">this device</Pill>}</div>
-                <div className="text-ink-3 text-[12px]">began {new Date(s.created_at).toLocaleString("en-GB", { timeZone: me.timezone })}{s.country && ` · ${s.country}`} · last seen {new Date(s.last_seen_at).toLocaleString("en-GB", { timeZone: me.timezone })}</div>
+                <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)}{s.country && ` · ${s.country}`} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
               </div>
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>
             </Card>
@@ -160,7 +161,7 @@ export default async function Settings() {
                 <Field label="Role"><Select name="role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
               </ActForm>
               {invites.length > 0 && <div className="grid gap-2 mt-4">{invites.map((i) => (
-                <Card key={i.id} tone="sunk" className="flex items-center justify-between py-3 text-[13px]"><span>{i.email} · {i.role} · until {new Date(i.expires_at).toLocaleDateString("en-GB")}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></Card>
+                <Card key={i.id} tone="sunk" className="flex items-center justify-between py-3 text-[13px]"><span>{i.email} · {i.role} · until {fmtDate(i.expires_at)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></Card>
               ))}</div>}
             </>
           ) : <p className="text-[13px] text-ink-3 mt-3">{canManage.why}</p>}
@@ -184,7 +185,7 @@ export default async function Settings() {
 
       <Room id="data" as="section">
         <Meta>Your data</Meta>
-        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you, as one file. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${new Date(exp.done_at).toLocaleDateString("en-GB")}` : ""}.`}</p>
+        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you, as one file. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at)}` : ""}.`}</p>
         <div className="mt-3 flex items-center gap-3 flex-wrap">
           <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
           {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}
@@ -192,7 +193,7 @@ export default async function Settings() {
         <div className="mt-6">
           <Meta>Close the account</Meta>
           {del ? (
-            <div className="mt-2 text-[13.5px]">Closing on {new Date(del.scheduled_for).toLocaleDateString("en-GB")}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
+            <div className="mt-2 text-[13.5px]">Closing on {fmtDate(del.scheduled_for)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
           ) : (
             <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="mt-2 grid md:grid-cols-2 gap-3 max-w-[560px]">
               <p className="md:col-span-2 text-[13px] text-ink-2">What is kept: completed work on company records, under the terms. What is removed: your email, name, profile, password, second factor, sessions, notifications and links. Seven days&apos; grace.</p>

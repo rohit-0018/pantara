@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -20,7 +21,7 @@ export default async function Money() {
   if (!actor.companyId) redirect("/settings");
   const d = await dashboard(actor.companyId);
   const canManage = allowed(actor, "company.manage_members", null);
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   const unfunded = d.owing.filter((h: HoldRow) => h.state === "pending");
   return (
     <div className="grid gap-5 pt-2">
@@ -70,7 +71,7 @@ export default async function Money() {
             )}
           </div>
         ) : <p className="text-[12.5px] text-ink-3 mt-2">{canManage.why}</p>}
-        {d.payouts.length > 0 && <ul className="mt-4 grid gap-1 text-[13px]">{d.payouts.map((p) => <li key={p.id}>{new Date(p.created_at).toLocaleDateString("en-GB", { timeZone: tz })} · {fmt(p.amount, p.currency)} → {p.label} <Pill>{p.state}</Pill>{p.rail_ref && <> · {p.rail_ref}</>}</li>)}</ul>}
+        {d.payouts.length > 0 && <ul className="mt-4 grid gap-1 text-[13px]">{d.payouts.map((p) => <li key={p.id}>{fmtDate(p.created_at, tz)} · {fmt(p.amount, p.currency)} → {p.label} <Pill>{p.state}</Pill>{p.rail_ref && <> · {p.rail_ref}</>}</li>)}</ul>}
       </Room>
       <Room id="invoices" as="section">
         <Meta>Invoices</Meta>

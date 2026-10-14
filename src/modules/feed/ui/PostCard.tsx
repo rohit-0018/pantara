@@ -1,4 +1,5 @@
 // One post: the company's confirmed record next to its name, and every act the viewer may take (SPEC §The feed · 1–5, 7).
+import { fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { fmt } from "@/core/money";
@@ -11,13 +12,13 @@ export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
 export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor | null; full?: boolean }) {
   const mine = !!actor?.companyId && actor.companyId === p.company_id;
-  const tz = actor?.settings.timezone ?? "Europe/London";
+  const tz = actor?.settings ?? DEFAULT_FMT;
   return (
     <Card tone={p.tombstone ? "sunk" : "paper"} className="py-3 text-[13.5px]">
       <div className="text-[12.5px] text-ink-3 flex gap-2 flex-wrap items-center">
         <Link className="font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>{p.demo && <DemoMark />}
         <span>score {p.company_score} · {p.delivered} delivered</span>{p.person_name && <span>· {p.person_name}</span>}
-        <span>· {new Date(p.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</span>
+        <span>· {fmtDateTime(p.created_at, tz)}</span>
         {p.edited_at && <Pill>edited</Pill>}{p.field_name && <Pill hue={{ room: p.hue_room!, deep: p.hue_deep! }}>{p.field_name}</Pill>}{p.topic && <Link href={`/wire?topic=${p.topic}`}><Pill>#{p.topic}</Pill></Link>}
       </div>
       {p.tombstone ? <p className="mt-1 text-ink-3 italic">This post was removed.</p> : <p className="mt-1 whitespace-pre-wrap">{full ? p.body : <Link href={`/wire/${p.parent_id ?? p.id}`} className="hover:underline">{p.body}</Link>}</p>}

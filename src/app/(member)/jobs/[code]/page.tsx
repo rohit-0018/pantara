@@ -1,3 +1,4 @@
+import { fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { look } from "@/modules/jobs/acts/look";
 import { typicalPrice } from "@/modules/prices/queries";
@@ -29,8 +30,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency)]);
-  const tz = actor?.settings.timezone ?? "Europe/London";
-  const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
+  const tz = actor?.settings ?? DEFAULT_FMT;
+  const when = (d: Date | null) => d ? fmtDateTime(d, tz) : null;
   const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);
   return (
     <div className="grid gap-6 pt-2">

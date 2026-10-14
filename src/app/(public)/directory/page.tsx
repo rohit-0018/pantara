@@ -1,3 +1,4 @@
+import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { companies } from "@/modules/directory/queries";
@@ -20,7 +21,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const filtered = Object.values(sp).some(Boolean);
-  const tz = actor?.settings.timezone ?? "Europe/London";
+  const tz = actor?.settings ?? DEFAULT_FMT;
   return (
     <div className="grid gap-6 pt-2">
       <Room>
@@ -52,7 +53,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
               <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[18px] tracking-[-0.02em] hover:underline">{c.name}{c.demo && <DemoMark />}</Link>
               <div className="text-[12.5px] text-ink-3">@{c.handle}{c.trade && ` · ${c.trade}`}{c.location && ` · ${c.location}`}{c.size && ` · ${c.size}`}</div>
               {c.headline && <p className="text-[13px] text-ink-2 mt-1 line-clamp-2">{c.headline}</p>}
-              <div className="mt-2 text-[13px]"><b>{c.deliveries}</b> delivered{c.last_delivered && <>, last {new Date(c.last_delivered).toLocaleDateString("en-GB", { timeZone: tz })}</>} · {c.score === null ? "score kept private" : `score ${c.score}`}{c.mutuals > 0 && <> · {c.mutuals} in common</>}{c.available && <Pill className="ml-1">available</Pill>}</div>
+              <div className="mt-2 text-[13px]"><b>{c.deliveries}</b> delivered{c.last_delivered && <>, last {fmtDate(c.last_delivered, tz)}</>} · {c.score === null ? "score kept private" : `score ${c.score}`}{c.mutuals > 0 && <> · {c.mutuals} in common</>}{c.available && <Pill className="ml-1">available</Pill>}</div>
               <div className="mt-2 flex gap-1 flex-wrap">{c.fields.map((id) => hue[id] && <Pill key={id} hue={{ room: hue[id].hue_room, deep: hue[id].hue_deep }}>{hue[id].name}</Pill>)}</div>
               {actor?.companyId && actor.companyId !== c.id && (
                 <div className="mt-auto pt-3 flex gap-2 flex-wrap items-center text-[12.5px]">

@@ -1,4 +1,5 @@
 // Questions, counter-offers, invitations and hand-ons on a job page, with the controls each side gets.
+import { fmtDateTime, type Fmt } from "@/core/when";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -8,11 +9,11 @@ import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import { questionsOf, offersOf, invitationsOf, handOnsOf } from "../queries";
 
-export async function JobThreads({ job, actor, tz }: { job: { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; currency: string }; actor: Actor | null; tz: string }) {
+export async function JobThreads({ job, actor, tz }: { job: { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; currency: string }; actor: Actor | null; tz: Fmt | string }) {
   const [questions, offers, invitations, handOns] = await Promise.all([questionsOf(job.id), offersOf(job.id, actor), actor && allowed(actor, "job.poster", { companyId: job.company_id }).ok ? invitationsOf(job.id) : [], handOnsOf(job.id)]);
   const poster = !!actor && allowed(actor, "job.poster", { companyId: job.company_id }).ok;
   const canAsk = !!actor?.companyId && !poster && ["open", "accepted"].includes(job.state);
-  const when = (d: Date) => new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" });
+  const when = (d: Date) => fmtDateTime(d, tz);
   return (
     <>
       <Room id="questions" as="section">

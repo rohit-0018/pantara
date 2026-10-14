@@ -1,3 +1,4 @@
+import { fmtDate, fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -16,7 +17,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   if (!actor) redirect("/enter?to=/inbox");
   if (!actor.companyId) redirect("/settings");
   const [rows, requests, target, hits] = await Promise.all([conversationsFor(actor.companyId, { archived: sp.archived === "1" }), openRequestCount(actor.companyId), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), actor.companyId) : []]);
-  const tz = actor.settings.timezone;
+  const tz = actor.settings;
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -25,7 +26,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
           <div className="flex gap-2"><ButtonLink href="/inbox/requests" tone={requests ? "brand" : "quiet"}>Requests{requests ? ` · ${requests}` : ""}</ButtonLink><ButtonLink href={sp.archived === "1" ? "/inbox" : "/inbox?archived=1"} tone="line">{sp.archived === "1" ? "Back to inbox" : "Archived"}</ButtonLink></div>
         </div>
         <form method="get" className="mt-4 flex gap-2 max-w-[480px]"><Input name="q" defaultValue={sp.q ?? ""} placeholder="Search your messages" maxLength={120} /><button className="rounded-full bg-sunk px-4 text-[13px] font-semibold" type="submit">Search</button></form>
-        {sp.q && <ul className="mt-3 grid gap-1 text-[13px]">{hits.length === 0 ? <li className="text-ink-3">Nothing matches.</li> : hits.map((h) => <li key={h.id}><Link className="underline" href={`/inbox/${h.conversation_id}`}>{h.company_name}</Link> · {h.body.slice(0, 120)} · <span className="text-ink-3">{new Date(h.created_at).toLocaleDateString("en-GB", { timeZone: tz })}</span></li>)}</ul>}
+        {sp.q && <ul className="mt-3 grid gap-1 text-[13px]">{hits.length === 0 ? <li className="text-ink-3">Nothing matches.</li> : hits.map((h) => <li key={h.id}><Link className="underline" href={`/inbox/${h.conversation_id}`}>{h.company_name}</Link> · {h.body.slice(0, 120)} · <span className="text-ink-3">{fmtDate(h.created_at, tz)}</span></li>)}</ul>}
       </Room>
       {target && target.company.id !== actor.companyId && (
         <Room tone="soft">
@@ -39,7 +40,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             <Link key={c.id} href={`/inbox/${c.id}`} className="block">
               <Card tone={c.unread ? "sunk" : "paper"} className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
                 <div className="min-w-0"><span className={c.unread ? "font-semibold" : ""}>{c.kind === "job" ? <><Mono>{c.job_code}</Mono> · {c.title}</> : c.title ?? c.others.map((o) => o.name).join(", ")}</span>{c.kind === "job" && <Pill className="ml-2">{c.job_state}</Pill>}{c.muted && <Pill className="ml-1">muted</Pill>}
-                  <div className="text-[12.5px] text-ink-3 mt-0.5">{c.others.map((o) => o.name).join(", ")}{c.last && <> · {c.last.body.slice(0, 80) || "a file"} · {new Date(c.last.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</>}</div></div>
+                  <div className="text-[12.5px] text-ink-3 mt-0.5">{c.others.map((o) => o.name).join(", ")}{c.last && <> · {c.last.body.slice(0, 80) || "a file"} · {fmtDateTime(c.last.created_at, tz)}</>}</div></div>
                 {c.unread > 0 && <Pill>{c.unread} new</Pill>}
               </Card>
             </Link>

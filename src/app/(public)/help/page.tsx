@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
 import { viewer } from "@/core/session";
 import { ticketsOf } from "@/modules/support/queries";
@@ -63,7 +64,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
       {mine.length > 0 && (
         <Room>
           <div className="font-semibold">What you have reported</div>
-          <ul className="mt-3 grid gap-2 text-[13.5px]">{mine.map((t) => <li key={t.id} className="flex justify-between gap-3 flex-wrap"><span><Mono>{t.reference}</Mono> · {t.subject}{t.fault_code && <> · {t.fault_code}</>}</span><span><Pill>{t.state}</Pill> <span className="text-ink-3">{new Date(t.updated_at).toLocaleDateString("en-GB")}</span></span></li>)}</ul>
+          <ul className="mt-3 grid gap-2 text-[13.5px]">{mine.map((t) => <li key={t.id} className="flex justify-between gap-3 flex-wrap"><span><Mono>{t.reference}</Mono> · {t.subject}{t.fault_code && <> · {t.fault_code}</>}</span><span><Pill>{t.state}</Pill> <span className="text-ink-3">{fmtDate(t.updated_at)}</span></span></li>)}</ul>
         </Room>
       )}
     </div>

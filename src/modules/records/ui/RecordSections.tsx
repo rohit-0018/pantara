@@ -1,4 +1,5 @@
 // The sections of a record, in the owner's order, each only when the resolver let its fields through.
+import { fmtDate, type Fmt } from "@/core/when";
 import { withdrawVouchAction } from "@/app/_actions/vouches";
 import Link from "next/link";
 import { fmt } from "@/core/money";
@@ -8,7 +9,7 @@ import { ActForm } from "@/ui/ActForm";
 import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction } from "@/app/_actions/records";
 import type { RecordView } from "../queries";
 
-export function ScoreCard({ r, tz }: { r: RecordView; tz: string }) {
+export function ScoreCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   if (!r.score) return <Card><Meta>Score</Meta><p className="text-[13px] text-ink-3 mt-2">The score is shown to {r.company.score_audience} only.</p></Card>;
   const c = r.score.components;
   const last = r.scoreHistory[0];
@@ -24,12 +25,12 @@ export function ScoreCard({ r, tz }: { r: RecordView; tz: string }) {
           <div><b>{c.paying?.points ?? 0}</b>/25 paying<div className="text-ink-3">{c.paying?.posted ? `${c.paying.onTime} of ${c.paying.posted} on time` : "under 3 jobs posted"}</div></div>
         </div>
       </div>
-      <p className="text-[12px] text-ink-3 mt-3">Self-supplied facts cap at 50. Vouches never move it.{last && <> Last moved {new Date(last.at).toLocaleDateString("en-GB", { timeZone: tz })} to {last.score}.</>} <Link className="underline" href={`/record/${r.company.handle}/history`}>History</Link></p>
+      <p className="text-[12px] text-ink-3 mt-3">Self-supplied facts cap at 50. Vouches never move it.{last && <> Last moved {fmtDate(last.at, tz)} to {last.score}.</>} <Link className="underline" href={`/record/${r.company.handle}/history`}>History</Link></p>
     </Card>
   );
 }
 
-export function Deliveries({ r, tz }: { r: RecordView; tz: string }) {
+export function Deliveries({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   const self = r.viewerKind === "self";
   return (
     <Card>
@@ -38,7 +39,7 @@ export function Deliveries({ r, tz }: { r: RecordView; tz: string }) {
         <ul className="mt-3 grid gap-2">{r.deliveries.map((d) => (
           <li key={d.id} className="flex items-start justify-between gap-3 flex-wrap text-[13.5px]">
             <div><Mono>{d.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${d.code}`}>{d.title}</Link> · <Pill hue={{ room: d.hue_room, deep: d.hue_deep }}>{d.field_name}</Pill>{d.pinned && <Pill className="ml-1">pinned</Pill>}{d.hidden && <Pill className="ml-1">hidden from public</Pill>}
-              <div className="text-[12.5px] text-ink-3">{fmt(d.price, d.currency)} · for <Link className="underline" href={`/record/${d.poster_handle}`}>{d.poster_name}</Link>{d.signed_by && <> · counter-signed by {d.signed_by}</>}{d.confirmed_at && <> · {new Date(d.confirmed_at).toLocaleDateString("en-GB", { timeZone: tz })}</>}{d.state === "paid" && " · settled"}</div></div>
+              <div className="text-[12.5px] text-ink-3">{fmt(d.price, d.currency)} · for <Link className="underline" href={`/record/${d.poster_handle}`}>{d.poster_name}</Link>{d.signed_by && <> · counter-signed by {d.signed_by}</>}{d.confirmed_at && <> · {fmtDate(d.confirmed_at, tz)}</>}{d.state === "paid" && " · settled"}</div></div>
             {self && <div className="flex gap-1">
               {d.pinned ? <ActForm action={unpinJobAction} submit="Unpin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm action={pinJobAction} submit="Pin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
               {d.hidden ? <ActForm action={unhideJobAction} submit="Show" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm action={hideJobAction} submit="Hide" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
@@ -50,14 +51,14 @@ export function Deliveries({ r, tz }: { r: RecordView; tz: string }) {
   );
 }
 
-export function DocumentsCard({ r, tz }: { r: RecordView; tz: string }) {
+export function DocumentsCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   if (!r.documents.length && !r.licences.length) return <Card><Meta>Documents and licences</Meta><p className="text-[13px] text-ink-3 mt-2">None shown.</p></Card>;
   return (
     <Card>
       <Meta>Documents and licences</Meta>
       <ul className="mt-2 grid gap-1 text-[13.5px]">
-        {r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? <>confirmed by {l.confirmed_by_name ?? "a verified member"} on {new Date(l.confirmed_at).toLocaleDateString("en-GB", { timeZone: tz })}</> : <span className="text-ink-3">declared, not yet confirmed by anyone outside the company</span>}</li>)}
-        {r.documents.map((d) => <li key={d.id}><a className="underline" href={`/f/${d.file_id}`}>{d.title}</a> · {d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {new Date(d.valid_until).toLocaleDateString("en-GB")}</>}</li>)}
+        {r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? <>confirmed by {l.confirmed_by_name ?? "a verified member"} on {fmtDate(l.confirmed_at, tz)}</> : <span className="text-ink-3">declared, not yet confirmed by anyone outside the company</span>}</li>)}
+        {r.documents.map((d) => <li key={d.id}><a className="underline" href={`/f/${d.file_id}`}>{d.title}</a> · {d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until)}</>}</li>)}
       </ul>
     </Card>
   );

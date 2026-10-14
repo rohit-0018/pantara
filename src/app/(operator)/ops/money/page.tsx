@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { opsMoney } from "@/modules/money/queries";
@@ -28,7 +29,7 @@ export default async function OpsMoney() {
       </Row>)}</div>}</Room>
       <Room><Meta>Payouts · {q.payouts.length}</Meta>{q.payouts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <div className="grid gap-2 mt-3">{q.payouts.map((p) => <Card key={p.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap"><div>{p.company_name} · {fmt(p.amount, p.currency)} → {p.label} (<Mono>{p.destination}</Mono>) · {p.rail} <Pill>{p.state}</Pill></div><ActForm action={recordPayoutAction} submit="Record" tone="dark" className="flex gap-2 items-end"><input type="hidden" name="payoutId" value={p.id} /><Field label="State"><Select name="state" defaultValue="settled"><option value="sent">sent</option><option value="settled">settled</option><option value="failed">failed</option></Select></Field><Field label="Reference"><Input name="reference" required /></Field></ActForm></Card>)}</div>}</Room>
       <Room><Meta>Plan payments to confirm · {plans.length}</Meta>{plans.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <div className="grid gap-2 mt-3">{plans.map((p) => <Card key={p.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap"><div>{p.name} → <b>{p.plan_code}</b> · {fmt(p.monthly_minor, p.currency)} a month · {p.rail}{p.rail_ref && <> · ref <Mono>{p.rail_ref}</Mono></>}</div><ActForm action={activateSubscriptionAction} submit="Payment received" tone="dark" className="flex gap-2 items-end"><input type="hidden" name="subscriptionId" value={p.id} /><Field label="Reference"><Input name="reference" /></Field></ActForm></Card>)}</div>}</Room>
-      <Room><Meta>Recent webhooks</Meta>{q.webhooks.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None received.</p> : <ul className="mt-2 grid gap-1 text-[12.5px]">{q.webhooks.map((w) => <li key={w.id}><Mono>{w.rail}:{w.event_id}</Mono> · {w.kind} · {new Date(w.received_at).toLocaleString("en-GB")} · {w.processed_at ? "processed" : w.error ? `error: ${w.error}` : "waiting"}</li>)}</ul>}</Room>
+      <Room><Meta>Recent webhooks</Meta>{q.webhooks.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None received.</p> : <ul className="mt-2 grid gap-1 text-[12.5px]">{q.webhooks.map((w) => <li key={w.id}><Mono>{w.rail}:{w.event_id}</Mono> · {w.kind} · {fmtDateTime(w.received_at)} · {w.processed_at ? "processed" : w.error ? `error: ${w.error}` : "waiting"}</li>)}</ul>}</Room>
     </div>
   );
 }

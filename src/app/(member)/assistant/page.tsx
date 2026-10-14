@@ -1,3 +1,4 @@
+import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -22,7 +23,7 @@ export default async function Assistant() {
           <Field label="Your question" hint={`${q.balance} credits this month. A refusal costs nothing. Try: what have I delivered · what am I owed · why is my score what it is · what does Protocol Engineering pay · who could supply Front End · compare @a and @b`}><Textarea name="question" rows={2} required maxLength={2000} /></Field>
         </ActForm>
       </Room>
-      {list.length > 0 && <Room><div className="grid gap-2">{list.map((t) => <Link key={t.id} href={`/assistant/${t.id}`} className="block"><Card tone="sunk" className="py-2 text-[13.5px]">{t.title} <span className="text-ink-3 text-[12px]">· {new Date(t.created_at).toLocaleDateString("en-GB", { timeZone: actor.settings.timezone })}</span></Card></Link>)}</div></Room>}
+      {list.length > 0 && <Room><div className="grid gap-2">{list.map((t) => <Link key={t.id} href={`/assistant/${t.id}`} className="block"><Card tone="sunk" className="py-2 text-[13.5px]">{t.title} <span className="text-ink-3 text-[12px]">· {fmtDate(t.created_at, actor.settings)}</span></Card></Link>)}</div></Room>}
     </div>
   );
 }

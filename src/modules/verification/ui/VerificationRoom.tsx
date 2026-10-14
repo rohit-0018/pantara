@@ -1,4 +1,5 @@
 // The member's view of their checks: each one a dated row naming who checked it (SPEC §Account · 11, U4).
+import { fmtDate, type Fmt } from "@/core/when";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { Room, Meta, Card, Pill, Field, Textarea } from "@/ui/prim";
@@ -13,7 +14,7 @@ const WHY: Record<keyof typeof KIND_LABEL, string> = {
   investor: "Needed to take capital jobs. Confirms investor status for the company.",
 };
 
-export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: string }) {
+export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
   const checks = await checksFor(actor.personId, actor.companyId);
   const canCompany = allowed(actor, "company.edit", null);
   const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || actor.companyId);
@@ -45,8 +46,8 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                 <ul className="mt-3 grid gap-1 text-[12.5px] text-ink-2">
                   {own.map((c) => (
                     <li key={c.id}>
-                      {new Date(c.created_at).toLocaleDateString("en-GB", { timeZone: timezone })} · {c.state}
-                      {c.checked_at && <> on {new Date(c.checked_at).toLocaleDateString("en-GB", { timeZone: timezone })} by {c.checked_by_name ?? c.checked_by_email ?? c.provider}</>}
+                      {fmtDate(c.created_at, timezone)} · {c.state}
+                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_name ?? c.checked_by_email ?? c.provider}</>}
                       {c.state === "failed" && c.notes && <> · {c.notes}</>}
                     </li>
                   ))}
