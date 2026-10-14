@@ -25,7 +25,10 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
   const rows = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
     .leftJoin("jobs as j", "j.id", "c.job_id")
     .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "j.code as job_code", "j.state as job_state"])
-    .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false).orderBy("c.last_message_at", "desc").limit(200).execute();
+    .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false)
+    // a direct conversation whose only messages are held shows to nobody but the sender (it has no delivered message yet)
+    .where((eb) => eb.or([eb("c.kind", "<>", "direct"), eb("c.last_message_at", "is not", null), eb.exists(eb.selectFrom("messages as mm").select("mm.id").whereRef("mm.conversation_id", "=", "c.id").where("mm.company_id", "=", companyId))]))
+    .orderBy("c.last_message_at", "desc").limit(200).execute();
   const ids = rows.map((r) => r.id);
   if (!ids.length) return [];
   const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();

@@ -21,6 +21,13 @@ export async function join(page: Page, m: Member) {
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(`You are in ${m.company}`)).toBeVisible();
+}
+
+let ipN = 10;
+/** A browser context with its own client address, so per-IP rate limits (join: 5 an hour) never couple journeys. */
+export async function context(browser: import("@playwright/test").Browser) {
+  return browser.newContext({ extraHTTPHeaders: { "x-real-ip": `10.7.${Math.floor(ipN / 250)}.${(ipN++ % 250) + 1}` } });
 }
 
 export async function signIn(page: Page, email: string, password: string) {

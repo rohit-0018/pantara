@@ -1,0 +1,167 @@
+// design/walkthroughs/week-3.md as a script: record visibility, vouch, directory and shortlist, messages with the contact rule, society, wire.
+import { test, expect } from "@playwright/test";
+import { member, join, signIn, passIdentity, context } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const poster = member("rec-poster");
+const holder = member("rec-holder");
+let code = "";
+
+test("two companies, a confirmed job between them (the record needs real work)", async ({ browser }) => {
+  const a = await context(browser); const b = await context(browser); const o = await context(browser);
+  const pa = await a.newPage(); const pb = await b.newPage(); const po = await o.newPage();
+  await join(pa, poster); await join(pb, holder);
+  await passIdentity(pb, po, holder.email);
+  await pa.goto("/jobs/new");
+  await pa.locator('input[name="title"]').fill("Audit the vault");
+  await pa.locator('select[name="fieldId"]').selectOption("PR");
+  await pa.locator('input[name="price"]').fill("800");
+  await pa.locator('select[name="hold"]').selectOption("none");
+  await pa.getByRole("button", { name: "Post it" }).click();
+  await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
+  code = pa.url().split("/").pop()!;
+  await pb.goto(`/jobs/${code}`);
+  await pb.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect(pb).toHaveURL(/\/work$/); // the act's redirect: navigating earlier would abort the action
+  await pb.goto(`/jobs/${code}`);
+  await pb.getByRole("button", { name: "Mark delivered" }).click();
+  await expect(pb.getByRole("button", { name: "Confirm delivery" })).toBeVisible();
+  await pb.getByRole("button", { name: "Confirm delivery" }).click();
+  await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
+  await pa.goto(`/jobs/${code}`);
+  await pa.getByRole("button", { name: "Confirm it is done" }).click();
+  await expect(pa.getByText("Both ticked")).toBeVisible();
+  await a.close(); await b.close(); await o.close();
+});
+
+test("the record shows the counter-signed delivery; field visibility is one rule; preview lowers", async ({ browser }) => {
+  // @spec §A company record · 1, 2; §How a record looks · 4, 7, 8, U2, U3
+  const b = await context(browser); const g = await context(browser);
+  const pb = await b.newPage(); const pg = await g.newPage();
+  await signIn(pb, holder.email, holder.password);
+  await pb.goto(`/record/${holder.handle}`);
+  await expect(pb.getByText("Audit the vault")).toBeVisible();
+  await expect(pb.getByText(/counter-signed by/)).toBeVisible();
+  await pb.goto("/settings");
+  await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
+  await pb.locator('form:has(input[name="field"][value="location"])').getByRole("button", { name: "Set" }).click();
+  await expect(pb.getByText(/location: shown to counterparties/)).toBeVisible();
+  await pb.locator('input[name="location"]').fill("Lisbon");
+  await pb.getByRole("button", { name: "Save company" }).click();
+  await expect(pb.getByText("Saved.", { exact: true })).toBeVisible();
+  await pg.goto(`/record/${holder.handle}`);
+  await expect(pg.getByText("Lisbon")).toHaveCount(0);
+  await pb.goto(`/record/${holder.handle}?as=public`);
+  await expect(pb.getByText("Seeing it as public")).toBeVisible();
+  await expect(pb.getByText("Lisbon")).toHaveCount(0);
+  await pb.goto(`/record/${holder.handle}`);
+  await expect(pb.getByText(/Lisbon/).first()).toBeVisible();
+  await b.close(); await g.close();
+});
+
+test("a vouch is one request; confirmed, it lists on the record and never moves the score", async ({ browser }) => {
+  // @spec §Vouches · 1–5, 9
+  const a = await context(browser); const b = await context(browser);
+  const pa = await a.newPage(); const pb = await b.newPage();
+  await signIn(pa, poster.email, poster.password);
+  await pa.goto(`/record/${holder.handle}`);
+  await pa.getByRole("button", { name: "Offer a vouch" }).click();
+  await expect(pa.getByText(/sees one request/)).toBeVisible();
+  await signIn(pb, holder.email, holder.password);
+  await pb.goto(`/record/${holder.handle}`);
+  await expect(pb.getByText("None confirmed.")).toBeVisible();
+  await pb.goto("/inbox/requests");
+  await expect(pb.getByText(/offers to vouch for you/)).toBeVisible();
+  await pb.getByRole("button", { name: "Confirm" }).click();
+  await pb.goto(`/record/${holder.handle}`);
+  await expect(pb.getByText("Vouches do not move the public score.")).toBeVisible();
+  await expect(pb.locator("text=" + poster.company).first()).toBeVisible();
+  await a.close(); await b.close();
+});
+
+test("directory: find, shortlist, compare, and the shared page between the two", async ({ page }) => {
+  // @spec §Finding a company · 1, 3, 8; §Two companies together · 1, 3
+  await signIn(page, poster.email, poster.password);
+  await page.goto(`/directory?q=${holder.company.split(" ")[0]}`);
+  await expect(page.getByText("1 delivered")).toBeVisible();
+  await page.getByRole("button", { name: "Shortlist" }).first().click();
+  await expect(page.getByText(/is on your shortlist/)).toBeVisible();
+  await page.goto("/directory/shortlist");
+  await expect(page.getByRole("link", { name: holder.company })).toBeVisible();
+  await page.goto(`/with/${holder.handle}`);
+  await expect(page.getByText("Audit the vault")).toBeVisible();
+  await expect(page.getByText(/Confirmed volume: £800/)).toBeVisible();
+});
+
+test("messages: the contact rule holds a message and releases it when the recipient opens up", async ({ browser }) => {
+  // @spec §Messages · 6, 7, 8, U1, U2
+  const a = await context(browser); const b = await context(browser);
+  const pa = await a.newPage(); const pb = await b.newPage();
+  await signIn(pb, holder.email, holder.password);
+  await pb.goto("/settings");
+  await pb.locator('select[name="contactRule"]').selectOption("nobody");
+  await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
+  await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
+  await signIn(pa, poster.email, poster.password);
+  await pa.goto(`/inbox?with=${holder.handle}`);
+  await pa.locator('textarea[name="body"]').fill("Can we talk about the next vault?");
+  await pa.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(pa.getByText(/held · recipient rule: nobody/)).toBeVisible();
+  await pb.goto("/inbox");
+  await expect(pb.getByText("Can we talk about the next vault?")).toHaveCount(0); // held: the recipient sees nothing
+  await pb.goto("/settings");
+  await pb.locator('select[name="contactRule"]').selectOption("anyone");
+  await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
+  await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
+  await pb.goto("/inbox");
+  await expect(pb.getByText("1 new")).toBeVisible();
+  await pb.getByText("Can we talk about the next vault?").click();
+  await expect(pb.getByText("released")).toBeVisible();
+  await a.close(); await b.close();
+});
+
+test("a society with a score bar refuses with what would pass; opened, it admits; a room post is for members; the Wire carries a job offer", async ({ browser }) => {
+  // @spec §Societies · 3, 4, 6, 10; §The feed · 1, 2, 4
+  const a = await context(browser); const b = await context(browser);
+  const pa = await a.newPage(); const pb = await b.newPage();
+  await signIn(pa, poster.email, poster.password);
+  await pa.goto("/societies/new");
+  await pa.locator('input[name="name"]').fill("Vault people");
+  await pa.locator('input[name="slug"]').fill(`vault-${poster.handle.slice(-6)}`);
+  await pa.locator('textarea[name="purpose"]').fill("Companies that have shipped a vault to mainnet.");
+  await pa.locator('select[name="kind"]').selectOption("score_min");
+  await pa.locator('input[name="min"]').fill("90");
+  await pa.getByRole("button", { name: "Open it" }).click();
+  await expect(pa).toHaveURL(/\/societies\/vault-/);
+  const slug = pa.url().split("/").pop()!;
+  await signIn(pb, holder.email, holder.password);
+  await pb.goto(`/societies/${slug}`);
+  await expect(pb.getByText(/the door needs 90/)).toBeVisible();
+  await expect(pb.getByText(/more points/)).toBeVisible();
+  await pa.locator('select[name="kind"]').selectOption("open");
+  await pa.getByRole("button", { name: "Set door" }).click();
+  await expect(pa.getByText('The door is now "open".')).toBeVisible();
+  await pb.goto(`/societies/${slug}`);
+  await pb.getByRole("button", { name: "Join" }).click();
+  await expect(pb.getByText("you are member")).toBeVisible();
+  await pa.goto(`/societies/${slug}`);
+  await pa.locator('form:has(input[name="societyId"]) textarea[name="body"]').last().fill("Welcome to the room.");
+  await pa.getByRole("button", { name: "Post", exact: true }).last().click();
+  await expect(pa.getByText("Posted to the room.")).toBeVisible();
+  await pb.goto(`/societies/${slug}`);
+  await expect(pb.getByText("Welcome to the room.")).toBeVisible();
+
+  await pa.goto("/wire");
+  await pa.locator('textarea[name="body"]').fill("Who can audit a second vault?");
+  await pa.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(pa).toHaveURL(/\/wire\/[0-9a-f-]{36}$/);
+  const postUrl = pa.url();
+  await pb.goto(postUrl);
+  await pb.locator('textarea[name="body"]').fill("We can.");
+  await pb.getByRole("button", { name: "Reply" }).click();
+  await expect(pb.getByText("We can.")).toBeVisible();
+  await pb.getByRole("button", { name: /Like · 0/ }).first().click();
+  await expect(pb.getByRole("button", { name: /Liked · 1/ }).first()).toBeVisible();
+  await a.close(); await b.close();
+});

@@ -47,7 +47,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));
   const visibleDeliveries = deliveries
     .filter((d) => self || !hiddenIds.has(d.id) || (kind === "counterparty" && viewer?.companyId && d.poster_handle === viewer.companyHandle))
-    .map((d) => ({ ...d, price: BigInt(d.price), pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
+    .map((d) => ({ ...d, price: BigInt(d.price), signed_by: d.signed_by ?? d.poster_name, pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
     .sort((a, b) => (pinPos.has(a.id) ? pinPos.get(a.id)! : 99) - (pinPos.has(b.id) ? pinPos.get(b.id)! : 99));
   const components = company.score_components as Components;
   // concentration: the share of confirmed deliveries with the single largest counterparty (computed, never hideable)

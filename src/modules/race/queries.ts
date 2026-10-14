@@ -1,0 +1,23 @@
+// Four boards from real rows, for companies that opted in: height, breadth, flow, chain. Faces are earned at 75/125/200 confirmed jobs.
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+
+export const FACES = [[200, "Pillar"], [125, "Keystone"], [75, "Cornerstone"]] as const;
+export const faceFor = (confirmed: number) => FACES.find(([n]) => confirmed >= n)?.[1] ?? null;
+
+export async function boards(limit = 20) {
+  const rows = await db().selectFrom("companies as c")
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("height"), sql<number>`count(distinct field_id)`.as("breadth"), sql<string>`coalesce(sum(price) filter (where state = 'paid' and currency = 'GBP'), 0)::text`.as("flow_gbp"), sql<number>`count(distinct project_id) filter (where project_id is not null)`.as("chain")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("s"), (j) => j.onRef("s.holder_company_id", "=", "c.id"))
+    .select(["c.id", "c.handle", "c.name", "c.score", "c.demo", "s.height", "s.breadth", "s.flow_gbp", "s.chain"])
+    .where("c.race_opt_in", "=", true).where("c.state", "=", "active").where(sql<boolean>`coalesce(s.height, 0) > 0`).execute();
+  const all = rows.map((r) => ({ ...r, height: Number(r.height ?? 0), breadth: Number(r.breadth ?? 0), flow: BigInt(r.flow_gbp ?? "0"), chain: Number(r.chain ?? 0), face: faceFor(Number(r.height ?? 0)) }));
+  const top = <K extends "height" | "breadth" | "flow" | "chain">(k: K) => [...all].filter((r) => (typeof r[k] === "bigint" ? (r[k] as bigint) > 0n : (r[k] as number) > 0)).sort((a, b) => (a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : a.score < b.score ? 1 : -1)).slice(0, limit);
+  return { height: top("height"), breadth: top("breadth"), flow: top("flow"), chain: top("chain"), entrants: all.length };
+}
+
+export async function standing(companyId: string) {
+  const c = await db().selectFrom("companies").select("race_opt_in").where("id", "=", companyId).executeTakeFirst();
+  const b = await boards(1000);
+  const rank = (list: { id: string }[]) => { const i = list.findIndex((r) => r.id === companyId); return i < 0 ? null : i + 1; };
+  return { optedIn: !!c?.race_opt_in, height: rank(b.height), breadth: rank(b.breadth), flow: rank(b.flow), chain: rank(b.chain), face: b.height.find((r) => r.id === companyId)?.face ?? null };
+}

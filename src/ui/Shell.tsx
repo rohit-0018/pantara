@@ -12,7 +12,7 @@ export const PLACES = [
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
 ] as const;
 export const MORE = [
-  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" },
+  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" },
 ] as const;
 
 export function Shell({ actor, unread, children }: { actor: Actor | null; unread: number; children: React.ReactNode }) {
