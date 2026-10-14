@@ -6,7 +6,7 @@ import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { savedOf, searchesOf } from "@/modules/jobs/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
-import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Input } from "@/ui/prim";
+import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { unsaveJobAction, saveSearchAction, deleteSearchAction } from "@/app/_actions/jobs";
 
@@ -31,12 +31,14 @@ export default async function Saved() {
       </Room>
       <Room as="section">
         <Meta>Saved searches · {searches.length}</Meta>
-        <ActForm action={saveSearchAction} submit="Save this search" tone="line" className="mt-3 grid md:grid-cols-5 gap-2 items-end">
+        <ActForm action={saveSearchAction} submit="Save this search" tone="line" className="mt-3 grid md:grid-cols-4 gap-2 items-end">
           <Field label="Name"><Input name="name" required maxLength={80} /></Field>
           <Field label="Words"><Input name="q" maxLength={120} /></Field>
           <Field label="Field id"><Input name="field" maxLength={8} placeholder="PR" /></Field>
           <Field label="Min price (minor units)"><Input name="priceMin" inputMode="numeric" /></Field>
           <Field label="Max price (minor units)"><Input name="priceMax" inputMode="numeric" /></Field>
+          <Field label="Payment kind"><Select name="paymentKind" defaultValue=""><option value="">any</option><option value="fiat">fiat</option><option value="usdc">USDC</option></Select></Field>
+          <Field label="Due before"><Input name="dueBefore" type="date" /></Field>
         </ActForm>
         {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
       </Room>
