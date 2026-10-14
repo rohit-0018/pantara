@@ -47,6 +47,7 @@ const DI = await import("../src/modules/directory/acts/shortlist");
 const PA = await import("../src/modules/pairs/acts/access");
 type Actor = import("../src/core/session").Actor;
 
+const dev = await db().selectFrom("companies").select("id").where("handle", "=", "devco").executeTakeFirst();
 const must = <T,>(r: { ok: boolean; says?: string; code?: string; shows?: unknown }, what: string): T => {
   if (!r.ok) throw new Error(`seed:features ${what}: ${r.says} (${r.code})`);
   return r.shows as T;
@@ -81,7 +82,7 @@ const postJob = async (actor: Actor, b: { title: string; fieldId: string; price:
     criteria: (b.criteria ?? ["Delivered as described", "Both sides tick it"]).map((text) => ({ text })), paymentTerms: { hold: b.hold ?? "none", kinds: b.kinds ?? ["fiat"], upfrontPct: 0 },
     visibility: b.visibility ?? "public", societyId: b.societyId,
   }, { actor }), `post ${b.title}`);
-  await demo(jobId);
+  if (actor.companyId !== dev?.id) await demo(jobId); // Dev Co is the tester's real company: its jobs count in prices and search, a demo company's never do (SPEC §Platform · 2)
   return { jobId, code };
 };
 const holdOf = async (jobId: string) => (await db().selectFrom("holds").selectAll().where("job_id", "=", jobId).executeTakeFirstOrThrow());
@@ -91,7 +92,6 @@ const fundAndConfirm = async (jobId: string, payer: Actor, op: Actor) => {
   must(await M.confirmReceipt({ holdId: h.id, reference: f.reference ?? `DEMO-${h.id.slice(-6)}` }, { actor: op }), "confirm receipt");
 };
 
-const dev = await db().selectFrom("companies").select("id").where("handle", "=", "devco").executeTakeFirst();
 if (!dev) { console.error("seed:features needs seed:local (Dev Co) and seed:demo first"); process.exit(1); }
 const me = await actorFor("devco"); const op = await operatorActor();
 const nw = await actorFor("demo-northwind"), hal = await actorFor("demo-halide"), tes = await actorFor("demo-tessellate"), fer = await actorFor("demo-ferro"), mar = await actorFor("demo-marrow"), ione = await actorFor("demo-ione");
@@ -320,6 +320,13 @@ await step("ops", async () => {
   soft(await RD.declareLicence({ kind: "iso-27001", number: "DEMO-ISO-2026-001" }, { actor: me }), "licence declared"); // waits for a counterparty to confirm
   soft(await RC.makeCredential({ fields: ["name", "score", "deliveries"], expiresInDays: 30 }, { actor: me }), "credential");
   return "a plan purchase pending, two tickets (one answered), a report taken by the operator, an appeal, an entity check pending, Ione restricted, an invite link, two faults, a digest preference, a declared licence and a credential link";
+});
+
+// ── Dev Co's own jobs are real rows: prices and search read them; a snapshot so /prices has figures ──
+await step("devco-real", async () => {
+  const r = await db().updateTable("jobs").set({ demo: false }).where("company_id", "=", me.companyId!).execute();
+  await db().insertInto("jobs_queue").values({ id: uuidv7(), kind: "prices.snapshot", payload: "{}" }).execute(); await runOnce(20_000, "seed");
+  return `${Number(r[0]?.numUpdatedRows ?? 0)} of Dev Co's jobs marked real; prices snapshotted`;
 });
 
 console.log("seed:features ok — open http://localhost:3000 as dev-owner@example.test, /ops as dev-ops@example.test; README lists where each feature shows");
