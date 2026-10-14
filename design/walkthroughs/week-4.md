@@ -94,6 +94,10 @@ out of the inbox count, the platform page's "nothing recorded yet" warnings in i
 operator sweep covers it, a failed SEO scan refunding its credits, engine calls naming rules
 or templates when no model answered, and reconcile asking the rail again for a hold released
 over an hour ago without a reference. 136 tests, 29 journeys.
+A verifier over that round led to Stripe idempotency keys on transfers and refunds, a failed
+scan being final, reconcile bounded to a day, the brand colour off every ground it failed
+contrast on, and a last-24-hours readout on the platform page (events, faults and their
+rate, mail, jobs). Axe over every page with demo data is clean; the perf budget holds.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
