@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { search } from "../queries";
+import { market } from "@/modules/jobs/queries";
+import { companies as directory } from "@/modules/directory/queries";
+import { post } from "@/modules/jobs/acts/post";
+import { create as createSociety, apply } from "@/modules/societies/acts/society";
+import { open as openConversation } from "@/modules/messages/acts/conversations";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name: string) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+
+describe("search", () => {
+  it("one box, grouped and ranked; it never returns an id the owning module's query would not", async () => {
+    // @spec §Search · 1–4, U1–U4
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `zebra${Date.now().toString(36)}`;
+    const a = await company(`${tag} Alpha`); const b = await company(`${tag} Beta`); const outsider = await company("Outsider");
+    const tomorrow = new Date(Date.now() + 86400_000);
+    const body = (over: Record<string, unknown>) => ({ title: `${tag} job`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow, criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
+    const pub = shows(await post(body({}), { actor: a.actor }));
+    const members = shows(await post(body({ visibility: "members" }), { actor: a.actor }));
+    const room = shows(await createSociety({ slug: `${tag}-room`, name: `${tag} room`, purpose: "A room for zebra people and their work.", door: { kind: "open" } }, { actor: a.actor }));
+    await apply({ societyId: room.societyId }, { actor: b.actor });
+    const scoped = shows(await post(body({ visibility: "society", societyId: room.societyId }), { actor: a.actor }));
+    const { conversationId } = shows(await openConversation({ toCompanyId: b.co.id, body: `${tag} private words` }, { actor: a.actor })) as { conversationId: string };
+    for (const [who, v] of [["guest", null], ["outsider", outsider.actor], ["member b", b.actor], ["owner a", a.actor]] as const) {
+      const r = await search(tag, v);
+      const allowedJobs = new Set((await market({ q: tag }, v)).rows.map((j) => j.id));
+      for (const h of r.jobs) expect(allowedJobs.has(h.id), `${who} saw job ${h.title}`).toBe(true);
+      const allowedCos = new Set((await directory({ q: tag }, v?.companyId ?? null)).map((c) => c.id));
+      for (const h of r.companies) expect(allowedCos.has(h.id), `${who} saw company ${h.title}`).toBe(true);
+    }
+    expect((await search(tag, null)).jobs.map((j) => j.id)).toEqual([pub.jobId]);
+    expect((await search(tag, outsider.actor)).jobs.map((j) => j.id).sort()).toEqual([pub.jobId, members.jobId].sort());
+    expect((await search(tag, b.actor)).jobs.map((j) => j.id).sort()).toEqual([pub.jobId, members.jobId, scoped.jobId].sort());
+    expect((await search(tag, b.actor, { societyId: room.societyId })).jobs.map((j) => j.id)).toEqual([scoped.jobId]);
+    expect((await search(tag, null)).societies.map((s) => s.id)).toEqual([room.societyId]);
+    expect((await search(tag, null)).companies.length).toBe(2);
+    expect((await search(tag, outsider.actor)).messages).toEqual([]);
+    expect((await search(tag, b.actor)).messages.map((m) => m.href)).toEqual([`/inbox/${conversationId}`]);
+    expect((await search("x", null)).total).toBe(0);
+    expect((await search(tag, null, { kinds: ["jobs"] })).companies).toEqual([]);
+  });
+});

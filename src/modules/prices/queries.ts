@@ -17,3 +17,48 @@ export async function typicalPrice(fieldId: string, jobTypeCode?: string | null,
   const weeks = rows.map((r) => Number(r.weeks ?? 0)).filter((w) => w > 0).sort((a, b) => a - b);
   return { currency, p25: q_(0.25), p50: q_(0.5), p75: q_(0.75), n, thin: false, sample: rows.slice(0, 8).map((r) => r.code), weeks: weeks.length ? weeks[Math.floor(weeks.length / 2)]! : null };
 }
+
+export type StatsParams = { field?: string; days?: number; sizeMin?: bigint; sizeMax?: bigint; currency?: string };
+
+/** Every figure from real settled jobs: the middle, the spread, how fast jobs are taken; each names its sample (SPEC §Prices · 1–3, U1, U2, U5). */
+export async function stats(p: StatsParams = {}) {
+  const currency = p.currency ?? "GBP";
+  const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
+  let q = db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
+    .select(["j.field_id", "f.name as field_name", "f.hue_room", "f.hue_deep", sql<number>`count(*)`.as("n"),
+      sql<string | null>`percentile_cont(0.25) within group (order by j.price)::bigint::text`.as("p25"), sql<string | null>`percentile_cont(0.5) within group (order by j.price)::bigint::text`.as("p50"), sql<string | null>`percentile_cont(0.75) within group (order by j.price)::bigint::text`.as("p75"),
+      sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from (j.accepted_at - j.posted_at)) / 3600)`.as("hours_to_accept"),
+      sql<string[]>`(array_agg(j.code order by j.confirmed_at desc))[1:8]`.as("sample")])
+    .where("j.state", "in", ["confirmed", "paid"]).where("j.currency", "=", currency).where("j.demo", "=", false).where("j.confirmed_at", ">=", since);
+  if (p.field) q = q.where("j.field_id", "=", p.field);
+  if (p.sizeMin !== undefined) q = q.where("j.price", ">=", p.sizeMin.toString());
+  if (p.sizeMax !== undefined) q = q.where("j.price", "<=", p.sizeMax.toString());
+  const rows = await q.groupBy(["j.field_id", "f.name", "f.hue_room", "f.hue_deep", "f.position"]).orderBy("f.position").execute();
+  return rows.map((r) => {
+    const n = Number(r.n); const thin = n < 3;
+    return { fieldId: r.field_id, fieldName: r.field_name, hue: { room: r.hue_room, deep: r.hue_deep }, currency, n, thin, p25: thin ? null : BigInt(r.p25 ?? "0"), p50: thin ? null : BigInt(r.p50 ?? "0"), p75: thin ? null : BigInt(r.p75 ?? "0"), hoursToAccept: thin || r.hours_to_accept === null ? null : Math.round(Number(r.hours_to_accept)), sample: r.sample ?? [] };
+  });
+}
+
+/** The actual jobs behind a figure (SPEC §Prices · 3). */
+export async function jobsBehind(fieldId: string, p: StatsParams = {}) {
+  const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
+  let q = db().selectFrom("jobs as j").innerJoin("companies as h", "h.id", "j.holder_company_id").innerJoin("companies as c", "c.id", "j.company_id")
+    .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.posted_at", "j.accepted_at", "h.name as holder_name", "h.handle as holder_handle", "c.name as poster_name"])
+    .where("j.state", "in", ["confirmed", "paid"]).where("j.field_id", "=", fieldId).where("j.currency", "=", p.currency ?? "GBP").where("j.demo", "=", false).where("j.confirmed_at", ">=", since).orderBy("j.confirmed_at", "desc").limit(100);
+  if (p.sizeMin !== undefined) q = q.where("j.price", ">=", p.sizeMin.toString());
+  if (p.sizeMax !== undefined) q = q.where("j.price", "<=", p.sizeMax.toString());
+  return (await q.execute()).map((j) => ({ ...j, price: BigInt(j.price) }));
+}
+
+/** Movement: the last 30 daily snapshots for a field (written by prices.snapshot on settlement). */
+export async function movement(fieldId: string, currency = "GBP") {
+  return (await db().selectFrom("price_stats_daily").selectAll().where("field_id", "=", fieldId).where("currency", "=", currency).orderBy("day", "desc").limit(30).execute()).map((r) => ({ ...r, p50: r.p50 === null ? null : BigInt(r.p50) })).reverse();
+}
+
+export async function viewsOf(companyId: string) {
+  return db().selectFrom("price_views").select(["id", "name", "params", "created_at"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
+}
+export async function alertsOf(companyId: string) {
+  return (await db().selectFrom("price_alerts as a").innerJoin("fields as f", "f.id", "a.field_id").select(["a.id", "a.field_id", "a.metric", "a.direction", "a.threshold", "a.currency", "a.last_fired_at", "a.last_value", "f.name as field_name"]).where("a.company_id", "=", companyId).orderBy("a.created_at", "desc").execute()).map((a) => ({ ...a, threshold: BigInt(a.threshold), last_value: a.last_value === null ? null : BigInt(a.last_value) }));
+}

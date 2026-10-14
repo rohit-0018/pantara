@@ -10,7 +10,7 @@ import { postAction, saveDraftAction, deleteDraftAction, postFromTemplateAction,
 
 export const metadata = { title: "Post a job" };
 
-export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string }> }) {
+export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/jobs/new");
@@ -20,6 +20,8 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
   const values = ((draft?.body ?? template?.body ?? {}) as FormValues);
+  if (sp.price && !values.price) values.price = sp.price;
+  if (sp.field && !values.fieldId) values.fieldId = sp.field;
   if (values.price && /^\d+$/.test(values.price) && template) values.price = (Number(values.price) / 100).toFixed(2);
   return (
     <div className="grid gap-6 pt-2 max-w-[860px]">

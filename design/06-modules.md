@@ -341,6 +341,13 @@ Queries: `stats(field?, period?, size?)` from `price_stats_daily` + live query f
 sample; `jobsBehind(figure)`; `typicalPrice(field)` → `{p50, n, thin: n<3}`.
 Jobs: `prices.recompute` on `job.confirmed`/`job.paid`; `alerts.evaluate` hourly.
 Tests: figure names its sample; thin sample says so; alert fires once per crossing.
+Built 2026-10-14 (`stats.test.ts`, `prices.test.ts`): migration 0007 (price_views,
+price_alerts, price_stats_daily, subscriptions, plan caps, visibility_scans); `stats()`
+live from confirmed jobs (n, p25/p50/p75, median hours to accept, sample codes; thin
+under three), `jobsBehind`, `movement` from daily snapshots (`prices.snapshot` after each
+settlement and nightly), `alerts.evaluate` hourly firing once per crossing and re-arming;
+acts saveView/deleteView/setAlert/removeAlert; `/prices` (+ carry a price into
+`/jobs/new?price=&field=`), `/prices/export` CSV.
 
 ## 18. `assistant` — §The assistant (11+6)
 
@@ -406,6 +413,11 @@ Queries: `search(q, viewer, filters{kinds, field, date, state, society})` → gr
 ranked by `ts_rank`, visibility predicates identical to each module's own query (the
 test runs both and asserts the search never returns an id the module query would not).
 Routes: `/search`, and the ⌘K switcher calls it.
+Built 2026-10-14 (`search.test.ts`): `search(q, viewer, filters)` over companies (listed,
+active), jobs (the market's `visibleTo`, incl. society scope), societies and the
+searcher's own non-held messages, ranked by `ts_rank`, grouped; filters kind, field,
+since, state, inside one society. The parity test asserts no job or company id comes back
+that the owning module's query would not return for the same viewer. `/search`.
 
 ## 24. `moderation` — §Administration · 4, §Company record · 11–12, §Feed · 7, §Messages · 11
 

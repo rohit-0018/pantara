@@ -1,0 +1,40 @@
+// prices.snapshot (on settlement + daily) writes price_stats_daily; alerts.evaluate (hourly) fires once per crossing (SPEC §Prices · 5, 7, U1, U4).
+import { registerJob } from "@/core/jobs";
+import { db, tx } from "@/core/db/client";
+import { notify } from "@/core/notify";
+import { fmt } from "@/core/money";
+import { stats } from "./queries";
+
+registerJob("prices.snapshot", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  for (const currency of ["GBP", "EUR", "USD", "USDC"]) {
+    const rows = await stats({ currency, days: 365 });
+    for (const r of rows) {
+      await db().insertInto("price_stats_daily").values({ day, field_id: r.fieldId, currency, n: r.n, p25: r.p25, p50: r.p50, p75: r.p75, median_hours_to_accept: r.hoursToAccept })
+        .onConflict((oc) => oc.columns(["day", "field_id", "currency"]).doUpdateSet({ n: r.n, p25: r.p25, p50: r.p50, p75: r.p75, median_hours_to_accept: r.hoursToAccept })).execute();
+    }
+  }
+});
+
+registerJob("alerts.evaluate", async () => {
+  const alerts = await db().selectFrom("price_alerts").selectAll().execute();
+  const cache = new Map<string, Awaited<ReturnType<typeof stats>>>();
+  for (const a of alerts) {
+    const key = a.currency;
+    if (!cache.has(key)) cache.set(key, await stats({ currency: key, days: 365 }));
+    const row = cache.get(key)!.find((r) => r.fieldId === a.field_id);
+    const value = row && !row.thin ? (row[a.metric as "p50" | "p25" | "p75"] as bigint | null) : null;
+    if (value === null || value === undefined) continue;
+    const threshold = BigInt(a.threshold);
+    const crossed = a.direction === "above" ? value > threshold : value < threshold;
+    const was = a.last_value === null ? null : BigInt(a.last_value);
+    const wasCrossed = was === null ? false : a.direction === "above" ? was > threshold : was < threshold;
+    await tx(async (t) => {
+      await t.updateTable("price_alerts").set({ last_value: value, ...(crossed && !wasCrossed ? { last_fired_at: new Date() } : {}) }).where("id", "=", a.id).execute();
+      if (crossed && !wasCrossed) {
+        const f = await t.selectFrom("fields").select("name").where("id", "=", a.field_id).executeTakeFirstOrThrow();
+        await notify(t, { personId: a.person_id, companyId: a.company_id, category: "system", kind: "price.alert", title: `${f.name} ${a.metric} is ${fmt(value, a.currency)}, ${a.direction} your ${fmt(threshold, a.currency)}`, href: `/prices?field=${a.field_id}` });
+      }
+    });
+  }
+});

@@ -696,6 +696,7 @@ export interface Persons {
 }
 
 export interface Plans {
+  caps: Generated<Json>;
   code: string;
   credits_monthly: Generated<number>;
   currency: Generated<string>;
@@ -735,6 +736,40 @@ export interface Posts {
   reply_count: Generated<number>;
   search: Generated<string | null>;
   topic: string | null;
+}
+
+export interface PriceAlerts {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  direction: string;
+  field_id: string;
+  id: string;
+  last_fired_at: Timestamp | null;
+  last_value: Int8 | null;
+  metric: Generated<string>;
+  person_id: string;
+  threshold: Int8;
+}
+
+export interface PriceStatsDaily {
+  currency: string;
+  day: Timestamp;
+  field_id: string;
+  median_hours_to_accept: number | null;
+  n: number;
+  p25: Int8 | null;
+  p50: Int8 | null;
+  p75: Int8 | null;
+}
+
+export interface PriceViews {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  name: string;
+  params: Generated<Json>;
+  person_id: string;
 }
 
 export interface ProjectDependencies {
@@ -1026,6 +1061,19 @@ export interface StudioPlans {
   updated_at: Generated<Timestamp>;
 }
 
+export interface Subscriptions {
+  cancelled_at: Timestamp | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  period_end: Timestamp | null;
+  period_start: Generated<Timestamp>;
+  plan_code: string;
+  rail: string;
+  rail_ref: string | null;
+  state: Generated<string>;
+}
+
 export interface SupportTickets {
   body: string;
   created_at: Generated<Timestamp>;
@@ -1059,6 +1107,22 @@ export interface TermsVersions {
 export interface TopicFollows {
   company_id: string;
   topic: string;
+}
+
+export interface VisibilityScans {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  credits: Generated<number>;
+  done_at: Timestamp | null;
+  engine_call_id: string | null;
+  error: string | null;
+  findings: Json | null;
+  id: string;
+  markets: Generated<Json>;
+  proposed_jobs: Json | null;
+  requested_by: string;
+  site: string | null;
+  state: Generated<string>;
 }
 
 export interface Vouches {
@@ -1136,6 +1200,9 @@ export interface DB {
   post_edits: PostEdits;
   post_likes: PostLikes;
   posts: Posts;
+  price_alerts: PriceAlerts;
+  price_stats_daily: PriceStatsDaily;
+  price_views: PriceViews;
   project_dependencies: ProjectDependencies;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
@@ -1169,9 +1236,11 @@ export interface DB {
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
   studio_plans: StudioPlans;
+  subscriptions: Subscriptions;
   support_tickets: SupportTickets;
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;
   topic_follows: TopicFollows;
+  visibility_scans: VisibilityScans;
   vouches: Vouches;
 }

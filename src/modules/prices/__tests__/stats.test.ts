@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { enqueue, runOnce } from "@/core/jobs";
+import "../jobs";
+import { stats, jobsBehind, movement, alertsOf, viewsOf } from "../queries";
+import { saveView, setAlert, removeAlert } from "../acts/views";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+describe("prices", () => {
+  it("figures come from settled jobs and name their sample; a view is stored; an alert fires once per crossing; snapshots record movement", async () => {
+    // @spec §Prices · 1, 2, 3, 5, 6, 7, U1, U2, U3, U4, U5
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
+    const me = await actorFor(p.id, a.id, "owner");
+    const settled = async (price: number, hoursToAccept: number) => {
+      const id = uuidv7(); const now = Date.now();
+      await db().insertInto("jobs").values({ id, code: `J-PR${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.id, holder_company_id: b.id, title: "x", field_id: "PR", price, currency: "GBP", state: "confirmed", posted_at: new Date(now - (hoursToAccept + 48) * 3600_000), accepted_at: new Date(now - 48 * 3600_000), confirmed_at: new Date(now - 3600_000) }).execute();
+    };
+    expect(await stats({ field: "PR" })).toEqual([]);
+    await settled(10000, 2); await settled(30000, 6);
+    expect((await stats({ field: "PR" }))[0]).toMatchObject({ n: 2, thin: true, p50: null });
+    await settled(20000, 4);
+    const s = (await stats({ field: "PR" }))[0]!;
+    expect(s).toMatchObject({ n: 3, thin: false, p50: 20000n, p25: 15000n, p75: 25000n, hoursToAccept: 4 });
+    expect(s.sample.length).toBe(3);
+    expect((await stats({ field: "PR", sizeMin: 15000n })).at(0)?.n).toBe(2);
+    expect((await jobsBehind("PR")).length).toBe(3);
+    const v = shows(await saveView({ name: "PR big", params: { field: "PR", sizeMin: "15000" } }, { actor: me }));
+    expect((await viewsOf(a.id)).map((x) => [x.id, x.name])).toEqual([[v.viewId, "PR big"]]);
+    const al = shows(await setAlert({ fieldId: "PR", direction: "above", threshold: "15000" }, { actor: me }));
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    const fired = () => db().selectFrom("notifications").select("kind").where("person_id", "=", p.id).where("kind", "=", "price.alert").execute();
+    expect((await fired()).length).toBe(1);
+    expect((await alertsOf(a.id))[0]).toMatchObject({ id: al.alertId, last_value: 20000n });
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    expect((await fired()).length).toBe(1); // still crossed: no second notification
+    await settled(1000, 1); await settled(1000, 1); await settled(1000, 1);
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    expect((await alertsOf(a.id))[0]!.last_value).toBe(5500n); // median of six fell below 15,000: re-armed
+    await settled(90000, 1); await settled(90000, 1); await settled(90000, 1); await settled(90000, 1);
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    expect((await fired()).length).toBe(2); // crossed again: fires again
+    await enqueue("prices.snapshot"); await runOnce(10_000, "t");
+    expect((await movement("PR"))[0]).toMatchObject({ n: 10 });
+    expect((await removeAlert({ alertId: al.alertId }, { actor: me })).ok).toBe(true);
+    expect(await alertsOf(a.id)).toEqual([]);
+  });
+});
