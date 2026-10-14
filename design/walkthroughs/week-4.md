@@ -77,6 +77,12 @@ disagreed with the act gate. All fixed and tested (134 tests, 28 journeys). Phon
 the SEO/Help/Terms doors, the accept form on /promises, credits with the month's grant, the
 social-links form, ticket answers on /help, Decline on invitations and the Disputed market
 row were built in the same round.
+Then, from the audit's SHOULD list: the Figure 6 road on the job page with a link to its
+room, Figure 8 inbox counters and lenses, Figure 9 market lenses with Save this search and
+narrowing by society, the Figure 5 90% band, link previews on detail pages, Studio posts
+carrying hold and visibility, directory pills from worked fields, the operator's plan form
+(price, credits, caps, fee) and a `release` script so a host always has its schedules.
+135 tests, 28 journeys.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has

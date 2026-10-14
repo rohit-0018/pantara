@@ -36,6 +36,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   const needle = params.q?.toLowerCase();
   const rows = (await redactForViewer(db(), viewer, await q.execute()))
     .filter((r) => !((params.location && r.hidden.includes("location")) || (params.size && r.hidden.includes("size")) || (params.scoreMin !== undefined && r.hidden.includes("score")) || (params.field && r.hidden.includes("fields"))))
+    .map((r) => (r.hidden.includes("fields") ? { ...r, wanted: [] as string[] } : r)) // what they want to be found for follows the same audience as their fields
     // a word that matched only in a field the viewer may not see is no match at all
     .filter((r) => !needle || [r.name, r.trade, r.description, r.headline].some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
   if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // self and counterparty views may see more than the SQL order assumed

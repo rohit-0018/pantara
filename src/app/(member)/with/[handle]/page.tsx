@@ -11,10 +11,11 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
 
-export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
-  const { handle } = await params;
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }): Promise<Metadata> {
+  const { handle } = await params; const sp = await searchParams;
   const actor = await viewer();
-  const p = actor?.companyId ? await pair(actor.companyId, handle.toLowerCase(), actor) : null;
+  const meId = sp.of ? await (await import("@/modules/companies/queries")).companyByHandle(sp.of.toLowerCase()).then((c) => c?.company.id ?? null) : actor?.companyId ?? null;
+  const p = actor && meId ? await pair(meId, handle.toLowerCase(), actor) : null;
   return { title: p ? `${p.me.name} & ${p.other.name}` : "Two companies" };
 }
 export default async function With({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }) {

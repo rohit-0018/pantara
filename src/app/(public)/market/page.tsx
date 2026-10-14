@@ -64,13 +64,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           </div>
         </form>
       </Room>
-      {actor?.companyId && filtered && (
+      {actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open")) && (
         <Room tone="soft">
           <ActForm action={saveSearchAction} submit="Save this search" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
             <Field label="Name this search"><Input name="name" required maxLength={80} placeholder="e.g. Audits under 5k" /></Field>
             {sp.q && <input type="hidden" name="q" value={sp.q} />}{sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.state && <input type="hidden" name="state" value={sp.state} />}{sp.pay && <input type="hidden" name="paymentKind" value={sp.pay} />}{sp.due && <input type="hidden" name="dueBefore" value={sp.due} />}
             {sp.min && toMinor(sp.min) !== null && <input type="hidden" name="priceMin" value={toMinor(sp.min)!.toString()} />}{sp.max && toMinor(sp.max) !== null && <input type="hidden" name="priceMax" value={toMinor(sp.max)!.toString()} />}
-            <span className="text-[12.5px] text-ink-3 pb-3">You are told when something new matches.</span>
+            <span className="text-[12.5px] text-ink-3 pb-3">You are told when something new matches. Words, field, prices, due date, payment and state are saved; a lens or a society is not.</span>
           </ActForm>
         </Room>
       )}

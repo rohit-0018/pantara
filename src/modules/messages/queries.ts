@@ -21,6 +21,13 @@ export async function vouchDetails(ids: string[]) {
 }
 
 /** Every conversation this company is in, most recent first, with an accurate unread count (SPEC §Messages · 2, U3). */
+/** Rooms this company is in, however many there are (Figure 8: "rooms that built themselves"). */
+export async function roomCount(companyId: string): Promise<number> {
+  const r = await db().selectFrom("conversation_members as me").innerJoin("conversations as c", "c.id", "me.conversation_id").select(db().fn.countAll<number>().as("n"))
+    .where("me.company_id", "=", companyId).where("me.left_at", "is", null).where("c.kind", "=", "job").executeTakeFirst();
+  return Number(r?.n ?? 0);
+}
+
 export async function conversationsFor(companyId: string, opts: { archived?: boolean } = {}) {
   const rows = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
     .leftJoin("jobs as j", "j.id", "c.job_id")

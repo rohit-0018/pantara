@@ -19,7 +19,7 @@ import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea,
 import { ActForm } from "@/ui/ActForm";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "@/app/_actions/jobs";
 
-const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
+const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 
 /** The tab and a shared link name the job (SPEC §Platform · link previews); what a viewer may not see stays "Job". */
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {

@@ -15,7 +15,7 @@ import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payou
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
 import { processWebhook } from "../jobs";
-import { dashboard, holdForJob, invoicesOf, opsMoney } from "../queries";
+import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber } from "../queries";
 import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
@@ -96,6 +96,9 @@ describe("held funds on the manual rail", () => {
     expect((await recordRelease({ holdId: hold!.id, reference: "TRF-1" }, { actor: op })).ok).toBe(true);
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     const inv = await invoicesOf(holder.co.id);
+    const feeNo = inv.find((i) => i.kind === "fee")!.number;
+    expect(await invoiceByNumber(feeNo, null, false)).toBeNull(); // a fee invoice has no from-company; a viewer with no company reads nothing
+    expect(await invoiceByNumber(feeNo, holder.co.id, false)).not.toBeNull(); // the payee, who bears the fee (DEVIATIONS), reads it
     expect(inv.map((i) => [i.kind, i.amount])).toEqual(expect.arrayContaining([["work", 100000n], ["fee", 2500n]]));
     expect(inv.find((i) => i.kind === "work")!.number).toMatch(/^INV-\d{4}-\d{5}$/);
     const d = await dashboard(holder.co.id);

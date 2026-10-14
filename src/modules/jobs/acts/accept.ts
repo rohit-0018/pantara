@@ -152,7 +152,9 @@ export const respondToInvitation = defineAct({
     if (inv.state !== "sent") throw new Refused(`That invitation was already ${inv.state}.`, "already-decided");
     if (input.decision === "decline") {
       await tx.updateTable("job_invitations").set({ state: "declined" }).where("id", "=", inv.id).execute();
-      await emit({ name: "job.invitation_declined", subjectType: "job", subjectId: inv.job_id, data: { companyId: actor.companyId } });
+      const ev = await emit({ name: "job.invitation_declined", subjectType: "job", subjectId: inv.job_id, data: { companyId: actor.companyId } });
+      const j = await tx.selectFrom("jobs").select(["code", "company_id"]).where("id", "=", inv.job_id).executeTakeFirstOrThrow();
+      await tellCompany(tx, j.company_id, { category: "jobs", kind: "job.invitation_declined", title: `${actor.companyName ?? "A company"} declined ${j.code}`, body: "The job stays yours to offer to somebody else.", href: `/jobs/${j.code}`, eventId: ev.id });
       return did("Declined. The poster is not told why.");
     }
     const job = await takeJob(tx, actor, inv.job_id, emit, { viaInvitation: inv.id });
