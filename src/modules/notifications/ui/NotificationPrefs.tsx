@@ -17,7 +17,7 @@ export async function NotificationPrefs({ personId }: { personId: string }) {
             <input type="hidden" name="category" value={p.category} />
             <span>{CATEGORY_LABEL[p.category]}</span>
             <label className="flex items-center gap-2"><input type="checkbox" name="product" defaultChecked={p.product} disabled={p.category === "security"} />{p.category === "security" && <input type="hidden" name="product" value="on" />} in product</label>
-            <Select name="email" defaultValue={p.email} className="py-1.5"><option value="each">email each</option><option value="digest">hourly digest</option>{p.category !== "security" && <option value="off">no email</option>}</Select>
+            <Select name="email" aria-label={`Email for ${CATEGORY_LABEL[p.category]}`} defaultValue={p.email} className="py-1.5"><option value="each">email each</option><option value="digest">hourly digest</option>{p.category !== "security" && <option value="off">no email</option>}</Select>
           </ActForm>
         ))}
       </div>

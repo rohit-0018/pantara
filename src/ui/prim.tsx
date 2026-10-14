@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 
-type Tone = "paper" | "dark" | "brand" | "soft" | "sunk";
+type Tone = "paper" | "dark" | "brand" | "soft" | "sunk" | "deep";
 const TONE: Record<Tone, string> = {
   paper: "bg-surface text-ink",
   dark: "bg-brand-deep text-oink",
-  brand: "bg-brand text-white",
+  deep: "bg-brand-deep2 text-oink",
+  brand: "bg-brand text-ink",
   soft: "bg-brand-soft text-ink",
   sunk: "bg-sunk text-ink",
 };
@@ -42,7 +43,7 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 
 type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line"; size?: "md" | "sm"; className?: string; children: React.ReactNode };
 const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
-  brand: "bg-brand text-white hover:bg-brand-hi",
+  brand: "bg-brand text-ink hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
   dark: "bg-brand-deep text-oink hover:bg-brand-deep2",
   quiet: "bg-sunk text-ink hover:bg-line",
   line: "border border-line text-ink hover:bg-sunk",
@@ -75,6 +76,7 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
 
 export const inputClass = "w-full rounded-[10px] bg-sunk px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand";
 
+// A control outside <Field> must carry its own aria-label; a default here would override the Field label in the accessible name (WCAG 2.5.3).
 export function Input(p: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...p} className={clsx(inputClass, p.className)} />;
 }

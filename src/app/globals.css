@@ -37,7 +37,7 @@
 
   /* ink on dark rooms */
   --color-oink:    #fdfbff;
-  --color-oink-2:  #b9aecb;
+  --color-oink-2:  #c6bdd6;   /* was #b9aecb (4.14:1 on brand-deep); 5.1:1 reads AA for normal text */
   /* ⛔ 4.14:1 on --color-brand-deep, and it is the quiet token on every dark
      ground in the product — nine strings on the Wire alone sat under the floor
      because of this one line. #877b9e is 4.80:1 on the same ground. */
@@ -254,7 +254,9 @@ body {
 
 h1, h2, h3, h4 { font-weight: 650; letter-spacing: -0.022em; text-wrap: balance; margin: 0; }
 p { text-wrap: pretty; margin: 0; }
-a { color: inherit; text-decoration: none; }
+/* In @layer base so a `text-*` utility on a link still wins: an unlayered rule outranks every
+   layered utility, and this one silently turned every coloured link back to its parent's ink. */
+@layer base { a { color: inherit; text-decoration: none; } }
 
 .fig, code, kbd, pre {
   font-family: var(--font-mono);

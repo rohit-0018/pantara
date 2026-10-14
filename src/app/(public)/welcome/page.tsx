@@ -37,7 +37,7 @@ export default async function Welcome() {
         <Meta className="text-oink-2">How a job travels</Meta>
         <div className="grid md:grid-cols-5 gap-3 mt-4">
           {STEPS.map(([name, what], i) => (
-            <Card key={name} tone="sunk" className="bg-brand-deep2 text-oink">
+            <Card key={name} tone="deep">
               <span className="font-mono text-[11px] text-oink-2">{i + 1}</span>
               <div className="font-semibold mt-1">{name}</div>
               <div className="text-[12.5px] text-oink-2 mt-1">{what}</div>

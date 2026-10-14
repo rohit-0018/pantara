@@ -25,7 +25,7 @@ export function Shell({ actor, unread, children }: { actor: Actor | null; unread
             <Link href="/market" className="text-ink-2 hover:text-ink">Market</Link>
             <Link href="/directory" className="text-ink-2 hover:text-ink">Companies</Link>
             <Link href="/enter" className="text-ink-2 hover:text-ink">Sign in</Link>
-            <Link href="/join" className="rounded-full bg-brand text-white px-4 py-1.5 font-semibold">Join</Link>
+            <Link href="/join" className="rounded-full bg-brand text-ink px-4 py-1.5 font-semibold">Join</Link>
           </nav>
         </header>
         <main className="px-4 md:px-6 pb-16">{children}</main>
@@ -48,7 +48,7 @@ export function Shell({ actor, unread, children }: { actor: Actor | null; unread
         </Link>
         <div className="mt-auto flex flex-col items-center gap-1">
           <Link href="/notifications" className="relative flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink" aria-label={`${unread} unread notifications`}>
-            <Icon name="bell" />{unread > 0 && <span className="absolute top-1 right-3 min-w-4 h-4 px-1 rounded-full bg-brand text-white text-[10px] grid place-items-center">{unread}</span>}
+            <Icon name="bell" />{unread > 0 && <span className="absolute top-1 right-3 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
           </Link>
           <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
           <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>

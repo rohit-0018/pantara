@@ -9,6 +9,11 @@ the client's own screenshots in SCOPE Figures 5–9.
 - **Colour as rooms.** Full-width bands with hard cuts, no gradients between them. Paper
   `#fbf9f7`, ink `#1b1420`, never pure black; brand persimmon `#FF4D2E`; dark rooms ink-violet
   `#160C27`.
+  Text on persimmon is ink, not white: white measures 3.2:1 on `#FF4D2E` and fails AA for
+  14px button text; ink measures 6:1 (axe, 2026-10-14). Secondary text on dark rooms is
+  `--color-oink-2 #c6bdd6` (5.1:1 on brand-deep); the earlier `#b9aecb` read 4.1:1.
+  The `a { color: inherit }` reset lives in `@layer base`: unlayered, it outranked every
+  `text-*` utility on a link and silently recoloured them.
 - **Twelve field hues** (PR `#2F6FED`, SC `#E02B54`, FE `#8B47E0`, TK `#F0A020`, IN `#0FA8A0`,
   LE `#27408B`, RS `#CC2BA8`, DS `#FF9159`, GR `#7BC618`, CM `#5F7392`, CP `#C79A18`, IT
   `#31B4EE`), each with `solid` (fills), `room` (pale ground), `deep` (text on room). A hue

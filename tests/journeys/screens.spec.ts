@@ -1,0 +1,46 @@
+// Every screen: keyboard reachable, readable by a screen reader (axe, serious and critical), and a phone width with no sideways scroll (SPEC §Every screen · 1, 2).
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { member, join, context } from "./helpers";
+
+const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/search?q=index", "/jobs/new"];
+
+async function axe(page: import("@playwright/test").Page, path: string) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${path}: ${v.id} (${v.nodes.length}) — ${v.help}`), path).toEqual([]);
+}
+
+test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  for (const p of PUBLIC) {
+    await page.goto(p);
+    await axe(page, p);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);
+  }
+  await ctx.close();
+});
+
+test("member screens pass axe at desktop and at 390px; the market's first control is reachable by keyboard", async ({ browser }) => {
+  const m = member("screens");
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await join(page, m);
+  for (const p of MEMBER) {
+    await page.goto(p);
+    await axe(page, p);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const p of MEMBER) {
+    await page.goto(p);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto("/market");
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  const focused = await page.evaluate(() => document.activeElement?.tagName);
+  expect(["A", "BUTTON", "INPUT", "SELECT"]).toContain(focused);
+  await ctx.close();
+});

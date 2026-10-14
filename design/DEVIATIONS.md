@@ -23,6 +23,7 @@ resolved row gets its resolution.
 | 2026-10-14 | us | For `hold: none` jobs the state machine ends at `confirmed` ("Both ticked"); `paid` is only written when a rail confirms a release | A job that never used held funds has nothing to settle through Pantara | — |
 | 2026-10-14 | us | Vouch ceiling is 5 offers per company per calendar month | SPEC §Vouches · 7 asks for a ceiling and names no number | Open: client to confirm |
 | 2026-10-14 | us | Plan prices and caps: Standard free (360 credits; 10 open jobs, 3 projects, 2 rooms), Operator £48 (2,000; 50/20/10), House £320 (12,000; 500/200/100); fee 2.5% on every plan | Prices from the prototype's one price table; caps and credits are our defaults | Open: client to confirm (SCOPE §09 Premium) |
+| 2026-10-14 | us | Brand buttons and the Join pill are ink-on-persimmon, not white-on-persimmon as in the prototype; oink-2 lightened to `#c6bdd6` | White on `#FF4D2E` is 3.2:1 and fails WCAG AA; `tests/journeys/screens.spec.ts` runs axe (wcag2a/aa) over every route and would fail | Accepted by SPEC §Every screen · 2 (accessible) |
 
 ## Platform notes
 

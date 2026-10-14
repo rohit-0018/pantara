@@ -24,11 +24,11 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           <div className="grid gap-1.5 mt-2">{HIDEABLE_FIELDS.map((f) => (
             <ActForm key={f} action={A.setVisibilityAction} submit="Set" tone="line" follow={false} className="grid grid-cols-[1fr_150px_auto] gap-2 items-center text-[13px]">
               <input type="hidden" name="field" value={f} /><span>{f.replace("_", " ")}</span>
-              <Select name="audience" defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
+              <Select name="audience" aria-label={`Who sees ${f.replace("_", " ")}`} defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
             </ActForm>
           ))}</div>
           <p className="text-[12px] text-ink-3 mt-2">The score, deliveries, concentration and &quot;since&quot; are computed and cannot be hidden.</p>
-          <ActForm action={A.setScoreAudienceAction} submit="Set" tone="line" follow={false} className="mt-3 grid grid-cols-[1fr_150px_auto] gap-2 items-center text-[13px]"><span>score</span><Select name="audience" defaultValue={r.company.score_audience} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option></Select></ActForm>
+          <ActForm action={A.setScoreAudienceAction} submit="Set" tone="line" follow={false} className="mt-3 grid grid-cols-[1fr_150px_auto] gap-2 items-center text-[13px]"><span>score</span><Select name="audience" aria-label="Who sees the score" defaultValue={r.company.score_audience} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option></Select></ActForm>
         </div>
         <div>
           <Meta>Sections and order</Meta>
