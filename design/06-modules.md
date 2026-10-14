@@ -453,6 +453,12 @@ Acts: `moderation.report(kind, subject, reason, evidence)`, `moderation.appeal`,
 `moderation.decideAppeal`.
 Queries: `queue(filters)` (operator), `myReports(company)`, `myAppeals(company)`.
 Tests: reporter can follow state; every decision writes `admin_actions`.
+Built 2026-10-14 (`moderation.test.ts`, `week-4.spec.ts`): `reportCompany`, `appeal`,
+`decideAppeal` here; `takeReport`/`decideReport` live in `admin`. A report carries
+`subject_company_id` (migration 0008): an upheld decision notifies that company's owners
+and managers (`core/notifyCompany`) and `myCases` lists it as "against" so `/help` can show
+it with the report id to appeal. Found by the moderation journey: before this the author
+of a removed post was never told.
 
 ## 25. `admin` — §Administration (8+6), §Help and support (4+2)
 

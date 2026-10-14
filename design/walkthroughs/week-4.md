@@ -1,8 +1,7 @@
 # Walkthrough · Week 4 — Intelligence, operations and finish
 
-Run on the latest build. `npm run journeys` scripts the every-screen pass
-(`tests/journeys/screens.spec.ts`); the module steps below are unit-tested through their acts
-and driven by hand on local. Each step names the SPEC lines it shows.
+Run on the latest build. `npm run journeys` scripts steps 1, 3–9 (`tests/journeys/week-4.spec.ts`,
+7 journeys) and the every-screen pass (`screens.spec.ts`). Each step names the SPEC lines it shows.
 
 ## Script
 1. **Assistant** (§The assistant · 1–6, U1–U3): `/assistant`, ask "which open jobs in security pay the most"; the answer names its sources (jobs, records) and the credits it cost; a question the record cannot answer is refused in words, not with an invented figure. The assistant reads through the same queries the pages use, so it never shows a row the viewer cannot see.
@@ -19,8 +18,12 @@ and driven by hand on local. Each step names the SPEC lines it shows.
 
 ## Status 2026-10-14
 Steps 1–9 are built and unit-tested (`assistant`, `premium`, `seo`, `prices`, `search`,
-`notifications`, `moderation`/`appeals` tests); step 9 is a Playwright journey, 28 page loads
-(`screens.spec.ts`, 2 journeys). Step 10 measured on the production build with the demo
+`notifications`, `moderation`/`appeals` tests) and, except step 2, driven end to end by
+`week-4.spec.ts` on a production build (the SEO step proves the SSRF guard: a scan of a
+private address is refused and stored plainly). Step 9 is `screens.spec.ts`, 28 page loads.
+Writing the moderation journey found that the author of a removed post was never told and
+had nothing to appeal; migration 0008 gives a report its subject company, an upheld
+decision notifies it, and `/help` lists it as "Decision against you" with the report id. Step 10 measured on the production build with the demo
 dataset: `/` 16 ms, `/market` 15 ms, `/work` 29 ms, `/inbox` 26 ms, `/wire` 27 ms at p95
 (25 requests each, local Postgres). Step 11: 124 tags across 32 test files; the trace names
 no uncovered section.
