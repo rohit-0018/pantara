@@ -14,6 +14,7 @@ npm install
 npm run migrate up && npm run seed:system
 npm run seed:local                 # two accounts for this machine (see below)
 npm run seed:demo                  # optional: six companies, fourteen jobs, rooms, a wire, messages, vouches, a project; every row demo=true
+npm run seed:features              # optional, after both: every feature has something to test (table below)
 npm run dev                        # http://localhost:3000
 npm run worker                     # background jobs: mail, digests, exports, snapshots
 ```

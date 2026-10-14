@@ -157,7 +157,7 @@ export default async function Settings() {
                   <div className="flex gap-2 flex-wrap">
                     <ActForm action={A.roleAction} submit="Set role" tone="line" className="flex items-center gap-2">
                       <input type="hidden" name="personId" value={m.person_id} />
-                      <Select name="role" defaultValue={m.role} className="w-auto py-1.5">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
+                      <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
                     </ActForm>
                     <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>
                     <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>
@@ -170,7 +170,7 @@ export default async function Settings() {
             <>
               <ActForm action={A.inviteAction} submit="Invite" tone="dark" className="mt-5 grid md:grid-cols-[1fr_160px] gap-3">
                 <Field label="Colleague's email"><Input name="email" type="email" required /></Field>
-                <Field label="Role"><Select name="role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
+                <Field label="Role"><Select name="role" aria-label="Role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
               </ActForm>
               {invites.length > 0 && <div className="grid gap-2 mt-4">{invites.map((i) => (
                 <Card key={i.id} tone="sunk" className="flex items-center justify-between py-3 text-[13px]"><span>{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></Card>
