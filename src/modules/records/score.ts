@@ -10,6 +10,8 @@ export type Components = {
   delivery: { points: number; alpha: number; beta: number; q05: number; confirmed: number; failures: number; counterparties: number };
   paying: { points: number; onTime: number; posted: number };
   selfCap: boolean;
+  /** Figure 5: where the score could sit with 90% confidence; narrows as confirmed work grows. The score itself is the cautious end. */
+  band?: { lo: number; hi: number };
 };
 
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
@@ -43,6 +45,8 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const beta = 2 + Number(failures?.n ?? 0);
   const q05 = betaQuantile(0.05, alpha, beta);
   const deliveryPoints = Math.round(50 * Math.max(0, (q05 - Q05_PRIOR) / (1 - Q05_PRIOR)));
+  const q95 = betaQuantile(0.95, alpha, beta);
+  const deliveryHigh = Math.round(50 * Math.max(0, (q95 - Q05_PRIOR) / (1 - Q05_PRIOR)));
 
   // paying: holds this company funded and that released within 3 days of confirmation, over confirmed jobs it posted; min 3
   const posted = await q.selectFrom("jobs").leftJoin("holds", "holds.job_id", "jobs.id").select(["jobs.id", "jobs.confirmed_at", "holds.state as hold_state", "holds.released_at", "holds.held_at"]).where("jobs.company_id", "=", companyId).where("jobs.state", "in", ["confirmed", "paid"]).execute();
@@ -52,7 +56,9 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const selfSupplied = identityPoints + profilePoints;
   const selfCap = selfSupplied > 50;
   const score = Math.min(100, Math.min(50, selfSupplied) + deliveryPoints + payingPoints);
+  const band = { lo: score, hi: Math.min(100, Math.min(50, selfSupplied) + deliveryHigh + payingPoints) };
   return { score, components: {
+    band,
     identity: { points: identityPoints, emailProven, identityPassed, entityPassed },
     profile: { points: profilePoints, grounds },
     delivery: { points: deliveryPoints, alpha: Math.round(alpha * 1000) / 1000, beta, q05: Math.round(q05 * 10000) / 10000, confirmed: done.length, failures: beta - 2, counterparties: perCounterparty.size },

@@ -165,9 +165,13 @@ describe("the score", () => {
     const r = (await recordFor(me.co.handle, null))!;
     expect(r.score!.value).toBe(29);
 
+    const widthBefore = s.components.band!.hi - s.components.band!.lo; // Figure 5: the 90% band narrows as confirmed work grows
     const posters = await Promise.all([company(), company(), company()]);
     await settle(posters[0]!, me); await settle(posters[0]!, me); await settle(posters[1]!, me);
     s = await computeScore(db(), me.co.id);
+    expect(s.components.band!.lo).toBe(s.score);
+    expect(s.components.band!.hi).toBeGreaterThanOrEqual(s.score);
+    expect(s.components.band!.hi - s.components.band!.lo).toBeLessThan(widthBefore);
     expect(s.components.delivery).toMatchObject({ confirmed: 3, failures: 0, counterparties: 2 });
     expect(s.components.delivery.alpha).toBeCloseTo(2 + 1 + 0.5 + 1, 3);
     expect(s.components.delivery.points).toBeGreaterThan(5);

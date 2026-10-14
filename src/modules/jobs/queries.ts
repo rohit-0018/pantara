@@ -28,6 +28,8 @@ export function visibleTo(viewer: Viewer) {
 export type MarketParams = {
   q?: string; field?: string; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
+  /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
+  fits?: boolean; recut?: boolean;
 };
 
 const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]); // Figure 9 lists a Disputed row
@@ -47,6 +49,8 @@ export async function market(params: MarketParams, viewer: Viewer) {
   if (params.paymentKind) q = q.where(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
   if (params.societyId) q = q.where("jobs.society_id", "=", params.societyId);
   if (params.q) q = q.where(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
+  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked')`);
+  if (params.recut) q = q.where("jobs.reposted_from", "is not", null);
   const sort = params.sort ?? "newest";
   if (sort === "price_asc") q = q.orderBy("jobs.price", "asc").orderBy("jobs.id", "asc");
   else if (sort === "price_desc") q = q.orderBy("jobs.price", "desc").orderBy("jobs.id", "desc");

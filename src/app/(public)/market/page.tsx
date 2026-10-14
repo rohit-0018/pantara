@@ -6,13 +6,15 @@ import { fmt, toMinor } from "@/core/money";
 import { market } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
-import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonLink } from "@/ui/prim";
+import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonLink, Field } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
+import { ActForm } from "@/ui/ActForm";
+import { saveSearchAction } from "@/app/_actions/jobs";
 
 export const metadata = { title: "Market" };
 
-type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string };
+type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string };
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -22,13 +24,13 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     market({
       q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay,
       priceMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, priceMax: sp.max ? toMinor(sp.max) ?? undefined : undefined,
-      dueBefore: sp.due ? new Date(sp.due) : undefined, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor,
+      dueBefore: sp.due ? new Date(sp.due) : undefined, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor, fits: sp.fits === "1", recut: sp.recut === "1",
     }, actor),
   ]);
   // what the field typically pays, next to the job (SPEC §The market · 5): one figure per field and currency on this page
   const typical = new Map<string, Awaited<ReturnType<typeof typicalPrice>>>();
   for (const key of new Set(page.rows.map((j) => `${j.field_id}:${j.currency}`))) { const [f, c] = key.split(":"); typical.set(key, await typicalPrice(f!, null, c)); }
-  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open"));
+  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || (sp.state && sp.state !== "open"));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
   const tz = actor?.settings ?? DEFAULT_FMT;
   return (
@@ -47,12 +49,27 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           <Select name="sort" defaultValue={sp.sort ?? "newest"} aria-label="Sort"><option value="newest">Newest</option><option value="oldest">Open longest</option><option value="price_desc">Price, high first</option><option value="price_asc">Price, low first</option><option value="deadline">Deadline, soonest</option></Select>
           <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Apply</button>
           <div className="md:col-span-7 flex gap-2 flex-wrap text-[12.5px] items-center">
-            <span className="text-ink-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid", "disputed"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
+            {/* Figure 9 lenses: one tap each, over the same query */}
+            <span className="text-ink-3">Lenses:</span>
+            {([["All open", {}, !filtered && (sp.sort ?? "newest") === "newest"], ["Closing soon", { sort: "deadline" }, sp.sort === "deadline"], ["Newly posted", { sort: "newest" }, sp.sort === "newest"], ...(actor?.companyId ? [["Fits my record", { fits: "1" }, sp.fits === "1"] as const] : []), ["Highest paid", { sort: "price_desc" }, sp.sort === "price_desc"], ["Re-cut", { recut: "1" }, sp.recut === "1"]] as const).map(([label, extra, on]) => (
+              <Link key={label} href={label === "All open" ? "/market" : qs({ ...extra, cursor: undefined })} className={`rounded-full px-3 py-1 ${on ? "bg-line" : "bg-sunk"}`}>{label}</Link>
+            ))}
+            <span className="text-ink-3 ml-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid", "disputed"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
             <span className="text-ink-3 ml-3">Pays in:</span>{[["", "any"], ["fiat", "bank/card"], ["usdc", "USDC"]].map(([v, l]) => <Link key={v} href={qs({ pay: v || undefined, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.pay ?? "") === v ? "bg-line" : "bg-sunk"}`}>{l}</Link>)}
             {filtered && <Link href="/market" className="underline ml-3">Clear</Link>}
           </div>
         </form>
       </Room>
+      {actor?.companyId && filtered && (
+        <Room tone="soft">
+          <ActForm action={saveSearchAction} submit="Save this search" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
+            <Field label="Name this search"><Input name="name" required maxLength={80} placeholder="e.g. Audits under 5k" /></Field>
+            {sp.q && <input type="hidden" name="q" value={sp.q} />}{sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.state && <input type="hidden" name="state" value={sp.state} />}{sp.pay && <input type="hidden" name="paymentKind" value={sp.pay} />}{sp.due && <input type="hidden" name="dueBefore" value={sp.due} />}
+            {sp.min && toMinor(sp.min) !== null && <input type="hidden" name="priceMin" value={toMinor(sp.min)!.toString()} />}{sp.max && toMinor(sp.max) !== null && <input type="hidden" name="priceMax" value={toMinor(sp.max)!.toString()} />}
+            <span className="text-[12.5px] text-ink-3 pb-3">You are told when something new matches.</span>
+          </ActForm>
+        </Room>
+      )}
       {page.rows.length === 0 ? (
         <EmptyState title={filtered ? "Nothing matches" : "No open jobs"} what={filtered ? "Loosen a filter or clear them all." : "Jobs appear here the moment somebody posts one. Nothing on this page is generated."} next={actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
       ) : (

@@ -17,7 +17,7 @@ export function ScoreCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
     <Card>
       <Meta>Score · computed, never editable</Meta>
       <div className="flex items-end gap-6 flex-wrap mt-1">
-        <div className="font-display font-[800] text-[56px] tracking-[-0.04em] leading-none">{r.score.value}</div>
+        <div><div className="font-display font-[800] text-[56px] tracking-[-0.04em] leading-none">{r.score.value}</div>{c.band && <div className="text-[12px] text-ink-3 mt-1">{c.band.lo}–{c.band.hi} · 90% band, narrows as confirmed work grows</div>}</div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-[12.5px]">
           <div><b>{c.identity?.points ?? 0}</b>/20 identity<div className="text-ink-3">{c.identity?.emailProven ? "email proven" : "email unproven"}{c.identity?.identityPassed ? ", person checked" : ""}{c.identity?.entityPassed ? ", entity checked" : ""}</div></div>
           <div><b>{c.profile?.points ?? 0}</b>/30 profile<div className="text-ink-3">{c.profile ? Object.values(c.profile.grounds).filter(Boolean).length : 0} of 6 grounds</div></div>
