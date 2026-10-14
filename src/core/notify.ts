@@ -29,7 +29,9 @@ export async function notify(t: Tx, n: Notice): Promise<string> {
   await t.insertInto("notifications").values({
     id, person_id: n.personId, company_id: n.companyId ?? null, category: n.category, kind: n.kind,
     title: n.title, body: n.body ?? null, href: n.href, event_id: n.eventId ?? null,
+    in_product: product, // mail-only notices keep a row for the digest and the record, not for the list
     emailed_at: email === "each" ? new Date() : null,
+    digested_at: email === "off" ? new Date() : null, // nothing to digest: "off" means no mail, each or batched
   }).execute();
   if (email === "each") {
     const person = await t.selectFrom("persons").select(["email", "name"]).where("id", "=", n.personId).executeTakeFirst();
@@ -45,7 +47,7 @@ export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "p
 }
 
 export async function unreadCount(personId: string): Promise<number> {
-  const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n"))
+  const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n")).where("in_product", "=", true)
     .where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirst();
   return Number(r?.n ?? 0);
 }

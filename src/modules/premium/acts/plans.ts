@@ -1,5 +1,7 @@
 // premium.subscribe / cancel; admin.activateSubscription — SCOPE §08.1 "plans users can see and purchase". The plan column moves only here.
 import { defineAct, did } from "@/core/act";
+import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { audit } from "@/core/audit";
@@ -53,6 +55,24 @@ export const cancel = defineAct({
   },
 });
 
+type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
+/** The one place a plan is switched on: by the operator's act (manual rail) or by the rail's payment event (Stripe). */
+export async function activateNow(tx: Tx, subscriptionId: string, reference: string | null, emit: Emit, actor: Actor | null): Promise<{ planCode: string; companyId: string } | null> {
+  const s = await tx.selectFrom("subscriptions").selectAll().where("id", "=", subscriptionId).forUpdate().executeTakeFirst();
+  if (!s) throw new Refused("No such subscription.", "not-found");
+  if (s.state === "active") return null;
+  if (s.state === "cancelled") throw new Refused("It was cancelled.", "cancelled");
+  const now = new Date();
+  await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000) }).where("id", "=", s.id).execute();
+  await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
+  await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
+  if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
+  const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
+  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
+  for (const p of people) await notify(tx, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.changed", title: `You are on ${s.plan_code} now`, body: `Until ${new Date(now.getTime() + 30 * 86400_000).toISOString().slice(0, 10)}; it renews when the next payment is confirmed.`, href: "/premium", eventId: ev.id });
+  return { planCode: s.plan_code, companyId: s.company_id };
+}
+
 /** The operator confirms a manual-rail payment (or a webhook does, for Stripe): the plan moves, and takes effect on the next request. */
 export const activateSubscription = defineAct({
   name: "admin.activateSubscription",
@@ -60,17 +80,8 @@ export const activateSubscription = defineAct({
   requires: "operator",
   async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
-    const s = await tx.selectFrom("subscriptions").selectAll().where("id", "=", input.subscriptionId).forUpdate().executeTakeFirst();
-    if (!s) throw new Refused("No such subscription.", "not-found");
-    if (s.state === "active") return did("Already active.");
-    if (s.state === "cancelled") throw new Refused("It was cancelled.", "cancelled");
-    await tx.updateTable("subscriptions").set({ state: "active", rail_ref: input.reference ?? s.rail_ref, period_start: new Date(), period_end: new Date(Date.now() + 30 * 86400_000) }).where("id", "=", s.id).execute();
-    await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "=", "active").execute();
-    await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
-    await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, input.reference ?? null, { plan: s.plan_code, subscriptionId: s.id });
-    const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id } });
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.changed", title: `You are on ${s.plan_code} now`, href: "/premium", eventId: ev.id });
-    return did(`${s.plan_code} is active for that company.`, { href: "/ops/money" });
+    const r = await activateNow(tx, input.subscriptionId, input.reference ?? null, emit, actor);
+    if (!r) return did("Already active.");
+    return did(`${r.planCode} is active for that company.`, { href: "/ops/money" });
   },
 });

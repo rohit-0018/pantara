@@ -29,6 +29,20 @@ export const manualRail: PaymentRail = {
   async payout() { return { status: "needs_operator", says: "An operator sends the payout and records the reference." }; },
 };
 
+/** USDC by direct transfer: the payer sends to the treasury address quoting the reference; an operator confirms the hash and the hold
+ *  shows as held. Release, refund and payout are transfers an operator records. A custody provider replaces this adapter, not the flow. */
+export const usdcRail: PaymentRail = {
+  name: "usdc",
+  async createHold(h) {
+    const ref = h.railRef ?? `PT-${h.jobCode}-${h.id.slice(-4).toUpperCase()}`;
+    const addr = env().USDC_TREASURY_ADDRESS;
+    return { status: "needs_operator", ref, says: addr ? `Send ${(Number(h.amount) / 1_000_000).toFixed(2)} USDC to ${addr} with memo ${ref}. An operator confirms the transfer by its hash and the hold shows as held.` : `Pay in USDC quoting ${ref}; an operator gives you the address and confirms the transfer by its hash.` };
+  },
+  async release() { return { status: "needs_operator", says: "An operator sends the USDC and records the transaction hash." }; },
+  async refund() { return { status: "needs_operator", says: "An operator returns the USDC and records the transaction hash." }; },
+  async payout() { return { status: "needs_operator", says: "An operator sends the payout in USDC and records the hash." }; },
+};
+
 async function stripe(path: string, body: Record<string, string>): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
@@ -70,6 +84,7 @@ export function rail(name?: string): PaymentRail {
   const which = name ?? env().RAIL_FIAT;
   if (which === "stripe") return stripeRail;
   if (which === "manual") return manualRail;
+  if (which === "usdc") return usdcRail;
   throw new Error(`${which} rail is not wired yet`);
 }
 

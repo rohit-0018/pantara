@@ -34,20 +34,27 @@ describe("notifications", () => {
     expect((await prefsOf(me.id)).find((p) => p.category === "jobs")).toMatchObject({ email: "digest" });
 
     await tx((t) => notify(t, { personId: me.id, category: "vouches", kind: "v", title: "Dropped", href: "/" }));
+    // email off, product on: in the list, never in a mail; product off, email each: mailed, never in the list
+    expect((await setPref({ category: "messages", product: true, email: "off" }, { actor })).ok).toBe(true);
+    expect((await setPref({ category: "societies", product: false, email: "each" }, { actor })).ok).toBe(true);
+    await tx((t) => notify(t, { personId: me.id, category: "messages", kind: "m", title: "Quiet", href: "/q" }));
+    await tx((t) => notify(t, { personId: me.id, category: "societies", kind: "s", title: "Mail only", href: "/m" }));
+    expect((await inbox(me.id)).map((n) => n.title)).toEqual(["Quiet"]);
+    expect((await outbox(me.email)).map((m) => (m.data as { title?: string }).title)).toEqual(["Mail only"]);
     await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "j", title: "One", href: "/a" }));
     await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "j", title: "Two", href: "/b" }));
-    expect((await inbox(me.id)).map((n) => n.title).sort()).toEqual(["One", "Two"]);
-    expect((await outbox(me.email)).length).toBe(0);
+    expect((await inbox(me.id)).map((n) => n.title).sort()).toEqual(["One", "Quiet", "Two"]);
+    expect((await outbox(me.email)).length).toBe(1);
 
     await enqueue("notifications.digest");
     await runOnce(10_000, "test");
     const mails = await outbox(me.email);
-    expect(mails.map((m) => m.template)).toEqual(["digest"]);
-    expect((mails[0]!.data as { items: unknown[] }).items.length).toBe(2);
-    const rows = await db().selectFrom("notifications").select("digested_at").where("person_id", "=", me.id).execute();
-    expect(rows.every((r) => r.digested_at !== null)).toBe(true);
+    expect(mails.map((m) => m.template)).toEqual(["notification", "digest"]);
+    expect((mails[1]!.data as { items: { title: string }[] }).items.map((i) => i.title)).toEqual(["One", "Two"]); // "Quiet" (email off) is never digested
+    const rows = await db().selectFrom("notifications").select(["digested_at", "emailed_at"]).where("person_id", "=", me.id).execute();
+    expect(rows.every((r) => r.digested_at !== null || r.emailed_at !== null)).toBe(true); // every row was mailed once, by itself or in the digest, or marked off
     await enqueue("notifications.digest");
     await runOnce(10_000, "test");
-    expect((await outbox(me.email)).length).toBe(1);
+    expect((await outbox(me.email)).length).toBe(2);
   });
 });

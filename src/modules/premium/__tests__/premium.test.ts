@@ -3,6 +3,10 @@ import { db } from "@/core/db/client";
 import { subscribe, cancel, activateSubscription } from "../acts/plans";
 import { premiumOf, pendingSubscriptions } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
+import { enqueue, runOnce } from "@/core/jobs";
+import { storeWebhook } from "@/modules/money/acts/webhooks";
+import { processWebhook } from "@/modules/money/jobs";
+import "../jobs";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -36,5 +40,23 @@ describe("premium", () => {
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.changed");
     expect((await cancel({ subscriptionId }, { actor: me.actor })).ok).toBe(true);
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
+  });
+
+  it("a Stripe checkout for a plan activates it through the webhook; a period that ends unpaid goes past due and the company is back on Standard", async () => {
+    // SCOPE §08.1 Premium; design/08 §Plans
+    const me = await company();
+    const { subscriptionId } = shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string };
+    const payload = JSON.stringify({ id: "evt_plan_1", type: "checkout.session.completed", data: { object: { id: "cs_plan_1", payment_intent: "pi_plan_1", metadata: { hold_id: subscriptionId } } } });
+    const w = await storeWebhook("stripe", "evt_plan_1", "checkout.session.completed", payload);
+    await processWebhook(w.id);
+    await processWebhook(w.id); // once
+    expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
+    expect(await db().selectFrom("subscriptions").select(["state", "rail_ref"]).where("id", "=", subscriptionId).executeTakeFirst()).toMatchObject({ state: "active", rail_ref: "pi_plan_1" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.changed");
+    await db().updateTable("subscriptions").set({ period_end: new Date(Date.now() - 1000) }).where("id", "=", subscriptionId).execute();
+    await enqueue("premium.expire"); await runOnce(10_000, "test");
+    expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
+    expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("past_due");
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.expired");
   });
 });

@@ -5,7 +5,7 @@ import { rail } from "@/core/ports/rail";
 import { log } from "@/core/log";
 import { railHold, markHeld } from "./acts/fund";
 import { finaliseRelease, finaliseRefund } from "./acts/settle";
-import { writeEvent } from "@/core/events";
+import { writeEvent, dispatchInTx } from "@/core/events";
 import { recordFault } from "@/core/faults";
 import "./events";
 
@@ -40,7 +40,12 @@ export async function processWebhook(webhookId: string) {
     if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
-      await markHeld(t, holdId, ref, emit);
+      const plan = await t.selectFrom("subscriptions").select("id").where("id", "=", holdId).executeTakeFirst();
+      if (plan) {
+        // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
+        const ev = await writeEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } }, null, null);
+        await dispatchInTx(ev, t);
+      } else await markHeld(t, holdId, ref, emit);
     } else if (w.kind === "charge.refunded") {
       if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch(() => undefined);
     } else if (w.kind === "charge.dispute.created") {

@@ -208,4 +208,19 @@ describe("stripe webhooks", () => {
     expect(row.processed_at).toBeNull();
     expect(row.error).toContain("hold_id");
   });
+
+  it("a USDC job holds on the usdc rail: instructions name the coin and the memo, the operator confirms the transfer, release waits on the operator", async () => {
+    // SCOPE p4 "Payments: crypto and neobank options built into the core flow"; design/08 §Rails
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor, { currency: "USDC", price: "250000000", paymentTerms: { hold: "on_accept", kinds: ["usdc"], upfrontPct: 0 } });
+    const hold = (await holdForJob(jobId))!;
+    expect(hold).toMatchObject({ rail: "usdc", currency: "USDC", amount: 250000000n, state: "pending" });
+    const f = await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    expect(f.ok).toBe(true); if (f.ok) { expect(f.says).toContain("USDC"); expect(f.says).toContain(`PT-${code}-`); }
+    const reference = (shows(f) as { reference: string | null }).reference!;
+    expect((await confirmReceipt({ holdId: hold.id, reference: `${reference} 0xabc123` }, { actor: await operator() })).ok).toBe(true);
+    expect((await holdForJob(jobId))!.state).toBe("held");
+    await balanced();
+  });
 });

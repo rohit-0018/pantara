@@ -35,6 +35,7 @@ const schedules = [
   { name: "rails.reconcile", cron: "20 * * * *", kind: "rails.reconcile" },
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
+  { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
 ];
 for (const s of schedules) {
   await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}" }).onConflict((oc) => oc.column("name").doNothing()).execute();

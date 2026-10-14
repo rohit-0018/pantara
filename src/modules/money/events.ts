@@ -25,8 +25,9 @@ async function ensureHold(e: Emitted, tx: Tx) {
   const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.features").where("companies.id", "=", job.company_id).executeTakeFirst();
   const feeBps = Number((plan?.features as { fee_bps?: number } | undefined)?.fee_bps ?? 250);
   const id = uuidv7();
-  await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: env().RAIL_FIAT }).execute();
-  await writeEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: job.price.toString(), currency: job.currency, rail: env().RAIL_FIAT, when: wanted } }, null, null);
+  const railName = job.currency === "USDC" ? "usdc" : env().RAIL_FIAT; // a USDC job is funded in USDC; everything else on the fiat rail
+  await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: railName }).execute();
+  await writeEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: job.price.toString(), currency: job.currency, rail: railName, when: wanted } }, null, null);
   await tellCompany(tx, job.company_id, { kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: "The hold is released to the holder when both sides confirm the work.", href: "/money" });
 }
 

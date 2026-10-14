@@ -17,3 +17,4 @@ import "@/modules/messages/events";
 import "@/modules/prices/jobs";
 import "@/modules/prices/events";
 import "@/modules/seo/jobs";
+import "@/modules/premium/jobs";

@@ -618,6 +618,7 @@ export interface Notifications {
   event_id: string | null;
   href: string;
   id: string;
+  in_product: Generated<boolean>;
   kind: string;
   person_id: string;
   read_at: Timestamp | null;
