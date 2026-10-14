@@ -14,7 +14,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
 }) {
   const [state, formAction, pending] = useActionState(action, null);
-  const shut = gate && !gate.ok ? gate.why : null;
+  const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
   const router = useRouter();
   useEffect(() => {
     if (!state) return;
@@ -25,7 +25,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       router.refresh();
     }
   }, [state, router, follow, onDone]);
-  if (shut) return <WhyNot why={shut} className={className} />;
+  if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
     <form action={formAction} className={className}>
       {children}
