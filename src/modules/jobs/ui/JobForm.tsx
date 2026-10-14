@@ -25,7 +25,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <div className="grid md:grid-cols-2 gap-4">
         <Field label="Field"><Select name="fieldId" defaultValue={values.fieldId ?? ""} required><option value="">—</option>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{!f.open ? " (not open yet)" : ""}</option>)}</Select></Field>
         <Field label="Job type (optional)"><Select name="jobTypeCode" defaultValue={values.jobTypeCode ?? ""}><option value="">—</option>{fields.map((f) => <optgroup key={f.id} label={f.name}>{jobTypes.filter((t) => t.field_id === f.id).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</optgroup>)}</Select></Field>
-        <Field label="Price" hint="Minor units are kept exactly; write 1250 or 1250.50."><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
+        <Field label="Price" hint="In pounds: 1250 or 1250.50."><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
         <Field label="Currency"><Select name="currency" defaultValue={values.currency ?? "GBP"}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field>
         <Field label="Who can see it"><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>

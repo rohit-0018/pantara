@@ -41,7 +41,7 @@ export default async function Premium() {
           </Card>
         );
       })}</div>
-      <p className="text-[12px] text-ink-3">Prices are proposed until the client confirms them (design/13 §F). Nothing moves a plan except a confirmed payment or an operator&apos;s record of one.</p>
+      <p className="text-[12px] text-ink-3">A plan changes only when a payment is confirmed or an operator records one.</p>
     </div>
   );
 }

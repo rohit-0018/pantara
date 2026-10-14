@@ -1,6 +1,7 @@
 // accounts.requestExport / requestDeletion / cancelDeletion — SPEC §Account · 13, 14, U7 (jobs that complete and report)
 import { z } from "zod";
 import { sql } from "kysely";
+import { fmtDate } from "@/core/when";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -48,7 +49,7 @@ export const requestDeletion = defineAct({
     await enqueue("accounts.delete", { requestId: id, personId: actor.personId }, { tx, runAt: when });
     await queueMail(tx, { to: p.email, template: "deletion-scheduled", data: { when: when.toISOString().slice(0, 10) } });
     await emit({ name: "deletion.requested", subjectType: "person", subjectId: actor.personId, data: { scheduledFor: when.toISOString() } });
-    return did(`Your account closes on ${when.toISOString().slice(0, 10)}. Completed work stays on the record; everything personal is removed. Sign in before then to cancel.`, { href: "/settings#data" });
+    return did(`Your account closes on ${fmtDate(when, actor.settings)}. Completed work stays on the record; everything personal is removed. Sign in before then to cancel.`, { href: "/settings#data" });
   },
 });
 

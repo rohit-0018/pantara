@@ -40,8 +40,8 @@ export default async function Saved() {
           <Field label="Name"><Input name="name" required maxLength={80} /></Field>
           <Field label="Words"><Input name="q" maxLength={120} /></Field>
           <Field label="Field id"><Input name="field" maxLength={8} placeholder="PR" /></Field>
-          <Field label="Min price (minor units)"><Input name="priceMin" inputMode="numeric" /></Field>
-          <Field label="Max price (minor units)"><Input name="priceMax" inputMode="numeric" /></Field>
+          <Field label="Price from"><Input name="priceMin" inputMode="numeric" /></Field>
+          <Field label="Price up to"><Input name="priceMax" inputMode="numeric" /></Field>
           <Field label="Payment kind"><Select name="paymentKind" defaultValue=""><option value="">any</option><option value="fiat">fiat</option><option value="usdc">USDC</option></Select></Field>
           <Field label="Due before"><Input name="dueBefore" type="date" /></Field>
         </ActForm>

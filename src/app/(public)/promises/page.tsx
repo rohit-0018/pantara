@@ -6,7 +6,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { ActForm } from "@/ui/ActForm";
 import { acceptTermsAction } from "@/app/_actions/settings";
 
-export const metadata = { title: "What we promise" };
+export const metadata = { title: "Terms" };
 
 function Md({ body }: { body: string }) {
   // terms are our own markdown, rendered as plain blocks; no HTML from the DB is trusted

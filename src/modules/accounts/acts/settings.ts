@@ -36,7 +36,7 @@ export const updateProfile = defineAct({
     may(actor, "person.self", null);
     await tx.updateTable("persons").set({ name: input.name ?? null, headline: input.headline ?? null, bio: input.bio ?? null }).where("id", "=", actor.personId).execute();
     await emit({ name: "profile.changed", subjectType: "person", subjectId: actor.personId });
-    return did("Your profile is updated.", { href: "/settings#profile" });
+    return did("Your profile is updated.", { href: "/settings#account" });
   },
 });
 

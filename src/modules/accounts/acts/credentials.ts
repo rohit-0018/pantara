@@ -50,7 +50,7 @@ export const changeEmail = defineAct({
     await tx.updateTable("persons").set({ email_pending: input.email }).where("id", "=", actor.personId).execute();
     await issueCode(tx, actor.personId, "change_email", input.email, "change-email-code");
     await emit({ name: "email.change_requested", subjectType: "person", subjectId: actor.personId });
-    return did(`A code is on its way to ${input.email}. Your address changes when you enter it.`, { href: "/settings#email" });
+    return did(`A code is on its way to ${input.email}. Your address changes when you enter it.`, { href: "/settings#account" });
   },
 });
 
@@ -67,7 +67,7 @@ export const confirmEmailChange = defineAct({
     await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
     await queueMail(tx, { to: p.email, template: "email-change-notice", data: { newEmail: next } });
     await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
-    return did(`Your address is now ${next}.`, { href: "/settings#email" });
+    return did(`Your address is now ${next}.`, { href: "/settings#account" });
   },
 });
 

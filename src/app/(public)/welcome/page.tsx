@@ -45,7 +45,7 @@ export default async function Welcome() {
           ))}
         </div>
       </Room>
-      <div className="text-[12.5px] text-ink-3 flex gap-4"><Link href="/promises" className="underline">What we promise</Link><Link href="/help" className="underline">Reach a person</Link></div>
+      <div className="text-[12.5px] text-ink-3 flex gap-4"><Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link></div>
     </div>
   );
 }
