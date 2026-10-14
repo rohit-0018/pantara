@@ -15,7 +15,7 @@ export const offer = defineAct({
     may(actor, "company.edit", null);
     if (input.toCompanyId === actor.companyId) throw new Refused("You cannot vouch for your own company.", "self");
     const to = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
-    if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now.", "bad-company");
+    if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now; its account is paused until an operator lifts that.", "bad-company");
     const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
     if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
     const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "confirmed"]).executeTakeFirst();

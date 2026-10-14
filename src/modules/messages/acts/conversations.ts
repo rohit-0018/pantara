@@ -58,7 +58,7 @@ export const open = defineAct({
     may(actor, "company.act", null);
     if (input.toCompanyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const to = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
-    if (!to || to.state !== "active") throw new Refused("That company cannot be written to right now.", "bad-company");
+    if (!to || to.state !== "active") throw new Refused("That company cannot be written to right now; its account is paused until an operator lifts that.", "bad-company");
     const existing = await tx.selectFrom("conversations as c").select("c.id").where("c.kind", "=", "direct")
       .where((eb) => eb.exists(eb.selectFrom("conversation_members as a").select("a.conversation_id").whereRef("a.conversation_id", "=", "c.id").where("a.company_id", "=", actor.companyId!)))
       .where((eb) => eb.exists(eb.selectFrom("conversation_members as b").select("b.conversation_id").whereRef("b.conversation_id", "=", "c.id").where("b.company_id", "=", to.id))).executeTakeFirst();

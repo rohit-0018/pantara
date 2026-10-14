@@ -132,7 +132,7 @@ export const invite = defineAct({
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Only an open, unheld job can be offered to a company.", "not-open");
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
-    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now.", "bad-company");
+    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
     const id = uuidv7();
     await tx.insertInto("job_invitations").values({ id, job_id: job.id, company_id: target.id, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, created_at: new Date() })).execute();

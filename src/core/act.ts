@@ -149,7 +149,7 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
   if (!actor) return { ok: false, refused: true, says: "Sign in to do this.", code: "nobody", href: "/enter" };
   if (requires === "session") return null;
   if (requires === "operator") return actor.operator ? null : { ok: false, refused: true, says: "Not found.", code: "not-found" };
-  if (!actor.verified) return { ok: false, refused: true, says: `Confirm your email address before acting (${name.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} waits for it). We sent you a code.`, code: "unverified", href: "/verify" };
+  if (!actor.verified) return { ok: false, refused: true, says: `Confirm your email address before acting (${name.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} waits for it). A code is in your inbox.`, code: "unverified", href: "/verify" };
   if (requires === "company" && !actor.companyId) return { ok: false, refused: true, says: "Pick a company first.", code: "no-company", href: "/settings" };
   if (requires === "company" && (actor.companyState === "suspended" || actor.companyState === "removed")) {
     return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${actor.companyStateReason ?? "no reason was recorded"}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };

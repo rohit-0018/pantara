@@ -17,7 +17,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await underCap(tx, actor.companyId!, "open_jobs", Number(open.n), "open jobs at once");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
-  if (!field.open) throw new Refused("That field is not open for posting yet.", "field-closed");
+  if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
   if (body.jobTypeCode) {
     const jt = await tx.selectFrom("job_types").select(["field_id", "active"]).where("code", "=", body.jobTypeCode).executeTakeFirst();
     if (!jt || !jt.active || jt.field_id !== body.fieldId) throw new Refused("That job type does not belong to the field you chose.", "bad-job-type");
@@ -46,7 +46,7 @@ export const post = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
     const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
-    if (input.inviteCompanyId && (!direct || direct.state !== "active" || direct.id === actor.companyId)) throw new Refused("That company cannot be offered the job.", "bad-company");
+    if (input.inviteCompanyId && (!direct || direct.state !== "active" || direct.id === actor.companyId)) throw new Refused("That company cannot be offered the job; its account is paused until an operator lifts that.", "bad-company");
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input; // offered to one company: never on the open market
     const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId });
     if (direct) {

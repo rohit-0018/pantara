@@ -5,7 +5,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 export const metadata = { title: "Welcome" };
 
 const STEPS = [
-  ["Open", "Posted with a price, a deadline and what done means."],
+  ["Open", "Priced, dated, posted."],
   ["Held", "Somebody accepted it. The clock runs."],
   ["Delivered", "Done, waiting on the other side's confirmation."],
   ["Both ticked", "Both parties confirmed it."],

@@ -61,7 +61,7 @@ export const setDoor = defineAct({
     const { s } = await runs(tx, actor, input.societyId);
     await tx.updateTable("societies").set({ door_kind: input.door.kind, door_params: JSON.stringify(params(input.door)) }).where("id", "=", s.id).execute();
     await emit({ name: "society.door_changed", subjectType: "society", subjectId: s.id, data: { door: input.door.kind, params: params(input.door) } });
-    return did(`The door is now "${input.door.kind}".`, { href: `/societies/${s.slug}` });
+    return did(`The door is now ${({ open: "open to all", score_min: "a score bar", field: "a field on the record", invite: "invitation only", vote: "a members' vote" } as Record<string, string>)[input.door.kind] ?? input.door.kind}.`, { href: `/societies/${s.slug}` });
   },
 });
 

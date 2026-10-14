@@ -60,9 +60,9 @@ export const signIn = defineAct({
 
 async function spendTicket(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], ticket: string): Promise<string> {
   const [id, raw] = ticket.split(".");
-  if (!id || !raw) throw new Refused("Start signing in again.", "bad-ticket");
+  if (!id || !raw) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
   const row = await tx.selectFrom("email_codes").selectAll().where("id", "=", id).where("purpose", "=", "signin_2fa").where("used_at", "is", null).forUpdate().executeTakeFirst();
-  if (!row || new Date(row.expires_at) < new Date() || hashCode(raw, id) !== row.code_hash) throw new Refused("Start signing in again.", "bad-ticket");
+  if (!row || new Date(row.expires_at) < new Date() || hashCode(raw, id) !== row.code_hash) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
   if (row.attempts >= 5) throw new Refused("Too many tries. Start signing in again.", "too-many");
   return row.id;
 }

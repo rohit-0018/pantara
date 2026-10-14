@@ -35,7 +35,7 @@ export const proposeHandOn = defineAct({
     if (job.state !== "accepted") throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job cannot be handed on.`, "not-held");
     if (input.toCompanyId === actor.companyId || input.toCompanyId === job.company_id) throw new Refused("Hand it on to a third company.", "bad-company");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
-    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now.", "bad-company");
+    if (!target || target.state !== "active") throw new Refused(`${job.holder_company_id ? "That company" : "This company"} cannot take work right now; an operator lifts that from the members page.`, "bad-company");
     const open = await tx.selectFrom("hand_ons").select("id").where("job_id", "=", job.id).where("state", "=", "proposed").executeTakeFirst();
     if (open) throw new Refused("A hand-on is already waiting for the poster's answer.", "already-proposed");
     const id = uuidv7();

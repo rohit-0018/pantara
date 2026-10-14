@@ -17,7 +17,7 @@ const COMMON = [
   ["Somebody signed in that was not me", "Settings → Sessions: end that device, then change your password. Changing it signs every other device out."],
   ["A page showed a code like PT-XXXXXX", "That is a fault reference. Quote it below; it points at exactly what happened."],
   ["Where is the money", "Money → Held shows every hold with its state. It releases when both sides tick; a dispute freezes it until an operator decides. \"Release pending\" means the payment provider has not confirmed yet."],
-  ["I was asked to pay a hold", "A job whose funds are held from acceptance or posting waits for your payment: Money → You owe lists it with the reference to quote on the transfer, or the card link where the host takes cards."],
+  ["I was asked to pay a hold", "A job whose funds are held from acceptance or posting waits for your payment: Money → You owe lists it with the reference to quote on the transfer, or, where card payment is on, a link to pay by card."],
   ["My score did not move", "Only work both sides ticked moves it: a job both sides ticked. Vouches, profile edits and messages never do. The record page names each component and its cause."],
   ["I cannot accept this job", "Accepting needs a passed identity check (Settings → Verification) and, for some fields, a confirmed licence. The refusal names which."],
   ["I ran out of credits", "The assistant and SEO scans spend credits; the grant lands on the first of each month and the Plans page shows what is left. A refusal costs nothing."],

@@ -35,7 +35,7 @@ export default async function Premium() {
           <Card key={p.code} tone={p.code === me.plan.code ? "sunk" : "paper"}>
             <Meta>{p.name}{p.code === me.plan.code && <Pill className="ml-2">yours</Pill>}</Meta>
             <div className="font-display font-[800] text-[28px] tracking-[-0.03em] mt-1">{p.monthly_minor === 0n ? "Free" : `${fmt(p.monthly_minor, p.currency)} a month`}</div>
-            <ul className="mt-3 text-[13px] grid gap-1"><li>{p.credits_monthly} credits a month</li><li>{caps.open_jobs} open jobs at once</li><li>{caps.projects} projects · {caps.rooms} rooms</li><li>Network reach {f.reach_depth ?? 2} steps</li><li>{f.seo_scan ? "SEO & GEO scans included" : "SEO & GEO scans on credits"}</li><li>Fee 2.5% on settled work</li></ul>
+            <ul className="mt-3 text-[13px] grid gap-1"><li>{p.credits_monthly} credits a month</li><li>{caps.open_jobs} open jobs at once</li><li>{caps.projects} projects · {caps.rooms} rooms</li><li>Network reach {f.reach_depth ?? 2} steps</li><li>{f.seo_scan ? "SEO & GEO scans included" : "SEO & GEO scans on credits"}</li><li>Fee {(me.plan.features.fee_bps / 100).toFixed(1).replace(/\.0$/, "")}% on settled work</li></ul>
             {canManage.ok && p.code !== me.plan.code && !live?.state?.includes("pending") && <ActForm action={subscribeAction} submit={p.code === "standard" ? "Move to Standard" : `Choose ${p.name}`} tone={p.code === "standard" ? "line" : "dark"} className="mt-4" follow={false}><input type="hidden" name="plan" value={p.code} /></ActForm>}
             {!canManage.ok && <p className="text-[12px] text-ink-3 mt-3">{canManage.why}</p>}
           </Card>

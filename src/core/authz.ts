@@ -34,7 +34,7 @@ export const rules = {
   // ── jobs (SPEC §Posting · 1, §A job · 9, U1) ──
   "job.post": (({ actor }) => {
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can post work.";
-    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Posting is off until that is lifted.`;
+    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Posting is off until an operator lifts it; appeal from Help.`;
     return true;
   }) as Rule<unknown>,
   "job.poster": (({ actor, subject }) => {

@@ -42,7 +42,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     <div className="grid gap-6 pt-2">
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>The Market</Display><Lead className="mt-2">Open jobs with a price, a deadline and what done means. Anyone can read them; acting needs an account.</Lead></div>
+          <div><Display>The Market</Display><Lead className="mt-2">Name your price and your date. Anyone can read these; join to act.</Lead></div>
           {actor?.companyId && <div className="flex gap-2"><ButtonLink href="/market/saved" tone="quiet">Saved</ButtonLink><ButtonLink href="/jobs/new">Post a job</ButtonLink></div>}
         </div>
         <form method="get" className="mt-5 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">

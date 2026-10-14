@@ -37,8 +37,8 @@ export const decideReport = defineAct({
     await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: "/help", eventId: ev.id });
     if (input.decision === "upheld" && r.subject_company_id) {
       await notifyCompany(tx, r.subject_company_id, { category: "system", kind: "report.upheld_against", title: r.kind === "post" ? "A post of yours was removed" : "A report about your company was upheld", body: `${input.reason} You can appeal it from Help, quoting report ${r.id}.`, href: "/help", eventId: ev.id });
-      return did(`${input.decision}. The reporter and the company it concerns are told why.`, { href: "/ops/reports" });
+      return did(`${input.decision.charAt(0).toUpperCase()}${input.decision.slice(1)}. The reporter and the company it concerns are told why.`, { href: "/ops/reports" });
     }
-    return did(`${input.decision}. The reporter is told why.`, { href: "/ops/reports" });
+    return did(`${input.decision.charAt(0).toUpperCase()}${input.decision.slice(1)}. The reporter is told why.`, { href: "/ops/reports" });
   },
 });
