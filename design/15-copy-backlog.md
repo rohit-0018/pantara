@@ -2,8 +2,10 @@
 
 A read-only audit of every member- and operator-facing string against GUIDELINES §6 and
 design/11 "VOICE" found 46 items. The incorrect ones (a price hint that said minor units,
-an ISO date, dead anchors, an internal doc reference) and 46 plain rewrites are done. These
-remain, each with the rewrite the audit proposed; take them in order.
+an ISO date, dead anchors, an internal doc reference) and 46 plain rewrites are done. Items 2, 3, 4, 6, 9, 10, 11 and 12 were done on 2026-10-15 (recital sentences, join page,
+the unverified refusal, remedies in refusals, capitals from enums, help wording, the fee
+from the plan, the restricted sentence), as were the stray "we", "row", "act" and "rail"
+words. These remain, each with the rewrite the audit proposed; take them in order.
 
 1. Money claim vs the manual rail. `money/page.tsx` "Pantara never holds your money: a
    payment rail does" and the invoice's "holds no funds" are untrue when paid by bank
