@@ -36,7 +36,7 @@ describe("the directory", () => {
     expect(all.map((r) => r.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Me`]); // most deliveries first, never plan
     expect(all[0]).toMatchObject({ deliveries: 2, mutuals: 1 }); // Beta worked with Alpha and with me
     expect(all.map((r) => r.name)).not.toContain(`${tag} Gamma`);
-    expect((await companies({ q: tag, field: "PR" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
+    expect((await companies({ q: tag, field: "PR" }, null)).map((r) => r.name).sort()).toEqual([`${tag} Alpha`, `${tag} Beta`]); // Alpha declares PR; Beta delivered a PR job for Alpha (SPEC §Finding a company · 5)
     expect((await companies({ q: tag, location: "lisb" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
     expect((await companies({ q: tag, size: "2-10" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
     expect((await companies({ q: tag, deliveredWithinDays: 1 }, null)).map((r) => r.name).sort()).toEqual([`${tag} Alpha`, `${tag} Beta`]);

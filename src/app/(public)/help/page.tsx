@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
 import { viewer } from "@/core/session";
@@ -23,7 +24,7 @@ const COMMON = [
   ["The terms changed and I cannot act", "Read the new version on Terms and accept it there; reading never needs it."],
 ];
 
-export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string }> }) {
+export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string; appeal?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
@@ -51,18 +52,18 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Room>
           <div className="font-semibold">Reports and appeals</div>
           <ul className="mt-3 grid gap-2 text-[13.5px]">
-            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · report <Mono>{r.id}</Mono></>}</span><span><Pill>{r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">{r.decision_reason}</span>}</span></li>)}
+            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · report <Mono>{r.id}</Mono> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">{r.decision_reason}</span>}</span></li>)}
             {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
           </ul>
         </Room>
       )}
       {actor?.companyId && (
-        <Room>
+        <Room id="appeal">
           <div className="font-semibold">Appeal a decision</div>
           <p className="text-[13.5px] text-ink-2 mt-1">A decision against your company (a restriction, a removed post, a dismissed report) can be appealed; you see where it has got to here.</p>
           <ActForm action={appealAction} submit="Appeal" tone="line" className="mt-3 grid md:grid-cols-2 gap-3" follow={false}>
-            <Field label="What it is about"><Input name="about" required maxLength={200} /></Field>
-            <Field label="Report id, if appealing a decided report (optional)"><Input name="reportId" /></Field>
+            <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={sp.appeal ? "A decided report against us" : ""} /></Field>
+            <Field label="Report id (filled in from the row above; an upheld appeal reverses that decision)"><Input name="reportId" defaultValue={sp.appeal ?? ""} /></Field>
             <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>
           </ActForm>
         </Room>

@@ -6,6 +6,7 @@ import { companies as directory } from "@/modules/directory/queries";
 import { post } from "@/modules/jobs/acts/post";
 import { create as createSociety, apply } from "@/modules/societies/acts/society";
 import { open as openConversation } from "@/modules/messages/acts/conversations";
+import { post as wirePost } from "@/modules/feed/acts/feed";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
@@ -42,6 +43,8 @@ describe("search", () => {
     expect((await search(tag, null)).societies.map((s) => s.id)).toEqual([room.societyId]);
     expect((await search(tag, null)).companies.length).toBe(2);
     expect((await search(tag, outsider.actor)).messages).toEqual([]);
+    const wp = await wirePost({ body: `${tag} quoting the indexer story on the wire` }, { actor: b.actor }); // the Wire is searchable by members, not by a stranger
+    if (wp.ok) { expect((await search(`${tag} quoting`, b.actor)).posts.map((p) => p.href)).toEqual([`/wire/${(wp.shows as { postId: string }).postId}`]); expect((await search(`${tag} quoting`, null)).posts).toEqual([]); }
     expect((await search(tag, b.actor)).messages.map((m) => m.href)).toEqual([`/inbox/${conversationId}`]);
     expect((await search("x", null)).total).toBe(0);
     expect((await search(tag, null, { kinds: ["jobs"] })).companies).toEqual([]);

@@ -153,14 +153,14 @@ export default async function Settings() {
             {members.map((m) => (
               <Card key={m.id} tone="sunk" className="flex items-center justify-between gap-3 py-3 flex-wrap">
                 <div className="text-[13.5px]"><span className="font-semibold">{m.name ?? m.email}</span> <span className="text-ink-3">{m.email}</span> <Pill className="ml-1">{m.role}</Pill></div>
-                {canManage.ok && m.person_id !== actor.personId && (
+                {canManage.ok && (
                   <div className="flex gap-2 flex-wrap">
-                    <ActForm action={A.roleAction} submit="Set role" tone="line" className="flex items-center gap-2">
+                    <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
                       <input type="hidden" name="personId" value={m.person_id} />
                       <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
                     </ActForm>
-                    <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>
-                    <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>
+                    {m.person_id !== actor.personId && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
+                    {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
                   </div>
                 )}
               </Card>

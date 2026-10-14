@@ -122,6 +122,17 @@ export const TOOLS: Tool[] = [
       return { rows: hits.length, thin: hits.length === 0, sources: hits.map((h) => ({ table: h.kind, id: h.id, label: h.title, href: h.href })), text: hits.length ? hits.map((h) => `${h.kind}: ${h.title}`).join("; ") : "Nothing matches." };
     },
   },
+  {
+    name: "top_open_jobs", description: "The open jobs in one field that pay the most, from the market the member can see.", input_schema: { type: "object", properties: { field: { type: "string" } }, required: ["field"] },
+    async run(i, actor) {
+      const f = await fieldByName(String(i.field));
+      if (!f) return { rows: 0, thin: true, sources: [], text: `"${i.field}" is not a field I know.` };
+      const { market } = await import("@/modules/jobs/queries");
+      const top = (await market({ field: f.id, state: "open", sort: "price_desc", limit: 5 }, actor)).rows;
+      if (!top.length) return { rows: 0, thin: true, sources: [], text: `No open jobs in ${f.name} right now.` };
+      return { rows: top.length, thin: false, sources: top.map((j) => ({ table: "jobs", id: j.id, label: j.code, href: `/jobs/${j.code}` })), text: `${f.name}, open and paying most: ${top.map((j) => `${j.code} ${fmt(j.price, j.currency)} (${j.title})`).join("; ")}.` };
+    },
+  },
 ];
 
 export const toolByName = (n: string) => TOOLS.find((t) => t.name === n) ?? null;

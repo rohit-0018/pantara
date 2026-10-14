@@ -5,8 +5,8 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 
-export type SearchFilters = { kinds?: ("companies" | "jobs" | "societies" | "messages")[]; field?: string; since?: Date; state?: string; societyId?: string };
-export type Hit = { kind: "company" | "job" | "society" | "message"; id: string; title: string; snippet: string; href: string; rank: number };
+export type SearchFilters = { kinds?: ("companies" | "jobs" | "societies" | "messages" | "posts")[]; field?: string; since?: Date; state?: string; societyId?: string };
+export type Hit = { kind: "company" | "job" | "society" | "message" | "post"; id: string; title: string; snippet: string; href: string; rank: number };
 
 /** A hit on text the viewer may not read is not a hit: Postgres re-runs the same query over the visible columns only,
  *  so stemming and operators behave exactly as the first match did; a field filter is not answered by a hidden field list. */
@@ -21,11 +21,11 @@ async function visibleHits<T extends { name: string; trade: string | null; headl
   return out;
 }
 
-export async function search(q: string, viewer: Actor | null, f: SearchFilters = {}): Promise<{ companies: Hit[]; jobs: Hit[]; societies: Hit[]; messages: Hit[]; total: number }> {
+export async function search(q: string, viewer: Actor | null, f: SearchFilters = {}): Promise<{ companies: Hit[]; jobs: Hit[]; societies: Hit[]; messages: Hit[]; posts: Hit[]; total: number }> {
   const term = q.trim().slice(0, 120);
-  const empty = { companies: [], jobs: [], societies: [], messages: [], total: 0 };
+  const empty = { companies: [], jobs: [], societies: [], messages: [], posts: [], total: 0 };
   if (term.length < 2) return empty;
-  const kinds = new Set(f.kinds ?? ["companies", "jobs", "societies", "messages"]);
+  const kinds = new Set(f.kinds ?? ["companies", "jobs", "societies", "messages", "posts"]);
   const tsq = sql`websearch_to_tsquery('english', ${term})`;
   const companies: Hit[] = kinds.has("companies") ? (await db().selectFrom("companies as c")
     .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", "c.description", sql<string[]>`coalesce((select array_agg(field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields"), sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank")])
@@ -48,5 +48,11 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
     .select(["m.id", "m.conversation_id", "m.body", "co.name", "c.society_id", sql<number>`ts_rank(m.search, ${tsq})`.as("rank")]).where(sql<boolean>`m.search @@ ${tsq}`).where("m.state", "<>", "held").where("m.deleted_at", "is", null)
     .where(f.societyId ? sql<boolean>`c.society_id = ${f.societyId}` : sql<boolean>`true`).where(f.since ? sql<boolean>`m.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
     .map((m) => ({ kind: "message" as const, id: m.id, title: m.name, snippet: m.body.slice(0, 140), href: m.society_id ? `/societies#room` : `/inbox/${m.conversation_id}`, rank: Number(m.rank) })) : [];
-  return { companies, jobs, societies, messages, total: companies.length + jobs.length + societies.length + messages.length };
+  // posts: the Wire is for members (mirrors feed.feed: no removed posts)
+  const posts: Hit[] = kinds.has("posts") && viewer ? (await db().selectFrom("posts as p").innerJoin("companies as c", "c.id", "p.company_id")
+    .select(["p.id", "p.body", "p.topic", "c.name", sql<number>`ts_rank(to_tsvector('english', p.body), ${tsq})`.as("rank")])
+    .where(sql<boolean>`to_tsvector('english', p.body) @@ ${tsq}`).where("p.deleted_at", "is", null).where("c.state", "=", "active")
+    .where(f.field ? sql<boolean>`p.field_id = ${f.field}` : sql<boolean>`true`).where(f.since ? sql<boolean>`p.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
+    .map((p) => ({ kind: "post" as const, id: p.id, title: `${p.name}${p.topic ? ` · #${p.topic}` : ""}`, snippet: p.body.slice(0, 140), href: `/wire/${p.id}`, rank: Number(p.rank) })) : [];
+  return { companies, jobs, societies, messages, posts, total: companies.length + jobs.length + societies.length + messages.length + posts.length };
 }

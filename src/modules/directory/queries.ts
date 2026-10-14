@@ -18,7 +18,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(Math.min(params.limit ?? 60, 200));
   if (!params.demo) q = q.where("c.demo", "=", false);
   if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${params.q}%`), eb("c.trade", "ilike", `%${params.q}%`), eb("c.description", "ilike", `%${params.q}%`), eb("c.headline", "ilike", `%${params.q}%`)]));
-  if (params.field) q = q.where(sql<boolean>`exists (select 1 from company_fields f where f.company_id = c.id and f.field_id = ${params.field})`);
+  if (params.field) q = q.where(sql<boolean>`exists (select 1 from company_fields f where f.company_id = c.id and f.field_id = ${params.field}) or exists (select 1 from jobs j where j.holder_company_id = c.id and j.field_id = ${params.field} and j.state in ('confirmed', 'paid'))`); // declared, or actually delivered in it (SPEC §Finding a company · 5)
   if (params.location) q = q.where("c.location", "ilike", `%${params.location}%`);
   if (params.size) q = q.where("c.size", "=", params.size);
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);

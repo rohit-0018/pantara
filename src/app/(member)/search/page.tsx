@@ -15,15 +15,15 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   const actor = await viewer();
   const [fields, rooms] = await Promise.all([fieldCatalogue(), actor?.companyId ? mySocieties(actor.companyId) : []]);
   const r = sp.q ? await search(sp.q, actor, { kinds: sp.kind ? [sp.kind as "jobs"] : undefined, field: sp.field, since: sp.since ? new Date(sp.since) : undefined, state: sp.state, societyId: sp.society }) : null;
-  const groups = r ? [["Companies", r.companies], ["Jobs", r.jobs], ["Societies", r.societies], ["Your messages", r.messages]] as const : [];
+  const groups = r ? [["Companies", r.companies], ["Jobs", r.jobs], ["Societies", r.societies], ["The Wire", r.posts], ["Your messages", r.messages]] as const : [];
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">
       <Room>
         <Display>Search</Display>
-        <Lead className="mt-2">Companies, jobs, societies and your own messages, from one box. You only ever see what you may see.</Lead>
+        <Lead className="mt-2">Companies, jobs, societies, the Wire and your own messages, from one box. You only ever see what you may see.</Lead>
         <form method="get" className="mt-4 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
           <Input name="q" defaultValue={sp.q ?? ""} placeholder="Words" maxLength={120} aria-label="Search" autoFocus />
-          <Select name="kind" defaultValue={sp.kind ?? ""} aria-label="Kind"><option value="">Everything</option><option value="companies">Companies</option><option value="jobs">Jobs</option><option value="societies">Societies</option><option value="messages">My messages</option></Select>
+          <Select name="kind" defaultValue={sp.kind ?? ""} aria-label="Kind"><option value="">Everything</option><option value="companies">Companies</option><option value="jobs">Jobs</option><option value="societies">Societies</option><option value="posts">The Wire</option><option value="messages">My messages</option></Select>
           <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
           <Input name="since" type="date" defaultValue={sp.since ?? ""} aria-label="Since" />
           <Select name="state" defaultValue={sp.state ?? ""} aria-label="Job state"><option value="">Any state</option>{["open", "accepted", "delivered", "confirmed", "paid"].map((s) => <option key={s}>{s}</option>)}</Select>

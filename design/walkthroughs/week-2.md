@@ -14,7 +14,7 @@ Run on the latest build. `npm run journeys` scripts steps 1–8 (`tests/journeys
 5. **Fund** (SCOPE Held funds): poster `/money` → Fund it → a reference `PT-J-…`; operator `/ops/money` → Received → poster's Held shows `£1,200`; holder sees "funded".
 6. **Deliver and confirm** (§A job · U3): holder "Mark delivered" from `/work`; both confirm; the job reads "Both ticked" and the hold "release pending" (nothing says paid yet).
 7. **Settle** (design/08, 13 A5): operator "Sent to payee" with a reference → job "Settled"; holder `/money` Settled `£1,170` (2.5% fee), two invoices (`INV-…` to the payer, `INV-F-…` to the payee); poster's invoice page prints.
-8. **Studio** (§The Studio · 1–11): "open a vegan bakery in Lisbon" refuses and names the five written-up trades; "Get my smart contracts audited and shipped to production" cuts five rows from `audit-and-ship`, every price "record too thin"; set prices, save, Post → a project with five jobs and five dependencies, two of them blocked.
+8. **Studio** (§The Studio · 1–11): "open a vegan bakery in Lisbon" refuses and names the five written-up trades; "Get my smart contracts audited and shipped to production" cuts five rows from `audit-and-ship`, every price "record too thin"; set prices, save, Post → a project with five jobs and five dependencies, three of them blocked.
 9. **Hand back and dispute** (§A job · 6; design/08 §Disputes): on a second job, hand back before delivery → refund queued; on a third, deliver and dispute → hold frozen → operator decides a split with a reason → both parties notified, ledger balanced.
 10. **Projects** (§Projects · 1–8): make a project from posted jobs, set a dependency, try a loop (refused), the timeline reads from stored dates, totals derive from the jobs.
 

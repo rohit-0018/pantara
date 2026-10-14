@@ -20,13 +20,13 @@ describe("SEO & GEO", () => {
     const poor = checklist(extract(200, POOR));
     expect(poor.filter((f) => !f.ok).map((f) => f.key).sort()).toEqual(["canonical", "description", "h1", "indexable", "lang", "og", "schema", "title", "viewport"].sort());
     const p = propose(poor);
-    expect(p.map((x) => x.field).sort()).toEqual(["FE", "GR"]);
+    expect(p.map((x) => x.field).sort()).toEqual(["DS", "FE"]); // proposals land in fields that are open for posting
     expect(p.find((x) => x.field === "FE")!.criteria.length).toBeGreaterThan(3);
   });
 
   it("a scan is queued, runs, stores findings and proposed jobs; posting goes through the one job writer into a project; a failed fetch is stored plainly", async () => {
     // SCOPE §08.1; design/06 §21 tests
-    await db().insertInto("fields").values([{ id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }, { id: "GR", name: "Growth", open: true, hue_solid: "#7bc618", hue_room: "#edf8dd", hue_deep: "#4a760f", position: 9 }, { id: "IN", name: "Infrastructure", hue_solid: "#0fa8a0", hue_room: "#dcf4f3", hue_deep: "#09625e", position: 5 }]).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("fields").values([{ id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }, { id: "DS", name: "Design", open: true, hue_solid: "#7bc618", hue_room: "#edf8dd", hue_deep: "#4a760f", position: 9 }, { id: "IN", name: "Infrastructure", hue_solid: "#0fa8a0", hue_room: "#dcf4f3", hue_deep: "#09625e", position: 5 }]).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const co = await makeCompany(p.id); const me = await actorFor(p.id, co.id, "owner");
     setFetchForTests((async (url: string | URL | Request) => new Response(String(url).includes("poor") ? POOR : GOOD, { status: 200 })) as typeof fetch);
     try {

@@ -17,10 +17,10 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
    once; the top bar says "Confirm your email to act"; the terms version is recorded
    (`/promises` shows "You accepted version …").
 3. **Verify** (§Account · 2, 3; §Security · 1): try `/settings` → open; try "Build my export"
-   → refused with "Confirm your email address before acting" and a link to `/verify`.
+   → refused with "Confirm your email address before acting (…)" and a link to `/verify`.
    Enter a wrong code five times → "last try"; resend; enter the right one → confirmed.
    **Identity** (§Account · 11, U4): Settings → Verification → Start the identity check →
-   "under review"; as the operator, `/ops/checks` → record passed → the member's row says
+   the pill says "started"; as the operator, `/ops/checks` → record passed → the member's row says
    "passed on <date> by <operator>" and they get a notification and a mail. Start again is
    refused while passed.
 4. **Sessions** (§Account · 7, U1): sign in from a second browser/profile. Settings → Sessions
