@@ -1,10 +1,11 @@
-import { fmtDateTime } from "@/core/when";
+import { fmtDateTime, fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
+import { societyInvitesFor } from "@/modules/societies/queries";
 import { requestsFor, vouchDetails } from "@/modules/messages/queries";
-import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
+import { Room, Display, Lead, Card, Pill, Meta, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
@@ -19,6 +20,7 @@ export default async function Requests() {
   if (!actor) redirect("/enter?to=/inbox/requests");
   if (!actor.companyId) redirect("/settings");
   const rows = await requestsFor(actor.companyId);
+  const societyInvites = await societyInvitesFor(actor.companyId);
   const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));
   const open = rows.filter((r) => r.state === "open");
   const tz = actor.settings;
@@ -26,6 +28,12 @@ export default async function Requests() {
   return (
     <div className="grid gap-5 pt-2">
       <Room><Display>Requests</Display><Lead className="mt-2">Each one is a row with a state. You accept or decline it; nobody is told about a decline unless the request says so.</Lead></Room>
+      {societyInvites.length > 0 && (
+        <Room>
+          <Meta>Societies that invited you · {societyInvites.length}</Meta>
+          <div className="grid gap-2 mt-2">{societyInvites.map((i) => <Card key={i.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]"><span><b>{i.name}</b> · invited by {i.invited_by ?? "a runner"} · {fmtDate(i.created_at, tz)}<div className="text-ink-3 text-[12.5px]">{i.purpose.slice(0, 120)}</div></span><ButtonLink href={`/societies/${i.slug}`} tone="line">Open and apply</ButtonLink></Card>)}</div>
+        </Room>
+      )}
       {open.length === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions and invitations arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <Room>
           <div className="grid gap-2">{open.map((r) => {

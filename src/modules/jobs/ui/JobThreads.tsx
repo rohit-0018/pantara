@@ -51,7 +51,7 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
       {poster && job.state === "open" && (
         <Room as="section">
           <Meta>Offer it to one company</Meta>
-          <ActForm gate={gate} action={A.inviteAction} submit="Offer directly" tone="line" className="mt-3 grid md:grid-cols-[1fr_auto] gap-2 items-end max-w-[560px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Company id (from their record page)"><Input name="companyId" required /></Field></ActForm>
+          <ActForm gate={gate} action={A.inviteAction} submit="Offer directly" tone="line" className="mt-3 grid md:grid-cols-[1fr_auto] gap-2 items-end max-w-[560px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>
           {invitations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{invitations.map((i) => <li key={i.id}><Link className="underline" href={`/record/${i.handle}`}>{i.name}</Link> · {i.state} · {when(i.created_at)}</li>)}</ul>}
         </Room>
       )}

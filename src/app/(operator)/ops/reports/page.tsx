@@ -22,7 +22,7 @@ export default async function Reports() {
             <Card key={r.id} tone="sunk" className="py-3 text-[13.5px]">
               <div><Pill>{r.state}</Pill> <b>{r.kind}</b> <Mono>{r.subject_id.slice(-8)}</Mono> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
               <p className="mt-1">{r.reason}</p>
-              {r.evidence && <pre className="mt-1 text-[12px] text-ink-3 whitespace-pre-wrap">{JSON.stringify(r.evidence)}</pre>}
+              {r.evidence && <p className="mt-1 text-[12.5px] text-ink-3 whitespace-pre-wrap">{typeof r.evidence === "string" ? r.evidence : Object.values(r.evidence as Record<string, unknown>).filter((v) => typeof v === "string").join(" · ")}</p>}
               {r.decision ? <p className="mt-1 text-ink-2">Decided: {r.decision} · {r.decision_reason}</p> : (
                 <div className="mt-2 flex gap-2 flex-wrap items-start">
                   {(r.state === "open" || r.state === "appealed") && <ActForm action={takeReportAction} submit="Take it" tone="line" follow={false}><input type="hidden" name="reportId" value={r.id} /></ActForm>}

@@ -107,7 +107,7 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await pa.goto(`/inbox?with=${holder.handle}`);
   await pa.locator('textarea[name="body"]').fill("Can we talk about the next vault?");
   await pa.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(pa.getByText(/held · recipient rule: nobody/)).toBeVisible();
+  await expect(pa.getByText(/held · they take messages from nobody right now/)).toBeVisible();
   await pb.goto("/inbox");
   await expect(pb.getByText("Can we talk about the next vault?")).toHaveCount(0); // held: the recipient sees nothing
   await pb.goto("/settings");

@@ -68,7 +68,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
         <Room>
           <Meta>Companies in the project</Meta>
           <ul className="mt-2 grid gap-1 text-[13.5px]"><li><b>{p.company_name}</b> · owner</li>{p.members.map((m) => <li key={m.company_id}><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> · {m.part} <Pill>{m.state}</Pill></li>)}</ul>
-          {p.isOwner && <ActForm gate={canAct} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Company id"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
+          {p.isOwner && <ActForm gate={canAct} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
         </Room>
         <Room>
           <Meta>Timeline, from stored dates</Meta>
