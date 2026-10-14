@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf } from "@/modules/jobs/queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved } from "@/modules/jobs/queries";
+import { JobControls } from "@/modules/jobs/ui/JobControls";
+import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -17,7 +19,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const actor = await viewer();
   const job = await jobByCode(code, actor);
   if (!job) notFound();
-  const history = await historyOf(job.id);
+  const [history, invitation, confirmations, saved] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null)]);
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const tz = actor?.settings.timezone ?? "Europe/London";
   const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
@@ -37,8 +39,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </div>
         </div>
         {job.description && <p className="text-[14px] text-ink-2 mt-5 max-w-[72ch] whitespace-pre-wrap">{job.description}</p>}
-        {job.withdrawn_reason && <p className="text-[13px] mt-4"><b>Withdrawn:</b> {job.withdrawn_reason}</p>}
+        {job.withdrawn_reason && <p className="text-[13px] mt-4"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
+        {confirmations.length > 0 && <p className="text-[13px] mt-3">Confirmed by {confirmations.map((c) => c.name).join(" and ")}.</p>}
+        <div className="mt-5"><JobControls job={job} actor={actor} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={!!actor?.companyId && confirmations.some((c) => c.by_company_id === actor.companyId)} saved={saved} /></div>
+        {actor && !actor.companyId && <p className="text-[13px] text-ink-3 mt-4">Pick a company in Settings to act on jobs.</p>}
+        {!actor && <p className="text-[13px] text-ink-3 mt-4"><Link className="underline" href={`/enter?to=/jobs/${job.code}`}>Sign in</Link> to accept it, ask a question or propose different terms.</p>}
       </Room>
+
+      <JobThreads job={job} actor={actor} tz={tz} />
 
       <div className="grid md:grid-cols-2 gap-4">
         <Card>

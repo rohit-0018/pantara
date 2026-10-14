@@ -12,8 +12,8 @@ for (const [i, f] of FIELDS.entries()) {
     .onConflict((oc) => oc.column("id").doUpdateSet({ name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i })).execute();
 }
 for (const [i, j] of JOB_TYPES.entries()) {
-  await d.insertInto("job_types").values({ code: j.code, field_id: j.field, name: j.name, position: i })
-    .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i })).execute();
+  await d.insertInto("job_types").values({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap })
+    .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i, active: !j.gap })).execute();
 }
 for (const t of [TERMS_V1, DATA_POLICY_V1]) {
   await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material })
@@ -25,6 +25,8 @@ const schedules = [
   { name: "backup.nightly", cron: "30 2 * * *", kind: "core.backup" },
   { name: "restore.drill", cron: "0 4 * * 1", kind: "core.restore_drill" },
   { name: "notifications.digest", cron: "0 * * * *", kind: "notifications.digest" },
+  { name: "jobs.expire", cron: "5 * * * *", kind: "jobs.expire" },
+  { name: "searches.evaluate", cron: "*/10 * * * *", kind: "searches.evaluate" },
 ];
 for (const s of schedules) {
   await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}" }).onConflict((oc) => oc.column("name").doNothing()).execute();

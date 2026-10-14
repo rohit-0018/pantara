@@ -6,6 +6,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { JobControls } from "@/modules/jobs/ui/JobControls";
 
 export const metadata = { title: "Market" };
 
@@ -30,7 +31,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div><Display>The Market</Display><Lead className="mt-2">Open jobs with a price, a deadline and what done means. Anyone can read them; acting needs an account.</Lead></div>
-          {actor?.companyId && <ButtonLink href="/jobs/new">Post a job</ButtonLink>}
+          {actor?.companyId && <div className="flex gap-2"><ButtonLink href="/market/saved" tone="quiet">Saved</ButtonLink><ButtonLink href="/jobs/new">Post a job</ButtonLink></div>}
         </div>
         <form method="get" className="mt-5 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
           <Input name="q" defaultValue={sp.q ?? ""} placeholder="Words in the title or description" maxLength={120} aria-label="Search" />
@@ -62,7 +63,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
               <div className="text-right">
                 <div className="font-display font-[800] text-[24px] tracking-[-0.03em]">{fmt(j.price, j.currency)}</div>
                 <div className="text-[12px] text-ink-3">{j.deadline ? `due ${new Date(j.deadline).toLocaleDateString("en-GB", { timeZone: tz })}` : "no deadline"}</div>
-                <div className="mt-2"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink></div>
+                <div className="mt-2 flex gap-2 justify-end"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink><JobControls job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} compact /></div>
               </div>
             </Card>
           ))}

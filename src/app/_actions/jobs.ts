@@ -30,3 +30,35 @@ export async function postFromTemplateAction(_: Outcome | null, d: FormData): Pr
   const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
   return postFromTemplate({ templateId: str(d, "templateId"), deadline: opt(d, "deadline") ?? null, price: minor === null ? "x" : minor?.toString() });
 }
+
+// ── the moves a job allows; the same actions serve /jobs/[code] and /work (SPEC §The work list · 5, U2) ──
+import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "@/modules/jobs/acts/accept";
+import { ask, answer } from "@/modules/jobs/acts/questions";
+import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
+import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
+
+export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function counterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
+  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
+  return counterOffer({ jobId: str(d, "jobId"), price: minor?.toString(), deadline: opt(d, "deadline") ?? null, note: opt(d, "note") });
+}
+export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }
+export async function withdrawCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdrawCounterOffer({ offerId: str(d, "offerId") }); }
+export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return invite({ jobId: str(d, "jobId"), companyId: str(d, "companyId") }); }
+export async function respondInvitationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToInvitation({ invitationId: str(d, "invitationId"), decision: str(d, "decision") }); }
+export async function askAction(_: Outcome | null, d: FormData): Promise<Outcome> { return ask({ jobId: str(d, "jobId"), body: str(d, "body") }); }
+export async function answerAction(_: Outcome | null, d: FormData): Promise<Outcome> { return answer({ questionId: str(d, "questionId"), answer: str(d, "answer") }); }
+export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return proposeHandOn({ jobId: str(d, "jobId"), toCompanyId: str(d, "toCompanyId"), reason: str(d, "reason") }); }
+export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
+export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function disputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return dispute({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function saveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveJob({ jobId: str(d, "jobId") }); }
+export async function unsaveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return unsaveJob({ jobId: str(d, "jobId") }); }
+export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const params = Object.fromEntries(["q", "field", "priceMin", "priceMax", "paymentKind"].map((k) => [k, opt(d, k)]).filter(([, v]) => v));
+  return saveSearch({ name: str(d, "name"), params });
+}
+export async function deleteSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteSearch({ searchId: str(d, "searchId") }); }

@@ -1,0 +1,157 @@
+// jobs.accept / counterOffer / decideCounterOffer / withdrawCounterOffer / invite / respondToInvitation — SPEC §A job · 4, 5, 9, U1, U2, U4; §Posting · 5, U3
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { notify } from "@/core/notify";
+import { trustOf } from "@/core/trust";
+import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput } from "../schema";
+
+type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
+
+/** Lock the job, check every reason the actor may not hold it, then write the holder (SPEC §A job · U1, U2). */
+export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, via: Record<string, unknown> = {}) {
+  const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", jobId).forUpdate("jobs").executeTakeFirst();
+  if (!job) throw new Refused("No such job.", "not-found");
+  if (job.visibility === "society") throw new Refused("This job is for one society's members.", "not-visible");
+  if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${job.state}, not open.`, "already-held");
+  const trust = await trustOf(tx, actor.personId, actor.companyId);
+  may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
+  const now = new Date();
+  await tx.updateTable("jobs").set({ holder_company_id: actor.companyId!, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
+  await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").execute();
+  await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").where("company_id", "<>", actor.companyId!).execute();
+  // the job room: poster and holder, from the moment of acceptance (SPEC §Messages · 2)
+  const roomId = uuidv7();
+  await tx.insertInto("conversations").values({ id: roomId, kind: "job", job_id: job.id, title: `${job.code} · ${job.title}`, created_at: now }).execute();
+  await tx.insertInto("conversation_members").values([{ conversation_id: roomId, company_id: job.company_id }, { conversation_id: roomId, company_id: actor.companyId! }]).execute();
+  const ev = await emit({ name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: actor.companyId, posterCompanyId: job.company_id, price: job.price.toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", ...via } });
+  await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.accepted", title: `${actor.companyName ?? "A company"} accepted ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+  return job;
+}
+
+/** Notify every owner and manager of a company (a company has several logins; all of them hear). */
+export async function tellCompany(tx: Tx, companyId: string, n: { category: "jobs" | "messages" | "money"; kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
+  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+  for (const p of people) await notify(tx, { personId: p.person_id, companyId, ...n });
+}
+
+export const accept = defineAct({
+  name: "jobs.accept",
+  input: AcceptInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await takeJob(tx, actor, input.jobId, emit, input.note ? { note: input.note } : {});
+    return did(`${job.code} is yours. It is on your work list now.`, { href: `/work`, shows: { code: job.code } });
+  },
+});
+
+export const counterOffer = defineAct({
+  name: "jobs.counterOffer",
+  input: CounterOfferInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", input.jobId).forUpdate("jobs").executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    if (job.state !== "open" || job.holder_company_id) throw new Refused("This job is no longer open to offers.", "already-held");
+    const trust = await trustOf(tx, actor.personId, actor.companyId);
+    may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
+    if (input.price !== undefined && input.price === BigInt(job.price) && (!input.deadline || (job.deadline && input.deadline.getTime() === job.deadline.getTime()))) throw new Refused("That is the same price and deadline; accept the job instead.", "same-terms");
+    await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).where("state", "=", "proposed").execute();
+    const id = uuidv7();
+    await tx.insertInto("counter_offers").values({ id, job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, price: input.price ?? null, currency: job.currency, deadline: input.deadline ?? null, note: input.note ?? null }).execute();
+    const ev = await emit({ name: "job.counter_offered", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: id, price: input.price?.toString() ?? null, deadline: input.deadline?.toISOString() ?? null } });
+    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.counter_offered", title: `${actor.companyName ?? "A company"} proposed different terms on ${job.code}`, body: input.note ?? null, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Proposed. The poster accepts or refuses it; the job stays open to others meanwhile.", { href: `/jobs/${job.code}`, shows: { offerId: id } });
+  },
+});
+
+export const decideCounterOffer = defineAct({
+  name: "jobs.decideCounterOffer",
+  input: DecideCounterOfferInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const offer = await tx.selectFrom("counter_offers").selectAll().where("id", "=", input.offerId).forUpdate().executeTakeFirst();
+    if (!offer) throw new Refused("No such offer.", "not-found");
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", offer.job_id).forUpdate().executeTakeFirstOrThrow();
+    may(actor, "job.poster", { companyId: job.company_id });
+    if (offer.state !== "proposed") throw new Refused(`That offer was already ${offer.state}.`, "already-decided");
+    const now = new Date();
+    if (input.decision === "refuse") {
+      await tx.updateTable("counter_offers").set({ state: "refused", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
+      const ev = await emit({ name: "job.counter_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: offer.id, decision: "refused" } });
+      await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
+      return did("Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
+    }
+    if (job.state !== "open" || job.holder_company_id) throw new Refused("Somebody already holds this job; the offer can no longer be accepted.", "already-held");
+    // accepting their terms writes the new price and deadline and makes them the holder, in one transaction (design/04 §Counter-offer)
+    await tx.updateTable("jobs").set({ price: offer.price ?? job.price, deadline: offer.deadline ?? job.deadline }).where("id", "=", job.id).execute();
+    await tx.updateTable("counter_offers").set({ state: "accepted", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
+    const roomId = uuidv7();
+    await tx.updateTable("jobs").set({ holder_company_id: offer.by_company_id, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
+    await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").execute();
+    await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").execute();
+    await tx.insertInto("conversations").values({ id: roomId, kind: "job", job_id: job.id, title: `${job.code} · ${job.title}`, created_at: now }).execute();
+    await tx.insertInto("conversation_members").values([{ conversation_id: roomId, company_id: job.company_id }, { conversation_id: roomId, company_id: offer.by_company_id }]).execute();
+    await emit({ name: "job.counter_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: offer.id, decision: "accepted", price: (offer.price ?? job.price).toString(), deadline: (offer.deadline ?? job.deadline)?.toISOString() ?? null } });
+    const ev = await emit({ name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: offer.by_company_id, posterCompanyId: job.company_id, price: (offer.price ?? job.price).toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", viaOffer: offer.id } });
+    await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/work`, eventId: ev.id });
+    return did("Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
+  },
+});
+
+export const withdrawCounterOffer = defineAct({
+  name: "jobs.withdrawCounterOffer",
+  input: WithdrawCounterOfferInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const offer = await tx.selectFrom("counter_offers").selectAll().where("id", "=", input.offerId).forUpdate().executeTakeFirst();
+    if (!offer || offer.by_company_id !== actor.companyId) throw new Refused("No such offer of yours.", "not-found");
+    if (offer.state !== "proposed") throw new Refused(`That offer was already ${offer.state}.`, "already-decided");
+    await tx.updateTable("counter_offers").set({ state: "withdrawn", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", offer.id).execute();
+    await emit({ name: "job.counter_decided", subjectType: "job", subjectId: offer.job_id, data: { offerId: offer.id, decision: "withdrawn" } });
+    return did("Offer withdrawn.");
+  },
+});
+
+export const invite = defineAct({
+  name: "jobs.invite",
+  input: InviteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "holder_company_id"]).where("id", "=", input.jobId).executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.poster", { companyId: job.company_id });
+    if (job.state !== "open" || job.holder_company_id) throw new Refused("Only an open, unheld job can be offered to a company.", "not-open");
+    if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
+    const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
+    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now.", "bad-company");
+    const id = uuidv7();
+    await tx.insertInto("job_invitations").values({ id, job_id: job.id, company_id: target.id, invited_by: actor.personId })
+      .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, created_at: new Date() })).execute();
+    const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: job.id, data: { code: job.code, companyId: target.id } });
+    await tellCompany(tx, target.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did(`${target.name} was offered the job directly. They can accept it from the job page.`, { href: `/jobs/${job.code}`, shows: { invitationId: id } });
+  },
+});
+
+export const respondToInvitation = defineAct({
+  name: "jobs.respondToInvitation",
+  input: RespondInvitationInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const inv = await tx.selectFrom("job_invitations").selectAll().where("id", "=", input.invitationId).forUpdate().executeTakeFirst();
+    if (!inv || inv.company_id !== actor.companyId) throw new Refused("No such invitation for your company.", "not-found");
+    if (inv.state !== "sent") throw new Refused(`That invitation was already ${inv.state}.`, "already-decided");
+    if (input.decision === "decline") {
+      await tx.updateTable("job_invitations").set({ state: "declined" }).where("id", "=", inv.id).execute();
+      await emit({ name: "job.invitation_declined", subjectType: "job", subjectId: inv.job_id, data: { companyId: actor.companyId } });
+      return did("Declined. The poster is not told why.");
+    }
+    const job = await takeJob(tx, actor, inv.job_id, emit, { viaInvitation: inv.id });
+    await tx.updateTable("job_invitations").set({ state: "accepted" }).where("id", "=", inv.id).execute();
+    return did(`${job.code} is yours. It is on your work list now.`, { href: "/work", shows: { code: job.code } });
+  },
+});

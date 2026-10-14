@@ -1,0 +1,142 @@
+// jobs.handBack / proposeHandOn / decideHandOn / deliver / confirm / dispute — SPEC §A job · 6, 7, U5, U6; design/04 §Job
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { trustOf } from "@/core/trust";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput } from "../schema";
+import { tellCompany } from "./accept";
+
+export const handBack = defineAct({
+  name: "jobs.handBack",
+  input: ReasonInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
+    if (job.state !== "accepted") throw new Refused(job.state === "delivered" ? "It is delivered; it can no longer be handed back. Talk to the poster in the job room." : `A ${job.state} job cannot be handed back.`, "not-held");
+    // before any delivery this is not a failure for the score (SPEC §A job · 6); the row ends here and a re-post copies it
+    await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
+    const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: true } });
+    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.handed_back", title: `${actor.companyName ?? "The holder"} handed ${job.code} back`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Handed back with your reason. The poster can re-post it.", { href: "/work" });
+  },
+});
+
+export const proposeHandOn = defineAct({
+  name: "jobs.proposeHandOn",
+  input: ProposeHandOnInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
+    if (job.state !== "accepted") throw new Refused(`A ${job.state} job cannot be handed on.`, "not-held");
+    if (input.toCompanyId === actor.companyId || input.toCompanyId === job.company_id) throw new Refused("Hand it on to a third company.", "bad-company");
+    const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
+    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now.", "bad-company");
+    const open = await tx.selectFrom("hand_ons").select("id").where("job_id", "=", job.id).where("state", "=", "proposed").executeTakeFirst();
+    if (open) throw new Refused("A hand-on is already waiting for the poster's answer.", "already-proposed");
+    const id = uuidv7();
+    await tx.insertInto("hand_ons").values({ id, job_id: job.id, from_company_id: actor.companyId!, to_company_id: target.id, proposed_by: actor.personId, reason: input.reason }).execute();
+    const ev = await emit({ name: "job.hand_on_proposed", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: id, toCompanyId: target.id, reason: input.reason } });
+    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.hand_on_proposed", title: `${actor.companyName ?? "The holder"} asks to hand ${job.code} on to ${target.name}`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did(`Proposed. ${job.code} stays yours until the poster agrees.`, { href: `/jobs/${job.code}`, shows: { handOnId: id } });
+  },
+});
+
+export const decideHandOn = defineAct({
+  name: "jobs.decideHandOn",
+  input: DecideHandOnInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const h = await tx.selectFrom("hand_ons").selectAll().where("id", "=", input.handOnId).forUpdate().executeTakeFirst();
+    if (!h) throw new Refused("No such hand-on.", "not-found");
+    const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", h.job_id).forUpdate("jobs").executeTakeFirstOrThrow();
+    may(actor, "job.poster", { companyId: job.company_id });
+    if (h.state !== "proposed") throw new Refused(`That hand-on was already ${h.state}.`, "already-decided");
+    const now = new Date();
+    if (input.decision === "refuse") {
+      await tx.updateTable("hand_ons").set({ state: "refused", decided_by: actor.personId, decided_at: now }).where("id", "=", h.id).execute();
+      const ev = await emit({ name: "job.hand_on_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, decision: "refused" } });
+      await tellCompany(tx, h.from_company_id, { category: "jobs", kind: "job.hand_on_refused", title: `The poster kept ${job.code} with you`, href: `/jobs/${job.code}`, eventId: ev.id });
+      return did("Refused. The job stays with its holder.", { href: `/jobs/${job.code}` });
+    }
+    if (job.state !== "accepted" || job.holder_company_id !== h.from_company_id) throw new Refused("The job moved on; this hand-on no longer applies.", "stale");
+    const trust = await trustOf(tx, null, h.to_company_id);
+    if (job.field_id === "CP" && !trust.investorPassed) throw new Refused("The receiving company needs a passed investor check for a capital job.", "not-allowed");
+    if (job.requires_licence_kind && !trust.licences.includes(job.requires_licence_kind)) throw new Refused(`The receiving company needs a confirmed ${job.requires_licence_kind} licence.`, "not-allowed");
+    await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now }).where("id", "=", job.id).execute();
+    await tx.updateTable("hand_ons").set({ state: "agreed", decided_by: actor.personId, decided_at: now }).where("id", "=", h.id).execute();
+    const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", job.id).executeTakeFirst();
+    if (room) {
+      await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
+      await tx.insertInto("conversation_members").values({ conversation_id: room.id, company_id: h.to_company_id }).onConflict((oc) => oc.doNothing()).execute();
+    }
+    const ev = await emit({ name: "job.handed_on", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, fromCompanyId: h.from_company_id, toCompanyId: h.to_company_id, reason: h.reason } });
+    await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: "/work", eventId: ev.id });
+    await tellCompany(tx, h.from_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} is no longer yours`, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Agreed. The new company holds it from now.", { href: `/jobs/${job.code}` });
+  },
+});
+
+export const deliver = defineAct({
+  name: "jobs.deliver",
+  input: NoteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
+    if (job.state !== "accepted") throw new Refused(`A ${job.state} job cannot be delivered.`, "not-held");
+    const now = new Date();
+    await tx.updateTable("jobs").set({ state: "delivered", delivered_at: now }).where("id", "=", job.id).execute();
+    const ev = await emit({ name: "job.delivered", subjectType: "job", subjectId: job.id, data: { code: job.code, note: input.note ?? null } });
+    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.delivered", title: `${actor.companyName ?? "The holder"} delivered ${job.code}`, body: input.note ?? "Confirm it against the criteria, or raise what is missing.", href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Delivered. Both sides now confirm it against the criteria.", { href: `/jobs/${job.code}` });
+  },
+});
+
+export const confirm = defineAct({
+  name: "jobs.confirm",
+  input: NoteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.party", { companyId: job.company_id, holderCompanyId: job.holder_company_id });
+    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${job.state}.`, "not-delivered");
+    const mine = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
+    if (mine) return did("You already confirmed it; waiting on the other side.", { href: `/jobs/${job.code}` });
+    await tx.insertInto("confirmations").values({ job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note ?? null }).execute();
+    await emit({ name: "job.confirmed_by", subjectType: "job", subjectId: job.id, data: { code: job.code, byCompanyId: actor.companyId } });
+    const both = await tx.selectFrom("confirmations").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "=", job.id).executeTakeFirstOrThrow();
+    const other = actor.companyId === job.company_id ? job.holder_company_id! : job.company_id;
+    if (Number(both.n) < 2) {
+      await tellCompany(tx, other, { category: "jobs", kind: "job.confirmed_by", title: `${actor.companyName ?? "The other side"} confirmed ${job.code}`, body: "Your confirmation settles it.", href: `/jobs/${job.code}` });
+      return did("Confirmed on your side. It settles when the other side confirms too.", { href: `/jobs/${job.code}` });
+    }
+    const now = new Date();
+    await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", job.id).execute();
+    const ev = await emit({ name: "job.confirmed", subjectType: "job", subjectId: job.id, data: { code: job.code, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id, price: job.price.toString(), currency: job.currency } });
+    await tellCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: "It is on both records now.", href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Both sides confirmed. It is on both records; held funds release next.", { href: `/jobs/${job.code}` });
+  },
+});
+
+export const dispute = defineAct({
+  name: "jobs.dispute",
+  input: ReasonInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.poster", { companyId: job.company_id });
+    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "It is already confirmed; raise a report instead." : `Only a delivered job can be disputed; this one is ${job.state}.`, "not-delivered");
+    await tx.updateTable("jobs").set({ state: "disputed" }).where("id", "=", job.id).execute();
+    const ev = await emit({ name: "job.disputed", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id } });
+    await tellCompany(tx, job.holder_company_id!, { category: "jobs", kind: "job.disputed", title: `${job.code} is disputed`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
+    return did("Disputed with your reason. Held funds stay frozen until an operator decides.", { href: `/jobs/${job.code}` });
+  },
+});

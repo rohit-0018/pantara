@@ -33,7 +33,7 @@ export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
   const state = params.state && MARKET_STATES.has(params.state) ? params.state : "open";
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.demo",
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(visibleTo(viewer)).where("jobs.state", "=", state).where("poster.state", "=", "active");
   if (params.field) q = q.where("jobs.field_id", "=", params.field);
@@ -96,4 +96,84 @@ export async function jobTypes() {
 }
 export async function postedBy(companyId: string, limit = 50) {
   return db().selectFrom("jobs").select(["id", "code", "title", "state", "price", "currency", "deadline", "posted_at"]).where("company_id", "=", companyId).orderBy("posted_at", "desc").limit(limit).execute();
+}
+
+export async function questionsOf(jobId: string) {
+  return db().selectFrom("job_questions as q").innerJoin("companies as c", "c.id", "q.asked_by_company_id").leftJoin("persons as p", "p.id", "q.answered_by_person_id")
+    .select(["q.id", "q.body", "q.answer", "q.answered_at", "q.created_at", "c.name as asked_by", "c.handle as asked_by_handle", "p.name as answered_by"]).where("q.job_id", "=", jobId).orderBy("q.created_at").execute();
+}
+export async function offersOf(jobId: string, viewer: Viewer) {
+  // the poster sees every proposed offer; an offerer sees their own
+  let q = db().selectFrom("counter_offers as o").innerJoin("companies as c", "c.id", "o.by_company_id").innerJoin("jobs", "jobs.id", "o.job_id")
+    .select(["o.id", "o.price", "o.currency", "o.deadline", "o.note", "o.state", "o.created_at", "o.by_company_id", "c.name as by_name", "c.handle as by_handle"]).where("o.job_id", "=", jobId).orderBy("o.created_at", "desc");
+  if (!viewer?.operator) q = q.where((eb) => viewer?.companyId ? eb.or([eb("jobs.company_id", "=", viewer.companyId), eb("o.by_company_id", "=", viewer.companyId)]) : eb.lit(false));
+  return (await q.execute()).map((o) => ({ ...o, price: o.price === null ? null : BigInt(o.price) }));
+}
+export async function invitationsOf(jobId: string) {
+  return db().selectFrom("job_invitations as i").innerJoin("companies as c", "c.id", "i.company_id").select(["i.id", "i.state", "i.created_at", "i.company_id", "c.name", "c.handle"]).where("i.job_id", "=", jobId).orderBy("i.created_at", "desc").execute();
+}
+export async function invitationFor(jobId: string, companyId: string) {
+  return db().selectFrom("job_invitations").select(["id", "state"]).where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst();
+}
+export async function handOnsOf(jobId: string) {
+  return db().selectFrom("hand_ons as h").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
+    .select(["h.id", "h.state", "h.reason", "h.created_at", "h.to_company_id", "f.name as from_name", "t.name as to_name"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc").execute();
+}
+export async function confirmationsOf(jobId: string) {
+  return db().selectFrom("confirmations as c").innerJoin("companies", "companies.id", "c.by_company_id").select(["c.by_company_id", "c.at", "c.note", "companies.name"]).where("c.job_id", "=", jobId).execute();
+}
+export async function isSaved(jobId: string, companyId: string | null) {
+  if (!companyId) return false;
+  return !!(await db().selectFrom("saved_jobs").select("job_id").where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst());
+}
+export async function savedOf(companyId: string) {
+  return db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "s.at"]).where("s.company_id", "=", companyId).orderBy("s.at", "desc").execute();
+}
+export async function searchesOf(companyId: string) {
+  return db().selectFrom("saved_searches").selectAll().where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
+}
+
+export type WorkRow = Awaited<ReturnType<typeof workList>>["rows"][number];
+export type WorkFilters = { state?: string; field?: string; counterparty?: string; from?: Date; to?: Date };
+
+/** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3). */
+export async function workList(companyId: string, filters: WorkFilters = {}) {
+  let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
+    .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (j) => j.onRef("cf.job_id", "=", "jobs.id"))
+    .leftJoin(db().selectFrom("counter_offers").select(["job_id", sql<number>`count(*)`.as("offers")]).where("state", "=", "proposed").groupBy("job_id").as("co"), (j) => j.onRef("co.job_id", "=", "jobs.id"))
+    .leftJoin(db().selectFrom("job_questions").select(["job_id", sql<number>`count(*)`.as("questions")]).where("answered_at", "is", null).groupBy("job_id").as("qq"), (j) => j.onRef("qq.job_id", "=", "jobs.id"))
+    .leftJoin(db().selectFrom("hand_ons").select(["job_id", sql<number>`count(*)`.as("hand_ons")]).where("state", "=", "proposed").groupBy("job_id").as("ho"), (j) => j.onRef("ho.job_id", "=", "jobs.id"))
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
+      "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons"])
+    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb("jobs.holder_company_id", "=", companyId)]))
+    .where("jobs.state", "<>", "draft");
+  if (filters.state) q = q.where("jobs.state", "=", filters.state);
+  if (filters.field) q = q.where("jobs.field_id", "=", filters.field);
+  if (filters.counterparty) q = q.where((eb) => eb.or([eb("poster.handle", "=", filters.counterparty!), eb("holder.handle", "=", filters.counterparty!)]));
+  if (filters.from) q = q.where("jobs.posted_at", ">=", filters.from);
+  if (filters.to) q = q.where("jobs.posted_at", "<=", filters.to);
+  const now = new Date();
+  const rows = (await q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").limit(500).execute()).map((r) => {
+    const mine = r.holder_company_id === companyId;
+    const confirmedBy = r.confirmed_by ?? [];
+    const iConfirmed = confirmedBy.includes(companyId);
+    // what is this company's move right now (SPEC §The work list · 3, U3)
+    let move: string | null = null;
+    if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
+    else if (r.state === "accepted" && mine) move = "deliver";
+    else if (r.state === "accepted" && !mine && Number(r.hand_ons ?? 0) > 0) move = "decide a hand-on";
+    else if (r.state === "delivered" && !iConfirmed) move = "confirm";
+    const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
+    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
+  });
+  return {
+    rows,
+    toMove: rows.filter((r) => r.move),
+    waiting: rows.filter((r) => !r.move && ["open", "accepted", "delivered", "disputed"].includes(r.state)),
+    overdue: rows.filter((r) => r.overdue),
+    next: rows.filter((r) => !r.overdue && r.deadline && ["open", "accepted", "delivered"].includes(r.state)).slice(0, 5),
+    done: rows.filter((r) => ["confirmed", "paid"].includes(r.state)),
+    ended: rows.filter((r) => ["withdrawn", "expired", "handed_back"].includes(r.state)),
+  };
 }

@@ -45,3 +45,20 @@ export const STATE_LABEL: Record<string, string> = {
   draft: "Draft", open: "Open", accepted: "Held", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
   withdrawn: "Withdrawn", expired: "Expired", handed_back: "Handed back", disputed: "Disputed",
 };
+
+export const JobIdInput = z.object({ jobId: z.string().uuid() });
+export const AcceptInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(1000).optional() });
+export const CounterOfferInput = z.object({ jobId: z.string().uuid(), price: minor.optional(), deadline: futureDate.optional().nullable(), note: z.string().trim().max(1000).optional() })
+  .refine((v) => v.price !== undefined || v.deadline, { message: "Propose a different price, a different deadline, or both." });
+export const DecideCounterOfferInput = z.object({ offerId: z.string().uuid(), decision: z.enum(["accept", "refuse"]) });
+export const WithdrawCounterOfferInput = z.object({ offerId: z.string().uuid() });
+export const AskInput = z.object({ jobId: z.string().uuid(), body: z.string().trim().min(3).max(2000) });
+export const AnswerInput = z.object({ questionId: z.string().uuid(), answer: z.string().trim().min(1).max(4000) });
+export const InviteInput = z.object({ jobId: z.string().uuid(), companyId: z.string().uuid() });
+export const RespondInvitationInput = z.object({ invitationId: z.string().uuid(), decision: z.enum(["accept", "decline"]) });
+export const ReasonInput = z.object({ jobId: z.string().uuid(), reason: z.string().trim().min(3, "Say why; it is recorded.").max(1000) });
+export const ProposeHandOnInput = z.object({ jobId: z.string().uuid(), toCompanyId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });
+export const DecideHandOnInput = z.object({ handOnId: z.string().uuid(), decision: z.enum(["agree", "refuse"]) });
+export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
+export const SaveSearchInput = z.object({ name: z.string().trim().min(1).max(80), params: z.object({ q: z.string().max(120).optional(), field: z.string().max(8).optional(), priceMin: z.string().regex(/^\d+$/).optional(), priceMax: z.string().regex(/^\d+$/).optional(), paymentKind: z.string().max(10).optional() }) });
+export const SearchIdInput = z.object({ searchId: z.string().uuid() });

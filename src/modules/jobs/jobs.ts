@@ -1,0 +1,37 @@
+// Background handlers: jobs.expire (hourly) and searches.evaluate (every 10 minutes). Idempotent; registered through core/jobs.
+import { registerJob } from "@/core/jobs";
+import { db, tx } from "@/core/db/client";
+import { writeEvent } from "@/core/events";
+import { notify } from "@/core/notify";
+import { market } from "./queries";
+
+registerJob("jobs.expire", async () => {
+  // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
+  const due = await db().selectFrom("jobs").select(["id", "code", "title", "company_id"]).where("state", "=", "open").where("holder_company_id", "is", null).where("deadline", "<", new Date()).limit(500).execute();
+  for (const j of due) {
+    await tx(async (t) => {
+      const r = await t.updateTable("jobs").set({ state: "expired" }).where("id", "=", j.id).where("state", "=", "open").executeTakeFirst();
+      if (!Number(r.numUpdatedRows)) return;
+      const ev = await writeEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } }, null, null);
+      const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", j.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+      for (const p of people) await notify(t, { personId: p.person_id, companyId: j.company_id, category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
+    });
+  }
+});
+
+registerJob("searches.evaluate", async () => {
+  // a saved search is re-run as its saver; new matches since the last run become one notification (SPEC §The market · 7, U4)
+  const searches = await db().selectFrom("saved_searches").selectAll().execute();
+  const now = new Date();
+  for (const s of searches) {
+    const p = s.params as { q?: string; field?: string; priceMin?: string; priceMax?: string; paymentKind?: string };
+    const { rows } = await market({ q: p.q, field: p.field, priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, paymentKind: p.paymentKind, limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
+    const since = s.last_run_at ? new Date(s.last_run_at) : new Date(0);
+    const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > since && r.holder_company_id === null);
+    await tx(async (t) => {
+      await t.updateTable("saved_searches").set({ last_run_at: now, last_seen_count: rows.length }).where("id", "=", s.id).execute();
+      if (!fresh.length) return;
+      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new job${fresh.length === 1 ? "" : "s"} match "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: `/market?${new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])}` });
+    });
+  }
+});

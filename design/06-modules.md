@@ -147,6 +147,14 @@ reason; criteria frozen after accept; edit writes history; the same act serves `
 and `/jobs/[code]` (test calls both wrappers); market visibility (society-scoped job
 invisible to a non-member in the query, not the page); paging; overdue computed from
 deadline.
+Built 2026-10-14 (`post.test.ts`, `work.test.ts`, 14 tests): every act above except
+`jobs.exportWorkList` (a route handler, `/work/export`, reads the same `workList` query).
+`core/trust.ts` gives the accept gate what it needs (identity, investor, licences — the
+last empty until records). `takeJob()` is the one path to a holder (accept, invitation,
+counter-offer acceptance) and opens the job room. `JobControls` renders the moves on
+`/jobs/[code]`, `/work` and the market list from the same server actions. The 20-parallel
+accept test passes on real Postgres (`FOR UPDATE`). Society visibility refuses until the
+societies module exists. Money reacts to `job.accepted`/`job.confirmed` in the next step.
 
 ## 8. `projects` — §Projects (8+5)
 

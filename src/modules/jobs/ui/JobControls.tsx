@@ -1,0 +1,53 @@
+// Every move a job allows, rendered only when may() allows it; the same forms serve /jobs/[code] and /work (SPEC §The work list · 5, U2; §Every screen · 7).
+import type { Actor } from "@/core/session";
+import { allowed } from "@/core/authz";
+import { Field, Input, Textarea, Pill } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import * as A from "@/app/_actions/jobs";
+
+export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null };
+
+export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean }) {
+  if (!actor?.companyId) return null;
+  const poster = allowed(actor, "job.poster", { companyId: job.company_id }).ok;
+  const holder = allowed(actor, "job.holder", { holderCompanyId: job.holder_company_id }).ok;
+  const party = poster || holder;
+  const cls = compact ? "flex gap-2 flex-wrap items-start" : "flex gap-3 flex-wrap items-start";
+  const open = job.state === "open" && !job.holder_company_id;
+  return (
+    <div className={cls}>
+      {open && !poster && (
+        <>
+          {invitationId ? (
+            <ActForm action={A.respondInvitationAction} submit="Accept the offer" tone="brand"><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="accept" /></ActForm>
+          ) : (
+            <ActForm action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
+          )}
+          {!compact && (
+            <ActForm action={A.counterOfferAction} submit="Propose different terms" tone="line" className="grid md:grid-cols-3 gap-2 items-end">
+              <input type="hidden" name="jobId" value={job.id} />
+              <Field label="Price"><Input name="price" inputMode="decimal" /></Field>
+              <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>
+              <Field label="Note"><Input name="note" maxLength={1000} /></Field>
+            </ActForm>
+          )}
+          {!compact && (saved ? <ActForm action={A.unsaveJobAction} submit="Unsave" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /></ActForm> : <ActForm action={A.saveJobAction} submit="Save for later" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /></ActForm>)}
+        </>
+      )}
+      {job.state === "accepted" && holder && (
+        <>
+          <ActForm action={A.deliverAction} submit="Mark delivered" tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
+          {!compact && <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>}
+          {!compact && <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their company id"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>}
+        </>
+      )}
+      {job.state === "delivered" && party && !iConfirmed && (
+        <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
+      )}
+      {job.state === "delivered" && party && iConfirmed && <Pill>you confirmed · waiting on the other side</Pill>}
+      {job.state === "delivered" && poster && !compact && (
+        <ActForm action={A.disputeAction} submit="Dispute" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+      )}
+    </div>
+  );
+}
