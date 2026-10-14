@@ -36,7 +36,7 @@ export const usdcRail: PaymentRail = {
   async createHold(h) {
     const ref = h.railRef ?? `PT-${h.jobCode}-${h.id.slice(-4).toUpperCase()}`;
     const addr = env().USDC_TREASURY_ADDRESS;
-    return { status: "needs_operator", ref, says: addr ? `Send ${(Number(h.amount) / 1_000_000).toFixed(2)} USDC to ${addr} with memo ${ref}. An operator confirms the transfer by its hash and the hold shows as held.` : `Pay in USDC quoting ${ref}; an operator gives you the address and confirms the transfer by its hash.` };
+    return { status: "needs_operator", ref, says: addr ? `Send ${(Number(h.amount) / 100).toFixed(2)} USDC to ${addr} with memo ${ref}. An operator confirms the transfer by its hash and the hold shows as held.` : `Pay in USDC quoting ${ref}; an operator gives you the address and confirms the transfer by its hash.` };
   },
   async release() { return { status: "needs_operator", says: "An operator sends the USDC and records the transaction hash." }; },
   async refund() { return { status: "needs_operator", says: "An operator returns the USDC and records the transaction hash." }; },

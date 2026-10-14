@@ -119,7 +119,7 @@ test("sessions: a second device shows up and can be ended from the first", async
   await signIn(pb, member.email, member.password);
   await pa.goto("/settings");
   const sessions = pa.locator("section#sessions");
-  expect(await sessions.getByRole("button", { name: "End" }).count()).toBeGreaterThanOrEqual(1);
+  await expect(sessions.getByRole("button", { name: "End" }).first()).toBeVisible();
   await expect(sessions.getByText("this device")).toHaveCount(1);
   await pa.getByRole("button", { name: "Sign every other device out" }).click();
   await expect(sessions.getByRole("button", { name: "End" })).toHaveCount(0);

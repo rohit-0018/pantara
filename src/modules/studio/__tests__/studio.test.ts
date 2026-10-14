@@ -114,6 +114,10 @@ describe("the Studio", () => {
     const partJob = (shows(part) as { jobs: { code: string }[] }).jobs[0]!;
     expect((await planById(planId, me.co.id))!.state).not.toBe("posted");
     expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
+    // saving the plan again from the editor keeps the posted marker: row 1 still cannot be posted twice
+    const again = (await planById(planId, me.co.id))!;
+    await savePlan({ planId, rows: again.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: r.criteria, dependsOn: r.dependsOn })) }, { actor: me.actor });
+    expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
     const posted = await postPlan({ planId, title: "Audit and ship" }, { actor: me.actor });
     expect(posted.ok).toBe(true);
     const { jobs, project } = shows(posted) as { jobs: { seq: number; code: string; jobId: string }[]; project: { code: string } };

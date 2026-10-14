@@ -15,11 +15,14 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
   const kinds = new Set(f.kinds ?? ["companies", "jobs", "societies", "messages"]);
   const tsq = sql`websearch_to_tsquery('english', ${term})`;
   const companies: Hit[] = kinds.has("companies") ? (await db().selectFrom("companies as c")
-    .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank")])
+    .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", "c.description", sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false)
     .where(sql<boolean>`to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')) @@ ${tsq}`)
     .where(f.field ? sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id = ${f.field})` : sql<boolean>`true`)
-    .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows))).map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
+    .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows)))
+    // a hit on a field the viewer may not see is not a hit: every word must appear in what they may read
+    .filter((c) => term.toLowerCase().split(/\s+/).filter(Boolean).every((w) => [c.name, c.trade, c.headline, c.description].some((v) => typeof v === "string" && v.toLowerCase().includes(w.replace(/^"|"$/g, "")))))
+    .map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
   let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank")])
     .where(visibleTo(viewer)).where("poster.state", "=", "active").where(sql<boolean>`jobs.search @@ ${tsq}`).where("jobs.state", "<>", "draft");
   if (f.field) jq = jq.where("jobs.field_id", "=", f.field);

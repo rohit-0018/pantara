@@ -55,7 +55,7 @@ export const post = defineAct({
       await tellCompany(tx, direct.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
     }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
-    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: input.visibility, hold: input.paymentTerms.hold } });
+    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.paymentTerms.hold } });
     return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });

@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import { viewer } from "@/core/session";
 import { noteRecordView } from "@/core/views";
-import type { ViewerKind } from "@/core/visibility";
+import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor } from "@/modules/records/queries";
 import { ScoreCard, Deliveries, DocumentsCard, VouchesCard, PeopleCard, ViewsFigure } from "@/modules/records/ui/RecordSections";
 import { Room, Display, Lead, Card, Meta, Pill, DemoMark, ButtonLink } from "@/ui/prim";
@@ -40,7 +40,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
-  const given = await vouchesBy(c.id); // confirmed ones show on both records; the offerer sees their open offers and may withdraw
+  const given = visible(r.viewerKind, "vouches", r.map) ? await vouchesBy(c.id) : []; // the same rule as the vouches received; the offerer sees their open offers and may withdraw
   const cards: Record<string, React.ReactNode> = {
     about: (c.description || r.fields.length > 0 || r.social.length > 0) && (
       <Card>

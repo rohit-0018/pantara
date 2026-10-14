@@ -117,22 +117,30 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   return act;
 }
 
-let termsCache: { id: string | null; until: number } = { id: null, until: 0 };
-/** The id of the current material terms version, or null; re-read every 30 s so a newly published version bites within a minute. */
-async function currentMaterialTerms(): Promise<string | null> {
-  if (Date.now() < termsCache.until) return termsCache.id;
-  const v = await db().selectFrom("terms_versions").select(["id", "material"]).where("kind", "=", "terms").orderBy("published_at", "desc").limit(1).executeTakeFirst();
-  termsCache = { id: v?.material ? v.id : null, until: Date.now() + 30_000 };
-  return termsCache.id;
+let termsCache: { id: string | null; at: Date | null; until: number } = { id: null, at: null, until: 0 };
+const publishedAt = new Map<string, Date>();
+/** The newest material terms version and when it was published, or null; re-read every 30 s so a newly published version bites within a minute. */
+async function currentMaterialTerms(): Promise<{ id: string; at: Date } | null> {
+  if (Date.now() < termsCache.until) return termsCache.id && termsCache.at ? { id: termsCache.id, at: termsCache.at } : null;
+  const v = await db().selectFrom("terms_versions").select(["id", "published_at"]).where("kind", "=", "terms").where("material", "=", true).orderBy("published_at", "desc").limit(1).executeTakeFirst();
+  termsCache = { id: v?.id ?? null, at: v?.published_at ?? null, until: Date.now() + 30_000 };
+  return v ? { id: v.id, at: v.published_at } : null;
 }
 /** Test hook: forget the cached version so a test that publishes terms sees them at once. */
-export function forgetTermsCache() { termsCache = { id: null, until: 0 }; }
+export function forgetTermsCache() { termsCache = { id: null, at: null, until: 0 }; publishedAt.clear(); }
 
-/** A material change to the terms must be accepted before acting again; reading is never blocked (SPEC §Terms · 3, U2). */
+/** A material change to the terms must be accepted before acting again; reading is never blocked (SPEC §Terms · 3, U2).
+ *  Accepting any version published at or after the material one counts: a later wording change does not un-accept it. */
 async function requireTerms(requires: Requires, actor: Actor | null): Promise<Didnt | null> {
   if (!actor || requires === "none" || requires === "session" || requires === "operator") return null;
   const current = await currentMaterialTerms();
-  if (!current || actor.termsAcceptedVersionId === current) return null;
+  if (!current) return null;
+  if (actor.termsAcceptedVersionId === current.id) return null;
+  if (actor.termsAcceptedVersionId) {
+    let at = publishedAt.get(actor.termsAcceptedVersionId);
+    if (!at) { const v = await db().selectFrom("terms_versions").select("published_at").where("id", "=", actor.termsAcceptedVersionId).executeTakeFirst(); if (v) { at = v.published_at; publishedAt.set(actor.termsAcceptedVersionId, at); } }
+    if (at && at >= current.at) return null;
+  }
   return { ok: false, refused: true, says: "The terms changed in a way that matters. Read and accept the new version before acting again.", code: "terms", href: "/promises" };
 }
 

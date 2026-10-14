@@ -193,7 +193,7 @@ export default async function Settings() {
         <div className="mt-6">
           <Meta>Close the account</Meta>
           {del ? (
-            <div className="mt-2 text-[13.5px]">Closing on {fmtDate(del.scheduled_for)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
+            <div className="mt-2 text-[13.5px]">Closing on {fmtDate(del.scheduled_for, actor.settings)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
           ) : (
             <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="mt-2 grid md:grid-cols-2 gap-3 max-w-[560px]">
               <p className="md:col-span-2 text-[13px] text-ink-2">What is kept: completed work on company records, under the terms. What is removed: your email, name, profile, password, second factor, sessions, notifications and links. Seven days&apos; grace.</p>

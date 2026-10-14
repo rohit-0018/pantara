@@ -3,6 +3,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { jobByCode, jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
+import { mySocieties } from "@/modules/societies/queries";
 import { JobForm } from "@/modules/jobs/ui/JobForm";
 import { Room, Display, Lead } from "@/ui/prim";
 import { editAction } from "@/app/_actions/jobs";
@@ -15,7 +16,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
   if (!job) notFound();
   const can = allowed(actor, "job.poster", { companyId: job.company_id });
   if (!can.ok) notFound();
-  const [fields, types] = await Promise.all([allFields(), jobTypes()]);
+  const [fields, types, rooms] = await Promise.all([allFields(), jobTypes(), actor.companyId ? mySocieties(actor.companyId) : []]);
   const editable = job.state === "open" && !job.holder_company_id;
   const local = job.deadline ? new Date(job.deadline.getTime() - job.deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   return (
@@ -23,7 +24,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
       <Room>
         <Display>Edit {job.code}</Display>
         <Lead className="mt-2">{editable ? "Every change is written to the job's history with your name and the time." : "Somebody holds this job, or it is no longer open; it cannot be edited now."}</Lead>
-        {editable && <div className="mt-6"><JobForm action={editAction} submit="Save changes" hidden={{ jobId: job.id }} fields={fields} jobTypes={types} values={{ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code, price: (Number(job.price) / 100).toFixed(2), currency: job.currency, deadline: local, criteria: job.criteria, paymentTerms: job.paymentTerms, visibility: job.visibility, societyId: job.society_id }} /></div>}
+        {editable && <div className="mt-6"><JobForm action={editAction} submit="Save changes" hidden={{ jobId: job.id }} fields={fields} jobTypes={types} societies={rooms} values={{ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code, price: (Number(job.price) / 100).toFixed(2), currency: job.currency, deadline: local, criteria: job.criteria, paymentTerms: job.paymentTerms, visibility: job.visibility, societyId: job.society_id }} /></div>}
       </Room>
     </div>
   );

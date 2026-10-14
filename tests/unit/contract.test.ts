@@ -176,10 +176,18 @@ describe("defineAct", () => {
     await db().insertInto("terms_versions").values({ id: vid, kind: "terms", version: "9.0-test", body_md: "Material change.", material: true, published_at: new Date() }).execute();
     forgetTermsCache();
     try {
-      const stale = { ...GUEST, personId: "p", sessionId: "s", verified: true, termsAcceptedVersionId: "00000000-0000-7000-8000-00000000old0" };
+      const stale = { ...GUEST, personId: "p", sessionId: "s", verified: true, termsAcceptedVersionId: "00000000-0000-7000-8000-000000000a1d" };
       const out = await act({}, { actor: stale });
       expect(out.ok).toBe(false); if (!out.ok) { expect(out.code).toBe("terms"); expect(out.href).toBe("/promises"); }
       expect((await act({}, { actor: { ...stale, termsAcceptedVersionId: vid } })).ok).toBe(true);
+      // a later wording-only version does not un-accept the material one, and accepting the later one counts for the earlier
+      const later = "00000000-0000-7000-8000-00000000c0df";
+      await db().insertInto("terms_versions").values({ id: later, kind: "terms", version: "9.1-test", body_md: "Typo fixed.", material: false, published_at: new Date(Date.now() + 1000) }).execute();
+      forgetTermsCache();
+      expect((await act({}, { actor: { ...stale, termsAcceptedVersionId: vid } })).ok).toBe(true);
+      expect((await act({}, { actor: { ...stale, termsAcceptedVersionId: later } })).ok).toBe(true);
+      expect((await act({}, { actor: stale })).ok).toBe(false);
+      await db().deleteFrom("terms_versions").where("id", "=", later).execute();
       const readOnly = defineAct({ name: "test.terms-session", input: z.object({}), requires: "session", async run() { return did("ok"); } });
       expect((await readOnly({}, { actor: stale })).ok).toBe(true); // accepting the new terms is itself a session act; it must not be blocked
     } finally {

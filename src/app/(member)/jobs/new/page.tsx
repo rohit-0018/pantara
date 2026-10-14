@@ -47,7 +47,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <div className="grid md:grid-cols-2 gap-4">
           <Card>
             <Meta>Drafts</Meta>
-            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{fmtDate(d.updated_at)}</span><ActForm action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
+            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{fmtDate(d.updated_at, actor.settings)}</span><ActForm action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
           </Card>
           <Card>
             <Meta>Templates</Meta>

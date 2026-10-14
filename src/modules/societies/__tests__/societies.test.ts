@@ -113,5 +113,9 @@ describe("societies", () => {
     expect(await send({ conversationId: conv, body: "Still here?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
     expect((await conversationsFor(member.co.id, { archived: true })).some((c) => c.id === conv)).toBe(false);
     expect(await ask({ jobId: j.jobId, body: "And now?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
+    // readmitted: the door is open, so applying again puts them back in the room with their access restored
+    expect((await apply({ societyId: room.societyId }, { actor: member.actor })).ok).toBe(true);
+    expect((await send({ conversationId: conv, body: "Back." }, { actor: member.actor })).ok).toBe(true);
+    expect((await thread(conv, member.co.id))!.messages.at(-1)!.body).toBe("Back.");
   });
 });

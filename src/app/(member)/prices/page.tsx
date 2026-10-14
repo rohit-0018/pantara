@@ -72,7 +72,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           </Room>
           <Room>
             <Meta>Movement · daily snapshots</Meta>
-            {moves.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No snapshot yet; one is written when work settles and each night.</p> : <ul className="mt-2 grid gap-0.5 text-[12.5px]">{moves.map((m) => <li key={String(m.day)}>{fmtDate(m.day)} · median {m.p50 !== null ? fmt(m.p50, m.currency) : "—"} · {m.n} jobs</li>)}</ul>}
+            {moves.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No snapshot yet; one is written when work settles and each night.</p> : <ul className="mt-2 grid gap-0.5 text-[12.5px]">{moves.map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? fmt(m.p50, m.currency) : "—"} · {m.n} jobs</li>)}</ul>}
             {actor?.companyId && (
               <ActForm action={setAlertAction} submit="Tell me" tone="line" follow={false} className="mt-4 grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end">
                 <input type="hidden" name="fieldId" value={sp.field} /><input type="hidden" name="currency" value={sp.currency ?? "GBP"} />

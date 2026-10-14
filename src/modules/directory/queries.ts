@@ -12,7 +12,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   let q = db().selectFrom("companies as c")
     .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .leftJoin("availability as a", "a.company_id", "c.id")
-    .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
+    .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind in ('worked', 'wanted')), '{}')`.as("fields")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(Math.min(params.limit ?? 60, 200));
   if (!params.demo) q = q.where("c.demo", "=", false);
@@ -29,7 +29,12 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   else if (sort === "name") q = q.orderBy("c.name");
   else q = q.orderBy(sql`coalesce(d.deliveries, 0) desc`).orderBy("c.score", "desc").orderBy("c.name");
   // the resolver decides what each row shows this viewer; a row that matched only on a field it hides from them is dropped, or the filter itself would leak it
-  const rows = (await redactForViewer(db(), viewer, await q.execute())).filter((r) => !((params.location && r.hidden.includes("location")) || (params.size && r.hidden.includes("size")) || (params.scoreMin !== undefined && r.hidden.includes("score"))));
+  const needle = params.q?.toLowerCase();
+  const rows = (await redactForViewer(db(), viewer, await q.execute()))
+    .filter((r) => !((params.location && r.hidden.includes("location")) || (params.size && r.hidden.includes("size")) || (params.scoreMin !== undefined && r.hidden.includes("score")) || (params.field && r.hidden.includes("fields"))))
+    // a word that matched only in a field the viewer may not see is no match at all
+    .filter((r) => !needle || [r.name, r.trade, r.description, r.headline].some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
+  if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // hidden scores sort last, never by their secret value
   // mutuals: companies the viewer has worked with that have also worked with this result (SPEC §Finding a company · 7)
   const ids = rows.map((r) => r.id);
   const mutuals = viewerCompanyId && ids.length ? (await sql<{ result_id: string; n: string }>`

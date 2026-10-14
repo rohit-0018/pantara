@@ -40,7 +40,7 @@ export default async function Saved() {
           <Field label="Payment kind"><Select name="paymentKind" defaultValue=""><option value="">any</option><option value="fiat">fiat</option><option value="usdc">USDC</option></Select></Field>
           <Field label="Due before"><Input name="dueBefore" type="date" /></Field>
         </ActForm>
-        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
+        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at, actor.settings)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
       </Room>
     </div>
   );

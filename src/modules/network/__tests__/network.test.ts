@@ -27,7 +27,7 @@ async function job(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<
 }
 
 describe("the network", () => {
-  it("edges come only from confirmed jobs (a vouch is dotted); reach is bounded; the shortest path is real; gaps name the fields; an introduction is a request", async () => {
+  it("edges come from accepted jobs and count the settled ones (a vouch is dotted); reach is bounded; the shortest path is real; gaps name the fields; an introduction is a request", async () => {
     // @spec §The network · 1–6, U1–U4
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V");

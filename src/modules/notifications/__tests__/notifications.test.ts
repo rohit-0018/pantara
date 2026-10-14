@@ -24,7 +24,7 @@ describe("notifications", () => {
     expect((await inbox(me.id)).every((n) => n.read_at !== null)).toBe(true);
   });
 
-  it("preferences: product off + email off drops the row; digest batches into one mail; security cannot be turned off", async () => {
+  it("preferences govern the list and the mailer: off/off drops the row, email off is never digested, product off is mail-only; digest batches; security cannot be turned off", async () => {
     // @spec §Notifications · 4, 5, U3, U4
     const me = await makePerson();
     const actor = await actorFor(me.id);

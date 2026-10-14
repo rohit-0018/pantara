@@ -92,7 +92,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "compare", description: "Compare two companies by handle: score and confirmed deliveries.", input_schema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" } }, required: ["a", "b"] },
+    name: "compare", description: "Compare two companies by handle (score, confirmed deliveries), or two fields by what settled work pays.", input_schema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" } }, required: ["a", "b"] },
     async run(i, actor) {
       const one = TOOLS.find((t) => t.name === "company")!;
       const [a, b] = await Promise.all([one.run({ handle: i.a }, actor), one.run({ handle: i.b }, actor)]);
