@@ -32,7 +32,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
     <div className="grid gap-5 pt-2">
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>Network</Display><Lead className="mt-2">Every company you have finished work with, drawn from real jobs. A vouch is a dotted line until a real job makes it solid.</Lead></div>
+          <div><Display>Network</Display><Lead className="mt-2">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</Lead></div>
           <ButtonLink href="/network/export" tone="line">Export CSV</ButtonLink>
         </div>
         <div className="grid grid-cols-3 gap-4 mt-5 text-[13px]">{byHop.map((n, i) => <div key={i}><div className="font-display font-[800] text-[28px] tracking-[-0.03em]">{n}</div><div className="text-ink-3">{i === 0 ? "worked with you" : i === 1 ? "one step away" : "two steps away"}</div></div>)}</div>

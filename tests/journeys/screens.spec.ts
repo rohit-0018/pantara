@@ -85,6 +85,8 @@ test("a stranger sent to sign in lands where they were going after joining and c
   const m = member("to");
   const ctx = await context(browser);
   const page = await ctx.newPage();
+  await page.goto("/verify?to=/market"); // signed out: the sign-in page keeps both the confirm step and where they were going
+  await expect(page).toHaveURL(/\/enter\?to=%2Fverify%3Fto%3D%252Fmarket/);
   await page.goto("/enter?to=/market");
   await expect(page.getByText(/Sign in to open \/market/)).toBeVisible();
   await page.getByText("Not a member yet?").getByRole("link", { name: "Join" }).click(); // the page link carries ?to; the top bar pill does not know it

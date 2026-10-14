@@ -1,3 +1,4 @@
+import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
 import { notFound } from "next/navigation";
 import { companyForOps } from "@/modules/admin/queries";
@@ -7,6 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { memberStateAction } from "@/app/_actions/ops";
 
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
+  const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const { company } = await params;
   if (!/^[0-9a-f-]{36}$/.test(company)) notFound();
   const c = await companyForOps(company);
@@ -31,11 +33,11 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
       </Room>
       <Room>
         <Meta>Operator actions on this company</Meta>
-        {c.actions.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{c.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at)} · {a.action} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
+        {c.actions.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{c.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at, when)} · {a.action} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
       </Room>
       <Room>
         <Meta>Who did what on this account</Meta>
-        {trail.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No acts yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{trail.map((e) => <li key={e.id}>{fmtDateTime(e.at)} · {e.name} · {e.actor_name ?? e.actor_email ?? "system"}</li>)}</ul>}
+        {trail.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No acts yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{trail.map((e) => <li key={e.id}>{fmtDateTime(e.at, when)} · {e.name} · {e.actor_name ?? e.actor_email ?? "system"}</li>)}</ul>}
       </Room>
     </div>
   );

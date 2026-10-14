@@ -10,7 +10,7 @@ export const metadata = { title: "Confirm your email" };
 export default async function Verify({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
-  if (!actor) redirect("/enter?to=/verify");
+  if (!actor) redirect(`/enter?to=${encodeURIComponent(sp.to ? `/verify?to=${encodeURIComponent(safePath(sp.to))}` : "/verify")}`); // sign in, confirm, then where they were going
   if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
   return (
     <Room className="max-w-[520px] mx-auto mt-2">

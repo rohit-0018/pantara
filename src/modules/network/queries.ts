@@ -23,7 +23,9 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: A
   return redactForViewer(db(), viewer, [...solid, ...dotted]);
 }
 
-const EDGES = sql`select company_id as a, holder_company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null union select holder_company_id as a, company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null`;
+// the same lines the map draws: an accepted job connects two companies (SPEC §The network · 2), so reach and paths walk them too
+const LINE = sql`state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null`;
+const EDGES = sql`select company_id as a, holder_company_id as b from jobs where ${LINE} union select holder_company_id as a, company_id as b from jobs where ${LINE}`;
 
 /** Who is reachable within `depth` hops (≤ 3), with the hop count; bounded to 500 rows (SPEC · 3, U2). */
 export async function reach(companyId: string, depth = 3) {
@@ -57,10 +59,10 @@ export async function shortestPath(fromId: string, toId: string): Promise<{ id: 
   return path.map((id) => cos.find((c) => c.id === id)!).filter(Boolean);
 }
 
-/** Fields with no confirmed job on either side (SPEC · 6). */
+/** Fields with no line on either side: no job accepted (SPEC · 6). */
 export async function gaps(companyId: string) {
   return db().selectFrom("fields as f").select(["f.id", "f.name", "f.hue_room", "f.hue_deep"]).where("f.open", "=", true)
-    .where(sql<boolean>`not exists (select 1 from jobs j where j.field_id = f.id and j.state in ('confirmed', 'paid') and (j.company_id = ${companyId} or j.holder_company_id = ${companyId}))`).orderBy("f.position").execute();
+    .where(sql<boolean>`not exists (select 1 from jobs j where j.field_id = f.id and j.state in ('accepted', 'delivered', 'confirmed', 'paid') and (j.company_id = ${companyId} or j.holder_company_id = ${companyId}))`).orderBy("f.position").execute();
 }
 
 export async function availabilityOf(companyId: string) {

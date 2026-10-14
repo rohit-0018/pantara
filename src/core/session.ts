@@ -1,4 +1,5 @@
 // Sessions are rows; ending one ends it everywhere at once (SPEC §Account · U1). No validity cache.
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { db, type Tx } from "./db/client";
 import { sha256, ipHash } from "./secret";
@@ -126,8 +127,8 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
   };
 }
 
-/** The viewer of the current request (server components, actions, route handlers). */
-export async function viewer(): Promise<Actor | null> {
+/** The viewer of the current request (server components, actions, route handlers); one lookup per request. */
+export const viewer = cache(async (): Promise<Actor | null> => {
   const c = await cookies();
   return actorForToken(c.get(SESSION_COOKIE)?.value);
-}
+});

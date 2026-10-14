@@ -1,3 +1,4 @@
+import { viewer } from "@/core/session";
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { companiesForOps } from "@/modules/admin/queries";
@@ -7,6 +8,7 @@ import { EmptyState } from "@/ui/EmptyState";
 export const metadata = { title: "Members" };
 
 export default async function Members({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const sp = await searchParams;
   const rows = await companiesForOps({ state: sp.state });
   return (
@@ -19,7 +21,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
           {rows.map((c) => (
             <Link key={c.id} href={`/ops/members/${c.id}`} className="block">
               <Card tone="sunk" className="py-3 text-[13px] flex items-center justify-between gap-3 flex-wrap">
-                <span><b>{c.name}</b> <span className="text-ink-3">@{c.handle}</span> · {c.people} {c.people === 1 ? "person" : "people"} · since {fmtDate(c.created_at)}</span>
+                <span><b>{c.name}</b> <span className="text-ink-3">@{c.handle}</span> · {c.people} {c.people === 1 ? "person" : "people"} · since {fmtDate(c.created_at, when)}</span>
                 <span><Pill>{c.state}</Pill>{c.state_reason && <span className="ml-2 text-ink-3">{c.state_reason}</span>}</span>
               </Card>
             </Link>

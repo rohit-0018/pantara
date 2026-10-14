@@ -1,3 +1,4 @@
+import { viewer } from "@/core/session";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { pendingChecks, decidedChecks } from "@/modules/verification/queries";
 import { KIND_LABEL } from "@/modules/verification/schema";
@@ -9,6 +10,7 @@ import { recordResultAction } from "@/app/_actions/verification";
 export const metadata = { title: "Identity checks" };
 
 export default async function Checks() {
+  const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [pending, decided] = await Promise.all([pendingChecks(), decidedChecks(50)]);
   return (
     <div className="grid gap-5">
@@ -19,7 +21,7 @@ export default async function Checks() {
           <div className="grid gap-2 mt-5">
             {pending.map((c) => (
               <Card key={c.id} tone="sunk" className="py-3 text-[13px]">
-                <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at)} · via {c.provider}</div>
+                <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · via {c.provider}</div>
                 {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
                 <div className="flex gap-2 mt-3 flex-wrap items-start">
                   <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>
@@ -32,7 +34,7 @@ export default async function Checks() {
       </Room>
       <Room>
         <Meta>Decided</Meta>
-        {decided.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{decided.map((c) => <li key={c.id}>{c.checked_at && fmtDateTime(c.checked_at)} · {KIND_LABEL[c.kind as keyof typeof KIND_LABEL]} · {c.company_name ?? c.person_email} · <Pill>{c.state}</Pill> by {c.checked_by_email ?? "provider"}{c.notes && <> · {c.notes}</>}</li>)}</ul>}
+        {decided.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{decided.map((c) => <li key={c.id}>{c.checked_at && fmtDateTime(c.checked_at, when)} · {KIND_LABEL[c.kind as keyof typeof KIND_LABEL]} · {c.company_name ?? c.person_email} · <Pill>{c.state}</Pill> by {c.checked_by_email ?? "provider"}{c.notes && <> · {c.notes}</>}</li>)}</ul>}
       </Room>
     </div>
   );

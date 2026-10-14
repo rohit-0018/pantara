@@ -283,7 +283,7 @@ result; `reach(company, depth≤3)`; `shortestPath(a, b)`; `gaps(company)` (fiel
 edge); `availableNow(field)`.
 Tests: edges only from confirmed/paid jobs; vouch edge flagged dotted; path bounded.
 Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from confirmed/paid jobs with
-filters; dotted from confirmed vouches), `reach` (recursive CTE, ≤3 hops, 500 rows),
+filters; dotted from confirmed vouches), `reach` (recursive CTE over the same accepted-job lines, ≤3 hops, 500 rows),
 `shortestPath` (≤6 hops, real jobs only), `gaps`, `availableNow`; acts `askIntroduction`
 (middle party must be a counterparty of both; a request in their inbox; accepted → a
 three-party room via messages) and `setAvailability`; `/network` (lines, reach, path

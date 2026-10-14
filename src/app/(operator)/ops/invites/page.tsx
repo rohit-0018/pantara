@@ -1,3 +1,4 @@
+import { viewer } from "@/core/session";
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { inviteLinks } from "@/modules/admin/queries";
@@ -10,6 +11,7 @@ import { makeInviteAction, revokeInviteAction } from "@/app/_actions/ops";
 export const metadata = { title: "Invite links" };
 
 export default async function Invites() {
+  const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const links = await inviteLinks();
   return (
     <Room>
@@ -24,12 +26,12 @@ export default async function Invites() {
           {links.map((l) => (
             <Card key={l.id} tone="sunk" className="py-3 text-[13px]">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div><Mono>/join?invite={l.code}</Mono> · {l.used} of {l.cap} used · by {l.made_by} · {fmtDate(l.created_at)}{l.note && <> · {l.note}</>}{l.revoked_at && <Pill className="ml-2">withdrawn</Pill>}</div>
+                <div><Mono>/join?invite={l.code}</Mono> · {l.used} of {l.cap} used · by {l.made_by} · {fmtDate(l.created_at, when)}{l.note && <> · {l.note}</>}{l.revoked_at && <Pill className="ml-2">withdrawn</Pill>}</div>
                 {!l.revoked_at && <ActForm action={revokeInviteAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="linkId" value={l.id} /></ActForm>}
               </div>
               {l.uses.length > 0 && (
                 <ul className="mt-2 grid gap-1 text-[12.5px] text-ink-2">
-                  {l.uses.map((u) => <li key={u.company_id}><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at)}</li>)}
+                  {l.uses.map((u) => <li key={u.company_id}><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at, when)}</li>)}
                 </ul>
               )}
             </Card>

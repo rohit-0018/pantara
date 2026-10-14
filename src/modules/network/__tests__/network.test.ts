@@ -30,21 +30,24 @@ describe("the network", () => {
   it("edges come from accepted jobs and count the settled ones (a vouch is dotted); reach is bounded; the shortest path is real; gaps name the fields; an introduction is a request", async () => {
     // @spec §The network · 1–6, U1–U4
     await fields();
-    const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V");
+    const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V"); const w = await company("W");
     await job(me, a); await job(me, a, "5000"); await job(a, b); await job(b, c); await job(c, d);
     await job(me, v, "100", false); // accepted, never confirmed: a line, nothing settled on it (SPEC §The network · 2)
-    shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: v.actor }));
-    const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", v.co.id).executeTakeFirstOrThrow()).id;
-    await confirmVouch({ vouchId: vid }, { actor: me.actor });
+    for (const from of [v, w]) { // V vouches on top of its job; W only vouches
+      shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: from.actor }));
+      const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", from.co.id).executeTakeFirstOrThrow()).id;
+      await confirmVouch({ vouchId: vid }, { actor: me.actor });
+    }
     const edges = await edgesFor(me.co.id);
-    expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0]]);
+    expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0], ["W", "dotted", 0, 0]]);
     expect(edges[0]!.total).toBe(6000n);
     expect(edges[0]!.totals).toEqual({ GBP: 6000n }); // per currency, never summed across them
-    expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V"]);
+    expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V", "W"]); // the filter is on jobs; V and W stay dotted by their vouches
     const r = await reach(me.co.id);
-    expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["B", 2], ["C", 3]]); // D is four hops away: out of bounds
+    expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["V", 1], ["B", 2], ["C", 3]]); // the accepted job with V is a line too; D is four hops away: out of bounds; W (vouch only) is not reached
     expect(await shortestPath(me.co.id, d.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }]);
-    expect(await shortestPath(me.co.id, v.co.id)).toBeNull(); // a vouch is not a path
+    expect(await shortestPath(me.co.id, v.co.id)).toMatchObject([{ name: "Me" }, { name: "V" }]); // the same line the map draws
+    expect(await shortestPath(me.co.id, w.co.id)).toBeNull(); // a vouch is not a path
     expect((await gaps(me.co.id)).map((g) => g.id)).toContain("FE");
     expect((await gaps(me.co.id)).map((g) => g.id)).not.toContain("PR");
     expect(await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" });

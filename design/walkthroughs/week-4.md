@@ -53,6 +53,12 @@ against code and tests. They confirmed the fixes exist and found three defects i
 public, the USDC instruction divided by the wrong unit), one test that was never collected
 (the invoice PDF), posted markers lost on saving a Studio plan, and a dozen date calls
 still on the defaults. All fixed and tested the same evening: 131 tests, 28 journeys.
+A third round found Studio rows losing dependencies when joining a project, the directory
+ordering on a hidden score, search re-matching by substring, room-safe job edits and two
+dates; fixed, 133 tests. Its leftovers were taken the same night: reach, the shortest path
+and the gaps now walk the same accepted-job lines the map draws; `/verify` keeps where you
+were going through the sign-in page; operator pages read dates in the operator's own
+settings (and `viewer()` is one lookup per request); `tests/unit` collects `.tsx` too.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
