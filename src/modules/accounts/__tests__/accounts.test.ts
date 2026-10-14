@@ -6,13 +6,14 @@ import { signIn, signInSecond, signInWithRecovery } from "../acts/sign-in";
 import { verifyEmail, resendCode, correctEmail } from "../acts/verify";
 import { requestReset, resetPassword } from "../acts/reset";
 import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
-import { updateSettings, acceptTerms, setConsent } from "../acts/settings";
+import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
+import { socialLinksOf } from "../queries";
 import { changePassword, changeEmail, confirmEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { actorForToken } from "@/core/session";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
-import { actorFor, makePerson, makeCompany, outbox, lastCodeFor } from "../../../../tests/setup/helpers";
+import { actorFor, makePerson, makeCompany, outbox, lastCodeFor, shows } from "../../../../tests/setup/helpers";
 import { uuidv7 } from "@/core/ids";
 
 const device = { ua: "Mozilla/5.0 (X11; Linux) Chrome/130", ip: "10.0.0.1", country: "GB" };
@@ -325,4 +326,18 @@ describe("last owner", () => {
     const a = await actorFor(other.id, c.id);
     expect(a.role).toBe("owner");
   });
+  it("social links: added to the company or the person, listed for settings, removed only by their owner", async () => {
+    // @spec §Account · 13 (social links on the record)
+    const owner = await makePerson(); const co = await makeCompany(owner.id, { name: "Linked" }); const me = await actorFor(owner.id, co.id, "owner");
+    const stranger = await makePerson(); const sco = await makeCompany(stranger.id, { name: "Else" }); const other = await actorFor(stranger.id, sco.id, "owner");
+    expect(await addSocialLink({ kind: "website", url: "ftp://nope", onCompany: true }, { actor: me })).toMatchObject({ ok: false, code: "bad-url" });
+    const a = shows(await addSocialLink({ kind: "website", url: "https://linked.example", onCompany: true }, { actor: me })) as { id: string };
+    const b = shows(await addSocialLink({ kind: "github", url: "https://github.com/owner", onCompany: false }, { actor: me })) as { id: string };
+    expect((await socialLinksOf(co.id, owner.id)).map((l) => [l.kind, !!l.company_id])).toEqual([["website", true], ["github", false]]);
+    expect(await removeSocialLink({ id: a.id }, { actor: other })).toMatchObject({ ok: false, code: "not-yours" });
+    expect((await removeSocialLink({ id: a.id }, { actor: me })).ok).toBe(true);
+    expect((await removeSocialLink({ id: b.id }, { actor: me })).ok).toBe(true);
+    expect(await socialLinksOf(co.id, owner.id)).toEqual([]);
+  });
+
 });

@@ -25,6 +25,7 @@ describe("the assistant", () => {
     // @spec §The assistant · 1, 2, 4, 5, 10, 11, U1, U2, U4, U5, U6
     await fields();
     const me = await company("Me"); const other = await company("Other");
+    expect((await quote(me.co.id)).balance).toBe(360); // the month's grant shows before the first question, not after it
     const empty = await ask({ question: "What have I delivered?" }, { actor: me.actor });
     expect(empty).toMatchObject({ ok: false, code: "cannot-answer" });
     if (!empty.ok) expect(empty.says).toContain("too thin");

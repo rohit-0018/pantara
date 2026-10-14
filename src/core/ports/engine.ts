@@ -2,7 +2,7 @@
 // The wrapper meters every call: credits quoted and debited, an engine_calls row, a refund when nothing was answered.
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { tx as runTx, type Tx } from "../db/client";
+import { tx as runTx, type Tx, type Db } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
@@ -54,6 +54,17 @@ export async function creditBalance(tx: Tx, companyId: string): Promise<number> 
   }
   const r = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
   return r.rows[0]?.bal ?? 0;
+}
+
+/** What a company has to spend this month, read-only: the ledger plus the grant the first metered call will write. */
+export async function creditsAvailable(q: Tx | Db, companyId: string): Promise<number> {
+  const month = new Date().toISOString().slice(0, 7);
+  const [granted, plan, bal] = await Promise.all([
+    q.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", `grant:${month}`).executeTakeFirst(),
+    q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_monthly").where("companies.id", "=", companyId).executeTakeFirst(),
+    sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(q),
+  ]);
+  return (bal.rows[0]?.bal ?? 0) + (granted ? 0 : plan?.credits_monthly ?? 0);
 }
 
 export async function creditPrice(tx: Tx, kind: string): Promise<number> {

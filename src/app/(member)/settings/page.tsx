@@ -2,7 +2,7 @@ import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus } from "@/modules/accounts/queries";
+import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Room, Display, Lead, Field, Input, Select, Textarea, Meta, Pill, Card } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -19,8 +19,8 @@ const TZ = ["Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Lisbon", "
 export default async function Settings() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
-  const [me, sessions, companies, terms, exp, del] = await Promise.all([
-    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId),
+  const [me, sessions, companies, terms, exp, del, links] = await Promise.all([
+    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
@@ -108,6 +108,18 @@ export default async function Settings() {
               ))}
             </div>
           )}
+          <div className="mt-4">
+            <Meta>Links</Meta>
+            {links.length === 0 ? <p className="text-[13px] text-ink-3 mt-1">None yet. A website or a profile elsewhere shows on the record.</p> : (
+              <ul className="mt-1 grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{l.kind}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
+                {(l.person_id === actor.personId || (l.company_id && canEdit.ok)) && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
+            )}
+            <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="mt-2 flex gap-2 items-end flex-wrap">
+              <Field label="Kind"><Select name="kind" defaultValue="website">{["website", "linkedin", "x", "github", "other"].map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>
+              <Field label="Address"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
+              {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> On the company</label>}
+            </ActForm>
+          </div>
           {canEdit.ok ? (
             <>
               <ActForm action={A.companyAction} submit="Save company" tone="dark" className="mt-4 grid md:grid-cols-2 gap-4">

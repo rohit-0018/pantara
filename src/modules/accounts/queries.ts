@@ -16,6 +16,11 @@ export async function settingsFor(personId: string) {
   return { ...p, consents: Object.fromEntries(consents.map((c) => [c.key, c.allowed])), links };
 }
 
+export async function socialLinksOf(companyId: string | null, personId: string) {
+  return db().selectFrom("social_links").select(["id", "kind", "url", "company_id", "person_id"])
+    .where((eb) => eb.or([...(companyId ? [eb("company_id", "=", companyId)] : []), eb("person_id", "=", personId)])).orderBy("created_at").execute();
+}
+
 export async function companiesOf(personId: string) {
   return db().selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
     .select(["companies.id", "companies.handle", "companies.name", "companies.state", "memberships.role"])
