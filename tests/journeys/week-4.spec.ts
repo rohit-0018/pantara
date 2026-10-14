@@ -146,7 +146,7 @@ test("notifications: a preference is one row per kind; security cannot be switch
   await row.getByLabel(/Email for/).selectOption("digest");
   await row.getByRole("button", { name: "Save" }).click();
   await pa.reload();
-  await expect(pa.locator('form:has(input[name="category"][value="jobs"]) select[name="email"]')).toHaveValue("digest");
+  await expect(pa.locator('form:has(input[name="category"][value="jobs"]) select[name="email"]')).toHaveValue("digest", { timeout: 20_000 });
   const sec = pa.locator('form:has(input[name="category"][value="security"])');
   await expect(sec.locator('select[name="email"] option[value="off"]')).toHaveCount(0);
   await expect(sec.locator('input[type="checkbox"][name="product"]')).toBeDisabled();

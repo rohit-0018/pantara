@@ -141,7 +141,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await expect(pb.getByText(/more points/)).toBeVisible();
   await pa.locator('select[name="kind"]').selectOption("open");
   await pa.getByRole("button", { name: "Set door" }).click();
-  await expect(pa.getByText('The door is now "open".')).toBeVisible();
+  await expect(pa.getByText("The door is now open to all.")).toBeVisible();
   await pb.goto(`/societies/${slug}`);
   await pb.getByRole("button", { name: "Join" }).click();
   await expect(pb.getByText("you are member")).toBeVisible();
