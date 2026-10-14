@@ -1,11 +1,15 @@
 import { hostSettings, dbReachable } from "@/modules/admin/queries";
-import { Room, Display, Lead, Card, Mono, Pill } from "@/ui/prim";
+import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { plans } from "@/modules/premium/queries";
+import { updatePlanAction } from "@/app/_actions/ops";
 
 export const metadata = { title: "Host settings" };
 
 export default async function HostSettings() {
   const reach = await dbReachable();
   const settings = hostSettings();
+  const all = await plans();
   const missing = settings.filter((s) => s.required && !s.present);
   return (
     <Room>
@@ -22,6 +26,24 @@ export default async function HostSettings() {
             <span><Pill>{s.present ? "set" : "missing"}</Pill>{s.required && <Pill className="ml-1">required</Pill>}</span>
           </div>
         ))}
+      </div>
+      <div className="mt-8">
+        <Meta>Plans · what each costs and allows</Meta>
+        <p className="text-[13px] text-ink-3 mt-1">Prices are in minor units (pence). Companies on a plan feel a change on their next act; nothing is cached.</p>
+        <div className="grid gap-3 mt-3">{all.map((p) => { const caps = p.caps as { open_jobs?: number; projects?: number; rooms?: number }; const f = p.features as { fee_bps?: number; seo_scan?: boolean }; return (
+          <Card key={p.code} tone="sunk">
+            <ActForm action={updatePlanAction} submit={`Save ${p.name}`} tone="dark" follow={false} className="grid md:grid-cols-4 gap-2 items-end">
+              <input type="hidden" name="code" value={p.code} />
+              <Field label="Name"><Input name="name" defaultValue={p.name} maxLength={40} /></Field>
+              <Field label={`Monthly, minor (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
+              <Field label="Credits a month"><Input name="creditsMonthly" inputMode="numeric" defaultValue={String(p.credits_monthly)} /></Field>
+              <Field label="Fee, bps"><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps ?? 250)} /></Field>
+              <Field label="Open jobs at once"><Input name="openJobs" inputMode="numeric" defaultValue={String(caps.open_jobs ?? 10)} /></Field>
+              <Field label="Projects"><Input name="projects" inputMode="numeric" defaultValue={String(caps.projects ?? 3)} /></Field>
+              <Field label="Rooms"><Input name="rooms" inputMode="numeric" defaultValue={String(caps.rooms ?? 2)} /></Field>
+              <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO scans</label>
+            </ActForm>
+          </Card>); })}</div>
       </div>
     </Room>
   );

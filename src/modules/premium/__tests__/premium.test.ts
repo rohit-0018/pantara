@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { subscribe, cancel, activateSubscription } from "../acts/plans";
+import { subscribe, cancel, activateSubscription, updatePlan } from "../acts/plans";
 import { premiumOf, pendingSubscriptions } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
 import { enqueue, runOnce } from "@/core/jobs";
@@ -59,4 +59,17 @@ describe("premium", () => {
     expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("past_due");
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.expired");
   });
+  it("the operator sets a plan's caps, price and fee; a company on it feels the new cap on its next act; a member cannot", async () => {
+    // SCOPE "tools to run and look after the platform"; DEVIATIONS: plan prices are the client's, set here, not in code
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const me = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
+    expect(await updatePlan({ code: "house", openJobs: 1 }, { actor: me.actor })).toMatchObject({ ok: false });
+    const before = (await premiumOf(me.co.id)).plan.caps.open_jobs;
+    const set = await updatePlan({ code: "standard", openJobs: 2, feeBps: 300, monthlyMinor: 0n }, { actor: op }); expect(set, JSON.stringify(set)).toMatchObject({ ok: true });
+    expect((await premiumOf(me.co.id)).plan).toMatchObject({ caps: { open_jobs: 2 }, features: { fee_bps: 300 } });
+    expect((await post(body(), { actor: me.actor })).ok).toBe(true); expect((await post(body(), { actor: me.actor })).ok).toBe(true);
+    expect(await post(body(), { actor: me.actor })).toMatchObject({ ok: false, code: "cap" });
+    expect((await updatePlan({ code: "standard", openJobs: before, feeBps: 250 }, { actor: op })).ok).toBe(true); // back, for the other tests
+  });
+
 });

@@ -10,7 +10,7 @@ import { env } from "@/core/env";
 import { rail } from "@/core/ports/rail";
 import { fmt } from "@/core/money";
 import { notify } from "@/core/notify";
-import { SubscribeInput, SubscriptionIdInput } from "../schema";
+import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
 export const subscribe = defineAct({
   name: "premium.subscribe",
@@ -83,5 +83,27 @@ export const activateSubscription = defineAct({
     const r = await activateNow(tx, input.subscriptionId, input.reference ?? null, emit, actor);
     if (!r) return did("Already active.");
     return did(`${r.planCode} is active for that company.`, { href: "/ops/money" });
+  },
+});
+
+/** The operator sets a plan's price, credits, caps and fee; companies on it feel the change on their next act (plans are read fresh). */
+export const updatePlan = defineAct({
+  name: "premium.updatePlan",
+  input: UpdatePlanInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    const p = await tx.selectFrom("plans").selectAll().where("code", "=", input.code).forUpdate().executeTakeFirst();
+    if (!p) throw new Refused("No such plan.", "not-found");
+    const caps = { ...(p.caps as Record<string, number>), ...(input.openJobs !== undefined ? { open_jobs: input.openJobs } : {}), ...(input.projects !== undefined ? { projects: input.projects } : {}), ...(input.rooms !== undefined ? { rooms: input.rooms } : {}) };
+    const features = { ...(p.features as Record<string, unknown>), ...(input.feeBps !== undefined ? { fee_bps: input.feeBps } : {}), ...(input.seoScan !== undefined ? { seo_scan: input.seoScan } : {}) };
+    await tx.updateTable("plans").set({
+      name: input.name ?? p.name, monthly_minor: input.monthlyMinor ?? BigInt(p.monthly_minor), credits_monthly: input.creditsMonthly ?? p.credits_monthly,
+      caps: JSON.stringify(caps), features: JSON.stringify(features),
+    }).where("code", "=", p.code).execute();
+    // plans are keyed by a text code and audit/event subjects are uuids: the operator is the subject, the plan rides in the data
+    await audit(tx, actor, "premium.updatePlan", "person", actor.personId, `plan ${p.code}`, { plan: p.code, caps, features, monthlyMinor: (input.monthlyMinor ?? BigInt(p.monthly_minor)).toString(), creditsMonthly: input.creditsMonthly ?? p.credits_monthly });
+    await emit({ name: "plan.changed", subjectType: "person", subjectId: actor.personId, data: { plan: p.code, caps, features } });
+    return did(`${input.name ?? p.name} updated. Companies on it feel it on their next act.`, { href: "/ops/settings" });
   },
 });

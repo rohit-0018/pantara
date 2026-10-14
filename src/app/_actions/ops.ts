@@ -6,6 +6,7 @@ import { setMemberState } from "@/modules/admin/acts/members";
 import { makeInviteLink, revokeInviteLink } from "@/modules/admin/acts/invites";
 import { reply, close } from "@/modules/support/acts/tickets";
 import { takeReport, decideReport } from "@/modules/admin/acts/reports";
+import { updatePlan } from "@/modules/premium/acts/plans";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
@@ -18,3 +19,7 @@ export async function ticketReplyAction(_: Outcome | null, d: FormData): Promise
 export async function ticketCloseAction(_: Outcome | null, d: FormData): Promise<Outcome> { return close({ ticketId: str(d, "ticketId") }); }
 export async function takeReportAction(_: Outcome | null, d: FormData): Promise<Outcome> { return takeReport({ reportId: str(d, "reportId") }); }
 export async function decideReportAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideReport({ reportId: str(d, "reportId"), decision: str(d, "decision"), reason: str(d, "reason") }); }
+export async function updatePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const num = (k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
+  return updatePlan({ code: str(d, "code"), name: num("name"), monthlyMinor: num("monthlyMinor"), creditsMonthly: num("creditsMonthly"), openJobs: num("openJobs"), projects: num("projects"), rooms: num("rooms"), feeBps: num("feeBps"), seoScan: d.get("seoScan") === "on" });
+}
