@@ -93,7 +93,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <div className="mt-5">
               <Meta>Suppliers who have delivered this kind of work</Meta>
               {suppliers.length === 0 ? <p className="text-[13px] text-ink-3 mt-1">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
-                <ul className="mt-2 grid gap-1 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>} · score {s.score}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
+                <ul className="mt-2 grid gap-1 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
               )}
             </div>
           )}

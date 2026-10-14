@@ -18,7 +18,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
   const criteria = [...(values.criteria ?? []), { text: "" }, { text: "" }, { text: "" }].slice(0, Math.max(3, (values.criteria?.length ?? 0) + 1));
   const terms = values.paymentTerms ?? {};
   return (
-    <ActForm action={action} submit={submit} tone="brand" className="grid gap-5">
+    <ActForm action={action} submit={submit} tone="brand" className="grid gap-5" after={secondary}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required /></Field>
       <Field label="What it is" hint="What you need, in plain words. The criteria below say what done means."><Textarea name="description" defaultValue={values.description ?? ""} rows={5} maxLength={8000} /></Field>
@@ -44,7 +44,6 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
           <Field label="Up front, %"><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
         </div>
       </div>
-      {secondary}
     </ActForm>
   );
 }

@@ -7,8 +7,9 @@ import { Button } from "./prim";
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
+  /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const router = useRouter();
@@ -26,6 +27,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         <Button type="submit" tone={tone} disabled={pending}>{pending ? "…" : submit}</Button>
+        {after}
         <Says outcome={state} />
       </div>
     </form>

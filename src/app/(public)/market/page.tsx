@@ -63,7 +63,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <div className="text-[12px] text-ink-3"><Mono>{j.code}</Mono> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill>{j.state !== "open" && <Pill className="ml-1">{STATE_LABEL[j.state]}</Pill>}{j.demo && <DemoMark />}</div>
                 <Link href={`/jobs/${j.code}`} className="block font-display font-[800] text-[20px] tracking-[-0.02em] mt-1 hover:underline">{j.title}</Link>
                 {j.description && <p className="text-[13px] text-ink-2 mt-1 line-clamp-2">{j.description}</p>}
-                <div className="text-[12.5px] text-ink-3 mt-2">by <Link className="underline" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link> · score {j.poster_score}{j.posted_at && <> · posted {fmtDate(j.posted_at, tz)}</>}</div>
+                <div className="text-[12.5px] text-ink-3 mt-2">by <Link className="underline" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link>{j.poster_score !== null && <> · score {j.poster_score}</>}{j.posted_at && <> · posted {fmtDate(j.posted_at, tz)}</>}</div>
               </div>
               <div className="text-right">
                 <div className="font-display font-[800] text-[24px] tracking-[-0.03em]">{fmt(j.price, j.currency)}</div>

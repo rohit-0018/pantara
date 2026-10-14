@@ -5,9 +5,11 @@ import { rail } from "@/core/ports/rail";
 import { log } from "@/core/log";
 import { railHold, markHeld } from "./acts/fund";
 import { finaliseRelease, finaliseRefund } from "./acts/settle";
-import { emitEvent, dispatchInTx } from "@/core/events";
+import { emitEvent } from "@/core/events";
 import { recordFault } from "@/core/faults";
 import "./events";
+
+const fmtMinor = (n: bigint) => (Number(n) / 100).toFixed(2);
 
 registerJob("money.release", async (payload) => {
   const holdId = String(payload.holdId);
@@ -43,22 +45,23 @@ export async function processWebhook(webhookId: string) {
       const plan = await t.selectFrom("subscriptions").select("id").where("id", "=", holdId).executeTakeFirst();
       if (plan) {
         // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
-        const ev = await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
-        await dispatchInTx(ev, t);
+        await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
       } else await markHeld(t, holdId, ref, emit);
     } else if (w.kind === "charge.refunded") {
-      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch(() => undefined);
+      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => recordFault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       // a chargeback after release: the bank pulls the money back out, and the payee owes it (review 13 C7)
       const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
-      if (h?.payee_company_id) {
+      if (h?.payee_company_id && (h.state === "released" || h.state === "split") && h.rail_release_ref) {
         const { book, ACCOUNT } = await import("./acts/ledger");
+        const payee = BigInt(h.payee_minor ?? 0); const fee = BigInt(h.fee_minor ?? 0);
         await book(t, `chargeback:${w.event_id}`, h.currency, [
-          { account: ACCOUNT.external(h.rail), amount: BigInt(h.amount), kind: "chargeback" },
-          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -BigInt(h.amount), kind: "chargeback" },
+          { account: ACCOUNT.external(h.rail), amount: payee + fee, kind: "chargeback" },
+          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -payee, kind: "chargeback" },
+          ...(fee > 0n ? [{ account: ACCOUNT.fees, amount: -fee, kind: "chargeback" as const }] : []),
         ], { holdId: h.id, jobId: h.job_id });
-        await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}` });
-      }
+        await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}: ${fmtMinor(payee + fee)} ${h.currency} pulled back after release` });
+      } else if (h) await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: nothing has left custody, nothing booked` }); // the money is still held; the operator decides
     }
     await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
   }).catch(async (e) => {

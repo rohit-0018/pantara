@@ -212,6 +212,16 @@ describe("stripe webhooks", () => {
     expect(h).toMatchObject({ state: "held", rail_ref: "pi_1" });
     expect((await db().selectFrom("ledger_entries").select("id").where("hold_id", "=", hold.id).execute()).length).toBe(2);
     await balanced();
+    // a chargeback while the money is still held books nothing (nothing has left custody); after release the payee owes what they received and the fee returns
+    const dispute = (id: string) => storeWebhook("stripe", id, "charge.dispute.created", JSON.stringify({ id, type: "charge.dispute.created", data: { object: { id: `dp_${id}`, payment_intent: "pi_1", metadata: { hold_id: hold.id } } } }));
+    await processWebhook((await dispute("evt_d1")).id);
+    expect((await db().selectFrom("ledger_entries").select("id").where("hold_id", "=", hold.id).execute()).length).toBe(2);
+    await db().updateTable("holds").set({ state: "released", rail_release_ref: "tr_1", payee_minor: 97500n, fee_minor: 2500n, released_at: new Date() }).where("id", "=", hold.id).execute();
+    await processWebhook((await dispute("evt_d2")).id);
+    const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", "chargeback:evt_d2").execute();
+    expect(cb.map((e) => [e.account.split(":")[0], BigInt(e.amount)])).toEqual(expect.arrayContaining([["external", 100000n], ["company", -97500n], ["platform", -2500n]]));
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: -97500n });
+    await balanced();
     const orphan = await storeWebhook("stripe", "evt_2", "payment_intent.succeeded", JSON.stringify({ id: "evt_2", type: "payment_intent.succeeded", data: { object: { id: "pi_2", metadata: {} } } }));
     await expect(processWebhook(orphan.id)).rejects.toThrow();
     const row = await db().selectFrom("rail_webhooks").select(["processed_at", "error"]).where("id", "=", orphan.id).executeTakeFirstOrThrow();

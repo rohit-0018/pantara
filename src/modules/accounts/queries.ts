@@ -34,9 +34,11 @@ export async function termsCurrent(kind: "terms" | "data_policy" = "terms") {
 export async function termsStatus(personId: string) {
   const current = await termsCurrent("terms");
   const accepted = await db().selectFrom("terms_acceptances").innerJoin("terms_versions", "terms_versions.id", "terms_acceptances.terms_version_id")
-    .select(["terms_versions.id", "terms_versions.version", "terms_acceptances.at"]).where("person_id", "=", personId).where("terms_versions.kind", "=", "terms")
+    .select(["terms_versions.id", "terms_versions.version", "terms_versions.published_at", "terms_acceptances.at"]).where("person_id", "=", personId).where("terms_versions.kind", "=", "terms")
     .orderBy("terms_acceptances.at", "desc").limit(1).executeTakeFirst();
-  const mustReaccept = !!current && current.material && accepted?.id !== current.id;
+  // the same rule as the act gate (core/act.ts): the latest material version, satisfied by any version published at or after it
+  const gate = await db().selectFrom("terms_versions").select(["id", "published_at"]).where("kind", "=", "terms").where("material", "=", true).orderBy("published_at", "desc").limit(1).executeTakeFirst();
+  const mustReaccept = !!current && !!gate && !(accepted && (accepted.id === gate.id || accepted.published_at >= gate.published_at));
   return { current, accepted, mustReaccept };
 }
 

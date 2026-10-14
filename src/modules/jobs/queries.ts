@@ -3,6 +3,7 @@ import { sql, type ExpressionBuilder } from "kysely";
 import { db } from "@/core/db/client";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
+import { redactForViewer } from "@/core/visibility";
 import type { PaymentTerms } from "./schema";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
@@ -36,7 +37,7 @@ export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
   const state = params.state && MARKET_STATES.has(params.state) ? params.state : "open";
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
+    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(visibleTo(viewer)).where("jobs.state", "=", state).where("poster.state", "=", "active");
   if (params.field) q = q.where("jobs.field_id", "=", params.field);
@@ -58,7 +59,9 @@ export async function market(params: MarketParams, viewer: Viewer) {
     if (idx !== null) q = q.offset(idx + 1);
   }
   const rows = await q.limit(limit + 1).execute();
-  const page = rows.slice(0, limit).map((r) => ({ ...r, price: BigInt(r.price), paymentTerms: r.payment_terms as PaymentTerms }));
+  // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
+  const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
+  const page = rows.slice(0, limit).map((r) => ({ ...r, poster_score: seen.get(r.company_id) ?? null, price: BigInt(r.price), paymentTerms: r.payment_terms as PaymentTerms }));
   return { rows: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
 
   async function rankOf(id: string): Promise<number | null> {

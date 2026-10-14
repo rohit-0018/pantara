@@ -110,7 +110,7 @@ export default async function Settings() {
           )}
           <div className="mt-4">
             <Meta>Links</Meta>
-            {links.length === 0 ? <p className="text-[13px] text-ink-3 mt-1">None yet. A website or a profile elsewhere shows on the record.</p> : (
+            {links.length === 0 ? <p className="text-[13px] text-ink-3 mt-1">None yet. A company link shows on the record; a personal one stays on your profile.</p> : (
               <ul className="mt-1 grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{l.kind}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
                 {(l.person_id === actor.personId || (l.company_id && canEdit.ok)) && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
             )}

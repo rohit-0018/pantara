@@ -71,11 +71,11 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
               <Icon name="more" />More{unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
             </summary>
             <div className="fixed bottom-14 inset-x-2 rounded-[18px] bg-paper border border-line p-3 grid grid-cols-2 gap-1 text-[13px] shadow-none max-h-[70vh] overflow-y-auto">
-              <Link href="/search" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Search</Link>
-              <Link href="/notifications" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</Link>
-              {MORE.map((m) => <Link key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</Link>)}
-              <Link href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</Link>
-              {DOORS.map((m) => <Link key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</Link>)}
+              <a href="/search" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Search</a>
+              <a href="/notifications" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
+              {MORE.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
+              <a href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</a>
+              {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
               <form action={signOutAction} className="contents"><button type="submit" className="text-left px-3 py-2 rounded-[12px] hover:bg-sunk">Log out</button></form>
             </div>
           </details>

@@ -55,7 +55,7 @@ type Redactable = { id: string; score?: number | null } & Partial<Record<(typeof
 
 /** The same rule as the record, applied to a list: each row loses what its company hides from this viewer (SPEC §How a record looks · 5, U2).
  *  One query for the viewer's memberships, one for their counterparties, one for the maps, one for score audiences; never one per row. */
-export async function redactForViewer<T extends Redactable>(q: Kysely<DB>, viewer: Actor | null, rows: T[]): Promise<(T & { hidden: string[] })[]> {
+export async function redactForViewer<T extends Redactable>(q: Kysely<DB>, viewer: Pick<Actor, "personId" | "companyId" | "operator"> | null, rows: T[]): Promise<(T & { hidden: string[] })[]> {
   if (rows.length === 0) return [];
   if (viewer?.operator) return rows.map((r) => ({ ...r, hidden: [] }));
   const ids = rows.map((r) => r.id);

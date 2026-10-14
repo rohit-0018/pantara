@@ -32,6 +32,10 @@ describe("posting", () => {
     expect(job!.criteria.map((c) => c.text)).toEqual(["Report delivered", "Findings triaged"]);
     expect(job!.paymentTerms.hold).toBe("on_accept");
     expect((await market({}, null)).rows.map((r) => r.code)).toContain(code);
+    await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", co.id).execute(); // the poster's score on the market follows its audience (§How a record looks · 5)
+    expect((await market({}, null)).rows.find((r) => r.code === code)!.poster_score).toBeNull();
+    expect((await market({}, actor)).rows.find((r) => r.code === code)!.poster_score).not.toBeNull();
+    await db().updateTable("companies").set({ score_audience: "public" }).where("id", "=", co.id).execute();
     expect((await historyOf(job!.id)).map((e) => e.name)).toEqual(["job.posted"]);
 
     expect(await post(body({ fieldId: "GR" }), { actor })).toMatchObject({ ok: false, code: "field-closed" });
