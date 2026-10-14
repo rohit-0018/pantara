@@ -29,7 +29,7 @@ export default async function HostSettings() {
       </div>
       <div className="mt-8">
         <Meta>Plans · what each costs and allows</Meta>
-        <p className="text-[13px] text-ink-3 mt-1">Prices are in minor units (pence). Companies on a plan feel a change on their next act; nothing is cached.</p>
+        <p className="text-[13px] text-ink-3 mt-1">Prices are in pence. Companies on a plan feel a change on their next act; nothing is cached.</p>
         <div className="grid gap-3 mt-3">{all.map((p) => { const caps = p.caps as { open_jobs?: number; projects?: number; rooms?: number }; const f = p.features as { fee_bps?: number; seo_scan?: boolean }; return (
           <Card key={p.code} tone="sunk">
             <ActForm action={updatePlanAction} submit={`Save ${p.name}`} tone="dark" follow={false} className="grid md:grid-cols-4 gap-2 items-end">

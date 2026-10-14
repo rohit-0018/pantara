@@ -132,7 +132,7 @@ export const decideDispute = defineAct({
     if (h.state !== "frozen") throw new Refused(`That hold is ${h.state}, not frozen by a dispute.`, "not-frozen");
     const amount = BigInt(h.amount);
     if (input.decision === "split") {
-      if (input.payeeMinor === undefined) throw new Refused("A split needs the payee's share in minor units.", "input");
+      if (input.payeeMinor === undefined) throw new Refused("Say the payee's share, e.g. 450.00.", "input");
       if (input.payeeMinor > amount) throw new Refused(`The payee's share cannot exceed the ${fmt(amount, h.currency)} held.`, "exceeds-hold");
       if (input.payeeMinor === amount) throw new Refused("That is a full release; choose release.", "input");
       if (input.payeeMinor === 0n) throw new Refused("That is a full refund; choose refund.", "input");

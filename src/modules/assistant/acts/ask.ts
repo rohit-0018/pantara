@@ -29,7 +29,7 @@ export const ask = defineAct({
     }));
     // the wrapper's rule, enforced here too: an "answer" with nothing behind it is a refusal (SPEC §Assistant · U6)
     const result = m.result.outcome === "answered" && m.result.sources.length === 0 ? { outcome: "refused" as const, reason: "The record is too thin to answer that." } : m.result;
-    if (result.outcome !== "answered") throw new Refused(result.outcome === "refused" ? result.reason : "The engine failed; nothing was invented in its place.", "cannot-answer");
+    if (result.outcome !== "answered") throw new Refused(result.outcome === "refused" ? result.reason : "No answer was reached, and nothing was made up. Try again or ask it differently.", "cannot-answer");
     if (!threadId) {
       threadId = uuidv7();
       await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80) }).execute();

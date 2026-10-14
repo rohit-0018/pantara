@@ -27,7 +27,7 @@ export const setAlert = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const f = await tx.selectFrom("fields").select("name").where("id", "=", input.fieldId).executeTakeFirst();
-    if (!f) throw new Refused("Unknown field.", "bad-field");
+    if (!f) throw new Refused("That field is not on Pantara. Pick one from the list.", "bad-field");
     const id = uuidv7();
     await tx.insertInto("price_alerts").values({ id, company_id: actor.companyId!, person_id: actor.personId, field_id: input.fieldId, metric: input.metric, direction: input.direction, threshold: input.threshold, currency: input.currency }).execute();
     await emit({ name: "price_alert.set", subjectType: "company", subjectId: actor.companyId!, data: { alertId: id, fieldId: input.fieldId, direction: input.direction, threshold: input.threshold.toString() } });

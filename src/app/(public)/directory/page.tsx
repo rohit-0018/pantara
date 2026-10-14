@@ -28,7 +28,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
     <div className="grid gap-6 pt-2">
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>Companies</Display><Lead className="mt-2">Every company that chose to be listed. Each result shows what the company has delivered, not what it says about itself. Order comes from the record and cannot be bought.</Lead></div>
+          <div><Display>Companies</Display><Lead className="mt-2">Every company that chose to be listed. Each result shows what the company delivered. Order comes from the record and cannot be bought.</Lead></div>
           {actor?.companyId && <ButtonLink href="/directory/shortlist" tone="quiet">My shortlist</ButtonLink>}
         </div>
         <form method="get" className="mt-4 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
@@ -49,7 +49,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         </form>
       </Room>
       {rows.length === 0 ? (
-        <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Loosen a filter." : "The directory fills as companies join and choose to be listed. Nothing here is generated."} next={{ label: "Be the first", href: "/join" }} />
+        <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Loosen a filter." : "The directory fills as companies join and choose to be listed."} next={{ label: "Be the first", href: "/join" }} />
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           {rows.map((c) => (

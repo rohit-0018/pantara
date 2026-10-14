@@ -58,7 +58,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
             <Link href={qs(r.fieldId)}><Pill hue={r.hue}>{r.fieldName}</Pill></Link>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Figure value={r.p50 !== null ? fmt(r.p50, r.currency) : "—"} label="middle (median)" n={r.n} thin={r.thin} source="settled jobs" />
-              <Figure value={r.p25 !== null && r.p75 !== null ? `${fmt(r.p25, r.currency)} – ${fmt(r.p75, r.currency)}` : "—"} label="spread (p25–p75)" thin={r.thin} source={r.thin ? undefined : `${r.n} jobs`} />
+              <Figure value={r.p25 !== null && r.p75 !== null ? `${fmt(r.p25, r.currency)} – ${fmt(r.p75, r.currency)}` : "—"} label="spread (middle half)" thin={r.thin} source={r.thin ? undefined : `${r.n} jobs`} />
               <Figure value={r.hoursToAccept !== null ? `${r.hoursToAccept} h` : "—"} label="until somebody takes it" thin={r.hoursToAccept === null} source="median" />
               <div className="text-[12px] text-ink-3 self-end">{r.thin ? `too few to say (${r.n})` : <>sample: {r.sample.slice(0, 3).map((c) => <Mono key={c}>{c} </Mono>)}<Link className="underline" href={qs(r.fieldId)}>open the jobs</Link></>}</div>
             </div>

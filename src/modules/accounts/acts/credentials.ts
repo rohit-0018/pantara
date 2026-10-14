@@ -95,7 +95,7 @@ export const confirm2fa = defineAct({
     may(actor, "person.self", null);
     const p = await tx.selectFrom("persons").select(["totp_secret_enc", "totp_enabled_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
     if (p.totp_enabled_at) throw new Refused("A second factor is already on.", "already-on");
-    if (!p.totp_secret_enc) throw new Refused("Start the setup first.", "no-setup");
+    if (!p.totp_secret_enc) throw new Refused("Press \"Turn on a second factor\" first, then enter the six digits.", "no-setup");
     const totp = new TOTP({ secret: decrypt(p.totp_secret_enc), digits: 6, period: 30 });
     if (totp.validate({ token: input.code, window: 1 }) === null) throw new Refused("That code is not right. Check the time on your device.", "wrong-code");
     const codes = Array.from({ length: 10 }, () => randomBytes(5).toString("hex"));

@@ -44,7 +44,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
           </>
         )}
       </Room>
-      {rows.length === 0 ? <EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post. Nothing here is generated."} /> : <div className="grid gap-3">{rows.map((p) => <PostCard key={p.id} p={p} actor={actor} />)}</div>}
+      {rows.length === 0 ? <EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /> : <div className="grid gap-3">{rows.map((p) => <PostCard key={p.id} p={p} actor={actor} />)}</div>}
     </div>
   );
 }

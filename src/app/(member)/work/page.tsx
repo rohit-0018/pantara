@@ -23,7 +23,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<SP>
     <div className="grid gap-5 pt-2">
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>My Work</Display><Lead className="mt-2">Every job you hold and every job you posted, soonest deadline first. The controls here run the same acts as the job page.</Lead></div>
+          <div><Display>My Work</Display><Lead className="mt-2">Every job you hold and every job you posted, soonest deadline first. Same controls as the job page.</Lead></div>
           <div className="flex gap-2"><ButtonLink href="/jobs/new" tone="quiet">Post a job</ButtonLink><ButtonLink href={`/work/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString()}`} tone="line">Export CSV</ButtonLink></div>
         </div>
         <form method="get" className="mt-4 grid md:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">

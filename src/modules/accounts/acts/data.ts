@@ -18,12 +18,12 @@ export const requestExport = defineAct({
   async run({ actor, tx, emit }) {
     may(actor, "person.self", null);
     const running = await tx.selectFrom("data_exports").select("id").where("person_id", "=", actor.personId).where("state", "in", ["queued", "running"]).executeTakeFirst();
-    if (running) return did("An export is already being built. We will email you when it is ready.", { href: "/settings#data" });
+    if (running) return did("Your export is already being built; an email follows when it is ready.", { href: "/settings#data" });
     const id = uuidv7();
     await tx.insertInto("data_exports").values({ id, person_id: actor.personId }).execute();
     await enqueue("accounts.export", { exportId: id, personId: actor.personId }, { tx });
     await emit({ name: "export.requested", subjectType: "person", subjectId: actor.personId, data: { exportId: id } });
-    return did("We are building your file. You will get an email with a link when it is ready.", { href: "/settings#data", shows: { exportId: id } });
+    return did("Building your file. The link arrives by email.", { href: "/settings#data", shows: { exportId: id } });
   },
 });
 

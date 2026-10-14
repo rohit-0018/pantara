@@ -98,7 +98,7 @@ export const setDependency = defineAct({
     try {
       await tx.insertInto("project_dependencies").values({ project_id: p.id, job_id: input.jobId, depends_on_job_id: input.dependsOnJobId }).onConflict((oc) => oc.doNothing()).execute();
     } catch (e) {
-      if (String(e).includes("loop")) throw new Refused("That dependency would make a loop; the database refused it.", "cycle");
+      if (String(e).includes("loop")) throw new Refused("That would make a loop. Pick a job that does not already wait on this one.", "cycle");
       throw e;
     }
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { dependency: [input.jobId, input.dependsOnJobId] } });

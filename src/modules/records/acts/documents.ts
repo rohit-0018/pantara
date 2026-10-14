@@ -50,7 +50,7 @@ export const declareLicence = defineAct({
     const id = uuidv7();
     await tx.insertInto("licences").values({ id, company_id: actor.companyId!, kind: input.kind, number: input.number, document_id: input.documentId ?? null }).execute();
     await emit({ name: "licence.declared", subjectType: "company", subjectId: actor.companyId!, data: { licenceId: id, kind: input.kind } });
-    return did(`${input.kind} ${input.number} declared. It counts once somebody outside your company confirms it.`, { href: "/record", shows: { licenceId: id } });
+    return did(`${input.kind.toUpperCase()} ${input.number} declared. It counts once somebody outside your company confirms it.`, { href: "/record", shows: { licenceId: id } });
   },
 });
 
@@ -70,7 +70,7 @@ export const confirmLicence = defineAct({
     try {
       await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
     } catch (e) {
-      if (String(e).includes("licences_self_confirm")) throw new Refused("The database refused: you are a member of that company.", "self-confirm");
+      if (String(e).includes("licences_self_confirm")) throw new Refused("You are on that company's account, so you cannot confirm its licence.", "self-confirm");
       throw e;
     }
     const ev = await emit({ name: "licence.confirmed", subjectType: "company", subjectId: l.company_id, data: { licenceId: l.id, kind: l.kind, byPersonId: actor.personId } });

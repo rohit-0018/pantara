@@ -18,7 +18,7 @@ export default async function Race() {
     <div className="grid gap-5 pt-2">
       <Room>
         <Display>The Race</Display>
-        <Lead className="mt-2">Four boards from real rows, for companies that chose to be on them. Only counterparty confirmations move anybody; a company with no confirmed work has no rank.</Lead>
+        <Lead className="mt-2">Four boards from confirmed work, for companies that chose to be on them. Only counterparty confirmations move anybody; a company with no confirmed work has no rank.</Lead>
         {me && (
           <div className="mt-4 flex items-center gap-3 flex-wrap text-[13px]">
             {me.optedIn ? <><Pill>you are on the boards</Pill>{me.height && <span>height #{me.height}</span>}{me.breadth && <span>breadth #{me.breadth}</span>}{me.flow && <span>flow #{me.flow}</span>}{me.chain && <span>chain #{me.chain}</span>}{me.face && <Pill>{me.face}</Pill>}<ActForm gate={canAct} action={optOutAction} submit="Leave the boards" tone="line"><span /></ActForm></> : <ActForm gate={canAct} action={optInAction} submit="Join the boards" tone="dark"><span /></ActForm>}

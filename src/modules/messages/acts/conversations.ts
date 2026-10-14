@@ -188,7 +188,7 @@ export const toJob = defineAct({
       await writeMessage(tx, actor, c, `Posted as job ${out.code} and offered to you directly: /jobs/${out.code}`, null, null);
       await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
     }
-    return did(`Posted as ${out.code} through the ordinary posting act, with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(`Posted as ${out.code} with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

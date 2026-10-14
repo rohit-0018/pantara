@@ -43,7 +43,7 @@ export const postProposed = defineAct({
     if (!s || s.state !== "done" || !s.proposed_jobs) throw new Refused("No finished scan with proposals.", "not-found");
     const all = s.proposed_jobs as Proposed[];
     const chosen = input.seqs?.length ? all.filter((p) => input.seqs!.includes(p.seq)) : all;
-    if (!chosen.length) throw new Refused("Nothing chosen.", "none");
+    if (!chosen.length) throw new Refused("Tick at least one proposed job.", "none");
     if (input.price <= 0n) throw new Refused("Set a price for each job; the scan never invents one.", "unpriced");
     await underCap(tx, actor.companyId!, "open_jobs", Number((await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow()).n), "open jobs at once");
     const posted: { seq: number; jobId: string; code: string }[] = [];
@@ -56,6 +56,6 @@ export const postProposed = defineAct({
     let project: { id: string; code: string } | null = null;
     if (posted.length > 1) project = await createProject(tx, actor, { title: `Visibility of ${new URL(s.site!).hostname}`, objective: `Fix what the scan found at ${s.site}`, jobIds: posted.map((x) => x.jobId) });
     await emit({ name: "seo.proposals_posted", subjectType: "company", subjectId: actor.companyId!, data: { scanId: s.id, jobs: posted.map((x) => x.code), project: project?.code ?? null } });
-    return did(project ? `Posted ${posted.length} jobs as project ${project.code}, through the ordinary posting act.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });

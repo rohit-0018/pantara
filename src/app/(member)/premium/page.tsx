@@ -20,7 +20,7 @@ export default async function Premium() {
     <div className="grid gap-5 pt-2">
       <Room>
         <Display>Plans and credits</Display>
-        <Lead className="mt-2">One price per plan, read from one place. Caps are enforced when you act, never only shown. Credits pay for the assistant, the Studio and scans; they renew monthly with your plan.</Lead>
+        <Lead className="mt-2">One price per plan. Caps apply when you act. Credits pay for the assistant, the Studio and scans; they renew monthly with your plan.</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-5">
           <Figure value={me.plan.name} label="your plan" />
           <Figure value={me.credits} label="credits left this month" source={`${me.plan.creditsMonthly} a month`} />

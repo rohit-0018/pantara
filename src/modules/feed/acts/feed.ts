@@ -29,7 +29,7 @@ export const post = defineAct({
       const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility"]).where("id", "=", input.jobId).executeTakeFirst();
       if (!j || j.company_id !== actor.companyId || j.visibility !== "public" || j.state !== "open") throw new Refused("Only your own open, public job can be posted to the feed.", "bad-job");
     }
-    if (input.fieldId) { const f = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst(); if (!f) throw new Refused("Unknown field.", "bad-field"); }
+    if (input.fieldId) { const f = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst(); if (!f) throw new Refused("That field is not on Pantara. Pick one from the list.", "bad-field"); }
     const id = uuidv7();
     await tx.insertInto("posts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, field_id: input.fieldId ?? null, topic: input.topic ?? null, job_id: input.jobId ?? null }).execute();
     await emit({ name: "post.made", subjectType: "post", subjectId: id, data: { fieldId: input.fieldId ?? null, topic: input.topic ?? null, jobId: input.jobId ?? null } });

@@ -78,7 +78,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
       {editable && (
         <Room tone="soft">
           <Meta>Post</Meta>
-          <p className="text-[13.5px] text-ink-2 mt-2">Posting goes through the same act as the manual form. All rows become a project with the dependencies above; a single row posts on its own.</p>
+          <p className="text-[13.5px] text-ink-2 mt-2">All rows become a project with the dependencies above; a single row posts on its own.</p>
           <ActForm gate={canAct} action={postPlanAction} submit="Post" tone="brand" className="mt-3 grid md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
             <input type="hidden" name="planId" value={plan.id} />
             <Field label="Project title"><Input name="title" defaultValue={plan.objective.slice(0, 160)} maxLength={160} /></Field>

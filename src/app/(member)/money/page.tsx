@@ -61,7 +61,7 @@ export default async function Money() {
             <ActForm gate={canAct} action={addDestinationAction} submit="Add destination" tone="line" className="grid gap-2">
               <Field label="Label"><Input name="label" maxLength={80} required /></Field>
               <Field label="Currency"><Select name="currency" defaultValue="GBP">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-              <Field label="Account details (bank account, or a Stripe connected account id)"><Input name="details" maxLength={200} required /></Field>
+              <Field label="Account details (sort code and account number, or IBAN)"><Input name="details" maxLength={200} required /></Field>
               <input type="hidden" name="rail" value="manual" />
             </ActForm>
             {d.destinations.length > 0 && (

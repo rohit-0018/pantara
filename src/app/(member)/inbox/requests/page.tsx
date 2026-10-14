@@ -27,7 +27,7 @@ export default async function Requests() {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
-      <Room><Display>Requests</Display><Lead className="mt-2">Each one is a row with a state. You accept or decline it; nobody is told about a decline unless the request says so.</Lead></Room>
+      <Room><Display>Requests</Display><Lead className="mt-2">You accept or decline it; nobody is told about a decline unless the request says so.</Lead></Room>
       {societyInvites.length > 0 && (
         <Room>
           <Meta>Societies that invited you · {societyInvites.length}</Meta>

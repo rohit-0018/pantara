@@ -15,7 +15,7 @@ export const updateSettings = defineAct({
     may(actor, "person.self", null);
     const patch: Record<string, string> = {};
     if (input.timezone) {
-      try { new Intl.DateTimeFormat("en-GB", { timeZone: input.timezone }); } catch { throw new Refused("That timezone is not one we know.", "bad-timezone"); }
+      try { new Intl.DateTimeFormat("en-GB", { timeZone: input.timezone }); } catch { throw new Refused("That timezone is not on the list. Use one like Europe/London.", "bad-timezone"); }
       patch.timezone = input.timezone;
     }
     if (input.currency) patch.currency = input.currency;

@@ -45,7 +45,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
         </form>
       </Room>
-      {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm. Nothing here is cached or guessed." next={{ label: "Open the market", href: "/market" }} /> : (
+      {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} /> : (
         <Room>
           <Meta>Lines · {edges.length}</Meta>
           <div className="grid gap-2 mt-3">{edges.map((e) => (
@@ -71,9 +71,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           {available.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{available.slice(0, 10).map((a) => <li key={a.id}><Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link>{a.note && <span className="text-ink-3"> · {a.note}</span>}{a.until && <span className="text-ink-3"> · until {fmtDate(a.until, tz)}</span>}</li>)}</ul>}
           <Meta className="mt-5">Gaps · fields with no line</Meta>
           <div className="mt-2 flex gap-1.5 flex-wrap">{holes.map((h) => <Pill key={h.id} hue={{ room: h.hue_room, deep: h.hue_deep }}>{h.name}</Pill>)}{holes.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}</div>
-          <Meta className="mt-5">Availability · a stored flag the market can see</Meta>
+          <Meta className="mt-5">Availability · shown on the market</Meta>
           <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">
-            <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> We are available for work</label>
+            <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> Available for work</label>
             <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
             <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>
             <div className="flex gap-2 flex-wrap text-[12.5px]">{fields.map((f) => <label key={f.id} className="flex gap-1"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} />{f.name}</label>)}</div>

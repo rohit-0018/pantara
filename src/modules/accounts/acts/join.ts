@@ -43,7 +43,7 @@ export const join = defineAct({
       const link = input.inviteCode
         ? await tx.selectFrom("invite_links").selectAll().where("code", "=", input.inviteCode).forUpdate().executeTakeFirst()
         : null;
-      if (!link || link.revoked_at) throw new Refused("Pantara is invite-only right now and that link does not work.", "invite");
+      if (!link || link.revoked_at) throw new Refused("Pantara is invite-only right now and that link does not work. Ask whoever invited you for a fresh one.", "invite");
       if (link.used >= link.cap) throw new Refused("That invite link has been used as many times as it allows.", "invite-full");
       inviteLinkId = link.id;
     }
@@ -79,7 +79,7 @@ export const join = defineAct({
     await emit({ name: "person.joined", subjectType: "person", subjectId: personId, data: { companyId, handle: input.handle, inviteLinkId } });
     await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle: input.handle, personId, inviteLinkId } });
     await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80) } });
-    return did<JoinShows>(`@${input.handle} exists. We sent a six-digit code to ${input.email}; enter it to start acting.`, {
+    return did<JoinShows>(`@${input.handle} exists. A six-digit code is on its way to ${input.email}; enter it to start acting.`, {
       href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },
     });
   },

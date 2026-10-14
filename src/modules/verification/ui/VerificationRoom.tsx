@@ -21,7 +21,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
   return (
     <Room id="verification" as="section">
       <Meta>Verification</Meta>
-      <p className="text-[13.5px] text-ink-2 mt-2">A check is a dated row that names who checked it. It is never a tick box.</p>
+      <p className="text-[13.5px] text-ink-2 mt-2">Every check is dated and signed by its reviewer.</p>
       <div className="grid gap-3 mt-4">
         {kinds.map((kind) => {
           const own = checks.filter((c) => c.kind === kind);

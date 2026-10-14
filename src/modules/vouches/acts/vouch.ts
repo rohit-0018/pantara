@@ -17,7 +17,7 @@ export const offer = defineAct({
     const to = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
     if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now.", "bad-company");
     const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
-    if (!field) throw new Refused(`"${input.fieldId}" is not a field we know.`, "bad-field");
+    if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
     const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "confirmed"]).executeTakeFirst();
     if (live) throw new Refused(live.state === "confirmed" ? `You already vouch for ${to.name}.` : `Your vouch for ${to.name} is waiting for them.`, "already");
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
@@ -53,7 +53,7 @@ export const confirm = defineAct({
     try {
       await tx.updateTable("vouches").set({ state: "confirmed", confirmed_at: new Date(), confirmed_by_person_id: actor.personId }).where("id", "=", v.id).execute();
     } catch (e) {
-      if (String(e).includes("vouches_confirmer")) throw new Refused("The database refused: the confirmer must belong to the receiving company only.", "confirmer");
+      if (String(e).includes("vouches_confirmer")) throw new Refused("Only somebody on the receiving company confirms a vouch.", "confirmer");
       throw e;
     }
     await tx.updateTable("requests").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).execute();

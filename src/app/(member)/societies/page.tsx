@@ -17,7 +17,7 @@ export default async function Societies() {
     <div className="grid gap-5 pt-2">
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>Societies</Display><Lead className="mt-2">Rooms with a door. Every door is data: a score bar, a field, an invitation, a vote, or open. You are told before applying whether you clear it, on the same number the door tests.</Lead></div>
+          <div><Display>Societies</Display><Lead className="mt-2">Rooms with a door. a score bar, a field, an invitation, a vote, or open. You are told before applying whether you clear it, on the same number the door tests.</Lead></div>
           {actor?.companyId && <ButtonLink href="/societies/new">Open a room</ButtonLink>}
         </div>
       </Room>

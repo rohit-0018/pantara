@@ -34,7 +34,7 @@ export const setFields = defineAct({
     may(actor, "company.edit", null);
     const known = new Set((await tx.selectFrom("fields").select("id").execute()).map((f) => f.id));
     const bad = [...input.worked, ...input.wanted].find((f) => !known.has(f));
-    if (bad) throw new Refused(`"${bad}" is not a field we know.`, "bad-field");
+    if (bad) throw new Refused(`"${bad}" is not a field on Pantara. Pick one from the list.`, "bad-field");
     await tx.deleteFrom("company_fields").where("company_id", "=", actor.companyId!).execute();
     const rows = [
       ...input.worked.map((f) => ({ company_id: actor.companyId!, field_id: f, kind: "worked" as const })),

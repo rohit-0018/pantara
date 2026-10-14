@@ -16,7 +16,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   const open = await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow();
   await underCap(tx, actor.companyId!, "open_jobs", Number(open.n), "open jobs at once");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
-  if (!field) throw new Refused(`"${body.fieldId}" is not a field we know.`, "bad-field");
+  if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet.", "field-closed");
   if (body.jobTypeCode) {
     const jt = await tx.selectFrom("job_types").select(["field_id", "active"]).where("code", "=", body.jobTypeCode).executeTakeFirst();

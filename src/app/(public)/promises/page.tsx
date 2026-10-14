@@ -26,7 +26,7 @@ export default async function Promises() {
   const terms = await termsCurrent("terms");
   const policy = await termsCurrent("data_policy");
   const status = actor ? await termsStatus(actor.personId) : null;
-  if (!terms) return <EmptyState title="No terms yet" what="The terms have not been published on this platform. An operator loads them with the system seed." />;
+  if (!terms) return <EmptyState title="No terms yet" what="No terms are published yet. An operator has to publish them." />;
   return (
     <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
       <Room>

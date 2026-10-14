@@ -20,7 +20,7 @@ export default async function Projects() {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
-      <Room><Display>Projects</Display><Lead className="mt-2">Several jobs with an order between them. Which are blocked, open or done is read from the jobs, never stored twice.</Lead></Room>
+      <Room><Display>Projects</Display><Lead className="mt-2">Several jobs with an order between them. Which are blocked, open or done is read from the jobs.</Lead></Room>
       {invites.filter((i) => i.state === "invited").length > 0 && (
         <Room tone="soft"><Meta>You are invited</Meta><div className="grid gap-2 mt-3">{invites.filter((i) => i.state === "invited").map((i) => (
           <Card key={i.id} tone="paper" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]"><div><b>{i.title}</b> by {i.owner_name} · your part: {i.part}</div><div className="flex gap-2"><ActForm gate={canAct} action={respondProjectAction} submit="Join" tone="dark"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="join" /></ActForm><ActForm gate={canAct} action={respondProjectAction} submit="Decline" tone="line"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div></Card>

@@ -15,7 +15,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   return (
     <Room className="max-w-[520px] mx-auto mt-2">
       <Display>Six digits, and you can act.</Display>
-      <Lead className="mt-3">We sent a code to <b className="text-ink">{actor.email}</b>. Reading needs nothing; posting, accepting and messaging wait for it.</Lead>
+      <Lead className="mt-3">A code is on its way to <b className="text-ink">{actor.email}</b>. Reading needs nothing; posting, accepting and messaging wait for it.</Lead>
       <ActForm action={verifyAction} submit="Confirm" className="mt-6 grid gap-4">
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <Field label="Code"><Input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required autoComplete="one-time-code" className="font-mono text-[20px] tracking-[0.3em]" /></Field>
