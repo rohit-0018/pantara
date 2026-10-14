@@ -3,6 +3,7 @@ import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Select, Textarea } 
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { takeReportAction, decideReportAction } from "@/app/_actions/ops";
+import { decideAppealAction } from "@/app/_actions/moderation";
 
 export const metadata = { title: "Reports" };
 
@@ -29,7 +30,7 @@ export default async function Reports() {
           ))}</div>
         )}
       </Room>
-      {q.appeals.length > 0 && <Room><Meta>Appeals</Meta><ul className="mt-2 grid gap-1 text-[13px]">{q.appeals.map((a) => <li key={a.id}><Pill>{a.state}</Pill> {a.by_name} · {a.about} · {a.body}</li>)}</ul></Room>}
+      {q.appeals.length > 0 && <Room><Meta>Appeals · {q.appeals.length}</Meta><div className="mt-2 grid gap-2">{q.appeals.map((a) => <Card key={a.id} tone="sunk" className="py-3 text-[13.5px]"><div><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill> <b>{a.by_name}</b> · {a.about} · {new Date(a.created_at).toLocaleString("en-GB")}</div><p className="mt-1">{a.body}</p>{a.state !== "decided" && <ActForm action={decideAppealAction} submit="Decide" tone="dark" follow={false} className="mt-2 flex gap-2 items-end flex-wrap"><input type="hidden" name="appealId" value={a.id} /><Field label="Decision"><Select name="decision"><option value="upheld">upheld (the decision is reversed)</option><option value="dismissed">dismissed</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>}</Card>)}</div></Room>}
     </div>
   );
 }

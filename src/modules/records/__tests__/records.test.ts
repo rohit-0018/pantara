@@ -67,8 +67,7 @@ describe("the resolver", () => {
     // @spec §How a record looks · 1, 2, 3, 10, U1, U5
     await fields();
     const me = await company(); const other = await company();
-    noteRecordView(me.co.id, "public", "PT"); noteRecordView(me.co.id, "member", null); noteRecordView(me.co.id, "self", "GB");
-    await new Promise((r) => setTimeout(r, 50));
+    await Promise.all([noteRecordView(me.co.id, "public", "PT"), noteRecordView(me.co.id, "member", null), noteRecordView(me.co.id, "self", "GB")]);
     const rows = await db().selectFrom("record_views").selectAll().where("company_id", "=", me.co.id).execute();
     expect(rows.length).toBe(2);
     expect(Object.keys(rows[0]!).sort()).toEqual(["at", "company_id", "country", "id", "viewer_kind"]);

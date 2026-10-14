@@ -77,6 +77,22 @@ describe("act files", () => {
     for (const f of walk(join(SRC, "app", "_actions"))) expect(readFileSync(f, "utf8").includes('import "@/registry/jobs"'), `${f} does not import the registry`).toBe(true);
   });
 
+  it("every notification href points at a route that exists", () => {
+    // @spec §Notifications · 6, U5
+    const routes = walk(join(SRC, "app")).filter((f) => /\/(page|route)\.tsx?$/.test(f)).map((f) => f.replace(SRC + "/app", "").replace(/\/\((public|member|operator)\)/g, "").replace(/\/(page|route)\.tsx?$/, "") || "/");
+    const matches = (href: string) => {
+      const path = href.replace(/[?#].*$/, "");
+      return routes.some((r) => { const re = new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+").replace(/\//g, "\\/") + "$"); return re.test(path); });
+    };
+    const hrefs = new Set<string>();
+    for (const f of [...walk(join(SRC, "modules")), ...walk(join(SRC, "core"))]) {
+      const src = readFileSync(f, "utf8");
+      for (const m of src.matchAll(/href: `([^`]+)`|href: "([^"]+)"/g)) hrefs.add((m[1] ?? m[2])!.replace(/\$\{[^}]+\}/g, "x"));
+    }
+    expect(hrefs.size).toBeGreaterThan(10);
+    for (const h of hrefs) expect(matches(h), `${h} resolves to no route`).toBe(true);
+  });
+
   it("nothing in src imports legacy", () => {
     for (const f of walk(SRC)) expect(/from\s+["'][^"']*legacy\//.test(readFileSync(f, "utf8")), `${f} imports legacy`).toBe(false);
   });

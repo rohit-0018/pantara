@@ -4,6 +4,8 @@ import { ticketsOf } from "@/modules/support/queries";
 import { Room, Display, Lead, Card, Field, Input, Textarea, Pill, Mono } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { openTicketAction } from "@/app/_actions/support";
+import { appealAction } from "@/app/_actions/moderation";
+import { myCases } from "@/modules/moderation/queries";
 
 export const metadata = { title: "Help" };
 
@@ -18,6 +20,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const sp = await searchParams;
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
+  const cases = actor?.companyId ? await myCases(actor.companyId) : { reports: [], appeals: [] };
   return (
     <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
       <Room>
@@ -37,6 +40,26 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <div className="md:col-span-2"><Field label="What happened"><Textarea name="body" required rows={4} maxLength={5000} /></Field></div>
         </ActForm>
       </Room>
+      {actor?.companyId && (cases.reports.length > 0 || cases.appeals.length > 0) && (
+        <Room>
+          <div className="font-semibold">Reports and appeals</div>
+          <ul className="mt-3 grid gap-2 text-[13.5px]">
+            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>Report · {r.kind} · {r.reason.slice(0, 80)}</span><span><Pill>{r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">{r.decision_reason}</span>}</span></li>)}
+            {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
+          </ul>
+        </Room>
+      )}
+      {actor?.companyId && (
+        <Room>
+          <div className="font-semibold">Appeal a decision</div>
+          <p className="text-[13.5px] text-ink-2 mt-1">A decision against your company (a restriction, a removed post, a dismissed report) can be appealed; you see where it has got to here.</p>
+          <ActForm action={appealAction} submit="Appeal" tone="line" className="mt-3 grid md:grid-cols-2 gap-3" follow={false}>
+            <Field label="What it is about"><Input name="about" required maxLength={200} /></Field>
+            <Field label="Report id, if appealing a decided report (optional)"><Input name="reportId" /></Field>
+            <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>
+          </ActForm>
+        </Room>
+      )}
       {mine.length > 0 && (
         <Room>
           <div className="font-semibold">What you have reported</div>

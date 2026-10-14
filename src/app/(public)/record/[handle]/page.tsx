@@ -7,8 +7,11 @@ import type { ViewerKind } from "@/core/visibility";
 import { recordFor } from "@/modules/records/queries";
 import { ScoreCard, Deliveries, DocumentsCard, VouchesCard, PeopleCard, ViewsFigure } from "@/modules/records/ui/RecordSections";
 import { Room, Display, Lead, Card, Meta, Pill, DemoMark, ButtonLink } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
+import { reportCompanyAction } from "@/app/_actions/moderation";
+import { Field, Input } from "@/ui/prim";
 import { fieldCatalogue } from "@/modules/public/queries";
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ as?: string }> }) {
@@ -20,7 +23,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
-  if (!previewAs) noteRecordView(r.company.id, r.viewerKind, (await headers()).get("x-vercel-ip-country"));
+  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await headers()).get("x-vercel-ip-country"));
   const c = r.company;
   const tz = actor?.settings.timezone ?? "Europe/London";
   const self = r.viewerKind === "self";
@@ -62,7 +65,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           </div>
           {self && <div className="ml-auto"><ViewsFigure r={r} /></div>}
         </div>
-        {!self && actor?.companyId && !previewAs && <div className="mt-5 flex gap-3 flex-wrap items-end"><OfferVouch toCompanyId={c.id} fields={await fieldCatalogue()} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>}
+        {!self && actor?.companyId && !previewAs && <div className="mt-5 flex gap-3 flex-wrap items-end"><OfferVouch toCompanyId={c.id} fields={await fieldCatalogue()} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /><ActForm action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm></div>}
       </Room>
       <div className="grid md:grid-cols-2 gap-4">{r.sections.filter((s) => s.shown || self).map((s) => cards[s.section] && <div key={s.section}>{cards[s.section]}</div>)}</div>
     </div>
