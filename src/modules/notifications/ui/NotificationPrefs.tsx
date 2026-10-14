@@ -10,7 +10,7 @@ export async function NotificationPrefs({ personId }: { personId: string }) {
   return (
     <Room id="notifications" as="section">
       <Meta>Notifications</Meta>
-      <p className="text-[13.5px] text-ink-2 mt-2">Per kind: in the product, and by email as each one happens, as an hourly digest, or not at all. Security notices always reach you.</p>
+      <p className="text-[13.5px] text-ink-2 mt-2">Per category: in the product, and by email as each one happens, as an hourly digest, or not at all. Security notices always reach you.</p>
       <div className="grid gap-2 mt-4">
         {prefs.map((p) => (
           <ActForm key={p.category} action={prefAction} submit="Save" tone="line" follow={false} className="grid md:grid-cols-[1fr_auto_160px_auto] gap-3 items-center rounded-[12px] bg-sunk px-3 py-2 text-[13px]">

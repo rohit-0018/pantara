@@ -66,4 +66,3 @@ export async function dispatchAfterCommit(e: Emitted) {
   }
 }
 
-export function _resetHandlersForTests() { inTx.clear(); afterCommit.clear(); }
