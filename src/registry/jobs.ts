@@ -6,3 +6,4 @@ import "@/modules/notifications/jobs";
 import "@/modules/jobs/jobs";
 import "@/modules/money/jobs";
 import "@/modules/projects/events";
+import "@/modules/records/events";

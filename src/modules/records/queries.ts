@@ -1,17 +1,15 @@
-// The record read (SPEC §How a record looks · 1, 9, U4). Week 1: identity and fields; deliveries and the score breakdown arrive with jobs.
+// The record read, resolver-driven (SPEC §A company record, §How a record looks · U1, U2, U3, U6).
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
+import type { Components } from "./score";
+import { SECTIONS } from "./schema";
 
-export type RecordView = {
-  company: { id: string; handle: string; name: string; kind: string; trade: string | null; location: string | null; size: string | null; description: string | null; score: number; state: string; created_at: Date; demo: boolean; in_directory: boolean };
-  fields: { id: string; name: string; hue_room: string; hue_deep: string; kind: string }[];
-  people: number;
-  viewerIsMember: boolean;
-  redirectedFrom: string | null;
-};
+export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
 
-/** null means "not found for this viewer": the address stays unknown to outsiders. */
-export async function recordFor(handle: string, viewer: Actor | null): Promise<RecordView | null> {
+/** null means "not found for this viewer". Fields the viewer may not see are absent (null), never blanked client-side. */
+export async function recordFor(handle: string, viewer: Actor | null, previewAs?: ViewerKind | null) {
   let company = await db().selectFrom("companies").selectAll().where("handle", "=", handle).executeTakeFirst();
   let redirectedFrom: string | null = null;
   if (!company) {
@@ -20,15 +18,94 @@ export async function recordFor(handle: string, viewer: Actor | null): Promise<R
     company = await db().selectFrom("companies").selectAll().where("id", "=", h.company_id).executeTakeFirstOrThrow();
     redirectedFrom = handle;
   }
-  const member = viewer ? await db().selectFrom("memberships").select("id").where("company_id", "=", company.id).where("person_id", "=", viewer.personId).where("removed_at", "is", null).executeTakeFirst() : undefined;
-  const viewerIsMember = !!member || !!viewer?.operator;
-  const visible = viewerIsMember || (company.state === "active" && (company.in_directory || !!viewer));
-  if (!visible) return null;
-  const fields = await db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id")
-    .select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute();
-  const people = await db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst();
+  const kind = await viewerKindFor(db(), viewer, company.id, previewAs);
+  const self = kind === "self" || kind === "operator";
+  const listed = company.state === "active" && (company.in_directory || kind !== "public");
+  if (!self && !listed) return null;
+  const map = await visibilityOf(db(), company.id);
+  const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);
+  const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, views, viewOpt, history] = await Promise.all([
+    db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute(),
+    db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst(),
+    db().selectFrom("documents as d").innerJoin("files as fl", "fl.id", "d.file_id").select(["d.id", "d.kind", "d.title", "d.issued_by", "d.valid_until", "d.created_at", "d.file_id", "fl.mime", "fl.bytes"]).where("d.company_id", "=", company.id).orderBy("d.created_at", "desc").execute(),
+    db().selectFrom("licences as l").leftJoin("persons as p", "p.id", "l.confirmed_by_person_id").select(["l.id", "l.kind", "l.number", "l.confirmed_at", "l.document_id", "p.name as confirmed_by_name"]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
+    db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
+      .leftJoin("confirmations as c", (jn) => jn.onRef("c.job_id", "=", "j.id").onRef("c.by_company_id", "=", "j.company_id")).leftJoin("persons as signer", "signer.id", "c.by_person_id")
+      .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signed_by"])
+      .where("j.holder_company_id", "=", company.id).where("j.state", "in", ["confirmed", "paid"]).orderBy("j.confirmed_at", "desc").limit(200).execute(),
+    db().selectFrom("record_pins").select(["job_id", "position"]).where("company_id", "=", company.id).execute(),
+    db().selectFrom("record_hidden_jobs").select("job_id").where("company_id", "=", company.id).execute(),
+    db().selectFrom("record_sections").select(["section", "position", "shown"]).where("company_id", "=", company.id).orderBy("position").execute(),
+    db().selectFrom("social_links").select(["id", "kind", "url"]).where("company_id", "=", company.id).execute(),
+    db().selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id").select(["p.id", "p.name", "p.headline", "p.bio", "m.role"]).where("m.company_id", "=", company.id).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).orderBy("m.created_at").execute(),
+    db().selectFrom("vouches as v").innerJoin("companies as o", "o.id", "v.from_company_id").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "v.year", "v.confirmed_at", "o.name as from_name", "o.handle as from_handle", "f.name as field_name"]).where("v.to_company_id", "=", company.id).where("v.state", "=", "confirmed").orderBy("v.confirmed_at", "desc").execute(),
+    db().selectFrom("record_views").select([sql<number>`count(*)`.as("n"), sql<string[]>`array_remove(array_agg(distinct country), null)`.as("countries")]).where("company_id", "=", company.id).where("at", ">", new Date(Date.now() - 30 * 86400_000)).executeTakeFirst(),
+    db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
+    db().selectFrom("score_history").select(["at", "score", "components", "cause_event_id"]).where("company_id", "=", company.id).orderBy("at", "desc").limit(60).execute(),
+  ]);
+  const hiddenIds = new Set(hidden.map((h) => h.job_id));
+  const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));
+  const visibleDeliveries = deliveries
+    .filter((d) => self || !hiddenIds.has(d.id) || (kind === "counterparty" && viewer?.companyId && d.poster_handle === viewer.companyHandle))
+    .map((d) => ({ ...d, price: BigInt(d.price), pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
+    .sort((a, b) => (pinPos.has(a.id) ? pinPos.get(a.id)! : 99) - (pinPos.has(b.id) ? pinPos.get(b.id)! : 99));
+  const components = company.score_components as Components;
+  // concentration: the share of confirmed deliveries with the single largest counterparty (computed, never hideable)
+  const byPoster = new Map<string, number>();
+  for (const d of deliveries) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
+  const concentration = deliveries.length ? Math.max(...byPoster.values()) / deliveries.length : 0;
+  const order = sections.length ? sections : SECTIONS.map((s, i) => ({ section: s, position: i, shown: true }));
   return {
-    company: { id: company.id, handle: company.handle, name: company.name, kind: company.kind, trade: company.trade, location: company.location, size: company.size, description: company.description, score: company.score, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory },
-    fields, people: Number(people?.n ?? 0), viewerIsMember, redirectedFrom,
+    company: {
+      id: company.id, handle: company.handle, name: company.name, kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,
+      trade: can("trade") ? company.trade : null, location: can("location") ? company.location : null, size: can("size") ? company.size : null,
+      description: can("description") ? company.description : null, headline: can("headline") ? company.headline : null, summary: can("summary") ? company.summary : null,
+      logo_file_id: can("logo") ? company.logo_file_id : null, photo_file_id: can("photo") ? company.photo_file_id : null, personal_profile_attached: company.personal_profile_attached, score_audience: company.score_audience,
+    },
+    viewerKind: kind, redirectedFrom, map, visibility: map as VisibilityMap,
+    score: can("score") ? { value: company.score, components } : null,
+    scoreHistory: can("score") ? history.map((h) => ({ ...h, components: h.components as Components })) : [],
+    fields: can("fields") ? fields : [], people: Number(people?.n ?? 0),
+    documents: can("documents") ? documents : [], licences: can("licences") ? licences : [],
+    deliveries: visibleDeliveries, deliveriesTotal: deliveries.length, concentration,
+    social: can("social") ? social : [],
+    profiles: can("personal_profile") && company.personal_profile_attached ? owners.filter((o) => o.bio || o.headline) : [],
+    vouches: can("vouches") ? vouches : [],
+    views: self && viewOpt?.show_viewers ? { n: Number(views?.n ?? 0), countries: views?.countries ?? [] } : null,
+    sections: order,
   };
+}
+
+export async function credentialByToken(token: string) {
+  const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.state", "co.kind"]).where("c.token", "=", token).executeTakeFirst();
+  if (!c) return null;
+  const fields = c.fields as string[];
+  const [deliveries, cfields, licences, identity] = await Promise.all([
+    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"]).executeTakeFirst().then(() => db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", (sql`(select company_id from credentials where id = ${c.id})`) as never).where("state", "in", ["confirmed", "paid"]).executeTakeFirst()),
+    db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("cf.kind", "=", "worked").execute(),
+    db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("confirmed_at", "is not", null).execute(),
+    db().selectFrom("identity_checks").select("checked_at").where("company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("kind", "=", "entity").where("state", "=", "passed").executeTakeFirst(),
+  ]);
+  const status = c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : c.state !== "active" ? "company-inactive" : "valid";
+  return {
+    status, handle: c.handle, name: c.name, kind: c.kind, issuedAt: c.created_at, expiresAt: c.expires_at, checkedAt: new Date(),
+    facts: {
+      ...(fields.includes("name") ? { name: c.name } : {}),
+      ...(fields.includes("score") ? { score: c.score } : {}),
+      ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
+      ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
+      ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind} ${l.number}`) } : {}),
+      ...(fields.includes("identity") ? { entityCheckPassed: !!identity } : {}),
+    },
+  };
+}
+
+export async function credentialsOf(companyId: string) {
+  return db().selectFrom("credentials").select(["id", "token", "fields", "created_at", "expires_at", "revoked_at"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
+}
+
+export async function licencesToConfirm(personId: string) {
+  // licences declared by other companies that this verified person could confirm
+  return db().selectFrom("licences as l").innerJoin("companies as c", "c.id", "l.company_id").select(["l.id", "l.kind", "l.number", "c.name", "c.handle"]).where("l.confirmed_at", "is", null)
+    .where(sql<boolean>`not exists (select 1 from memberships m where m.person_id = ${personId} and m.company_id = l.company_id and m.removed_at is null)`).orderBy("l.created_at", "desc").limit(50).execute();
 }

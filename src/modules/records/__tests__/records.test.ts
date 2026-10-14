@@ -1,0 +1,182 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { db, tx } from "@/core/db/client";
+import { betaQuantile, betaCdf } from "@/core/stats";
+import { visible, viewerKindFor } from "@/core/visibility";
+import { noteRecordView } from "@/core/views";
+import { sniffMime } from "@/core/files";
+import "../events";
+import { uploadDocument, declareLicence, confirmLicence } from "../acts/documents";
+import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
+import { makeCredential, revokeCredential } from "../acts/credentials";
+import { recordFor, credentialByToken } from "../queries";
+import { computeScore } from "../score";
+import { recomputeScore } from "../acts/score";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { updateCompany, setFields } from "@/modules/companies/acts/company";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
+async function company(opts: { checked?: boolean } = {}) {
+  const p = await makePerson(); const co = await makeCompany(p.id);
+  if (opts.checked !== false) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+const tomorrow = () => new Date(Date.now() + 86400_000);
+async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
+  const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
+  await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  return j;
+}
+
+describe("the resolver", () => {
+  it("one rule decides what a kind of viewer sees; computed fields are exempt; preview only lowers", async () => {
+    // @spec §How a record looks · 4, 5, 7, 8, U2, U3, U6
+    const map = { location: "members" as const, documents: "counterparties" as const, description: "nobody" as const };
+    expect(visible("public", "location", map)).toBe(false); expect(visible("member", "location", map)).toBe(true);
+    expect(visible("member", "documents", map)).toBe(false); expect(visible("counterparty", "documents", map)).toBe(true);
+    expect(visible("counterparty", "description", map)).toBe(false); expect(visible("self", "description", map)).toBe(true);
+    expect(visible("public", "deliveries", map)).toBe(true); expect(visible("public", "concentration", { deliveries: "nobody", concentration: "nobody" })).toBe(true);
+    expect(visible("public", "score", {}, "members")).toBe(false); expect(visible("member", "score", {}, "members")).toBe(true); expect(visible("member", "score", {}, "counterparties")).toBe(false);
+    await fields();
+    const me = await company(); const other = await company(); const stranger = await makePerson();
+    expect(await viewerKindFor(db(), null, me.co.id)).toBe("public");
+    expect(await viewerKindFor(db(), await actorFor(stranger.id), me.co.id)).toBe("member");
+    expect(await viewerKindFor(db(), other.actor, me.co.id)).toBe("member");
+    expect(await viewerKindFor(db(), me.actor, me.co.id)).toBe("self");
+    expect(await viewerKindFor(db(), me.actor, me.co.id, "public")).toBe("public");
+    expect(await viewerKindFor(db(), other.actor, me.co.id, "public")).toBe("member"); // a non-owner cannot preview as anything
+    await settle(me, other);
+    expect(await viewerKindFor(db(), other.actor, me.co.id)).toBe("counterparty");
+    await setVisibility({ field: "location", audience: "counterparties" }, { actor: me.actor });
+    await updateCompany({ location: "Lisbon" }, { actor: me.actor });
+    expect((await recordFor(me.co.handle, null))!.company.location).toBeNull();
+    expect((await recordFor(me.co.handle, await actorFor(stranger.id)))!.company.location).toBeNull();
+    expect((await recordFor(me.co.handle, other.actor))!.company.location).toBe("Lisbon");
+    expect((await recordFor(me.co.handle, me.actor, "member"))!.company.location).toBeNull();
+    expect((await recordFor(me.co.handle, me.actor))!.company.location).toBe("Lisbon");
+  });
+
+  it("views count a kind and a country, nothing identifying; sections, headline, pins and hides apply on the read", async () => {
+    // @spec §How a record looks · 1, 2, 3, 10, U1, U5
+    await fields();
+    const me = await company(); const other = await company();
+    noteRecordView(me.co.id, "public", "PT"); noteRecordView(me.co.id, "member", null); noteRecordView(me.co.id, "self", "GB");
+    await new Promise((r) => setTimeout(r, 50));
+    const rows = await db().selectFrom("record_views").selectAll().where("company_id", "=", me.co.id).execute();
+    expect(rows.length).toBe(2);
+    expect(Object.keys(rows[0]!).sort()).toEqual(["at", "company_id", "country", "id", "viewer_kind"]);
+    expect((await recordFor(me.co.handle, me.actor))!.views).toBeNull();
+    await toggleViewers({ on: true }, { actor: me.actor });
+    expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
+    await setHeadline({ headline: "We ship indexers", summary: "Three people, one trade." }, { actor: me.actor });
+    await setSections({ sections: [{ section: "score", shown: true }, { section: "deliveries", shown: true }, { section: "about", shown: false }] }, { actor: me.actor });
+    const r = (await recordFor(me.co.handle, null))!;
+    expect(r.company.headline).toBe("We ship indexers");
+    expect(r.sections.map((s) => [s.section, s.shown])).toEqual([["score", true], ["deliveries", true], ["about", false]]);
+    const a = await settle(other, me); const b = await settle(other, me);
+    expect(await pinJob({ jobId: a.jobId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-yours" });
+    expect((await pinJob({ jobId: b.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect((await hideJob({ jobId: a.jobId }, { actor: me.actor })).ok).toBe(true);
+    const pub = (await recordFor(me.co.handle, null))!;
+    expect(pub.deliveries.map((d) => d.code)).toEqual([b.code]);
+    expect(pub.deliveriesTotal).toBe(2);
+    expect((await recordFor(me.co.handle, other.actor))!.deliveries.map((d) => d.code).sort()).toEqual([a.code, b.code].sort()); // the counterparty still sees its own
+    expect((await recordFor(me.co.handle, me.actor))!.deliveries.map((d) => [d.code, d.pinned, d.hidden])).toEqual([[b.code, true, false], [a.code, false, true]]);
+  });
+});
+
+describe("documents, licences, credentials", () => {
+  it("files are judged by bytes and capped; a licence is confirmed only by a verified outsider, and the database refuses a member", async () => {
+    // @spec §A company record · 5, 6, U1, U2
+    await fields();
+    const me = await company();
+    expect(sniffMime(Buffer.from("hello world, not a file at all"))).toBeNull();
+    expect(await uploadDocument({ kind: "certificate", title: "Cert", file: Buffer.from("not a pdf at all, just text here") }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-type" });
+    expect(await uploadDocument({ kind: "certificate", title: "Cert", file: Buffer.concat([PDF, Buffer.alloc(11 * 1024 * 1024)]) }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-too-big" });
+    const doc = shows(await uploadDocument({ kind: "licence", title: "SRA certificate", file: PDF }, { actor: me.actor }));
+    const file = await db().selectFrom("files").selectAll().where("id", "=", doc.fileId).executeTakeFirstOrThrow();
+    expect(file).toMatchObject({ mime: "application/pdf", kind: "document", owner_company_id: me.co.id });
+    expect(file.storage_key).not.toContain(me.co.id);
+    const lic = shows(await declareLicence({ kind: "sra", number: "123456", documentId: doc.documentId }, { actor: me.actor }));
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: me.actor })).toMatchObject({ ok: false, code: "self-confirm" });
+    const colleague = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: colleague.id, company_id: me.co.id, role: "manager" }).execute();
+    await expect(db().updateTable("licences").set({ confirmed_by_person_id: colleague.id, confirmed_at: new Date() }).where("id", "=", lic.licenceId).execute()).rejects.toThrow(/member of the company/);
+    const unchecked = await company({ checked: false });
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: unchecked.actor })).toMatchObject({ ok: false, code: "unverified-confirmer" });
+    const outsider = await company();
+    expect((await confirmLicence({ licenceId: lic.licenceId }, { actor: outsider.actor })).ok).toBe(true);
+    const r = (await recordFor(me.co.handle, null))!;
+    expect(r.licences[0]).toMatchObject({ kind: "sra", number: "123456" });
+    expect(r.licences[0]!.confirmed_at).toBeInstanceOf(Date);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("licence.confirmed");
+    expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true });
+  });
+
+  it("a credential is checkable with no account, reads the live record, and says when it is revoked or expired", async () => {
+    // @spec §A company record · 8, U4
+    await fields();
+    const me = await company(); const other = await company();
+    await settle(other, me);
+    const c = shows(await makeCredential({ fields: ["name", "score", "deliveries", "fields"], expiresInDays: 30 }, { actor: me.actor }));
+    const checked = (await credentialByToken(c.token))!;
+    expect(checked.status).toBe("valid");
+    expect(checked.facts).toMatchObject({ name: me.co.handle ? expect.any(String) : "", deliveries: 1 });
+    expect("licences" in checked.facts).toBe(false);
+    expect(await credentialByToken("nope-nope-nope")).toBeNull();
+    await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor });
+    expect((await credentialByToken(c.token))!.status).toBe("revoked");
+    const e = shows(await makeCredential({ fields: ["score"] }, { actor: me.actor }));
+    await db().updateTable("credentials").set({ expires_at: new Date(Date.now() - 1000) }).where("id", "=", e.credentialId).execute();
+    expect((await credentialByToken(e.token))!.status).toBe("expired");
+  });
+});
+
+describe("the score", () => {
+  it("quantile maths", () => {
+    expect(betaCdf(0.5, 1, 1)).toBeCloseTo(0.5, 6);
+    expect(betaQuantile(0.05, 1, 1)).toBeCloseTo(0.05, 5);
+    expect(betaQuantile(0.05, 2, 2)).toBeCloseTo(0.1354, 3);
+    expect(betaQuantile(0.05, 12, 2)).toBeGreaterThan(0.6);
+  });
+
+  it("every component traces to rows, self-supplied facts cap at 50, each change writes history naming its cause, and vouches never enter it", async () => {
+    // @spec §A company record · 2, 3, U6; §Vouches · U5; design/04 §The score
+    await fields();
+    const me = await company(); // email proven 8 + person check 6 (company kind)
+    let s = await computeScore(db(), me.co.id);
+    expect(s.components.identity).toMatchObject({ points: 14, emailProven: true, identityPassed: true, entityPassed: false });
+    expect(s.components.profile.points).toBe(0);
+    expect(s.score).toBe(14);
+    await updateCompany({ description: "We build and operate indexers for protocol teams across three chains.", location: "Lisbon" }, { actor: me.actor });
+    await setFields({ worked: ["PR"], wanted: [] }, { actor: me.actor });
+    s = await computeScore(db(), me.co.id);
+    expect(s.components.profile.grounds).toMatchObject({ description: true, location: true, fields: true, licence: false, document: false, personal_profile: false });
+    expect(s.score).toBe(14 + 15);
+    const hist = await db().selectFrom("score_history").select(["score", "cause_event_id"]).where("company_id", "=", me.co.id).orderBy("at").execute();
+    expect(hist.map((h) => h.score)).toEqual([24, 29]); // the seed wrote no events; the first recompute runs on the first act
+    expect(hist.every((h) => h.cause_event_id !== null)).toBe(true);
+    const r = (await recordFor(me.co.handle, null))!;
+    expect(r.score!.value).toBe(29);
+
+    const posters = await Promise.all([company(), company(), company()]);
+    await settle(posters[0]!, me); await settle(posters[0]!, me); await settle(posters[1]!, me);
+    s = await computeScore(db(), me.co.id);
+    expect(s.components.delivery).toMatchObject({ confirmed: 3, failures: 0, counterparties: 2 });
+    expect(s.components.delivery.alpha).toBeCloseTo(2 + 1 + 0.5 + 1, 3);
+    expect(s.components.delivery.points).toBeGreaterThan(5);
+    expect(s.score).toBe(29 + s.components.delivery.points);
+    expect((await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score).toBe(s.score);
+    // a vouch changes nothing: this file never reads the table
+    const src = readFileSync(join(process.cwd(), "src/modules/records/score.ts"), "utf8");
+    expect(/vouch/i.test(src.replace(/\/\/.*$/gm, ""))).toBe(false);
+    expect(await tx((t) => recomputeScore(t, me.co.id, null))).toBe(s.score);
+  });
+});

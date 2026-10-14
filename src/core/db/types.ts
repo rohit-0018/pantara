@@ -64,6 +64,7 @@ export interface Companies {
   demo: Generated<boolean>;
   description: string | null;
   handle: string;
+  headline: string | null;
   id: string;
   in_directory: Generated<boolean>;
   kind: Generated<string>;
@@ -75,10 +76,12 @@ export interface Companies {
   plan: Generated<string>;
   race_opt_in: Generated<boolean>;
   score: Generated<number>;
+  score_audience: Generated<string>;
   score_components: Generated<Json>;
   size: string | null;
   state: Generated<string>;
   state_reason: string | null;
+  summary: string | null;
   trade: string | null;
   updated_at: Generated<Timestamp>;
   vat_number: string | null;
@@ -140,6 +143,16 @@ export interface CounterOffers {
   state: Generated<string>;
 }
 
+export interface Credentials {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp | null;
+  fields: Generated<Json>;
+  id: string;
+  revoked_at: Timestamp | null;
+  token: string;
+}
+
 export interface CreditLedger {
   at: Generated<Timestamp>;
   balance_after: number;
@@ -185,6 +198,18 @@ export interface DeletionRequests {
   requested_at: Generated<Timestamp>;
   scheduled_for: Timestamp;
   state: Generated<string>;
+}
+
+export interface Documents {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  file_id: string;
+  id: string;
+  issued_by: string | null;
+  kind: string;
+  title: string;
+  valid_until: Timestamp | null;
 }
 
 export interface EmailCodes {
@@ -483,6 +508,17 @@ export interface LedgerEntries {
   ref: string;
 }
 
+export interface Licences {
+  company_id: string;
+  confirmed_at: Timestamp | null;
+  confirmed_by_person_id: string | null;
+  created_at: Generated<Timestamp>;
+  document_id: string | null;
+  id: string;
+  kind: string;
+  number: string;
+}
+
 export interface MailOutbox {
   attempts: Generated<number>;
   created_at: Generated<Timestamp>;
@@ -681,6 +717,43 @@ export interface RateAttempts {
   subject_hash: string;
 }
 
+export interface RecordHiddenJobs {
+  company_id: string;
+  job_id: string;
+}
+
+export interface RecordPins {
+  company_id: string;
+  job_id: string;
+  position: Generated<number>;
+}
+
+export interface RecordSections {
+  company_id: string;
+  position: Generated<number>;
+  section: string;
+  shown: Generated<boolean>;
+}
+
+export interface RecordViewOpt {
+  company_id: string;
+  show_viewers: Generated<boolean>;
+}
+
+export interface RecordViews {
+  at: Generated<Timestamp>;
+  company_id: string;
+  country: string | null;
+  id: Generated<Int8>;
+  viewer_kind: string;
+}
+
+export interface RecordVisibility {
+  audience: string;
+  company_id: string;
+  field: string;
+}
+
 export interface RecoveryCodes {
   code_hash: string;
   person_id: string;
@@ -832,6 +905,21 @@ export interface TermsVersions {
   version: string;
 }
 
+export interface Vouches {
+  confirmed_at: Timestamp | null;
+  confirmed_by_person_id: string | null;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  field_id: string;
+  from_company_id: string;
+  id: string;
+  offered_at: Generated<Timestamp>;
+  offered_by_person_id: string;
+  state: Generated<string>;
+  to_company_id: string;
+  year: number;
+}
+
 export interface DB {
   admin_actions: AdminActions;
   assistant_threads: AssistantThreads;
@@ -843,11 +931,13 @@ export interface DB {
   conversation_members: ConversationMembers;
   conversations: Conversations;
   counter_offers: CounterOffers;
+  credentials: Credentials;
   credit_ledger: CreditLedger;
   credit_prices: CreditPrices;
   cut_templates: CutTemplates;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;
+  documents: Documents;
   email_codes: EmailCodes;
   engine_calls: EngineCalls;
   events: Events;
@@ -871,6 +961,7 @@ export interface DB {
   jobs_queue: JobsQueue;
   ledger_balances: LedgerBalances;
   ledger_entries: LedgerEntries;
+  licences: Licences;
   mail_outbox: MailOutbox;
   member_invites: MemberInvites;
   memberships: Memberships;
@@ -888,6 +979,12 @@ export interface DB {
   projects: Projects;
   rail_webhooks: RailWebhooks;
   rate_attempts: RateAttempts;
+  record_hidden_jobs: RecordHiddenJobs;
+  record_pins: RecordPins;
+  record_sections: RecordSections;
+  record_view_opt: RecordViewOpt;
+  record_views: RecordViews;
+  record_visibility: RecordVisibility;
   recovery_codes: RecoveryCodes;
   requests: Requests;
   reserved_handles: ReservedHandles;
@@ -904,4 +1001,5 @@ export interface DB {
   support_tickets: SupportTickets;
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;
+  vouches: Vouches;
 }

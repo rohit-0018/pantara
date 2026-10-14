@@ -1,0 +1,81 @@
+// records.uploadDocument / uploadImage / declareLicence / confirmLicence — SPEC §A company record · 5, 6, U1, U2
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { takeFile } from "@/core/files";
+import { notify } from "@/core/notify";
+import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput } from "../schema";
+
+const WithFile = <T extends z.ZodRawShape>(s: z.ZodObject<T>) => s.extend({ file: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)) });
+
+export const uploadDocument = defineAct({
+  name: "records.uploadDocument",
+  input: WithFile(UploadDocumentInput),
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const f = await takeFile(tx, input.file, { kind: "document", ownerCompanyId: actor.companyId, allow: ["application/pdf", "image/png", "image/jpeg", "image/webp"] });
+    const id = uuidv7();
+    await tx.insertInto("documents").values({ id, company_id: actor.companyId!, kind: input.kind, file_id: f.id, title: input.title, issued_by: input.issuedBy || null, valid_until: input.validUntil ?? null }).execute();
+    await emit({ name: "document.uploaded", subjectType: "company", subjectId: actor.companyId!, data: { documentId: id, kind: input.kind, mime: f.mime, bytes: f.bytes } });
+    return did(`${input.title} is on your record (${f.mime.split("/")[1]}, ${(f.bytes / 1024).toFixed(0)} KB).`, { href: "/record", shows: { documentId: id, fileId: f.id } });
+  },
+});
+
+export const uploadImage = defineAct({
+  name: "records.uploadImage",
+  input: WithFile(UploadImageInput),
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const f = await takeFile(tx, input.file, { kind: input.kind, ownerCompanyId: actor.companyId, allow: ["image/png", "image/jpeg", "image/webp"] });
+    await tx.updateTable("companies").set(input.kind === "logo" ? { logo_file_id: f.id } : { photo_file_id: f.id }).where("id", "=", actor.companyId!).execute();
+    await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { [input.kind]: f.id } });
+    return did(`${input.kind === "logo" ? "Logo" : "Photo"} updated.`, { href: "/record", shows: { fileId: f.id } });
+  },
+});
+
+export const declareLicence = defineAct({
+  name: "records.declareLicence",
+  input: DeclareLicenceInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    if (input.documentId) {
+      const doc = await tx.selectFrom("documents").select("id").where("id", "=", input.documentId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+      if (!doc) throw new Refused("That document is not on your record.", "not-found");
+    }
+    const id = uuidv7();
+    await tx.insertInto("licences").values({ id, company_id: actor.companyId!, kind: input.kind, number: input.number, document_id: input.documentId ?? null }).execute();
+    await emit({ name: "licence.declared", subjectType: "company", subjectId: actor.companyId!, data: { licenceId: id, kind: input.kind } });
+    return did(`${input.kind} ${input.number} declared. It counts once somebody outside your company confirms it.`, { href: "/record", shows: { licenceId: id } });
+  },
+});
+
+export const confirmLicence = defineAct({
+  name: "records.confirmLicence",
+  input: LicenceIdInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const l = await tx.selectFrom("licences").innerJoin("companies", "companies.id", "licences.company_id").selectAll("licences").select("companies.name").where("licences.id", "=", input.licenceId).forUpdate("licences").executeTakeFirst();
+    if (!l) throw new Refused("No such licence.", "not-found");
+    if (l.confirmed_at) throw new Refused("It is already confirmed.", "already-confirmed");
+    const mine = await tx.selectFrom("memberships").select("id").where("person_id", "=", actor.personId).where("company_id", "=", l.company_id).where("removed_at", "is", null).executeTakeFirst();
+    if (mine) throw new Refused("A licence is confirmed by somebody outside the company it belongs to.", "self-confirm");
+    const trust = await tx.selectFrom("identity_checks").select("id").where("person_id", "=", actor.personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst();
+    if (!trust) throw new Refused("Pass an identity check before confirming somebody's licence; the confirmation names you.", "unverified-confirmer");
+    try {
+      await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
+    } catch (e) {
+      if (String(e).includes("licences_self_confirm")) throw new Refused("The database refused: you are a member of that company.", "self-confirm");
+      throw e;
+    }
+    const ev = await emit({ name: "licence.confirmed", subjectType: "company", subjectId: l.company_id, data: { licenceId: l.id, kind: l.kind, byPersonId: actor.personId } });
+    const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", l.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
+    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${actor.personName ?? actor.email} confirmed your ${l.kind}`, href: "/record", eventId: ev.id });
+    return did(`Confirmed. ${l.name}'s record names you as the confirmer.`, { href: `/record` });
+  },
+});

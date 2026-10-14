@@ -9,6 +9,7 @@ import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
 import { VerificationRoom } from "@/modules/verification/ui/VerificationRoom";
 import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs";
+import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 
 export const metadata = { title: "Settings" };
 
@@ -31,7 +32,7 @@ export default async function Settings() {
         <Display>Settings</Display>
         <Lead className="mt-2">One place for your account, your company, your privacy and your notifications. Changing anything takes effect on the next screen.</Lead>
         <nav className="mt-3 flex gap-2 flex-wrap text-[12.5px]">
-          {["account", "security", "verification", "sessions", "company", "people", "notifications", "privacy", "data"].map((t) => <a key={t} href={`#${t}`} className="rounded-full bg-sunk px-3 py-1 hover:bg-line">{t}</a>)}
+          {["account", "security", "verification", "sessions", "company", "record", "people", "notifications", "privacy", "data"].map((t) => <a key={t} href={`#${t}`} className="rounded-full bg-sunk px-3 py-1 hover:bg-line">{t}</a>)}
         </nav>
       </div>
 
@@ -129,6 +130,8 @@ export default async function Settings() {
           ) : <p className="text-[13px] text-ink-3 mt-3">{canEdit.why}</p>}
         </Room>
       )}
+
+      {company && <RecordRoom actor={actor} />}
 
       {company && (
         <Room id="people" as="section">

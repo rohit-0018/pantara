@@ -100,6 +100,21 @@ Routes: `/record` (own), `/record/[handle]`, `/record/[handle]/history`, `/c/[to
 Tests: resolver matrix (4 audiences × 3 viewer kinds × computed/not); self-confirm refused
 by the DB; vanity change leaves a redirect; view count stores nothing identifying;
 preview-as renders without changing the session.
+Built 2026-10-14 (`records.test.ts`): migration 0004 (documents, licences with the
+self-confirm trigger, record_visibility, sections, pins, hidden jobs, views, view opt,
+credentials; vouches table with its confirmer trigger), `core/visibility.ts` (THE resolver:
+`viewerKindFor` incl. preview-as that only lowers, `visible` with computed fields exempt
+and the score's own audience), `core/files.ts` (`takeFile`: bytes sniffed, 10 MB cap,
+random key; `fileForViewer` follows the record's `documents` audience), `core/views.ts`,
+`core/stats.ts` (regularized incomplete beta → q05), `records/score.ts` (identity 20,
+profile 30, delivery 50 via Beta q05, paying 25, self cap 50; history row per change
+naming the cause; never reads vouches — a test greps), listeners on every event that can
+move it, acts uploadDocument/uploadImage/declareLicence/confirmLicence (verified outsider
+only), setVisibility/setSections/setHeadline/pin/unpin/hide/unhide/setScoreAudience/
+toggleViewers/attachPersonalProfile, makeCredential/revokeCredential; `recordFor` (one
+resolver-driven read), `credentialByToken` (no session), pages `/record`,
+`/record/[handle]` (+`?as=`), `/record/[handle]/history`, `/c/[token]`, Settings → Record.
+Not yet: OG image per record (week 4 every-screen pass), reports and appeals (moderation).
 
 ## 6. `vouches` — §Vouches (9+6)
 

@@ -38,9 +38,9 @@ describe("signed out", () => {
     await db().updateTable("companies").set({ in_directory: false }).where("id", "=", co.id).execute();
     expect(await recordFor(co.handle, null)).toBeNull();
     const stranger = await actorFor((await makePerson()).id);
-    expect((await recordFor(co.handle, stranger))?.viewerIsMember).toBe(false);
+    expect((await recordFor(co.handle, stranger))?.viewerKind).toBe("member");
     const asOwner = await actorFor(owner.id, co.id, "owner");
-    expect((await recordFor(co.handle, asOwner))?.viewerIsMember).toBe(true);
+    expect((await recordFor(co.handle, asOwner))?.viewerKind).toBe("self");
     await db().updateTable("companies").set({ state: "suspended", state_reason: "x" }).where("id", "=", co.id).execute();
     expect(await recordFor(co.handle, stranger)).toBeNull();
     expect((await recordFor(co.handle, asOwner))?.company.state).toBe("suspended");

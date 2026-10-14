@@ -1,0 +1,24 @@
+// Everything that can move a score recomputes it inside the same transaction (design/04 §The score).
+import { onEvent, type Emitted } from "@/core/events";
+import type { Tx } from "@/core/db/client";
+import { recomputeScore } from "./acts/score";
+
+async function forCompanies(e: Emitted, tx: Tx, ids: (string | null | undefined)[]) {
+  for (const id of [...new Set(ids.filter((x): x is string => !!x))]) await recomputeScore(tx, id, e.id);
+}
+const d = (e: Emitted) => (e.data ?? {}) as Record<string, string | undefined>;
+
+onEvent("job.confirmed", (e, tx) => forCompanies(e, tx, [d(e).posterCompanyId, d(e).holderCompanyId]));
+onEvent("job.paid", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
+onEvent("job.handed_back", (e, tx) => forCompanies(e, tx, [d(e).holderCompanyId]));
+onEvent("dispute.decided", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
+onEvent("identity.passed", async (e, tx) => {
+  const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
+  await forCompanies(e, tx, ids);
+});
+for (const name of ["company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "record.changed", "person.profile_changed"]) {
+  onEvent(name, async (e, tx) => {
+    const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
+    await forCompanies(e, tx, ids);
+  });
+}
