@@ -47,6 +47,13 @@ format on every screen, posting to one company, held messages released on a shar
 the terms banner, saved views answered on open, score causes named. 128 tests, 26 journeys.
 What stays open is in DEVIATIONS with who decides it.
 
+Verification pass, same evening: two further read-only agents re-checked every fix above
+against code and tests. They confirmed the fixes exist and found three defects in them
+(readmission to a room stayed locked out, editing a room-only job would have made it
+public, the USDC instruction divided by the wrong unit), one test that was never collected
+(the invoice PDF), posted markers lost on saving a Studio plan, and a dozen date calls
+still on the defaults. All fixed and tested the same evening: 131 tests, 28 journeys.
+
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
 not yet granted; the reconciliation of DEVIATIONS with the client is a meeting, not code.
