@@ -12,6 +12,7 @@ import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { holdForJob } from "@/modules/money/queries";
+import { canOpen } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { STATE_LABEL } from "@/modules/jobs/schema";
@@ -44,6 +45,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const tz = actor?.settings ?? DEFAULT_FMT;
   const when = (d: Date | null) => d ? fmtDateTime(d, tz) : null;
   const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted", "delivered"].includes(job.state); // the same rule as the work list
+  // a job cut from a message names its thread, for a viewer who can open that thread (a later holder from the market cannot)
+  const cutEvent = history.find((e) => (e.data as { fromConversation?: string } | null)?.fromConversation);
+  const cutId = cutEvent ? (cutEvent.data as { fromConversation: string }).fromConversation : null;
+  const cutFrom = cutId && actor?.companyId && (await canOpen(cutId, actor.companyId)) ? cutId : null;
   return (
     <div className="grid gap-6 pt-2">
       <Room>
@@ -52,7 +57,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Meta><Mono>{job.code}</Mono> · <Pill hue={{ room: job.hue_room, deep: job.hue_deep }}>{job.field_name}</Pill>{job.job_type_name && <> · {job.job_type_name}</>} · <Pill>{STATE_LABEL[job.state] ?? job.state}</Pill>{job.demo && <DemoMark />}</Meta>
             <Display className="mt-2">{job.title}</Display>
             <StateStrip state={job.state} holdsFunds={job.paymentTerms.hold !== "none"} />
-            {(() => { const cut = history.find((e) => (e.data as { fromConversation?: string } | null)?.fromConversation); const from = cut ? (cut.data as { fromConversation: string }).fromConversation : null; return from && (job.viewerIsPoster || job.viewerIsHolder) ? <p className="mt-2 text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${from}`}>open the thread</Link></p> : null; })()}
+            {cutFrom && <p className="mt-2 text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
             {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="mt-2 text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
             <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</Lead>
           </div>

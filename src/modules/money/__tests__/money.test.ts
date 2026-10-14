@@ -120,6 +120,21 @@ describe("held funds on the manual rail", () => {
     expect((await holdForJob(jobId))!.rail_release_ref).toBe("TRF-1");
   });
 
+  it("a job delivered before its hold was funded is in the operator's queue until the payer pays", async () => {
+    // design/08 §Disagreement: nothing releases an unfunded hold; the operator must at least see it
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    await deliver({ jobId }, { actor: holder.actor });
+    expect((await opsMoney()).unfunded.map((h) => h.id)).toContain(hold.id);
+    const f = await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    const reference = (shows(f) as { reference: string | null }).reference!;
+    expect((await confirmReceipt({ holdId: hold.id, reference }, { actor: await operator() })).ok).toBe(true);
+    expect((await opsMoney()).unfunded.map((h) => h.id)).not.toContain(hold.id);
+    await balanced();
+  });
+
   it("a funded hold is refunded when the holder hands back; an unfunded one is cancelled on withdrawal", async () => {
     // design/08 §The lifecycle (refund, cancel)
     await fields();

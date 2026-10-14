@@ -24,8 +24,13 @@ export async function vouchDetails(ids: string[]) {
 /** Rooms this company is in, however many there are (Figure 8: "rooms that built themselves"). */
 export async function roomCount(companyId: string): Promise<number> {
   const r = await db().selectFrom("conversation_members as me").innerJoin("conversations as c", "c.id", "me.conversation_id").select(db().fn.countAll<number>().as("n"))
-    .where("me.company_id", "=", companyId).where("me.left_at", "is", null).where("c.kind", "=", "job").executeTakeFirst();
+    .where("me.company_id", "=", companyId).where("me.left_at", "is", null).where("me.archived", "=", false).where("c.kind", "=", "job").executeTakeFirst(); // archived rooms leave the count as they leave the list
   return Number(r?.n ?? 0);
+}
+
+/** Whether a company can open a conversation at all (a member who has not left). */
+export async function canOpen(conversationId: string, companyId: string): Promise<boolean> {
+  return !!(await db().selectFrom("conversation_members").select("conversation_id").where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst());
 }
 
 export async function conversationsFor(companyId: string, opts: { archived?: boolean } = {}) {

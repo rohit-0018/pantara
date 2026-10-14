@@ -79,8 +79,11 @@ export async function opsMoney() {
   // money held on a job delivered more than seven days ago with no second tick: nobody can release it but the parties, so the operator sees it and can ask (design/08 §Disagreement)
   const waiting = (await holdRow().select("j.delivered_at").where("h.state", "=", "held").where("j.state", "=", "delivered").where("j.delivered_at", "<", new Date(Date.now() - 7 * 86400_000)).orderBy("j.delivered_at", "asc").limit(100).execute())
     .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
+  // delivered, never funded: the payer owes a hold that nothing will release; the operator asks or decides
+  const unfunded = (await holdRow().select("j.delivered_at").where("h.state", "=", "pending").where("j.state", "in", ["delivered", "confirmed"]).orderBy("j.delivered_at", "asc").limit(100).execute())
+    .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   return {
-    waiting,
+    waiting, unfunded,
     receipts: holds.filter((h) => h.state === "pending"),
     releases: holds.filter((h) => h.state === "released" || h.state === "split"),
     refunds: holds.filter((h) => h.state === "refunded"),
