@@ -6,6 +6,7 @@ import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
+import { respondRequestAction } from "@/app/_actions/messages";
 
 export const metadata = { title: "Requests" };
 
@@ -29,6 +30,7 @@ export default async function Requests() {
             return (
               <Card key={r.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
                 <div><Link className="font-semibold underline" href={`/record/${r.from_handle}`}>{r.from_name}</Link> {KIND[r.kind] ?? r.kind}{v && <> · {v.field_name} · {v.year}</>}{r.body && <div className="text-ink-2 mt-0.5">{r.body}</div>}<div className="text-[12px] text-ink-3">{new Date(r.created_at).toLocaleString("en-GB", { timeZone: tz })}</div></div>
+                {r.kind !== "vouch" && <div className="flex gap-2"><ActForm action={respondRequestAction} submit={r.kind === "introduction" ? "Agree and open a room" : "Accept"} tone="dark" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm action={respondRequestAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
                 {r.kind === "vouch" && <div className="flex gap-2"><ActForm action={confirmVouchAction} submit="Confirm" tone="dark" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm><ActForm action={ignoreVouchAction} submit="Ignore" tone="line" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm></div>}
               </Card>
             );

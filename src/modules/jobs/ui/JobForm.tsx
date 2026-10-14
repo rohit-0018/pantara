@@ -9,9 +9,10 @@ export type FormValues = {
   criteria?: { text: string }[]; paymentTerms?: Partial<PaymentTerms>; visibility?: string; societyId?: string | null;
 };
 
-export function JobForm({ action, submit, values, fields, jobTypes, hidden, secondary }: {
+export function JobForm({ action, submit, values, fields, jobTypes, societies = [], hidden, secondary }: {
   action: FormAction; submit: string; values: FormValues;
   fields: { id: string; name: string; open: boolean }[]; jobTypes: { code: string; field_id: string; name: string }[];
+  societies?: { id: string; name: string }[]; // rooms the company belongs to: a job can be scoped to one (SPEC §Societies · 12)
   hidden?: Record<string, string>; secondary?: React.ReactNode;
 }) {
   const criteria = [...(values.criteria ?? []), { text: "" }, { text: "" }, { text: "" }].slice(0, Math.max(3, (values.criteria?.length ?? 0) + 1));
@@ -27,7 +28,8 @@ export function JobForm({ action, submit, values, fields, jobTypes, hidden, seco
         <Field label="Price" hint="Minor units are kept exactly; write 1250 or 1250.50."><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
         <Field label="Currency"><Select name="currency" defaultValue={values.currency ?? "GBP"}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field>
-        <Field label="Who can see it"><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled>One society (societies arrive in week 3)</option></Select></Field>
+        <Field label="Who can see it"><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
+        {societies.length > 0 && <Field label="Which room (if one society)"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
       </div>
       <div>
         <Meta>What done means</Meta>

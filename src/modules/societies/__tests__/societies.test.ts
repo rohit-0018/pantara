@@ -7,6 +7,10 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { market, jobByCode } from "@/modules/jobs/queries";
+import { ask } from "@/modules/jobs/acts/questions";
+import { saveJob } from "@/modules/jobs/acts/saved";
+import { send } from "@/modules/messages/acts/conversations";
+import { thread, conversationsFor } from "@/modules/messages/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co", score = 0) {
@@ -89,5 +93,25 @@ describe("societies", () => {
     expect((await leave({ societyId: room.societyId }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("indexers", null))!.member_count).toBe(1);
     await expect(db().updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", room.societyId).where("company_id", "=", member.co.id).execute()).rejects.toThrow(/at least one owner/);
+  });
+
+  it("a member who left is a stranger to the room; room members ask and save on room-only jobs, outsiders are told there is no such job", async () => {
+    // @spec §Societies · U4, 11, 12; §A job · 3; §The market · 6
+    await fields();
+    const owner = await company("Owner", 80); const member = await company("Member", 70); const outsider = await company("Out", 70);
+    const room = shows(await create({ slug: "indexers-two", name: "Indexers", purpose: "Indexing work, between people who do it.", door: { kind: "open" } }, { actor: owner.actor }));
+    shows(await apply({ societyId: room.societyId }, { actor: member.actor }));
+    const conv = (await db().selectFrom("societies").select("conversation_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).conversation_id!;
+    expect((await send({ conversationId: conv, body: "Hello room." }, { actor: member.actor })).ok).toBe(true);
+    const j = shows(await post({ title: "Room job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor }));
+    expect((await ask({ jobId: j.jobId, body: "Which chain?" }, { actor: member.actor })).ok).toBe(true);
+    expect((await saveJob({ jobId: j.jobId }, { actor: member.actor })).ok).toBe(true);
+    expect(await ask({ jobId: j.jobId, body: "Which chain?" }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await saveJob({ jobId: j.jobId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await leave({ societyId: room.societyId }, { actor: member.actor })).ok).toBe(true);
+    expect(await thread(conv, member.co.id)).toBeNull();
+    expect(await send({ conversationId: conv, body: "Still here?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await conversationsFor(member.co.id, { archived: true })).some((c) => c.id === conv)).toBe(false);
+    expect(await ask({ jobId: j.jobId, body: "And now?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
   });
 });

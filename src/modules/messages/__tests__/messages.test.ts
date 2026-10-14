@@ -5,7 +5,9 @@ import { open, send, read, mute, archive, respondToRequest, toJob } from "../act
 import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
+import "@/modules/jobs/events";
+import { post as wirePost, offer } from "@/modules/feed/acts/feed";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -100,5 +102,26 @@ describe("messages", () => {
     expect((await respondToRequest({ requestId: r.id, decision: "accept" }, { actor: b.actor })).ok).toBe(true);
     expect((await requestsFor(b.co.id))[0]!.state).toBe("accepted");
     expect(await respondToRequest({ requestId: r.id, decision: "decline" }, { actor: b.actor })).toMatchObject({ ok: false, code: "already-decided" });
+  });
+
+  it("accepting a wire offer invites the offerer, who takes the job through the ordinary gate; a room with no message sorts by when it opened", async () => {
+    // @spec §The feed · 4, U1; §A job · 4; §Messages · 2
+    await fields();
+    const poster = await company(); const offerer = await company();
+    const j = shows(await post({ title: "Index the vault", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const wp = shows(await wirePost({ body: "Who can index the vault?", jobId: j.jobId }, { actor: poster.actor }));
+    shows(await offer({ postId: wp.postId, body: "We can, by Friday." }, { actor: offerer.actor }));
+    const r = (await requestsFor(poster.co.id)).find((x) => x.kind === "offer")!;
+    expect((await respondToRequest({ requestId: r.id, decision: "accept" }, { actor: poster.actor })).ok).toBe(true);
+    const inv = await db().selectFrom("job_invitations").select(["id", "state"]).where("job_id", "=", j.jobId).where("company_id", "=", offerer.co.id).executeTakeFirstOrThrow();
+    expect(inv.state).toBe("sent");
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", offerer.p.id).execute()).map((n) => n.kind)).toContain("job.invited");
+    expect((await respondToInvitation({ invitationId: inv.id, decision: "accept" }, { actor: offerer.actor })).ok).toBe(true);
+    expect((await jobByCode(j.code, poster.actor))!.holder_company_id).toBe(offerer.co.id);
+    // the job room (no message yet) opened after nothing else; a direct conversation with a message sent later sorts above it
+    const c = shows(await open({ toCompanyId: offerer.co.id, body: "Welcome aboard." }, { actor: poster.actor }));
+    const list = await conversationsFor(poster.co.id);
+    expect(list[0]!.id).toBe(c.conversationId);
+    expect(list[1]!.kind).toBe("job");
   });
 });

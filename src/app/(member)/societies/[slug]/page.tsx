@@ -36,7 +36,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
             {s.verdict?.gauge && <span className="text-ink-3">gauge {s.verdict.gauge.value} / needs {s.verdict.gauge.needs}</span>}
           </div>
         )}
-        {s.me && <div className="mt-4 flex gap-2 flex-wrap"><Pill>you are {s.me}</Pill><ActForm action={A.leaveAction} submit="Leave" tone="line"><input type="hidden" name="societyId" value={s.id} /></ActForm>{s.me !== "member" && <ButtonLink href="/jobs/new" tone="quiet">Post a job to this room</ButtonLink>}</div>}
+        {s.me && <div className="mt-4 flex gap-2 flex-wrap"><Pill>you are {s.me}</Pill><ActForm action={A.leaveAction} submit="Leave" tone="line"><input type="hidden" name="societyId" value={s.id} /></ActForm>{<ButtonLink href={`/jobs/new?society=${s.id}`} tone="quiet">Post a job to this room</ButtonLink>}</div>}
       </Room>
       {s.runner && (
         <Room tone="soft">

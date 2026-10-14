@@ -35,8 +35,8 @@ async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: 
 async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
   const c = await tx.selectFrom("conversations").selectAll().where("id", "=", conversationId).forUpdate().executeTakeFirst();
   if (!c) throw new Refused("No such conversation.", "not-found");
-  const m = await tx.selectFrom("conversation_members").selectAll().where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).executeTakeFirst();
-  if (!m) throw new Refused("No such conversation.", "not-found");
+  const m = await tx.selectFrom("conversation_members").selectAll().where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+  if (!m) throw new Refused("No such conversation.", "not-found"); // a member who left is a stranger to the room
   return { c, m };
 }
 
@@ -149,7 +149,7 @@ export const respondToRequest = defineAct({
     if (r.state !== "open") throw new Refused(`Already ${r.state}.`, "already-decided");
     if (r.kind === "vouch") throw new Refused("Vouches are confirmed or ignored from the request itself.", "use-vouch-acts");
     await tx.updateTable("requests").set({ state: input.decision === "accept" ? "accepted" : "declined", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", r.id).execute();
-    const ev = await emit({ name: "request.decided", subjectType: "request", subjectId: r.id, data: { kind: r.kind, decision: input.decision } });
+    const ev = await emit({ name: "request.decided", subjectType: "request", subjectId: r.id, data: { kind: r.kind, decision: input.decision, subjectType: r.subject_type, subjectId: r.subject_id, fromCompanyId: r.from_company_id } });
     if (r.kind === "introduction" && input.decision === "accept") {
       // the middle party agreed: open a room with all three (SPEC §The network · 5)
       const id = uuidv7();
@@ -160,6 +160,7 @@ export const respondToRequest = defineAct({
       await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you`, href: `/inbox/${id}`, eventId: ev.id });
       return did("Agreed. A room with all three of you is open.", { href: `/inbox/${id}` });
     }
+    if (r.kind === "offer" && input.decision === "accept") return did("Accepted. They are invited to take the job and it is theirs the moment they accept it.", { href: "/inbox/requests" }); // jobs/events.ts writes the invitation and tells them
     if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: "/inbox/requests", eventId: ev.id });
     return did(input.decision === "accept" ? "Accepted." : "Declined.", { href: "/inbox/requests" });
   },

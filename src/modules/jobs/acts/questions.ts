@@ -1,10 +1,22 @@
 // jobs.ask / answer — SPEC §A job · 3, U3 (a questions thread, readable by anyone who can see the job)
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
+import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { AskInput, AnswerInput } from "../schema";
 import { tellCompany } from "./accept";
+
+/** A society job exists only for the room's members; anybody else is told there is no such job (SPEC §Societies · U5). */
+async function visibleJob<T extends { visibility: string; society_id: string | null }>(tx: Tx, actor: Actor, job: T | undefined): Promise<T> {
+  if (!job) throw new Refused("No such job.", "not-found");
+  if (job.visibility === "society") {
+    const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
+    if (!inRoom) throw new Refused("No such job.", "not-found");
+  }
+  return job;
+}
 
 export const ask = defineAct({
   name: "jobs.ask",
@@ -13,8 +25,7 @@ export const ask = defineAct({
   rate: { gate: "messages.send.hour", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
-    const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "visibility"]).where("id", "=", input.jobId).executeTakeFirst();
-    if (!job || job.visibility === "society") throw new Refused("No such job.", "not-found");
+    const job = await visibleJob(tx, actor, await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "visibility", "society_id"]).where("id", "=", input.jobId).executeTakeFirst());
     if (job.company_id === actor.companyId) throw new Refused("It is your job; answer questions instead.", "own-job");
     if (!["open", "accepted"].includes(job.state)) throw new Refused(`A ${job.state} job takes no more questions.`, "closed");
     const id = uuidv7();

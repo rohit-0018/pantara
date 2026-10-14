@@ -8,6 +8,7 @@ import "@/modules/support/mail";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";
 import "@/modules/jobs/jobs";
+import "@/modules/jobs/events";
 import "@/modules/money/jobs";
 import "@/modules/projects/events";
 import "@/modules/records/events";

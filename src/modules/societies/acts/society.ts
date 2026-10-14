@@ -148,7 +148,7 @@ export const removeMember = defineAct({
     try {
       await tx.updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).execute();
     } catch (e) { if (lastOwner(e)) throw new Refused("That is the last owner; hand the running of the room over first.", "last-owner"); throw e; }
-    if (s.conversation_id) await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", input.companyId).execute();
+    if (s.conversation_id) await tx.updateTable("conversation_members").set({ left_at: new Date() }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", input.companyId).execute();
     await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
     await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, removed: true, reason: input.reason ?? null } });
     return did("Removed.", { href: `/societies/${s.slug}` });
@@ -184,7 +184,7 @@ export const leave = defineAct({
       const r = await tx.updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
       if (!Number(r.numUpdatedRows)) throw new Refused("You are not in this room.", "not-member");
     } catch (e) { if (lastOwner(e)) throw new Refused("You are the last owner: hand the running over before leaving, so the room is never ownerless.", "last-owner"); throw e; }
-    if (s.conversation_id) await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", actor.companyId!).execute();
+    if (s.conversation_id) await tx.updateTable("conversation_members").set({ left_at: new Date() }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", actor.companyId!).execute();
     await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
     await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: actor.companyId } });
     return did(`You left ${s.name}.`, { href: "/societies" });

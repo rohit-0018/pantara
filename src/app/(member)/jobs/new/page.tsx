@@ -3,6 +3,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { draftById, draftsOf, templatesOf, jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
+import { mySocieties } from "@/modules/societies/queries";
 import { JobForm, type FormValues } from "@/modules/jobs/ui/JobForm";
 import { Room, Display, Lead, Card, Meta, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -10,18 +11,19 @@ import { postAction, saveDraftAction, deleteDraftAction, postFromTemplateAction,
 
 export const metadata = { title: "Post a job" };
 
-export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string }> }) {
+export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string; society?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/jobs/new");
   if (!actor.companyId) redirect("/settings");
   const can = allowed(actor, "job.post", null);
-  const [fields, types, drafts, templates] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId)]);
+  const [fields, types, drafts, templates, rooms] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId), mySocieties(actor.companyId)]);
   const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
   const values = ((draft?.body ?? template?.body ?? {}) as FormValues);
   if (sp.price && !values.price) values.price = sp.price;
   if (sp.field && !values.fieldId) values.fieldId = sp.field;
+  if (sp.society && rooms.some((r) => r.id === sp.society)) { values.visibility = "society"; values.societyId = sp.society; }
   if (values.price && /^\d+$/.test(values.price) && template) values.price = (Number(values.price) / 100).toFixed(2);
   return (
     <div className="grid gap-6 pt-2 max-w-[860px]">
@@ -30,7 +32,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <Lead className="mt-2">A title, a field, a price, a deadline and what done means. It is on the market the moment you post it.</Lead>
         {!can.ok ? <p className="mt-4 text-[14px] text-disputed-deep">{can.why}</p> : (
           <div className="mt-6">
-            <JobForm action={postAction} submit="Post it" values={values} fields={fields} jobTypes={types} hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}) }} />
+            <JobForm societies={rooms} action={postAction} submit="Post it" values={values} fields={fields} jobTypes={types} hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}) }} />
             <ActForm action={saveDraftAction} submit={draft ? "Save draft again" : "Save as draft"} tone="quiet" className="mt-3" follow={false}>
               <p className="text-[12.5px] text-ink-3">Not ready? Saving keeps everything you typed on this page under Drafts. (Fill the form above, then press this.)</p>
               {draft && <input type="hidden" name="draftId" value={draft.id} />}

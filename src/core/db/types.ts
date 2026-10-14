@@ -138,6 +138,7 @@ export interface ConversationMembers {
   company_id: string;
   conversation_id: string;
   last_read_at: Timestamp | null;
+  left_at: Timestamp | null;
   muted: Generated<boolean>;
 }
 

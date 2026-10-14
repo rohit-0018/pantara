@@ -181,9 +181,9 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     expect((await decideHandOn({ handOnId: ho.handOnId, decision: "agree" }, { actor: poster.actor })).ok).toBe(true);
     expect((await jobByCode(code, poster.actor))!.holder_company_id).toBe(third.co.id);
     const room = await db().selectFrom("conversations").select("id").where("job_id", "=", jobId).executeTakeFirstOrThrow();
-    const members = await db().selectFrom("conversation_members").select(["company_id", "archived"]).where("conversation_id", "=", room.id).execute();
-    expect(members.find((m) => m.company_id === third.co.id)?.archived).toBe(false);
-    expect(members.find((m) => m.company_id === holder.co.id)?.archived).toBe(true);
+    const members = await db().selectFrom("conversation_members").select(["company_id", "left_at"]).where("conversation_id", "=", room.id).execute();
+    expect(members.find((m) => m.company_id === third.co.id)?.left_at).toBeNull();
+    expect(members.find((m) => m.company_id === holder.co.id)?.left_at).toBeInstanceOf(Date); // the previous holder left the room, not merely filed it
     expect(await notices(third.p.id)).toContain("job.handed_on");
     expect((await handBack({ jobId, reason: "Too much, sorry" }, { actor: third.actor })).ok).toBe(true);
     const j = await jobByCode(code, poster.actor);

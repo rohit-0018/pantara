@@ -25,10 +25,11 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
   const rows = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
     .leftJoin("jobs as j", "j.id", "c.job_id")
     .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "j.code as job_code", "j.state as job_state"])
-    .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false)
+    .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false).where("me.left_at", "is", null)
     // a direct conversation whose only messages are held shows to nobody but the sender (it has no delivered message yet)
     .where((eb) => eb.or([eb("c.kind", "<>", "direct"), eb("c.last_message_at", "is not", null), eb.exists(eb.selectFrom("messages as mm").select("mm.id").whereRef("mm.conversation_id", "=", "c.id").where("mm.company_id", "=", companyId))]))
-    .orderBy("c.last_message_at", "desc").limit(200).execute();
+    // a room with no delivered message yet sorts by when it was opened, not above everything (nulls sort first in Postgres)
+    .orderBy(sql`coalesce(c.last_message_at, c.created_at)`, "desc").limit(200).execute();
   const ids = rows.map((r) => r.id);
   if (!ids.length) return [];
   const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();
@@ -43,17 +44,17 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
 
 export async function unreadMessages(companyId: string): Promise<number> {
   const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
-    .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false)
+    .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null)
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb("m.created_at", ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
   return Number(r?.n ?? 0);
 }
 
 /** One thread, for a member of it: held messages show only to their sender. */
 export async function thread(conversationId: string, companyId: string) {
-  const me = await db().selectFrom("conversation_members").selectAll().where("conversation_id", "=", conversationId).where("company_id", "=", companyId).executeTakeFirst();
+  const me = await db().selectFrom("conversation_members").selectAll().where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst();
   if (!me) return null;
   const c = await db().selectFrom("conversations").selectAll().where("id", "=", conversationId).executeTakeFirstOrThrow();
-  const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle"]).where("m.conversation_id", "=", conversationId).execute();
+  const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle"]).where("m.conversation_id", "=", conversationId).where("m.left_at", "is", null).execute();
   const messages = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
     .select(["m.id", "m.body", "m.state", "m.held_reason", "m.created_at", "m.company_id", "m.file_id", "co.name as company_name", "p.name as person_name", "f.mime", "f.bytes"])
     .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null).orderBy("m.created_at").limit(500).execute())

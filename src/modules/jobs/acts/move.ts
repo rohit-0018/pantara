@@ -71,7 +71,7 @@ export const decideHandOn = defineAct({
     await tx.updateTable("hand_ons").set({ state: "agreed", decided_by: actor.personId, decided_at: now }).where("id", "=", h.id).execute();
     const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", job.id).executeTakeFirst();
     if (room) {
-      await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
+      await tx.updateTable("conversation_members").set({ left_at: now }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
       await tx.insertInto("conversation_members").values({ conversation_id: room.id, company_id: h.to_company_id }).onConflict((oc) => oc.doNothing()).execute();
     }
     const ev = await emit({ name: "job.handed_on", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, fromCompanyId: h.from_company_id, toCompanyId: h.to_company_id, reason: h.reason } });
