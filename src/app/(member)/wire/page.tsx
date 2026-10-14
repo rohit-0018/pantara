@@ -17,7 +17,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/wire");
   const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : sp.field ? { kind: "field" as const, fieldId: sp.field.slice(0, 8) } : sp.lens === "following" ? { kind: "following" as const } : { kind: "all" as const };
-  const [rows, fields, follows, jobs] = await Promise.all([feed(lens, actor.companyId), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : []]);
+  const [rows, fields, follows, jobs] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : []]);
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">
       <Room>

@@ -9,6 +9,7 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
 export async function postAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  if (d.get("intent") === "draft") return saveDraftAction(_, d); // the draft button sits inside the job form, so it carries every field
   const body = bodyFrom(d);
   if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals, like 1250 or 1250.50", code: "input" };
   return post({ ...body, draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });

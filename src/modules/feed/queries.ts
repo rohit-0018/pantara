@@ -1,6 +1,8 @@
 // The feed, narrowed by a lens; the poster's confirmed record is attached to their name (SPEC §The feed · 1, 6, U3).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { redactForViewer } from "@/core/visibility";
+import type { Actor } from "@/core/session";
 
 export type Lens = { kind: "all" } | { kind: "following" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
 
@@ -10,7 +12,8 @@ const base = () => db().selectFrom("posts as p").innerJoin("companies as c", "c.
     "c.name as company_name", "c.handle as company_handle", "c.score as company_score", "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
     "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle"]);
 
-export async function feed(lens: Lens, viewerCompanyId: string | null, opts: { before?: Date; limit?: number } = {}) {
+export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Date; limit?: number } = {}) {
+  const viewerCompanyId = viewer?.companyId ?? null;
   // the list hides removed posts; the thread page keeps the tombstone so replies stay coherent
   let q = base().where("p.parent_id", "is", null).where("p.deleted_at", "is", null).orderBy("p.created_at", "desc").limit(opts.limit ?? 40);
   if (opts.before) q = q.where("p.created_at", "<", opts.before);
@@ -24,20 +27,24 @@ export async function feed(lens: Lens, viewerCompanyId: string | null, opts: { b
     q = q.where((eb) => eb.or([...(fieldsF.length ? [eb("p.field_id", "in", fieldsF)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : [])]));
   }
   const rows = await q.execute();
-  return decorate(rows, viewerCompanyId);
+  return decorate(rows, viewer);
 }
 
-export async function postWithReplies(id: string, viewerCompanyId: string | null) {
+export async function postWithReplies(id: string, viewer: Actor | null) {
   const root = await base().where("p.id", "=", id).executeTakeFirst();
   if (!root) return null;
   const replies = await base().where("p.parent_id", "=", root.id).orderBy("p.created_at").execute();
-  const [r] = await decorate([root], viewerCompanyId);
-  return { ...r!, replies: await decorate(replies, viewerCompanyId) };
+  const [r] = await decorate([root], viewer);
+  return { ...r!, replies: await decorate(replies, viewer) };
 }
 
-async function decorate<T extends { id: string; body: string; deleted_at: Date | null; delivered: number | null; job_price: string | null }>(rows: T[], viewerCompanyId: string | null) {
+async function decorate<T extends { id: string; body: string; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null }>(rows: T[], viewer: Actor | null) {
+  const viewerCompanyId = viewer?.companyId ?? null;
+  // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
+  const companies = [...new Set(rows.map((r) => r.company_id))];
+  const seen = new Map((await redactForViewer(db(), viewer, companies.map((id) => ({ id, score: rows.find((r) => r.company_id === id)!.company_score })))).map((c) => [c.id, c.score]));
   const liked = viewerCompanyId && rows.length ? new Set((await db().selectFrom("post_likes").select("post_id").where("company_id", "=", viewerCompanyId).where("post_id", "in", rows.map((r) => r.id)).execute()).map((l) => l.post_id)) : new Set<string>();
-  return rows.map((r) => ({ ...r, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
+  return rows.map((r) => ({ ...r, company_score: seen.get(r.company_id) ?? null, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
 }
 
 export async function followsOf(companyId: string) {

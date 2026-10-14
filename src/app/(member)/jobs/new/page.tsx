@@ -6,9 +6,9 @@ import { draftById, draftsOf, templatesOf, jobTypes } from "@/modules/jobs/queri
 import { allFields, companyById } from "@/modules/companies/queries";
 import { mySocieties } from "@/modules/societies/queries";
 import { JobForm, type FormValues } from "@/modules/jobs/ui/JobForm";
-import { Room, Display, Lead, Card, Meta, Field, Input } from "@/ui/prim";
+import { Room, Display, Lead, Card, Meta, Field, Input, Button } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { postAction, saveDraftAction, deleteDraftAction, postFromTemplateAction, deleteTemplateAction } from "@/app/_actions/jobs";
+import { postAction, deleteDraftAction, postFromTemplateAction, deleteTemplateAction } from "@/app/_actions/jobs";
 
 export const metadata = { title: "Post a job" };
 
@@ -35,11 +35,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <Lead className="mt-2">{invitee ? <>A title, a field, a price, a deadline and what done means. It goes to <b>{invitee.name}</b> directly, visible to members only, and is theirs the moment they accept.</> : "A title, a field, a price, a deadline and what done means. It is on the market the moment you post it."}</Lead>
         {!can.ok ? <p className="mt-4 text-[14px] text-disputed-deep">{can.why}</p> : (
           <div className="mt-6">
-            <JobForm societies={rooms} action={postAction} submit={invitee ? `Post it to ${invitee.name}` : "Post it"} values={values} fields={fields} jobTypes={types} hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}), ...(invitee ? { inviteCompanyId: invitee.id } : {}) }} />
-            <ActForm action={saveDraftAction} submit={draft ? "Save draft again" : "Save as draft"} tone="quiet" className="mt-3" follow={false}>
-              <p className="text-[12.5px] text-ink-3">Not ready? Saving keeps everything you typed on this page under Drafts. (Fill the form above, then press this.)</p>
-              {draft && <input type="hidden" name="draftId" value={draft.id} />}
-            </ActForm>
+            <JobForm societies={rooms} action={postAction} submit={invitee ? `Post it to ${invitee.name}` : "Post it"} values={values} fields={fields} jobTypes={types} hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}), ...(invitee ? { inviteCompanyId: invitee.id } : {}) }} secondary={<div className="flex items-center gap-3 flex-wrap"><Button type="submit" name="intent" value="draft" tone="quiet">{draft ? "Save draft again" : "Save as draft"}</Button><span className="text-[12.5px] text-ink-3">Not ready? A draft keeps everything typed here under Drafts.</span></div>} />
           </div>
         )}
       </Room>

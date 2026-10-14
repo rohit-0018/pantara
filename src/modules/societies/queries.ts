@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "./doors";
 
@@ -31,7 +32,9 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
   // jobs scoped to the room, for members only (SPEC · 11, U5)
   const jobs = me ? await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.state", "j.deadline", "c.name as poster_name", "f.name as field_name", "f.hue_room", "f.hue_deep"]).where("j.society_id", "=", s.id).where("j.visibility", "=", "society").where("j.state", "in", ["open", "accepted", "delivered"]).orderBy("j.posted_at", "desc").limit(50).execute() : [];
   const produced = await produced_(s.id);
-  return { ...s, me: me?.role ?? null, runner, members, verdict, myApplication, queue: queue.map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 3) };
+  // each company's score follows its own audience, the same rule as its record (SPEC §How a record looks · 5)
+  const scored = async <T extends { company_id: string; score: number | null }>(rows: T[]) => { const r = await redactForViewer(db(), viewer, rows.map((x) => ({ id: x.company_id, score: x.score }))); return rows.map((x, i) => ({ ...x, score: r[i]!.score })); };
+  return { ...s, me: me?.role ?? null, runner, members: await scored(members), verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 3) };
 }
 
 /** What the room has actually produced: confirmed work by its members (SPEC · 13, U7). */

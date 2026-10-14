@@ -5,7 +5,7 @@ import { rail } from "@/core/ports/rail";
 import { log } from "@/core/log";
 import { railHold, markHeld } from "./acts/fund";
 import { finaliseRelease, finaliseRefund } from "./acts/settle";
-import { writeEvent, dispatchInTx } from "@/core/events";
+import { emitEvent, dispatchInTx } from "@/core/events";
 import { recordFault } from "@/core/faults";
 import "./events";
 
@@ -36,26 +36,26 @@ export async function processWebhook(webhookId: string) {
   const obj = p.data?.object ?? {};
   const holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
   await tx(async (t) => {
-    const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => writeEvent(t, null, ev, null, null);
+    const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => emitEvent(t, null, ev);
     if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
       const plan = await t.selectFrom("subscriptions").select("id").where("id", "=", holdId).executeTakeFirst();
       if (plan) {
         // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
-        const ev = await writeEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } }, null, null);
+        const ev = await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
         await dispatchInTx(ev, t);
       } else await markHeld(t, holdId, ref, emit);
     } else if (w.kind === "charge.refunded") {
       if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch(() => undefined);
     } else if (w.kind === "charge.dispute.created") {
-      // a chargeback after release: ledger entry against the payee, fault for the operator queue (review 13 C7)
+      // a chargeback after release: the bank pulls the money back out, and the payee owes it (review 13 C7)
       const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
       if (h?.payee_company_id) {
         const { book, ACCOUNT } = await import("./acts/ledger");
         await book(t, `chargeback:${w.event_id}`, h.currency, [
-          { account: ACCOUNT.custody(h.rail), amount: -BigInt(h.amount), kind: "chargeback" },
-          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: BigInt(h.amount), kind: "chargeback" },
+          { account: ACCOUNT.external(h.rail), amount: BigInt(h.amount), kind: "chargeback" },
+          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -BigInt(h.amount), kind: "chargeback" },
         ], { holdId: h.id, jobId: h.job_id });
         await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}` });
       }

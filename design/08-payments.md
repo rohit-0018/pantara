@@ -51,6 +51,14 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
   `job.confirmed`, so the two can never disagree.
 - Every state change writes two `ledger_entries` rows (double entry) under one `ref`;
   a view `ledger_balances` must sum to zero per ref — a test asserts it after every act.
+- Accounts: `external:<rail>` is the outside world, `custody:<rail>` the money held,
+  `company:<id>` what a company can be paid out, `platform:fees`. Funding moves
+  external → custody; release moves custody → payee (+ fees); refund moves custody →
+  external; a split's remainder is credited to the payer's company account; a chargeback
+  moves the amount back to external and debits the payee. A payer's company account
+  therefore never goes negative for paying (money.test "accept creates a pending hold…").
+- Events written outside an act (`job.paid`, `job.expired`, `plan.expired`, `hold.*`)
+  go through `emitEvent`, which dispatches listeners like an act's `emit` does.
 
 ## Rails (port `PaymentRail`)
 

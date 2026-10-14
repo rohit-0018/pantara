@@ -30,7 +30,7 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
   await tx.updateTable("holds").set({ state: "held", held_at: now, rail_ref: railRef, payee_company_id: h.payee_company_id ?? h.holder_company_id }).where("id", "=", h.id).execute();
   await book(tx, `fund:${h.id}`, h.currency, [
     { account: ACCOUNT.custody(h.rail), amount: BigInt(h.amount), kind: "hold" },
-    { account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount: -BigInt(h.amount), kind: "hold" },
+    { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" }, // paid in from outside: the payer's own balance is untouched
   ], { jobId: h.job_id, holdId: h.id });
   const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef } });
   await tellCompany(tx, h.payer_company_id, { kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: "/money", eventId: ev.id });

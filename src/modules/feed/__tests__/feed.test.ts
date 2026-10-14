@@ -23,7 +23,7 @@ describe("the feed", () => {
     const r2 = shows(await reply({ parentId: r1.postId, body: "Agreed, replying to the reply." }, { actor: a.actor })); // flattens under the root
     expect((await like({ postId: root.postId }, { actor: b.actor })).ok).toBe(true);
     await like({ postId: root.postId }, { actor: b.actor });
-    let t = (await postWithReplies(root.postId, b.actor.companyId))!;
+    let t = (await postWithReplies(root.postId, b.actor))!;
     expect(t).toMatchObject({ like_count: 1, reply_count: 2, liked: true, company_name: "A", delivered: 0, field_name: "Protocol Engineering" });
     expect(t.replies.map((x) => x.id)).toEqual([r1.postId, r2.postId]);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("post.replied");
@@ -48,6 +48,11 @@ describe("the feed", () => {
     const a = await company("A"); const b = await company("B");
     const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     expect(await post({ body: "Not mine", jobId: j.jobId }, { actor: b.actor })).toMatchObject({ ok: false, code: "bad-job" });
+    await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", a.co.id).execute(); // A shows its score to counterparties only: the Wire respects it (§How a record looks · 5)
+    const ap = shows(await post({ body: "Our score is our business." }, { actor: a.actor }));
+    expect((await feed({ kind: "all" }, b.actor)).find((p) => p.id === ap.postId)!.company_score).toBeNull();
+    expect((await feed({ kind: "all" }, a.actor)).find((p) => p.id === ap.postId)!.company_score).not.toBeNull();
+    await db().updateTable("companies").set({ score_audience: "public" }).where("id", "=", a.co.id).execute();
     const jp = shows(await post({ body: "Who can index this?", jobId: j.jobId, topic: "indexers" }, { actor: a.actor }));
     expect(await offer({ postId: jp.postId, body: "We can." }, { actor: a.actor })).toMatchObject({ ok: false, code: "self" });
     expect((await offer({ postId: jp.postId, body: "We can, by Friday." }, { actor: b.actor })).ok).toBe(true);
@@ -56,12 +61,12 @@ describe("the feed", () => {
     const fe = shows(await post({ body: "Front-end only.", fieldId: "FE" }, { actor: b.actor }));
     expect((await feed({ kind: "topic", topic: "indexers" }, null)).map((p) => p.id)).toEqual([jp.postId]);
     expect((await feed({ kind: "field", fieldId: "FE" }, null)).map((p) => p.id)).toEqual([fe.postId]);
-    expect(await feed({ kind: "following" }, a.co.id)).toEqual([]);
+    expect(await feed({ kind: "following" }, a.actor)).toEqual([]);
     expect((await follow({ topic: "field:fe" }, { actor: a.actor })).ok).toBe(true);
     expect(await followsOf(a.co.id)).toEqual(["field:FE"]);
-    expect((await feed({ kind: "following" }, a.co.id)).map((p) => p.id)).toEqual([fe.postId]);
+    expect((await feed({ kind: "following" }, a.actor)).map((p) => p.id)).toEqual([fe.postId]);
     await unfollow({ topic: "field:FE" }, { actor: a.actor });
-    expect(await feed({ kind: "following" }, a.co.id)).toEqual([]);
+    expect(await feed({ kind: "following" }, a.actor)).toEqual([]);
     const rep = shows(await report({ postId: fe.postId, reason: "Spam" }, { actor: a.actor }));
     expect(await db().selectFrom("reports").select(["kind", "subject_id", "state"]).where("id", "=", rep.reportId).executeTakeFirst()).toEqual({ kind: "post", subject_id: fe.postId, state: "open" });
     let limited = false;

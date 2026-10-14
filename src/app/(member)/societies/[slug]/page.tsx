@@ -51,7 +51,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
           </ActForm>
           <ActForm action={A.inviteToSocietyAction} submit="Invite" tone="line" follow={false} className="mt-3 flex gap-2 items-end"><input type="hidden" name="societyId" value={s.id} /><Field label="Company id"><Input name="companyId" required /></Field></ActForm>
           {s.queue.length > 0 && <div className="mt-4"><Meta>Queue · {s.queue.length}</Meta><div className="grid gap-2 mt-2">{s.queue.map((q) => (
-            <Card key={q.id} tone="paper" className="py-2 text-[13px] flex items-center justify-between gap-2 flex-wrap"><span><Link className="underline" href={`/record/${q.handle}`}>{q.name}</Link> · score {q.score} · {fmtDate(q.created_at, tz)}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>
+            <Card key={q.id} tone="paper" className="py-2 text-[13px] flex items-center justify-between gap-2 flex-wrap"><span><Link className="underline" href={`/record/${q.handle}`}>{q.name}</Link>{q.score !== null && <> · score {q.score}</>} · {fmtDate(q.created_at, tz)}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>
               <div className="flex gap-1"><ActForm action={A.decideApplicationAction} submit="Admit" tone="dark" follow={false}><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="admit" /></ActForm><ActForm action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" placeholder="why" className="py-1 w-40" /></ActForm></div></Card>
           ))}</div></div>}
         </Room>
@@ -62,7 +62,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
       <div className="grid md:grid-cols-2 gap-4">
         <Room>
           <Meta>Members · {s.members.length}</Meta>
-          <ul className="mt-2 grid gap-1 text-[13px]">{s.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> <Pill>{m.role}</Pill> · score {m.score}
+          <ul className="mt-2 grid gap-1 text-[13px]">{s.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> <Pill>{m.role}</Pill>{m.score !== null && <> · score {m.score}</>}
             {s.runner && m.company_id !== actor?.companyId && <><ActForm action={A.removeSocietyMemberAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={m.company_id} /></ActForm>{s.me === "owner" && <ActForm action={A.transferRunningAction} submit="Hand running over" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={m.company_id} /></ActForm>}</>}
           </li>)}</ul>
         </Room>

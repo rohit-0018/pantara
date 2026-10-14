@@ -94,7 +94,10 @@ export const send = defineAct({
     if (!input.body && !input.file) throw new Refused("Write something or attach a file.", "empty");
     const others = (await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("archived", "=", false).execute()).map((m) => m.company_id);
     let held: null | Rule = null;
-    if (c.kind === "direct" && others[0]) { const a = await mayWrite(tx, actor.companyId!, others[0]); if (!a.ok) held = a.rule; }
+    if (c.kind === "direct") { // the rule is theirs whether or not they archived the thread
+      const other = await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).executeTakeFirst();
+      if (other) { const a = await mayWrite(tx, actor.companyId!, other.company_id); if (!a.ok) held = a.rule; }
+    }
     const fileId = input.file ? (await takeFile(tx, input.file, { kind: "attachment", ownerCompanyId: actor.companyId })).id : null;
     const msgId = await writeMessage(tx, actor, c, input.body, fileId, held);
     if (held) { await emit({ name: "message.held", subjectType: "conversation", subjectId: c.id, data: { messageId: msgId, rule: held } }); return did("Held: they are not taking messages from you right now. It reaches them if they open up.", { href: `/inbox/${c.id}` }); }

@@ -11,7 +11,7 @@ export default async function Post({ params }: { params: Promise<{ id: string }>
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/wire/${id}`);
-  const p = await postWithReplies(id, actor.companyId);
+  const p = await postWithReplies(id, actor);
   if (!p) notFound();
   return (
     <div className="grid gap-4 pt-2 max-w-[860px]">

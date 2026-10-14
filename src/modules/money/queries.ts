@@ -69,7 +69,7 @@ export async function destinationsOf(companyId: string) {
 /** The operator's money queue: receipts to confirm, releases and refunds to record, disputes to decide, payouts to send. */
 export async function opsMoney() {
   const holds = (await holdRow().where((eb) => eb.or([
-    eb.and([eb("h.state", "=", "pending"), eb("h.rail_ref", "is not", null), eb("h.rail", "=", "manual")]),
+    eb.and([eb("h.state", "=", "pending"), eb("h.rail_ref", "is not", null), eb("h.rail", "in", ["manual", "usdc"])]), // a transfer somebody says they made, on any rail an operator confirms
     eb.and([eb("h.state", "in", ["released", "split", "refunded"]), eb("h.rail_release_ref", "is", null)]),
     eb("h.state", "=", "frozen"),
   ])).orderBy("h.updated_at", "asc").execute()).map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));

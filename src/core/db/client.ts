@@ -36,8 +36,15 @@ export function connect(url: string): Db {
   return make(url);
 }
 
+const hooks = new WeakMap<Tx, (() => Promise<void>)[]>();
+/** Runs `fn` once the transaction `t` belongs to has committed; nothing runs if it rolls back. */
+export function afterCommit(t: Tx, fn: () => Promise<void>) { hooks.set(t, [...(hooks.get(t) ?? []), fn]); }
+
 /** Run `fn` in a transaction. Nested calls reuse the outer transaction. */
 export async function tx<T>(fn: (t: Tx) => Promise<T>, existing?: Tx): Promise<T> {
   if (existing) return fn(existing);
-  return db().transaction().execute(fn);
+  const box: { t?: Tx } = {};
+  const out = await db().transaction().execute(async (t) => { box.t = t; return fn(t); });
+  for (const h of (box.t && hooks.get(box.t)) || []) await h();
+  return out;
 }

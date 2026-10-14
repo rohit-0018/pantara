@@ -1,5 +1,5 @@
 // The event log every act writes to, inside its transaction (design/03 §Events).
-import type { Tx } from "./db/client";
+import { afterCommit as onCommit, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
 import type { Actor } from "./session";
 
@@ -49,6 +49,15 @@ export function afterEvent(name: string, h: (e: Emitted) => Promise<void>) {
 
 export async function dispatchInTx(e: Emitted, t: Tx) {
   for (const h of inTx.get(e.name) ?? []) await h(e, t);
+}
+
+/** From outside an act (a background job, a listener): write the event, run its in-transaction listeners now and its
+ *  after-commit listeners once the transaction commits. `writeEvent` alone records without anybody reacting. */
+export async function emitEvent(t: Tx, actor: Who, e: EventInput): Promise<Emitted> {
+  const ev = await writeEvent(t, actor, e, null, null);
+  await dispatchInTx(ev, t);
+  onCommit(t, () => dispatchAfterCommit(ev));
+  return ev;
 }
 
 export async function dispatchAfterCommit(e: Emitted) {

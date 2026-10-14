@@ -17,7 +17,7 @@ export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor
     <Card tone={p.tombstone ? "sunk" : "paper"} className="py-3 text-[13.5px]">
       <div className="text-[12.5px] text-ink-3 flex gap-2 flex-wrap items-center">
         <Link className="font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>{p.demo && <DemoMark />}
-        <span>score {p.company_score} · {p.delivered} delivered</span>{p.person_name && <span>· {p.person_name}</span>}
+        <span>{p.company_score !== null && <>score {p.company_score} · </>}{p.delivered} delivered</span>{p.person_name && <span>· {p.person_name}</span>}
         <span>· {fmtDateTime(p.created_at, tz)}</span>
         {p.edited_at && <Pill>edited</Pill>}{p.field_name && <Pill hue={{ room: p.hue_room!, deep: p.hue_deep! }}>{p.field_name}</Pill>}{p.topic && <Link href={`/wire?topic=${p.topic}`}><Pill>#{p.topic}</Pill></Link>}
       </div>

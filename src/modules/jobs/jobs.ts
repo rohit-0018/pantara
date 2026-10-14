@@ -1,7 +1,7 @@
 // Background handlers: jobs.expire (hourly) and searches.evaluate (every 10 minutes). Idempotent; registered through core/jobs.
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
-import { writeEvent } from "@/core/events";
+import { emitEvent } from "@/core/events";
 import { notify } from "@/core/notify";
 import { market } from "./queries";
 
@@ -12,7 +12,7 @@ registerJob("jobs.expire", async () => {
     await tx(async (t) => {
       const r = await t.updateTable("jobs").set({ state: "expired" }).where("id", "=", j.id).where("state", "=", "open").executeTakeFirst();
       if (!Number(r.numUpdatedRows)) return;
-      const ev = await writeEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } }, null, null);
+      const ev = await emitEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } });
       const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", j.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
       for (const p of people) await notify(t, { personId: p.person_id, companyId: j.company_id, category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
     });

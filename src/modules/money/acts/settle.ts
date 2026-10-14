@@ -7,7 +7,7 @@ import { audit } from "@/core/audit";
 import { uuidv7, nextSequence } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { feeFor, fmt } from "@/core/money";
-import { writeEvent } from "@/core/events";
+import { emitEvent } from "@/core/events";
 import type { Tx } from "@/core/db/client";
 import { RecordRefInput, DecideDisputeInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
@@ -58,7 +58,7 @@ export async function refundIntent(tx: Tx, holdId: string, emit: Emit, why: stri
   await tx.updateTable("holds").set({ state: "refunded", decision_reason: why, released_at: new Date() }).where("id", "=", h.id).execute();
   await book(tx, `refund:${h.id}`, h.currency, [
     { account: ACCOUNT.custody(h.rail), amount: -amount, kind: "refund" },
-    { account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount, kind: "refund" },
+    { account: ACCOUNT.external(h.rail), amount, kind: "refund" }, // the rail returns it to where it came from
   ], { jobId: h.job_id, holdId: h.id });
   await emit({ name: "hold.refund_requested", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: amount.toString(), why, rail: h.rail } });
   await enqueue("money.refund", { holdId: h.id }, { tx });
@@ -73,7 +73,7 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
   const now = new Date();
   await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
   await tx.updateTable("jobs").set({ state: "paid", paid_at: now }).where("id", "=", h.job_id).where("state", "in", ["confirmed", "disputed"]).execute();
-  const ev = await writeEvent(tx, null, { name: "job.paid", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } }, null, null);
+  const ev = await emitEvent(tx, null, { name: "job.paid", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } });
   const payee = h.payee_company_id!;
   const year = now.getUTCFullYear();
   const work = `INV-${year}-${String(await nextSequence(tx, `invoices:${year}`)).padStart(5, "0")}`;
@@ -93,7 +93,7 @@ export async function finaliseRefund(tx: Tx, holdId: string, railRef: string) {
   if (h.rail_release_ref) return h;
   if (h.state !== "refunded") throw new Refused(`That hold is ${h.state}, not awaiting a refund.`, "not-refunding");
   await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
-  const ev = await writeEvent(tx, null, { name: "hold.refunded", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef } }, null, null);
+  const ev = await emitEvent(tx, null, { name: "hold.refunded", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef } });
   await tellCompany(tx, h.payer_company_id, { kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: "/money", eventId: ev.id });
   return h;
 }

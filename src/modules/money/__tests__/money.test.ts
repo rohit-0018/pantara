@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db, tx } from "@/core/db/client";
+import { onEvent, afterEvent } from "@/core/events";
 import { enqueue, runOnce } from "@/core/jobs";
 import { feeFor } from "@/core/money";
 import { signStripePayloadForTests, verifyStripeSignature } from "@/core/ports/rail";
@@ -50,6 +51,10 @@ describe("fee", () => {
   });
 });
 
+const paid: string[] = []; const committed: string[] = [];
+onEvent("job.paid", async (e) => { paid.push(e.subjectId); });
+afterEvent("job.paid", async (e) => { committed.push(e.subjectId); });
+
 describe("held funds on the manual rail", () => {
   it("accept creates a pending hold; funding is a reference the operator confirms; both confirmations release; the operator's reference settles, invoices and the ledger follow", async () => {
     // SCOPE p4 "Held funds"; design/08 §The lifecycle; review 13 A2, A5
@@ -97,6 +102,11 @@ describe("held funds on the manual rail", () => {
     expect(d.totals.settled).toEqual({ GBP: 97500n });
     expect(d.available).toEqual({ GBP: 97500n });
     expect((await dashboard(poster.co.id)).totals.settled).toEqual({ GBP: 100000n });
+    expect((await dashboard(poster.co.id)).available).toEqual({}); // paying for work never puts the payer in debt on their own balance
+    // listeners react to job.paid even though settling is not an act (the paying component, project progress, the price snapshot hang on it)
+    expect((await db().selectFrom("events").select("name").where("name", "=", "job.paid").where("subject_id", "=", jobId).execute()).length).toBe(1);
+    expect(paid).toEqual([jobId]);
+    expect(committed).toEqual([jobId]); // and the after-commit listeners ran once the transaction closed
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).execute()).map((n) => n.kind)).toContain("job.paid");
     expect((await db().selectFrom("admin_actions").select("action").orderBy("at").execute()).map((a) => a.action)).toEqual(expect.arrayContaining(["money.confirmReceipt", "money.recordRelease"]));
     await balanced();
@@ -219,6 +229,7 @@ describe("stripe webhooks", () => {
     const f = await fundHold({ holdId: hold.id }, { actor: poster.actor });
     expect(f.ok).toBe(true); if (f.ok) { expect(f.says).toContain("USDC"); expect(f.says).toContain(`PT-${code}-`); }
     const reference = (shows(f) as { reference: string | null }).reference!;
+    expect((await opsMoney()).receipts.map((h) => h.id)).toContain(hold.id); // the operator can see it to confirm it
     expect((await confirmReceipt({ holdId: hold.id, reference: `${reference} 0xabc123` }, { actor: await operator() })).ok).toBe(true);
     expect((await holdForJob(jobId))!.state).toBe("held");
     await balanced();

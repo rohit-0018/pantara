@@ -22,6 +22,11 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   // @spec §Posting · 1, 2, 3; §The market · 8, U2
   await signIn(page, poster.email, poster.password);
   await page.goto("/jobs/new");
+  await page.locator('input[name="title"]').fill("Half-written idea");
+  await page.getByRole("button", { name: "Save as draft" }).click(); // a draft keeps what was typed (SPEC §A job · 6)
+  await expect(page).toHaveURL(/\/jobs\/new\?draft=/);
+  await expect(page.locator('input[name="title"]')).toHaveValue("Half-written idea");
+  await page.goto("/jobs/new");
   await page.locator('input[name="title"]').fill("Index the bridge events");
   await page.locator('textarea[name="description"]').fill("A subgraph over the bridge contracts and a dashboard on top.");
   await page.locator('select[name="fieldId"]').selectOption("PR");

@@ -59,6 +59,16 @@ dates; fixed, 133 tests. Its leftovers were taken the same night: reach, the sho
 and the gaps now walk the same accepted-job lines the map draws; `/verify` keeps where you
 were going through the sign-in page; operator pages read dates in the operator's own
 settings (and `viewer()` is one lookup per request); `tests/unit` collects `.tsx` too.
+A second adversarial SCOPE audit followed (one agent, every deliverable against code and
+test). Its five MUST findings were confirmed and fixed with tests: the payer's balance went
+negative after every settlement (ledger now books funding and refunds against the rail's
+external account; chargebacks debit the payee); events written outside an act (`job.paid`
+on release, expiries, holds) never reached their listeners, so the paying component,
+project progress and price snapshots were dead on release (`emitEvent`); "Save as draft"
+was a separate empty form (now a button inside the job form; week-2 journey); the contact
+rule was skipped once the recipient archived the thread; a hidden score showed on the Wire
+and in society rooms; USDC receipts never reached the operator's queue. The audit's SHOULD
+and NICE items are listed in DEVIATIONS as open work with who decides.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has

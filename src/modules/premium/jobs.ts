@@ -3,7 +3,7 @@
 import "./events";
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
-import { writeEvent } from "@/core/events";
+import { emitEvent } from "@/core/events";
 import { notify } from "@/core/notify";
 
 registerJob("premium.expire", async () => {
@@ -13,7 +13,7 @@ registerJob("premium.expire", async () => {
       const r = await t.updateTable("subscriptions").set({ state: "past_due" }).where("id", "=", s.id).where("state", "=", "active").executeTakeFirst();
       if (Number(r.numUpdatedRows) === 0) return; // somebody else moved it first
       await t.updateTable("companies").set({ plan: "standard" }).where("id", "=", s.company_id).execute();
-      const ev = await writeEvent(t, null, { name: "plan.expired", subjectType: "company", subjectId: s.company_id, data: { subscriptionId: s.id, was: s.plan_code, periodEnd: s.period_end } }, null, null);
+      const ev = await emitEvent(t, null, { name: "plan.expired", subjectType: "company", subjectId: s.company_id, data: { subscriptionId: s.id, was: s.plan_code, periodEnd: s.period_end } });
       const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
       for (const p of people) await notify(t, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.expired", title: `${s.plan_code} ended; you are on Standard`, body: "Confirm the next payment to carry on; caps apply from now.", href: "/premium", eventId: ev.id });
     });
