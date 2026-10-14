@@ -9,6 +9,7 @@ import { uuidv7 } from "@/core/ids";
 import { env } from "@/core/env";
 import { rail } from "@/core/ports/rail";
 import { fmt } from "@/core/money";
+import { fmtDate } from "@/core/when";
 import { notify } from "@/core/notify";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
@@ -69,7 +70,7 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
   const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.changed", title: `You are on ${s.plan_code} now`, body: `Until ${new Date(now.getTime() + 30 * 86400_000).toISOString().slice(0, 10)}; it renews when the next payment is confirmed.`, href: "/premium", eventId: ev.id });
+  for (const p of people) await notify(tx, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.changed", title: `You are on ${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)} now`, body: `Until ${fmtDate(new Date(now.getTime() + 30 * 86400_000))}; it renews when the next payment is confirmed.`, href: "/premium", eventId: ev.id });
   return { planCode: s.plan_code, companyId: s.company_id };
 }
 

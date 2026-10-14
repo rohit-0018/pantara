@@ -12,6 +12,9 @@ import { unsaveJobAction, saveSearchAction, deleteSearchAction } from "@/app/_ac
 
 export const metadata = { title: "Saved" };
 
+/** A saved search in words: what it filters by, nothing else. */
+const describe = (p: Record<string, string>) => [p.q && `"${p.q}"`, p.field && `field ${p.field}`, p.state && p.state !== "open" && p.state, p.priceMin && `from ${(Number(p.priceMin) / 100).toLocaleString("en-GB")}`, p.priceMax && `up to ${(Number(p.priceMax) / 100).toLocaleString("en-GB")}`, p.paymentKind && `paid in ${p.paymentKind}`, p.dueBefore && `due before ${p.dueBefore}`].filter(Boolean).join(" · ") || "every open job";
+
 export default async function Saved() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/market/saved");
@@ -40,7 +43,7 @@ export default async function Saved() {
           <Field label="Payment kind"><Select name="paymentKind" defaultValue=""><option value="">any</option><option value="fiat">fiat</option><option value="usdc">USDC</option></Select></Field>
           <Field label="Due before"><Input name="dueBefore" type="date" /></Field>
         </ActForm>
-        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {JSON.stringify(s.params)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at, actor.settings)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
+        {searches.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between gap-2 flex-wrap"><span><b>{s.name}</b> · {describe(s.params as Record<string, string>)} · {s.last_seen_count} matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at, actor.settings)}</>}</span><ActForm action={deleteSearchAction} submit="Delete" tone="line" follow={false}><input type="hidden" name="searchId" value={s.id} /></ActForm></li>)}</ul>}
       </Room>
     </div>
   );

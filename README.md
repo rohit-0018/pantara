@@ -55,7 +55,8 @@ dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-
 | Plans | `/premium`: an Operator plan purchase pending until the operator records it on `/ops/money` |
 | Help | `/help`: two tickets, one answered |
 | Operator | `/ops/checks` (an entity check started), `/ops/tickets`, `/ops/reports` (a report taken, an appeal), `/ops/members` (Ione restricted), `/ops/invites`, `/ops/faults` (two), `/ops/settings` (plans), `/ops/platform` (last 24 h) |
-| Roles | sign in as dev-viewer@: every control is gone and `WhyNot` says why |
+| Roles | sign in as dev-viewer@: every write control is gone and the page says why |
+| Background work | `npm run worker` in a second terminal: exports, releases on the rail, mail, digests; without it those sit "waiting" on `/ops/platform` |
 
 Step by step, with what each screen should say: `design/walkthroughs/local-test-script.md`.
 

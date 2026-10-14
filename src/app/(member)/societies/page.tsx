@@ -23,7 +23,7 @@ export default async function Societies() {
         <div className="grid md:grid-cols-2 gap-3">{rows.map((s) => (
           <Card key={s.id} className="flex flex-col">
             <Link href={`/societies/${s.slug}`} className="font-display font-[800] text-[18px] tracking-[-0.02em] hover:underline">{s.name}</Link>{s.demo && <DemoMark />}
-            <div className="text-[12.5px] text-ink-3">{s.member_count} in it · run by {s.owner_name} · door: {s.door_kind}{s.door_kind === "score_min" && ` ≥ ${(s.door_params as { min?: number }).min}`}{s.door_kind === "vote" && ` (${(s.door_params as { threshold?: number }).threshold} votes)`}</div>
+            <div className="text-[12.5px] text-ink-3">{s.member_count} in it · run by {s.owner_name} · door: {({ open: "open to all", score_min: "score bar", field: "a field on the record", invite: "invitation", vote: "members vote" } as Record<string, string>)[s.door_kind] ?? s.door_kind}{s.door_kind === "score_min" && ` ≥ ${(s.door_params as { min?: number }).min}`}{s.door_kind === "vote" && ` (${(s.door_params as { threshold?: number }).threshold} votes)`}</div>
             <p className="text-[13px] text-ink-2 mt-1 line-clamp-3">{s.purpose}</p>
             <div className="mt-auto pt-3 flex items-center gap-2 flex-wrap text-[12.5px]">
               {s.member ? <Pill>you are in</Pill> : s.verdict ? <>

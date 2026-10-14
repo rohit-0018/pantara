@@ -12,7 +12,8 @@ import { questionsOf, offersOf, invitationsOf, handOnsOf } from "../queries";
 export async function JobThreads({ job, actor, tz }: { job: { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; currency: string }; actor: Actor | null; tz: Fmt | string }) {
   const [questions, offers, invitations, handOns] = await Promise.all([questionsOf(job.id), offersOf(job.id, actor), actor && allowed(actor, "job.poster", { companyId: job.company_id }).ok ? invitationsOf(job.id) : [], handOnsOf(job.id)]);
   const poster = !!actor && allowed(actor, "job.poster", { companyId: job.company_id }).ok;
-  const canAsk = !!actor?.companyId && !poster && ["open", "accepted"].includes(job.state);
+  const holderHere = !!actor?.companyId && actor.companyId === job.holder_company_id;
+  const canAsk = !!actor?.companyId && !poster && !holderHere && ["open", "accepted"].includes(job.state);
   const when = (d: Date) => fmtDateTime(d, tz);
   return (
     <>

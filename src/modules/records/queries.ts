@@ -109,3 +109,10 @@ export async function licencesToConfirm(personId: string) {
   return db().selectFrom("licences as l").innerJoin("companies as c", "c.id", "l.company_id").select(["l.id", "l.kind", "l.number", "c.name", "c.handle"]).where("l.confirmed_at", "is", null)
     .where(sql<boolean>`not exists (select 1 from memberships m where m.person_id = ${personId} and m.company_id = l.company_id and m.removed_at is null)`).orderBy("l.created_at", "desc").limit(50).execute();
 }
+
+/** The home card: the score and how much counter-signed work stands behind it. */
+export async function recordSummary(companyId: string) {
+  const c = await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirst();
+  const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
+  return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0) };
+}

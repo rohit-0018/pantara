@@ -43,7 +43,7 @@ async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
 
 async function writeMessage(tx: Tx, actor: Actor, conversation: { id: string; kind: string }, body: string, fileId: string | null, held: null | Rule) {
   const id = uuidv7();
-  await tx.insertInto("messages").values({ id, conversation_id: conversation.id, company_id: actor.companyId!, person_id: actor.personId, body, file_id: fileId, state: held ? "held" : "delivered", held_reason: held ? `recipient rule: ${held}` : null }).execute();
+  await tx.insertInto("messages").values({ id, conversation_id: conversation.id, company_id: actor.companyId!, person_id: actor.personId, body, file_id: fileId, state: held ? "held" : "delivered", held_reason: held ? (held === "nobody" ? "they take messages from nobody right now" : "they take messages from companies they have worked with") : null }).execute();
   if (!held) await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", conversation.id).execute();
   await tx.updateTable("conversation_members").set({ last_read_at: new Date() }).where("conversation_id", "=", conversation.id).where("company_id", "=", actor.companyId!).execute();
   return id;

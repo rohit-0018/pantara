@@ -28,7 +28,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
   return (
     <div className="grid gap-5 pt-2">
       <Room>
-        <Meta>Society · door: {s.door_kind} · {s.door_description}</Meta>
+        <Meta>Society · door: {({ open: "open to all", score_min: "score bar", field: "a field on the record", invite: "invitation", vote: "members vote" } as Record<string, string>)[s.door_kind] ?? s.door_kind} · {s.door_description}</Meta>
         <Display className="mt-1">{s.name}</Display>
         <Lead className="mt-2">{s.purpose}</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-5">

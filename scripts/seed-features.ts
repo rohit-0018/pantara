@@ -7,6 +7,7 @@ await import("../src/registry/jobs");
 const { env } = await import("../src/core/env");
 if (env().APP_ENV !== "local") { console.error("seed:features runs only with APP_ENV=local"); process.exit(1); }
 const { db, tx } = await import("../src/core/db/client");
+const { sql } = await import("kysely");
 const { uuidv7 } = await import("../src/core/ids");
 const { hashPassword } = await import("../src/core/secret");
 const { recordFault } = await import("../src/core/faults");
@@ -284,11 +285,11 @@ await step("assistant-prices-seo", async () => {
   const has = await db().selectFrom("visibility_scans").select("id").where("company_id", "=", me.companyId!).executeTakeFirst();
   if (!has) {
     const findings = [
-      { id: "title", ok: true, says: "The page has a title: Dev Co" }, { id: "description", ok: false, says: "No meta description: engines and assistants invent one" },
-      { id: "h1", ok: true, says: "One H1" }, { id: "schema", ok: false, says: "No structured data: assistants cannot read what you do" },
-      { id: "https", ok: true, says: "Served over https" }, { id: "robots", ok: true, says: "robots.txt allows crawling" },
-      { id: "sitemap", ok: false, says: "No sitemap.xml" }, { id: "og", ok: false, says: "No link preview (og:title, og:image)" },
-      { id: "speed", ok: true, says: "Responded in 410 ms" }, { id: "contact", ok: true, says: "A way to reach you is on the page" },
+      { key: "title", ok: true, says: "The page has a title: Dev Co" }, { key: "description", ok: false, says: "No meta description: engines and assistants invent one" },
+      { key: "h1", ok: true, says: "One H1" }, { key: "schema", ok: false, says: "No structured data: assistants cannot read what you do" },
+      { key: "https", ok: true, says: "Served over https" }, { key: "robots", ok: true, says: "robots.txt allows crawling" },
+      { key: "sitemap", ok: false, says: "No sitemap.xml" }, { key: "og", ok: false, says: "No link preview (og:title, og:image)" },
+      { key: "speed", ok: true, says: "Responded in 410 ms" }, { key: "contact", ok: true, says: "A way to reach you is on the page" },
     ];
     const proposed = [
       { seq: 1, title: "Write meta descriptions and link previews for every page", fieldId: "DS", criteria: ["Every public page has a description under 160 characters", "og:title and og:image set"] },
@@ -327,6 +328,15 @@ await step("devco-real", async () => {
   const r = await db().updateTable("jobs").set({ demo: false }).where("company_id", "=", me.companyId!).execute();
   await db().insertInto("jobs_queue").values({ id: uuidv7(), kind: "prices.snapshot", payload: "{}" }).execute(); await runOnce(20_000, "seed");
   return `${Number(r[0]?.numUpdatedRows ?? 0)} of Dev Co's jobs marked real; prices snapshotted`;
+});
+
+// ── Owed to you: a job Dev Co delivered with the money held, waiting only for the poster's tick ──
+await step("owed", async () => {
+  const j = await postJob(hal, { title: "Owed to Dev Co: wallet connect review", fieldId: "SC", price: 95_000, hold: "on_accept" });
+  must(await JA.accept({ jobId: j.jobId }, { actor: me }), "accept owed"); await fundAndConfirm(j.jobId, hal, op);
+  must(await JM.deliver({ jobId: j.jobId, note: "Report in the room." }, { actor: me }), "deliver owed"); must(await JM.confirm({ jobId: j.jobId }, { actor: me }), "confirm owed");
+  await db().updateTable("visibility_scans").set({ findings: sql`replace(findings::text, '"id":', '"key":')::jsonb` }).where("company_id", "=", me.companyId!).execute();
+  return "a held, delivered job waiting for Halide's tick: Owed to you on /money; the scan's findings keyed like a real scan";
 });
 
 console.log("seed:features ok — open http://localhost:3000 as dev-owner@example.test, /ops as dev-ops@example.test; README lists where each feature shows");
