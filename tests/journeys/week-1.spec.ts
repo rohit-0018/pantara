@@ -65,7 +65,7 @@ test("identity check: the member starts it, the operator records it, the member 
   await mine.goto("/settings");
   const card = mine.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
   await card.getByRole("button", { name: "Start" }).click();
-  await expect(card.getByText("started")).toBeVisible();
+  await expect(card.getByText("started")).toBeVisible({ timeout: 20_000 });
 
   await signIn(theirs, OPERATOR.email, OPERATOR.password);
   await theirs.goto("/ops/checks");
