@@ -29,7 +29,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
         {actor.companyId && (
           <>
             <ActForm gate={canAct} action={postAction} submit="Post" tone="brand" className="mt-4 grid gap-2">
-              <Field label="Say something"><Textarea name="body" aria-label="Body" rows={3} required maxLength={2000} /></Field>
+              <Field label="Say something"><Textarea name="body" rows={3} required maxLength={2000} /></Field>
               <div className="grid md:grid-cols-3 gap-2">
                 <Field label="Field (optional)"><Select name="fieldId" defaultValue=""><option value="">—</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
                 <Field label="Topic (optional)"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
