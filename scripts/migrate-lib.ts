@@ -41,8 +41,8 @@ export async function migrate(sql: postgres.Sql, cmd: string, n = Infinity, dir 
     return;
   }
   if (cmd === "down") {
-    const count = Number.isFinite(n) ? n : 1;
-    const toUndo = all.filter((p) => applied.has(p.version)).reverse().slice(0, count);
+    const undoable = all.filter((p) => applied.has(p.version)).reverse();
+    const toUndo = Number.isFinite(n) ? undoable.slice(0, n) : undoable;
     for (const p of toUndo) {
       await sql.begin(async (tx) => {
         await tx.unsafe(p.down);
@@ -56,8 +56,20 @@ export async function migrate(sql: postgres.Sql, cmd: string, n = Infinity, dir 
   throw new Error(`unknown command ${cmd}`);
 }
 
-// verify: on the given (empty) database, up all → dump → down all → up all → dump; dumps must match.
-export async function verify(sql: postgres.Sql, url: string) {
+// verify: on a scratch database next to the given one, up all → dump → down all → up all → dump; dumps must match.
+// The given database is never touched.
+export async function verify(adminSql: postgres.Sql, url: string) {
+  const src = new URL(url);
+  const name = `${src.pathname.slice(1)}_verify`;
+  await adminSql.unsafe(`drop database if exists "${name}" with (force)`);
+  await adminSql.unsafe(`create database "${name}"`);
+  const scratch = new URL(url); scratch.pathname = `/${name}`;
+  const sql = postgres(scratch.toString(), { max: 1, onnotice: () => {} });
+  try { await verifyOn(sql, scratch.toString()); }
+  finally { await sql.end(); await adminSql.unsafe(`drop database if exists "${name}" with (force)`); }
+}
+
+async function verifyOn(sql: postgres.Sql, url: string) {
   const dump = () => execSync(`pg_dump --schema-only --no-owner --no-privileges "${url}"`, { encoding: "utf8" })
     .split("\n").filter((l) => !l.startsWith("--") && !l.startsWith("\\restrict") && !l.startsWith("\\unrestrict") && l.trim() !== "").join("\n");
   await migrate(sql, "up");

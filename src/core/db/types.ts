@@ -72,11 +72,53 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface Confirmations {
+  at: Generated<Timestamp>;
+  by_company_id: string;
+  by_person_id: string;
+  job_id: string;
+  note: string | null;
+}
+
 export interface Consents {
   allowed: boolean;
   at: Generated<Timestamp>;
   key: string;
   person_id: string;
+}
+
+export interface ConversationMembers {
+  archived: Generated<boolean>;
+  company_id: string;
+  conversation_id: string;
+  last_read_at: Timestamp | null;
+  muted: Generated<boolean>;
+}
+
+export interface Conversations {
+  created_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  id: string;
+  job_id: string | null;
+  kind: string;
+  last_message_at: Timestamp | null;
+  society_id: string | null;
+  title: string | null;
+}
+
+export interface CounterOffers {
+  by_company_id: string;
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  deadline: Timestamp | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  job_id: string;
+  note: string | null;
+  price: Int8 | null;
+  state: Generated<string>;
 }
 
 export interface DataExports {
@@ -172,6 +214,41 @@ export interface HandleHistory {
   old_handle: string;
 }
 
+export interface HandOns {
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  from_company_id: string;
+  id: string;
+  job_id: string;
+  proposed_by: string;
+  reason: string;
+  state: Generated<string>;
+  to_company_id: string;
+}
+
+export interface Holds {
+  amount: Int8;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  decided_by: string | null;
+  decision_reason: string | null;
+  fee_bps: Generated<number>;
+  fee_minor: Int8 | null;
+  held_at: Timestamp | null;
+  id: string;
+  job_id: string;
+  payee_company_id: string | null;
+  payee_minor: Int8 | null;
+  payer_company_id: string;
+  rail: string;
+  rail_ref: string | null;
+  rail_release_ref: string | null;
+  released_at: Timestamp | null;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface IdentityChecks {
   checked_at: Timestamp | null;
   checked_by: string | null;
@@ -205,6 +282,86 @@ export interface InviteUses {
   person_id: string;
 }
 
+export interface Invoices {
+  amount: Int8;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  fee_minor: Generated<Int8>;
+  from_company_id: string | null;
+  hold_id: string | null;
+  id: string;
+  issued_at: Timestamp | null;
+  job_id: string;
+  kind: Generated<string>;
+  number: string;
+  paid_at: Timestamp | null;
+  pdf_file_id: string | null;
+  state: Generated<string>;
+  to_company_id: string;
+  vat_minor: Generated<Int8>;
+}
+
+export interface JobDrafts {
+  body: Generated<Json>;
+  company_id: string;
+  id: string;
+  person_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface JobInvitations {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  invited_by: string;
+  job_id: string;
+  state: Generated<string>;
+}
+
+export interface JobQuestions {
+  answer: string | null;
+  answered_at: Timestamp | null;
+  answered_by_person_id: string | null;
+  asked_by_company_id: string;
+  asked_by_person_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  job_id: string;
+}
+
+export interface Jobs {
+  accepted_at: Timestamp | null;
+  code: string;
+  company_id: string;
+  confirmed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  criteria: Generated<Json>;
+  currency: string;
+  deadline: Timestamp | null;
+  delivered_at: Timestamp | null;
+  demo: Generated<boolean>;
+  description: Generated<string>;
+  field_id: string;
+  holder_company_id: string | null;
+  id: string;
+  job_type_code: string | null;
+  paid_at: Timestamp | null;
+  payment_terms: Generated<Json>;
+  posted_at: Timestamp | null;
+  price: Int8;
+  project_id: string | null;
+  reposted_from: string | null;
+  search: Generated<string | null>;
+  society_id: string | null;
+  state: Generated<string>;
+  template_id: string | null;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  visibility: Generated<string>;
+  withdrawn_reason: string | null;
+}
+
 export interface JobsQueue {
   attempts: Generated<number>;
   created_at: Generated<Timestamp>;
@@ -218,6 +375,48 @@ export interface JobsQueue {
   max_attempts: Generated<number>;
   payload: Generated<Json>;
   run_at: Generated<Timestamp>;
+}
+
+export interface JobTemplates {
+  body: Generated<Json>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  name: string;
+}
+
+export interface JobTypes {
+  active: Generated<boolean>;
+  code: string;
+  field_id: string;
+  name: string;
+  position: Generated<number>;
+}
+
+export interface JobViews {
+  count: Generated<number>;
+  day: Timestamp;
+  job_id: string;
+}
+
+export interface LedgerBalances {
+  balance: Numeric | null;
+  currency: string | null;
+  ref: string | null;
+}
+
+export interface LedgerEntries {
+  account: string;
+  amount: Int8;
+  at: Generated<Timestamp>;
+  company_id: string | null;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  hold_id: string | null;
+  id: string;
+  job_id: string | null;
+  kind: string;
+  ref: string;
 }
 
 export interface MailOutbox {
@@ -256,6 +455,21 @@ export interface Memberships {
   role: string;
 }
 
+export interface Messages {
+  body: string;
+  company_id: string;
+  conversation_id: string;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  edited_at: Timestamp | null;
+  file_id: string | null;
+  held_reason: string | null;
+  id: string;
+  person_id: string;
+  search: Generated<string | null>;
+  state: Generated<string>;
+}
+
 export interface NotificationPrefs {
   category: string;
   email: Generated<string>;
@@ -277,6 +491,47 @@ export interface Notifications {
   person_id: string;
   read_at: Timestamp | null;
   title: string;
+}
+
+export interface Payments {
+  amount: Int8;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  hold_id: string;
+  id: string;
+  rail: string;
+  rail_ref: string;
+  raw: Generated<Json>;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface PayoutDestinations {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  id: string;
+  label: string;
+  masked: string;
+  rail: string;
+  rail_ref: string;
+  removed_at: Timestamp | null;
+  verified_at: Timestamp | null;
+}
+
+export interface Payouts {
+  amount: Int8;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  destination_id: string;
+  error: string | null;
+  hold_id: string | null;
+  id: string;
+  rail: string;
+  rail_ref: string | null;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface Persons {
@@ -302,6 +557,56 @@ export interface Persons {
   verified_at: Timestamp | null;
 }
 
+export interface Plans {
+  code: string;
+  features: Generated<Json>;
+  name: string;
+}
+
+export interface ProjectDependencies {
+  depends_on_job_id: string;
+  job_id: string;
+  project_id: string;
+}
+
+export interface ProjectJobs {
+  job_id: string;
+  position: Generated<number>;
+  project_id: string;
+}
+
+export interface ProjectMembers {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  invited_by: string;
+  part: Generated<string>;
+  project_id: string;
+  state: Generated<string>;
+}
+
+export interface Projects {
+  code: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  id: string;
+  objective: string | null;
+  state_cache: string | null;
+  title: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface RailWebhooks {
+  error: string | null;
+  event_id: string;
+  id: string;
+  kind: string;
+  payload: Generated<Json>;
+  processed_at: Timestamp | null;
+  rail: string;
+  received_at: Generated<Timestamp>;
+}
+
 export interface RateAttempts {
   at: Generated<Timestamp>;
   gate: string;
@@ -315,8 +620,41 @@ export interface RecoveryCodes {
   used_at: Timestamp | null;
 }
 
+export interface Requests {
+  body: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  from_company_id: string;
+  id: string;
+  kind: string;
+  state: Generated<string>;
+  subject_id: string;
+  subject_type: string;
+  to_company_id: string;
+  via_company_id: string | null;
+}
+
 export interface ReservedHandles {
   handle: string;
+}
+
+export interface SavedJobs {
+  at: Generated<Timestamp>;
+  company_id: string;
+  job_id: string;
+  person_id: string;
+}
+
+export interface SavedSearches {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  last_run_at: Timestamp | null;
+  last_seen_count: Generated<number>;
+  name: string;
+  params: Generated<Json>;
+  person_id: string;
 }
 
 export interface Schedules {
@@ -331,6 +669,15 @@ export interface Schedules {
 export interface SchemaMigrations {
   applied_at: Generated<Timestamp>;
   version: string;
+}
+
+export interface ScoreHistory {
+  at: Generated<Timestamp>;
+  cause_event_id: string | null;
+  company_id: string;
+  components: Generated<Json>;
+  id: string;
+  score: number;
 }
 
 export interface Sequences {
@@ -404,7 +751,11 @@ export interface DB {
   admin_actions: AdminActions;
   companies: Companies;
   company_fields: CompanyFields;
+  confirmations: Confirmations;
   consents: Consents;
+  conversation_members: ConversationMembers;
+  conversations: Conversations;
+  counter_offers: CounterOffers;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;
   email_codes: EmailCodes;
@@ -412,22 +763,48 @@ export interface DB {
   faults: Faults;
   fields: Fields;
   files: Files;
+  hand_ons: HandOns;
   handle_history: HandleHistory;
+  holds: Holds;
   identity_checks: IdentityChecks;
   invite_links: InviteLinks;
   invite_uses: InviteUses;
+  invoices: Invoices;
+  job_drafts: JobDrafts;
+  job_invitations: JobInvitations;
+  job_questions: JobQuestions;
+  job_templates: JobTemplates;
+  job_types: JobTypes;
+  job_views: JobViews;
+  jobs: Jobs;
   jobs_queue: JobsQueue;
+  ledger_balances: LedgerBalances;
+  ledger_entries: LedgerEntries;
   mail_outbox: MailOutbox;
   member_invites: MemberInvites;
   memberships: Memberships;
+  messages: Messages;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
+  payments: Payments;
+  payout_destinations: PayoutDestinations;
+  payouts: Payouts;
   persons: Persons;
+  plans: Plans;
+  project_dependencies: ProjectDependencies;
+  project_jobs: ProjectJobs;
+  project_members: ProjectMembers;
+  projects: Projects;
+  rail_webhooks: RailWebhooks;
   rate_attempts: RateAttempts;
   recovery_codes: RecoveryCodes;
+  requests: Requests;
   reserved_handles: ReservedHandles;
+  saved_jobs: SavedJobs;
+  saved_searches: SavedSearches;
   schedules: Schedules;
   schema_migrations: SchemaMigrations;
+  score_history: ScoreHistory;
   sequences: Sequences;
   sessions: Sessions;
   settings_kv: SettingsKv;
