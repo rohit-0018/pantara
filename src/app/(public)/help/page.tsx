@@ -2,6 +2,7 @@ import Link from "next/link";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { ticketsOf } from "@/modules/support/queries";
 import { Room, Display, Lead, Card, Field, Input, Textarea, Pill, Mono } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -61,7 +62,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Room id="appeal">
           <div className="font-semibold">Appeal a decision</div>
           <p className="text-[13.5px] text-ink-2 mt-1">A decision against your company (a restriction, a removed post, a dismissed report) can be appealed; you see where it has got to here.</p>
-          <ActForm action={appealAction} submit="Appeal" tone="line" className="mt-3 grid md:grid-cols-2 gap-3" follow={false}>
+          <ActForm gate={actor ? allowed(actor, "company.edit", null) : undefined} action={appealAction} submit="Appeal" tone="line" className="mt-3 grid md:grid-cols-2 gap-3" follow={false}>
             <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={sp.appeal ? "A decided report against us" : ""} /></Field>
             <Field label="Report id (filled in from the row above; an upheld appeal reverses that decision)"><Input name="reportId" defaultValue={sp.appeal ?? ""} /></Field>
             <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>
