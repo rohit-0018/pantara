@@ -1,18 +1,24 @@
 import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
-import { platformStatus } from "@/modules/admin/queries";
+import { platformStatus, activityDay } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Meta, Mono, Pill } from "@/ui/prim";
 
 export const metadata = { title: "Platform" };
 
 export default async function Platform() {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const s = await platformStatus();
+  const [s, day] = await Promise.all([platformStatus(), activityDay()]);
   return (
     <div className="grid gap-5">
       <Room>
         <Display>Platform</Display>
         <Lead className="mt-2">Jobs, schedules, mail, backups and the last restore drill, read from the database.</Lead>
+        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2 text-[13px]">
+          <Card tone="sunk"><Meta>Last 24 h · events</Meta><div className="mt-1 text-[20px] font-semibold">{day.events}</div></Card>
+          <Card tone="sunk"><Meta>Faults</Meta><div className="mt-1 text-[20px] font-semibold">{day.faults}</div><div className="text-ink-3">{day.events ? `${(100 * day.faultRate).toFixed(2)}% of events` : "no events"}</div></Card>
+          <Card tone="sunk"><Meta>Mail</Meta><div className="mt-1 text-[20px] font-semibold">{day.mailSent}</div><div className="text-ink-3">{day.mailFailed} failed</div></Card>
+          <Card tone="sunk"><Meta>Jobs</Meta><div className="mt-1 text-[13px]">{day.posted} posted · {day.accepted} accepted · {day.confirmed} confirmed · {day.paid} paid</div></Card>
+        </div>
         <div className="grid md:grid-cols-2 gap-3 mt-5">
           <Card tone="sunk"><Meta>Last backup</Meta>{s.backup ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.backup.at, when)} · {s.backup.ok ? "ok" : "failed"} · {(s.backup.bytes / 1e6).toFixed(1)} MB · {s.backup.where}{s.backup.note && <> · {s.backup.note}</>}</div> : <div className="text-[13.5px] mt-1 text-ink font-semibold">No backup has been recorded on this host.</div>}</Card>
           <Card tone="sunk"><Meta>Last restore drill</Meta>{s.drill ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.drill.at, when)} · {s.drill.ok ? "restored" : "FAILED"} in {s.drill.seconds} s · {Object.entries(s.drill.tables).map(([t, [a, b]]) => `${t} ${a}/${b}`).join(", ")}{s.drill.note && <> · {s.drill.note}</>}</div> : <div className="text-[13.5px] mt-1 text-ink font-semibold">No restore has been drilled on this host.</div>}</Card>

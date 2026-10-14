@@ -115,3 +115,20 @@ export async function reportsQueue() {
   const appeals = await db().selectFrom("appeals as a").innerJoin("companies as c", "c.id", "a.company_id").select(["a.id", "a.about", "a.body", "a.state", "a.decision", "a.created_at", "c.name as by_name"]).orderBy("a.created_at").limit(100).execute();
   return { reports, appeals };
 }
+
+/** The last 24 hours in numbers the team reads on /ops/platform (SPEC §Platform: error rates readable by the team): counted from the tables, never a sampled figure. */
+export async function activityDay() {
+  const since = new Date(Date.now() - 86400_000);
+  const n = async (q: Promise<{ n: number | string | bigint } | undefined>) => Number((await q)?.n ?? 0);
+  const [events, faults, mailSent, mailFailed, posted, accepted, confirmed, paid] = await Promise.all([
+    n(db().selectFrom("events").select(db().fn.countAll().as("n")).where("at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("faults").select(db().fn.countAll().as("n")).where("at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("mail_outbox").select(db().fn.countAll().as("n")).where("state", "=", "sent").where("created_at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("mail_outbox").select(db().fn.countAll().as("n")).where("state", "=", "failed").where("created_at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("events").select(db().fn.countAll().as("n")).where("name", "=", "job.posted").where("at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("events").select(db().fn.countAll().as("n")).where("name", "=", "job.accepted").where("at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("events").select(db().fn.countAll().as("n")).where("name", "=", "job.confirmed").where("at", ">=", since).executeTakeFirst()),
+    n(db().selectFrom("events").select(db().fn.countAll().as("n")).where("name", "=", "job.paid").where("at", ">=", since).executeTakeFirst()),
+  ]);
+  return { events, faults, mailSent, mailFailed, posted, accepted, confirmed, paid, faultRate: events ? faults / events : 0 };
+}
