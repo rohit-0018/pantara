@@ -37,6 +37,7 @@ export function Says({ outcome }: { outcome: Outcome | null }) {
     <p aria-live="polite" className={`text-[13px] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
       {outcome ? outcome.says : ""}
       {outcome && !outcome.ok && outcome.href && <> <a className="underline" href={outcome.href}>Go there</a></>}
+      {outcome && !outcome.ok && /^PT-[A-Z2-9]{6}$/.test(outcome.code) && <> <a className="underline" href={`/help?fault=${outcome.code}`}>Tell support, quoting {outcome.code}</a></>}
     </p>
   );
 }

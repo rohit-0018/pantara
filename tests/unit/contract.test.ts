@@ -96,6 +96,13 @@ describe("act files", () => {
     }
     expect(hrefs.size).toBeGreaterThan(10);
     for (const h of hrefs) expect(matches(h), `${h} resolves to no route`).toBe(true);
+    // the links in mail templates too: the member invitation pointed at /invite/<token> with no such page until 2026-10-14
+    for (const f of walk(join(SRC, "modules")).filter((p) => /\/mail\.ts$/.test(p))) {
+      for (const m of readFileSync(f, "utf8").matchAll(/\$\{base\(\)\}(\/[A-Za-z0-9/_${}.-]*)/g)) {
+        const path = m[1]!.replace(/\$\{[^}]+\}/g, "x").replace(/[.]$/, "");
+        expect(matches(path), `${f}: ${path} resolves to no route`).toBe(true);
+      }
+    }
   });
 
   it("nothing in src imports legacy", () => {

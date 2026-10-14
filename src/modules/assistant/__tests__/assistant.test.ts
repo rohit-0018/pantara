@@ -73,4 +73,17 @@ describe("the assistant", () => {
       expect(ok.ok).toBe(true); if (ok.ok) expect(ok.says).toContain("Jev says: Score");
     } finally { setEngineForTests(null); }
   });
+
+  it("draft a job: the assistant writes a draft with done criteria and hands it to the member; nothing reaches the market", async () => {
+    // @spec §The assistant · 7, U3
+    await fields();
+    const me = await company("Me");
+    const r = await ask({ question: "draft a job for a security review of our bridge contracts" }, { actor: me.actor });
+    expect(r.ok).toBe(true);
+    if (r.ok) { expect(r.says).toContain("Drafted"); expect(r.says).toContain("done criteria"); }
+    const drafts = await db().selectFrom("job_drafts").select("body").where("company_id", "=", me.co.id).execute();
+    expect(drafts.length).toBe(1);
+    expect((drafts[0]!.body as { criteria: { text: string }[] }).criteria.length).toBe(3);
+    expect(await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirst()).toBeUndefined();
+  });
 });

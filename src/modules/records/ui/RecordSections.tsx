@@ -1,4 +1,5 @@
 // The sections of a record, in the owner's order, each only when the resolver let its fields through.
+import { withdrawVouchAction } from "@/app/_actions/vouches";
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { Card, Meta, Pill, Mono, Figure } from "@/ui/prim";
@@ -62,12 +63,16 @@ export function DocumentsCard({ r, tz }: { r: RecordView; tz: string }) {
   );
 }
 
-export function VouchesCard({ r }: { r: RecordView }) {
+type Given = Awaited<ReturnType<typeof import("@/modules/vouches/queries").vouchesBy>>;
+export function VouchesCard({ r, given = [] }: { r: RecordView; given?: Given }) {
+  const self = r.viewerKind === "self";
+  const shown = given.filter((g) => g.state === "confirmed" || self);
   return (
     <Card>
       <Meta>Vouches</Meta>
       <p className="text-[12px] text-ink-3 mt-1">Vouches do not move the public score.</p>
       {r.vouches.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1 text-[13.5px]">{r.vouches.map((v) => <li key={v.id}><Link className="underline" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}</li>)}</ul>}
+      {shown.length > 0 && <><Meta className="mt-4">Vouched for</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{g.state}</Pill>}{self && g.state !== "superseded" && <ActForm action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul></>}
     </Card>
   );
 }

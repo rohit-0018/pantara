@@ -1,4 +1,5 @@
 // The assistant's tools are read-only queries scoped to the asking company; the company is injected here, never chosen by a model (design/09 §claude).
+import { saveDraft } from "@/modules/jobs/acts/post";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { dashboard } from "@/modules/money/queries";
@@ -17,7 +18,24 @@ async function fieldByName(nameOrId: string) {
   return f ?? null;
 }
 
+const DEFAULT_CRITERIA = ["Delivered as described in the brief", "Reviewed by the poster with nothing left open", "Handed over with what the next person needs"];
 export const TOOLS: Tool[] = [
+  {
+    name: "draft_job", description: "Draft a job posting from a short brief: title, field, three 'done' criteria, saved as a draft the member edits before posting. Never posts.", input_schema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"] },
+    async run(i, actor) {
+      const brief = String(i.brief ?? "").trim().slice(0, 300);
+      if (brief.length < 6) return { rows: 0, thin: true, sources: [], text: "Say what the job is, in a few words, and I will draft it." };
+      const fields = await db().selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
+      const words = brief.toLowerCase();
+      const field = fields.find((f) => words.includes(f.name.toLowerCase()) || words.includes(f.id.toLowerCase())) ?? fields[0];
+      if (!field) return { rows: 0, thin: true, sources: [], text: "No field is open for posting yet, so there is nothing to draft into." };
+      const title = brief.charAt(0).toUpperCase() + brief.slice(1).replace(/[.?!]+$/, "").slice(0, 160);
+      const out = await saveDraft({ body: { title, description: brief, fieldId: field.id, criteria: DEFAULT_CRITERIA.map((text) => ({ text })) } }, { actor });
+      if (!out.ok) return { rows: 0, thin: true, sources: [], text: out.says };
+      const id = (out.shows as { draftId: string }).draftId;
+      return { rows: 1, thin: false, sources: [{ table: "job_drafts", id, label: "open the draft", href: `/jobs/new?draft=${id}` }], text: `Drafted "${title}" in ${field.name} with three done criteria: ${DEFAULT_CRITERIA.join("; ")}. Edit them on the posting form before you post; nothing is on the market yet.` };
+    },
+  },
   {
     name: "my_deliveries", description: "Confirmed jobs the asking company delivered (held and confirmed by the counterparty).", input_schema: { type: "object", properties: {} },
     async run(_i, actor) {

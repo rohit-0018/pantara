@@ -13,6 +13,18 @@ import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { reportCompanyAction } from "@/app/_actions/moderation";
 import { Field, Input } from "@/ui/prim";
 import { fieldCatalogue } from "@/modules/public/queries";
+import { vouchesBy } from "@/modules/vouches/queries";
+import type { Metadata } from "next";
+
+/** The link preview: a stranger's view of the record, title and one line (SPEC §Signed out · 5, U2). */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  const { handle } = await params;
+  if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) return { title: "Record" };
+  const r = await recordFor(handle.toLowerCase(), null, null);
+  if (!r) return { title: "Record" };
+  const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
+  return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile", images: [`/record/${r.company.handle}/opengraph-image`] }, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
+}
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ as?: string }> }) {
   const { handle } = await params;
@@ -27,6 +39,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const c = r.company;
   const tz = actor?.settings.timezone ?? "Europe/London";
   const self = r.viewerKind === "self";
+  const given = await vouchesBy(c.id); // confirmed ones show on both records; the offerer sees their open offers and may withdraw
   const cards: Record<string, React.ReactNode> = {
     about: (c.description || r.fields.length > 0 || r.social.length > 0) && (
       <Card>
@@ -39,7 +52,7 @@ export default async function Record({ params, searchParams }: { params: Promise
     deliveries: <Deliveries r={r} tz={tz} />,
     score: <ScoreCard r={r} tz={tz} />,
     documents: <DocumentsCard r={r} tz={tz} />,
-    vouches: <VouchesCard r={r} />,
+    vouches: <VouchesCard r={r} given={given} />,
     people: <PeopleCard r={r} />,
   };
   return (

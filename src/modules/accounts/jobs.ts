@@ -11,6 +11,8 @@ const TABLES: { table: string; col: string }[] = [
   { table: "persons", col: "id" }, { table: "sessions", col: "person_id" }, { table: "terms_acceptances", col: "person_id" },
   { table: "consents", col: "person_id" }, { table: "social_links", col: "person_id" }, { table: "notifications", col: "person_id" },
   { table: "notification_prefs", col: "person_id" }, { table: "memberships", col: "person_id" }, { table: "events", col: "actor_person_id" },
+  { table: "identity_checks", col: "person_id" }, { table: "messages", col: "person_id" }, { table: "posts", col: "person_id" }, { table: "support_tickets", col: "person_id" },
+  { table: "price_views", col: "person_id" }, { table: "saved_jobs", col: "person_id" }, { table: "data_exports", col: "person_id" }, { table: "files", col: "owner_person_id" },
 ];
 
 registerJob("accounts.export", async (payload) => {

@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { invoiceByNumber } from "@/modules/money/queries";
-import { Room, Display, Meta, Mono } from "@/ui/prim";
+import { Room, Display, Meta, Mono, ButtonLink } from "@/ui/prim";
 
 export default async function Invoice({ params }: { params: Promise<{ number: string }> }) {
   const { number } = await params;
@@ -30,7 +30,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
             <tr><td className="py-2 font-semibold">Total</td><td className="text-right font-semibold">{fmt(inv.amount + inv.vat_minor, inv.currency)}</td></tr>
           </tbody>
         </table>
-        <p className="text-[12px] text-ink-3 mt-6">Settled through the payment rail against held funds. Pantara is not a party to the work and holds no funds. Use your browser&apos;s print to keep a copy.</p>
+        <div className="mt-6 flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line">Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled through the payment rail against held funds. Pantara is not a party to the work and holds no funds.</p></div>
       </Room>
     </div>
   );
