@@ -8,6 +8,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved, lookingNow } from "@/modules/jobs/queries";
+import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { holdForJob } from "@/modules/money/queries";
@@ -50,6 +51,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div>
             <Meta><Mono>{job.code}</Mono> · <Pill hue={{ room: job.hue_room, deep: job.hue_deep }}>{job.field_name}</Pill>{job.job_type_name && <> · {job.job_type_name}</>} · <Pill>{STATE_LABEL[job.state] ?? job.state}</Pill>{job.demo && <DemoMark />}</Meta>
             <Display className="mt-2">{job.title}</Display>
+            <StateStrip state={job.state} holdsFunds={job.paymentTerms.hold !== "none"} />
             <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</Lead>
           </div>
           <div className="text-right">
