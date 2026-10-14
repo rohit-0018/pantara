@@ -15,10 +15,10 @@ function more(compact: boolean, node: React.ReactNode) {
   return <details className="text-[13px]"><summary className="cursor-pointer rounded-full bg-sunk px-3 py-1.5 inline-block font-semibold">More moves</summary><div className="mt-2 grid gap-2">{node}</div></details>;
 }
 
-export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean }) {
+export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean }) {
   if (!actor?.companyId) return null;
   const can = allowed(actor, "company.act", null);
-  if (!can.ok) return <WhyNot why={can.why} />; // a viewer on either side reads; the controls are not drawn
+  if (!can.ok) return quiet ? null : <WhyNot why={can.why} />; // a viewer on either side reads; the controls are not drawn
   const poster = actor.companyId === job.company_id;
   const holder = !!job.holder_company_id && actor.companyId === job.holder_company_id;
   const party = poster || holder;

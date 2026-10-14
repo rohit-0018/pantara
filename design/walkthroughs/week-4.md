@@ -125,6 +125,14 @@ control that refused (Wire cards, the vouch offer, pins and withdrawals, saved s
 inbox, the assistant, prices, the shortlist, a new society, the pair page, the Race, SEO,
 funding); all now give way to the reason, a browser check as dev-viewer counts the reasons on
 each. A handle nobody answers to is refused in words; a society invite checks its target.
+Round two of the click-everything tester (all four roles, the test script step by step)
+found nineteen more; fixed: posting a proposed SEO job faulted on the seed's spelling of
+its field, a network line printed one total under two currencies, a waiting application
+still offered Apply, raw report states, a job code twice on inbox rows, the terms page silent
+for a member who never accepted, the email twice on the people row, raw search states,
+twelve copies of the viewer's reason on the record room, and the wrong sentence for who
+may move money or change the plan. Left: the USDC address and memo once a hold is held,
+and cosmetic chip spacing.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has

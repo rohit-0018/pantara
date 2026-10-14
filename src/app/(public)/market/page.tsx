@@ -12,6 +12,7 @@ import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonL
 import { EmptyState } from "@/ui/EmptyState";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import { saveSearchAction } from "@/app/_actions/jobs";
 
 export const metadata = { title: "Market" };
@@ -76,6 +77,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           </ActForm>
         </Room>
       )}
+      {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
       {page.rows.length === 0 ? (
         <EmptyState title={filtered ? "Nothing matches" : "No open jobs"} what={filtered ? "Loosen a filter or clear them all." : "Jobs appear here the moment somebody posts one. Nothing on this page is generated."} next={actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
       ) : (
@@ -92,7 +94,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
                 <div className="font-display font-[800] text-[24px] tracking-[-0.03em]">{fmt(j.price, j.currency)}</div>
                 <div className="text-[11.5px] text-ink-3">{(() => { const t = typical.get(`${j.field_id}:${j.currency}`); return !t || t.thin ? `typical: too few to say (${t?.n ?? 0})` : `typical ${fmt(t.p50!, t.currency)} (from ${t.n})`; })()}</div>
                 <div className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</div>
-                <div className="mt-2 flex gap-2 justify-end"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink><JobControls job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} compact /></div>
+                <div className="mt-2 flex gap-2 justify-end"><ButtonLink href={`/jobs/${j.code}`} tone="line">Open</ButtonLink><JobControls quiet job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} compact /></div>
               </div>
             </Card>
           ))}

@@ -8,6 +8,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { PostCard } from "@/modules/feed/ui/PostCard";
 import { Room, Display, Lead, Field, Textarea, Select, Input, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
 import { postAction, followAction, unfollowAction } from "@/app/_actions/feed";
 
@@ -44,7 +45,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
           </>
         )}
       </Room>
-      {rows.length === 0 ? <EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /> : <div className="grid gap-3">{rows.map((p) => <PostCard key={p.id} p={p} actor={actor} />)}</div>}
+      {!canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
+      {rows.length === 0 ? <EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /> : <div className="grid gap-3">{rows.map((p) => <PostCard quiet key={p.id} p={p} actor={actor} />)}</div>}
     </div>
   );
 }

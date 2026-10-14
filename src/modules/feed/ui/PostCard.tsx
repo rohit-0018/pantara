@@ -11,8 +11,9 @@ import type { feed } from "../queries";
 
 export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
-export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor | null; full?: boolean }) {
-  const gate = allowed(actor, "company.act", null); // a viewer reads the Wire; the controls give way to the reason
+export function PostCard({ p, actor, full = false, quiet = false }: { p: FeedPost; actor: Actor | null; full?: boolean; /** on a list the page says the reason once */ quiet?: boolean }) {
+  const can = allowed(actor, "company.act", null);
+  const gate = can.ok || !quiet ? can : { ok: false as const, why: "" }; // a viewer reads the Wire; the controls give way to the reason
   const mine = !!actor?.companyId && actor.companyId === p.company_id;
   const tz = actor?.settings ?? DEFAULT_FMT;
   return (
