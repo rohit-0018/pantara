@@ -1,6 +1,7 @@
 import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { companies } from "@/modules/directory/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { Room, Display, Lead, Card, Pill, Input, Select, DemoMark, ButtonLink } from "@/ui/prim";
@@ -22,6 +23,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const filtered = Object.values(sp).some(Boolean);
   const tz = actor?.settings ?? DEFAULT_FMT;
+  const canAct = allowed(actor, "company.act", null);
   return (
     <div className="grid gap-6 pt-2">
       <Room>
@@ -59,7 +61,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
               <div className="mt-2 flex gap-1 flex-wrap">{c.fields.map((id) => hue[id] && <Pill key={id} hue={{ room: hue[id].hue_room, deep: hue[id].hue_deep }}>{hue[id].name}</Pill>)}{c.wanted.length > 0 && <span className="text-[12px] text-ink-3 self-center">wants {c.wanted.map((id) => hue[id]?.name ?? id).join(", ")}</span>}</div>
               {actor?.companyId && actor.companyId !== c.id && (
                 <div className="mt-auto pt-3 flex gap-2 flex-wrap items-center text-[12.5px]">
-                  <ActForm action={shortlistAction} submit="Shortlist" tone="line" follow={false}><input type="hidden" name="companyId" value={c.id} /></ActForm>
+                  <ActForm gate={canAct} action={shortlistAction} submit="Shortlist" tone="line" follow={false}><input type="hidden" name="companyId" value={c.id} /></ActForm>
                   <Link className="underline" href={`/with/${c.handle}`}>shared page</Link>
                   <Link className="underline" href={`/inbox?with=${c.handle}`}>write</Link>
                 </div>

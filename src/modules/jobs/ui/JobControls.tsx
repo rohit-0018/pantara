@@ -3,6 +3,7 @@ import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { Field, Input, Textarea, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/jobs";
 
 export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null };
@@ -16,8 +17,10 @@ function more(compact: boolean, node: React.ReactNode) {
 
 export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean }) {
   if (!actor?.companyId) return null;
-  const poster = allowed(actor, "job.poster", { companyId: job.company_id }).ok;
-  const holder = allowed(actor, "job.holder", { holderCompanyId: job.holder_company_id }).ok;
+  const can = allowed(actor, "company.act", null);
+  if (!can.ok) return <WhyNot why={can.why} />; // a viewer on either side reads; the controls are not drawn
+  const poster = actor.companyId === job.company_id;
+  const holder = !!job.holder_company_id && actor.companyId === job.holder_company_id;
   const party = poster || holder;
   const cls = compact ? "flex gap-2 flex-wrap items-start" : "flex gap-3 flex-wrap items-start";
   const open = job.state === "open" && !job.holder_company_id;

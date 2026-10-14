@@ -332,7 +332,7 @@ await step("devco-real", async () => {
 
 // ── Owed to you: a job Dev Co delivered with the money held, waiting only for the poster's tick ──
 await step("owed", async () => {
-  const j = await postJob(hal, { title: "Owed to Dev Co: wallet connect review", fieldId: "SC", price: 95_000, hold: "on_accept" });
+  const j = await postJob(hal, { title: "Owed to Dev Co: wallet connect flow, front end", fieldId: "FE", price: 95_000, hold: "on_accept" }); // FE: Dev Co holds no audit licence, so SC would refuse
   must(await JA.accept({ jobId: j.jobId }, { actor: me }), "accept owed"); await fundAndConfirm(j.jobId, hal, op);
   must(await JM.deliver({ jobId: j.jobId, note: "Report in the room." }, { actor: me }), "deliver owed"); must(await JM.confirm({ jobId: j.jobId }, { actor: me }), "confirm owed");
   await db().updateTable("visibility_scans").set({ findings: sql`replace(findings::text, '"id":', '"key":')::jsonb` }).where("company_id", "=", me.companyId!).execute();

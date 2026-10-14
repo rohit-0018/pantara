@@ -2,6 +2,7 @@ import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { edgesFor, reach, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
 import { companyByHandle } from "@/modules/companies/queries";
@@ -28,6 +29,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const tz = actor.settings;
   const byHop = [1, 2, 3].map((h) => within.filter((w) => w.hops === h).length);
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -61,7 +63,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <form method="get" className="mt-3 flex gap-2 items-end"><Field label="Shortest path to (handle)"><Input name="path" defaultValue={sp.path ?? ""} /></Field><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
           {sp.path && (path ? <p className="text-[13px] mt-2">{path.map((c) => c.name).join(" → ")}</p> : <p className="text-[13px] mt-2 text-ink-3">No path over real jobs within six hops.</p>)}
           {path && path.length === 3 && (
-            <ActForm action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="mt-3 grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
+            <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="mt-3 grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
           )}
         </Room>
         <Room>
@@ -70,7 +72,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <Meta className="mt-5">Gaps · fields with no line</Meta>
           <div className="mt-2 flex gap-1.5 flex-wrap">{holes.map((h) => <Pill key={h.id} hue={{ room: h.hue_room, deep: h.hue_deep }}>{h.name}</Pill>)}{holes.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}</div>
           <Meta className="mt-5">Availability · a stored flag the market can see</Meta>
-          <ActForm action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">
+          <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">
             <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> We are available for work</label>
             <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
             <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>

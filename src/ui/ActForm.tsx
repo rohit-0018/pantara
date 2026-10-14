@@ -4,14 +4,17 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
+import { WhyNot } from "./WhyNot";
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
+  /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
 }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const shut = gate && !gate.ok ? gate.why : null;
   const router = useRouter();
   useEffect(() => {
     if (!state) return;
@@ -22,6 +25,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       router.refresh();
     }
   }, [state, router, follow, onDone]);
+  if (shut) return <WhyNot why={shut} className={className} />;
   return (
     <form action={formAction} className={className}>
       {children}

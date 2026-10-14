@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { planById } from "@/modules/studio/queries";
 import { jobTypes } from "@/modules/jobs/queries";
@@ -28,6 +29,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const cost = Object.entries(est.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · ") || "—";
   const next = Math.max(0, ...plan.rows.map((r) => r.seq)) + 1;
   const editable = plan.state !== "posted";
+  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -43,7 +45,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
       <Room>
         <Meta>Jobs · {plan.rows.length}</Meta>
         {editable ? (
-          <ActForm action={savePlanAction} submit="Save the plan" tone="dark" className="mt-3 grid gap-3" follow={false}>
+          <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="mt-3 grid gap-3" follow={false}>
             <input type="hidden" name="planId" value={plan.id} />
             {[...plan.rows, { seq: next, title: "", fieldId: fields[0]?.id ?? "PR", typeCode: null, price: null, currency: "GBP", criteria: [], dependsOn: [], couldDoItself: false, gap: false }].map((r) => {
               const priced = est.priced?.[r.seq];
@@ -77,7 +79,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
         <Room tone="soft">
           <Meta>Post</Meta>
           <p className="text-[13.5px] text-ink-2 mt-2">Posting goes through the same act as the manual form. All rows become a project with the dependencies above; a single row posts on its own.</p>
-          <ActForm action={postPlanAction} submit="Post" tone="brand" className="mt-3 grid md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+          <ActForm gate={canAct} action={postPlanAction} submit="Post" tone="brand" className="mt-3 grid md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
             <input type="hidden" name="planId" value={plan.id} />
             <Field label="Project title"><Input name="title" defaultValue={plan.objective.slice(0, 160)} maxLength={160} /></Field>
             <Field label="Deadline for every job (optional)"><Input name="deadline" type="datetime-local" /></Field>
