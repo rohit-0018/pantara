@@ -10,7 +10,9 @@ import { joinAction } from "@/app/_actions/auth";
 export const metadata = { title: "Join" };
 
 export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string }> }) {
-  if (await viewer()) redirect("/");
+  // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
+  const already = await viewer();
+  if (already) redirect(already.verified ? "/" : "/verify");
   const sp = await searchParams;
   const terms = await termsCurrent("terms");
   return (

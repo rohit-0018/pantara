@@ -1,0 +1,137 @@
+// design/walkthroughs/week-1.md as a script. Runs on an empty, system-seeded database.
+import { test, expect, type Page } from "@playwright/test";
+import { PUBLIC_ROUTES } from "../../src/core/public-routes";
+import { lastCode, mailsTo } from "./db";
+import { OPERATOR } from "./fixtures";
+
+const stamp = Date.now().toString(36).slice(-6);
+const member = { email: `ines-${stamp}@journey.test`, password: "a-long-enough-password-1", handle: `ines-${stamp}`, company: "Ines Studio" };
+
+test.describe.configure({ mode: "serial" });
+
+test("empty database: every public route renders without a fault code; gated routes send a stranger to /enter with a return address", async ({ page }) => {
+  // @spec §Platform · 1, U1; §Signed out · U1, U5; §Security · U2
+  const pages = PUBLIC_ROUTES.filter((r) => !r.endsWith("/") && !r.startsWith("/api") && !r.startsWith("/opengraph") && r !== "/icon.svg");
+  for (const p of pages) {
+    const res = await page.goto(p);
+    expect(res?.status(), p).toBe(200);
+    if (!p.endsWith(".txt") && !p.endsWith(".xml")) await expect(page.locator("body"), p).not.toContainText("Something on this page failed");
+  }
+  for (const p of ["/", "/settings", "/notifications", "/ops/faults"]) {
+    await page.goto(p);
+    await expect(page).toHaveURL(new RegExp(`/enter\\?to=${encodeURIComponent(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  }
+  const rec = await page.goto("/record/nobody-here");
+  expect(rec?.status()).toBe(404);
+});
+
+test("join, confirm the email from the mailed code, see settings", async ({ page }) => {
+  // @spec §Account · 1, 2; §Terms · 1
+  await page.goto("/join");
+  await page.getByLabel("Company name").fill(member.company);
+  await page.getByLabel("Handle").fill(member.handle);
+  await page.getByLabel("Email").fill(member.email);
+  await page.getByLabel("Password").fill(member.password);
+  await page.getByRole("button", { name: "Join Pantara" }).click();
+  await expect(page).toHaveURL(/\/verify/);
+  await expect(page.getByText("Confirm your email to act")).toBeVisible();
+  const code = await lastCode(member.email);
+  await page.getByLabel(/code/i).fill(code);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByText(`@${member.handle}`).first()).toBeVisible();
+  await page.goto("/promises");
+  await expect(page.getByText(/accepted version/i)).toBeVisible();
+});
+
+test("a member gets 404 at every operator address", async ({ page }) => {
+  // @spec §Administration · 8, U6
+  await signIn(page, member.email, member.password);
+  for (const p of ["/ops", "/ops/faults", "/ops/members", "/ops/platform"]) {
+    const res = await page.goto(p);
+    expect(res?.status(), p).toBe(404);
+  }
+});
+
+test("identity check: the member starts it, the operator records it, the member is told", async ({ browser }) => {
+  // @spec §Account · 11, U4; §Notifications · 1
+  const me = await browser.newContext(); const ops = await browser.newContext();
+  const mine = await me.newPage(); const theirs = await ops.newPage();
+  await signIn(mine, member.email, member.password);
+  await mine.goto("/settings");
+  const card = mine.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await card.getByRole("button", { name: "Start" }).click();
+  await expect(card.getByText("started")).toBeVisible();
+
+  await signIn(theirs, OPERATOR.email, OPERATOR.password);
+  await theirs.goto("/ops/checks");
+  await expect(theirs.getByText(member.email).first()).toBeVisible();
+  await theirs.getByRole("button", { name: "Record passed" }).first().click();
+  await expect(theirs.getByText(/Identity check · .* · passed by ops@journey.test/)).toBeVisible();
+  await theirs.goto("/ops/audit");
+  await expect(theirs.getByText("verification.recordResult")).toBeVisible();
+
+  await mine.goto("/notifications");
+  await expect(mine.getByText("Identity check passed")).toBeVisible();
+  await mine.goto("/settings");
+  await expect(mine.locator("section#verification").getByText(/passed on .* by Journey Operator/)).toBeVisible();
+  expect(await mailsTo(member.email)).toContain("notification");
+  await me.close(); await ops.close();
+});
+
+test("help: a ticket gets a reference, a receipt, and shows up for the member and the operator", async ({ browser }) => {
+  // @spec §Help and support · 2, 3, 4, U1
+  const me = await browser.newContext(); const ops = await browser.newContext();
+  const mine = await me.newPage(); const theirs = await ops.newPage();
+  await signIn(mine, member.email, member.password);
+  await mine.goto("/help?fault=PT-ABCDEF");
+  await expect(mine.getByLabel(/Fault code/)).toHaveValue("PT-ABCDEF");
+  await mine.getByLabel("What is it about").fill("Record page");
+  await mine.getByLabel("What happened").fill("The record page showed a fault code and then loaded fine.");
+  await mine.getByRole("button", { name: "Send" }).click();
+  await expect(mine.getByText(/Your reference is S-\d{5}/)).toBeVisible();
+  await mine.reload();
+  await expect(mine.getByText(/S-\d{5} · Record page/)).toBeVisible();
+  expect(await mailsTo(member.email)).toContain("ticket-receipt");
+
+  await signIn(theirs, OPERATOR.email, OPERATOR.password);
+  await theirs.goto("/ops/tickets");
+  await expect(theirs.getByText("Record page", { exact: true })).toBeVisible();
+  await theirs.getByLabel("Answer").first().fill("Thanks, that one is cleared.");
+  await theirs.getByRole("button", { name: "Send answer" }).first().click();
+  // the open queue refreshes without it; it sits under "answered"
+  await expect(theirs.getByText("Queue empty")).toBeVisible();
+  await theirs.goto("/ops/tickets?state=answered");
+  await expect(theirs.getByText("Record page", { exact: true })).toBeVisible();
+  expect(await mailsTo(member.email)).toContain("ticket-answer");
+  await me.close(); await ops.close();
+});
+
+test("sessions: a second device shows up and can be ended from the first", async ({ browser }) => {
+  // @spec §Account · 7, U1
+  const a = await browser.newContext(); const b = await browser.newContext();
+  const pa = await a.newPage(); const pb = await b.newPage();
+  await signIn(pa, member.email, member.password);
+  await signIn(pb, member.email, member.password);
+  await pa.goto("/settings");
+  const sessions = pa.locator("section#sessions");
+  expect(await sessions.getByRole("button", { name: "End" }).count()).toBeGreaterThanOrEqual(1);
+  await expect(sessions.getByText("this device")).toHaveCount(1);
+  await pa.getByRole("button", { name: "Sign every other device out" }).click();
+  await expect(sessions.getByRole("button", { name: "End" })).toHaveCount(0);
+  await expect(sessions.getByText("this device")).toHaveCount(1);
+  await pb.goto("/settings");
+  await expect(pb).toHaveURL(/\/enter/);
+  await a.close(); await b.close();
+});
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/enter");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/enter$/);
+}

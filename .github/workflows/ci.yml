@@ -1,0 +1,40 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: pantara, POSTGRES_PASSWORD: pantara, POSTGRES_DB: pantara_dev }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pantara" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      APP_KEY: Y2ktb25seS1rZXktY2ktb25seS1rZXktY2ktb25seS1rZXk=
+      DATABASE_URL: postgres://pantara:pantara@localhost:5433/pantara_dev
+      DATABASE_URL_UNPOOLED: postgres://pantara:pantara@localhost:5433/pantara_dev
+      TEST_DATABASE_URL: postgres://pantara:pantara@localhost:5433/postgres
+      MAIL_ADAPTER: outbox
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run migrate up
+      - run: npm run migrate verify
+      - run: npm run seed:system
+      - run: npm run backup && npm run restore-drill
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run journeys
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: journey-traces, path: test-results, retention-days: 7 }

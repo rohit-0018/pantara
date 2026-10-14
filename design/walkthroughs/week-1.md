@@ -49,12 +49,10 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
 13. **Platform** (§Platform · 1, 4, 5): the app on an empty database shows empty states
     everywhere; `migrate verify` passes; the restore drill result is on `/ops/platform`.
 
-## Status 2026-10-13
-Steps 1–12 and the restore-drill half of 13 are built and driven locally (identity:
-`verification.test.ts`; operator: `admin.test.ts`, `support.test.ts`; notifications:
-`notifications.test.ts`; every `/ops/*` page returns 200 to an operator and 404 to a
-member, checked with curl; `npm run worker`, `npm run backup`, `npm run restore-drill`
-ran, result on `/ops/platform`). Step 1's `/market` (read-only, empty until jobs) and `/directory` are built, with
-`/record/[handle]` (listed+active for strangers, always for members, 301 from an old
-handle), `/robots.txt` and `/sitemap.xml` (`public.test.ts`). Left in 13: the
-empty-database route sweep as a Playwright run, and CI.
+## Status 2026-10-14
+Every step above except the staging half of 13 is built, unit-tested and driven. `npm run
+journeys` (Playwright, production build on :3100, fresh migrated database) scripts steps
+1–4, 8 (operator side), 11 (ticket) and 12 (`tests/journeys/week-1.spec.ts`, 6 journeys,
+28 s). The remaining proof is on a host: staging and production on Vercel + Neon, the
+production restore drill timing, and CI running `.github/workflows/ci.yml` on the first
+push to GitHub. Both need access Rohit has not yet granted.

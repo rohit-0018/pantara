@@ -10,7 +10,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
-  output: "standalone",
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino", "sharp"],
   async headers() {

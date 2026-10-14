@@ -33,7 +33,11 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
   audit, the code, and a runtime walk of the inherited app on local (see 02).
 - 2026-10-13: repo restructured (prototype → `legacy/`), kernel + `accounts` + `companies`
   built with 36 tests on real Postgres, first pages live on :3000; join → verify → settings
-  driven in a browser. See `walkthroughs/week-1.md` for what is done and what is next.
+  driven in a browser.
+- 2026-10-14: week 1 complete on local: `verification`, `admin`, `support`,
+  `notifications`, `public`/`records` reads, worker, backups + restore drill, demo seed,
+  53 unit/act tests, 6 Playwright journeys on a production build, CI workflow and Vercel
+  cron written. Motion+ decided: keep the shim (ADR-003). See `walkthroughs/week-1.md`.
 
 ## Conventions in this folder
 

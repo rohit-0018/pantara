@@ -87,7 +87,20 @@ production when a `*` is missing, printing the names.
 - Schedules are rows; the tick enqueues due schedules as jobs. Job handlers are idempotent
   by design (they check the target's state first).
 
+## Journeys (Playwright)
+
+`npm run journeys` prepares `pantara_journey` (drop, create, migrate, `seed:system`, one
+operator), builds the app and starts it on :3100 in production mode (`next dev` refuses a
+second instance per directory, and the production build is the better proof), then runs
+`tests/journeys/*.spec.ts` with one worker. Codes and mails are read from `mail_outbox`
+(`MAIL_ADAPTER=outbox`), never scraped from the UI. Traces are kept on failure under
+`test-results/`.
+
 ## CI (GitHub Actions; repo to be created under the client's or our org)
+
+`.github/workflows/ci.yml` is written: Postgres 16 service on :5433, Node 24, then
+typecheck · lint · `migrate up` · `migrate verify` · `seed:system` · `backup` +
+`restore-drill` · vitest · Playwright journeys. It runs on the first push.
 
 1. `typecheck` (`tsc --noEmit`) · 2. `lint` (eslint incl. boundary + no-`process.env`
    rules) · 3. `unit+acts` (vitest on a Postgres service container) · 4. `migrations` (Docker Postgres: `migrate

@@ -65,7 +65,10 @@ the design in the same change and say so in `design/14-decisions.md`.
   Postgres.
 - Every route: renders on an empty database with an `EmptyState`.
 - Journeys: `tests/journeys` — the week's walkthrough is a Playwright spec that passes
-  before the walkthrough.
+  before the walkthrough (`npm run journeys`: production build on :3100, fresh database).
+  Assert on what the next render shows (a pill, a list, a URL), not on the act's sentence:
+  `ActForm` refreshes the route after a success, and a form that is no longer warranted
+  disappears with its message.
 - Fakes, not mocks, for ports: `FakeMailer` records; `FakeRail` moves state; tests never
   touch the network.
 

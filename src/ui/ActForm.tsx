@@ -16,8 +16,9 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     if (!state) return;
     onDone?.(state);
     if (state.ok) {
+      // push, then refresh: a soft navigation keeps the root layout (rail, banner, badge) from before the act
       if (follow && state.href) router.push(state.href);
-      else router.refresh();
+      router.refresh();
     }
   }, [state, router, follow, onDone]);
   return (
