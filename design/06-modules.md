@@ -127,6 +127,11 @@ Notifies: offer → to company's inbox as a `request`; never notify the offerer 
 Tests: duplicate pair refused; monthly ceiling; self-confirm refused by DB; score
 recompute reads zero vouch rows (test asserts the score query never joins `vouches`);
 network draws dotted for vouch, solid for a job.
+Built 2026-10-14 (`vouches.test.ts`): the four acts (offer writes one `requests` row for
+the recipient and nothing visible anywhere; ignore tells nobody; withdraw removes from
+both records), listener superseding on `job.confirmed`, queries, "Offer a vouch" on
+another company's record, `/inbox/requests` (the one inbox of requests, owned by messages).
+Ceiling 5 a month (DEVIATIONS). The network's dotted line lands with the network module.
 
 ## 7. `jobs` — §Posting work (11+7), §A job (9+6), §The work list (8+4), §The market (10+5)
 

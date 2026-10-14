@@ -7,3 +7,4 @@ import "@/modules/jobs/jobs";
 import "@/modules/money/jobs";
 import "@/modules/projects/events";
 import "@/modules/records/events";
+import "@/modules/vouches/events";

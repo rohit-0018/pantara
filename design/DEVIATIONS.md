@@ -21,6 +21,7 @@ resolved row gets its resolution.
 | 2026-10-14 | us | Platform fee is deducted from the payee's proceeds and invoiced by Pantara to the payee (`INV-F-…`); the payer's work invoice shows the full price | design/08 said "invoiced to the payer" while also defining payee = price − fee; the ledger can only do one. Client input §F 2 decides | Open: client to confirm who bears the fee |
 | 2026-10-14 | us | Invoice PDF rendering deferred; `/money/invoices/[number]` is a printable page | Playwright-in-worker PDF job is a day's work; the numbers and the record are what the spec needs first | Week 3 |
 | 2026-10-14 | us | For `hold: none` jobs the state machine ends at `confirmed` ("Both ticked"); `paid` is only written when a rail confirms a release | A job that never used held funds has nothing to settle through Pantara | — |
+| 2026-10-14 | us | Vouch ceiling is 5 offers per company per calendar month | SPEC §Vouches · 7 asks for a ceiling and names no number | Open: client to confirm |
 
 ## Platform notes
 

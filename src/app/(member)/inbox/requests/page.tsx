@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { viewer } from "@/core/session";
+import { requestsFor, vouchDetails } from "@/modules/messages/queries";
+import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { EmptyState } from "@/ui/EmptyState";
+import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
+
+export const metadata = { title: "Requests" };
+
+const KIND: Record<string, string> = { vouch: "offers to vouch for you", introduction: "asks for an introduction", offer: "offers you a job", invitation: "invites you", hand_on: "asks to hand a job on", counter_offer: "proposes different terms" };
+
+export default async function Requests() {
+  const actor = await viewer();
+  if (!actor) redirect("/enter?to=/inbox/requests");
+  if (!actor.companyId) redirect("/settings");
+  const rows = await requestsFor(actor.companyId);
+  const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));
+  const open = rows.filter((r) => r.state === "open");
+  const tz = actor.settings.timezone;
+  return (
+    <div className="grid gap-5 pt-2">
+      <Room><Display>Requests</Display><Lead className="mt-2">Each one is a row with a state. You accept or decline it; nobody is told about a decline unless the request says so.</Lead></Room>
+      {open.length === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions and invitations arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
+        <Room>
+          <div className="grid gap-2">{open.map((r) => {
+            const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
+            return (
+              <Card key={r.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
+                <div><Link className="font-semibold underline" href={`/record/${r.from_handle}`}>{r.from_name}</Link> {KIND[r.kind] ?? r.kind}{v && <> · {v.field_name} · {v.year}</>}{r.body && <div className="text-ink-2 mt-0.5">{r.body}</div>}<div className="text-[12px] text-ink-3">{new Date(r.created_at).toLocaleString("en-GB", { timeZone: tz })}</div></div>
+                {r.kind === "vouch" && <div className="flex gap-2"><ActForm action={confirmVouchAction} submit="Confirm" tone="dark" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm><ActForm action={ignoreVouchAction} submit="Ignore" tone="line" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm></div>}
+              </Card>
+            );
+          })}</div>
+        </Room>
+      )}
+      {rows.length > open.length && <Room><ul className="grid gap-1 text-[13px] text-ink-3">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id}>{r.from_name} · {KIND[r.kind] ?? r.kind} <Pill>{r.state}</Pill></li>)}</ul></Room>}
+    </div>
+  );
+}

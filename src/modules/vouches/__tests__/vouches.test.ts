@@ -1,0 +1,69 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import "../events";
+import "@/modules/records/events";
+import { offer, confirm, ignore, withdraw } from "../acts/vouch";
+import { vouchesOn, vouchesBy, pairVouch } from "../queries";
+import { MONTHLY_CEILING } from "../schema";
+import { computeScore } from "@/modules/records/score";
+import { recordFor } from "@/modules/records/queries";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm as confirmJob } from "@/modules/jobs/acts/move";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company() {
+  const p = await makePerson(); const co = await makeCompany(p.id);
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+
+describe("vouches", () => {
+  it("offer → one request, invisible everywhere; confirm shows it on the record; ignore tells nobody; withdraw removes it", async () => {
+    // @spec §Vouches · 1–6, 9, U1, U3
+    await fields();
+    const a = await company(); const b = await company(); const c = await company();
+    expect(await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).toMatchObject({ ok: false, code: "self" });
+    const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2025 }, { actor: a.actor })).toMatchObject({ ok: false, code: "already" });
+    expect(await vouchesOn(b.co.id)).toEqual([]);
+    expect((await recordFor(b.co.handle, null))!.vouches).toEqual([]);
+    expect((await db().selectFrom("requests").selectAll().where("to_company_id", "=", b.co.id).execute())).toMatchObject([{ kind: "vouch", state: "open", subject_id: v.vouchId }]);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("vouch.offered");
+    expect(await confirm({ vouchId: v.vouchId }, { actor: c.actor })).toMatchObject({ ok: false, code: "not-yours" });
+    expect((await confirm({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
+    expect((await vouchesOn(b.co.id)).map((x) => x.from_handle)).toEqual([a.co.handle]);
+    expect((await recordFor(b.co.handle, null))!.vouches.length).toBe(1);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("vouch.confirmed");
+    expect((await withdraw({ vouchId: v.vouchId }, { actor: a.actor })).ok).toBe(true);
+    expect(await vouchesOn(b.co.id)).toEqual([]);
+
+    const w = shows(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect((await ignore({ vouchId: w.vouchId }, { actor: c.actor })).ok).toBe(true);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).not.toContain("vouch.ignored");
+    expect((await vouchesBy(a.co.id)).map((x) => x.state)).toEqual([]); // ignored never surfaces to the offerer
+    expect((await db().selectFrom("requests").select("state").where("subject_id", "=", w.vouchId).executeTakeFirst())?.state).toBe("declined");
+  });
+
+  it("ceiling per month; the database refuses a confirmer from the wrong side; a real job supersedes; the score never reads vouches", async () => {
+    // @spec §Vouches · 7, 8, U2, U4, U5, U6
+    await fields();
+    const a = await company();
+    const targets = await Promise.all(Array.from({ length: MONTHLY_CEILING + 1 }, () => company()));
+    for (const t of targets.slice(0, MONTHLY_CEILING)) expect((await offer({ toCompanyId: t.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).ok).toBe(true);
+    expect(await offer({ toCompanyId: targets[MONTHLY_CEILING]!.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).toMatchObject({ ok: false, code: "ceiling" });
+    const v = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", a.co.id).where("to_company_id", "=", targets[0]!.co.id).executeTakeFirstOrThrow()).id;
+    await expect(db().updateTable("vouches").set({ state: "confirmed", confirmed_at: new Date(), confirmed_by_person_id: a.p.id }).where("id", "=", v).execute()).rejects.toThrow(/receiving company/);
+    await confirm({ vouchId: v }, { actor: targets[0]!.actor });
+    const before = await computeScore(db(), targets[0]!.co.id);
+    expect((await pairVouch(a.co.id, targets[0]!.co.id)).map((x) => x.state)).toEqual(["confirmed"]);
+    const j = shows(await post({ title: "Real work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    await accept({ jobId: j.jobId }, { actor: targets[0]!.actor }); await deliver({ jobId: j.jobId }, { actor: targets[0]!.actor });
+    await confirmJob({ jobId: j.jobId }, { actor: targets[0]!.actor }); await confirmJob({ jobId: j.jobId }, { actor: a.actor });
+    expect((await pairVouch(a.co.id, targets[0]!.co.id)).map((x) => x.state)).toEqual(["superseded"]);
+    expect(await vouchesOn(targets[0]!.co.id)).toEqual([]);
+    const after = await computeScore(db(), targets[0]!.co.id);
+    expect(after.score - before.score).toBe(after.components.delivery.points - before.components.delivery.points); // the only thing that moved was a confirmed job, never the vouch
+  });
+});
