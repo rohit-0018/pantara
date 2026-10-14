@@ -1,5 +1,6 @@
 // Background: call the rail after the intent committed (money.release, money.refund), process stored webhooks, reconcile hourly.
-import { registerJob } from "@/core/jobs";
+import { sql } from "kysely";
+import { registerJob, enqueue } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { rail } from "@/core/ports/rail";
 import { log } from "@/core/log";
@@ -74,6 +75,12 @@ registerJob("rails.process", async (payload) => { await processWebhook(String(pa
 
 registerJob("rails.reconcile", async () => {
   // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
-  const stuck = await db().selectFrom("holds").select(["id", "rail"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null).where("updated_at", "<", new Date(Date.now() - 3600_000)).execute();
+  const stuck = await db().selectFrom("holds").select(["id", "rail", "state"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null).where("released_at", "<", new Date(Date.now() - 3600_000)).execute();
   if (stuck.length) log.warn({ n: stuck.length, rails: [...new Set(stuck.map((s) => s.rail))] }, "holds awaiting the rail's confirmation");
+  // and the rail is asked again: a queue row per stuck hold unless one is still waiting (a rail that can act retries; the manual rail says "operator" again, which costs nothing)
+  for (const h of stuck) {
+    const kind = h.state === "refunded" ? "money.refund" : "money.release";
+    const waiting = await db().selectFrom("jobs_queue").select("id").where("kind", "=", kind).where("done_at", "is", null).where("failed_at", "is", null).where(sql<boolean>`payload->>'holdId' = ${h.id}`).executeTakeFirst();
+    if (!waiting) await enqueue(kind, { holdId: h.id });
+  }
 });

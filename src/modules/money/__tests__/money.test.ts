@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { sql } from "kysely";
 import { db, tx } from "@/core/db/client";
 import { onEvent, afterEvent } from "@/core/events";
 import { enqueue, runOnce } from "@/core/jobs";
@@ -90,6 +91,13 @@ describe("held funds on the manual rail", () => {
     expect(BigInt(released!.payee_minor!)).toBe(97500n);
     await balanced();
     await runOnce(10_000, "test"); // money.release: manual rail → waits for an operator
+    // an hour on with no reference, reconcile asks the rail again: one more release row for the hold per pass (the manual rail answers "operator" again)
+    const releaseRows = async () => (await db().selectFrom("jobs_queue").select("id").where("kind", "=", "money.release").where(sql<boolean>`payload->>'holdId' = ${hold!.id}`).execute()).length;
+    const before = await releaseRows();
+    await db().updateTable("holds").set({ released_at: new Date(Date.now() - 2 * 3600_000) }).where("id", "=", hold!.id).execute();
+    await enqueue("rails.reconcile"); await runOnce(10_000, "test");
+    expect(await releaseRows()).toBe(before + 1);
+    expect((await holdForJob(jobId))!.rail_release_ref).toBeNull(); // still the operator's to record
     expect((await holdForJob(jobId))!.releasePending).toBe(true);
     expect((await jobByCode(code, poster.actor))!.state).toBe("confirmed");
     expect((await opsMoney()).releases.map((h) => h.id)).toEqual([hold!.id]);
