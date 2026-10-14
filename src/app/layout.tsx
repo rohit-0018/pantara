@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const unread = actor ? await unreadCount(actor.personId) : 0;
   const terms = actor ? (await termsStatus(actor.personId)).mustReaccept : false;
   return (
-    <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body>
         <Shell actor={actor} unread={unread} termsDue={terms}>{children}</Shell>
       </body>

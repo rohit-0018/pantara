@@ -292,9 +292,9 @@ await step("assistant-prices-seo", async () => {
       { key: "speed", ok: true, says: "Responded in 410 ms" }, { key: "contact", ok: true, says: "A way to reach you is on the page" },
     ];
     const proposed = [
-      { seq: 1, title: "Write meta descriptions and link previews for every page", fieldId: "DS", criteria: ["Every public page has a description under 160 characters", "og:title and og:image set"] },
-      { seq: 2, title: "Add structured data (Organization, Product) to the site", fieldId: "FE", criteria: ["JSON-LD validates", "Rich result test passes"] },
-      { seq: 3, title: "Generate and submit a sitemap", fieldId: "FE", criteria: ["sitemap.xml lists every public page", "Submitted to the engines"] },
+      { seq: 1, title: "Write meta descriptions and link previews for every page", fieldId: "DS", from: ["description", "og"], criteria: ["Every public page has a description under 160 characters", "og:title and og:image set"] },
+      { seq: 2, title: "Add structured data (Organization, Product) to the site", fieldId: "FE", from: ["schema"], criteria: ["JSON-LD validates", "Rich result test passes"] },
+      { seq: 3, title: "Generate and submit a sitemap", fieldId: "FE", from: ["sitemap"], criteria: ["sitemap.xml lists every public page", "Submitted to the engines"] },
     ];
     await db().insertInto("visibility_scans").values({ id: uuidv7(), company_id: me.companyId!, requested_by: me.personId, site: "https://devco.example", markets: JSON.stringify(["UK"]), credits: 0, state: "done", findings: JSON.stringify({ facts: { status: 200, title: "Dev Co" }, findings, score: 60 }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).execute();
   }

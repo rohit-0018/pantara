@@ -54,7 +54,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
               </div>
               {p.isOwner && (
                 <div className="flex gap-2 flex-wrap items-end">
-                  <ActForm gate={canAct} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</Select></ActForm>
+                  <ActForm gate={canAct} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</Select></ActForm>
                   <ActForm gate={canAct} action={removeJobAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
                 </div>
               )}

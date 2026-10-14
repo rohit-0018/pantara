@@ -52,7 +52,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="quiet">Message them</ButtonLink>
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`} tone="quiet">Post a job to them</ButtonLink>
             <ButtonLink href="/jobs/new" tone="quiet">Start a new job</ButtonLink>
-            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" defaultValue={p.access} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
+            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.access} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
           </div>
         )}
       </Room>

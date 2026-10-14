@@ -34,7 +34,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <div>
         <Meta>What done means</Meta>
         <p className="text-[12.5px] text-ink-3 mt-1">Fixed when you post; the holder and you both confirm against these.</p>
-        <div className="grid gap-2 mt-2">{criteria.map((c, i) => <Input key={i} name="criteria" defaultValue={c.text} maxLength={300} placeholder={`Criterion ${i + 1}`} />)}</div>
+        <div className="grid gap-2 mt-2">{criteria.map((c, i) => <Input key={i} name="criteria" defaultValue={c.text} maxLength={300} placeholder={`Criterion ${i + 1}`} aria-label={`Criterion ${i + 1}`} />)}</div>
       </div>
       <div>
         <Meta>Payment terms</Meta>

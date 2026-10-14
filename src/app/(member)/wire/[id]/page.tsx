@@ -21,7 +21,7 @@ export default async function Post({ params }: { params: Promise<{ id: string }>
       <Room>
         <Meta>Replies · {p.replies.length}</Meta>
         <div className="grid gap-2 mt-2">{p.replies.map((r) => <PostCard key={r.id} p={r} actor={actor} full />)}</div>
-        {actor.companyId && <ActForm gate={canAct} action={replyAction} submit="Reply" tone="dark" className="mt-3 grid gap-2"><input type="hidden" name="parentId" value={p.id} /><Field label="Your reply"><Textarea name="body" rows={2} required maxLength={2000} /></Field></ActForm>}
+        {actor.companyId && <ActForm gate={canAct} action={replyAction} submit="Reply" tone="dark" className="mt-3 grid gap-2"><input type="hidden" name="parentId" value={p.id} /><Field label="Your reply"><Textarea name="body" aria-label="Body" rows={2} required maxLength={2000} /></Field></ActForm>}
       </Room>
     </div>
   );
