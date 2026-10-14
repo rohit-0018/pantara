@@ -19,6 +19,7 @@
     "db:types": "kysely-codegen --dialect postgres --out-file src/core/db/types.ts --url \"$DATABASE_URL_UNPOOLED\"",
     "seed:system": "tsx scripts/seed-system.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:local": "tsx scripts/seed-local.ts",
     "worker": "tsx scripts/worker.ts",
     "backup": "tsx scripts/backup.ts",
     "restore-drill": "tsx scripts/restore-drill.ts",

@@ -12,12 +12,21 @@ docker compose up -d db            # Postgres 16 on :5433
 cp .env.example .env.local         # every name is read in src/core/env.ts
 npm install
 npm run migrate up && npm run seed:system
-npm run seed:demo                  # optional: six companies and fourteen jobs, every row demo=true
+npm run seed:local                 # two accounts for this machine (see below)
+npm run seed:demo                  # optional: six companies, fourteen jobs, rooms, a wire, messages, vouches, a project; every row demo=true
 npm run dev                        # http://localhost:3000
 npm run worker                     # background jobs: mail, digests, exports, snapshots
 ```
 
 Locally, verification codes print in the server log (`MAIL_ADAPTER=console`).
+
+`seed:local` makes dev-owner@example.test (owner of the company @devco, identity check
+passed) and dev-ops@example.test (operator, pages under `/ops`); the password for both is
+`correct-horse-battery-staple`. It refuses to run unless `APP_ENV=local`. Run `seed:demo`
+after it and Dev Co starts with a confirmed job on its record, a job invitation, a
+conversation, a vouch request and a room invite waiting, so every screen has something on
+it. The demo seed goes through the real acts, resumes if it stops half way, and does
+nothing the second time.
 
 ## Prove it
 

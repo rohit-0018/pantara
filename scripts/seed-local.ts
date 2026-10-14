@@ -1,0 +1,36 @@
+// seed:local — two accounts for working on a machine: a verified owner with a company and an operator.
+// Local only: refuses to run against anything but APP_ENV=local. Password for both: correct-horse-battery-staple.
+import { loadEnvFiles } from "../src/core/env-files";
+loadEnvFiles();
+const { env } = await import("../src/core/env");
+if (env().APP_ENV !== "local") { console.error("seed:local runs only with APP_ENV=local"); process.exit(1); }
+const { db, tx } = await import("../src/core/db/client");
+const { uuidv7 } = await import("../src/core/ids");
+const { hashPassword } = await import("../src/core/secret");
+
+const PASSWORD = "correct-horse-battery-staple";
+async function person(email: string, name: string, operator: boolean) {
+  const existing = await db().selectFrom("persons").select("id").where("email", "=", email).executeTakeFirst();
+  if (existing) return existing.id;
+  const id = uuidv7();
+  await db().insertInto("persons").values({ id, email, password_hash: await hashPassword(PASSWORD), verified_at: new Date(), is_operator: operator, name }).execute();
+  return id;
+}
+const owner = await person("dev-owner@example.test", "Dev Owner", false);
+const ops = await person("dev-ops@example.test", "Ops Person", true);
+let co = await db().selectFrom("companies").select("id").where("handle", "=", "devco").executeTakeFirst();
+if (!co) {
+  const id = uuidv7();
+  await tx(async (t) => {
+    await t.insertInto("companies").values({ id, handle: "devco", name: "Dev Co", trade: "Product engineering", location: "Bangalore", size: "2-10", description: "The company you sign in as on a local machine." }).execute();
+    await t.insertInto("memberships").values({ id: uuidv7(), person_id: owner, company_id: id, role: "owner" }).execute();
+  });
+  co = { id };
+}
+// the owner can accept work: a passed identity check, recorded by the local operator
+const check = await db().selectFrom("identity_checks").select("id").where("person_id", "=", owner).where("state", "=", "passed").executeTakeFirst();
+if (!check) await db().insertInto("identity_checks").values({ id: uuidv7(), person_id: owner, company_id: co.id, kind: "person", provider: "manual", state: "passed", checked_by: ops, checked_at: new Date(), notes: "seed:local" }).execute();
+const known = new Set((await db().selectFrom("fields").select("id").execute()).map((f) => f.id));
+for (const f of ["FE", "DS", "PR"].filter((x) => known.has(x))) await db().insertInto("company_fields").values({ company_id: co.id, field_id: f, kind: "worked" }).onConflict((oc) => oc.doNothing()).execute();
+console.log(`seed:local ok — dev-owner@example.test (owner of @devco) and dev-ops@example.test (operator); password ${PASSWORD}`);
+await db().destroy();

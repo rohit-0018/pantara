@@ -10,6 +10,15 @@ const { hashPassword } = await import("../src/core/secret");
 const { post } = await import("../src/modules/jobs/acts/post");
 const { accept } = await import("../src/modules/jobs/acts/accept");
 const { deliver, confirm } = await import("../src/modules/jobs/acts/move");
+const { invite } = await import("../src/modules/jobs/acts/accept");
+const { create: createSociety, apply: applySociety, inviteCompany: inviteToSociety, post: roomPost } = await import("../src/modules/societies/acts/society");
+const { post: wirePost, reply: wireReply, like: wireLike, offer: wireOffer } = await import("../src/modules/feed/acts/feed");
+const { open: openConversation, send: sendMessage } = await import("../src/modules/messages/acts/conversations");
+const { offer: offerVouch, confirm: confirmVouch } = await import("../src/modules/vouches/acts/vouch");
+const { create: createProject, setDependency } = await import("../src/modules/projects/acts/project");
+const { optIn } = await import("../src/modules/race/acts/opt");
+const { askIntroduction, setAvailability } = await import("../src/modules/network/acts/network");
+const { saveView, setAlert } = await import("../src/modules/prices/acts/views");
 type Actor = import("../src/core/session").Actor;
 
 const COMPANIES = [
@@ -100,5 +109,88 @@ let jobsMade = 0;
     jobsMade++;
   }
 }
-console.log(`seed:demo ok — ${made} demo companies added (${COMPANIES.length - made} already present), ${jobsMade} demo jobs posted through the acts (${JOBS.length - jobsMade} already present); every row carries demo=true and the directory hides them unless asked`);
+
+// ── Life: rooms, the wire, messages, vouches, a project, the race, availability — once, through the acts ──
+const lived = await db().selectFrom("settings_kv").select("key").where("scope", "=", "demo").where("key", "=", "life").executeTakeFirst();
+let life = "already present";
+const step = async (name: string, fn: () => Promise<void>) => {
+  const done = await db().selectFrom("settings_kv").select("key").where("scope", "=", "demo").where("key", "=", `life:${name}`).executeTakeFirst();
+  if (done) return;
+  await fn();
+  await db().insertInto("settings_kv").values({ scope: "demo", key: `life:${name}`, value: JSON.stringify({ at: new Date().toISOString() }) }).execute();
+};
+if (!lived) {
+  const nw = await actorFor("demo-northwind"), hal = await actorFor("demo-halide"), tes = await actorFor("demo-tessellate"), fer = await actorFor("demo-ferro"), mar = await actorFor("demo-marrow"), ione = await actorFor("demo-ione");
+  const openJobs = await db().selectFrom("jobs").select(["id", "title", "company_id"]).where("demo", "=", true).where("state", "=", "open").execute();
+  const jobOf = (actor: Actor, title: string) => openJobs.find((j) => j.company_id === actor.companyId && j.title.startsWith(title))!;
+
+  // a run that stopped half way may have made the rooms already: reuse them by slug
+  const room = async (slug: string, input: { name: string; purpose: string; door: { kind: "open" | "field"; fieldId?: string } }, actor: Actor) => {
+    const have = await db().selectFrom("societies").select("id").where("slug", "=", slug).executeTakeFirst();
+    return have ? { societyId: have.id } : must<{ societyId: string }>(await createSociety({ slug, name: input.name, purpose: input.purpose, door: input.door }, { actor }), `society ${slug}`);
+  };
+  const indexers = await room("indexers", { name: "Indexers", purpose: "People who index chains for a living, and the teams that need them.", door: { kind: "open" } }, nw);
+  // the door reads the record: confirmed design work lets Tessellate in, and refuses everybody else on the same number the gauge shows
+  const shipped = await room("shipped-to-mainnet", { name: "Shipped to mainnet", purpose: "Confirmed front-end work only. The door reads the record.", door: { kind: "field", fieldId: "FE" } }, hal);
+  for (const a of [tes, ione, hal]) { const r = await applySociety({ societyId: indexers.societyId }, { actor: a }); if (!r.ok && r.code !== "already-member") must(r, "apply indexers"); }
+  { const r = await applySociety({ societyId: shipped.societyId }, { actor: tes }); if (!r.ok && r.code !== "already-member") must(r, "apply shipped"); }
+  await step("room-posts", async () => {
+  must(await roomPost({ societyId: indexers.societyId, body: "Welcome. Say what you index and what you need indexed." }, { actor: nw }), "room post");
+  must(await roomPost({ societyId: indexers.societyId, body: "We need a subgraph for a token registry by the end of the month. Posting it to the room this week." }, { actor: tes }), "room post 2");
+  });
+
+  await step("wire", async () => {
+  const p1 = must<{ postId: string }>(await wirePost({ body: "Looking for a team to fuzz our message-passing layer before the audit. Open job attached.", fieldId: "SC", topic: "security", jobId: jobOf(nw, "Fuzzing harness").id }, { actor: nw }), "wire 1");
+  const p2 = must<{ postId: string }>(await wirePost({ body: "Three months of restaking research distilled: the market map is on the wire next week.", fieldId: "RS", topic: "research" }, { actor: fer }), "wire 2");
+  must(await wirePost({ body: "Icon sets are where wallets lose users. Posting ours as an open job so somebody better than us does it.", fieldId: "DS", jobId: jobOf(tes, "Icon set").id }, { actor: tes }), "wire 3");
+  must(await wireReply({ parentId: p1.postId, body: "We fuzzed a similar layer last quarter; happy to talk." }, { actor: hal }), "reply");
+  must(await wireLike({ postId: p1.postId }, { actor: tes }), "like");
+  must(await wireLike({ postId: p2.postId }, { actor: nw }), "like 2");
+  must(await wireOffer({ postId: p1.postId, body: "We can start Monday and finish inside two weeks." }, { actor: hal }), "offer"); // waits in Northwind's requests
+  });
+
+  await step("conversations", async () => {
+  const c1 = must<{ conversationId: string }>(await openConversation({ toCompanyId: tes.companyId!, body: "The sequencer dashboard landed well. Would you take the token registry UI next?" }, { actor: nw }), "conversation");
+  must(await sendMessage({ conversationId: c1.conversationId, body: "Yes. Send the brief and we will quote by Thursday." }, { actor: tes }), "message");
+  must(await openConversation({ toCompanyId: ione.companyId!, body: "Your research note was clear. Could you do the same for bridge auditors in Asia?" }, { actor: hal }), "conversation 2");
+  });
+
+  await step("vouches", async () => {
+  const v1 = must<{ vouchId: string }>(await offerVouch({ toCompanyId: mar.companyId!, fieldId: "LE", year: 2025 }, { actor: fer }), "vouch");
+  must(await confirmVouch({ vouchId: v1.vouchId }, { actor: mar }), "confirm vouch");
+  must(await offerVouch({ toCompanyId: nw.companyId!, fieldId: "PR", year: 2024 }, { actor: tes }), "vouch 2"); // waits in Northwind's requests
+  });
+
+  await step("project", async () => {
+  const proj = must<{ id: string }>(await createProject({ title: "Testnet launch", objective: "Everything between the audit and a public testnet.", jobIds: [jobOf(nw, "Fuzzing harness").id, jobOf(nw, "Run a public RPC").id] }, { actor: nw }), "project");
+  must(await setDependency({ projectId: proj.id, jobId: jobOf(nw, "Run a public RPC").id, dependsOnJobId: jobOf(nw, "Fuzzing harness").id }, { actor: nw }), "dependency");
+  });
+
+  await step("race-availability-prices", async () => {
+  for (const a of [nw, hal, tes, fer, mar, ione]) must(await optIn({}, { actor: a }), "race");
+  must(await setAvailability({ available: true, note: "Two designers free from next month.", fields: ["FE", "DS"] }, { actor: tes }), "availability");
+  must(await setAvailability({ available: true, note: "One research slot open.", fields: ["RS"] }, { actor: ione }), "availability 2");
+  must(await askIntroduction({ viaCompanyId: nw.companyId!, toCompanyId: hal.companyId!, body: "We want an audit before our next release; you have worked with them." }, { actor: tes }), "introduction"); // waits in Northwind's requests
+  must(await saveView({ name: "Security, a year", params: { field: "SC", days: 365 } }, { actor: nw }), "price view");
+  must(await setAlert({ fieldId: "SC", metric: "p50", direction: "above", threshold: "1500000" }, { actor: nw }), "price alert");
+  });
+
+  // the local owner's company, when seed:local made one: work with a demo company so its inbox, record and network are not empty
+  const dev = await db().selectFrom("companies").select("id").where("handle", "=", "devco").executeTakeFirst();
+  if (dev) await step("devco", async () => {
+    const me = await actorFor("devco");
+    const dj = must<{ jobId: string }>(await post({ title: "Token page for the wallet", description: "A page per token: holders, transfers, the contract. Demonstration row.", fieldId: "DS", price: 180_000, currency: "GBP", deadline: new Date(Date.now() + 30 * 86_400_000), criteria: [{ text: "Matches the design system" }, { text: "Loads under a second on a phone" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me }), "devco job");
+    must(await accept({ jobId: dj.jobId }, { actor: tes }), "devco accept"); must(await deliver({ jobId: dj.jobId }, { actor: tes }), "devco deliver");
+    must(await confirm({ jobId: dj.jobId }, { actor: tes }), "devco confirm"); must(await confirm({ jobId: dj.jobId }, { actor: me }), "devco confirm 2");
+    await db().updateTable("jobs").set({ demo: true }).where("id", "=", dj.jobId).execute();
+    must(await invite({ jobId: jobOf(nw, "Run a public RPC").id, companyId: dev.id }, { actor: nw }), "devco invite"); // on the job page and in notifications
+    must(await openConversation({ toCompanyId: dev.id, body: "Saw the token page on Tessellate's record. We need the same for our explorer; are you free this quarter?" }, { actor: hal }), "devco conversation");
+    must(await offerVouch({ toCompanyId: dev.id, fieldId: "DS", year: 2025 }, { actor: fer }), "devco vouch"); // waits in Dev Co's requests
+    must(await inviteToSociety({ societyId: indexers.societyId, companyId: dev.id, reason: "You index for your explorer; come in." }, { actor: nw }), "devco society invite");
+    must(await wirePost({ body: "Shipped the wallet token page with Dev Co. Four lines of criteria, both ticked, no drama.", fieldId: "DS" }, { actor: tes }), "devco wire");
+  });
+  await db().insertInto("settings_kv").values({ scope: "demo", key: "life", value: JSON.stringify({ at: new Date().toISOString() }) }).execute();
+  life = "added: 2 rooms, 5 wire posts, 3 conversations, 2 vouches, a project, the race, availability, an introduction, a price view and alert" + (dev ? ", and Dev Co's job, invitation, conversation, vouch and room invite" : "");
+}
+console.log(`seed:demo ok — ${made} demo companies added (${COMPANIES.length - made} already present), ${jobsMade} demo jobs posted through the acts (${JOBS.length - jobsMade} already present); every row carries demo=true and the directory hides them unless asked; life ${life}`);
 await db().destroy();
