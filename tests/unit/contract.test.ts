@@ -42,6 +42,13 @@ describe("act files", () => {
     }
   });
 
+  it("routes never query the database; they read through a module's queries", () => {
+    // GUIDELINES §1
+    for (const f of walk(join(SRC, "app")).concat(walk(join(SRC, "ui")))) {
+      expect(/\.(selectFrom|insertInto|updateTable|deleteFrom)\(|\bdb\(\)/.test(readFileSync(f, "utf8")), `${f} queries the database directly`).toBe(false);
+    }
+  });
+
   it("process.env is read only in core/env.ts", () => {
     for (const f of walk(SRC)) {
       if (f.endsWith("core/env.ts") || f.endsWith("core/env-files.ts")) continue;

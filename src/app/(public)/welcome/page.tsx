@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Room, Display, Lead, ButtonLink, Card, Meta } from "@/ui/prim";
-import { db } from "@/core/db/client";
+import { fieldCatalogue } from "@/modules/public/queries";
 
 export const metadata = { title: "Welcome" };
 
@@ -13,7 +13,7 @@ const STEPS = [
 ];
 
 export default async function Welcome() {
-  const fields = await db().selectFrom("fields").select(["id", "name", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
+  const fields = await fieldCatalogue();
   return (
     <div className="grid gap-6 pt-2">
       <Room tone="paper" className="grid md:grid-cols-[1.1fr_1fr] gap-8 items-center">

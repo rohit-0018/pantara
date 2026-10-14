@@ -54,5 +54,7 @@ Steps 1–12 and the restore-drill half of 13 are built and driven locally (iden
 `verification.test.ts`; operator: `admin.test.ts`, `support.test.ts`; notifications:
 `notifications.test.ts`; every `/ops/*` page returns 200 to an operator and 404 to a
 member, checked with curl; `npm run worker`, `npm run backup`, `npm run restore-drill`
-ran, result on `/ops/platform`). Left in 13: the empty-database route sweep and
-`migrate verify` in CI; step 1's `/market` and `/directory` are next.
+ran, result on `/ops/platform`). Step 1's `/market` (read-only, empty until jobs) and `/directory` are built, with
+`/record/[handle]` (listed+active for strangers, always for members, 301 from an old
+handle), `/robots.txt` and `/sitemap.xml` (`public.test.ts`). Left in 13: the
+empty-database route sweep as a Playwright run, and CI.

@@ -372,6 +372,13 @@ give you" + `?to=` return (SPEC §Signed out · U5).
 Tests: every public route renders with no session; every gated route redirects with `to`
 and returns there after sign-in; sitemap lists only `in_directory` companies and public
 jobs.
+Built 2026-10-14: `modules/public/queries.ts` (`fieldCatalogue`, `directory` with q/field
+filters hiding demo unless asked, `sitemapCompanies`), `modules/records/queries.ts`
+(`recordFor(handle, viewer)`: null for an outsider unless listed and active, always for a
+member or operator, carries `redirectedFrom`), pages `/directory`, `/market` (read-only
+empty state until jobs), `/record/[handle]` (301 from an old handle), `/robots.txt`
+(disallow everything outside production), `/sitemap.xml`. `core/files.ts` holds the file
+visibility rule; routes no longer query the database (contract test).
 
 ## 27. `platform` — §The platform underneath (21)
 
