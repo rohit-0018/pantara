@@ -73,6 +73,11 @@ describe("act files", () => {
       const imported = registry.includes(`@/modules/${m[1]}/${m[2]}`) || (m[2] === "events" && registry.includes(`@/modules/${m[1]}/jobs`) && readFileSync(join(SRC, "modules", m[1]!, "jobs.ts"), "utf8").includes("./events"));
       expect(imported, `${f} is not registered`).toBe(true);
     }
+    // a template registered only by an act is missing in the worker, which is where queued mail is rendered
+    for (const f of walk(join(SRC, "modules")).filter((p) => /\/modules\/[^/]+\/mail\.ts$/.test(p))) {
+      const m = /modules\/([^/]+)\/mail\.ts$/.exec(f)!;
+      expect(registry.includes(`@/modules/${m[1]}/mail`), `${f} is not registered`).toBe(true);
+    }
     expect(readFileSync(join(SRC, "instrumentation.ts"), "utf8")).toContain("@/registry/jobs");
     for (const f of walk(join(SRC, "app", "_actions"))) expect(readFileSync(f, "utf8").includes('import "@/registry/jobs"'), `${f} does not import the registry`).toBe(true);
   });

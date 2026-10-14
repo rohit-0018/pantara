@@ -13,6 +13,7 @@ async function axe(page: import("@playwright/test").Page, path: string) {
 }
 
 test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
+  // @spec §Every screen · 1, 2
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   for (const p of PUBLIC) {
@@ -24,6 +25,7 @@ test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
 });
 
 test("member screens pass axe at desktop and at 390px; the market's first control is reachable by keyboard", async ({ browser }) => {
+  // @spec §Every screen · 1, 2, 4
   const m = member("screens");
   const ctx = await context(browser);
   const page = await ctx.newPage();

@@ -1,6 +1,10 @@
 // Composition root: every module's jobs.ts (background handlers) and events.ts (in-transaction listeners), registered once.
 // Imported by src/instrumentation.ts at server start, by the cron route and by the worker. A contract test checks nothing is missing.
 import "@/core/jobs-core";
+// mail templates: the worker renders queued mail with no act loaded, so every module's mail.ts registers here too
+import "@/modules/accounts/mail";
+import "@/modules/notifications/mail";
+import "@/modules/support/mail";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";
 import "@/modules/jobs/jobs";

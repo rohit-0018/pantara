@@ -36,6 +36,20 @@ async function notices(personId: string) {
 }
 
 describe("accepting", () => {
+  it("a licensed field is accepted only by a company whose licence of that kind is confirmed", async () => {
+    // @spec §A company record · 6; §A job · 4, U2
+    await fields();
+    const poster = await company(); const firm = await company(); const outsider = await makePerson({ verified: true });
+    const job = await posted(poster.actor, { fieldId: "LE" });
+    const refused = await accept({ jobId: job.jobId }, { actor: firm.actor });
+    expect(refused).toMatchObject({ ok: false, code: "not-allowed" });
+    if (!refused.ok) expect(refused.says).toContain("sra licence");
+    await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: firm.co.id, kind: "sra", number: "SRA-1", confirmed_at: null, confirmed_by_person_id: null }).execute();
+    expect(await accept({ jobId: job.jobId }, { actor: firm.actor })).toMatchObject({ ok: false, code: "not-allowed" }); // declared is not confirmed
+    await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: outsider.id }).where("company_id", "=", firm.co.id).execute();
+    expect((await accept({ jobId: job.jobId }, { actor: firm.actor })).ok).toBe(true);
+  });
+
   it("twenty companies accept at the same instant: exactly one holds it, every other is refused with the reason", async () => {
     // @spec §A job · 4, U1, U2
     await fields();
