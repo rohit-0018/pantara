@@ -14,8 +14,8 @@ export default async function Platform() {
         <Display>Platform</Display>
         <Lead className="mt-2">Jobs, schedules, mail, backups and the last restore drill, read from the database.</Lead>
         <div className="grid md:grid-cols-2 gap-3 mt-5">
-          <Card tone="sunk"><Meta>Last backup</Meta>{s.backup ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.backup.at, when)} · {s.backup.ok ? "ok" : "failed"} · {(s.backup.bytes / 1e6).toFixed(1)} MB · {s.backup.where}{s.backup.note && <> · {s.backup.note}</>}</div> : <div className="text-[13.5px] mt-1 text-brand-hi font-semibold">No backup has been recorded on this host.</div>}</Card>
-          <Card tone="sunk"><Meta>Last restore drill</Meta>{s.drill ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.drill.at, when)} · {s.drill.ok ? "restored" : "FAILED"} in {s.drill.seconds} s · {Object.entries(s.drill.tables).map(([t, [a, b]]) => `${t} ${a}/${b}`).join(", ")}{s.drill.note && <> · {s.drill.note}</>}</div> : <div className="text-[13.5px] mt-1 text-brand-hi font-semibold">No restore has been drilled on this host.</div>}</Card>
+          <Card tone="sunk"><Meta>Last backup</Meta>{s.backup ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.backup.at, when)} · {s.backup.ok ? "ok" : "failed"} · {(s.backup.bytes / 1e6).toFixed(1)} MB · {s.backup.where}{s.backup.note && <> · {s.backup.note}</>}</div> : <div className="text-[13.5px] mt-1 text-ink font-semibold">No backup has been recorded on this host.</div>}</Card>
+          <Card tone="sunk"><Meta>Last restore drill</Meta>{s.drill ? <div className="text-[13.5px] mt-1">{fmtDateTime(s.drill.at, when)} · {s.drill.ok ? "restored" : "FAILED"} in {s.drill.seconds} s · {Object.entries(s.drill.tables).map(([t, [a, b]]) => `${t} ${a}/${b}`).join(", ")}{s.drill.note && <> · {s.drill.note}</>}</div> : <div className="text-[13.5px] mt-1 text-ink font-semibold">No restore has been drilled on this host.</div>}</Card>
         </div>
       </Room>
       <Room>
