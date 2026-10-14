@@ -44,6 +44,9 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
   113 unit/act tests; 19 Playwright journeys on a production build (weeks 1–3 and the
   every-screen pass); perf budget met; `design/TRACE.tsv` generated. See
   `walkthroughs/week-4.md` for what is proven and what waits on host access.
+- 2026-10-14 (audit pass): SPEC and SCOPE audited bullet by bullet; 30-odd gaps and defects
+  built and tested the same day (migrations 0008–0011; 128 tests; 26 journeys; `seed:local`
+  and a lived-in `seed:demo`). Open items are in `DEVIATIONS.md`, each with who decides.
 
 ## Conventions in this folder
 

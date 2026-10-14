@@ -14,7 +14,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
   return (
     <Room className="max-w-[480px] mx-auto mt-2">
       <Display>Sign in</Display>
-      <Lead className="mt-3">{sp.to ? "Sign in and you land back where you were going." : "The address you joined with, and the password you set."}</Lead>
+      <Lead className="mt-3">{sp.to ? `Sign in to open ${safePath(sp.to)}; you land there straight after.` : "The address you joined with, and the password you set."}</Lead>
       <ActForm action={signInAction} submit="Sign in" className="mt-6 grid gap-4">
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>

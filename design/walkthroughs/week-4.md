@@ -34,6 +34,19 @@ accept a security, legal or compliance job), and the worker rendered per-event
 notification mail with no template registered (every such mail failed). Both now have
 tests (`work.test.ts`, `contract.test.ts`).
 
+Audit pass, 2026-10-14 (later): five read-only audits went through every SPEC bullet and the
+SCOPE document, each citing file and test. What they found was built the same day, each with
+a test: room-only jobs postable from the form, requests answerable, room access ending on
+leave, lists obeying the record's visibility resolver, viewers read-only, an open redirect on
+/enter, the health route's error text, terms re-acceptance enforced, notification preferences
+honoured, Stripe plan activation and expiry, the USDC rail, network lines from accepted
+jobs, typical price beside jobs, who else is looking, conversation reports, Studio partial
+posting, invite links resolving, the invoice PDF, link previews, vouches given, the
+assistant drafting a job, decisions against a company reaching it, dates in the member's
+format on every screen, posting to one company, held messages released on a shared job,
+the terms banner, saved views answered on open, score causes named. 128 tests, 26 journeys.
+What stays open is in DEVIATIONS with who decides it.
+
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
 not yet granted; the reconciliation of DEVIATIONS with the client is a meeting, not code.

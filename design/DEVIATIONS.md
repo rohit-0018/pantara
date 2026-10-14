@@ -31,6 +31,12 @@ resolved row gets its resolution.
 | 2026-10-14 | us | Terms and data policy text is a draft (`1.0-draft`, not material) pending counsel | SCOPE §09 legal notes | Open: client's counsel |
 | 2026-10-14 | us | The assistant and the Studio run on the rules engine by default (`ENGINE_ADAPTER=rules`); the Claude adapter is wired and metered but needs the client's key | Design 09; no key supplied | Open: client to supply the key or decide |
 | 2026-10-14 | us | The SEO scan checks the site itself; which search engines and assistants to query is not built | SCOPE §08.1 "SEO & GEO" template to be refined with the client | Open: client to name the engines |
+| 2026-10-14 | us | Backups are written to local disk (`DISK_DIR/../backups`), encrypted; the off-site copy (R2) waits on credentials | SPEC §Platform · 5; no R2 bucket yet | Open: client/Rohit to provide R2 |
+| 2026-10-14 | us | A credential is a link that reads the live record; no downloadable file | SPEC §A company record · 8 "as link or file"; a file would go stale the day it is made | Proposed: link only |
+| 2026-10-14 | us | Uploaded files are type-sniffed and size-capped but not virus-scanned (`scan_result` is "clean" by construction) | SPEC §A company record · U1 names scanning; no scanning provider chosen | Open: client to name a provider |
+| 2026-10-14 | us | "Invite a specific company instead of posting openly" is read as members-only visibility plus a direct invitation written in the same post (`inviteCompanyId`) | SPEC §Posting · 5; there is no fourth visibility | Proposed |
+| 2026-10-14 | us | The work list's row controls cover accept, deliver, confirm and hand-back; counter-offers, questions and hand-on are on the job page | SPEC §The work list · 5 "every move"; a row cannot hold a form for each | Proposed |
+| 2026-10-14 | us | The assistant compares two companies by handle; comparing two fields or two periods is a Studio/prices question, not built in the assistant | SPEC §The assistant · 6 | Open: client to say whether the assistant must do it |
 
 ## Platform notes
 
