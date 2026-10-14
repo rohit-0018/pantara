@@ -35,7 +35,7 @@ describe("support", () => {
     expect(await reply({ ticketId: id, body: "no" }, { actor: await actorFor(me.id) })).toMatchObject({ ok: false, code: "not-found" });
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect((await reply({ ticketId: id, body: "Fixed it, try again." }, { actor: op })).ok).toBe(true);
-    expect((await ticketsOf(me.id, null))[0]!.state).toBe("answered");
+    expect((await ticketsOf(me.id, null))[0]).toMatchObject({ state: "answered", answers: [{ body: "Fixed it, try again." }] }); // the answer is on the ticket itself
     expect((await outbox(me.email)).map((m) => m.template)).toContain("ticket-answer");
     expect((await answersOn(id)).length).toBe(1);
     expect((await close({ ticketId: id }, { actor: op })).ok).toBe(true);

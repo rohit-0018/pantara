@@ -3,9 +3,12 @@ import { db } from "@/core/db/client";
 /** What this person reported, with the state of each (SPEC §Help and support · 4). */
 export async function ticketsOf(personId: string | null, email: string | null) {
   if (!personId && !email) return [];
-  return db().selectFrom("support_tickets").select(["id", "reference", "subject", "state", "fault_code", "created_at", "updated_at"])
+  const rows = await db().selectFrom("support_tickets").select(["id", "reference", "subject", "state", "fault_code", "created_at", "updated_at"])
     .where((eb) => eb.or([...(personId ? [eb("person_id", "=", personId)] : []), ...(email ? [eb("email", "=", email)] : [])]))
     .orderBy("created_at", "desc").limit(50).execute();
+  // the operator's answers travel with the ticket, so a member sees them here and not only by mail (SPEC §Help · 3)
+  const answers = rows.length ? await db().selectFrom("events").select(["subject_id", "at", "data"]).where("subject_type", "=", "ticket").where("name", "=", "ticket.answered").where("subject_id", "in", rows.map((r) => r.id)).orderBy("at").execute() : [];
+  return rows.map((r) => ({ ...r, answers: answers.filter((a) => a.subject_id === r.id).map((a) => ({ at: a.at, body: String((a.data as { body?: string }).body ?? "") })) }));
 }
 
 export async function ticketsForOps(state?: "open" | "answered" | "closed") {

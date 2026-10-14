@@ -26,7 +26,10 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       {open && !poster && (
         <>
           {invitationId ? (
-            <ActForm action={A.respondInvitationAction} submit="Accept the offer" tone="brand"><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="accept" /></ActForm>
+            <>
+              <ActForm action={A.respondInvitationAction} submit="Accept the offer" tone="brand"><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="accept" /></ActForm>
+              <ActForm action={A.respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="decline" /></ActForm>
+            </>
           ) : (
             <ActForm action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
           )}
