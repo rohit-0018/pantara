@@ -1,6 +1,7 @@
 // Every screen: keyboard reachable, readable by a screen reader (axe, serious and critical), and a phone width with no sideways scroll (SPEC §Every screen · 1, 2).
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { lastCode } from "./db";
 import { member, join, context } from "./helpers";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
@@ -76,5 +77,26 @@ test("a fresh member sees a meaningful empty state on every list, and the keyboa
   }
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/jobs/${code}$`));
+  await ctx.close();
+});
+
+test("a stranger sent to sign in lands where they were going after joining and confirming", async ({ browser }) => {
+  // @spec §Signed out · 6, 7, U5
+  const m = member("to");
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await page.goto("/enter?to=/market");
+  await expect(page.getByText(/Sign in to open \/market/)).toBeVisible();
+  await page.getByText("Not a member yet?").getByRole("link", { name: "Join" }).click(); // the page link carries ?to; the top bar pill does not know it
+  await expect(page).toHaveURL(/\/join\?to=%2Fmarket/);
+  await page.getByLabel("Company name").fill(m.company);
+  await page.getByLabel("Handle").fill(m.handle);
+  await page.getByLabel("Email").fill(m.email);
+  await page.getByLabel("Password").fill(m.password);
+  await page.getByRole("button", { name: "Join Pantara" }).click();
+  await expect(page).toHaveURL(/\/verify\?to=%2Fmarket/);
+  await page.getByLabel(/code/i).fill(await lastCode(m.email));
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page).toHaveURL(/\/market$/);
   await ctx.close();
 });

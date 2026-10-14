@@ -199,7 +199,7 @@ describe("defineAct", () => {
   it("requires: verified refuses an unverified actor with the /verify link", async () => {
     const act = defineAct({ name: "test.verified", input: z.object({}), requires: "verified", async run() { return did("ok"); } });
     const out = await act({}, { actor: { ...GUEST, personId: "p", sessionId: "s", verified: false } });
-    expect(out.ok).toBe(false); if (!out.ok) { expect(out.code).toBe("unverified"); expect(out.href).toBe("/verify"); }
+    expect(out.ok).toBe(false); if (!out.ok) { expect(out.code).toBe("unverified"); expect(out.href).toBe("/verify"); expect(out.says).toContain("before verified can happen"); } // the refusal names the act (SPEC §Security · 1)
   });
 });
 

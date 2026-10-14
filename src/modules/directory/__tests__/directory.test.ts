@@ -80,5 +80,10 @@ describe("the directory", () => {
     expect(asSelf.location).toBe("Lisbon");
     expect((await companies({ location: "Lisbon" }, b.co.id, b.actor)).some((c) => c.id === a.co.id)).toBe(false); // the filter would otherwise reveal it
     expect((await companies({ location: "Lisbon" }, a.co.id, a.actor)).some((c) => c.id === a.co.id)).toBe(true);
+    // the shortlist shows the same viewer-dependent view, and nothing more
+    shows(await shortlist({ companyId: a.co.id }, { actor: b.actor }));
+    const onList = (await shortlistOf(b.co.id, b.actor)).find((c) => c.id === a.co.id)!;
+    expect(onList.score).toBe(61); expect(onList.location).toBeNull();
+    expect((await shortlistOf(b.co.id, null)).find((c) => c.id === a.co.id)!.score).toBeNull();
   });
 });

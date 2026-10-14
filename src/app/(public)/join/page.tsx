@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { safePath } from "@/core/public-routes";
 import { viewer } from "@/core/session";
 import { termsCurrent } from "@/modules/accounts/queries";
 import { env } from "@/core/env";
@@ -11,9 +12,10 @@ export const metadata = { title: "Join" };
 
 export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string; to?: string }> }) {
   // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
-  const already = await viewer();
-  if (already) redirect(already.verified ? "/" : "/verify");
   const sp = await searchParams;
+  const already = await viewer();
+  const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : "";
+  if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining
   const terms = await termsCurrent("terms");
   return (
     <Room className="max-w-[640px] mx-auto mt-2">

@@ -117,5 +117,9 @@ describe("societies", () => {
     expect((await apply({ societyId: room.societyId }, { actor: member.actor })).ok).toBe(true);
     expect((await send({ conversationId: conv, body: "Back." }, { actor: member.actor })).ok).toBe(true);
     expect((await thread(conv, member.co.id))!.messages.at(-1)!.body).toBe("Back.");
+    // removed by a runner: out again, same as leaving
+    expect((await removeMember({ societyId: room.societyId, companyId: member.co.id, reason: "Off topic." }, { actor: owner.actor })).ok).toBe(true);
+    expect(await thread(conv, member.co.id)).toBeNull();
+    expect(await send({ conversationId: conv, body: "Hello?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
   });
 });

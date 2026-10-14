@@ -83,6 +83,21 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r3$`));
   await pa.goto("/premium");
   await expect(pa.getByText("Operator").first()).toBeVisible();
+  // a job posted to the room from the room page is invisible to a member outside it (SPEC §Societies · 11, 12, U5)
+  await pa.goto(`/societies/${poster.handle}-r3`);
+  await pa.getByRole("link", { name: "Post a job to this room" }).click();
+  await expect(pa.locator('select[name="visibility"]')).toHaveValue("society");
+  await pa.locator('input[name="title"]').fill("Room-only indexing job");
+  await pa.locator('select[name="fieldId"]').selectOption("PR");
+  await pa.locator('input[name="price"]').fill("300");
+  await pa.locator('select[name="hold"]').selectOption("none");
+  await pa.getByRole("button", { name: "Post it" }).click();
+  await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
+  const b = await context(browser); const pb = await b.newPage();
+  await signIn(pb, holder.email, holder.password);
+  await pb.goto("/market?q=Room-only");
+  await expect(pb.getByText("Room-only indexing job")).toHaveCount(0);
+  await b.close();
   await a.close(); await o.close();
 });
 

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safePath } from "@/core/public-routes";
 import { viewer } from "@/core/session";
 import { Room, Display, Lead, Field, Input, Rule } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -10,7 +11,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/verify");
-  if (actor.verified) redirect("/");
+  if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
   return (
     <Room className="max-w-[520px] mx-auto mt-2">
       <Display>Six digits, and you can act.</Display>

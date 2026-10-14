@@ -39,6 +39,7 @@ describe("the network", () => {
     const edges = await edgesFor(me.co.id);
     expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0]]);
     expect(edges[0]!.total).toBe(6000n);
+    expect(edges[0]!.totals).toEqual({ GBP: 6000n }); // per currency, never summed across them
     expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V"]);
     const r = await reach(me.co.id);
     expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["B", 2], ["C", 3]]); // D is four hops away: out of bounds
