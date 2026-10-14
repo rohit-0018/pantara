@@ -1,0 +1,61 @@
+// The member's view of their checks: each one a dated row naming who checked it (SPEC §Account · 11, U4).
+import type { Actor } from "@/core/session";
+import { allowed } from "@/core/authz";
+import { Room, Meta, Card, Pill, Field, Textarea } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { startCheckAction } from "@/app/_actions/verification";
+import { checksFor } from "../queries";
+import { KIND_LABEL } from "../schema";
+
+const WHY: Record<keyof typeof KIND_LABEL, string> = {
+  person: "Needed before you accept work. A reviewer confirms you are who you say.",
+  entity: "Confirms the company exists and you may act for it.",
+  investor: "Needed to take capital jobs. Confirms investor status for the company.",
+};
+
+export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: string }) {
+  const checks = await checksFor(actor.personId, actor.companyId);
+  const canCompany = allowed(actor, "company.edit", null);
+  const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || actor.companyId);
+  return (
+    <Room id="verification" as="section">
+      <Meta>Verification</Meta>
+      <p className="text-[13.5px] text-ink-2 mt-2">A check is a dated row that names who checked it. It is never a tick box.</p>
+      <div className="grid gap-3 mt-4">
+        {kinds.map((kind) => {
+          const own = checks.filter((c) => c.kind === kind);
+          const latest = own[0];
+          const open = latest && (latest.state === "started" || latest.state === "passed");
+          const can = kind === "person" ? { ok: true as const } : canCompany;
+          return (
+            <Card key={kind} tone="sunk" className="py-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="text-[13.5px]">
+                  <div className="font-semibold">{KIND_LABEL[kind]}{latest && <Pill className="ml-2">{latest.state}</Pill>}</div>
+                  <div className="text-ink-3 text-[12px]">{WHY[kind]}</div>
+                </div>
+                {!open && (can.ok ? (
+                  <ActForm action={startCheckAction} submit={latest ? "Start again" : "Start"} tone="line" follow={false} className="grid gap-2">
+                    <input type="hidden" name="kind" value={kind} />
+                    {kind !== "person" && <Field label="Anything the reviewer should know"><Textarea name="note" maxLength={500} rows={2} /></Field>}
+                  </ActForm>
+                ) : <span className="text-[12px] text-ink-3">{can.why}</span>)}
+              </div>
+              {own.length > 0 && (
+                <ul className="mt-3 grid gap-1 text-[12.5px] text-ink-2">
+                  {own.map((c) => (
+                    <li key={c.id}>
+                      {new Date(c.created_at).toLocaleDateString("en-GB", { timeZone: timezone })} · {c.state}
+                      {c.checked_at && <> on {new Date(c.checked_at).toLocaleDateString("en-GB", { timeZone: timezone })} by {c.checked_by_name ?? c.checked_by_email ?? c.provider}</>}
+                      {c.state === "failed" && c.notes && <> · {c.notes}</>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </Room>
+  );
+}

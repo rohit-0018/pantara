@@ -76,6 +76,12 @@ field `CP` (Capital) additionally requires `investor` passed (SCOPE). Both are r
 `authz.ts`, not UI.
 Tests: accept refused without check with the reason; capital job refused without investor
 check.
+Built 2026-10-14: port `core/ports/identity.ts` (`manual`), acts `verification.start`
+(person by the person; entity/investor by an owner or manager of the company, one open or
+passed row per kind) and `verification.recordResult` (operator; writes `checked_by`,
+`checked_at`, an `admin_actions` row, notifies owners/managers through `notify()`),
+queries `checksFor`, `passed`, `pendingChecks`, `decidedChecks`, Settings → Verification
+room. The `job.accept` gate lands with the jobs module in week 2.
 
 ## 5. `records` — §A company record (12+6), §How a record looks (11+6)
 

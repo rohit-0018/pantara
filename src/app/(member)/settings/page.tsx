@@ -7,6 +7,7 @@ import { Room, Display, Lead, Field, Input, Select, Textarea, Meta, Pill, Card }
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
+import { VerificationRoom } from "@/modules/verification/ui/VerificationRoom";
 
 export const metadata = { title: "Settings" };
 
@@ -29,7 +30,7 @@ export default async function Settings() {
         <Display>Settings</Display>
         <Lead className="mt-2">One place for your account, your company, your privacy and your notifications. Changing anything takes effect on the next screen.</Lead>
         <nav className="mt-3 flex gap-2 flex-wrap text-[12.5px]">
-          {["account", "security", "sessions", "company", "people", "privacy", "data"].map((t) => <a key={t} href={`#${t}`} className="rounded-full bg-sunk px-3 py-1 hover:bg-line">{t}</a>)}
+          {["account", "security", "verification", "sessions", "company", "people", "privacy", "data"].map((t) => <a key={t} href={`#${t}`} className="rounded-full bg-sunk px-3 py-1 hover:bg-line">{t}</a>)}
         </nav>
       </div>
 
@@ -74,6 +75,8 @@ export default async function Settings() {
         </ActForm>
         <div className="mt-6"><TwoFactor enabled={!!me.totp_enabled_at} /></div>
       </Room>
+
+      <VerificationRoom actor={actor} timezone={me.timezone} />
 
       <Room id="sessions" as="section">
         <Meta>Sessions and devices</Meta>

@@ -1,0 +1,82 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { startCheck } from "../acts/start";
+import { recordResult } from "../acts/record";
+import { checksFor, passed, pendingChecks } from "../queries";
+import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
+
+describe("verification", () => {
+  it("starts a person check as a started row, refuses a second one, and the operator's decision is a dated row naming them", async () => {
+    // @spec §Account · 11, U4
+    const me = await makePerson();
+    const actor = await actorFor(me.id);
+    const a = await startCheck({ kind: "person" }, { actor });
+    expect(a.ok).toBe(true);
+    if (!a.ok) throw new Error(a.says);
+    const again = await startCheck({ kind: "person" }, { actor });
+    expect(again).toMatchObject({ ok: false, code: "already-started" });
+    expect((await pendingChecks()).map((c) => c.id)).toContain((a.shows as { checkId: string }).checkId);
+    expect(await passed(me.id, null)).toEqual({ person: false, entity: false, investor: false });
+
+    const op = await makePerson({ operator: true });
+    const opActor = await actorFor(op.id);
+    const r = await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "passed" }, { actor: opActor });
+    expect(r.ok).toBe(true);
+    const row = await db().selectFrom("identity_checks").selectAll().where("person_id", "=", me.id).executeTakeFirstOrThrow();
+    expect(row.state).toBe("passed");
+    expect(row.checked_by).toBe(op.id);
+    expect(row.checked_at).toBeInstanceOf(Date);
+    expect((await passed(me.id, null)).person).toBe(true);
+    expect((await checksFor(me.id, null))[0]?.checked_by_email).toBe(op.email);
+    const audit = await db().selectFrom("admin_actions").selectAll().where("subject_id", "=", me.id).executeTakeFirstOrThrow();
+    expect(audit.action).toBe("verification.recordResult");
+    const notice = await db().selectFrom("notifications").selectAll().where("person_id", "=", me.id).executeTakeFirstOrThrow();
+    expect(notice.kind).toBe("identity.passed");
+    expect((await outbox(me.email)).map((m) => m.template)).toContain("notification");
+
+    expect(await startCheck({ kind: "person" }, { actor })).toMatchObject({ ok: false, code: "already-passed" });
+    expect(await recordResult({ checkId: row.id, result: "failed" }, { actor: opActor })).toMatchObject({ ok: false, code: "already-decided" });
+  });
+
+  it("a failed check can be started again and the reason is kept", async () => {
+    const me = await makePerson();
+    const actor = await actorFor(me.id);
+    const a = await startCheck({ kind: "person" }, { actor });
+    if (!a.ok) throw new Error(a.says);
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "Document expired" }, { actor: op });
+    const rows = await checksFor(me.id, null);
+    expect(rows[0]).toMatchObject({ state: "failed", notes: "Document expired" });
+    expect((await startCheck({ kind: "person" }, { actor })).ok).toBe(true);
+    expect((await checksFor(me.id, null)).length).toBe(2);
+  });
+
+  it("company checks need a manager or owner and attach to the company; a viewer is refused", async () => {
+    // SCOPE p4 "an investor check for capital bricks"
+    const owner = await makePerson();
+    const co = await makeCompany(owner.id);
+    const viewer = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: viewer.id, company_id: co.id, role: "viewer" }).execute();
+    const v = await startCheck({ kind: "investor" }, { actor: await actorFor(viewer.id, co.id, "viewer") });
+    expect(v).toMatchObject({ ok: false, code: "not-allowed" });
+    const o = await startCheck({ kind: "investor", note: "Fund LP" }, { actor: await actorFor(owner.id, co.id, "owner") });
+    expect(o.ok).toBe(true);
+    const row = await db().selectFrom("identity_checks").selectAll().where("company_id", "=", co.id).executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ kind: "investor", person_id: null, notes: "Fund LP" });
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    await recordResult({ checkId: row.id, result: "passed" }, { actor: op });
+    expect(await passed(owner.id, co.id)).toEqual({ person: false, entity: false, investor: true });
+    // a viewer on the company gets no notice; the owner does
+    expect(await db().selectFrom("notifications").selectAll().where("person_id", "=", viewer.id).executeTakeFirst()).toBeUndefined();
+    expect(await db().selectFrom("notifications").selectAll().where("person_id", "=", owner.id).executeTakeFirst()).toBeDefined();
+  });
+
+  it("recording a result is an operator act: a member gets 'Not found'", async () => {
+    // @spec §Administration · U1
+    const me = await makePerson();
+    const r = await recordResult({ checkId: crypto.randomUUID(), result: "passed" }, { actor: await actorFor(me.id) });
+    expect(r).toMatchObject({ ok: false, code: "not-found", says: "Not found." });
+    const unverified = await makePerson({ verified: false });
+    expect(await startCheck({ kind: "person" }, { actor: await actorFor(unverified.id) })).toMatchObject({ ok: false, code: "unverified" });
+  });
+});

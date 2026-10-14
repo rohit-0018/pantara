@@ -19,6 +19,10 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
 3. **Verify** (§Account · 2, 3; §Security · 1): try `/settings` → open; try "Build my export"
    → refused with "Confirm your email address before acting" and a link to `/verify`.
    Enter a wrong code five times → "last try"; resend; enter the right one → confirmed.
+   **Identity** (§Account · 11, U4): Settings → Verification → Start the identity check →
+   "under review"; as the operator, `/ops/checks` → record passed → the member's row says
+   "passed on <date> by <operator>" and they get a notification and a mail. Start again is
+   refused while passed.
 4. **Sessions** (§Account · 7, U1): sign in from a second browser/profile. Settings → Sessions
    lists both with device, began, last seen. End the other → that browser lands on `/enter`
    on its next request. "Sign every other device out" keeps this one.
@@ -46,6 +50,7 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
     everywhere; `migrate verify` passes; the restore drill result is on `/ops/platform`.
 
 ## Status 2026-10-13
-Steps 1–7, 9, 10 and the refusal in 11 are built and driven locally. Steps 8 (acts built and
-tested; the audit page is not yet), 11 (worker command), 12 and 13 are next (design/12-plan
-week 1 days 3–5).
+Steps 1–7, 9, 10 and the refusal in 11 are built and driven locally. The identity half of
+step 3 is built and tested (`verification.test.ts`, 4 tests); the `/ops/checks` page lands
+with the admin module. Steps 8 (acts built and tested; the audit page is not yet), 11
+(worker command), 12 and 13 are next (design/12-plan week 1 days 3–5).
