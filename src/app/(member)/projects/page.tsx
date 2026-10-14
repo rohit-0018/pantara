@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import { allowed } from "@/core/authz";
 import { projectsOf, invitationsFor } from "@/modules/projects/queries";
 import { postedBy } from "@/modules/jobs/queries";
@@ -34,7 +35,7 @@ export default async function Projects() {
         <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="mt-3 grid gap-3 max-w-[640px]">
           <Field label="Title"><Input name="title" required maxLength={160} /></Field>
           <Field label="Objective (optional)"><Textarea name="objective" rows={2} maxLength={4000} /></Field>
-          {free.length > 0 && <div><Meta>Jobs to include, in order</Meta><div className="grid gap-1 mt-2 text-[13px]">{free.map((j) => <label key={j.id} className="flex gap-2"><input type="checkbox" name="jobIds" value={j.id} /><Mono>{j.code}</Mono> {j.title} <Pill>{j.state}</Pill></label>)}</div></div>}
+          {free.length > 0 && <div><Meta>Jobs to include, in order</Meta><div className="grid gap-1 mt-2 text-[13px]">{free.map((j) => <label key={j.id} className="flex gap-2"><input type="checkbox" name="jobIds" value={j.id} /><Mono>{j.code}</Mono> {j.title} <Pill>{STATE_LABEL[j.state] ?? j.state}</Pill></label>)}</div></div>}
         </ActForm>
       </Room>
     </div>

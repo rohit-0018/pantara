@@ -7,7 +7,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { tellCompany } from "./accept";
 import { underCap } from "@/core/plans";
-import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body } from "../schema";
+import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
 
 type PostShows = { jobId: string; code: string };
 
@@ -98,7 +98,7 @@ export const edit = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody holds this job; it can no longer be edited. Talk to them in the job room." : `A ${job.state} job cannot be edited.`, "not-editable");
+    if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody holds this job; it can no longer be edited. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
     const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
     const merged = JobBody.parse({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
@@ -134,7 +134,7 @@ export const withdraw = defineAct({
     const job = await tx.selectFrom("jobs").select(["id", "code", "company_id", "holder_company_id", "state"]).where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    if (job.state !== "open") throw new Refused(job.holder_company_id ? "Somebody holds this job. Ask them to hand it back, or raise it in the job room." : `A ${job.state} job cannot be withdrawn.`, "not-open");
+    if (job.state !== "open") throw new Refused(job.holder_company_id ? "Somebody holds this job. Ask them to hand it back, or raise it in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be withdrawn.`, "not-open");
     await tx.updateTable("jobs").set({ state: "withdrawn", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
     await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").execute();
     await emit({ name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason } });
@@ -151,7 +151,7 @@ export const repost = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    if (!["withdrawn", "handed_back", "expired"].includes(job.state)) throw new Refused(`Only a withdrawn, handed-back or expired job can be re-posted; this one is ${job.state}.`, "not-repostable");
+    if (!["withdrawn", "handed_back", "expired"].includes(job.state)) throw new Refused(`Only a withdrawn, handed-back or expired job can be re-posted; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-repostable");
     const already = await tx.selectFrom("jobs").select("code").where("reposted_from", "=", job.id).where("state", "in", ["open", "accepted", "delivered"]).executeTakeFirst();
     if (already) throw new Refused(`It is already re-posted as ${already.code}.`, "already-reposted");
     const deadline = input.deadline ?? (job.deadline && job.deadline > new Date() ? job.deadline : null);

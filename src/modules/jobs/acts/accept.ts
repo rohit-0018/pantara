@@ -7,7 +7,7 @@ import { notify } from "@/core/notify";
 import { trustOf } from "@/core/trust";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput } from "../schema";
+import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
 
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 
@@ -19,7 +19,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
     const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
     if (!inRoom) throw new Refused("No such job.", "not-found"); // the address stays unknown outside the room
   }
-  if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${job.state}, not open.`, "already-held");
+  if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   const trust = await trustOf(tx, actor.personId, actor.companyId);
   may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
   const now = new Date();

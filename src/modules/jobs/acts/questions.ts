@@ -5,7 +5,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { AskInput, AnswerInput } from "../schema";
+import { AskInput, AnswerInput, STATE_LABEL } from "../schema";
 import { tellCompany } from "./accept";
 
 /** A society job exists only for the room's members; anybody else is told there is no such job (SPEC §Societies · U5). */
@@ -27,7 +27,7 @@ export const ask = defineAct({
     may(actor, "company.act", null);
     const job = await visibleJob(tx, actor, await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "visibility", "society_id"]).where("id", "=", input.jobId).executeTakeFirst());
     if (job.company_id === actor.companyId) throw new Refused("It is your job; answer questions instead.", "own-job");
-    if (!["open", "accepted"].includes(job.state)) throw new Refused(`A ${job.state} job takes no more questions.`, "closed");
+    if (!["open", "accepted"].includes(job.state)) throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job takes no more questions.`, "closed");
     const id = uuidv7();
     await tx.insertInto("job_questions").values({ id, job_id: job.id, asked_by_company_id: actor.companyId!, asked_by_person_id: actor.personId, body: input.body }).execute();
     const ev = await emit({ name: "job.question", subjectType: "job", subjectId: job.id, data: { code: job.code, questionId: id } });

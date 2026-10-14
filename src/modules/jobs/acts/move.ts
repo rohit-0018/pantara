@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { trustOf } from "@/core/trust";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput, STATE_LABEL } from "../schema";
 import { tellCompany } from "./accept";
 
 export const handBack = defineAct({
@@ -15,7 +15,7 @@ export const handBack = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
-    if (job.state !== "accepted") throw new Refused(job.state === "delivered" ? "It is delivered; it can no longer be handed back. Talk to the poster in the job room." : `A ${job.state} job cannot be handed back.`, "not-held");
+    if (job.state !== "accepted") throw new Refused(job.state === "delivered" ? "It is delivered; it can no longer be handed back. Talk to the poster in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be handed back.`, "not-held");
     // before any delivery this is not a failure for the score (SPEC §A job · 6); the row ends here and a re-post copies it
     await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: true } });
@@ -32,7 +32,7 @@ export const proposeHandOn = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
-    if (job.state !== "accepted") throw new Refused(`A ${job.state} job cannot be handed on.`, "not-held");
+    if (job.state !== "accepted") throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job cannot be handed on.`, "not-held");
     if (input.toCompanyId === actor.companyId || input.toCompanyId === job.company_id) throw new Refused("Hand it on to a third company.", "bad-company");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
     if (!target || target.state !== "active") throw new Refused("That company cannot take work right now.", "bad-company");
@@ -89,7 +89,7 @@ export const deliver = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
-    if (job.state !== "accepted") throw new Refused(`A ${job.state} job cannot be delivered.`, "not-held");
+    if (job.state !== "accepted") throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job cannot be delivered.`, "not-held");
     const now = new Date();
     await tx.updateTable("jobs").set({ state: "delivered", delivered_at: now }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.delivered", subjectType: "job", subjectId: job.id, data: { code: job.code, note: input.note ?? null } });
@@ -106,7 +106,7 @@ export const confirm = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.party", { companyId: job.company_id, holderCompanyId: job.holder_company_id });
-    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${job.state}.`, "not-delivered");
+    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
     const mine = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
     if (mine) return did("You already confirmed it; waiting on the other side.", { href: `/jobs/${job.code}` });
     await tx.insertInto("confirmations").values({ job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note ?? null }).execute();
@@ -133,7 +133,7 @@ export const dispute = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "It is already confirmed; raise a report instead." : `Only a delivered job can be disputed; this one is ${job.state}.`, "not-delivered");
+    if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "It is already confirmed; raise a report instead." : `Only a delivered job can be disputed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
     await tx.updateTable("jobs").set({ state: "disputed" }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.disputed", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id } });
     await tellCompany(tx, job.holder_company_id!, { category: "jobs", kind: "job.disputed", title: `${job.code} is disputed`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
