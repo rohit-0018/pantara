@@ -38,6 +38,25 @@ export interface AdminActions {
   subject_type: string;
 }
 
+export interface AssistantThreads {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  person_id: string;
+  title: string | null;
+}
+
+export interface AssistantTurns {
+  body: string;
+  created_at: Generated<Timestamp>;
+  credits: Generated<number>;
+  engine_call_id: string | null;
+  id: string;
+  role: string;
+  sources: Json | null;
+  thread_id: string;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -121,6 +140,33 @@ export interface CounterOffers {
   state: Generated<string>;
 }
 
+export interface CreditLedger {
+  at: Generated<Timestamp>;
+  balance_after: number;
+  company_id: string;
+  delta: number;
+  engine_call_id: string | null;
+  id: string;
+  reason: string;
+}
+
+export interface CreditPrices {
+  credits: number;
+  kind: string;
+}
+
+export interface CutTemplates {
+  company_id: string | null;
+  confidence: Generated<Numeric>;
+  created_at: Generated<Timestamp>;
+  field_id: string;
+  label: string;
+  matches: Generated<string[]>;
+  rows: Generated<Json>;
+  source: Generated<string>;
+  title: string;
+}
+
 export interface DataExports {
   done_at: Timestamp | null;
   error: string | null;
@@ -151,6 +197,24 @@ export interface EmailCodes {
   purpose: string;
   target_email: string | null;
   used_at: Timestamp | null;
+}
+
+export interface EngineCalls {
+  adapter: string;
+  company_id: string | null;
+  cost_minor: Generated<Int8>;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: string;
+  input_hash: string;
+  input_tokens: Generated<number>;
+  kind: string;
+  latency_ms: Generated<number>;
+  model: string;
+  outcome: string;
+  output_tokens: Generated<number>;
+  person_id: string | null;
+  refusal_reason: string | null;
 }
 
 export interface Events {
@@ -559,7 +623,10 @@ export interface Persons {
 
 export interface Plans {
   code: string;
+  credits_monthly: Generated<number>;
+  currency: Generated<string>;
   features: Generated<Json>;
+  monthly_minor: Generated<Int8>;
   name: string;
 }
 
@@ -717,6 +784,24 @@ export interface SocialLinks {
   url: string;
 }
 
+export interface StudioPlans {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  dependencies: Generated<Json>;
+  engine_call_id: string | null;
+  estimate: Generated<Json>;
+  from_label: string | null;
+  id: string;
+  objective: string;
+  path: string | null;
+  person_id: string;
+  project_id: string | null;
+  refusal_reason: string | null;
+  rows: Generated<Json>;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface SupportTickets {
   body: string;
   created_at: Generated<Timestamp>;
@@ -749,6 +834,8 @@ export interface TermsVersions {
 
 export interface DB {
   admin_actions: AdminActions;
+  assistant_threads: AssistantThreads;
+  assistant_turns: AssistantTurns;
   companies: Companies;
   company_fields: CompanyFields;
   confirmations: Confirmations;
@@ -756,9 +843,13 @@ export interface DB {
   conversation_members: ConversationMembers;
   conversations: Conversations;
   counter_offers: CounterOffers;
+  credit_ledger: CreditLedger;
+  credit_prices: CreditPrices;
+  cut_templates: CutTemplates;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;
   email_codes: EmailCodes;
+  engine_calls: EngineCalls;
   events: Events;
   faults: Faults;
   fields: Fields;
@@ -809,6 +900,7 @@ export interface DB {
   sessions: Sessions;
   settings_kv: SettingsKv;
   social_links: SocialLinks;
+  studio_plans: StudioPlans;
   support_tickets: SupportTickets;
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;

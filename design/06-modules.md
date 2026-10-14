@@ -167,6 +167,12 @@ Events: `project.created`, `project.changed`, `project.step_unblocked` (emitted 
 listener on `job.confirmed`/`job.paid`).
 Notifies: holder of an unblocked step.
 Tests: cycle refused by DB; unblock notification fires once; cost never stored.
+Built 2026-10-14 (`projects.test.ts`): all eight acts; `projectByCode` derives
+blocked/open/running/done per job and the project state, cost/committed/remaining and
+the timeline from stored dates; `events.ts` raises `project.step_unblocked` once per
+step; pages `/projects`, `/projects/[code]`. `prices.typicalPrice` (median, quartiles,
+sample codes, median weeks from accepted→confirmed; thin under three, demo excluded) is
+the first piece of §17.
 
 ## 9. `studio` — §The Studio (11+5)
 

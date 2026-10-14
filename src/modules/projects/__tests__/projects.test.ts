@@ -1,0 +1,81 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import "../events";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "../acts/project";
+import { projectByCode, projectsOf, invitationsFor } from "../queries";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+const tomorrow = () => new Date(Date.now() + 86400_000);
+async function company() {
+  const p = await makePerson(); const co = await makeCompany(p.id);
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+const job = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, price = "1000") => shows(await post({ title, description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
+
+describe("projects", () => {
+  it("a project is jobs with an order; dependencies are rows; a loop is refused by the database; state, cost and timeline are derived", async () => {
+    // @spec §Projects · 1, 2, 3, 5, 8, U1, U4, U5
+    await fields();
+    const me = await company();
+    const a = await job(me.actor, "A entity", "1000"), b = await job(me.actor, "B instrument", "2000"), c = await job(me.actor, "C round", "3000");
+    const p = shows(await create({ title: "The raise", jobIds: [a.jobId, b.jobId] }, { actor: me.actor }));
+    expect(p.code).toMatch(/^P-RJ[A-Z2-9]{5}$/);
+    expect((await addJob({ projectId: p.id, jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
+    const stranger = await company();
+    expect(await addJob({ projectId: p.id, jobId: (await job(stranger.actor, "theirs")).jobId }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-yours" });
+    expect(await addJob({ projectId: p.id, jobId: c.jobId }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect((await setDependency({ projectId: p.id, jobId: c.jobId, dependsOnJobId: b.jobId }, { actor: me.actor })).ok).toBe(true);
+    const loop = await setDependency({ projectId: p.id, jobId: a.jobId, dependsOnJobId: c.jobId }, { actor: me.actor });
+    expect(loop).toMatchObject({ ok: false, code: "cycle" });
+    expect(await setDependency({ projectId: p.id, jobId: a.jobId, dependsOnJobId: a.jobId }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
+    let v = (await projectByCode(p.code, me.actor))!;
+    expect(v.jobs.map((j) => [j.code, j.derived])).toEqual([[a.code, "open"], [b.code, "blocked"], [c.code, "blocked"]]);
+    expect(v.state).toBe("blocked");
+    expect(v.totals).toEqual({ cost: { GBP: 6000n }, committed: {}, remaining: { GBP: 6000n } });
+    expect(await db().selectFrom("projects").select("state_cache").where("id", "=", p.id).executeTakeFirst()).toEqual({ state_cache: null });
+    expect((await reorder({ projectId: p.id, jobIds: [c.jobId, b.jobId, a.jobId] }, { actor: me.actor })).ok).toBe(true);
+    expect((await projectByCode(p.code, me.actor))!.jobs.map((j) => j.code)).toEqual([c.code, b.code, a.code]);
+    expect(await projectByCode(p.code, stranger.actor)).toBeNull();
+    expect((await projectsOf(me.co.id)).map((x) => x.code)).toEqual([p.code]);
+
+    // the holder of B is told once when A is done (SPEC §Projects · 6, U2); each job can have a different holder (4)
+    const h1 = await company(); const h2 = await company();
+    await accept({ jobId: a.jobId }, { actor: h1.actor });
+    await accept({ jobId: b.jobId }, { actor: h2.actor });
+    await deliver({ jobId: a.jobId }, { actor: h1.actor });
+    await confirm({ jobId: a.jobId }, { actor: h1.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
+    v = (await projectByCode(p.code, me.actor))!;
+    expect(v.jobs.find((j) => j.code === b.code)!.derived).toBe("running");
+    expect(v.jobs.find((j) => j.code === c.code)!.derived).toBe("blocked");
+    expect(v.totals.committed).toEqual({ GBP: 3000n });
+    expect(v.totals.remaining).toEqual({ GBP: 5000n });
+    expect(v.timeline.map((t) => `${t.code}:${t.what}`)).toEqual(expect.arrayContaining([`${a.code}:posted`, `${a.code}:accepted`, `${a.code}:delivered`, `${a.code}:confirmed`]));
+    const told = await db().selectFrom("notifications").select("kind").where("person_id", "=", h2.p.id).where("kind", "=", "project.step_unblocked").execute();
+    expect(told.length).toBe(1);
+    expect((await removeDependency({ projectId: p.id, jobId: c.jobId, dependsOnJobId: b.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect((await projectByCode(p.code, me.actor))!.jobs.find((j) => j.code === c.code)!.derived).toBe("open");
+    expect((await removeJob({ projectId: p.id, jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect((await projectByCode(p.code, me.actor))!.jobs.length).toBe(2);
+  });
+
+  it("a company is invited with a defined part and can join or decline", async () => {
+    // @spec §Projects · 7, U3
+    await fields();
+    const me = await company(); const them = await company();
+    const p = shows(await create({ title: "Launch", jobIds: [] }, { actor: me.actor }));
+    expect(await inviteCompany({ projectId: p.id, companyId: me.co.id, part: "x" }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
+    expect((await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Security review" }, { actor: me.actor })).ok).toBe(true);
+    expect((await invitationsFor(them.co.id))[0]).toMatchObject({ code: p.code, part: "Security review", state: "invited" });
+    expect(await projectByCode(p.code, them.actor)).toBeNull();
+    expect((await respondToInvite({ projectId: p.id, decision: "join" }, { actor: them.actor })).ok).toBe(true);
+    expect((await projectByCode(p.code, them.actor))?.isMember).toBe(true);
+    expect(await respondToInvite({ projectId: p.id, decision: "decline" }, { actor: them.actor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", them.p.id).execute()).map((n) => n.kind)).toContain("project.invited");
+  });
+});

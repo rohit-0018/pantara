@@ -1,0 +1,150 @@
+// projects.create / addJob / removeJob / reorder / setDependency / removeDependency / inviteCompany / respondToInvite — SPEC §Projects · 1, 3, 4, 7, U1, U3
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7, nextSequence, publicCode } from "@/core/ids";
+import { notify } from "@/core/notify";
+import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import { CreateProjectInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
+
+async function own(tx: Tx, actor: Actor, projectId: string) {
+  const p = await tx.selectFrom("projects").selectAll().where("id", "=", projectId).forUpdate().executeTakeFirst();
+  if (!p) throw new Refused("No such project.", "not-found");
+  may(actor, "job.poster", { companyId: p.company_id });
+  return p;
+}
+
+/** Make a project and attach jobs (used by the form and the Studio in one transaction). */
+export async function createProject(tx: Tx, actor: Actor, input: { title: string; objective?: string; jobIds: string[] }) {
+  may(actor, "job.post", null);
+  const id = uuidv7();
+  const code = publicCode("P", "RJ", await nextSequence(tx, "projects"));
+  await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null }).execute();
+  for (const [i, jobId] of input.jobIds.entries()) await attach(tx, actor, id, jobId, i);
+  return { id, code };
+}
+
+async function attach(tx: Tx, actor: Actor, projectId: string, jobId: string, position: number) {
+  const job = await tx.selectFrom("jobs").select(["id", "company_id", "project_id"]).where("id", "=", jobId).executeTakeFirst();
+  if (!job || job.company_id !== actor.companyId) throw new Refused("Only your own jobs can go in your project.", "not-yours");
+  if (job.project_id && job.project_id !== projectId) throw new Refused("That job is already in another project.", "in-project");
+  await tx.insertInto("project_jobs").values({ project_id: projectId, job_id: jobId, position }).onConflict((oc) => oc.columns(["project_id", "job_id"]).doUpdateSet({ position })).execute();
+  await tx.updateTable("jobs").set({ project_id: projectId }).where("id", "=", jobId).execute();
+}
+
+export const create = defineAct({
+  name: "projects.create",
+  input: CreateProjectInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await createProject(tx, actor, input);
+    await emit({ name: "project.created", subjectType: "project", subjectId: p.id, data: { code: p.code, jobs: input.jobIds.length } });
+    return did(`Project ${p.code} made with ${input.jobIds.length} job${input.jobIds.length === 1 ? "" : "s"}.`, { href: `/projects/${p.code}`, shows: p });
+  },
+});
+
+export const addJob = defineAct({
+  name: "projects.addJob",
+  input: ProjectJobInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    const n = await tx.selectFrom("project_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("project_id", "=", p.id).executeTakeFirstOrThrow();
+    await attach(tx, actor, p.id, input.jobId, Number(n.n));
+    await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { added: input.jobId } });
+    return did("Added to the project.", { href: `/projects/${p.code}` });
+  },
+});
+
+export const removeJob = defineAct({
+  name: "projects.removeJob",
+  input: ProjectJobInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).where((eb) => eb.or([eb("job_id", "=", input.jobId), eb("depends_on_job_id", "=", input.jobId)])).execute();
+    await tx.deleteFrom("project_jobs").where("project_id", "=", p.id).where("job_id", "=", input.jobId).execute();
+    await tx.updateTable("jobs").set({ project_id: null }).where("id", "=", input.jobId).where("project_id", "=", p.id).execute();
+    await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { removed: input.jobId } });
+    return did("Removed from the project; the job itself is untouched.", { href: `/projects/${p.code}` });
+  },
+});
+
+export const reorder = defineAct({
+  name: "projects.reorder",
+  input: ReorderInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    for (const [i, jobId] of input.jobIds.entries()) await tx.updateTable("project_jobs").set({ position: i }).where("project_id", "=", p.id).where("job_id", "=", jobId).execute();
+    await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { order: input.jobIds } });
+    return did("Order saved.", { href: `/projects/${p.code}` });
+  },
+});
+
+export const setDependency = defineAct({
+  name: "projects.setDependency",
+  input: DependencyInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    if (input.jobId === input.dependsOnJobId) throw new Refused("A job cannot wait on itself.", "self");
+    const inProject = await tx.selectFrom("project_jobs").select("job_id").where("project_id", "=", p.id).where("job_id", "in", [input.jobId, input.dependsOnJobId]).execute();
+    if (inProject.length !== 2) throw new Refused("Both jobs must be in this project.", "not-in-project");
+    try {
+      await tx.insertInto("project_dependencies").values({ project_id: p.id, job_id: input.jobId, depends_on_job_id: input.dependsOnJobId }).onConflict((oc) => oc.doNothing()).execute();
+    } catch (e) {
+      if (String(e).includes("loop")) throw new Refused("That dependency would make a loop; the database refused it.", "cycle");
+      throw e;
+    }
+    await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { dependency: [input.jobId, input.dependsOnJobId] } });
+    return did("Dependency set.", { href: `/projects/${p.code}` });
+  },
+});
+
+export const removeDependency = defineAct({
+  name: "projects.removeDependency",
+  input: DependencyInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).where("job_id", "=", input.jobId).where("depends_on_job_id", "=", input.dependsOnJobId).execute();
+    await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { undepend: [input.jobId, input.dependsOnJobId] } });
+    return did("Dependency removed.", { href: `/projects/${p.code}` });
+  },
+});
+
+export const inviteCompany = defineAct({
+  name: "projects.inviteCompany",
+  input: InviteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await own(tx, actor, input.projectId);
+    if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
+    const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
+    if (!target || target.state !== "active") throw new Refused("That company cannot join right now.", "bad-company");
+    await tx.insertInto("project_members").values({ project_id: p.id, company_id: target.id, part: input.part, invited_by: actor.personId })
+      .onConflict((oc) => oc.columns(["project_id", "company_id"]).doUpdateSet({ part: input.part, state: "invited", invited_by: actor.personId })).execute();
+    const ev = await emit({ name: "project.invited", subjectType: "project", subjectId: p.id, data: { companyId: target.id, part: input.part } });
+    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", target.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+    for (const m of people) await notify(tx, { personId: m.person_id, companyId: target.id, category: "projects", kind: "project.invited", title: `${actor.companyName ?? "A company"} invites you into ${p.title}`, body: `Your part: ${input.part}`, href: `/projects/${p.code}`, eventId: ev.id });
+    return did(`${target.name} invited as "${input.part}".`, { href: `/projects/${p.code}` });
+  },
+});
+
+export const respondToInvite = defineAct({
+  name: "projects.respondToInvite",
+  input: RespondInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const m = await tx.selectFrom("project_members").selectAll().where("project_id", "=", input.projectId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst();
+    if (!m) throw new Refused("No invitation to this project.", "not-found");
+    if (m.state !== "invited") throw new Refused(`You already ${m.state}.`, "already-decided");
+    await tx.updateTable("project_members").set({ state: input.decision === "join" ? "joined" : "left" }).where("project_id", "=", m.project_id).where("company_id", "=", m.company_id).execute();
+    const p = await tx.selectFrom("projects").select("code").where("id", "=", m.project_id).executeTakeFirstOrThrow();
+    await emit({ name: input.decision === "join" ? "project.joined" : "project.declined", subjectType: "project", subjectId: m.project_id, data: { companyId: actor.companyId } });
+    return did(input.decision === "join" ? "You are in the project." : "Declined.", { href: input.decision === "join" ? `/projects/${p.code}` : "/work" });
+  },
+});

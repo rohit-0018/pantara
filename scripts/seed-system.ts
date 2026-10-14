@@ -5,6 +5,7 @@ const { db } = await import("../src/core/db/client");
 const { uuidv7 } = await import("../src/core/ids");
 const { FIELDS, JOB_TYPES } = await import("../db/seed/system/fields");
 const { TERMS_V1, DATA_POLICY_V1 } = await import("../db/seed/system/terms");
+const { CUT_TEMPLATES } = await import("../db/seed/system/cuts");
 
 const d = db();
 for (const [i, f] of FIELDS.entries()) {
@@ -14,6 +15,10 @@ for (const [i, f] of FIELDS.entries()) {
 for (const [i, j] of JOB_TYPES.entries()) {
   await d.insertInto("job_types").values({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap })
     .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i, active: !j.gap })).execute();
+}
+for (const c of CUT_TEMPLATES) {
+  await d.insertInto("cut_templates").values({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence })
+    .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }).where("cut_templates.source", "=", "platform")).execute();
 }
 for (const t of [TERMS_V1, DATA_POLICY_V1]) {
   await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material })
@@ -34,5 +39,5 @@ for (const s of schedules) {
 }
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
-console.log(`seed:system ok — ${FIELDS.length} fields, ${JOB_TYPES.length} job types, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
+console.log(`seed:system ok — ${FIELDS.length} fields, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
 await d.destroy();
