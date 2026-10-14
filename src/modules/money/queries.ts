@@ -76,7 +76,11 @@ export async function opsMoney() {
   const payouts = (await db().selectFrom("payouts as p").innerJoin("payout_destinations as d", "d.id", "p.destination_id").innerJoin("companies as c", "c.id", "p.company_id")
     .select(["p.id", "p.amount", "p.currency", "p.state", "p.rail", "p.created_at", "d.label", "d.rail_ref as destination", "c.name as company_name"]).where("p.state", "in", ["requested", "sent"]).orderBy("p.created_at").execute()).map((r) => ({ ...r, amount: BigInt(r.amount) }));
   const webhooks = await db().selectFrom("rail_webhooks").select(["id", "rail", "event_id", "kind", "received_at", "processed_at", "error"]).orderBy("received_at", "desc").limit(30).execute();
+  // money held on a job delivered more than seven days ago with no second tick: nobody can release it but the parties, so the operator sees it and can ask (design/08 §Disagreement)
+  const waiting = (await holdRow().select("j.delivered_at").where("h.state", "=", "held").where("j.state", "=", "delivered").where("j.delivered_at", "<", new Date(Date.now() - 7 * 86400_000)).orderBy("j.delivered_at", "asc").limit(100).execute())
+    .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   return {
+    waiting,
     receipts: holds.filter((h) => h.state === "pending"),
     releases: holds.filter((h) => h.state === "released" || h.state === "split"),
     refunds: holds.filter((h) => h.state === "refunded"),

@@ -81,6 +81,8 @@ describe("held funds on the manual rail", () => {
     expect((await dashboard(holder.co.id)).owed.map((h) => h.code)).toEqual([code]);
     await confirm({ jobId }, { actor: holder.actor });
     expect((await holdForJob(jobId))!.state).toBe("held");
+    await db().updateTable("jobs").set({ delivered_at: new Date(Date.now() - 8 * 86400_000) }).where("id", "=", jobId).execute(); // a week on with one tick: the operator sees it waiting
+    expect((await opsMoney()).waiting.map((h) => h.id)).toContain(hold!.id);
     await confirm({ jobId }, { actor: poster.actor });
     const released = await holdForJob(jobId);
     expect(released).toMatchObject({ state: "released", releasePending: true, job_state: "confirmed" });
@@ -91,6 +93,7 @@ describe("held funds on the manual rail", () => {
     expect((await holdForJob(jobId))!.releasePending).toBe(true);
     expect((await jobByCode(code, poster.actor))!.state).toBe("confirmed");
     expect((await opsMoney()).releases.map((h) => h.id)).toEqual([hold!.id]);
+    expect((await opsMoney()).waiting.map((h) => h.id)).not.toContain(hold!.id); // released: no longer waiting on anybody
     expect((await dashboard(holder.co.id)).owed[0]!.releasePending).toBe(true);
 
     expect((await recordRelease({ holdId: hold!.id, reference: "TRF-1" }, { actor: op })).ok).toBe(true);
