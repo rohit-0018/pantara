@@ -16,20 +16,20 @@ Accounts, password `correct-horse-battery-staple` for all:
 ## 1. Signed out
 1. Open `/`. You land on `/enter?to=/`. Open `/welcome`: what Pantara is, how a job travels.
 2. Open `/market` signed out: open jobs render; "Disputed" is a state chip; a poster that hides its score shows no score.
-3. Open `/directory`: companies with worked-field pills, "wants …" beside them; demo companies only with "show demo".
+3. Open `/directory`: companies with worked-field pills, "wants …" beside them; demo companies only after "Show demo companies", each marked as demo.
 4. Open `/promises`, `/help`: both render.
 
 ## 2. Join and confirm
 1. `/join`: company name, handle, email, password, six answers. You are signed in at once; the top bar says "Confirm your email to act".
 2. Try to post a job: refused with "Confirm your email address before acting" and a link to `/verify`.
 3. The code is printed in the dev server terminal (mail adapter `console`). Enter a wrong code: counted; the right one: confirmed.
-4. Settings → Verification → Start the identity check → "under review". As dev-ops, `/ops/checks` → record passed → the member's row says passed.
+4. Settings → Verification → Start the identity check → the pill says "started". As dev-ops, `/ops/checks` → record passed → the member's row says passed.
 
 ## 3. Dev Co's work (dev-owner)
 1. `/work`: lists a job in every state. The "Both ticked / Settled" road shows on each job page.
 2. Open "Explorer front end": one answered question and one to answer (type an answer → it shows under the question); a counter-offer from Tessellate (Accept or Refuse → the pill changes); an invitation sent to Northwind listed; "Save as draft" is inside the form on `/jobs/new`.
 3. Open "Delivered, waiting for your tick": press Confirm → state "Both ticked"; `/money` shows the hold moving to release pending.
-4. Open "Accepted, unpaid": `/money` → You owe lists it with a reference to quote; press "I have paid" → it moves to Receipts on `/ops/money`.
+4. Open "Accepted, unpaid": `/money` → You owe lists it with a reference to quote; press "Fund it" → the transfer instructions and a reference to quote; once you say it is sent, it sits in Receipts on `/ops/money`.
 5. Open "Disputed": the dispute reason, the frozen hold; nothing more to do until the operator decides.
 6. Open "Handed back": the reason; `/money` shows the refund pending.
 7. Open "Withdrawn": the reason and the link to the re-cut job (the market lens "Re-cut" lists it).

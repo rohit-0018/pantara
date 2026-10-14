@@ -10,13 +10,13 @@ import { shortlistAction } from "@/app/_actions/directory";
 
 export const metadata = { title: "Companies" };
 
-type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string };
+type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string };
 
 export default async function Directory({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const actor = await viewer();
   const [rows, fields] = await Promise.all([
-    companies({ q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: sp.score ? Number(sp.score) : undefined, available: sp.available === "1", deliveredWithinDays: sp.recent ? Number(sp.recent) : undefined, sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
+    companies({ q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: sp.score ? Number(sp.score) : undefined, available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: sp.recent ? Number(sp.recent) : undefined, sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
@@ -41,6 +41,8 @@ export default async function Directory({ searchParams }: { searchParams: Promis
             <label className="flex gap-1 items-center"><input type="checkbox" name="available" value="1" defaultChecked={sp.available === "1"} /> available now</label>
             <label className="flex gap-1 items-center"><input type="checkbox" name="recent" value="90" defaultChecked={!!sp.recent} /> delivered in the last 90 days</label>
             {filtered && <Link href="/directory" className="underline">Clear</Link>}
+            {/* demo rows stay out of the directory unless asked (SPEC §Platform · 2): one link shows them, marked */}
+            <Link href={sp.demo === "1" ? "/directory" : "/directory?demo=1"} className="underline ml-3">{sp.demo === "1" ? "Hide demo companies" : "Show demo companies"}</Link>
           </div>
         </form>
       </Room>
