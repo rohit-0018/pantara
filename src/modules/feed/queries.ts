@@ -1,0 +1,45 @@
+// The feed, narrowed by a lens; the poster's confirmed record is attached to their name (SPEC §The feed · 1, 6, U3).
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+
+export type Lens = { kind: "all" } | { kind: "following" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
+
+const base = () => db().selectFrom("posts as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("persons as pe", "pe.id", "p.person_id").leftJoin("fields as f", "f.id", "p.field_id").leftJoin("jobs as j", "j.id", "p.job_id").leftJoin("posts as q", "q.id", "p.quote_of_id").leftJoin("companies as qc", "qc.id", "q.company_id")
+  .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("d"), (jn) => jn.onRef("d.holder_company_id", "=", "c.id"))
+  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "p.job_id", "p.topic", "p.field_id", "p.like_count", "p.reply_count", "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", "p.demo",
+    "c.name as company_name", "c.handle as company_handle", "c.score as company_score", "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
+    "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle"]);
+
+export async function feed(lens: Lens, viewerCompanyId: string | null, opts: { before?: Date; limit?: number } = {}) {
+  // the list hides removed posts; the thread page keeps the tombstone so replies stay coherent
+  let q = base().where("p.parent_id", "is", null).where("p.deleted_at", "is", null).orderBy("p.created_at", "desc").limit(opts.limit ?? 40);
+  if (opts.before) q = q.where("p.created_at", "<", opts.before);
+  if (lens.kind === "topic") q = q.where("p.topic", "=", lens.topic);
+  if (lens.kind === "field") q = q.where("p.field_id", "=", lens.fieldId);
+  if (lens.kind === "following") {
+    if (!viewerCompanyId) return [];
+    const follows = (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewerCompanyId).execute()).map((t) => t.topic);
+    const fieldsF = follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6)); const tags = follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4));
+    if (!fieldsF.length && !tags.length) return [];
+    q = q.where((eb) => eb.or([...(fieldsF.length ? [eb("p.field_id", "in", fieldsF)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : [])]));
+  }
+  const rows = await q.execute();
+  return decorate(rows, viewerCompanyId);
+}
+
+export async function postWithReplies(id: string, viewerCompanyId: string | null) {
+  const root = await base().where("p.id", "=", id).executeTakeFirst();
+  if (!root) return null;
+  const replies = await base().where("p.parent_id", "=", root.id).orderBy("p.created_at").execute();
+  const [r] = await decorate([root], viewerCompanyId);
+  return { ...r!, replies: await decorate(replies, viewerCompanyId) };
+}
+
+async function decorate<T extends { id: string; body: string; deleted_at: Date | null; delivered: number | null; job_price: string | null }>(rows: T[], viewerCompanyId: string | null) {
+  const liked = viewerCompanyId && rows.length ? new Set((await db().selectFrom("post_likes").select("post_id").where("company_id", "=", viewerCompanyId).where("post_id", "in", rows.map((r) => r.id)).execute()).map((l) => l.post_id)) : new Set<string>();
+  return rows.map((r) => ({ ...r, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
+}
+
+export async function followsOf(companyId: string) {
+  return (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", companyId).orderBy("topic").execute()).map((t) => t.topic);
+}

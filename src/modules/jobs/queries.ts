@@ -7,7 +7,7 @@ import type { PaymentTerms } from "./schema";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 
-/** What a viewer may see: public to anyone; members-only to the signed-in; society jobs to its members (societies land in week 3) or the parties. */
+/** What a viewer may see: public to anyone; members-only to the signed-in; a society's jobs to that room's members or the parties (SPEC §Societies · U5). */
 export function visibleTo(viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => {
     if (viewer?.operator) return eb.lit(true);
@@ -16,7 +16,10 @@ export function visibleTo(viewer: Viewer) {
     return eb.or([
       eb("jobs.visibility", "=", "public"),
       eb("jobs.visibility", "=", "members"),
-      ...(c ? [eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c)] : []),
+      ...(c ? [
+        eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c),
+        eb.and([eb("jobs.visibility", "=", "society"), eb.exists(eb.selectFrom("society_members as sm").select("sm.society_id").whereRef("sm.society_id", "=", "jobs.society_id").where("sm.company_id", "=", c).where("sm.left_at", "is", null))]),
+      ] : []),
     ]);
   };
 }

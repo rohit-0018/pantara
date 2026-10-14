@@ -18,7 +18,11 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     const jt = await tx.selectFrom("job_types").select(["field_id", "active"]).where("code", "=", body.jobTypeCode).executeTakeFirst();
     if (!jt || !jt.active || jt.field_id !== body.fieldId) throw new Refused("That job type does not belong to the field you chose.", "bad-job-type");
   }
-  if (body.visibility === "society" && !body.societyId) throw new Refused("Pick the society that may see it.", "no-society");
+  if (body.visibility === "society") {
+    if (!body.societyId) throw new Refused("Pick the room that may see it.", "no-society");
+    const inRoom = await tx.selectFrom("society_members").select("society_id").where("society_id", "=", body.societyId).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    if (!inRoom) throw new Refused("Only a member of that room can post a job into it.", "not-member");
+  }
   const id = uuidv7();
   const code = publicCode("J", body.fieldId, await nextSequence(tx, "jobs"));
   await tx.insertInto("jobs").values({

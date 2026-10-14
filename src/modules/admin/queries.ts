@@ -103,3 +103,11 @@ export async function platformStatus() {
     backup: (backup?.value ?? null) as null | { at: string; ok: boolean; bytes: number; where: string; note?: string },
   };
 }
+
+/** The moderation queue: reports and appeals, oldest open first (SPEC §Administration · 4, U3). */
+export async function reportsQueue() {
+  const reports = await db().selectFrom("reports as r").innerJoin("companies as c", "c.id", "r.by_company_id").leftJoin("persons as o", "o.id", "r.owner_person_id")
+    .select(["r.id", "r.kind", "r.subject_id", "r.reason", "r.evidence", "r.state", "r.decision", "r.decision_reason", "r.created_at", "c.name as by_name", "o.email as owner_email"]).orderBy(sql`case when r.state in ('open', 'appealed') then 0 when r.state = 'in_review' then 1 else 2 end`).orderBy("r.created_at").limit(200).execute();
+  const appeals = await db().selectFrom("appeals as a").innerJoin("companies as c", "c.id", "a.company_id").select(["a.id", "a.about", "a.body", "a.state", "a.decision", "a.created_at", "c.name as by_name"]).orderBy("a.created_at").limit(100).execute();
+  return { reports, appeals };
+}

@@ -11,6 +11,9 @@ export const PLACES = [
   { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
 ] as const;
+export const MORE = [
+  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" },
+] as const;
 
 export function Shell({ actor, unread, children }: { actor: Actor | null; unread: number; children: React.ReactNode }) {
   if (!actor) {
@@ -52,7 +55,8 @@ export function Shell({ actor, unread, children }: { actor: Actor | null; unread
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3">
+        <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
+          <nav className="hidden md:flex gap-3">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
           <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">Confirm your email to act</Link>}
         </header>

@@ -1,0 +1,10 @@
+import { z } from "zod";
+const body = z.string().trim().min(1).max(2000);
+export const PostInput = z.object({ body, fieldId: z.string().max(8).optional().nullable(), topic: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/).optional().nullable(), jobId: z.string().uuid().optional().nullable() });
+export const ReplyInput = z.object({ parentId: z.string().uuid(), body });
+export const QuoteInput = z.object({ quoteOfId: z.string().uuid(), body });
+export const PostIdInput = z.object({ postId: z.string().uuid() });
+export const EditInput = z.object({ postId: z.string().uuid(), body });
+export const OfferInput = z.object({ postId: z.string().uuid(), body: z.string().trim().min(1).max(1000) });
+export const TopicInput = z.object({ topic: z.string().trim().toLowerCase().regex(/^(field:[A-Z]{2}|tag:[a-z0-9-]{2,40})$/i).transform((t) => t.startsWith("field:") ? `field:${t.slice(6).toUpperCase()}` : t.toLowerCase()) });
+export const ReportInput = z.object({ postId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });

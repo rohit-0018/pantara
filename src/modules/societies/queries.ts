@@ -1,0 +1,47 @@
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import { evaluateDoor } from "./doors";
+
+export async function societies(viewer: Actor | null) {
+  const rows = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id")
+    .select(["s.id", "s.slug", "s.name", "s.purpose", "s.door_kind", "s.door_params", "s.member_count", "s.created_at", "s.demo", "d.description as door_description", "o.name as owner_name"]).orderBy("s.member_count", "desc").orderBy("s.name").limit(200).execute();
+  const mine = viewer?.companyId ? new Set((await db().selectFrom("society_members").select("society_id").where("company_id", "=", viewer.companyId).where("left_at", "is", null).execute()).map((m) => m.society_id)) : new Set<string>();
+  const out = [];
+  for (const s of rows) {
+    const verdict = viewer?.companyId && !mine.has(s.id) ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
+    out.push({ ...s, member: mine.has(s.id), verdict });
+  }
+  return out;
+}
+
+export async function societyBySlug(slug: string, viewer: Actor | null) {
+  const s = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").selectAll("s").select("d.description as door_description").where("s.slug", "=", slug).executeTakeFirst();
+  if (!s) return null;
+  const me = viewer?.companyId ? await db().selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).where("left_at", "is", null).executeTakeFirst() : null;
+  const runner = me?.role === "owner" || me?.role === "admin";
+  const members = await db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.role", "m.joined_at", "c.name", "c.handle", "c.score"]).where("m.society_id", "=", s.id).where("m.left_at", "is", null).orderBy("m.joined_at").execute();
+  const verdict = viewer?.companyId && !me ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
+  const myApplication = viewer?.companyId ? await db().selectFrom("society_applications").select(["id", "state", "reason"]).where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).orderBy("created_at", "desc").executeTakeFirst() : null;
+  const queue = runner || s.door_kind === "vote" && me ? await db().selectFrom("society_applications as a").innerJoin("companies as c", "c.id", "a.company_id")
+    .leftJoin(db().selectFrom("society_votes").select(["application_id", sql<number>`count(*) filter (where vote)`.as("yes"), sql<number>`count(*)`.as("n")]).groupBy("application_id").as("v"), (j) => j.onRef("v.application_id", "=", "a.id"))
+    .select(["a.id", "a.company_id", "a.created_at", "c.name", "c.handle", "c.score", "v.yes", "v.n"]).where("a.society_id", "=", s.id).where("a.state", "=", "waiting").orderBy("a.created_at").execute() : [];
+  // the room's messages are readable only by members (SPEC · 10, U4)
+  const room = me && s.conversation_id ? await db().selectFrom("messages as m").innerJoin("companies as c", "c.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").select(["m.id", "m.body", "m.created_at", "c.name as company_name", "c.handle", "p.name as person_name"]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
+  // jobs scoped to the room, for members only (SPEC · 11, U5)
+  const jobs = me ? await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.state", "j.deadline", "c.name as poster_name", "f.name as field_name", "f.hue_room", "f.hue_deep"]).where("j.society_id", "=", s.id).where("j.visibility", "=", "society").where("j.state", "in", ["open", "accepted", "delivered"]).orderBy("j.posted_at", "desc").limit(50).execute() : [];
+  const produced = await produced_(s.id);
+  return { ...s, me: me?.role ?? null, runner, members, verdict, myApplication, queue: queue.map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 3) };
+}
+
+/** What the room has actually produced: confirmed work by its members (SPEC · 13, U7). */
+async function produced_(societyId: string) {
+  const r = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.society_id", "=", societyId).on("m.left_at", "is", null))
+    .select([sql<number>`count(*)`.as("jobs"), sql<number>`count(distinct j.holder_company_id)`.as("companies"), sql<number>`count(distinct j.field_id)`.as("fields"), sql<string>`coalesce(sum(j.price) filter (where j.currency = 'GBP'), 0)::text`.as("gbp")]).where("j.state", "in", ["confirmed", "paid"]).executeTakeFirstOrThrow();
+  return { jobs: Number(r.jobs), companies: Number(r.companies), fields: Number(r.fields), gbp: BigInt(r.gbp) };
+}
+export const produced = produced_;
+
+export async function mySocieties(companyId: string) {
+  return db().selectFrom("society_members as m").innerJoin("societies as s", "s.id", "m.society_id").select(["s.id", "s.slug", "s.name", "m.role"]).where("m.company_id", "=", companyId).where("m.left_at", "is", null).orderBy("s.name").execute();
+}

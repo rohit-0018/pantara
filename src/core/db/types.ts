@@ -38,6 +38,21 @@ export interface AdminActions {
   subject_type: string;
 }
 
+export interface Appeals {
+  about: string;
+  body: string;
+  by_person_id: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decision: string | null;
+  decision_reason: string | null;
+  id: string;
+  owner_person_id: string | null;
+  report_id: string | null;
+  state: Generated<string>;
+}
+
 export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -219,6 +234,12 @@ export interface Documents {
   kind: string;
   title: string;
   valid_until: Timestamp | null;
+}
+
+export interface DoorKinds {
+  description: string;
+  evaluator: string;
+  kind: string;
 }
 
 export interface EmailCodes {
@@ -683,6 +704,39 @@ export interface Plans {
   name: string;
 }
 
+export interface PostEdits {
+  at: Generated<Timestamp>;
+  body_before: string;
+  by_person_id: string;
+  id: string;
+  post_id: string;
+}
+
+export interface PostLikes {
+  at: Generated<Timestamp>;
+  company_id: string;
+  post_id: string;
+}
+
+export interface Posts {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  demo: Generated<boolean>;
+  edited_at: Timestamp | null;
+  field_id: string | null;
+  id: string;
+  job_id: string | null;
+  like_count: Generated<number>;
+  parent_id: string | null;
+  person_id: string;
+  quote_of_id: string | null;
+  reply_count: Generated<number>;
+  search: Generated<string | null>;
+  topic: string | null;
+}
+
 export interface ProjectDependencies {
   depends_on_job_id: string;
   job_id: string;
@@ -775,6 +829,22 @@ export interface RecoveryCodes {
   code_hash: string;
   person_id: string;
   used_at: Timestamp | null;
+}
+
+export interface Reports {
+  by_company_id: string;
+  by_person_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decision: string | null;
+  decision_reason: string | null;
+  evidence: Json | null;
+  id: string;
+  kind: string;
+  owner_person_id: string | null;
+  reason: string;
+  state: Generated<string>;
+  subject_id: string;
 }
 
 export interface Requests {
@@ -889,6 +959,55 @@ export interface SocialLinks {
   url: string;
 }
 
+export interface Societies {
+  conversation_id: string | null;
+  created_at: Generated<Timestamp>;
+  demo: Generated<boolean>;
+  door_kind: string;
+  door_params: Generated<Json>;
+  id: string;
+  member_count: Generated<number>;
+  name: string;
+  owner_company_id: string;
+  purpose: string;
+  slug: string;
+}
+
+export interface SocietyApplications {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  reason: string | null;
+  society_id: string;
+  state: Generated<string>;
+}
+
+export interface SocietyInvites {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  invited_by: string;
+  society_id: string;
+  state: Generated<string>;
+}
+
+export interface SocietyMembers {
+  company_id: string;
+  joined_at: Generated<Timestamp>;
+  left_at: Timestamp | null;
+  role: Generated<string>;
+  society_id: string;
+}
+
+export interface SocietyVotes {
+  application_id: string;
+  at: Generated<Timestamp>;
+  company_id: string;
+  vote: boolean;
+}
+
 export interface StudioPlans {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -937,6 +1056,11 @@ export interface TermsVersions {
   version: string;
 }
 
+export interface TopicFollows {
+  company_id: string;
+  topic: string;
+}
+
 export interface Vouches {
   confirmed_at: Timestamp | null;
   confirmed_by_person_id: string | null;
@@ -954,6 +1078,7 @@ export interface Vouches {
 
 export interface DB {
   admin_actions: AdminActions;
+  appeals: Appeals;
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;
   availability: Availability;
@@ -971,6 +1096,7 @@ export interface DB {
   data_exports: DataExports;
   deletion_requests: DeletionRequests;
   documents: Documents;
+  door_kinds: DoorKinds;
   email_codes: EmailCodes;
   engine_calls: EngineCalls;
   events: Events;
@@ -1007,6 +1133,9 @@ export interface DB {
   payouts: Payouts;
   persons: Persons;
   plans: Plans;
+  post_edits: PostEdits;
+  post_likes: PostLikes;
+  posts: Posts;
   project_dependencies: ProjectDependencies;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
@@ -1020,6 +1149,7 @@ export interface DB {
   record_views: RecordViews;
   record_visibility: RecordVisibility;
   recovery_codes: RecoveryCodes;
+  reports: Reports;
   requests: Requests;
   reserved_handles: ReservedHandles;
   saved_jobs: SavedJobs;
@@ -1033,9 +1163,15 @@ export interface DB {
   shortlist_items: ShortlistItems;
   shortlists: Shortlists;
   social_links: SocialLinks;
+  societies: Societies;
+  society_applications: SocietyApplications;
+  society_invites: SocietyInvites;
+  society_members: SocietyMembers;
+  society_votes: SocietyVotes;
   studio_plans: StudioPlans;
   support_tickets: SupportTickets;
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;
+  topic_follows: TopicFollows;
   vouches: Vouches;
 }

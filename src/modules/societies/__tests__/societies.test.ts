@@ -1,0 +1,93 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, post as roomPost } from "../acts/society";
+import { societies, societyBySlug } from "../queries";
+import { evaluateDoor } from "../doors";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { market, jobByCode } from "@/modules/jobs/queries";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name = "Co", score = 0) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  if (score) await db().updateTable("companies").set({ score }).where("id", "=", co.id).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+const tomorrow = () => new Date(Date.now() + 86400_000);
+
+describe("societies", () => {
+  it("doors are data: open admits at once, score_min refuses with what would pass and the gauge shows the same number, field needs confirmed work, invite needs an invitation, vote needs a threshold", async () => {
+    // @spec §Societies · 1–6, U1, U2, U3
+    await fields();
+    const owner = await company("Owner", 80); const low = await company("Low", 20); const high = await company("High", 70);
+    const room = shows(await create({ slug: "serious-builders", name: "Serious builders", purpose: "Teams that ship to mainnet and say so.", door: { kind: "score_min", min: 50 } }, { actor: owner.actor }));
+    const refused = await apply({ societyId: room.societyId }, { actor: low.actor });
+    expect(refused).toMatchObject({ ok: false, code: "door" });
+    if (!refused.ok) { expect(refused.says).toContain("Your score is 20; the door needs 50"); expect(refused.says).toContain("30 more points"); }
+    const gauge = await evaluateDoor(db(), "score_min", low.co.id, room.societyId, { min: 50 });
+    expect(gauge.gauge).toEqual({ value: 20, needs: 50 });
+    expect((await societies(low.actor)).find((s) => s.slug === "serious-builders")!.verdict!.clears).toBe(false);
+    expect((await apply({ societyId: room.societyId }, { actor: high.actor })).says).toContain("You are in");
+    expect((await societyBySlug("serious-builders", high.actor))!.me).toBe("member");
+    expect(await apply({ societyId: room.societyId }, { actor: high.actor })).toMatchObject({ ok: false, code: "already-member" });
+
+    await setDoor({ societyId: room.societyId, door: { kind: "field", fieldId: "PR" } }, { actor: owner.actor });
+    const f = await apply({ societyId: room.societyId }, { actor: low.actor });
+    if (!f.ok) expect(f.says).toContain("confirmed work in Protocol Engineering");
+    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: owner.actor }));
+    await accept({ jobId: j.jobId }, { actor: low.actor }); await deliver({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: owner.actor });
+    expect((await apply({ societyId: room.societyId }, { actor: low.actor })).ok).toBe(true);
+
+    await setDoor({ societyId: room.societyId, door: { kind: "invite" } }, { actor: owner.actor });
+    const guest = await company("Guest");
+    expect(await apply({ societyId: room.societyId }, { actor: guest.actor })).toMatchObject({ ok: false, code: "door" });
+    await inviteCompany({ societyId: room.societyId, companyId: guest.co.id }, { actor: owner.actor });
+    const queued = shows(await apply({ societyId: room.societyId }, { actor: guest.actor })) as { applicationId: string };
+    expect((await societyBySlug("serious-builders", owner.actor))!.queue.map((q) => q.name)).toEqual(["Guest"]);
+    expect(await decideApplication({ applicationId: queued.applicationId, decision: "refuse", reason: "Not this quarter" }, { actor: guest.actor })).toMatchObject({ ok: false, code: "not-runner" });
+    expect((await decideApplication({ applicationId: queued.applicationId, decision: "refuse", reason: "Not this quarter" }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug("serious-builders", guest.actor))!.myApplication).toMatchObject({ state: "refused", reason: "Not this quarter" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", guest.p.id).execute()).map((n) => n.kind)).toContain("society.refused");
+
+    await setDoor({ societyId: room.societyId, door: { kind: "vote", threshold: 2 } }, { actor: owner.actor });
+    const voter = await company("Voter");
+    const app = shows(await apply({ societyId: room.societyId }, { actor: voter.actor })) as { applicationId: string };
+    expect(await vote({ applicationId: app.applicationId, vote: true }, { actor: voter.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).says).toContain("1 of 2");
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: high.actor })).says).toContain("admitted");
+    expect((await societyBySlug("serious-builders", voter.actor))!.me).toBe("member");
+  });
+
+  it("running can be handed over and a room is never ownerless; room posts are for members; a scoped job is invisible outside the room, in the query", async () => {
+    // @spec §Societies · 8, 9, 10, 11, 12, 13, 14, U4, U5, U6, U7
+    await fields();
+    const owner = await company("Owner"); const member = await company("Member"); const outsider = await company("Outsider");
+    const room = shows(await create({ slug: "indexers", name: "Indexers", purpose: "Companies that run subgraphs for a living.", door: { kind: "open" } }, { actor: owner.actor }));
+    await apply({ societyId: room.societyId }, { actor: member.actor });
+    expect(await leave({ societyId: room.societyId }, { actor: owner.actor })).toMatchObject({ ok: false, code: "last-owner" });
+    expect(await removeMember({ societyId: room.societyId, companyId: owner.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "self" });
+    expect(await roomPost({ societyId: room.societyId, body: "hello" }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect((await roomPost({ societyId: room.societyId, body: "Welcome, everyone." }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug("indexers", member.actor))!.room.map((m) => m.body)).toEqual(["Welcome, everyone."]);
+    expect((await societyBySlug("indexers", outsider.actor))!.room).toEqual([]);
+    const scoped = shows(await post({ title: "Room-only job", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor }));
+    expect(await post({ title: "Not mine", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect((await market({ q: "Room-only" }, outsider.actor)).rows.length).toBe(0);
+    expect((await market({ q: "Room-only" }, null)).rows.length).toBe(0);
+    expect((await market({ q: "Room-only" }, member.actor)).rows.map((r) => r.code)).toEqual([scoped.code]);
+    expect(await jobByCode(scoped.code, outsider.actor)).toBeNull();
+    expect(await accept({ jobId: scoped.jobId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await societyBySlug("indexers", member.actor))!.jobs.map((j) => j.code)).toEqual([scoped.code]);
+    expect((await accept({ jobId: scoped.jobId }, { actor: member.actor })).ok).toBe(true);
+    await deliver({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: owner.actor });
+    expect((await societyBySlug("indexers", null))!.produced).toMatchObject({ jobs: 1, companies: 1, gbp: 700n });
+    expect((await transferRunning({ societyId: room.societyId, companyId: member.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug("indexers", owner.actor))!.me).toBe("admin");
+    expect((await leave({ societyId: room.societyId }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug("indexers", null))!.member_count).toBe(1);
+    await expect(db().updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", room.societyId).where("company_id", "=", member.co.id).execute()).rejects.toThrow(/at least one owner/);
+  });
+});

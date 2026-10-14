@@ -15,7 +15,10 @@ type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: R
 export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, via: Record<string, unknown> = {}) {
   const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", jobId).forUpdate("jobs").executeTakeFirst();
   if (!job) throw new Refused("No such job.", "not-found");
-  if (job.visibility === "society") throw new Refused("This job is for one society's members.", "not-visible");
+  if (job.visibility === "society") {
+    const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
+    if (!inRoom) throw new Refused("No such job.", "not-found"); // the address stays unknown outside the room
+  }
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${job.state}, not open.`, "already-held");
   const trust = await trustOf(tx, actor.personId, actor.companyId);
   may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });

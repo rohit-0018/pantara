@@ -1,0 +1,71 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { post, reply, like, unlike, quote, offer, edit, remove, follow, unfollow, report } from "../acts/feed";
+import { feed, postWithReplies, followsOf } from "../queries";
+import { post as postJob } from "@/modules/jobs/acts/post";
+import { requestsFor } from "@/modules/messages/queries";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name = "Co") {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute(); }
+
+describe("the feed", () => {
+  it("post, reply, like, quote; edits are recorded; a deleted post leaves its replies coherent under a tombstone; the record is attached", async () => {
+    // @spec §The feed · 1, 2, 3, 5, U2
+    await fields();
+    const a = await company("A"); const b = await company("B");
+    const root = shows(await post({ body: "Shipping the indexer this week." , fieldId: "PR" }, { actor: a.actor }));
+    const r1 = shows(await reply({ parentId: root.postId, body: "Nice." }, { actor: b.actor }));
+    const r2 = shows(await reply({ parentId: r1.postId, body: "Agreed, replying to the reply." }, { actor: a.actor })); // flattens under the root
+    expect((await like({ postId: root.postId }, { actor: b.actor })).ok).toBe(true);
+    await like({ postId: root.postId }, { actor: b.actor });
+    let t = (await postWithReplies(root.postId, b.actor.companyId))!;
+    expect(t).toMatchObject({ like_count: 1, reply_count: 2, liked: true, company_name: "A", delivered: 0, field_name: "Protocol Engineering" });
+    expect(t.replies.map((x) => x.id)).toEqual([r1.postId, r2.postId]);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("post.replied");
+    await unlike({ postId: root.postId }, { actor: b.actor });
+    expect((await postWithReplies(root.postId, null))!.like_count).toBe(0);
+    const q = shows(await quote({ quoteOfId: root.postId, body: "This is how it is done." }, { actor: b.actor }));
+    expect((await feed({ kind: "all" }, null)).find((p) => p.id === q.postId)).toMatchObject({ quote_body: "Shipping the indexer this week.", quote_company: "A" });
+    expect(await edit({ postId: root.postId, body: "Hijacked" }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-yours" });
+    expect((await edit({ postId: root.postId, body: "Shipping the indexer next week." }, { actor: a.actor })).ok).toBe(true);
+    expect((await db().selectFrom("post_edits").select("body_before").where("post_id", "=", root.postId).execute())).toEqual([{ body_before: "Shipping the indexer this week." }]);
+    expect((await remove({ postId: root.postId }, { actor: a.actor })).ok).toBe(true);
+    t = (await postWithReplies(root.postId, null))!;
+    expect(t).toMatchObject({ tombstone: true, body: "" });
+    expect(t.replies.map((x) => x.body)).toEqual(["Nice.", "Agreed, replying to the reply."]);
+    expect((await feed({ kind: "all" }, null)).map((p) => p.id)).not.toContain(root.postId); // ... but the top list hides it
+    expect(await like({ postId: root.postId }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("an offer on a job post reaches the poster as a request; topics narrow the feed; a report enters the queue; posting is rate-limited", async () => {
+    // @spec §The feed · 4, 6, 7, 8, U1, U3, U4, U5
+    await fields();
+    const a = await company("A"); const b = await company("B");
+    const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    expect(await post({ body: "Not mine", jobId: j.jobId }, { actor: b.actor })).toMatchObject({ ok: false, code: "bad-job" });
+    const jp = shows(await post({ body: "Who can index this?", jobId: j.jobId, topic: "indexers" }, { actor: a.actor }));
+    expect(await offer({ postId: jp.postId, body: "We can." }, { actor: a.actor })).toMatchObject({ ok: false, code: "self" });
+    expect((await offer({ postId: jp.postId, body: "We can, by Friday." }, { actor: b.actor })).ok).toBe(true);
+    expect(await offer({ postId: jp.postId, body: "Again" }, { actor: b.actor })).toMatchObject({ ok: false, code: "already" });
+    expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "offer", subject_id: j.jobId, body: "We can, by Friday.", from_name: "B" });
+    const fe = shows(await post({ body: "Front-end only.", fieldId: "FE" }, { actor: b.actor }));
+    expect((await feed({ kind: "topic", topic: "indexers" }, null)).map((p) => p.id)).toEqual([jp.postId]);
+    expect((await feed({ kind: "field", fieldId: "FE" }, null)).map((p) => p.id)).toEqual([fe.postId]);
+    expect(await feed({ kind: "following" }, a.co.id)).toEqual([]);
+    expect((await follow({ topic: "field:fe" }, { actor: a.actor })).ok).toBe(true);
+    expect(await followsOf(a.co.id)).toEqual(["field:FE"]);
+    expect((await feed({ kind: "following" }, a.co.id)).map((p) => p.id)).toEqual([fe.postId]);
+    await unfollow({ topic: "field:FE" }, { actor: a.actor });
+    expect(await feed({ kind: "following" }, a.co.id)).toEqual([]);
+    const rep = shows(await report({ postId: fe.postId, reason: "Spam" }, { actor: a.actor }));
+    expect(await db().selectFrom("reports").select(["kind", "subject_id", "state"]).where("id", "=", rep.reportId).executeTakeFirst()).toEqual({ kind: "post", subject_id: fe.postId, state: "open" });
+    let limited = false;
+    for (let i = 0; i < 25 && !limited; i++) { const r = await post({ body: `flood ${i}` }, { actor: b.actor }); if (!r.ok && r.code === "rate-limited") limited = true; }
+    expect(limited).toBe(true);
+  });
+});

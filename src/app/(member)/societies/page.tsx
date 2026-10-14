@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { viewer } from "@/core/session";
+import { societies } from "@/modules/societies/queries";
+import { Room, Display, Lead, Card, Pill, ButtonLink } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { EmptyState } from "@/ui/EmptyState";
+import { applyAction } from "@/app/_actions/societies";
+
+export const metadata = { title: "Societies" };
+
+export default async function Societies() {
+  const actor = await viewer();
+  const rows = await societies(actor);
+  return (
+    <div className="grid gap-5 pt-2">
+      <Room>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div><Display>Societies</Display><Lead className="mt-2">Rooms with a door. Every door is data: a score bar, a field, an invitation, a vote, or open. You are told before applying whether you clear it, on the same number the door tests.</Lead></div>
+          {actor?.companyId && <ButtonLink href="/societies/new">Open a room</ButtonLink>}
+        </div>
+      </Room>
+      {rows.length === 0 ? <EmptyState title="No rooms yet" what="Open the first: say what it is for and set its door." next={actor?.companyId ? { label: "Open a room", href: "/societies/new" } : { label: "Join Pantara", href: "/join" }} /> : (
+        <div className="grid md:grid-cols-2 gap-3">{rows.map((s) => (
+          <Card key={s.id} className="flex flex-col">
+            <Link href={`/societies/${s.slug}`} className="font-display font-[800] text-[18px] tracking-[-0.02em] hover:underline">{s.name}</Link>
+            <div className="text-[12.5px] text-ink-3">{s.member_count} in it · run by {s.owner_name} · door: {s.door_kind}{s.door_kind === "score_min" && ` ≥ ${(s.door_params as { min?: number }).min}`}{s.door_kind === "vote" && ` (${(s.door_params as { threshold?: number }).threshold} votes)`}</div>
+            <p className="text-[13px] text-ink-2 mt-1 line-clamp-3">{s.purpose}</p>
+            <div className="mt-auto pt-3 flex items-center gap-2 flex-wrap text-[12.5px]">
+              {s.member ? <Pill>you are in</Pill> : s.verdict ? <>
+                <Pill>{s.verdict.clears ? (s.verdict.auto ? "you clear the door" : "you can apply") : "you do not clear the door yet"}</Pill>
+                {s.verdict.gauge && <span className="text-ink-3">gauge {s.verdict.gauge.value} / needs {s.verdict.gauge.needs}</span>}
+                {s.verdict.clears && <ActForm action={applyAction} submit="Apply" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm>}
+                {!s.verdict.clears && <span className="text-ink-3">{s.verdict.wouldPass}</span>}
+              </> : <span className="text-ink-3">{s.door_description}</span>}
+            </div>
+          </Card>
+        ))}</div>
+      )}
+    </div>
+  );
+}

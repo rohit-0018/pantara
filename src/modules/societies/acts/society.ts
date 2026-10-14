@@ -1,0 +1,222 @@
+// societies.create / setDoor / apply / decideApplication / vote / removeMember / transferRunning / leave / inviteCompany / post — SPEC §Societies · 2–14, U1–U7
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { notify } from "@/core/notify";
+import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import { evaluateDoor } from "../doors";
+import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, PostInput } from "../schema";
+
+const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === "society_last_owner" || String((e as { message?: string }).message ?? e).includes("at least one owner");
+const params = (d: { kind: string; min?: number; fieldId?: string; threshold?: number }) => d.kind === "score_min" ? { min: d.min ?? 50 } : d.kind === "field" ? { fieldId: d.fieldId ?? "PR" } : d.kind === "vote" ? { threshold: d.threshold ?? 3 } : {};
+
+async function runs(tx: Tx, actor: Actor, societyId: string) {
+  const s = await tx.selectFrom("societies").selectAll().where("id", "=", societyId).forUpdate().executeTakeFirst();
+  if (!s) throw new Refused("No such room.", "not-found");
+  const m = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+  if (!m || (m.role !== "owner" && m.role !== "admin")) throw new Refused("Only the people running this room can do that.", "not-runner");
+  may(actor, "company.edit", null);
+  return { s, role: m.role };
+}
+
+async function admit(tx: Tx, s: { id: string; slug: string; name: string; conversation_id: string | null }, companyId: string, byPersonId: string | null, applicationId: string | null) {
+  await tx.insertInto("society_members").values({ society_id: s.id, company_id: companyId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ left_at: null, joined_at: new Date(), role: "member" })).execute();
+  if (applicationId) await tx.updateTable("society_applications").set({ state: "admitted", decided_by: byPersonId, decided_at: new Date() }).where("id", "=", applicationId).execute();
+  if (s.conversation_id) await tx.insertInto("conversation_members").values({ conversation_id: s.conversation_id, company_id: companyId }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ archived: false })).execute();
+  await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
+  await tx.updateTable("society_invites").set({ state: "used" }).where("society_id", "=", s.id).where("company_id", "=", companyId).where("state", "=", "sent").execute();
+  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+  for (const p of people) await notify(tx, { personId: p.person_id, companyId, category: "societies", kind: "society.admitted", title: `You are in ${s.name}`, href: `/societies/${s.slug}` });
+}
+
+export const create = defineAct({
+  name: "societies.create",
+  input: CreateInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const taken = await tx.selectFrom("societies").select("id").where("slug", "=", input.slug).executeTakeFirst();
+    if (taken) throw new Refused("That address is taken.", "slug-taken");
+    const id = uuidv7(); const conv = uuidv7();
+    await tx.insertInto("conversations").values({ id: conv, kind: "society", society_id: null, title: input.name }).execute();
+    await tx.insertInto("societies").values({ id, slug: input.slug, name: input.name, purpose: input.purpose, owner_company_id: actor.companyId!, door_kind: input.door.kind, door_params: JSON.stringify(params(input.door)), member_count: 1, conversation_id: conv }).execute();
+    await tx.updateTable("conversations").set({ society_id: id }).where("id", "=", conv).execute();
+    await tx.insertInto("society_members").values({ society_id: id, company_id: actor.companyId!, role: "owner" }).execute();
+    await tx.insertInto("conversation_members").values({ conversation_id: conv, company_id: actor.companyId! }).execute();
+    await emit({ name: "society.created", subjectType: "society", subjectId: id, data: { slug: input.slug, door: input.door.kind } });
+    return did(`${input.name} is open at /societies/${input.slug}.`, { href: `/societies/${input.slug}`, shows: { societyId: id } });
+  },
+});
+
+export const setDoor = defineAct({
+  name: "societies.setDoor",
+  input: SetDoorInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const { s } = await runs(tx, actor, input.societyId);
+    await tx.updateTable("societies").set({ door_kind: input.door.kind, door_params: JSON.stringify(params(input.door)) }).where("id", "=", s.id).execute();
+    await emit({ name: "society.door_changed", subjectType: "society", subjectId: s.id, data: { door: input.door.kind, params: params(input.door) } });
+    return did(`The door is now "${input.door.kind}".`, { href: `/societies/${s.slug}` });
+  },
+});
+
+export const apply = defineAct({
+  name: "societies.apply",
+  input: SocietyIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null);
+    const s = await tx.selectFrom("societies").selectAll().where("id", "=", input.societyId).forUpdate().executeTakeFirst();
+    if (!s) throw new Refused("No such room.", "not-found");
+    const member = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    if (member) throw new Refused("You are already in this room.", "already-member");
+    const waiting = await tx.selectFrom("society_applications").select("id").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("state", "=", "waiting").executeTakeFirst();
+    if (waiting) throw new Refused("Your application is in the queue.", "already-waiting");
+    const verdict = await evaluateDoor(tx, s.door_kind, actor.companyId!, s.id, s.door_params as Record<string, unknown>);
+    if (!verdict.clears) throw new Refused(`${verdict.says} ${verdict.wouldPass}`.trim(), "door");
+    const id = uuidv7();
+    await tx.insertInto("society_applications").values({ id, society_id: s.id, company_id: actor.companyId! }).execute();
+    await emit({ name: "society.applied", subjectType: "society", subjectId: s.id, data: { applicationId: id, companyId: actor.companyId } });
+    if (verdict.auto) {
+      await admit(tx, s, actor.companyId!, null, id);
+      await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: actor.companyId, auto: true } });
+      return did(`${verdict.says} You are in.`, { href: `/societies/${s.slug}` });
+    }
+    const runners = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).where("role", "in", ["owner", "admin"]).where("left_at", "is", null).execute();
+    for (const r of runners) {
+      const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", r.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+      for (const p of people) await notify(tx, { personId: p.person_id, companyId: r.company_id, category: "societies", kind: "society.applied", title: `${actor.companyName ?? "A company"} applied to ${s.name}`, href: `/societies/${s.slug}`, eventId: null });
+    }
+    return did(`${verdict.says} You are in the queue.`, { href: `/societies/${s.slug}`, shows: { applicationId: id } });
+  },
+});
+
+export const decideApplication = defineAct({
+  name: "societies.decideApplication",
+  input: DecideInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const a = await tx.selectFrom("society_applications").selectAll().where("id", "=", input.applicationId).forUpdate().executeTakeFirst();
+    if (!a) throw new Refused("No such application.", "not-found");
+    const { s } = await runs(tx, actor, a.society_id);
+    if (a.state !== "waiting") throw new Refused(`Already ${a.state}.`, "already-decided");
+    if (input.decision === "admit") { await admit(tx, s, a.company_id, actor.personId, a.id); await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: a.company_id, by: actor.personId } }); return did("Admitted.", { href: `/societies/${s.slug}` }); }
+    await tx.updateTable("society_applications").set({ state: "refused", reason: input.reason ?? null, decided_by: actor.personId, decided_at: new Date() }).where("id", "=", a.id).execute();
+    await emit({ name: "society.refused", subjectType: "society", subjectId: s.id, data: { companyId: a.company_id, reason: input.reason ?? null } });
+    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", a.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+    for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: input.reason ?? "No reason was written.", href: `/societies/${s.slug}` });
+    return did("Refused; they are told the reason.", { href: `/societies/${s.slug}` });
+  },
+});
+
+export const vote = defineAct({
+  name: "societies.vote",
+  input: VoteInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null);
+    const a = await tx.selectFrom("society_applications").selectAll().where("id", "=", input.applicationId).forUpdate().executeTakeFirst();
+    if (!a || a.state !== "waiting") throw new Refused("No open application.", "not-found");
+    const s = await tx.selectFrom("societies").selectAll().where("id", "=", a.society_id).executeTakeFirstOrThrow();
+    if (s.door_kind !== "vote") throw new Refused("This room's door is not a vote.", "no-vote");
+    const member = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    if (!member) throw new Refused("Only members vote.", "not-member");
+    await tx.insertInto("society_votes").values({ application_id: a.id, company_id: actor.companyId!, vote: input.vote }).onConflict((oc) => oc.columns(["application_id", "company_id"]).doUpdateSet({ vote: input.vote, at: new Date() })).execute();
+    const n = await tx.selectFrom("society_votes").select((eb) => eb.fn.countAll<number>().as("n")).where("application_id", "=", a.id).where("vote", "=", true).executeTakeFirstOrThrow();
+    const needs = Number((s.door_params as { threshold?: number }).threshold ?? 3);
+    if (Number(n.n) >= needs) {
+      await admit(tx, s, a.company_id, actor.personId, a.id);
+      await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: a.company_id, votes: Number(n.n) } });
+      return did(`${n.n} of ${needs} votes: admitted.`, { href: `/societies/${s.slug}` });
+    }
+    return did(`Vote recorded: ${n.n} of ${needs}.`, { href: `/societies/${s.slug}` });
+  },
+});
+
+export const removeMember = defineAct({
+  name: "societies.removeMember",
+  input: MemberInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const { s } = await runs(tx, actor, input.societyId);
+    if (input.companyId === actor.companyId) throw new Refused("Leave the room instead of removing yourself.", "self");
+    try {
+      await tx.updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).execute();
+    } catch (e) { if (lastOwner(e)) throw new Refused("That is the last owner; hand the running of the room over first.", "last-owner"); throw e; }
+    if (s.conversation_id) await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", input.companyId).execute();
+    await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
+    await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, removed: true, reason: input.reason ?? null } });
+    return did("Removed.", { href: `/societies/${s.slug}` });
+  },
+});
+
+export const transferRunning = defineAct({
+  name: "societies.transferRunning",
+  input: MemberInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const { s, role } = await runs(tx, actor, input.societyId);
+    if (role !== "owner") throw new Refused("Only the owner hands the running over.", "not-owner");
+    const target = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).executeTakeFirst();
+    if (!target) throw new Refused("They must be a member first.", "not-member");
+    await tx.updateTable("society_members").set({ role: "owner" }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).execute();
+    await tx.updateTable("society_members").set({ role: "admin" }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).execute();
+    await tx.updateTable("societies").set({ owner_company_id: input.companyId }).where("id", "=", s.id).execute();
+    await emit({ name: "society.transferred", subjectType: "society", subjectId: s.id, data: { from: actor.companyId, to: input.companyId } });
+    return did("Handed over. You stay on as an admin.", { href: `/societies/${s.slug}` });
+  },
+});
+
+export const leave = defineAct({
+  name: "societies.leave",
+  input: SocietyIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const s = await tx.selectFrom("societies").selectAll().where("id", "=", input.societyId).forUpdate().executeTakeFirst();
+    if (!s) throw new Refused("No such room.", "not-found");
+    try {
+      const r = await tx.updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+      if (!Number(r.numUpdatedRows)) throw new Refused("You are not in this room.", "not-member");
+    } catch (e) { if (lastOwner(e)) throw new Refused("You are the last owner: hand the running over before leaving, so the room is never ownerless.", "last-owner"); throw e; }
+    if (s.conversation_id) await tx.updateTable("conversation_members").set({ archived: true }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", actor.companyId!).execute();
+    await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
+    await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: actor.companyId } });
+    return did(`You left ${s.name}.`, { href: "/societies" });
+  },
+});
+
+export const inviteCompany = defineAct({
+  name: "societies.inviteCompany",
+  input: MemberInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const { s } = await runs(tx, actor, input.societyId);
+    await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId })).execute();
+    await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId } });
+    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", input.companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+    for (const p of people) await notify(tx, { personId: p.person_id, companyId: input.companyId, category: "societies", kind: "society.invited", title: `${s.name} invites you`, body: s.purpose.slice(0, 160), href: `/societies/${s.slug}` });
+    return did("Invited; they can apply and the door lets them through to the queue.", { href: `/societies/${s.slug}` });
+  },
+});
+
+export const post = defineAct({
+  name: "societies.post",
+  input: PostInput,
+  requires: "company",
+  rate: { gate: "messages.send.minute", subject: (_, a) => a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null);
+    const s = await tx.selectFrom("societies").selectAll().where("id", "=", input.societyId).executeTakeFirst();
+    if (!s?.conversation_id) throw new Refused("No such room.", "not-found");
+    const member = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    if (!member) throw new Refused("Only members post inside the room.", "not-member");
+    const id = uuidv7();
+    await tx.insertInto("messages").values({ id, conversation_id: s.conversation_id, company_id: actor.companyId!, person_id: actor.personId, body: input.body }).execute();
+    await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", s.conversation_id).execute();
+    await emit({ name: "society.posted", subjectType: "society", subjectId: s.id, data: { messageId: id } });
+    return did("Posted to the room.", { href: `/societies/${s.slug}#room` });
+  },
+});

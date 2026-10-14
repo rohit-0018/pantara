@@ -1,0 +1,40 @@
+// admin.takeReport / decideReport — SPEC §Administration · 4, U3, U5 (one queue with states, owners and decisions)
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { audit } from "@/core/audit";
+import { notify } from "@/core/notify";
+
+export const takeReport = defineAct({
+  name: "admin.takeReport",
+  input: z.object({ reportId: z.string().uuid() }),
+  requires: "operator",
+  async run({ input, actor, tx }) {
+    may(actor, "operator", null);
+    const r = await tx.selectFrom("reports").select(["id", "state"]).where("id", "=", input.reportId).forUpdate().executeTakeFirst();
+    if (!r) throw new Refused("No such report.", "not-found");
+    if (r.state !== "open" && r.state !== "appealed") throw new Refused(`Already ${r.state}.`, "not-open");
+    await tx.updateTable("reports").set({ state: "in_review", owner_person_id: actor.personId }).where("id", "=", r.id).execute();
+    await audit(tx, actor, "admin.takeReport", "report", r.id, null, {});
+    return did("Yours to review.", { href: "/ops/reports" });
+  },
+});
+
+export const decideReport = defineAct({
+  name: "admin.decideReport",
+  input: z.object({ reportId: z.string().uuid(), decision: z.enum(["upheld", "dismissed"]), reason: z.string().trim().min(3).max(2000) }),
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    const r = await tx.selectFrom("reports").selectAll().where("id", "=", input.reportId).forUpdate().executeTakeFirst();
+    if (!r) throw new Refused("No such report.", "not-found");
+    if (r.state === "decided" || r.state === "appeal_decided") throw new Refused("Already decided.", "already-decided");
+    await tx.updateTable("reports").set({ state: r.state === "appealed" ? "appeal_decided" : "decided", decision: input.decision, decision_reason: input.reason, decided_at: new Date(), owner_person_id: actor.personId }).where("id", "=", r.id).execute();
+    if (input.decision === "upheld" && r.kind === "post") await tx.updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", r.subject_id).where("deleted_at", "is", null).execute();
+    await audit(tx, actor, "admin.decideReport", "report", r.id, input.reason, { decision: input.decision, kind: r.kind, subjectId: r.subject_id });
+    const ev = await emit({ name: "report.decided", subjectType: "report", subjectId: r.id, data: { decision: input.decision, kind: r.kind } });
+    await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: "/help", eventId: ev.id });
+    return did(`${input.decision}. The reporter is told why.`, { href: "/ops/reports" });
+  },
+});
