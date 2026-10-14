@@ -77,7 +77,7 @@ export async function runOnce(budgetMs = 50_000, worker = `w-${process.pid}`): P
   return ran;
 }
 
-// Enqueue due schedules as jobs. Supported cron shapes: "every N minutes" (star-slash-N), hourly "M * * * *", daily "M H * * *".
+// Enqueue due schedules as jobs. Supported cron shapes: "every N minutes" (star-slash-N), hourly "M * * * *", daily "M H * * *", weekly "M H * * D".
 export async function tickSchedules(now = new Date()): Promise<number> {
   const rows = await db().selectFrom("schedules").selectAll().where("enabled", "=", true).execute();
   let n = 0;
@@ -100,6 +100,13 @@ function due(cron: string, last: Date | null, now: Date): boolean {
   if (daily) {
     const [m, h] = [Number(daily[1]), Number(daily[2])];
     const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m));
+    return now >= target && (!last || last < target);
+  }
+  const weekly = /^(\d+) (\d+) \* \* (\d)$/.exec(cron);
+  if (weekly) {
+    const [m, h, d] = [Number(weekly[1]), Number(weekly[2]), Number(weekly[3])];
+    const back = (now.getUTCDay() - d + 7) % 7;
+    const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - back, h, m));
     return now >= target && (!last || last < target);
   }
   const hourly = /^(\d+) \* \* \* \*$/.exec(cron);

@@ -18,3 +18,11 @@ resolved row gets its resolution.
 | 2026-10-13 | us | Premium feature gates are caps and credits, never feed position | Prototype rule "a tier buys places, never position"; the founder's earlier request for a House feed lift (`legacy/FOUNDER-FEEDBACK-2026-09-18.md` FB8) was answered "have a think"; SPEC §Finding · U2 "never purchasable" | Open: confirm with client |
 | 2026-10-13 | us | Motion+ paid animation library replaced by an open shim | Licence not in the handover (ADR-003) | Decided 2026-10-14: keep the shim |
 | 2026-10-13 | us | The prototype's "member" (a company) and "person" are now two entities with roles | SPEC §People inside a company | Accepted by SPEC |
+
+## Platform notes
+
+- 2026-10-14 · First restore drill, local Docker Postgres 16: `npm run backup` (pg_dump -Fc,
+  AES-256-GCM with a key derived from APP_KEY, 71,212 bytes) then `npm run restore-drill`:
+  restored into `pantara_dev_drill`, migrations equal, ten tables counted equal, 1.1 s,
+  recorded in `settings_kv('ops','last_restore_drill')` and shown on `/ops/platform`.
+  Production timing is recorded when Neon is connected (week 1 day 5).

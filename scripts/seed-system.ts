@@ -18,6 +18,9 @@ for (const t of [TERMS_V1, DATA_POLICY_V1]) {
 const schedules = [
   { name: "sessions.sweep", cron: "15 3 * * *", kind: "core.sweep" },
   { name: "mail.retry", cron: "*/5 * * * *", kind: "core.mail" },
+  { name: "backup.nightly", cron: "30 2 * * *", kind: "core.backup" },
+  { name: "restore.drill", cron: "0 4 * * 1", kind: "core.restore_drill" },
+  { name: "notifications.digest", cron: "0 * * * *", kind: "notifications.digest" },
 ];
 for (const s of schedules) {
   await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}" }).onConflict((oc) => oc.column("name").doNothing()).execute();

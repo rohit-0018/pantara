@@ -1,0 +1,44 @@
+// notifications.read / readAll / setPref — SPEC §Notifications · 2, 4, 5, U3
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { ReadInput, SetPrefInput, CATEGORY_LABEL } from "../schema";
+
+export const read = defineAct({
+  name: "notifications.read",
+  input: ReadInput,
+  requires: "session",
+  async run({ input, actor, tx }) {
+    may(actor, "person.self", null);
+    const n = await tx.selectFrom("notifications").select(["id", "href", "read_at"]).where("id", "=", input.id).where("person_id", "=", actor.personId).executeTakeFirst();
+    if (!n) throw new Refused("That notification is not yours or no longer exists.", "not-found");
+    if (!n.read_at) await tx.updateTable("notifications").set({ read_at: new Date() }).where("id", "=", n.id).execute();
+    return did("Read.", { href: n.href });
+  },
+});
+
+export const readAll = defineAct({
+  name: "notifications.readAll",
+  input: z.object({}),
+  requires: "session",
+  async run({ actor, tx }) {
+    may(actor, "person.self", null);
+    const r = await tx.updateTable("notifications").set({ read_at: new Date() }).where("person_id", "=", actor.personId).where("read_at", "is", null).executeTakeFirst();
+    return did(`${Number(r.numUpdatedRows)} marked read.`, { href: "/notifications" });
+  },
+});
+
+export const setPref = defineAct({
+  name: "notifications.setPref",
+  input: SetPrefInput,
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    if (input.category === "security" && (!input.product || input.email === "off")) throw new Refused("Security notices cannot be turned off; they are how you learn about a new device or a password change.", "security-always");
+    await tx.insertInto("notification_prefs").values({ person_id: actor.personId, category: input.category, product: input.product, email: input.email })
+      .onConflict((oc) => oc.columns(["person_id", "category"]).doUpdateSet({ product: input.product, email: input.email })).execute();
+    await emit({ name: "notification_pref.changed", subjectType: "person", subjectId: actor.personId, data: input });
+    return did(`${CATEGORY_LABEL[input.category]}: ${input.product ? "in the product" : "not in the product"}, email ${input.email}.`, { href: "/settings#notifications" });
+  },
+});

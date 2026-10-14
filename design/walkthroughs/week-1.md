@@ -50,7 +50,9 @@ shows. Tick as you go; anything that does not match is a bug, not a note.
     everywhere; `migrate verify` passes; the restore drill result is on `/ops/platform`.
 
 ## Status 2026-10-13
-Steps 1–10, the refusal in 11, and 12 are built and driven locally (identity:
-`verification.test.ts`; operator: `admin.test.ts`, `support.test.ts`; every `/ops/*` page
-returns 200 to an operator and 404 to a member, checked with curl). Step 11 (worker
-command) and 13 (restore drill, `/ops/platform` has the slot) are next.
+Steps 1–12 and the restore-drill half of 13 are built and driven locally (identity:
+`verification.test.ts`; operator: `admin.test.ts`, `support.test.ts`; notifications:
+`notifications.test.ts`; every `/ops/*` page returns 200 to an operator and 404 to a
+member, checked with curl; `npm run worker`, `npm run backup`, `npm run restore-drill`
+ran, result on `/ops/platform`). Left in 13: the empty-database route sweep and
+`migrate verify` in CI; step 1's `/market` and `/directory` are next.

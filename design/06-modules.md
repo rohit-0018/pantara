@@ -314,6 +314,11 @@ Categories: `jobs`, `messages`, `vouches`, `societies`, `projects`, `money`, `se
 Tests: every act that should notify does so through `notify()` (grep: no direct insert
 into `notifications` outside core); every notification has an `href` that resolves (test
 fetches it as the recipient).
+Built 2026-10-14: acts `notifications.read` (returns the href), `readAll`, `setPref`
+(security refused when turned off), queries `inbox`, `prefsOf`, job
+`notifications.digest` (hourly schedule; one `digest` mail per person for rows not yet
+emailed), `/notifications`, Settings → Notifications. `src/registry/jobs.ts` is the
+composition root the cron route and `scripts/worker.ts` import.
 
 ## 23. `search` — §Search (4+4)
 

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "@/core/env";
 import { runOnce, tickSchedules } from "@/core/jobs";
-import "@/modules/accounts/jobs";
-import "@/core/jobs-core";
+import "@/registry/jobs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
