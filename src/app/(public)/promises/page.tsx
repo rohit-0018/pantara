@@ -3,6 +3,8 @@ import { viewer } from "@/core/session";
 import { termsCurrent, termsStatus } from "@/modules/accounts/queries";
 import { Room, Display, Lead, Meta } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { ActForm } from "@/ui/ActForm";
+import { acceptTermsAction } from "@/app/_actions/settings";
 
 export const metadata = { title: "What we promise" };
 
@@ -30,6 +32,12 @@ export default async function Promises() {
       <Room>
         <Meta>Terms · version {terms.version}{terms.version.includes("draft") && " · awaiting counsel"}</Meta>
         {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {fmtDate(status.accepted.at, actor?.settings)}.</Lead>}
+        {status?.mustReaccept && status.current && (
+          <ActForm action={acceptTermsAction} submit={`Accept version ${status.current.version}`} className="mt-3" follow={false}>
+            <p className="text-[14px]">Version {status.current.version} is a material change. Read it below; accepting lets you act again.</p>
+            <input type="hidden" name="termsVersionId" value={status.current.id} />
+          </ActForm>
+        )}
         <div className="mt-4"><Md body={terms.body_md} /></div>
       </Room>
       {policy && (

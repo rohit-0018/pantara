@@ -5,7 +5,7 @@ import { lastCode } from "./db";
 import { member, join, context } from "./helpers";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
-const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/search?q=index", "/jobs/new"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -36,6 +36,10 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
     await axe(page, p);
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
+  await expect(page.getByRole("link", { name: "Money" })).toBeHidden();
+  await page.locator("summary", { hasText: "More" }).click();
+  for (const name of ["Money", "SEO", "Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   for (const p of MEMBER) {
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);

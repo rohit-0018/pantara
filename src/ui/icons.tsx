@@ -1,5 +1,5 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
-export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "all" | "bell" | "you" | "out" | "check" | "x" | "arrow";
+export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -10,6 +10,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   all: <><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></>,
   bell: <><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
   you: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
   out: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9" /></>,
   check: <path d="m5 12 5 5L20 7" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,

@@ -12,8 +12,9 @@ export const PLACES = [
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
 ] as const;
 export const MORE = [
-  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" },
+  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "SEO", href: "/seo" },
 ] as const;
+export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
 export function Shell({ actor, unread, termsDue = false, children }: { actor: Actor | null; unread: number; termsDue?: boolean; children: React.ReactNode }) {
   if (!actor) {
@@ -56,7 +57,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       </aside>
       <div className="min-w-0">
         <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
-          <nav className="hidden md:flex gap-3">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
+          <nav className="hidden md:flex gap-3 flex-wrap">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
           <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
@@ -64,7 +65,20 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
         <main className="px-4 md:px-6 pb-24 md:pb-10">{children}</main>
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
           {PLACES.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
-          <Link href="/settings" className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name="you" />You</Link>
+          {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
+          <details className="group relative">
+            <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative" aria-label="More places">
+              <Icon name="more" />More{unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
+            </summary>
+            <div className="fixed bottom-14 inset-x-2 rounded-[18px] bg-paper border border-line p-3 grid grid-cols-2 gap-1 text-[13px] shadow-none max-h-[70vh] overflow-y-auto">
+              <Link href="/search" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Search</Link>
+              <Link href="/notifications" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</Link>
+              {MORE.map((m) => <Link key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</Link>)}
+              <Link href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</Link>
+              {DOORS.map((m) => <Link key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</Link>)}
+              <form action={signOutAction} className="contents"><button type="submit" className="text-left px-3 py-2 rounded-[12px] hover:bg-sunk">Log out</button></form>
+            </div>
+          </details>
         </nav>
       </div>
     </div>
