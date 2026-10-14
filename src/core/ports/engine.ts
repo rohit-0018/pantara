@@ -18,9 +18,17 @@ export type DecomposeResult =
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage };
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
+export type Source = { table: string; id: string; label: string; href: string };
+export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean } | null>;
+export type AnswerRequest = { question: string; history: { role: "member" | "assistant"; body: string }[]; tools: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: ToolCall; signal?: AbortSignal };
+export type AnswerResult =
+  | { outcome: "answered"; text: string; sources: Source[]; usage?: Usage }
+  | { outcome: "refused"; reason: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
   decompose(req: DecomposeRequest): Promise<DecomposeResult>;
+  answer(req: AnswerRequest): Promise<AnswerResult>;
 }
 
 let override: DecisionEngine | null = null;

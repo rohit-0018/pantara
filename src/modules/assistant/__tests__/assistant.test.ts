@@ -1,0 +1,76 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { setEngineForTests } from "@/core/ports/engine";
+import { ask } from "../acts/ask";
+import { threads, thread, quote } from "../queries";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name = "Co") {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); await db().insertInto("credit_prices").values({ kind: "answer", credits: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
+  const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  return j;
+}
+
+describe("the assistant", () => {
+  it("an empty record is refused, costs nothing and is recorded; an answer carries sources and is metered; threads are private; questions outside the shapes are refused by name", async () => {
+    // @spec §The assistant · 1, 2, 4, 5, 10, 11, U1, U2, U4, U5, U6
+    await fields();
+    const me = await company("Me"); const other = await company("Other");
+    const empty = await ask({ question: "What have I delivered?" }, { actor: me.actor });
+    expect(empty).toMatchObject({ ok: false, code: "cannot-answer" });
+    if (!empty.ok) expect(empty.says).toContain("too thin");
+    expect((await quote(me.co.id)).balance).toBe(360);
+    expect(await threads(me.co.id, me.p.id)).toEqual([]);
+    expect((await db().selectFrom("engine_calls").select("outcome").where("company_id", "=", me.co.id).execute())).toEqual([{ outcome: "refused" }]);
+
+    await settle(other, me, "1000"); await settle(other, me, "2000");
+    const a = await ask({ question: "What have I delivered so far?" }, { actor: me.actor });
+    expect(a.ok).toBe(true);
+    const { threadId, sources } = shows(a) as { threadId: string; sources: { table: string; href: string }[] };
+    expect(sources.length).toBe(2);
+    expect(sources[0]!.table).toBe("jobs");
+    expect(a.ok && a.says).toContain("2 confirmed deliveries worth £30");
+    expect((await quote(me.co.id)).balance).toBe(359);
+    const t = (await thread(threadId, me.co.id, me.p.id))!;
+    expect(t.turns.map((u) => u.role)).toEqual(["member", "assistant"]);
+    expect(t.turns[1]!.sources.length).toBe(2);
+    expect(t.turns[1]!.credits).toBe(1);
+    expect(await thread(threadId, other.co.id, other.p.id)).toBeNull();
+    expect(await ask({ threadId, question: "And my score?" }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const s = await ask({ threadId, question: "Why is my score what it is?" }, { actor: me.actor });
+    expect(s.ok).toBe(true); if (s.ok) expect(s.says).toContain("delivery");
+    expect((await thread(threadId, me.co.id, me.p.id))!.turns.length).toBe(4);
+    const nope = await ask({ question: "Write me a poem about zebras" }, { actor: me.actor });
+    expect(nope.ok).toBe(false); if (!nope.ok) expect(nope.says).toContain("I can answer about");
+    const price = await ask({ question: "What does Protocol Engineering pay?" }, { actor: me.actor });
+    expect(price.ok).toBe(false); if (!price.ok) expect(price.says).toContain("too few"); // two settled jobs: thin
+    await settle(other, me, "3000");
+    const p2 = await ask({ question: "What does Protocol Engineering pay?" }, { actor: me.actor });
+    expect(p2.ok).toBe(true); if (p2.ok) expect(p2.says).toContain("median of £20");
+    const cmp = await ask({ question: `Compare @${me.co.handle} and @${other.co.handle}` }, { actor: me.actor });
+    expect(cmp.ok).toBe(true); if (cmp.ok) expect(cmp.says).toContain("2 confirmed deliveries".replace("2", "3"));
+  });
+
+  it("the engine is a port: a swapped adapter answers, and an answer with no sources is downgraded to a refusal", async () => {
+    // design/09 §The port; SPEC §Assistant · U6
+    await fields();
+    const me = await company("Me");
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer() { return { outcome: "answered", text: "Trust me.", sources: [] }; } });
+    try {
+      const r = await ask({ question: "What am I owed?" }, { actor: me.actor });
+      expect(r).toMatchObject({ ok: false, code: "cannot-answer" });
+      setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer(req) { const t = await req.call("my_score", {}); return { outcome: "answered", text: `Jev says: ${t!.text}`, sources: t!.sources }; } });
+      const ok = await ask({ question: "Where do I stand?" }, { actor: me.actor });
+      expect(ok.ok).toBe(true); if (ok.ok) expect(ok.says).toContain("Jev says: Score");
+    } finally { setEngineForTests(null); }
+  });
+});

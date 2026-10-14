@@ -11,8 +11,11 @@ the design in the same change and say so in `design/14-decisions.md`.
 - `src/core` — the kernel. Nothing in `core` imports from `modules` or `app`.
 - `src/modules/<name>` — one bounded area. `schema.ts` (zod), `queries.ts` (reads),
   `acts/<verb>.ts` (writes), `events.ts`, `notify.ts`, `jobs.ts`, `ui/`, `__tests__/`.
-  A module never imports another module. Cross-module behaviour is an event handler in the
-  listening module or a `core` service.
+  A module never imports another module, with one named exception: the *aggregator*
+  modules `studio`, `assistant`, `search` and `seo` compose other modules' queries and
+  the job writer (`writeJob`, `createProject`) because that is their whole job; nothing
+  imports them back. Every other cross-module behaviour is an event handler in the
+  listening module (`events.ts`) or a `core` service.
 - `src/ui` — the design system. Imports only `core/tokens` and React/motion.
 - `legacy/` — the prototype. Never imported by `src/`. Read it for reference; copy with
   care; strip its comments.

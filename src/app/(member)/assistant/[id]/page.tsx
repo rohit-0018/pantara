@@ -1,0 +1,24 @@
+import { notFound, redirect } from "next/navigation";
+import { viewer } from "@/core/session";
+import { thread, quote } from "@/modules/assistant/queries";
+import { Turns } from "@/modules/assistant/ui/Thread";
+import { Room, Meta, Field, Textarea } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { askAction } from "@/app/_actions/assistant";
+
+export default async function AssistantThread({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const actor = await viewer();
+  if (!actor) redirect(`/enter?to=/assistant/${id}`);
+  if (!actor.companyId) redirect("/settings");
+  const [t, q] = await Promise.all([thread(id, actor.companyId, actor.personId), quote(actor.companyId)]);
+  if (!t) notFound();
+  return (
+    <div className="grid gap-4 pt-2 max-w-[860px]">
+      <Room><Meta>{t.title}</Meta><div className="mt-3"><Turns t={t} tz={actor.settings.timezone} /></div>
+        <ActForm action={askAction} submit={`Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}`} tone="brand" className="mt-4"><input type="hidden" name="threadId" value={t.id} /><Field label="Follow up"><Textarea name="question" rows={2} required maxLength={2000} /></Field></ActForm>
+      </Room>
+    </div>
+  );
+}

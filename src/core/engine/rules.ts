@@ -1,5 +1,6 @@
 // The deterministic floor: template first, refuse by name (ported from legacy:src/lib/cut/cutter.ts, with its tests).
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate } from "../ports/engine";
+import { answerByRules } from "./answer-rules";
 
 export type Refusal = Extract<DecomposeResult, { outcome: "refused" }>;
 
@@ -54,4 +55,5 @@ export const rulesEngine: DecisionEngine = {
   async decompose(req) {
     return cutFromTemplates(req) ?? refusal(req.objective, req.templates, fits(req.objective, req.templates));
   },
+  answer: answerByRules,
 };

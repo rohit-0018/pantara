@@ -129,13 +129,13 @@ describe("the Studio", () => {
   it("the engine is a port: a swapped adapter is what the act calls, and an error refunds the credits", async () => {
     // design/09 §The port (jev later), §Credits
     const me = await seeded();
-    setEngineForTests({ name: "jev", async decompose() { throw new Error("jev down"); } });
+    setEngineForTests({ name: "jev", async decompose() { throw new Error("jev down"); }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
       const out = await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor });
       expect(out).toMatchObject({ ok: false, code: "cannot-cut" });
       expect((await creditsOf(me.co.id)).balance).toBe(360);
       expect((await db().selectFrom("engine_calls").select(["adapter", "outcome"]).where("company_id", "=", me.co.id).execute())).toEqual([{ adapter: "jev", outcome: "error" }]);
-      setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; } });
+      setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
       const ok = await decompose({ objective: "anything the model can cut" }, { actor: me.actor });
       expect(ok.ok).toBe(true);
       expect((await planById(shows(ok).planId, me.co.id))!.rows[0]!.title).toBe("Jev says audit");

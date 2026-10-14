@@ -2,7 +2,8 @@
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
 import { z } from "zod";
 import { env } from "../env";
-import type { DecisionEngine, DecomposeRequest, CutRow } from "../ports/engine";
+import type { DecisionEngine, DecomposeRequest, CutRow, AnswerRequest, AnswerResult, Source } from "../ports/engine";
+import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
 
 const Row = z.object({ seq: z.number().int().min(1).max(40), typeCode: z.string().max(40), title: z.string().trim().min(3).max(160), dependsOn: z.array(z.number().int()).default([]) });
@@ -27,8 +28,43 @@ export function parseDecomposition(input: unknown, registry: DecomposeRequest["r
   return { rows, refusal: parsed.data.refusal };
 }
 
+/** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
+async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
+  const key = env().ANTHROPIC_API_KEY;
+  if (!key) return answerByRules(req);
+  const model = env().ENGINE_MODEL_CHEAP;
+  const messages: unknown[] = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body })), { role: "user", content: req.question.slice(0, 2000) }];
+  const sources: Source[] = [];
+  let usage = { inputTokens: 0, outputTokens: 0, model };
+  for (let turn = 0; turn < 6; turn++) {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete.", cache_control: { type: "ephemeral" } }] }),
+    });
+    if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+    usage = { inputTokens: usage.inputTokens + (body.usage?.input_tokens ?? 0), outputTokens: usage.outputTokens + (body.usage?.output_tokens ?? 0), model };
+    const uses = body.content.filter((c) => c.type === "tool_use");
+    if (!uses.length || body.stop_reason !== "tool_use") {
+      const text = body.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n").trim();
+      if (!sources.length) return { outcome: "refused", reason: text || "The record is too thin to answer that.", usage };
+      return { outcome: "answered", text, sources, usage };
+    }
+    messages.push({ role: "assistant", content: body.content });
+    const results = [];
+    for (const u of uses) {
+      const r = await req.call(u.name!, u.input ?? {});
+      if (r) sources.push(...r.sources);
+      results.push({ type: "tool_result", tool_use_id: u.id, content: r ? r.text : "unknown tool" });
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return { outcome: "refused", reason: "I could not reach an answer from the record in time.", usage };
+}
+
 export const claudeEngine: DecisionEngine = {
   name: "claude",
+  answer: answerWithClaude,
   async decompose(req) {
     const fromTemplates = cutFromTemplates(req);
     if (fromTemplates) return fromTemplates;

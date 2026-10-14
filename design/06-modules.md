@@ -359,6 +359,16 @@ a mock); `assistant.draftJob` → returns a draft for the form.
 Queries: `threads(company)`, `thread(id, company)` (owner only).
 Tests: thin record → refusal (a test with an empty DB asserts `outcome='refused'`);
 sources non-empty on every answered turn; another company's thread is a 404.
+Built 2026-10-14 (`assistant.test.ts`): the port gains `answer(req)` with read-only
+tools (`assistant/tools.ts`: my_deliveries, my_money, my_score, market_prices, company,
+compare, suppliers_for_field, search — the asking company is injected, never chosen;
+each result says whether it is thin); `core/engine/answer-rules.ts` maps fixed question
+shapes to tools and refuses by name or when the tool is thin; the Claude adapter runs a
+bounded tool-use loop and falls back to the rules without a key; `assistant.ask` meters
+("answer" = 1 credit, refunded on refusal), downgrades an answer with zero sources to a
+refusal, stores member/assistant turns with sources and the `engine_calls` id; threads
+are per person per company; `/assistant`, `/assistant/[id]`. Decompose/post go through
+the Studio (linked), never a second path.
 
 ## 19. `race` — SCOPE §08.1 (prototype behaviour)
 
