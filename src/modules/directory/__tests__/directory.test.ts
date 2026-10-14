@@ -1,0 +1,68 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { companies, shortlistOf, suppliersFor } from "../queries";
+import { shortlist, unshortlist } from "../acts/shortlist";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { setFields } from "@/modules/companies/acts/company";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name: string) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute(); }
+async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, fieldId = "PR") {
+  const j = shows(await post({ title: "Work", description: "", fieldId, price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
+  await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  return j;
+}
+
+describe("the directory", () => {
+  it("one query: filters, sort from the record, delivered counts, mutuals; listing choice honoured; nothing purchasable", async () => {
+    // @spec §Finding a company · 1–5, 7, U1, U2
+    await fields();
+    const tag = `dir${Date.now().toString(36)}`;
+    const me = await company(`${tag} Me`); const a = await company(`${tag} Alpha`); const b = await company(`${tag} Beta`); const c = await company(`${tag} Gamma`);
+    await setFields({ worked: ["PR"], wanted: [] }, { actor: a.actor }); await setFields({ worked: ["FE"], wanted: [] }, { actor: b.actor });
+    await db().updateTable("companies").set({ location: "Lisbon", size: "2-10" }).where("id", "=", a.co.id).execute();
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", c.co.id).execute();
+    await settle(me, a); await settle(b, a); await settle(me, b);
+    const all = await companies({ q: tag }, me.co.id);
+    expect(all.map((r) => r.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Me`]); // most deliveries first, never plan
+    expect(all[0]).toMatchObject({ deliveries: 2, mutuals: 1 }); // Beta worked with Alpha and with me
+    expect(all.map((r) => r.name)).not.toContain(`${tag} Gamma`);
+    expect((await companies({ q: tag, field: "PR" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
+    expect((await companies({ q: tag, location: "lisb" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
+    expect((await companies({ q: tag, size: "2-10" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`]);
+    expect((await companies({ q: tag, deliveredWithinDays: 1 }, null)).map((r) => r.name).sort()).toEqual([`${tag} Alpha`, `${tag} Beta`]);
+    expect((await companies({ q: tag, sort: "name" }, null)).map((r) => r.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Me`]);
+    await db().insertInto("availability").values({ company_id: b.co.id, available: true }).execute();
+    expect((await companies({ q: tag, available: true }, null)).map((r) => r.name)).toEqual([`${tag} Beta`]);
+    const scores = (await companies({ q: tag, sort: "score" }, null)).map((r) => r.score);
+    expect([...scores].sort((x, y) => y - x)).toEqual(scores);
+  });
+
+  it("shortlists are per company and compare from the record; suppliers come from delivered work in the field, or nobody", async () => {
+    // @spec §Finding a company · 8, 9, 10, U3, U4
+    await fields();
+    await db().insertInto("fields").values({ id: "TK", name: "Mechanism & Tokenomics", hue_solid: "#f0a020", hue_room: "#fdf0db", hue_deep: "#8f5f13", position: 4 }).onConflict((oc) => oc.doNothing()).execute();
+    const me = await company("Me"); const a = await company("Alpha"); const b = await company("Beta");
+    expect(await shortlist({ companyId: me.co.id }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
+    expect((await shortlist({ companyId: a.co.id, note: "Fast on indexers" }, { actor: me.actor })).ok).toBe(true);
+    expect((await shortlist({ companyId: b.co.id }, { actor: me.actor })).ok).toBe(true);
+    expect((await shortlistOf(me.co.id)).map((s) => [s.name, s.note])).toEqual([["Beta", null], ["Alpha", "Fast on indexers"]]);
+    expect(await shortlistOf(a.co.id)).toEqual([]);
+    const j = shows(await post({ title: "Index", description: "", fieldId: "TK", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    expect(await suppliersFor(j.jobId)).toEqual([]); // nothing rather than padding
+    await settle(b, a, "TK"); await settle(b, a, "TK"); await settle(me, b, "FE");
+    const s = await suppliersFor(j.jobId);
+    expect(s.map((x) => [x.name, x.n])).toEqual([["Alpha", 2]]);
+    expect((await shortlistOf(me.co.id)).find((x) => x.name === "Alpha")).toMatchObject({ deliveries: 2, volume: 2000n });
+    expect((await unshortlist({ companyId: a.co.id }, { actor: me.actor })).ok).toBe(true);
+    expect((await shortlistOf(me.co.id)).map((x) => x.name)).toEqual(["Beta"]);
+  });
+});

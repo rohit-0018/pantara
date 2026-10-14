@@ -7,10 +7,11 @@ import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved } from "@
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { holdForJob } from "@/modules/money/queries";
+import { suppliersFor } from "@/modules/directory/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { withdrawAction, repostAction, saveTemplateAction } from "@/app/_actions/jobs";
+import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "@/app/_actions/jobs";
 
 const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 
@@ -22,6 +23,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (!job) notFound();
   const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
+  const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id) : [];
   const tz = actor?.settings.timezone ?? "Europe/London";
   const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
   const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);
@@ -79,6 +81,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             )}
             <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2 min-w-[240px]" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
           </div>
+          {job.state === "open" && (
+            <div className="mt-5">
+              <Meta>Suppliers who have delivered this kind of work</Meta>
+              {suppliers.length === 0 ? <p className="text-[13px] text-ink-3 mt-1">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
+                <ul className="mt-2 grid gap-1 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>} · score {s.score}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
+              )}
+            </div>
+          )}
         </Room>
       )}
 

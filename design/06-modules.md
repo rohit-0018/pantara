@@ -227,6 +227,13 @@ Queries: `companies(params, viewer)` honouring `in_directory` and visibility; fi
 score, recency); `deliveredBy(company)`; `mutuals(viewer, company)`; `suggestSuppliers(job)`
 from confirmed work in that field, returns [] when none.
 Tests: ordering never reads plan/subscription; suppliers empty rather than padded.
+Built 2026-10-14 (`directory.test.ts`): `companies()` (one query: words, field, location,
+size, score floor, available now, delivered within N days; sorts by deliveries, score,
+recency, name; per result delivered count, last delivered, availability, companies in
+common), `shortlistOf` (compare from the record: score components, deliveries, volume),
+`suppliersFor(job)` (confirmed work in the field, same type first, nobody when none),
+acts shortlist/unshortlist; `/directory` rewritten, `/directory/shortlist` with invite to
+an open job through `jobs.invite`, supplier suggestions on the poster's open job page.
 
 ## 11. `societies` — §Societies (14+7)
 
