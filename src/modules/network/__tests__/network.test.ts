@@ -1,0 +1,84 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { db } from "@/core/db/client";
+import { edgesFor, reach, shortestPath, gaps, availableNow } from "../queries";
+import { askIntroduction, setAvailability } from "../acts/network";
+import { pair } from "@/modules/pairs/queries";
+import { openTo } from "@/modules/pairs/acts/access";
+import { requestsFor } from "@/modules/messages/queries";
+import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name: string) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute(); }
+async function job(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000", finish = true) {
+  const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  await accept({ jobId: j.jobId }, { actor: holder.actor });
+  if (finish) { await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor }); }
+  return j;
+}
+
+describe("the network", () => {
+  it("edges come only from confirmed jobs (a vouch is dotted); reach is bounded; the shortest path is real; gaps name the fields; an introduction is a request", async () => {
+    // @spec §The network · 1–6, U1–U4
+    await fields();
+    const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V");
+    await job(me, a); await job(me, a, "5000"); await job(a, b); await job(b, c); await job(c, d);
+    await job(me, v, "100", false); // accepted, never confirmed: no line
+    shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: v.actor }));
+    const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", v.co.id).executeTakeFirstOrThrow()).id;
+    await confirmVouch({ vouchId: vid }, { actor: me.actor });
+    const edges = await edgesFor(me.co.id);
+    expect(edges.map((e) => [e.name, e.kind, e.jobs])).toEqual([["A", "solid", 2], ["V", "dotted", 0]]);
+    expect(edges[0]!.total).toBe(6000n);
+    expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V"]);
+    const r = await reach(me.co.id);
+    expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["B", 2], ["C", 3]]); // D is four hops away: out of bounds
+    expect(await shortestPath(me.co.id, d.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }]);
+    expect(await shortestPath(me.co.id, v.co.id)).toBeNull(); // a vouch is not a path
+    expect((await gaps(me.co.id)).map((g) => g.id)).toContain("FE");
+    expect((await gaps(me.co.id)).map((g) => g.id)).not.toContain("PR");
+    expect(await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" });
+    expect(await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: d.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-path" });
+    expect((await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "We would like to meet B." }, { actor: me.actor })).ok).toBe(true);
+    expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "introduction", state: "open", from_name: "Me" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("request.introduction");
+  });
+
+  it("availability is a stored flag others can see; the pair page is one query, readable by the parties unless opened", async () => {
+    // @spec §The network · 7, U5; §Two companies together · 1–5, U1, U2, U4
+    await fields();
+    const me = await company("Me"); const them = await company("Them"); const other = await company("Other"); const stranger = await company("Stranger");
+    expect((await setAvailability({ available: true, note: "Two engineers free in November", fields: ["PR"] }, { actor: them.actor })).ok).toBe(true);
+    expect((await availableNow("PR")).map((x) => x.name)).toEqual(["Them"]);
+    expect((await availableNow("FE")).map((x) => x.name)).toEqual([]);
+    await job(me, them, "3000"); await job(them, me, "1000"); await job(me, other, "2000");
+    const open = await job(me, them, "500", false);
+    const p = (await pair(me.co.id, them.co.handle, me.actor))!;
+    expect(p.counts).toMatchObject({ all: 3, done: 2, handedBack: 0 });
+    expect(p.counts.largest).toMatchObject({ code: expect.any(String), price: 3000n });
+    expect(p.counts.totals).toEqual({ GBP: 4000n });
+    expect(p.waiting.map((w) => [w.code, w.waitsOnMe, w.waitsOnThem])).toEqual([[open.code, false, true]]);
+    expect(Math.round(p.concentration.mine * 100)).toBe(67); // 4,000 of 6,000 confirmed volume
+    expect(p.concentration.theirs).toBe(1);
+    expect(await pair(me.co.id, them.co.handle, stranger.actor)).toBeNull();
+    expect((await pair(me.co.id, them.co.handle, them.actor))!.party).toBe(true);
+    expect((await openTo({ otherCompanyId: them.co.id, audience: "members" }, { actor: me.actor })).ok).toBe(true);
+    expect((await pair(me.co.id, them.co.handle, stranger.actor))!.party).toBe(false);
+    expect(await pair(me.co.id, them.co.handle, null)).toBeNull();
+    await openTo({ otherCompanyId: them.co.id, audience: "public" }, { actor: me.actor });
+    expect((await pair(me.co.id, them.co.handle, null))!.counts.done).toBe(2);
+    // every surface naming both companies links to the pair page (U3): a grep
+    for (const f of ["src/app/(member)/network/page.tsx", "src/app/(member)/inbox/[id]/page.tsx", "src/app/(public)/record/[handle]/page.tsx", "src/app/(member)/jobs/[code]/page.tsx"]) {
+      expect(readFileSync(join(process.cwd(), f), "utf8").includes("/with/") || readFileSync(join(process.cwd(), f), "utf8").includes("PairLink"), `${f} does not link to the shared page`).toBe(true);
+    }
+  });
+});

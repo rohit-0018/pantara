@@ -1,0 +1,72 @@
+// The map is built from real jobs for the signed-in member; reach is computed and bounded (SPEC §The network · 1–4, 6, 8, 9, U1–U3, U6).
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+
+export type EdgeFilters = { field?: string; from?: Date; to?: Date; minPrice?: bigint };
+
+/** First-degree edges: one per counterparty, from confirmed/paid jobs (solid) plus confirmed vouches (dotted). */
+export async function edgesFor(companyId: string, f: EdgeFilters = {}) {
+  let q = db().selectFrom("jobs as j").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when j.company_id = ${companyId} then j.holder_company_id else j.company_id end`))
+    .select(["c.id", "c.handle", "c.name", "c.score", sql<number>`count(*)`.as("jobs"), sql<Date>`min(coalesce(j.confirmed_at, j.paid_at))`.as("first_at"), sql<Date>`max(coalesce(j.confirmed_at, j.paid_at))`.as("last_at"), sql<string>`sum(j.price)::text`.as("total"), sql<string[]>`array_agg(distinct j.field_id)`.as("fields"), sql<string[]>`array_agg(distinct j.currency)`.as("currencies")])
+    .where("j.state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb("j.company_id", "=", companyId), eb("j.holder_company_id", "=", companyId)]));
+  if (f.field) q = q.where("j.field_id", "=", f.field);
+  if (f.from) q = q.where("j.confirmed_at", ">=", f.from);
+  if (f.to) q = q.where("j.confirmed_at", "<=", f.to);
+  if (f.minPrice !== undefined) q = q.where("j.price", ">=", f.minPrice.toString());
+  const solid = (await q.groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy(sql`count(*) desc`).execute()).map((e) => ({ ...e, jobs: Number(e.jobs), total: BigInt(e.total), kind: "solid" as const }));
+  const vouches = await db().selectFrom("vouches as v").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when v.from_company_id = ${companyId} then v.to_company_id else v.from_company_id end`))
+    .select(["c.id", "c.handle", "c.name", "c.score"]).where("v.state", "=", "confirmed").where((eb) => eb.or([eb("v.from_company_id", "=", companyId), eb("v.to_company_id", "=", companyId)])).execute();
+  const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id)).map((v) => ({ ...v, jobs: 0, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
+  return [...solid, ...dotted];
+}
+
+const EDGES = sql`select company_id as a, holder_company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null union select holder_company_id as a, company_id as b from jobs where state in ('confirmed', 'paid') and holder_company_id is not null`;
+
+/** Who is reachable within `depth` hops (≤ 3), with the hop count; bounded to 500 rows (SPEC · 3, U2). */
+export async function reach(companyId: string, depth = 3) {
+  const d = Math.min(3, Math.max(1, depth));
+  const r = await sql<{ id: string; handle: string; name: string; hops: number; via: string | null }>`
+    with recursive e as (${EDGES}),
+    walk(id, hops, via, path) as (
+      select e.b, 1, null::uuid, array[${companyId}::uuid, e.b] from e where e.a = ${companyId}::uuid
+      union all
+      select e.b, w.hops + 1, w.id, w.path || e.b from walk w join e on e.a = w.id where w.hops < ${d} and not (e.b = any(w.path))
+    ),
+    best as (select id, min(hops) as hops from walk where id <> ${companyId}::uuid group by id)
+    select c.id, c.handle, c.name, best.hops, (select via from walk where walk.id = best.id and walk.hops = best.hops limit 1) as via
+    from best join companies c on c.id = best.id order by best.hops, c.name limit 500`.execute(db());
+  return r.rows.map((x) => ({ ...x, hops: Number(x.hops) }));
+}
+
+/** Shortest path between two companies over real jobs, up to 6 hops, or null (SPEC · 4, U3). */
+export async function shortestPath(fromId: string, toId: string): Promise<{ id: string; handle: string; name: string }[] | null> {
+  const r = await sql<{ path: string[] }>`
+    with recursive e as (${EDGES}),
+    walk(id, path) as (
+      select e.b, array[${fromId}::uuid, e.b] from e where e.a = ${fromId}::uuid
+      union all
+      select e.b, w.path || e.b from walk w join e on e.a = w.id where array_length(w.path, 1) < 7 and not (e.b = any(w.path)) and w.id <> ${toId}::uuid
+    )
+    select path::text[] as path from walk where id = ${toId}::uuid order by array_length(path, 1) limit 1`.execute(db());
+  const path = r.rows[0]?.path;
+  if (!path) return null;
+  const cos = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "in", path).execute();
+  return path.map((id) => cos.find((c) => c.id === id)!).filter(Boolean);
+}
+
+/** Fields with no confirmed job on either side (SPEC · 6). */
+export async function gaps(companyId: string) {
+  return db().selectFrom("fields as f").select(["f.id", "f.name", "f.hue_room", "f.hue_deep"]).where("f.open", "=", true)
+    .where(sql<boolean>`not exists (select 1 from jobs j where j.field_id = f.id and j.state in ('confirmed', 'paid') and (j.company_id = ${companyId} or j.holder_company_id = ${companyId}))`).orderBy("f.position").execute();
+}
+
+export async function availabilityOf(companyId: string) {
+  return db().selectFrom("availability").selectAll().where("company_id", "=", companyId).executeTakeFirst();
+}
+
+export async function availableNow(fieldId?: string) {
+  let q = db().selectFrom("availability as a").innerJoin("companies as c", "c.id", "a.company_id").select(["c.id", "c.handle", "c.name", "c.score", "a.note", "a.fields", "a.until"])
+    .where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)])).where("c.state", "=", "active").where("c.in_directory", "=", true).orderBy("c.score", "desc").limit(100);
+  if (fieldId) q = q.where(sql<boolean>`a.fields is null or ${fieldId} = any(a.fields)`);
+  return q.execute();
+}

@@ -1,0 +1,3 @@
+import { z } from "zod";
+export const AskIntroductionInput = z.object({ viaCompanyId: z.string().uuid(), toCompanyId: z.string().uuid(), body: z.string().trim().min(3).max(1000) });
+export const AvailabilityInput = z.object({ available: z.boolean(), note: z.string().trim().max(300).optional(), fields: z.array(z.string().max(8)).max(12).optional(), until: z.coerce.date().optional().nullable() });

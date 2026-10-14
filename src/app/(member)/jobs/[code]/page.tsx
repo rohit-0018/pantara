@@ -8,6 +8,7 @@ import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { holdForJob } from "@/modules/money/queries";
 import { suppliersFor } from "@/modules/directory/queries";
+import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -34,7 +35,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div>
             <Meta><Mono>{job.code}</Mono> · <Pill hue={{ room: job.hue_room, deep: job.hue_deep }}>{job.field_name}</Pill>{job.job_type_name && <> · {job.job_type_name}</>} · <Pill>{STATE_LABEL[job.state] ?? job.state}</Pill>{job.demo && <DemoMark />}</Meta>
             <Display className="mt-2">{job.title}</Display>
-            <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}</Lead>
+            <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</Lead>
           </div>
           <div className="text-right">
             <div className="font-display font-[800] text-[36px] tracking-[-0.04em] leading-none">{fmt(job.price, job.currency)}</div>

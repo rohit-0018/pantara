@@ -281,6 +281,13 @@ Queries: `mapFor(company, filters)` from the materialised edges, no cache of a f
 result; `reach(company, depth≤3)`; `shortestPath(a, b)`; `gaps(company)` (fields with no
 edge); `availableNow(field)`.
 Tests: edges only from confirmed/paid jobs; vouch edge flagged dotted; path bounded.
+Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from confirmed/paid jobs with
+filters; dotted from confirmed vouches), `reach` (recursive CTE, ≤3 hops, 500 rows),
+`shortestPath` (≤6 hops, real jobs only), `gaps`, `availableNow`; acts `askIntroduction`
+(middle party must be a counterparty of both; a request in their inbox; accepted → a
+three-party room via messages) and `setAvailability`; `/network` (lines, reach, path
+finder, gaps, availability) and `/network/export` CSV. A drawn map is week 4 polish; the
+materialised edges view is unnecessary at this scale (one CTE per page).
 
 ## 15. `pairs` — §Two companies together (7+4)
 
@@ -291,6 +298,11 @@ the other), readable only by the parties unless opened.
 Routes: `/with/[handle]`. Every surface naming both companies links here (record, network,
 job page, conversation header) — a component `PairLink` used in all four, with a test that
 greps for it.
+Built 2026-10-14: `pair()` (one query: jobs both ways, counts, period, largest, handed
+back, who waits on whom, concentration per side, vouch state; readable by the parties,
+operators, or per `pair_access`), act `pairs.openTo`, `/with/[handle]` (+`?of=` for an
+opened pair), `PairLink` on the record, network, job page and conversation header
+(grep test).
 
 ## 16. `money` — SCOPE p4, p7 (08 has the design)
 

@@ -1,0 +1,8 @@
+"use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
+import type { Outcome } from "@/core/act";
+import { askIntroduction, setAvailability } from "@/modules/network/acts/network";
+const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
+const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
+export async function askIntroductionAction(_: Outcome | null, d: FormData): Promise<Outcome> { return askIntroduction({ viaCompanyId: str(d, "viaCompanyId"), toCompanyId: str(d, "toCompanyId"), body: str(d, "body") }); }
+export async function availabilityAction(_: Outcome | null, d: FormData): Promise<Outcome> { return setAvailability({ available: d.get("available") === "on", note: opt(d, "note"), fields: d.getAll("fields").map(String).filter(Boolean), until: opt(d, "until") ?? null }); }
