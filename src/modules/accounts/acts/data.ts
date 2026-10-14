@@ -29,7 +29,7 @@ export const requestExport = defineAct({
 export const requestDeletion = defineAct({
   name: "accounts.requestDeletion",
   input: z.object({ password: z.string().min(1).max(200), confirm: z.literal("delete my account") }),
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const p = await tx.selectFrom("persons").select(["password_hash", "state", "email"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
@@ -55,7 +55,7 @@ export const requestDeletion = defineAct({
 export const cancelDeletion = defineAct({
   name: "accounts.cancelDeletion",
   input: z.object({}),
-  requires: "session",
+  requires: "verified",
   async run({ actor, tx, emit }) {
     may(actor, "person.self", null);
     const r = await tx.selectFrom("deletion_requests").select("id").where("person_id", "=", actor.personId).where("state", "=", "scheduled").executeTakeFirst();

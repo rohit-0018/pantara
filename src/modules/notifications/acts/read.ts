@@ -8,7 +8,7 @@ import { ReadInput, SetPrefInput, CATEGORY_LABEL } from "../schema";
 export const read = defineAct({
   name: "notifications.read",
   input: ReadInput,
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx }) {
     may(actor, "person.self", null);
     const n = await tx.selectFrom("notifications").select(["id", "href", "read_at"]).where("id", "=", input.id).where("person_id", "=", actor.personId).executeTakeFirst();
@@ -21,7 +21,7 @@ export const read = defineAct({
 export const readAll = defineAct({
   name: "notifications.readAll",
   input: z.object({}),
-  requires: "session",
+  requires: "verified",
   async run({ actor, tx }) {
     may(actor, "person.self", null);
     const r = await tx.updateTable("notifications").set({ read_at: new Date() }).where("person_id", "=", actor.personId).where("read_at", "is", null).executeTakeFirst();
@@ -32,7 +32,7 @@ export const readAll = defineAct({
 export const setPref = defineAct({
   name: "notifications.setPref",
   input: SetPrefInput,
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     if (input.category === "security" && (!input.product || input.email === "off")) throw new Refused("Security notices cannot be turned off; they are how you learn about a new device or a password change.", "security-always");

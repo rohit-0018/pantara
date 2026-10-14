@@ -1,3 +1,4 @@
+import { EmptyState } from "@/ui/EmptyState";
 import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -21,7 +22,7 @@ export default async function Saved() {
       <Room><Display>Saved</Display><Lead className="mt-2">Jobs you kept to come back to, and searches that tell you when something new matches.</Lead></Room>
       <Room as="section">
         <Meta>Saved jobs · {jobs.length}</Meta>
-        {jobs.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None. &quot;Save for later&quot; on any open job puts it here.</p> : <div className="grid gap-2 mt-3">{jobs.map((j) => (
+        {jobs.length === 0 ? <div className="mt-3"><EmptyState title="Nothing saved yet" what="Save for later on any open job and it waits here; a saved search tells you when a new match appears." next={{ label: "Open the market", href: "/market" }} /></div> : <div className="grid gap-2 mt-3">{jobs.map((j) => (
           <Card key={j.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
             <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill> · {fmt(j.price, j.currency)} · {j.poster_name}</div>
             <ActForm action={unsaveJobAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="jobId" value={j.id} /></ActForm>

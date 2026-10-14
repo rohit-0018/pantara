@@ -37,6 +37,10 @@ resolved row gets its resolution.
 | 2026-10-14 | us | "Invite a specific company instead of posting openly" is read as members-only visibility plus a direct invitation written in the same post (`inviteCompanyId`) | SPEC §Posting · 5; there is no fourth visibility | Proposed |
 | 2026-10-14 | us | The work list's row controls cover accept, deliver, confirm and hand-back; counter-offers, questions and hand-on are on the job page | SPEC §The work list · 5 "every move"; a row cannot hold a form for each | Proposed |
 | 2026-10-14 | us | The assistant compares two companies by handle; comparing two fields or two periods is a Studio/prices question, not built in the assistant | SPEC §The assistant · 6 | Open: client to say whether the assistant must do it |
+| 2026-10-14 | us | Score components are totals (identity, profile, delivery, paying); the history names the event behind each change, but a single point does not link to its job | SPEC §A company record · 2 "each point traceable"; a per-point ledger is a model change | Proposed: history-level traceability |
+| 2026-10-14 | us | A new society door kind needs code (evaluator, input enum, form option) as well as a `door_kinds` row | SPEC §Societies · U1 "no new code"; the evaluators are logic, not data | Proposed |
+| 2026-10-14 | us | Audit rows are append-only by convention; the database role that revokes update/delete (`pantara_app`) is created on the host, not in a migration | SPEC §Administration · U5; Neon's roles are managed outside migrations | Open: set up with the host |
+| 2026-10-14 | us | The `product_mail` consent is stored and nothing reads it: no product mail is sent | SPEC §Terms · 5, U3 | Proposed: honoured by the first product mailing, if any |
 
 ## Platform notes
 

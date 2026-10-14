@@ -1,3 +1,4 @@
+import { EmptyState } from "@/ui/EmptyState";
 import { fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -25,7 +26,7 @@ export default async function Seo() {
           <Field label="Markets (optional, comma-separated)"><Input name="markets" placeholder="UK, Portugal" /></Field>
         </ActForm>
       </Room>
-      {scans.length === 0 ? <p className="text-[13px] text-ink-3">No scans yet.</p> : scans.map((s) => (
+      {scans.length === 0 ? <EmptyState title="No scans yet" what="Put your site's address in the box above and the scan reads what engines and assistants can see, judged against the checklist. Fixes come back as jobs you can post." /> : scans.map((s) => (
         <Room key={s.id}>
           <Meta>{s.site} · <Pill>{s.state}</Pill> · {fmtDateTime(s.created_at, tz)}{s.findings && <> · score {s.findings.score}/100</>}</Meta>
           {s.state === "failed" && <p className="mt-2 text-[13.5px] text-disputed-deep">The scan failed: {s.error}. Nothing was guessed in its place.</p>}

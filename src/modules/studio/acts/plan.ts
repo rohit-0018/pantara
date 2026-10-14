@@ -78,7 +78,7 @@ export const decompose = defineAct({
       const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "The engine failed; nothing was invented in its place. Try again in a minute.";
       throw new Refused(reason, "cannot-cut");
     }
-    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", criteria: [], dependsOn: r.dependsOn, gap: r.gap }));
+    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", criteria: [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
     const est = await estimate(rows);
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });

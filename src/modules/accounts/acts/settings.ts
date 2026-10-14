@@ -10,7 +10,7 @@ import { SettingsInput, ProfileInput, SocialLinkInput, RemoveSocialLinkInput, Ac
 export const updateSettings = defineAct({
   name: "accounts.updateSettings",
   input: SettingsInput,
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const patch: Record<string, string> = {};
@@ -86,7 +86,7 @@ export const acceptTerms = defineAct({
 export const setConsent = defineAct({
   name: "accounts.setConsent",
   input: ConsentInput,
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     await tx.insertInto("consents").values({ person_id: actor.personId, key: input.key, allowed: input.allowed })

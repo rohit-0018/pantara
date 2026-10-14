@@ -63,7 +63,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const input = parsed.data;
     // 2. actor
     const actor = opts.actor === undefined ? await currentViewer() : opts.actor;
-    const gate = requireActor(def.requires, actor) ?? await requireTerms(def.requires, actor);
+    const gate = requireActor(def.requires, actor, def.name) ?? await requireTerms(def.requires, actor);
     if (gate) return gate;
     const who = actor ?? GUEST;
     // 3. rate
@@ -136,12 +136,12 @@ async function requireTerms(requires: Requires, actor: Actor | null): Promise<Di
   return { ok: false, refused: true, says: "The terms changed in a way that matters. Read and accept the new version before acting again.", code: "terms", href: "/promises" };
 }
 
-function requireActor(requires: Requires, actor: Actor | null): Didnt | null {
+function requireActor(requires: Requires, actor: Actor | null, name = "this"): Didnt | null {
   if (requires === "none") return null;
   if (!actor) return { ok: false, refused: true, says: "Sign in to do this.", code: "nobody", href: "/enter" };
   if (requires === "session") return null;
   if (requires === "operator") return actor.operator ? null : { ok: false, refused: true, says: "Not found.", code: "not-found" };
-  if (!actor.verified) return { ok: false, refused: true, says: "Confirm your email address before acting. We sent you a code.", code: "unverified", href: "/verify" };
+  if (!actor.verified) return { ok: false, refused: true, says: `Confirm your email address before ${name.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} can happen. We sent you a code.`, code: "unverified", href: "/verify" };
   if (requires === "company" && !actor.companyId) return { ok: false, refused: true, says: "Pick a company first.", code: "no-company", href: "/settings" };
   if (requires === "company" && (actor.companyState === "suspended" || actor.companyState === "removed")) {
     return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${actor.companyStateReason ?? "no reason was recorded"}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };

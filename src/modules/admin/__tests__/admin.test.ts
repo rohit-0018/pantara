@@ -1,13 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
-import { db } from "@/core/db/client";
+import { queueMail } from "@/core/ports/mailer";
+import { enqueue, runOnce } from "@/core/jobs";
+import "@/core/jobs-core";
+import { db, tx } from "@/core/db/client";
 import type { DB } from "@/core/db/types";
 import { recordFault } from "@/core/faults";
 import { markFaultSeen, clearFault } from "../acts/faults";
 import { setMemberState } from "../acts/members";
 import { makeInviteLink, revokeInviteLink } from "../acts/invites";
-import { faults, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts } from "../queries";
+import { faults, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts, platformStatus } from "../queries";
 import { updateCompany } from "@/modules/companies/acts/company";
 import { join } from "@/modules/accounts/acts/join";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -115,5 +118,14 @@ describe("invite links", () => {
     const j3 = await join({ email: `inv3-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv3-${suffix}`, companyName: "Too Late", inviteCode: twoShows.code, device: { ...device, ip: "10.9.0.3" } }, { actor: null });
     expect(j3).toMatchObject({ ok: false, code: "invite" });
     expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.makeInviteLink", "admin.revokeInviteLink"]));
+  });
+
+  it("a mail that fails five times is a failed row the operator sees on the platform page", async () => {
+    // @spec §Account and access · U2
+    await tx((t) => queueMail(t, { to: "nobody@example.test", template: "no-such-template", data: {} }));
+    for (let i = 0; i < 6; i++) { await enqueue("core.mail"); await runOnce(10_000, "test"); }
+    const status = await platformStatus();
+    expect(status.failedMail.map((m) => [m.to_email, m.template, m.attempts])).toContainEqual(["nobody@example.test", "no-such-template", 5]);
+    expect(status.failedMail[0]!.error).toContain("no mail template");
   });
 });

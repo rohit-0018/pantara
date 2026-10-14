@@ -10,6 +10,8 @@ import { updateSettings, acceptTerms, setConsent } from "../acts/settings";
 import { changePassword, changeEmail, confirmEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { actorForToken } from "@/core/session";
+import { runOnce } from "@/core/jobs";
+import "../jobs";
 import { actorFor, makePerson, makeCompany, outbox, lastCodeFor } from "../../../../tests/setup/helpers";
 import { uuidv7 } from "@/core/ids";
 
@@ -18,6 +20,11 @@ let ipN = 0;
 const freshIp = () => `10.1.${Math.floor(ipN / 250)}.${(ipN++ % 250) + 1}`;
 const PW = "a-long-enough-password-1";
 
+async function verifiedJoined() {
+  const a = await joined();
+  await verifyEmail({ code: (await lastCodeFor(a.personId, "verify"))! }, { actor: a.actor });
+  return { ...a, actor: (await actorForToken(a.token))! };
+}
 async function joined(handle = `co${uuidv7().slice(-6)}`) {
   const email = `${handle}@example.test`;
   const out = await join({ email, password: PW, handle, companyName: "Test Co", device: { ...device, ip: freshIp() } }, { actor: null });
@@ -183,7 +190,7 @@ describe("sessions", () => {
 describe("settings, terms, consent", () => {
   it("saves timezone/currency/date format and refuses an unknown timezone", async () => {
     // @spec §Settings · 5, U3
-    const a = await joined();
+    const a = await verifiedJoined(); // settings and terms are acts of a confirmed address (SPEC §Security · 1)
     const bad = await updateSettings({ timezone: "Mars/Olympus" }, { actor: a.actor });
     expect(bad.ok).toBe(false);
     const ok = await updateSettings({ timezone: "Asia/Kolkata", currency: "EUR", dateFormat: "yyyy-MM-dd" }, { actor: a.actor });
@@ -194,7 +201,7 @@ describe("settings, terms, consent", () => {
 
   it("records terms acceptance with version and time; a material version requires re-acceptance", async () => {
     // @spec §Terms · 1, 2, U1, U2
-    const a = await joined();
+    const a = await verifiedJoined(); // settings and terms are acts of a confirmed address (SPEC §Security · 1)
     const v2 = uuidv7();
     await db().insertInto("terms_versions").values({ id: v2, kind: "terms", version: "2.0", body_md: "# v2", material: true }).execute();
     const { termsStatus } = await import("../queries");
@@ -288,6 +295,20 @@ describe("export and deletion", () => {
     expect(cancel.ok).toBe(true);
     const p = await db().selectFrom("persons").select("state").where("id", "=", a.personId).executeTakeFirstOrThrow();
     expect(p.state).toBe("active");
+    // the export job completes: a file row, the mail, and the person's tables inside, hashes stripped
+    await runOnce(10_000, "test");
+    const ex2 = await db().selectFrom("data_exports").select(["state", "file_id"]).where("person_id", "=", a.personId).orderBy("requested_at", "desc").executeTakeFirstOrThrow();
+    expect(ex2.state).toBe("done"); expect(ex2.file_id).not.toBeNull();
+    expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
+    // the deletion job completes once its grace period is over: sessions gone, the person tombstoned, the company kept
+    const del2 = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
+    expect(del2.ok).toBe(true);
+    await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
+    await runOnce(10_000, "test");
+    const gone = await db().selectFrom("persons").select(["state", "email", "name"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
+    expect(gone.state).toBe("deleted"); expect(gone.email).toMatch(/@deleted\.invalid$/); expect(gone.name).toBeNull();
+    expect(await actorForToken(a.token)).toBeNull();
+    expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
   });
 });
 

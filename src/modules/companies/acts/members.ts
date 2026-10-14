@@ -55,7 +55,7 @@ export const withdrawInvite = defineAct({
 export const acceptInvite = defineAct({
   name: "companies.acceptInvite",
   input: AcceptInviteInput,
-  requires: "session",
+  requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const inv = await tx.selectFrom("member_invites").selectAll().where("token_hash", "=", sha256(input.token)).forUpdate().executeTakeFirst();
