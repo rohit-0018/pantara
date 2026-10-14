@@ -2,7 +2,8 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { lastCode } from "./db";
-import { member, join, context } from "./helpers";
+import { member, join, context, signIn } from "./helpers";
+import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
 const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
@@ -105,5 +106,25 @@ test("a stranger sent to sign in lands where they were going after joining and c
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/market$/);
+  await ctx.close();
+});
+
+const OPS = ["/ops", "/ops/faults", "/ops/checks", "/ops/tickets", "/ops/reports", "/ops/money", "/ops/members", "/ops/invites", "/ops/audit", "/ops/settings", "/ops/platform"];
+
+test("operator screens pass axe and work at 390px", async ({ browser }) => {
+  // @spec §Every screen · 1, 2 (the operator's pages are screens too)
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await signIn(page, OPERATOR.email, OPERATOR.password);
+  for (const p of OPS) {
+    const res = await page.goto(p);
+    expect(res?.status(), p).toBe(200);
+    await axe(page, p);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const p of OPS) {
+    await page.goto(p);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);
+  }
   await ctx.close();
 });

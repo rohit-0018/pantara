@@ -44,7 +44,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             <Link key={c.id} href={`/inbox/${c.id}`} className="block">
               <Card tone={c.unread ? "sunk" : "paper"} className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
                 <div className="min-w-0"><span className={c.unread ? "font-semibold" : ""}>{c.kind === "job" ? <><Mono>{c.job_code}</Mono> · {c.title}</> : c.title ?? c.others.map((o) => o.name).join(", ")}</span>{c.kind === "job" && <Pill className="ml-2">{c.job_state}</Pill>}{c.muted && <Pill className="ml-1">muted</Pill>}
-                  <div className="text-[12.5px] text-ink-3 mt-0.5">{c.others.map((o) => o.name).join(", ")}{c.last && <> · {c.last.body.slice(0, 80) || "a file"} · {fmtDateTime(c.last.created_at, tz)}</>}</div></div>
+                  <div className="text-[12.5px] text-ink-3 mt-0.5">{c.others.length > 3 ? `${c.others.length} people` : c.others.map((o) => o.name).join(", ")}{c.last && <> · {c.last.body.slice(0, 80) || "a file"} · {fmtDateTime(c.last.created_at, tz)}</>}</div></div>
                 {c.unread > 0 && <Pill>{c.unread} new</Pill>}
               </Card>
             </Link>
