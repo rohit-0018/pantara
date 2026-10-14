@@ -281,8 +281,8 @@ Acts: `network.askIntroduction(via, to)` → request to `via`; `network.setAvail
 Queries: `mapFor(company, filters)` from the materialised edges, no cache of a first
 result; `reach(company, depth≤3)`; `shortestPath(a, b)`; `gaps(company)` (fields with no
 edge); `availableNow(field)`.
-Tests: edges only from confirmed/paid jobs; vouch edge flagged dotted; path bounded.
-Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from confirmed/paid jobs with
+Tests: edges from accepted jobs (settled counted separately); vouch edge flagged dotted; path bounded.
+Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from accepted jobs with
 filters; dotted from confirmed vouches), `reach` (recursive CTE over the same accepted-job lines, ≤3 hops, 500 rows),
 `shortestPath` (≤6 hops, real jobs only), `gaps`, `availableNow`; acts `askIntroduction`
 (middle party must be a counterparty of both; a request in their inbox; accepted → a

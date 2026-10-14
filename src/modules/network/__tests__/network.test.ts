@@ -51,6 +51,7 @@ describe("the network", () => {
     expect((await gaps(me.co.id)).map((g) => g.id)).toContain("FE");
     expect((await gaps(me.co.id)).map((g) => g.id)).not.toContain("PR");
     expect(await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" });
+    expect(await askIntroduction({ viaCompanyId: w.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" }); // a vouch alone is not a line
     expect(await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: d.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-path" });
     expect((await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "We would like to meet B." }, { actor: me.actor })).ok).toBe(true);
     expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "introduction", state: "open", from_name: "Me" });

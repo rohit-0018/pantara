@@ -15,7 +15,7 @@ export const askIntroduction = defineAct({
     may(actor, "company.act", null);
     if (input.viaCompanyId === actor.companyId || input.toCompanyId === actor.companyId || input.viaCompanyId === input.toCompanyId) throw new Refused("An introduction needs three different companies.", "self");
     // the middle party must be a real counterparty of both (SPEC · 5: "a shared counterparty")
-    const worked = async (x: string, y: string) => !!(await tx.selectFrom("jobs").select("id").where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb.and([eb("company_id", "=", x), eb("holder_company_id", "=", y)]), eb.and([eb("company_id", "=", y), eb("holder_company_id", "=", x)])])).executeTakeFirst());
+    const worked = async (x: string, y: string) => !!(await tx.selectFrom("jobs").select("id").where("state", "in", ["accepted", "delivered", "confirmed", "paid"]) /* the same line the map and the path draw */.where((eb) => eb.or([eb.and([eb("company_id", "=", x), eb("holder_company_id", "=", y)]), eb.and([eb("company_id", "=", y), eb("holder_company_id", "=", x)])])).executeTakeFirst());
     if (!(await worked(actor.companyId!, input.viaCompanyId))) throw new Refused("Ask somebody you have actually worked with.", "not-counterparty");
     if (!(await worked(input.viaCompanyId, input.toCompanyId))) throw new Refused("They have not worked with that company; the path on the map is drawn from real jobs only.", "no-path");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "introduction").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", input.viaCompanyId).where("subject_id", "=", input.toCompanyId).where("state", "=", "open").executeTakeFirst();

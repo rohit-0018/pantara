@@ -4,6 +4,7 @@ export const PUBLIC_ROUTES = [
   "/welcome",
   "/join",
   "/enter",
+  "/enter/second",
   "/verify",
   "/forgot",
   "/reset",
