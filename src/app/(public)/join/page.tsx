@@ -20,7 +20,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   return (
     <Room className="max-w-[640px] mx-auto mt-2">
       <Display>Six answers, and none of them are decoration.</Display>
-      <Lead className="mt-3">Each one becomes a row something later reads. You are signed in the moment you join; the code we email unlocks acting.</Lead>
+      <Lead className="mt-3">Every one is used. You are signed in the moment you join; the emailed code unlocks acting.</Lead>
       <ActForm action={joinAction} submit="Join Pantara" className="mt-6 grid gap-4">
         <Field label="Company name"><Input name="companyName" required maxLength={120} placeholder="Acme Audits Ltd" /></Field>
         <Field label="Handle" hint="Your address: pantara/record/your-handle. Lowercase letters, digits, hyphens."><Input name="handle" required pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" placeholder="acme-audits" /></Field>

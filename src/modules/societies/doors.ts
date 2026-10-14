@@ -34,6 +34,6 @@ export function registerDoor(kind: string, e: Evaluator) { evaluators[kind] = e;
 
 export async function evaluateDoor(q: Kysely<DB>, kind: string, companyId: string, societyId: string, params: Params): Promise<DoorVerdict> {
   const e = evaluators[kind];
-  if (!e) return { clears: false, auto: false, says: `Nobody has written an evaluator for a "${kind}" door.`, wouldPass: "An operator registers the evaluator; the door row already exists." };
+  if (!e) return { clears: false, auto: false, says: `Nobody has written an evaluator for a "${kind}" door.`, wouldPass: "An operator registers the evaluator; the door is saved." };
   return e(q, companyId, societyId, params);
 }

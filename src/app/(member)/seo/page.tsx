@@ -22,7 +22,7 @@ export default async function Seo() {
     <div className="grid gap-5 pt-2">
       <Room>
         <Display>SEO & GEO</Display>
-        <Lead className="mt-2">A scan of your public footprint: what engines and assistants can read, judged against a checklist, with the fixes proposed as jobs you can post through the ordinary act. {me.plan.features.seo_scan ? "Included in your plan." : "On Standard a scan costs 12 credits, quoted before you commit."}</Lead>
+        <Lead className="mt-2">A scan of your public footprint: what engines and assistants can read, judged against a checklist, with the fixes proposed as jobs you can post like any other job. {me.plan.features.seo_scan ? "Included in your plan." : "On Standard a scan costs 12 credits, quoted before you commit."}</Lead>
         <ActForm gate={canAct} action={scanAction} submit={me.plan.features.seo_scan ? "Scan" : "Scan · 12 credits"} tone="brand" className="mt-4 grid md:grid-cols-[2fr_1fr_auto] gap-2 items-end">
           <Field label="Your site"><Input name="site" type="url" placeholder="https://" required /></Field>
           <Field label="Markets (optional, comma-separated)"><Input name="markets" placeholder="UK, Portugal" /></Field>

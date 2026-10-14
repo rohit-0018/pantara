@@ -33,7 +33,7 @@ export function InvoicePdf({ inv }: { inv: InvoiceRow }) {
           {inv.vat_minor > 0n ? <View style={s.line}><Text>VAT</Text><Text>{fmt(inv.vat_minor, inv.currency)}</Text></View> : null}
           <View style={s.line}><Text style={s.bold}>Total</Text><Text style={s.bold}>{fmt(inv.amount + inv.vat_minor, inv.currency)}</Text></View>
         </View>
-        <Text style={s.foot}>Settled through the payment rail against held funds. Pantara is not a party to the work and holds no funds.</Text>
+        <Text style={s.foot}>Settled through the payment provider against held funds. Pantara is not a party to the work and holds no funds.</Text>
       </Page>
     </Document>
   );

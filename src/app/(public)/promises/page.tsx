@@ -35,7 +35,7 @@ export default async function Promises() {
         {status && !status.accepted && status.current && !status.mustReaccept && <Lead className="mt-2">You have not accepted version {status.current.version} yet.</Lead>}
         {status && status.current && (status.mustReaccept || !status.accepted) && (
           <ActForm action={acceptTermsAction} submit={`Accept version ${status.current.version}`} className="mt-3" follow={false}>
-            <p className="text-[14px]">Version {status.current.version} is a material change. Read it below; accepting lets you act again.</p>
+            <p className="text-[14px]">{status.mustReaccept ? `Version ${status.current.version} is a material change. Read it below; accepting lets you act again.` : `Read version ${status.current.version} below and accept it; it is recorded against your account.`}</p>
             <input type="hidden" name="termsVersionId" value={status.current.id} />
           </ActForm>
         )}

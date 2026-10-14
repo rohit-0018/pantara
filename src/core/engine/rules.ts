@@ -27,7 +27,7 @@ export function fits(objective: string, templates: CutTemplate[]): Hit[] {
 }
 
 export function refusal(objective: string, templates: CutTemplate[], near: Hit[], modelNote = "no model is configured"): Refusal {
-  if (!templates.length) return { outcome: "refused", reason: `I cannot cut that. There are no trades written up at all, and ${modelNote}, so anything I returned would be invented.`, wouldPass: "Somebody has to write the first trade up: a template is a row an operator writes once." };
+  if (!templates.length) return { outcome: "refused", reason: `I cannot cut that. There are no trades written up at all, and ${modelNote}, so anything I returned would be invented.`, wouldPass: "Somebody has to write the first trade up: a template is something an operator writes once." };
   const closest = near[0];
   const titles = templates.slice(0, 5).map((t) => t.title);
   return {

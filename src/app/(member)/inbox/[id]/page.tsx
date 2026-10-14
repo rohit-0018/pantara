@@ -55,7 +55,7 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
       {t.kind === "direct" && others.length === 1 && (
         <Room tone="soft">
           <Meta>Turn this into a job</Meta>
-          <p className="text-[13px] text-ink-2 mt-1">Posts through the ordinary posting act and offers it to {others[0]!.name} directly, with the terms carried across.</p>
+          <p className="text-[13px] text-ink-2 mt-1">Posts like any other job and offers it to {others[0]!.name} directly, with the terms carried across.</p>
           <ActForm gate={canAct} action={toJobAction} submit="Post it" tone="dark" className="mt-3 grid md:grid-cols-2 gap-3">
             <input type="hidden" name="conversationId" value={t.id} />
             <Field label="Title"><Input name="title" required maxLength={160} /></Field>

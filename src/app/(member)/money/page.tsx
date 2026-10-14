@@ -28,7 +28,7 @@ export default async function Money() {
     <div className="grid gap-5 pt-2">
       <Room>
         <Display>Money</Display>
-        <Lead className="mt-2">Pantara never holds your money: a payment rail does, and this page mirrors it. Every figure opens the jobs behind it.</Lead>
+        <Lead className="mt-2">Pantara never holds your money: a payment provider does, and this page mirrors it. Every figure opens the jobs behind it.</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-6">
           <a href="#owed"><Figure value={sums(d.totals.owed)} label="Owed to you" n={d.owed.length} source="jobs" /></a>
           <a href="#owing"><Figure value={sums(d.totals.owing)} label="You owe" n={d.owing.length} source="jobs" /></a>

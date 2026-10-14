@@ -45,7 +45,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText(`@${member.handle}`).first()).toBeVisible();
   await page.goto("/promises");
-  await expect(page.getByText(/accepted version/i)).toBeVisible();
+  await expect(page.getByText(/You accepted version/)).toBeVisible();
 });
 
 test("a member gets 404 at every operator address", async ({ page }) => {

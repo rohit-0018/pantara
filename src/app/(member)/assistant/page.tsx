@@ -20,7 +20,7 @@ export default async function Assistant() {
     <div className="grid gap-5 pt-2 max-w-[860px]">
       <Room>
         <Display>Assistant</Display>
-        <Lead className="mt-2">Answers from work that was actually completed here, with the rows they came from. When the record is too thin, it says so instead of guessing. To cut an objective into jobs, use <Link className="underline" href="/studio">the Studio</Link>.</Lead>
+        <Lead className="mt-2">Answers from work that was actually completed here, with where they came from. When the record is too thin, it says so instead of guessing. To cut an objective into jobs, use <Link className="underline" href="/studio">the Studio</Link>.</Lead>
         <ActForm gate={canAct} action={askAction} submit={`Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}`} tone="brand" className="mt-5">
           <Field label="Your question" hint={`${q.balance} credits this month. A refusal costs nothing. Try: what have I delivered · what am I owed · why is my score what it is · what does Protocol Engineering pay · who could supply Front End · compare @a and @b`}><Textarea name="question" rows={2} required maxLength={2000} /></Field>
         </ActForm>
