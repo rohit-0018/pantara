@@ -5,6 +5,7 @@ import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import { tellCompany } from "./accept";
 import { underCap } from "@/core/plans";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body } from "../schema";
 
@@ -44,10 +45,18 @@ export const post = defineAct({
   rate: { gate: "jobs.post", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const out = await writeJob(tx, actor, input, { projectId: input.projectId, templateId: input.templateId });
+    const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
+    if (input.inviteCompanyId && (!direct || direct.state !== "active" || direct.id === actor.companyId)) throw new Refused("That company cannot be offered the job.", "bad-company");
+    const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input; // offered to one company: never on the open market
+    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId });
+    if (direct) {
+      await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
+      const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
+      await tellCompany(tx, direct.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
+    }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: input.visibility, hold: input.paymentTerms.hold } });
-    return did(`Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

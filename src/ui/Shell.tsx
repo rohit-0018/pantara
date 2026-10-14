@@ -15,7 +15,7 @@ export const MORE = [
   { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" },
 ] as const;
 
-export function Shell({ actor, unread, children }: { actor: Actor | null; unread: number; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, children }: { actor: Actor | null; unread: number; termsDue?: boolean; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -59,6 +59,7 @@ export function Shell({ actor, unread, children }: { actor: Actor | null; unread
           <nav className="hidden md:flex gap-3">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
           <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">Confirm your email to act</Link>}
+          {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
         </header>
         <main className="px-4 md:px-6 pb-24 md:pb-10">{children}</main>
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">

@@ -20,3 +20,22 @@ onEvent("settings.changed", async (e, tx) => {
     }
   }
 });
+
+// a job between two companies opens the way for anything one held from the other: on acceptance for rules that
+// need a counterparty, on confirmation for "worked with" (the rule itself decides, through mayWrite)
+for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, async (e, tx) => {
+  const d = (e.data ?? {}) as { posterCompanyId?: string; holderCompanyId?: string };
+  if (!d.posterCompanyId || !d.holderCompanyId) return;
+  for (const [from, to] of [[d.posterCompanyId, d.holderCompanyId], [d.holderCompanyId, d.posterCompanyId]] as const) {
+    const held = await tx.selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
+      .select(["m.id", "m.conversation_id", "m.body"]).where("m.state", "=", "held").where("m.company_id", "=", from).where("cm.company_id", "=", to).execute();
+    for (const h of held) {
+      const a = await mayWrite(tx, from, to);
+      if (!a.ok) continue;
+      await tx.updateTable("messages").set({ state: "released", held_reason: null }).where("id", "=", h.id).execute();
+      await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", h.conversation_id).execute();
+      const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", to).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+      for (const pp of people) await notify(tx, { personId: pp.person_id, companyId: to, category: "messages", kind: "message.released", title: "A held message reached you", body: h.body.slice(0, 160), href: `/inbox/${h.conversation_id}` });
+    }
+  }
+});

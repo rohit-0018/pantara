@@ -4,6 +4,7 @@ import "./globals.css";
 import { viewer } from "@/core/session";
 import { Shell } from "@/ui/Shell";
 import { unreadCount } from "@/core/notify";
+import { termsStatus } from "@/modules/accounts/queries";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
 const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -19,10 +20,11 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const actor = await viewer();
   const unread = actor ? await unreadCount(actor.personId) : 0;
+  const terms = actor ? (await termsStatus(actor.personId)).mustReaccept : false;
   return (
     <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body>
-        <Shell actor={actor} unread={unread}>{children}</Shell>
+        <Shell actor={actor} unread={unread} termsDue={terms}>{children}</Shell>
       </body>
     </html>
   );

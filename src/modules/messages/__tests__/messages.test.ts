@@ -138,4 +138,22 @@ describe("messages", () => {
     expect((await myCases(a.co.id)).reports[0]).toMatchObject({ id: r.reportId, kind: "conversation", against: false });
     expect(await report({ conversationId: c.conversationId, reason: "Not mine." }, { actor: (await company()).actor })).toMatchObject({ ok: false, code: "not-found" });
   });
+
+  it("a held message is released when the two companies start a job together; sending is rate-limited per minute", async () => {
+    // @spec §Messages · 8; §Security · 5
+    await fields();
+    const poster = await company(); const holder = await company();
+    await updateSettings({ contactRule: "worked_with" }, { actor: holder.actor });
+    const c = shows(await open({ toCompanyId: holder.co.id, body: "We would like to work with you." }, { actor: poster.actor }));
+    expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // held: the holder sees nothing yet
+    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // "worked with" means confirmed, not accepted
+    await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+    expect((await thread(c.conversationId, holder.co.id))!.messages.map((m) => m.state)).toEqual(["released"]);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).execute()).map((n) => n.kind)).toContain("message.released");
+    let refused = null;
+    for (let i = 0; i < 12; i++) { const r = await send({ conversationId: c.conversationId, body: `Message ${i}` }, { actor: poster.actor }); if (!r.ok) { refused = r; break; } }
+    expect(refused).toMatchObject({ ok: false, code: "rate-limited" });
+  });
 });

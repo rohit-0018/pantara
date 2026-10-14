@@ -9,17 +9,17 @@ export type EdgeFilters = { field?: string; from?: Date; to?: Date; minPrice?: b
 /** First-degree edges: one per counterparty, from confirmed/paid jobs (solid) plus confirmed vouches (dotted). */
 export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: Actor | null = null) {
   let q = db().selectFrom("jobs as j").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when j.company_id = ${companyId} then j.holder_company_id else j.company_id end`))
-    .select(["c.id", "c.handle", "c.name", "c.score", sql<number>`count(*)`.as("jobs"), sql<Date>`min(j.accepted_at)`.as("first_at"), sql<Date>`max(coalesce(j.confirmed_at, j.paid_at, j.accepted_at))`.as("last_at"), sql<number>`count(*) filter (where j.state in ('confirmed', 'paid'))`.as("settled"), sql<string>`sum(j.price)::text`.as("total"), sql<string[]>`array_agg(distinct j.field_id)`.as("fields"), sql<string[]>`array_agg(distinct j.currency)`.as("currencies")])
+    .select(["c.id", "c.handle", "c.name", "c.score", sql<number>`count(*)`.as("jobs"), sql<Date>`min(j.accepted_at)`.as("first_at"), sql<Date>`max(coalesce(j.confirmed_at, j.paid_at, j.accepted_at))`.as("last_at"), sql<number>`count(*) filter (where j.state in ('confirmed', 'paid'))`.as("settled"), sql<string>`string_agg(j.currency || ':' || j.price::text, ',')`.as("sums"), sql<string>`sum(j.price)::text`.as("total"), sql<string[]>`array_agg(distinct j.field_id)`.as("fields"), sql<string[]>`array_agg(distinct j.currency)`.as("currencies")])
     // an accepted job draws the line (SPEC §The network · 2); settled counts how many of them both sides confirmed
     .where("j.state", "in", ["accepted", "delivered", "confirmed", "paid"]).where((eb) => eb.or([eb("j.company_id", "=", companyId), eb("j.holder_company_id", "=", companyId)]));
   if (f.field) q = q.where("j.field_id", "=", f.field);
   if (f.from) q = q.where("j.accepted_at", ">=", f.from);
   if (f.to) q = q.where("j.accepted_at", "<=", f.to);
   if (f.minPrice !== undefined) q = q.where("j.price", ">=", f.minPrice.toString());
-  const solid = (await q.groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy(sql`count(*) desc`).execute()).map((e) => ({ ...e, jobs: Number(e.jobs), settled: Number(e.settled), total: BigInt(e.total), kind: "solid" as const }));
+  const solid = (await q.groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy(sql`count(*) desc`).execute()).map((e) => { const totals: Record<string, bigint> = {}; for (const part of (e.sums ?? "").split(",").filter(Boolean)) { const [c, v] = part.split(":"); totals[c!] = (totals[c!] ?? 0n) + BigInt(v!); } return { ...e, jobs: Number(e.jobs), settled: Number(e.settled), total: BigInt(e.total), totals, kind: "solid" as const }; });
   const vouches = await db().selectFrom("vouches as v").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when v.from_company_id = ${companyId} then v.to_company_id else v.from_company_id end`))
     .select(["c.id", "c.handle", "c.name", "c.score"]).where("v.state", "=", "confirmed").where((eb) => eb.or([eb("v.from_company_id", "=", companyId), eb("v.to_company_id", "=", companyId)])).execute();
-  const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id)).map((v) => ({ ...v, jobs: 0, settled: 0, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
+  const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id)).map((v) => ({ ...v, jobs: 0, settled: 0, totals: {} as Record<string, bigint>, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
   return redactForViewer(db(), viewer, [...solid, ...dotted]);
 }
 

@@ -29,7 +29,7 @@ export default async function Requests() {
           <div className="grid gap-2">{open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (
-              <Card key={r.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
+              <Card key={r.id} id={r.id} tone="sunk" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px] target:ring-2 target:ring-brand">
                 <div><Link className="font-semibold underline" href={`/record/${r.from_handle}`}>{r.from_name}</Link> {KIND[r.kind] ?? r.kind}{v && <> · {v.field_name} · {v.year}</>}{r.body && <div className="text-ink-2 mt-0.5">{r.body}</div>}<div className="text-[12px] text-ink-3">{fmtDateTime(r.created_at, tz)}</div></div>
                 {r.kind !== "vouch" && <div className="flex gap-2"><ActForm action={respondRequestAction} submit={r.kind === "introduction" ? "Agree and open a room" : "Accept"} tone="dark" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm action={respondRequestAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
                 {r.kind === "vouch" && <div className="flex gap-2"><ActForm action={confirmVouchAction} submit="Confirm" tone="dark" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm><ActForm action={ignoreVouchAction} submit="Ignore" tone="line" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm></div>}

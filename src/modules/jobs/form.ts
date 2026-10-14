@@ -14,7 +14,7 @@ export function bodyFrom(d: FormData) {
     deadline: opt(d, "deadline") ?? null,
     criteria: d.getAll("criteria").map(String).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })),
     paymentTerms: { hold: str(d, "hold") ?? "on_accept", kinds: d.getAll("kinds").map(String).filter(Boolean), upfrontPct: str(d, "upfrontPct") ?? "0" },
-    visibility: str(d, "visibility") ?? "public", societyId: opt(d, "societyId") ?? null,
+    visibility: str(d, "visibility") ?? "public", societyId: opt(d, "societyId") ?? null, inviteCompanyId: opt(d, "inviteCompanyId") || undefined,
   };
 }
 

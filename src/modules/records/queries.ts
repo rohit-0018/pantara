@@ -41,7 +41,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     db().selectFrom("vouches as v").innerJoin("companies as o", "o.id", "v.from_company_id").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "v.year", "v.confirmed_at", "o.name as from_name", "o.handle as from_handle", "f.name as field_name"]).where("v.to_company_id", "=", company.id).where("v.state", "=", "confirmed").orderBy("v.confirmed_at", "desc").execute(),
     db().selectFrom("record_views").select([sql<number>`count(*)`.as("n"), sql<string[]>`array_remove(array_agg(distinct country), null)`.as("countries")]).where("company_id", "=", company.id).where("at", ">", new Date(Date.now() - 30 * 86400_000)).executeTakeFirst(),
     db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
-    db().selectFrom("score_history").select(["at", "score", "components", "cause_event_id"]).where("company_id", "=", company.id).orderBy("at", "desc").limit(60).execute(),
+    db().selectFrom("score_history as h").leftJoin("events as e", "e.id", "h.cause_event_id").select(["h.at", "h.score", "h.components", "h.cause_event_id", "e.name as cause_name", "e.data as cause_data"]).where("h.company_id", "=", company.id).orderBy("h.at", "desc").limit(60).execute(),
   ]);
   const hiddenIds = new Set(hidden.map((h) => h.job_id));
   const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));

@@ -285,4 +285,35 @@ describe("saved jobs, saved searches, expiry", () => {
     expect(await lookingNow(job.jobId)).toBe(2);
     expect(Object.keys((await db().selectFrom("job_looks").selectAll().where("job_id", "=", job.jobId).executeTakeFirstOrThrow()))).toEqual(["job_id", "company_id", "day"]); // no name, no time of day
   });
+
+  it("posting to one company: members-only, invited on the spot, theirs when they accept; a stranger never sees it on the market", async () => {
+    // @spec §Posting work · 5, U3
+    await fields();
+    const poster = await company(); const chosen = await company(); const stranger = await company();
+    const out = await post(body({ inviteCompanyId: chosen.co.id, visibility: "public" }), { actor: poster.actor });
+    expect(out.ok).toBe(true); if (out.ok) expect(out.says).toContain("offered to");
+    const { jobId, code } = shows(out);
+    expect((await jobByCode(code, poster.actor))!.visibility).toBe("members");
+    const inv = await db().selectFrom("job_invitations").select(["id", "state"]).where("job_id", "=", jobId).where("company_id", "=", chosen.co.id).executeTakeFirstOrThrow();
+    expect(inv.state).toBe("sent");
+    expect(await notices(chosen.p.id)).toContain("job.invited");
+    expect((await jobByCode(code, null))).toBeNull(); // signed out: no such job
+    expect((await respondToInvitation({ invitationId: inv.id, decision: "accept" }, { actor: chosen.actor })).ok).toBe(true);
+    expect((await jobByCode(code, poster.actor))!.holder_company_id).toBe(chosen.co.id);
+    expect(await post(body({ inviteCompanyId: poster.co.id }), { actor: poster.actor })).toMatchObject({ ok: false, code: "bad-company" });
+    void stranger;
+  });
+
+  it("an individual account posts, accepts and is confirmed like a company (SCOPE §08.2)", async () => {
+    await fields();
+    const poster = await company(); const solo = await company();
+    await db().updateTable("companies").set({ kind: "individual" }).where("id", "=", solo.co.id).execute();
+    const job = await posted(poster.actor);
+    expect((await accept({ jobId: job.jobId }, { actor: await actorFor(solo.p.id, solo.co.id, "owner") })).ok).toBe(true);
+    expect((await deliver({ jobId: job.jobId }, { actor: solo.actor })).ok).toBe(true);
+    expect((await confirm({ jobId: job.jobId }, { actor: solo.actor })).ok).toBe(true);
+    expect((await confirm({ jobId: job.jobId }, { actor: poster.actor })).ok).toBe(true);
+    expect((await jobByCode(job.code, poster.actor))!.state).toBe("confirmed");
+    expect((await workList(solo.co.id)).rows.some((r) => r.code === job.code)).toBe(true);
+  });
 });

@@ -21,6 +21,8 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   if (saved) sp = { ...(saved.params as SP), view: sp.view };
   const params = { field: sp.field?.slice(0, 8), days: sp.days ? Number(sp.days) : undefined, sizeMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, sizeMax: sp.max ? toMinor(sp.max) ?? undefined : undefined, currency: sp.currency };
   const [rows, behind, moves] = await Promise.all([stats(params), sp.field ? jobsBehind(sp.field, params) : [], sp.field ? movement(sp.field, sp.currency ?? "GBP") : []]);
+  // every saved view is answered on open, not only when clicked (SPEC §Prices · 6): one line per view, its first three fields
+  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(v.params as Parameters<typeof stats>[0])).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}`; };
   return (
@@ -47,6 +49,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           </div>
         )}
       </Room>
+      {answered.length > 0 && <Room><Meta>Your saved views, answered now</Meta><div className="mt-2 grid gap-1 text-[13px]">{answered.map(({ v, rows: vr }) => <div key={v.id} className="flex gap-2 flex-wrap items-center"><Link className="font-semibold underline" href={`/prices?view=${v.id}`}>{v.name}</Link>{vr.length === 0 ? <span className="text-ink-3">nothing settled in it yet</span> : vr.map((r) => <span key={r.fieldId}>{r.fieldName}: {r.thin ? `too few to say (${r.n})` : `${fmt(r.p50!, r.currency)} median of ${r.n}`}</span>)}</div>)}</div></Room>}
       {rows.length === 0 ? <EmptyState title="Nothing settled in this view yet" what="Figures appear when real work is confirmed by both sides. Nothing here is estimated." next={{ label: "Open the market", href: "/market" }} /> : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">{rows.map((r) => (
           <Card key={r.fieldId}>

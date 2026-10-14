@@ -26,10 +26,11 @@ export const offer = defineAct({
     const id = uuidv7();
     await tx.insertInto("vouches").values({ id, from_company_id: actor.companyId!, to_company_id: to.id, field_id: input.fieldId, year: input.year, offered_by_person_id: actor.personId }).execute();
     // the offer reaches the recipient as one request in their inbox, and nobody else sees it (SPEC §Vouches · 2, 3)
-    await tx.insertInto("requests").values({ id: uuidv7(), kind: "vouch", from_company_id: actor.companyId!, to_company_id: to.id, subject_type: "vouch", subject_id: id }).execute();
+    const requestId = uuidv7();
+    await tx.insertInto("requests").values({ id: requestId, kind: "vouch", from_company_id: actor.companyId!, to_company_id: to.id, subject_type: "vouch", subject_id: id }).execute();
     const ev = await emit({ name: "vouch.offered", subjectType: "vouch", subjectId: id, data: { toCompanyId: to.id, fieldId: input.fieldId, year: input.year } });
     const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", to.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: to.id, category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: "Confirm it and it shows on both records; ignore it and they are never told.", href: "/inbox/requests", eventId: ev.id });
+    for (const p of people) await notify(tx, { personId: p.person_id, companyId: to.id, category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: "Confirm it and it shows on both records; ignore it and they are never told.", href: `/inbox/requests#${requestId}`, eventId: ev.id });
     return did(`Offered. ${to.name} sees one request; nothing shows anywhere until they confirm.`, { shows: { vouchId: id } });
   },
 });

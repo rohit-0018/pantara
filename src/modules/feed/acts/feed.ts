@@ -106,7 +106,7 @@ export const offer = defineAct({
     await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body: input.body }).execute();
     const job = await tx.selectFrom("jobs").select("code").where("id", "=", p.job_id).executeTakeFirstOrThrow();
     await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id } });
-    await tellCompany(tx, p.company_id, { kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: "/inbox/requests" });
+    await tellCompany(tx, p.company_id, { kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}` });
     return did(`Your offer on ${job.code} reached the poster as a request.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
   },
 });

@@ -16,8 +16,8 @@ export function Room({ tone = "paper", className, children, as: Tag = "section",
   return <Tag id={id} className={clsx("rounded-[40px] px-6 py-7 md:px-10 md:py-9", TONE[tone], className)}>{children}</Tag>;
 }
 
-export function Card({ className, children, tone = "paper" }: { className?: string; children: React.ReactNode; tone?: Tone }) {
-  return <div className={clsx("rounded-[20px] p-5", TONE[tone], className)}>{children}</div>;
+export function Card({ className, children, tone = "paper", id }: { className?: string; children: React.ReactNode; tone?: Tone; id?: string }) {
+  return <div id={id} className={clsx("rounded-[20px] p-5", TONE[tone], className)}>{children}</div>;
 }
 
 export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
