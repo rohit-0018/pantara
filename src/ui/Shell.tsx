@@ -59,8 +59,8 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
         <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
           <nav className="hidden md:flex gap-3 flex-wrap">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
           <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
-          {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">Confirm your email to act</Link>}
-          {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
+          {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
+          {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
         </header>
         <main className="px-4 md:px-6 pb-24 md:pb-10">{children}</main>
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">

@@ -15,7 +15,7 @@ export default async function OpsHome() {
     <Room>
       <Display>Operator</Display>
       <Lead className="mt-2">What needs a person, counted from the database just now.</Lead>
-      {!reach.ok && <p className="mt-4 text-[14px] font-semibold text-brand-hi">The database did not answer: {reach.error}. Nothing below is known.</p>}
+      {!reach.ok && <p className="mt-4 text-[14px] font-semibold text-ink">The database did not answer: {reach.error}. Nothing below is known.</p>}
       <div className="grid md:grid-cols-3 gap-3 mt-5">
         {tiles.map(([label, n, href]) => (
           <Link key={label} href={href} className="block"><Card tone="sunk"><Meta>{label}</Meta><div className="font-display font-[800] text-[32px] tracking-[-0.03em] mt-1">{n}</div></Card></Link>

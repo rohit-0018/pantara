@@ -43,10 +43,11 @@ export const usdcRail: PaymentRail = {
   async payout() { return { status: "needs_operator", says: "An operator sends the payout in USDC and records the hash." }; },
 };
 
-async function stripe(path: string, body: Record<string, string>): Promise<Record<string, unknown>> {
+async function stripe(path: string, body: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  const res = await fetch(`https://api.stripe.com/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
+  // a key per hold and verb: Stripe answers a retry with the first result instead of moving the money again
+  const res = await fetch(`https://api.stripe.com/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
   const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new Error(`stripe ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? json).slice(0, 300)}`);
   return json;
@@ -65,12 +66,12 @@ export const stripeRail: PaymentRail = {
   },
   async release(h, split) {
     if (!split.payeeDestinationRef) return { status: "needs_operator", says: "The payee has no connected account yet; the money stays on the platform balance until they add one." };
-    const t = await stripe("/transfers", { amount: split.payeeMinor.toString(), currency: h.currency.toLowerCase(), destination: split.payeeDestinationRef, transfer_group: `hold:${h.id}`, "metadata[hold_id]": h.id });
+    const t = await stripe("/transfers", { amount: split.payeeMinor.toString(), currency: h.currency.toLowerCase(), destination: split.payeeDestinationRef, transfer_group: `hold:${h.id}`, "metadata[hold_id]": h.id }, `release:${h.id}`);
     return { status: "done", ref: String(t.id) };
   },
   async refund(h) {
     if (!h.railRef?.startsWith("pi_")) return { status: "needs_operator", says: "No payment intent is recorded for this hold; refund by hand." };
-    const r = await stripe("/refunds", { payment_intent: h.railRef, "metadata[hold_id]": h.id });
+    const r = await stripe("/refunds", { payment_intent: h.railRef, "metadata[hold_id]": h.id }, `refund:${h.id}`);
     return { status: "done", ref: String(r.id) };
   },
   async payout() { return { status: "done", ref: "stripe-connect-schedule" }; },

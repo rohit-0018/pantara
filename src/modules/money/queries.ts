@@ -80,7 +80,7 @@ export async function opsMoney() {
   const waiting = (await holdRow().select("j.delivered_at").where("h.state", "=", "held").where("j.state", "=", "delivered").where("j.delivered_at", "<", new Date(Date.now() - 7 * 86400_000)).orderBy("j.delivered_at", "asc").limit(100).execute())
     .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   // delivered, never funded: the payer owes a hold that nothing will release; the operator asks or decides
-  const unfunded = (await holdRow().select("j.delivered_at").where("h.state", "=", "pending").where("j.state", "in", ["delivered", "confirmed"]).orderBy("j.delivered_at", "asc").limit(100).execute())
+  const unfunded = (await holdRow().select("j.delivered_at").where("h.state", "=", "pending").where("h.rail_ref", "is", null).where("j.state", "in", ["delivered", "confirmed"]).orderBy("j.delivered_at", "asc").limit(100).execute())
     .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   return {
     waiting, unfunded,

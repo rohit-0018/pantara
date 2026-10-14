@@ -88,6 +88,12 @@ Save this search saving nothing when only a lens was on, and "wants" bypassing t
 audience; all fixed. Then: the operator's queue of money held a week past delivery with one
 tick missing, the operator pages in the axe and phone sweep, a job cut from a message naming
 its thread. 135 tests, 28 journeys plus the operator sweep.
+Its verifier's leftovers followed: the thread link only for somebody who can open the
+thread, a delivered job whose hold was never funded in the operator's queue, archived rooms
+out of the inbox count, the platform page's "nothing recorded yet" warnings in ink so the
+operator sweep covers it, a failed SEO scan refunding its credits, engine calls naming rules
+or templates when no model answered, and reconcile asking the rail again for a hold released
+over an hour ago without a reference. 136 tests, 29 journeys.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has

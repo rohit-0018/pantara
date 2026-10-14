@@ -80,7 +80,9 @@ registerJob("rails.reconcile", async () => {
   // and the rail is asked again: a queue row per stuck hold unless one is still waiting (a rail that can act retries; the manual rail says "operator" again, which costs nothing)
   for (const h of stuck) {
     const kind = h.state === "refunded" ? "money.refund" : "money.release";
-    const waiting = await db().selectFrom("jobs_queue").select("id").where("kind", "=", kind).where("done_at", "is", null).where("failed_at", "is", null).where(sql<boolean>`payload->>'holdId' = ${h.id}`).executeTakeFirst();
-    if (!waiting) await enqueue(kind, { holdId: h.id });
+    const rows = await db().selectFrom("jobs_queue").select(["id", "done_at", "failed_at"]).where("kind", "=", kind).where(sql<boolean>`payload->>'holdId' = ${h.id}`).execute();
+    if (rows.some((r) => !r.done_at && !r.failed_at)) continue;
+    if (rows.length >= 24) { if (rows.length === 24) await recordFault({ route: "job:rails.reconcile", message: `hold ${h.id} (${h.rail}) has been asked ${rows.length} times without a reference; an operator must look` }); continue; } // a day of asking is enough
+    await enqueue(kind, { holdId: h.id });
   }
 });

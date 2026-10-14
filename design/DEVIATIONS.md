@@ -55,7 +55,7 @@ resolved row gets its resolution.
 | 2026-10-14 | us (SCOPE audit 2) | Link previews exist for records; detail pages (job, project, society, invoice) carry only a title | Week 4 polish | Built 2026-10-14: job, project, society, pair, invoice and Studio plan carry title and description |
 | 2026-10-14 | us (SCOPE audit 2) | Help is four static answers and a ticket; the operator's reply reaches the member by mail only | SPEC §Help | Answers shown on /help under the ticket since 2026-10-14; static answers remain four |
 | 2026-10-14 | us (SCOPE audit 2) | Plan cards promise "network reach N steps"; reach is 3 hops for everyone | The cap was designed, not wired | Open: client decides whether reach is a plan feature; otherwise the line comes off the card |
-| 2026-10-14 | us (SCOPE audit 2) | The SEO scan reads a public site URL, not the company profile, and queries no engine | design/09 phase A; GEO needs an engine key | Open: client decides scope; needs keys |
+| 2026-10-14 | us (SCOPE audit 2) | The SEO scan reads a public site URL, not the company profile, and queries no engine | design/09 phase A; GEO needs an engine key | Open: client decides scope; needs keys. A failed scan refunds its credits (2026-10-14). |
 | 2026-10-14 | us (SCOPE audit 2) | Buying a plan on a host without Stripe keys stays "pending" until an operator records the payment | `RAIL_FIAT` defaults to `manual`; Stripe test keys are not yet provided | Blocked: Rohit (Stripe test keys) |
 | 2026-10-14 | us (SCOPE audit 2) | VAT is not computed on the fee line; `companies.vat_rate` is stored and unused | Rate and registration are the client's | Open: client decides |
 

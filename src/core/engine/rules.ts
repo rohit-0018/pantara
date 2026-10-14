@@ -53,7 +53,9 @@ export function cutFromTemplates(req: DecomposeRequest): DecomposeResult | null 
 export const rulesEngine: DecisionEngine = {
   name: "rules",
   async decompose(req) {
-    return cutFromTemplates(req) ?? refusal(req.objective, req.templates, fits(req.objective, req.templates));
+    const fromTemplates = cutFromTemplates(req);
+    if (fromTemplates) return { ...fromTemplates, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } }; // the same name whichever adapter served it
+    return refusal(req.objective, req.templates, fits(req.objective, req.templates));
   },
   answer: answerByRules,
 };

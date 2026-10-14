@@ -55,7 +55,7 @@ describe("SEO & GEO", () => {
       expect(failed.state).toBe("failed");
       expect(failed.error).toContain("connection refused");
       const refund = await db().selectFrom("credit_ledger").select("delta").where("reason", "=", `refund:visibility:${bad.scanId}`).execute();
-      expect(refund.map((r) => r.delta)).toEqual(failed.credits > 0 ? [failed.credits] : []); // a failed scan costs nothing
+      expect(refund.map((r) => r.delta)).toEqual([12]); // a failed scan costs nothing: the 12 come back
     } finally { setFetchForTests(null); }
   });
 });
