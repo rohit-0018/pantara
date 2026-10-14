@@ -53,7 +53,7 @@ Accounts, password `correct-horse-battery-staple` for all:
 ## 6. Inbox and requests (dev-owner)
 1. `/inbox`: counters ("N waiting on you · N unread · N rooms that built themselves"), lenses People / Rooms / Societies; a thread with Northwind, archived (toggle "Archived") with Marrow, muted with Ferro.
 2. The thread with Ione: your message is "held" with the sentence that they take messages from nobody right now.
-3. `/inbox/requests`: a vouch offered to you (Accept → it lists on your record, the score does not move), the Capital table invitation (Accept → you are a member), Halide's offer on your Wire post (Accept → an invitation on the job).
+3. `/inbox/requests`: a vouch offered to you (Accept → it lists on your record, the score does not move), the Capital table invitation under "Societies that invited you" (Open and apply → the runners admit you), Halide's offer on your Wire post (Accept → an invitation on the job).
 4. Open a job room from the job page ("Open the room with …").
 
 ## 7. Societies, network, record
