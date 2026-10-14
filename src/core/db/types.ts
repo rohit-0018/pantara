@@ -879,6 +879,7 @@ export interface Reports {
   owner_person_id: string | null;
   reason: string;
   state: Generated<string>;
+  subject_company_id: string | null;
   subject_id: string;
 }
 

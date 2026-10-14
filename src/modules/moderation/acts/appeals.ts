@@ -18,7 +18,7 @@ export const reportCompany = defineAct({
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const c = await tx.selectFrom("companies").select("id").where("id", "=", input.companyId).executeTakeFirst();
     if (!c) throw new Refused("No such company.", "not-found");
-    const id = await fileReport(tx, actor, "company", c.id, input.reason, input.evidence ? { evidence: input.evidence } : null);
+    const id = await fileReport(tx, actor, "company", c.id, input.reason, input.evidence ? { evidence: input.evidence } : null, c.id);
     await emit({ name: "report.filed", subjectType: "report", subjectId: id, data: { kind: "company", companyId: c.id } });
     return did("Reported with your reason and evidence. Follow it from Help; you are told when it is decided.", { href: "/help", shows: { reportId: id } });
   },

@@ -44,7 +44,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Room>
           <div className="font-semibold">Reports and appeals</div>
           <ul className="mt-3 grid gap-2 text-[13.5px]">
-            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>Report · {r.kind} · {r.reason.slice(0, 80)}</span><span><Pill>{r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">{r.decision_reason}</span>}</span></li>)}
+            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · report <Mono>{r.id}</Mono></>}</span><span><Pill>{r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">{r.decision_reason}</span>}</span></li>)}
             {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
           </ul>
         </Room>

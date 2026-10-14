@@ -38,6 +38,12 @@ export async function notify(t: Tx, n: Notice): Promise<string> {
   return id;
 }
 
+/** One notice per owner and manager of a company (viewers are not told of decisions against it). */
+export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "personId" | "companyId">): Promise<void> {
+  const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+  for (const p of people) await notify(t, { ...n, personId: p.person_id, companyId });
+}
+
 export async function unreadCount(personId: string): Promise<number> {
   const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n"))
     .where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirst();

@@ -29,6 +29,10 @@ describe("reports and appeals", () => {
     const pr = shows(await reportPost({ postId: pid, reason: "Spam" }, { actor: a.actor }));
     await decideReport({ reportId: pr.reportId, decision: "upheld", reason: "Looked like spam." }, { actor: op });
     expect((await postWithReplies(pid, null))!.tombstone).toBe(true);
+    // the company the decision went against sees it on Help and is told, so it can appeal (SPEC §Help and support); the reporter's list does not call it "against"
+    expect((await myCases(b.co.id)).reports.find((x) => x.id === pr.reportId)).toMatchObject({ against: true, decision: "upheld" });
+    expect((await myCases(a.co.id)).reports.find((x) => x.id === pr.reportId)).toMatchObject({ against: false });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("report.upheld_against");
     const ap = shows(await appeal({ reportId: pr.reportId, about: "My removed post", body: "It was a real post about real work, not spam at all." }, { actor: b.actor }));
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ id: ap.appealId, state: "open" });
     expect(await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "On review it is not spam." }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-found" });

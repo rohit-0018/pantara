@@ -119,6 +119,14 @@ section	lines	file	test
 §Messages	6, 7, 8, U1, U2	tests/journeys/week-3.spec.ts	messages: the contact rule holds a message and releases it when the recipient opens up
 §Societies	3, 4, 6, 10	tests/journeys/week-3.spec.ts	a society with a score bar refuses with what would pass; opened, it admits; a room post is for members; the Wire carries a job offer
 §The feed	1, 2, 4	tests/journeys/week-3.spec.ts	a society with a score bar refuses with what would pass; opened, it admits; a room post is for members; the Wire carries a job offer
+§The assistant	1, 2, 3, 5, U1, U2	tests/journeys/week-4.spec.ts	assistant: an answer names its rows and its cost; a question outside the shapes is refused by name
+§Prices and market data	1, 2, U1	tests/journeys/week-4.spec.ts	prices and search: a figure under the threshold says it is thin; the export answers; search finds the job
+§Search	1, 2	tests/journeys/week-4.spec.ts	prices and search: a figure under the threshold says it is thin; the export answers; search finds the job
+§The platform underneath		tests/journeys/week-4.spec.ts	seo: a scan of a private address is refused by the guard and the failure is stored plainly, never a score
+§Notifications	4, 5, U3	tests/journeys/week-4.spec.ts	notifications: a preference is one row per kind; security cannot be switched off
+§The feed	5	tests/journeys/week-4.spec.ts	moderation: a report is a queue row; upheld removes the post and tells both sides; an appeal can reverse it
+§Societies	10	tests/journeys/week-4.spec.ts	moderation: a report is a queue row; upheld removes the post and tells both sides; an appeal can reverse it
+§The platform underneath	3, 7	tests/journeys/week-4.spec.ts	moderation: a report is a queue row; upheld removes the post and tells both sides; an appeal can reverse it
 §Security and access control	U1	tests/unit/contract.test.ts	every act file calls may() unless every act in it is open to anybody
 §The platform underneath	8, U6	tests/unit/contract.test.ts	operator addresses are never linked from member surfaces
 §Notifications	6, U5	tests/unit/contract.test.ts	every notification href points at a route that exists

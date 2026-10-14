@@ -161,7 +161,7 @@ export const report = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const p = await live(tx, input.postId);
-    const id = await fileReport(tx, actor, "post", p.id, input.reason, { body: p.body.slice(0, 500) });
+    const id = await fileReport(tx, actor, "post", p.id, input.reason, { body: p.body.slice(0, 500) }, p.company_id);
     await emit({ name: "report.filed", subjectType: "report", subjectId: id, data: { kind: "post", postId: p.id } });
     return did("Reported. It is in the moderation queue; you can follow it from Help.", { shows: { reportId: id } });
   },
