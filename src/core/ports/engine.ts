@@ -100,7 +100,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
   const after = await runTx(async (tx) => {
   await tx.insertInto("engine_calls").values({
-    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: eng.name, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
+    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
     input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
     refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? "engine error" : null,
   }).execute();

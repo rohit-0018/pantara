@@ -31,7 +31,7 @@ export function parseDecomposition(input: unknown, registry: DecomposeRequest["r
 /** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
 async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const key = env().ANTHROPIC_API_KEY;
-  if (!key) return answerByRules(req);
+  if (!key) return { ...answerByRules(req), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; // no key: the rules answered, and the call record says so
   const model = env().ENGINE_MODEL_CHEAP;
   const messages: unknown[] = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body })), { role: "user", content: req.question.slice(0, 2000) }];
   const sources: Source[] = [];
@@ -67,9 +67,9 @@ export const claudeEngine: DecisionEngine = {
   answer: answerWithClaude,
   async decompose(req) {
     const fromTemplates = cutFromTemplates(req);
-    if (fromTemplates) return fromTemplates;
+    if (fromTemplates) return { ...fromTemplates, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
     const key = env().ANTHROPIC_API_KEY;
-    if (!key) return refusal(req.objective, req.templates, fits(req.objective, req.templates));
+    if (!key) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
     const model = env().ENGINE_MODEL;
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} (${r.field}): ${r.name}`).join("\n");
     const res = await fetch("https://api.anthropic.com/v1/messages", {
