@@ -27,11 +27,12 @@ describe("the directory", () => {
     await fields();
     const tag = `dir${Date.now().toString(36)}`;
     const me = await company(`${tag} Me`); const a = await company(`${tag} Alpha`); const b = await company(`${tag} Beta`); const c = await company(`${tag} Gamma`);
-    await setFields({ worked: ["PR"], wanted: [] }, { actor: a.actor }); await setFields({ worked: ["FE"], wanted: [] }, { actor: b.actor });
+    await setFields({ worked: ["PR"], wanted: ["FE"] }, { actor: a.actor }); await setFields({ worked: ["FE"], wanted: [] }, { actor: b.actor });
     await db().updateTable("companies").set({ location: "Lisbon", size: "2-10" }).where("id", "=", a.co.id).execute();
     await db().updateTable("companies").set({ in_directory: false }).where("id", "=", c.co.id).execute();
     await settle(me, a); await settle(b, a); await settle(me, b);
     const all = await companies({ q: tag }, me.co.id);
+    expect(all.find((r) => r.name === `${tag} Alpha`)).toMatchObject({ fields: ["PR"], wanted: ["FE"] }); // pills are worked fields; wanted is said separately
     expect(all.map((r) => r.name)).toEqual([`${tag} Alpha`, `${tag} Beta`, `${tag} Me`]); // most deliveries first, never plan
     expect(all[0]).toMatchObject({ deliveries: 2, mutuals: 1 }); // Beta worked with Alpha and with me
     expect(all.map((r) => r.name)).not.toContain(`${tag} Gamma`);

@@ -18,5 +18,6 @@ export const PlanRow = z.object({
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional() });
-export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: z.coerce.date().optional().nullable() });
+export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: z.coerce.date().optional().nullable(),
+  hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });

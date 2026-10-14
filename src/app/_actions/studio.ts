@@ -21,6 +21,6 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
 }
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));
-  return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: opt(d, "deadline") ?? null });
+  return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: opt(d, "deadline") ?? null, hold: opt(d, "hold"), visibility: opt(d, "visibility") });
 }
 export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deletePlan({ planId: str(d, "planId") }); }

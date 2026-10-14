@@ -134,7 +134,7 @@ export const postPlan = defineAct({
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
-      const body = JobBody.parse({ title: r.title, description: p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
+      const body = JobBody.parse({ title: r.title, description: p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
       const out = await writeJob(tx, actor, body);
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });

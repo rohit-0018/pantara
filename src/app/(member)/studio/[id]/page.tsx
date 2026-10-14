@@ -81,6 +81,8 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
             <input type="hidden" name="planId" value={plan.id} />
             <Field label="Project title"><Input name="title" defaultValue={plan.objective.slice(0, 160)} maxLength={160} /></Field>
             <Field label="Deadline for every job (optional)"><Input name="deadline" type="datetime-local" /></Field>
+            <Field label="Funds are held"><Select name="hold" defaultValue="on_accept"><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held</option></Select></Field>
+            <Field label="Who can see the jobs"><Select name="visibility" defaultValue="public"><option value="public">everyone</option><option value="members">members only</option></Select></Field>
             <div className="md:col-span-3 flex gap-2 flex-wrap text-[12.5px]">{plan.rows.map((r) => <label key={r.seq} className="flex gap-1 items-center"><input type="checkbox" name="seqs" value={r.seq} defaultChecked /> {r.seq}</label>)}<span className="text-ink-3">untick to leave a row out</span></div>
           </ActForm>
         </Room>

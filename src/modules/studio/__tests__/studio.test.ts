@@ -109,9 +109,10 @@ describe("the Studio", () => {
     if (!unpriced.ok) expect(unpriced.says).toContain("too thin");
     const plan = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
-    const part = await postPlan({ planId, seqs: [1] }, { actor: me.actor }); // part of the plan: the rest stays open, not stranded
+    const part = await postPlan({ planId, seqs: [1], hold: "on_post" }, { actor: me.actor }); // part of the plan: the rest stays open, not stranded
     expect(part, JSON.stringify(part)).toMatchObject({ ok: true });
     const partJob = (shows(part) as { jobs: { code: string }[] }).jobs[0]!;
+    expect(await jobByCode(partJob.code, me.actor)).toMatchObject({ visibility: "public", paymentTerms: { hold: "on_post" } }); // the terms chosen in the Studio travel with the job
     expect((await planById(planId, me.co.id))!.state).not.toBe("posted");
     expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
     // saving the plan again from the editor keeps the posted marker: row 1 still cannot be posted twice
