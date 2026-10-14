@@ -1,0 +1,211 @@
+import { describe, it, expect } from "vitest";
+import { db, tx } from "@/core/db/client";
+import { enqueue, runOnce } from "@/core/jobs";
+import { feeFor } from "@/core/money";
+import { signStripePayloadForTests, verifyStripeSignature } from "@/core/ports/rail";
+import "../jobs";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
+import { withdraw } from "@/modules/jobs/acts/post";
+import { fundHold, confirmReceipt } from "../acts/fund";
+import { recordRelease, recordRefund, decideDispute } from "../acts/settle";
+import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
+import { ledgerBalanced } from "../acts/ledger";
+import { storeWebhook } from "../acts/webhooks";
+import { processWebhook } from "../jobs";
+import { dashboard, holdForJob, invoicesOf, opsMoney } from "../queries";
+import { jobByCode } from "@/modules/jobs/queries";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import type { Actor } from "@/core/session";
+
+const tomorrow = () => new Date(Date.now() + 86400_000);
+async function company() {
+  const p = await makePerson();
+  const co = await makeCompany(p.id);
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() {
+  await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute();
+}
+async function postAndAccept(poster: Actor, holder: Actor, over: Record<string, unknown> = {}) {
+  const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor: poster }));
+  const a = await accept({ jobId: out.jobId }, { actor: holder });
+  if (!a.ok) throw new Error(a.says);
+  return out;
+}
+const balanced = async () => { const b = await ledgerBalanced(db()); expect(b.offending).toEqual([]); };
+async function operator() { return actorFor((await makePerson({ operator: true })).id); }
+
+describe("fee", () => {
+  it("rounds half to even on price × bps / 10000", () => {
+    // design/08 §Edge cases
+    expect(feeFor(1n, 250)).toBe(0n);
+    expect(feeFor(3n, 250)).toBe(0n);
+    expect(feeFor(999n, 250)).toBe(25n);
+    expect(feeFor(100n, 250)).toBe(2n);
+    expect(feeFor(300n, 250)).toBe(8n);
+    expect(feeFor(100000n, 250)).toBe(2500n);
+  });
+});
+
+describe("held funds on the manual rail", () => {
+  it("accept creates a pending hold; funding is a reference the operator confirms; both confirmations release; the operator's reference settles, invoices and the ledger follow", async () => {
+    // SCOPE p4 "Held funds"; design/08 §The lifecycle; review 13 A2, A5
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
+    const hold = await holdForJob(jobId);
+    expect(hold).toMatchObject({ state: "pending", amount: 100000n, payer_company_id: poster.co.id, payee_company_id: holder.co.id, rail: "manual" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).execute()).map((n) => n.kind)).toContain("hold.created");
+    expect(await fundHold({ holdId: hold!.id }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    const f = await fundHold({ holdId: hold!.id }, { actor: poster.actor });
+    expect(f.ok).toBe(true);
+    const reference = (shows(f) as { reference: string | null }).reference!;
+    expect(reference).toMatch(new RegExp(`^PT-${code}-`));
+    expect((await opsMoney()).receipts.map((h) => h.id)).toEqual([hold!.id]);
+    expect(await confirmReceipt({ holdId: hold!.id, reference }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const op = await operator();
+    expect((await confirmReceipt({ holdId: hold!.id, reference }, { actor: op })).ok).toBe(true);
+    expect((await holdForJob(jobId))!.state).toBe("held");
+    await balanced();
+    expect((await dashboard(poster.co.id)).totals.held).toEqual({ GBP: 100000n });
+
+    await deliver({ jobId }, { actor: holder.actor });
+    expect((await dashboard(holder.co.id)).owed.map((h) => h.code)).toEqual([code]);
+    await confirm({ jobId }, { actor: holder.actor });
+    expect((await holdForJob(jobId))!.state).toBe("held");
+    await confirm({ jobId }, { actor: poster.actor });
+    const released = await holdForJob(jobId);
+    expect(released).toMatchObject({ state: "released", releasePending: true, job_state: "confirmed" });
+    expect(BigInt(released!.fee_minor!)).toBe(2500n);
+    expect(BigInt(released!.payee_minor!)).toBe(97500n);
+    await balanced();
+    await runOnce(10_000, "test"); // money.release: manual rail → waits for an operator
+    expect((await holdForJob(jobId))!.releasePending).toBe(true);
+    expect((await jobByCode(code, poster.actor))!.state).toBe("confirmed");
+    expect((await opsMoney()).releases.map((h) => h.id)).toEqual([hold!.id]);
+    expect((await dashboard(holder.co.id)).owed[0]!.releasePending).toBe(true);
+
+    expect((await recordRelease({ holdId: hold!.id, reference: "TRF-1" }, { actor: op })).ok).toBe(true);
+    expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
+    const inv = await invoicesOf(holder.co.id);
+    expect(inv.map((i) => [i.kind, i.amount])).toEqual(expect.arrayContaining([["work", 100000n], ["fee", 2500n]]));
+    expect(inv.find((i) => i.kind === "work")!.number).toMatch(/^INV-\d{4}-\d{5}$/);
+    const d = await dashboard(holder.co.id);
+    expect(d.totals.settled).toEqual({ GBP: 97500n });
+    expect(d.available).toEqual({ GBP: 97500n });
+    expect((await dashboard(poster.co.id)).totals.settled).toEqual({ GBP: 100000n });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).execute()).map((n) => n.kind)).toContain("job.paid");
+    expect((await db().selectFrom("admin_actions").select("action").orderBy("at").execute()).map((a) => a.action)).toEqual(expect.arrayContaining(["money.confirmReceipt", "money.recordRelease"]));
+    await balanced();
+    expect(await recordRelease({ holdId: hold!.id, reference: "TRF-2" }, { actor: op })).toMatchObject({ ok: true });
+    expect((await holdForJob(jobId))!.rail_release_ref).toBe("TRF-1");
+  });
+
+  it("a funded hold is refunded when the holder hands back; an unfunded one is cancelled on withdrawal", async () => {
+    // design/08 §The lifecycle (refund, cancel)
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const op = await operator();
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R1" }, { actor: op });
+    expect((await handBack({ jobId, reason: "Overcommitted" }, { actor: holder.actor })).ok).toBe(true);
+    expect((await holdForJob(jobId))!.state).toBe("refunded");
+    await balanced();
+    expect((await opsMoney()).refunds.map((h) => h.id)).toEqual([hold.id]);
+    expect((await recordRefund({ holdId: hold.id, reference: "RF-1" }, { actor: op })).ok).toBe(true);
+    expect((await holdForJob(jobId))!.rail_release_ref).toBe("RF-1");
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).execute()).map((n) => n.kind)).toContain("hold.refunded");
+
+    const second = shows(await post({ title: "Second", description: "", fieldId: "PR", price: "5000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    expect((await holdForJob(second.jobId))).toMatchObject({ state: "pending", payee_company_id: null });
+    await withdraw({ jobId: second.jobId, reason: "Not needed" }, { actor: poster.actor });
+    expect((await holdForJob(second.jobId))!.state).toBe("cancelled");
+    await balanced();
+  });
+
+  it("a dispute freezes the hold; the operator's split must fit; both parties are told; the ledger balances", async () => {
+    // design/08 §Disputes; SPEC §Administration · U3
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const op = await operator();
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R2" }, { actor: op });
+    await deliver({ jobId }, { actor: holder.actor });
+    await dispute({ jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    expect((await holdForJob(jobId))!.state).toBe("frozen");
+    expect(await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "100001", reason: "x reason" }, { actor: op })).toMatchObject({ ok: false, code: "exceeds-hold" });
+    expect(await decideDispute({ holdId: hold.id, decision: "split", reason: "x reason" }, { actor: op })).toMatchObject({ ok: false, code: "input" });
+    expect((await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op })).ok).toBe(true);
+    const h = await holdForJob(jobId);
+    expect(h).toMatchObject({ state: "split", job_state: "confirmed", releasePending: true });
+    await balanced();
+    const entries = await db().selectFrom("ledger_entries").select(["company_id", "amount", "kind"]).where("hold_id", "=", hold.id).where("ref", "=", `split:${hold.id}`).execute();
+    const fee = feeFor(60000n, 250);
+    expect(entries.find((e) => e.company_id === holder.co.id && e.kind === "split")!.amount.toString()).toBe((60000n - fee).toString());
+    expect(entries.find((e) => e.company_id === poster.co.id && e.kind === "split")!.amount.toString()).toBe("40000");
+    await recordRelease({ holdId: hold.id, reference: "TRF-S" }, { actor: op });
+    expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
+    for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).execute()).map((n) => n.kind)).toContain("dispute.decided");
+    await balanced();
+  });
+
+  it("payouts: a destination pays out only its own currency and only what is available; settling books the ledger", async () => {
+    // review 13 C3, C4
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const op = await operator();
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R3" }, { actor: op });
+    await deliver({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
+    await recordRelease({ holdId: hold.id, reference: "TRF-P" }, { actor: op });
+    const eur = shows(await addPayoutDestination({ label: "EUR account", currency: "EUR", details: "DE89370400440532013000" }, { actor: holder.actor })).destinationId;
+    const gbp = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
+    const wrong = await requestPayout({ destinationId: eur, amount: "1000" }, { actor: holder.actor });
+    expect(wrong.ok).toBe(false); if (!wrong.ok) expect(wrong.says).toContain("no conversion");
+    expect(await requestPayout({ destinationId: gbp, amount: "97501" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" });
+    const p = shows(await requestPayout({ destinationId: gbp, amount: "90000" }, { actor: holder.actor })).payoutId;
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
+    expect((await opsMoney()).payouts.map((x) => x.id)).toEqual([p]);
+    expect((await recordPayout({ payoutId: p, reference: "PO-1", state: "settled" }, { actor: op })).ok).toBe(true);
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
+    await balanced();
+  });
+});
+
+describe("stripe webhooks", () => {
+  it("signatures verify; a stored event is processed once however often it arrives; an unknown hold is stored with an error, never dropped", async () => {
+    // design/08 §Edge cases; review 13 A4
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const secret = "whsec_test";
+    const payload = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_1", payment_intent: "pi_1", metadata: { hold_id: hold.id } } } });
+    expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret), secret)).toBe(true);
+    expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, "whsec_other"), secret)).toBe(false);
+    expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret, Date.now() - 600_000), secret)).toBe(false);
+    const first = await storeWebhook("stripe", "evt_1", "checkout.session.completed", payload);
+    const again = await storeWebhook("stripe", "evt_1", "checkout.session.completed", payload);
+    expect(again).toEqual({ id: first.id, duplicate: true });
+    await processWebhook(first.id);
+    await processWebhook(first.id);
+    const h = await holdForJob(jobId);
+    expect(h).toMatchObject({ state: "held", rail_ref: "pi_1" });
+    expect((await db().selectFrom("ledger_entries").select("id").where("hold_id", "=", hold.id).execute()).length).toBe(2);
+    await balanced();
+    const orphan = await storeWebhook("stripe", "evt_2", "payment_intent.succeeded", JSON.stringify({ id: "evt_2", type: "payment_intent.succeeded", data: { object: { id: "pi_2", metadata: {} } } }));
+    await expect(processWebhook(orphan.id)).rejects.toThrow();
+    const row = await db().selectFrom("rail_webhooks").select(["processed_at", "error"]).where("id", "=", orphan.id).executeTakeFirstOrThrow();
+    expect(row.processed_at).toBeNull();
+    expect(row.error).toContain("hold_id");
+  });
+});

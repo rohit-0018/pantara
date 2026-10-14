@@ -12,7 +12,10 @@ export type EventInput = {
 
 export type Emitted = EventInput & { id: string; at: Date; actorPersonId: string | null; actorCompanyId: string | null };
 
-export async function writeEvent(t: Tx, actor: Actor | null, e: EventInput, requestId: string | null, opId: string | null): Promise<Emitted> {
+/** Who did it: an Actor, or just the two ids a listener carries forward from the event it reacts to. */
+export type Who = Pick<Actor, "personId" | "companyId"> | null;
+
+export async function writeEvent(t: Tx, actor: Who, e: EventInput, requestId: string | null, opId: string | null): Promise<Emitted> {
   const id = uuidv7();
   const at = new Date();
   await t.insertInto("events").values({

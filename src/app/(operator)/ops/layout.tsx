@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { Meta } from "@/ui/prim";
 
-const PAGES = [["", "Overview"], ["faults", "Faults"], ["checks", "Checks"], ["tickets", "Tickets"], ["members", "Members"], ["invites", "Invites"], ["audit", "Audit"], ["settings", "Host"], ["platform", "Platform"]] as const;
+const PAGES = [["", "Overview"], ["faults", "Faults"], ["checks", "Checks"], ["tickets", "Tickets"], ["money", "Money"], ["members", "Members"], ["invites", "Invites"], ["audit", "Audit"], ["settings", "Host"], ["platform", "Platform"]] as const;
 
 export default async function OpsLayout({ children }: { children: React.ReactNode }) {
   const actor = await viewer();

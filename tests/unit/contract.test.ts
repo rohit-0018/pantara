@@ -27,17 +27,18 @@ describe("act files", () => {
     // @spec §Security · U1
     for (const f of actFiles) {
       const src = readFileSync(f, "utf8");
+      if (!src.includes("defineAct(")) continue; // helpers that live beside acts (ledger, webhook store) define none
       const defs = (src.match(/requires:\s*"(none|session|verified|company|operator)"/g) ?? []).map((m) => m.replace(/.*"(.*)"/, "$1"));
       const allNone = defs.length > 0 && defs.every((d) => d === "none");
       if (!allNone) expect(src.includes("may("), `${f} has an act that never calls may()`).toBe(true);
     }
   });
 
-  it("no DML outside acts, core, module job handlers, scripts, seeds and tests", () => {
+  it("no DML outside acts, core, module job handlers and event listeners, scripts, seeds and tests", () => {
     // GUIDELINES §2
     const dml = /\.(insertInto|updateTable|deleteFrom)\(/;
     for (const f of walk(SRC)) {
-      if (/\/acts\//.test(f) || /\/core\//.test(f) || /__tests__/.test(f) || /\/modules\/[^/]+\/jobs\.ts$/.test(f)) continue;
+      if (/\/acts\//.test(f) || /\/core\//.test(f) || /__tests__/.test(f) || /\/modules\/[^/]+\/(jobs|events)\.ts$/.test(f)) continue;
       expect(dml.test(readFileSync(f, "utf8")), `${f} writes to the database outside an act`).toBe(false);
     }
   });

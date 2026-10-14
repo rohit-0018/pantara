@@ -23,8 +23,10 @@ the design in the same change and say so in `design/14-decisions.md`.
 
 - Every write is an act: `defineAct({ name, input, requires, rate?, run })` in
   `modules/<x>/acts/`. No `insertInto/updateTable/deleteFrom` anywhere else (a test greps),
-  with two documented exceptions: `src/core` and a module's `jobs.ts` (background handlers,
-  registered through `core/jobs`, idempotent, never called from a request).
+  with three documented exceptions: `src/core`; a module's `jobs.ts` (background handlers,
+  registered through `core/jobs`, idempotent, never called from a request); and a module's
+  `events.ts` (in-transaction listeners registered through `core/events`, which is how one
+  module reacts to another without importing it — e.g. money reacting to `job.confirmed`).
 - Inside `run`: `may(actor, action, subject)` before the first write, always, even when the
   rule is "anyone signed in" (`may` has a rule for that too). Lock the row you are about to
   move (`forUpdate()`), re-check its state, then write.

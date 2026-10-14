@@ -4,3 +4,4 @@ import "@/core/jobs-core";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";
 import "@/modules/jobs/jobs";
+import "@/modules/money/jobs";

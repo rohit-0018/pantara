@@ -1,0 +1,71 @@
+// Background: call the rail after the intent committed (money.release, money.refund), process stored webhooks, reconcile hourly.
+import { registerJob } from "@/core/jobs";
+import { db, tx } from "@/core/db/client";
+import { rail } from "@/core/ports/rail";
+import { log } from "@/core/log";
+import { railHold, markHeld } from "./acts/fund";
+import { finaliseRelease, finaliseRefund } from "./acts/settle";
+import { writeEvent } from "@/core/events";
+import { recordFault } from "@/core/faults";
+import "./events";
+
+registerJob("money.release", async (payload) => {
+  const holdId = String(payload.holdId);
+  const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
+  if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
+  const dest = h.payee_company_id ? await db().selectFrom("payout_destinations").select("rail_ref").where("company_id", "=", h.payee_company_id).where("rail", "=", h.rail).where("currency", "=", h.currency).where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst() : null;
+  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: dest?.rail_ref ?? null });
+  if (r.status === "done") await tx((t) => finaliseRelease(t, h.id, r.ref, null));
+  else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
+});
+
+registerJob("money.refund", async (payload) => {
+  const holdId = String(payload.holdId);
+  const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
+  if (!h || h.rail_release_ref || h.state !== "refunded") return;
+  const r = await rail(h.rail).refund(railHold(h, h.code));
+  if (r.status === "done") await tx((t) => finaliseRefund(t, h.id, r.ref));
+  else log.info({ hold: h.id, rail: h.rail }, "refund waits for an operator");
+});
+
+/** A stored webhook row becomes a hold transition; idempotent by (rail, event_id) and by the hold's state (review 13 A4). */
+export async function processWebhook(webhookId: string) {
+  const w = await db().selectFrom("rail_webhooks").selectAll().where("id", "=", webhookId).executeTakeFirst();
+  if (!w || w.processed_at) return;
+  const p = w.payload as { type?: string; data?: { object?: Record<string, unknown> } };
+  const obj = p.data?.object ?? {};
+  const holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
+  await tx(async (t) => {
+    const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => writeEvent(t, null, ev, null, null);
+    if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
+      if (!holdId) throw new Error("webhook carries no hold_id");
+      const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
+      await markHeld(t, holdId, ref, emit);
+    } else if (w.kind === "charge.refunded") {
+      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch(() => undefined);
+    } else if (w.kind === "charge.dispute.created") {
+      // a chargeback after release: ledger entry against the payee, fault for the operator queue (review 13 C7)
+      const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
+      if (h?.payee_company_id) {
+        const { book, ACCOUNT } = await import("./acts/ledger");
+        await book(t, `chargeback:${w.event_id}`, h.currency, [
+          { account: ACCOUNT.custody(h.rail), amount: -BigInt(h.amount), kind: "chargeback" },
+          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: BigInt(h.amount), kind: "chargeback" },
+        ], { holdId: h.id, jobId: h.job_id });
+        await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}` });
+      }
+    }
+    await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
+  }).catch(async (e) => {
+    await db().updateTable("rail_webhooks").set({ error: String(e).slice(0, 500) }).where("id", "=", w.id).execute();
+    throw e;
+  });
+}
+
+registerJob("rails.process", async (payload) => { await processWebhook(String(payload.webhookId)); });
+
+registerJob("rails.reconcile", async () => {
+  // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
+  const stuck = await db().selectFrom("holds").select(["id", "rail"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null).where("updated_at", "<", new Date(Date.now() - 3600_000)).execute();
+  if (stuck.length) log.warn({ n: stuck.length, rails: [...new Set(stuck.map((s) => s.rail))] }, "holds awaiting the rail's confirmation");
+});

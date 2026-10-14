@@ -1,0 +1,155 @@
+// Release, refund, dispute decisions, invoices — design/08 §The lifecycle, §Disputes, §Invoices; review 13 A2, A5.
+// Intent is written in the transaction that moves the job; the rail is called afterwards; nothing prints "paid" until the rail's reference is stored.
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { audit } from "@/core/audit";
+import { uuidv7, nextSequence } from "@/core/ids";
+import { enqueue } from "@/core/jobs";
+import { feeFor, fmt } from "@/core/money";
+import { writeEvent } from "@/core/events";
+import type { Tx } from "@/core/db/client";
+import { RecordRefInput, DecideDisputeInput } from "../schema";
+import { book, ACCOUNT } from "./ledger";
+import { tellCompany } from "./fund";
+
+type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
+
+async function lockHold(tx: Tx, holdId: string) {
+  const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.state as job_state", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
+  if (!h) throw new Refused("No such hold.", "not-found");
+  return h;
+}
+
+/** held → released (intent): fee computed, ledger booked, rail called by a job after commit. */
+export async function releaseIntent(tx: Tx, holdId: string, emit: Emit, payeeMinorOverride?: bigint) {
+  const h = await lockHold(tx, holdId);
+  if (h.state !== "held" && h.state !== "frozen") return null;
+  const amount = BigInt(h.amount);
+  const payee = h.payee_company_id ?? h.holder_company_id;
+  if (!payee) throw new Error(`hold ${h.id} has no payee`);
+  const gross = payeeMinorOverride ?? amount;
+  const fee = feeFor(gross, h.fee_bps);
+  const payeeMinor = gross - fee;
+  const back = amount - gross;
+  const split = back > 0n;
+  await tx.updateTable("holds").set({ state: split ? "split" : "released", fee_minor: fee, payee_minor: payeeMinor, payee_company_id: payee, released_at: new Date() }).where("id", "=", h.id).execute();
+  await book(tx, `${split ? "split" : "release"}:${h.id}`, h.currency, [
+    { account: ACCOUNT.custody(h.rail), amount: -amount, kind: split ? "split" : "release" },
+    { account: ACCOUNT.company(payee), companyId: payee, amount: payeeMinor, kind: split ? "split" : "release" },
+    ...(fee > 0n ? [{ account: ACCOUNT.fees, amount: fee, kind: "fee" as const }] : []),
+    ...(split ? [{ account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount: back, kind: "split" as const }] : []),
+  ], { jobId: h.job_id, holdId: h.id });
+  await emit({ name: "hold.release_requested", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, payeeMinor: payeeMinor.toString(), feeMinor: fee.toString(), back: back.toString(), rail: h.rail } });
+  await enqueue("money.release", { holdId: h.id }, { tx });
+  return { ...h, payeeMinor, fee, back };
+}
+
+/** held → refunded (intent) or pending → cancelled. */
+export async function refundIntent(tx: Tx, holdId: string, emit: Emit, why: string) {
+  const h = await lockHold(tx, holdId);
+  if (h.state === "pending") {
+    await tx.updateTable("holds").set({ state: "cancelled", decision_reason: why }).where("id", "=", h.id).execute();
+    await emit({ name: "hold.cancelled", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, why } });
+    return h;
+  }
+  if (h.state !== "held" && h.state !== "frozen") return null;
+  const amount = BigInt(h.amount);
+  await tx.updateTable("holds").set({ state: "refunded", decision_reason: why, released_at: new Date() }).where("id", "=", h.id).execute();
+  await book(tx, `refund:${h.id}`, h.currency, [
+    { account: ACCOUNT.custody(h.rail), amount: -amount, kind: "refund" },
+    { account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount, kind: "refund" },
+  ], { jobId: h.job_id, holdId: h.id });
+  await emit({ name: "hold.refund_requested", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: amount.toString(), why, rail: h.rail } });
+  await enqueue("money.refund", { holdId: h.id }, { tx });
+  return h;
+}
+
+/** The rail confirmed the money left custody: store the reference, mark the job paid, issue invoices, tell both sides. */
+export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, actorPersonId: string | null) {
+  const h = await lockHold(tx, holdId);
+  if (h.rail_release_ref) return h;
+  if (h.state !== "released" && h.state !== "split") throw new Refused(`That hold is ${h.state}, not awaiting release.`, "not-releasing");
+  const now = new Date();
+  await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
+  await tx.updateTable("jobs").set({ state: "paid", paid_at: now }).where("id", "=", h.job_id).where("state", "in", ["confirmed", "disputed"]).execute();
+  const ev = await writeEvent(tx, null, { name: "job.paid", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, railRef, payeeMinor: h.payee_minor?.toString(), feeMinor: h.fee_minor?.toString() } }, null, null);
+  const payee = h.payee_company_id!;
+  const year = now.getUTCFullYear();
+  const work = `INV-${year}-${String(await nextSequence(tx, `invoices:${year}`)).padStart(5, "0")}`;
+  await tx.insertInto("invoices").values({ id: uuidv7(), number: work, kind: "work", job_id: h.job_id, hold_id: h.id, from_company_id: payee, to_company_id: h.payer_company_id, amount: BigInt(h.amount) - BigInt(h.payee_minor ?? 0) - BigInt(h.fee_minor ?? 0) + BigInt(h.payee_minor ?? 0) + BigInt(h.fee_minor ?? 0), fee_minor: 0, currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+  if (BigInt(h.fee_minor ?? 0) > 0n) {
+    const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
+    await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+  }
+  await tellCompany(tx, payee, { kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: "/money", eventId: ev.id });
+  await tellCompany(tx, h.payer_company_id, { kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: "/money", eventId: ev.id });
+  if (actorPersonId === null) return h;
+  return h;
+}
+
+export async function finaliseRefund(tx: Tx, holdId: string, railRef: string) {
+  const h = await lockHold(tx, holdId);
+  if (h.rail_release_ref) return h;
+  if (h.state !== "refunded") throw new Refused(`That hold is ${h.state}, not awaiting a refund.`, "not-refunding");
+  await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
+  const ev = await writeEvent(tx, null, { name: "hold.refunded", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef } }, null, null);
+  await tellCompany(tx, h.payer_company_id, { kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: "/money", eventId: ev.id });
+  return h;
+}
+
+export const recordRelease = defineAct({
+  name: "money.recordRelease",
+  input: RecordRefInput,
+  requires: "operator",
+  async run({ input, actor, tx }) {
+    may(actor, "operator", null);
+    const h = await finaliseRelease(tx, input.holdId, input.reference, actor.personId);
+    await audit(tx, actor, "money.recordRelease", "hold", h.id, input.reference, { payeeMinor: h.payee_minor?.toString() });
+    return did(`${h.code} recorded as paid out with reference ${input.reference}.`, { href: "/ops/money" });
+  },
+});
+
+export const recordRefund = defineAct({
+  name: "money.recordRefund",
+  input: RecordRefInput,
+  requires: "operator",
+  async run({ input, actor, tx }) {
+    may(actor, "operator", null);
+    const h = await finaliseRefund(tx, input.holdId, input.reference);
+    await audit(tx, actor, "money.recordRefund", "hold", h.id, input.reference, {});
+    return did(`${h.code} refund recorded with reference ${input.reference}.`, { href: "/ops/money" });
+  },
+});
+
+export const decideDispute = defineAct({
+  name: "money.decideDispute",
+  input: DecideDisputeInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    const h = await lockHold(tx, input.holdId);
+    if (h.state !== "frozen") throw new Refused(`That hold is ${h.state}, not frozen by a dispute.`, "not-frozen");
+    const amount = BigInt(h.amount);
+    if (input.decision === "split") {
+      if (input.payeeMinor === undefined) throw new Refused("A split needs the payee's share in minor units.", "input");
+      if (input.payeeMinor > amount) throw new Refused(`The payee's share cannot exceed the ${fmt(amount, h.currency)} held.`, "exceeds-hold");
+      if (input.payeeMinor === amount) throw new Refused("That is a full release; choose release.", "input");
+      if (input.payeeMinor === 0n) throw new Refused("That is a full refund; choose refund.", "input");
+    }
+    await tx.updateTable("holds").set({ decided_by: actor.personId, decision_reason: input.reason, state: "held" }).where("id", "=", h.id).execute();
+    if (input.decision === "refund") {
+      await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: `Dispute decided: ${input.reason}` }).where("id", "=", h.job_id).execute();
+      await refundIntent(tx, h.id, emit, `dispute: ${input.reason}`);
+    } else {
+      await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: new Date() }).where("id", "=", h.job_id).execute();
+      await releaseIntent(tx, h.id, emit, input.decision === "split" ? input.payeeMinor : undefined);
+    }
+    await audit(tx, actor, "money.decideDispute", "hold", h.id, input.reason, { decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null });
+    const ev = await emit({ name: "dispute.decided", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null, reason: input.reason } });
+    for (const c of [h.payer_company_id, h.payee_company_id ?? h.holder_company_id].filter((x): x is string => !!x)) {
+      await tellCompany(tx, c, { kind: "dispute.decided", title: `${h.code}: the dispute was decided (${input.decision})`, body: input.reason, href: `/jobs/${h.code}`, eventId: ev.id });
+    }
+    return did(`Decided: ${input.decision}. Both parties are told why.`, { href: "/ops/money" });
+  },
+});

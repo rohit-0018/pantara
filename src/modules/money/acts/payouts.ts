@@ -1,0 +1,84 @@
+// money.addPayoutDestination / removePayoutDestination / requestPayout / recordPayout — design/08 §Rails, review 13 C3, C4
+import { sql } from "kysely";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { audit } from "@/core/audit";
+import { uuidv7 } from "@/core/ids";
+import { fmt } from "@/core/money";
+import { AddDestinationInput, DestinationIdInput, RequestPayoutInput, RecordPayoutInput } from "../schema";
+import { book, ACCOUNT } from "./ledger";
+import { tellCompany } from "./fund";
+
+export const addPayoutDestination = defineAct({
+  name: "money.addPayoutDestination",
+  input: AddDestinationInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.manage_members", null);
+    const id = uuidv7();
+    const masked = input.details.length > 4 ? `…${input.details.slice(-4)}` : "…";
+    await tx.insertInto("payout_destinations").values({ id, company_id: actor.companyId!, rail: input.rail, label: input.label, masked, rail_ref: input.details, currency: input.currency }).execute();
+    await emit({ name: "payout_destination.added", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: id, rail: input.rail, currency: input.currency, masked } });
+    return did(`${input.label} (${masked}) added for ${input.currency} payouts.`, { href: "/money", shows: { destinationId: id } });
+  },
+});
+
+export const removePayoutDestination = defineAct({
+  name: "money.removePayoutDestination",
+  input: DestinationIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.manage_members", null);
+    await tx.updateTable("payout_destinations").set({ removed_at: new Date() }).where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).execute();
+    await emit({ name: "payout_destination.removed", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: input.destinationId } });
+    return did("Destination removed.", { href: "/money" });
+  },
+});
+
+export async function availableBalance(tx: Parameters<typeof book>[0], companyId: string, currency: string): Promise<bigint> {
+  const r = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from ledger_entries where company_id = ${companyId} and currency = ${currency}`.execute(tx);
+  const pending = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from payouts where company_id = ${companyId} and currency = ${currency} and state in ('requested', 'sent')`.execute(tx);
+  return BigInt(r.rows[0]?.bal ?? "0") - BigInt(pending.rows[0]?.bal ?? "0");
+}
+
+export const requestPayout = defineAct({
+  name: "money.requestPayout",
+  input: RequestPayoutInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.manage_members", null);
+    const dest = await tx.selectFrom("payout_destinations").selectAll().where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("removed_at", "is", null).executeTakeFirst();
+    if (!dest) throw new Refused("No such destination on your account.", "not-found");
+    if (input.amount <= 0n) throw new Refused("Say how much.", "input");
+    const available = await availableBalance(tx, actor.companyId!, dest.currency);
+    if (input.amount > available) throw new Refused(`Only ${fmt(available, dest.currency)} is available in ${dest.currency}; a ${dest.currency} destination pays out only ${dest.currency} (no conversion).`, "insufficient");
+    const id = uuidv7();
+    await tx.insertInto("payouts").values({ id, company_id: actor.companyId!, amount: input.amount, currency: dest.currency, rail: dest.rail, destination_id: dest.id }).execute();
+    await emit({ name: "payout.requested", subjectType: "company", subjectId: actor.companyId!, data: { payoutId: id, amount: input.amount.toString(), currency: dest.currency, rail: dest.rail } });
+    return did(`${fmt(input.amount, dest.currency)} requested to ${dest.label}.`, { href: "/money", shows: { payoutId: id } });
+  },
+});
+
+export const recordPayout = defineAct({
+  name: "money.recordPayout",
+  input: RecordPayoutInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    const p = await tx.selectFrom("payouts").selectAll().where("id", "=", input.payoutId).forUpdate().executeTakeFirst();
+    if (!p) throw new Refused("No such payout.", "not-found");
+    if (p.state === "settled" || p.state === "failed") throw new Refused(`That payout is already ${p.state}.`, "already-decided");
+    await tx.updateTable("payouts").set({ state: input.state, rail_ref: input.reference, error: input.state === "failed" ? input.reference : null }).where("id", "=", p.id).execute();
+    if (input.state === "settled") {
+      await book(tx, `payout:${p.id}`, p.currency, [
+        { account: ACCOUNT.company(p.company_id), companyId: p.company_id, amount: -BigInt(p.amount), kind: "payout" },
+        { account: ACCOUNT.external(p.rail), amount: BigInt(p.amount), kind: "payout" },
+      ], { holdId: p.hold_id });
+    }
+    await audit(tx, actor, "money.recordPayout", "payout", p.id, input.reference, { state: input.state, amount: p.amount.toString() });
+    const ev = await emit({ name: `payout.${input.state}`, subjectType: "company", subjectId: p.company_id, data: { payoutId: p.id, reference: input.reference } });
+    await tellCompany(tx, p.company_id, { kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money", eventId: ev.id });
+    return did(`Payout ${input.state}.`, { href: "/ops/money" });
+  },
+});

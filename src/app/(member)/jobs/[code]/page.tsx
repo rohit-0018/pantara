@@ -6,6 +6,7 @@ import { fmt } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved } from "@/modules/jobs/queries";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
+import { holdForJob } from "@/modules/money/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -19,7 +20,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const actor = await viewer();
   const job = await jobByCode(code, actor);
   if (!job) notFound();
-  const [history, invitation, confirmations, saved] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null)]);
+  const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const tz = actor?.settings.timezone ?? "Europe/London";
   const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
@@ -59,6 +60,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <li>Funds {job.paymentTerms.hold === "none" ? "are not held through Pantara" : job.paymentTerms.hold === "on_post" ? "held from posting" : "held when accepted"}.</li>
             <li>Paid in {job.paymentTerms.kinds.map((k) => k === "fiat" ? "bank, card or neobank" : k === "usdc" ? "USDC" : "something agreed").join(", ")}.</li>
             {job.paymentTerms.upfrontPct > 0 && <li>{job.paymentTerms.upfrontPct}% up front.</li>}
+            {hold && (job.viewerIsPoster || job.viewerIsHolder || actor?.operator) && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.releasePending ? "release pending" : hold.state}{hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">fund it</Link></>}</li>}
             <li>Visible to {job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society"}.</li>
           </ul>
         </Card>

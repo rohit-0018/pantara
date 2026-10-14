@@ -260,6 +260,21 @@ Jobs: `rails.reconcile` (hourly), `payouts.send`, `invoices.render` (PDF).
 Routes: `/money`, `/money/[view]`, `/money/invoices/[number]`, `/api/webhooks/[rail]`.
 Tests: ledger always balances; release only after both confirmations; webhook idempotent
 by `event_id`; dispute freezes.
+Built 2026-10-14 (`money.test.ts`, 6 tests): port `core/ports/rail.ts` (`manual`;
+`stripe` over the REST API with Checkout, Transfers, Refunds and webhook signature
+verification, untested against Stripe until keys exist), `acts/ledger.ts` (`book()` refuses
+a ref that does not sum to zero; `ledger_balances` view asserted after every money test),
+`events.ts` listeners (hold on `job.posted`/`job.accepted` per terms; release intent on
+`job.confirmed`; refund or cancel on hand back/withdraw/expire; freeze on dispute),
+acts `money.fundHold`, `confirmReceipt`, `recordRelease`, `recordRefund`, `decideDispute`
+(release/refund/split with reason; split must fit), `addPayoutDestination`,
+`removePayoutDestination`, `requestPayout` (own currency, available balance only),
+`recordPayout`; jobs `money.release`, `money.refund` (call the rail after commit; manual
+waits for an operator), `rails.process`, `rails.reconcile`; `/api/webhooks/stripe` (store
+first, idempotent, never 500); pages `/money` (four positions opening the holds behind
+them, funding, payouts, invoices), `/money/invoices/[number]` (printable), `/ops/money`.
+`job.paid` and the invoices are written only when the rail's reference is stored (13 A5).
+Not yet: PDF rendering job (the invoice page prints), Stripe Connect onboarding link.
 
 ## 17. `prices` — §Prices and market data (8+5)
 

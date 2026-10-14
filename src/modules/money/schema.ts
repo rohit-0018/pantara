@@ -1,0 +1,22 @@
+import { z } from "zod";
+import { CURRENCIES } from "@/core/money";
+
+const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
+
+export const HoldIdInput = z.object({ holdId: z.string().uuid() });
+export const RecordRefInput = z.object({ holdId: z.string().uuid(), reference: z.string().trim().min(2).max(120) });
+export const DecideDisputeInput = z.object({
+  holdId: z.string().uuid(),
+  decision: z.enum(["release", "refund", "split"]),
+  payeeMinor: minor.optional(),
+  reason: z.string().trim().min(3, "Write the reason; both parties see it.").max(2000),
+});
+export const AddDestinationInput = z.object({
+  rail: z.enum(["manual", "stripe"]).default("manual"),
+  label: z.string().trim().min(1).max(80),
+  currency: z.enum(CURRENCIES),
+  details: z.string().trim().min(4, "The account details, or the connected account id.").max(200),
+});
+export const DestinationIdInput = z.object({ destinationId: z.string().uuid() });
+export const RequestPayoutInput = z.object({ destinationId: z.string().uuid(), amount: minor });
+export const RecordPayoutInput = z.object({ payoutId: z.string().uuid(), reference: z.string().trim().min(2).max(120), state: z.enum(["sent", "settled", "failed"]) });
