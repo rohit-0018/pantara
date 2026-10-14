@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { dashboard } from "@/modules/money/queries";
 import { computeScore } from "@/modules/records/score";
-import { typicalPrice } from "@/modules/prices/queries";
+import { typicalPrice, stats } from "@/modules/prices/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { search } from "@/modules/search/queries";
 import type { Actor } from "@/core/session";
@@ -20,6 +20,17 @@ async function fieldByName(nameOrId: string) {
 
 const DEFAULT_CRITERIA = ["Delivered as described in the brief", "Reviewed by the poster with nothing left open", "Handed over with what the next person needs"];
 export const TOOLS: Tool[] = [
+  {
+    name: "compare_periods", description: "One field's median price over two windows of days, from settled work.", input_schema: { type: "object", properties: { field: { type: "string" }, daysA: { type: "number" }, daysB: { type: "number" } }, required: ["field", "daysA", "daysB"] },
+    async run(i) {
+      const f = await fieldByName(String(i.field));
+      if (!f) return { rows: 0, thin: true, sources: [], text: `"${i.field}" is not a field I know.` };
+      const win = async (days: number) => (await stats({ field: f.id, days: Math.min(730, Math.max(7, Number(days))) }))[0] ?? null;
+      const [a, b] = await Promise.all([win(Number(i.daysA)), win(Number(i.daysB))]);
+      const say = (days: number, r: Awaited<ReturnType<typeof win>>) => !r || r.thin || r.p50 === null ? `last ${days} days: too few settled jobs to say (${r?.n ?? 0})` : `last ${days} days: median ${fmt(r.p50, r.currency)} from ${r.n}`;
+      return { rows: (a?.n ?? 0) + (b?.n ?? 0), thin: (!a || a.thin) && (!b || b.thin), sources: [...(a?.sample ?? []), ...(b?.sample ?? [])].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${f.name}, ${say(Number(i.daysA), a)}; ${say(Number(i.daysB), b)}.` };
+    },
+  },
   {
     name: "draft_job", description: "Draft a job posting from a short brief: title, field, three 'done' criteria, saved as a draft the member edits before posting. Never posts.", input_schema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"] },
     async run(i, actor) {
@@ -85,7 +96,13 @@ export const TOOLS: Tool[] = [
     async run(i, actor) {
       const one = TOOLS.find((t) => t.name === "company")!;
       const [a, b] = await Promise.all([one.run({ handle: i.a }, actor), one.run({ handle: i.b }, actor)]);
-      return { rows: a.rows + b.rows, thin: a.thin || b.thin, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      if (a.rows + b.rows > 0) return { rows: a.rows + b.rows, thin: a.thin || b.thin, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      // not two companies: two fields, compared on what settled work pays (SPEC §The assistant · 6)
+      const [fa, fb] = await Promise.all([fieldByName(String(i.a)), fieldByName(String(i.b))]);
+      if (!fa || !fb) return { rows: 0, thin: true, sources: [], text: `I know neither "${i.a}" nor "${i.b}" as a company handle or a field.` };
+      const [ta, tb] = await Promise.all([typicalPrice(fa.id), typicalPrice(fb.id)]);
+      const say = (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)} from ${t.n} settled jobs`;
+      return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${say(fa, ta)}. ${say(fb, tb)}.` };
     },
   },
   {

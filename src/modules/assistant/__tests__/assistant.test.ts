@@ -86,4 +86,17 @@ describe("the assistant", () => {
     expect((drafts[0]!.body as { criteria: { text: string }[] }).criteria.length).toBe(3);
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirst()).toBeUndefined();
   });
+
+  it("compare: two fields by what settled work pays, and one field over two periods; thin windows say so", async () => {
+    // @spec §The assistant · 6
+    await fields();
+    const me = await company("Me");
+    await db().insertInto("fields").values({ id: "CP", name: "Capital", hue_solid: "#c79a18", hue_room: "#f8f0d9", hue_deep: "#775c0e", position: 11 }).onConflict((oc) => oc.doNothing()).execute();
+    // earlier tests in this file settled PR work; Capital has none: the answer names both sides, and says "too few" for the thin one (§The assistant · 4)
+    const f = await ask({ question: "compare Protocol Engineering and Capital" }, { actor: me.actor });
+    expect(f.says).toContain("Protocol Engineering:"); expect(f.says).toContain("Capital:"); expect(f.says).toMatch(/too few|too thin/);
+    const p = await ask({ question: "compare Protocol Engineering over 90 and 365 days" }, { actor: me.actor });
+    expect(p.says).toContain("last 90 days"); expect(p.says).toContain("last 365 days");
+    expect(await ask({ question: "compare nothingfield and otherfield" }, { actor: me.actor })).toMatchObject({ ok: false });
+  });
 });

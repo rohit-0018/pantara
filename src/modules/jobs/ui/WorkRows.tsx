@@ -19,7 +19,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
         <div className="text-[12.5px] text-ink-3 mt-0.5">
           {r.mine ? <>for <Link className="underline" href={`/record/${r.poster_handle}`}>{r.poster_name}</Link></> : r.holder_name ? <>held by <Link className="underline" href={`/record/${r.holder_handle}`}>{r.holder_name}</Link></> : "nobody holds it yet"}
           {" · "}{fmt(r.price, r.currency)}{r.deadline && <> · due {fmtDate(r.deadline, tz)}</>}
-          {counts.length > 0 && <> · {counts.join(", ")}</>}
+          {counts.length > 0 && <> · <Link className="underline" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link></>}
         </div>
       </div>
       <JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} />

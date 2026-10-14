@@ -28,9 +28,17 @@ describe("act files", () => {
     for (const f of actFiles) {
       const src = readFileSync(f, "utf8");
       if (!src.includes("defineAct(")) continue; // helpers that live beside acts (ledger, webhook store) define none
-      const defs = (src.match(/requires:\s*"(none|session|verified|company|operator)"/g) ?? []).map((m) => m.replace(/.*"(.*)"/, "$1"));
-      const allNone = defs.length > 0 && defs.every((d) => d === "none");
-      if (!allNone) expect(src.includes("may("), `${f} has an act that never calls may()`).toBe(true);
+      // per act: the text from one defineAct( to the next must call may() unless that act is open to anybody
+      // a helper in the same file that calls may() authorises the acts that call it (takeJob, ownPlan, memberOf)
+      const helpers = [...src.matchAll(/(?:async )?function (\w+)\(/g)].map((m) => m[1]!).filter((name) => { const i = src.indexOf(`function ${name}(`); const body = src.slice(i, src.indexOf("\n}", i)); return body.includes("may("); });
+      const blocks = src.split(/(?=defineAct\()/).slice(1);
+      for (const block of blocks) {
+        const req = /requires:\s*"(none|session|verified|company|operator)"/.exec(block)?.[1];
+        if (req === "none") continue;
+        const name = /name:\s*"([^"]+)"/.exec(block)?.[1] ?? "?";
+        const asks = block.includes("may(") || helpers.some((h) => block.includes(`${h}(`));
+        expect(asks, `${f}: act ${name} never calls may() or a helper that does`).toBe(true);
+      }
     }
   });
 

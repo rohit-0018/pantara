@@ -46,3 +46,35 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   expect(["A", "BUTTON", "INPUT", "SELECT"]).toContain(focused);
   await ctx.close();
 });
+
+test("a fresh member sees a meaningful empty state on every list, and the keyboard alone opens a job", async ({ browser }) => {
+  // @spec §Every screen · 2, 3; §The platform underneath · 1
+  const m = member("empty");
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await join(page, m);
+  for (const p of ["/work", "/inbox", "/inbox/requests", "/projects", "/network", "/money", "/notifications", "/market/saved"]) {
+    await page.goto(p);
+    const empty = page.locator("[data-empty]").first();
+    await expect(empty, `${p} shows no empty state`).toBeVisible();
+    await expect(empty.getByRole("heading")).toBeVisible();
+  }
+  // keyboard only: post a job, then from the market reach it with Tab and Enter
+  await page.goto("/jobs/new");
+  await page.locator('input[name="title"]').fill("Keyboard job");
+  await page.locator('select[name="fieldId"]').selectOption("PR");
+  await page.locator('input[name="price"]').fill("100");
+  await page.getByRole("button", { name: "Post it" }).click();
+  await expect(page).toHaveURL(/\/jobs\/J-PR/);
+  const code = page.url().split("/").pop()!;
+  await page.goto("/market");
+  await page.keyboard.press("Tab");
+  for (let i = 0; i < 60; i++) {
+    const href = await page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.getAttribute("href"));
+    if (href === `/jobs/${code}`) break;
+    await page.keyboard.press("Tab");
+  }
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/jobs/${code}$`));
+  await ctx.close();
+});
