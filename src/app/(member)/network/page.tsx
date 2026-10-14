@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
-import { edgesFor, reach, shortestPath, gaps, availabilityOf } from "@/modules/network/queries";
+import { edgesFor, reach, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
@@ -20,6 +20,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   if (!actor) redirect("/enter?to=/network");
   if (!actor.companyId) redirect("/settings");
   const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
+  const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const [edges, within, holes, avail, fields, path] = await Promise.all([
     edgesFor(actor.companyId, { field: sp.field, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined, minPrice: sp.min ? BigInt(Math.round(Number(sp.min) * 100)) : undefined }, actor),
     reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
@@ -64,7 +65,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           )}
         </Room>
         <Room>
-          <Meta>Gaps · fields with no line</Meta>
+          <Meta>Available now</Meta>
+          {available.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{available.slice(0, 10).map((a) => <li key={a.id}><Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link>{a.note && <span className="text-ink-3"> · {a.note}</span>}{a.until && <span className="text-ink-3"> · until {fmtDate(a.until, tz)}</span>}</li>)}</ul>}
+          <Meta className="mt-5">Gaps · fields with no line</Meta>
           <div className="mt-2 flex gap-1.5 flex-wrap">{holes.map((h) => <Pill key={h.id} hue={{ room: h.hue_room, deep: h.hue_deep }}>{h.name}</Pill>)}{holes.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}</div>
           <Meta className="mt-5">Availability · a stored flag the market can see</Meta>
           <ActForm action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">

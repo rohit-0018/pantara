@@ -538,3 +538,32 @@ mobile viewport screenshots for the five rail places.
 5. Every figure shown carries `{value, n, thin}` and renders through `FigureSource`.
 6. Every control is rendered only when `may()` says yes; otherwise the reason is printed.
 7. Every test file tags the spec lines it proves: `// @spec §Vouches · U2`.
+
+## Audit pass additions, 2026-10-14
+
+Built the same day the five SPEC/SCOPE audits reported, each with a test; see
+`walkthroughs/week-4.md` and `DEVIATIONS.md` for what stays open.
+
+- `core`: `visibility.redactForViewer` (batched resolver for lists), `notify.notifyCompany`,
+  `public-routes.safePath`, `when.ts` (dates in the member's format), terms re-acceptance in
+  the act pipeline, unverified refusals naming the act, `company.act` = manager or owner.
+- `jobs`: `jobs.look` + `lookingNow` (migration 0011), `jobs.post` with `inviteCompanyId`
+  (members-only + direct invitation), room members ask and save on room-only jobs,
+  `jobs/events.ts` (an accepted wire offer becomes an invitation), typical price beside jobs,
+  work-list rows fold the rarer moves under "More moves".
+- `messages`: `messages.report`, `left_at` on room membership (migration 0009), held
+  messages released on a shared job, inbox order by last delivered message or opening.
+- `societies`: the room picker on the job form; leaving ends room access.
+- `moderation`/`admin`: `reports.subject_company_id` (migration 0008); an upheld decision
+  reaches the company it concerns, listed on `/help` with the report id to appeal.
+- `notifications`: `in_product` (migration 0010); preferences govern the list and the mailer.
+- `premium`: `activateNow`, `premium/events.ts` (Stripe plan payment), `premium.expire`.
+- `money`: `usdcRail` (direct transfer, operator-confirmed), plan checkout routed by the
+  webhook, invoice PDF at `/money/invoices/[number]/pdf`.
+- `network`: lines from accepted jobs with `settled`, per-currency totals, available-now list.
+- `records`: lists obey the resolver, `generateMetadata` + `opengraph-image`, vouches given
+  with withdraw, score history naming its cause.
+- `assistant`: `draft_job`, `compare` over fields, `compare_periods`.
+- `accounts`: `/invite/[token]`, `?to=` carried through join and verify, export covers more
+  tables, data-policy acceptance at join; `seed:local` and the demo "life" phase.
+

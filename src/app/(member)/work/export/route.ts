@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const actor = await viewer();
   if (!actor?.companyId) return new NextResponse("Not found", { status: 404 });
   const u = new URL(req.url);
-  const list = await workList(actor.companyId, { state: u.searchParams.get("state") ?? undefined, field: u.searchParams.get("field") ?? undefined, counterparty: u.searchParams.get("with") ?? undefined });
+  const list = await workList(actor.companyId, { state: u.searchParams.get("state") ?? undefined, field: u.searchParams.get("field") ?? undefined, counterparty: u.searchParams.get("with") ?? undefined, from: u.searchParams.get("from") ? new Date(u.searchParams.get("from")!) : undefined, to: u.searchParams.get("to") ? new Date(u.searchParams.get("to")!) : undefined });
   const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [["code", "title", "state", "side", "counterparty", "price", "currency", "deadline", "posted", "accepted", "delivered", "overdue"].join(",")];
   for (const r of list.rows) lines.push([r.code, r.title, r.state, r.mine ? "holder" : "poster", r.mine ? r.poster_name : r.holder_name ?? "", fmt(r.price, r.currency), r.currency, r.deadline?.toISOString() ?? "", r.posted_at?.toISOString() ?? "", r.accepted_at?.toISOString() ?? "", r.delivered_at?.toISOString() ?? "", r.overdue ? "yes" : "no"].map(esc).join(","));
