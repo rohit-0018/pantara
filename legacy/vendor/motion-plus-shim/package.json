@@ -1,0 +1,15 @@
+{
+  "name": "motion-plus-shim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source stand-in for the paid motion-plus (@motionplus/core) package, built on the free `motion` library. Same import paths, same prop names used by this codebase. Drop it (restore the npm alias in package.json) once a Motion+ licence token is available.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./react": { "types": "./react.d.ts", "default": "./react.js" },
+    "./animate-activity": { "types": "./animate-activity.d.ts", "default": "./animate-activity.js" },
+    "./animate-view": { "types": "./animate-view.d.ts", "default": "./animate-view.js" },
+    "./curtains": { "types": "./curtains.d.ts", "default": "./curtains.js" }
+  },
+  "peerDependencies": { "motion": "*", "react": "*", "react-dom": "*" }
+}
