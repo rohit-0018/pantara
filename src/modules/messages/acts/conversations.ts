@@ -10,7 +10,8 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { JobBody } from "@/modules/jobs/schema";
-import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput } from "../schema";
+import { fileReport } from "@/core/reports";
+import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput, ReportConversationInput } from "../schema";
 
 type Rule = "anyone" | "worked_with" | "nobody";
 const STRICT: Record<Rule, number> = { anyone: 0, worked_with: 1, nobody: 2 };
@@ -185,5 +186,21 @@ export const toJob = defineAct({
       await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
     }
     return did(`Posted as ${out.code} through the ordinary posting act, with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
+  },
+});
+
+export const report = defineAct({
+  name: "messages.report",
+  input: ReportConversationInput,
+  requires: "company",
+  rate: { gate: "support.ticket", subject: (_, a) => a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null);
+    const { c } = await memberOf(tx, actor, input.conversationId);
+    const other = await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    const last = await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).orderBy("created_at", "desc").limit(3).execute();
+    const id = await fileReport(tx, actor, "conversation", c.id, input.reason, { kind: c.kind, recent: last.map((m) => m.body.slice(0, 300)) }, other?.company_id ?? null);
+    await emit({ name: "report.filed", subjectType: "report", subjectId: id, data: { kind: "conversation", conversationId: c.id } });
+    return did("Reported with the last three messages from the other side. Follow it from Help.", { shows: { reportId: id } });
   },
 });

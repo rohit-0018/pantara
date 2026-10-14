@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "../events";
-import { open, send, read, mute, archive, respondToRequest, toJob } from "../acts/conversations";
+import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
+import { myCases } from "@/modules/moderation/queries";
 import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
@@ -123,5 +124,18 @@ describe("messages", () => {
     const list = await conversationsFor(poster.co.id);
     expect(list[0]!.id).toBe(c.conversationId);
     expect(list[1]!.kind).toBe("job");
+  });
+
+  it("a conversation can be reported: the report names the other side, carries their last messages, and the reporter follows it from Help", async () => {
+    // @spec §Messages · 11; §A company record · 10
+    const a = await company(); const b = await company();
+    const c = shows(await open({ toCompanyId: b.co.id, body: "Hello." }, { actor: a.actor }));
+    await send({ conversationId: c.conversationId, body: "Buy my token, 100x guaranteed." }, { actor: b.actor });
+    const r = shows(await report({ conversationId: c.conversationId, reason: "Unsolicited promotion." }, { actor: a.actor }));
+    const row = await db().selectFrom("reports").selectAll().where("id", "=", r.reportId).executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ kind: "conversation", subject_company_id: b.co.id, by_company_id: a.co.id });
+    expect((row.evidence as { recent: string[] }).recent).toEqual(["Buy my token, 100x guaranteed."]);
+    expect((await myCases(a.co.id)).reports[0]).toMatchObject({ id: r.reportId, kind: "conversation", against: false });
+    expect(await report({ conversationId: c.conversationId, reason: "Not mine." }, { actor: (await company()).actor })).toMatchObject({ ok: false, code: "not-found" });
   });
 });

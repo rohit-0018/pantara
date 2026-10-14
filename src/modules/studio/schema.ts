@@ -8,6 +8,7 @@ export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   title: z.string().trim().min(3).max(160),
   fieldId: z.string().trim().min(2).max(8),
+  postedJobId: z.string().uuid().optional().nullable(), // set once this row is posted; the rest of the plan stays open
   typeCode: z.string().trim().max(40).optional().nullable(),
   price: minor.optional().nullable(),
   currency: z.enum(CURRENCIES).default("GBP"),

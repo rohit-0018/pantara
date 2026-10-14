@@ -41,7 +41,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
         </form>
       </Room>
-      {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when both sides confirm a job. Nothing here is cached or guessed." next={{ label: "Open the market", href: "/market" }} /> : (
+      {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm. Nothing here is cached or guessed." next={{ label: "Open the market", href: "/market" }} /> : (
         <Room>
           <Meta>Lines · {edges.length}</Meta>
           <div className="grid gap-2 mt-3">{edges.map((e) => (

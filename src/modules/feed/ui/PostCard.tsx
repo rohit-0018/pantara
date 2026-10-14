@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { fmt } from "@/core/money";
-import { Card, Pill, Mono, Input } from "@/ui/prim";
+import { Card, Pill, Mono, Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/feed";
 import type { feed } from "../queries";
@@ -15,7 +15,7 @@ export function PostCard({ p, actor, full = false }: { p: FeedPost; actor: Actor
   return (
     <Card tone={p.tombstone ? "sunk" : "paper"} className="py-3 text-[13.5px]">
       <div className="text-[12.5px] text-ink-3 flex gap-2 flex-wrap items-center">
-        <Link className="font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>
+        <Link className="font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>{p.demo && <DemoMark />}
         <span>score {p.company_score} · {p.delivered} delivered</span>{p.person_name && <span>· {p.person_name}</span>}
         <span>· {new Date(p.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</span>
         {p.edited_at && <Pill>edited</Pill>}{p.field_name && <Pill hue={{ room: p.hue_room!, deep: p.hue_deep! }}>{p.field_name}</Pill>}{p.topic && <Link href={`/wire?topic=${p.topic}`}><Pill>#{p.topic}</Pill></Link>}

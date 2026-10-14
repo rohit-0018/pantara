@@ -32,12 +32,12 @@ describe("the network", () => {
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V");
     await job(me, a); await job(me, a, "5000"); await job(a, b); await job(b, c); await job(c, d);
-    await job(me, v, "100", false); // accepted, never confirmed: no line
+    await job(me, v, "100", false); // accepted, never confirmed: a line, nothing settled on it (SPEC §The network · 2)
     shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: v.actor }));
     const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", v.co.id).executeTakeFirstOrThrow()).id;
     await confirmVouch({ vouchId: vid }, { actor: me.actor });
     const edges = await edgesFor(me.co.id);
-    expect(edges.map((e) => [e.name, e.kind, e.jobs])).toEqual([["A", "solid", 2], ["V", "dotted", 0]]);
+    expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0]]);
     expect(edges[0]!.total).toBe(6000n);
     expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V"]);
     const r = await reach(me.co.id);

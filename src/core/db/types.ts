@@ -438,6 +438,12 @@ export interface JobInvitations {
   state: Generated<string>;
 }
 
+export interface JobLooks {
+  company_id: string;
+  day: Generated<Timestamp>;
+  job_id: string;
+}
+
 export interface JobQuestions {
   answer: string | null;
   answered_at: Timestamp | null;
@@ -1179,6 +1185,7 @@ export interface DB {
   invoices: Invoices;
   job_drafts: JobDrafts;
   job_invitations: JobInvitations;
+  job_looks: JobLooks;
   job_questions: JobQuestions;
   job_templates: JobTemplates;
   job_types: JobTypes;

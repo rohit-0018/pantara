@@ -180,3 +180,9 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     ended: rows.filter((r) => ["withdrawn", "expired", "handed_back"].includes(r.state)),
   };
 }
+
+/** How many companies opened this job in the last seven days, other than its two parties: a number, never a list (SPEC §A job · 8). */
+export async function lookingNow(jobId: string): Promise<number> {
+  const r = await db().selectFrom("job_looks").select((eb) => eb.fn.count<number>("company_id").distinct().as("n")).where("job_id", "=", jobId).where("day", ">=", sql<Date>`current_date - 7`).executeTakeFirst();
+  return Number(r?.n ?? 0);
+}

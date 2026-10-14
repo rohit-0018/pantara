@@ -124,8 +124,8 @@ export const postPlan = defineAct({
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted") throw new Refused("Already posted.", "posted");
     const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
-    const chosen = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
-    if (!chosen.length) throw new Refused("Pick at least one row.", "none");
+    const chosen = (input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all).filter((r) => !r.postedJobId);
+    if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : "Pick at least one row.", "none");
     const unpriced = chosen.filter((r) => !r.price || r.price <= 0n);
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     const posted: { seq: number; jobId: string; code: string }[] = [];
@@ -135,14 +135,18 @@ export const postPlan = defineAct({
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });
     }
+    // rows posted earlier, on their own, join the project the moment the rest of the plan is posted: a plan ends as one project, nothing stranded
+    const rowsAfter = all.map((r) => { const hit = posted.find((x) => x.seq === r.seq); return { ...r, price: r.price?.toString() ?? null, postedJobId: hit?.jobId ?? r.postedJobId ?? null }; });
+    const allPosted = rowsAfter.filter((r) => r.postedJobId);
     let project: { id: string; code: string } | null = null;
-    if (posted.length > 1 || chosen.length === all.length) {
-      project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: posted.map((x) => x.jobId) });
-      const bySeq = new Map(posted.map((x) => [x.seq, x.jobId]));
-      for (const r of chosen) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: project.id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
-      await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: posted.length, studioPlanId: p.id } });
+    if (!p.project_id && (allPosted.length > 1 || chosen.length === all.length) && posted.length > 0) {
+      project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });
+      const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
+      for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: project.id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
+      await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
-    await tx.updateTable("studio_plans").set({ state: "posted", project_id: project?.id ?? null }).where("id", "=", p.id).execute();
+    const everyRowPosted = rowsAfter.every((r) => r.postedJobId);
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     return did(project ? `Posted ${posted.length} jobs as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { look } from "@/modules/jobs/acts/look";
+import { typicalPrice } from "@/modules/prices/queries";
 import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved } from "@/modules/jobs/queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved, lookingNow } from "@/modules/jobs/queries";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { holdForJob } from "@/modules/money/queries";
@@ -25,6 +27,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
+  if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
+  const [looking, typical] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency)]);
   const tz = actor?.settings.timezone ?? "Europe/London";
   const when = (d: Date | null) => d ? new Date(d).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }) : null;
   const overdue = job.deadline && job.deadline < new Date() && ["open", "accepted"].includes(job.state);
@@ -40,6 +44,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div className="text-right">
             <div className="font-display font-[800] text-[36px] tracking-[-0.04em] leading-none">{fmt(job.price, job.currency)}</div>
             <div className="text-[12.5px] text-ink-3 mt-1">{job.deadline ? <>due {when(job.deadline)}{overdue && <Pill className="ml-1">overdue</Pill>}</> : "no deadline"}</div>
+            <div className="text-[12px] text-ink-3 mt-1">{typical.thin ? `typical for ${job.field_name}: too few to say (${typical.n})` : `typical for ${job.field_name}: ${fmt(typical.p50!, typical.currency)} (from ${typical.n})`}</div>
+            {job.state === "open" && looking > 0 && <div className="text-[12px] text-ink-3 mt-1">{looking} compan{looking === 1 ? "y" : "ies"} looked this week</div>}
           </div>
         </div>
         {job.description && <p className="text-[14px] text-ink-2 mt-5 max-w-[72ch] whitespace-pre-wrap">{job.description}</p>}
@@ -97,7 +103,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
         <Meta>History</Meta>
         <ul className="mt-3 grid gap-1.5 text-[13px]">
           {history.map((e) => (
-            <li key={e.id} className="flex gap-3 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2">{e.actor_company ?? e.actor_name ?? e.actor_email ?? "system"}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
+            <li key={e.id} className="flex gap-3 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2">{e.actor_company ?? e.actor_name ?? e.actor_email ?? "system"}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
           ))}
         </ul>
       </Room>

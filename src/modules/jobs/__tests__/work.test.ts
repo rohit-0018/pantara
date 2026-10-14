@@ -7,7 +7,8 @@ import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite,
 import { ask, answer } from "../acts/questions";
 import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute } from "../acts/move";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
-import { jobByCode, historyOf, workList, questionsOf, offersOf, savedOf, searchesOf } from "../queries";
+import { look } from "../acts/look";
+import { jobByCode, historyOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow } from "../queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
@@ -273,5 +274,15 @@ describe("saved jobs, saved searches, expiry", () => {
     const saved = await saveJob({ jobId: job.jobId }, { actor: viewerActor });
     expect(saved).toMatchObject({ ok: false, code: "not-allowed" }); if (!saved.ok) expect(saved.says).toContain("viewer reads");
     expect(await ask({ jobId: job.jobId, body: "Which chain?" }, { actor: viewerActor })).toMatchObject({ ok: false, code: "not-allowed" });
+  });
+
+  it("who else is looking is a count of companies in the last week: the poster and repeat visits do not count, and nobody is named", async () => {
+    // @spec §A job · 8
+    await fields();
+    const poster = await company(); const a = await company(); const b = await company();
+    const job = await posted(poster.actor);
+    for (const actor of [poster.actor, a.actor, a.actor, b.actor]) expect((await look({ jobId: job.jobId }, { actor })).ok).toBe(true);
+    expect(await lookingNow(job.jobId)).toBe(2);
+    expect(Object.keys((await db().selectFrom("job_looks").selectAll().where("job_id", "=", job.jobId).executeTakeFirstOrThrow()))).toEqual(["job_id", "company_id", "day"]); // no name, no time of day
   });
 });

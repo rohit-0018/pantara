@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { open, send, read, mute, archive, respondToRequest, toJob } from "@/modules/messages/acts/conversations";
+import { open, send, read, mute, archive, respondToRequest, toJob, report } from "@/modules/messages/acts/conversations";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -17,6 +17,7 @@ export async function sendAction(_: Outcome | null, d: FormData): Promise<Outcom
 export async function readAction(_: Outcome | null, d: FormData): Promise<Outcome> { return read({ conversationId: str(d, "conversationId") }); }
 export async function muteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return mute({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
 export async function archiveAction(_: Outcome | null, d: FormData): Promise<Outcome> { return archive({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
+export async function reportConversationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return report({ conversationId: str(d, "conversationId"), reason: str(d, "reason") }); }
 export async function respondRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToRequest({ requestId: str(d, "requestId"), decision: str(d, "decision") }); }
 export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   const minor = toMinor(str(d, "price") ?? "");

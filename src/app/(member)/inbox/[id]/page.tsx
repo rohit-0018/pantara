@@ -6,7 +6,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { read } from "@/modules/messages/acts/conversations";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Input, Textarea, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { sendAction, muteAction, archiveAction, toJobAction } from "@/app/_actions/messages";
+import { sendAction, muteAction, archiveAction, toJobAction, reportConversationAction } from "@/app/_actions/messages";
 
 export default async function Thread({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,6 +30,7 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
         <div className="mt-3 flex gap-2 flex-wrap">
           <ActForm action={muteAction} submit={t.me.muted ? "Unmute" : "Mute"} tone="line" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
           <ActForm action={archiveAction} submit={t.me.archived ? "Unarchive" : "Archive"} tone="line"><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.archived ? "0" : "1"} /></ActForm>
+          <ActForm action={reportConversationAction} submit="Report" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="conversationId" value={t.id} /><Input name="reason" placeholder="why" className="py-1" required aria-label="Reason for the report" /></ActForm>
         </div>
       </Room>
       <Room>
