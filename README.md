@@ -62,5 +62,7 @@ A change is not done without a test (`GUIDELINES.md` §5). Say what you verified
 Vercel runs the app and the cron routes (`vercel.json`); Neon holds the database; Stripe
 (fiat rail), Resend (mail) and S3-compatible storage (Cloudflare R2) are the adapters, each
 with a local stand-in (`manual`, `console`, `disk`). `.github/workflows/ci.yml` runs `check`, `migrate verify` and
-`journeys` on every push. Production traffic always follows the latest revision; nothing is
+`journeys` on every push. Every deploy runs `npm run release` against the target database
+before traffic moves: migrations, then the system seed (fields, terms, the schedules that
+back up, expire and digest; without it a host has no nightly backup). Production traffic always follows the latest revision; nothing is
 pinned by name. The first staging and production deploys wait on project access.
