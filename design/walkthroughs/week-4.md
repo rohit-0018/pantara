@@ -82,7 +82,12 @@ room, Figure 8 inbox counters and lenses, Figure 9 market lenses with Save this 
 narrowing by society, the Figure 5 90% band, link previews on detail pages, Studio posts
 carrying hold and visibility, directory pills from worked fields, the operator's plan form
 (price, credits, caps, fee) and a `release` script so a host always has its schedules.
-135 tests, 28 journeys.
+A verifier over those found a fee invoice readable by a viewer with no company, a declined
+invitation telling nobody, a pair title ignoring `?of=`, inbox counts capped by the page,
+Save this search saving nothing when only a lens was on, and "wants" bypassing the fields
+audience; all fixed. Then: the operator's queue of money held a week past delivery with one
+tick missing, the operator pages in the axe and phone sweep, a job cut from a message naming
+its thread. 135 tests, 28 journeys plus the operator sweep.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
