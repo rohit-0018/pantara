@@ -1,0 +1,59 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { enqueue, runOnce } from "@/core/jobs";
+import "../jobs";
+import { setFetchForTests, extract, checklist, propose } from "../analyse";
+import { scan, postProposed } from "../acts/scan";
+import { scansOf } from "../queries";
+import { jobByCode } from "@/modules/jobs/queries";
+import { projectByCode } from "@/modules/projects/queries";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+const GOOD = `<html lang="en"><head><title>Northwind Protocol Labs · rollup engineering</title><meta name="description" content="Rollup and bridge engineering for protocol teams that ship on a date, from Lisbon."><meta property="og:title" content="Northwind"><link rel="canonical" href="https://x.test/"><meta name="viewport" content="width=device-width"><script type="application/ld+json">{}</script></head><body><h1>Northwind</h1><a href="/a">a</a></body></html>`;
+const POOR = `<html><head><title>Home</title><meta name="robots" content="noindex"></head><body><h1>a</h1><h1>b</h1></body></html>`;
+
+describe("SEO & GEO", () => {
+  it("the checklist reads facts, never invents; proposals only for what failed", () => {
+    const good = checklist(extract(200, GOOD));
+    expect(good.every((f) => f.ok)).toBe(true);
+    expect(propose(good)).toEqual([]);
+    const poor = checklist(extract(200, POOR));
+    expect(poor.filter((f) => !f.ok).map((f) => f.key).sort()).toEqual(["canonical", "description", "h1", "indexable", "lang", "og", "schema", "title", "viewport"].sort());
+    const p = propose(poor);
+    expect(p.map((x) => x.field).sort()).toEqual(["FE", "GR"]);
+    expect(p.find((x) => x.field === "FE")!.criteria.length).toBeGreaterThan(3);
+  });
+
+  it("a scan is queued, runs, stores findings and proposed jobs; posting goes through the one job writer into a project; a failed fetch is stored plainly", async () => {
+    // SCOPE §08.1; design/06 §21 tests
+    await db().insertInto("fields").values([{ id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }, { id: "GR", name: "Growth", open: true, hue_solid: "#7bc618", hue_room: "#edf8dd", hue_deep: "#4a760f", position: 9 }, { id: "IN", name: "Infrastructure", hue_solid: "#0fa8a0", hue_room: "#dcf4f3", hue_deep: "#09625e", position: 5 }]).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const co = await makeCompany(p.id); const me = await actorFor(p.id, co.id, "owner");
+    setFetchForTests((async (url: string | URL | Request) => new Response(String(url).includes("poor") ? POOR : GOOD, { status: 200 })) as typeof fetch);
+    try {
+      expect(await scan({ site: "ftp://x.test" }, { actor: me })).toMatchObject({ ok: false, code: "input" });
+      const s = shows(await scan({ site: "https://example.com/poor", markets: ["UK"] }, { actor: me }));
+      expect((await scansOf(co.id))[0]).toMatchObject({ state: "queued", credits: 12 });
+      expect(await scan({ site: "https://example.com/again" }, { actor: me })).toMatchObject({ ok: false, code: "already-running" });
+      await runOnce(10_000, "t");
+      const done = (await scansOf(co.id))[0]!;
+      expect(done.state).toBe("done");
+      expect(done.findings!.score).toBeLessThan(50);
+      expect(done.proposed.length).toBe(2);
+      expect(await postProposed({ scanId: s.scanId, price: "0" }, { actor: me })).toMatchObject({ ok: false, code: "unpriced" });
+      const out = shows(await postProposed({ scanId: s.scanId, price: "50000" }, { actor: me })) as { jobs: { code: string }[]; project: { code: string } };
+      expect(out.jobs.length).toBe(2);
+      const j = (await jobByCode(out.jobs[0]!.code, me))!;
+      expect(j).toMatchObject({ state: "open", price: 50000n });
+      expect(j.criteria.length).toBeGreaterThan(0);
+      expect((await projectByCode(out.project.code, me))!.jobs.length).toBe(2);
+      setFetchForTests((async () => { throw new Error("connection refused"); }) as unknown as typeof fetch);
+      await db().updateTable("visibility_scans").set({ state: "done" }).where("company_id", "=", co.id).execute();
+      const bad = shows(await scan({ site: "https://example.com/down" }, { actor: me }));
+      await enqueue("seo.scan", { scanId: bad.scanId }); await runOnce(10_000, "t").catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 100));
+      const failed = (await scansOf(co.id)).find((x) => x.id === bad.scanId)!;
+      expect(failed.state).toBe("failed");
+      expect(failed.error).toContain("connection refused");
+    } finally { setFetchForTests(null); }
+  });
+});

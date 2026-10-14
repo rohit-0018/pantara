@@ -11,3 +11,4 @@ import "@/modules/vouches/events";
 import "@/modules/messages/events";
 import "@/modules/prices/jobs";
 import "@/modules/prices/events";
+import "@/modules/seo/jobs";

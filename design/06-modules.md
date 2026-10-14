@@ -389,6 +389,14 @@ Gates: caps (open jobs, projects, rooms, reach depth) enforced in `may` rules re
 scan, deeper network reach, assistant credits) read the same.
 Tests: a Standard company hitting a cap is refused with the cap named; plan change takes
 effect on the next request (no cached page).
+Built 2026-10-14 (`premium.test.ts`): `core/plans.ts` (`planFor` read fresh every
+time; `underCap` refuses naming the plan and the cap) applied in `writeJob` (open jobs),
+`createProject` (projects) and `societies.create` (rooms); plans seeded Standard (free,
+360 credits, 10/3/2), Operator (£48, 2,000, 50/20/10), House (£320, 12,000, 500/200/100)
+from the prototype's prices; acts `premium.subscribe` (rail checkout or a manual
+reference; the plan column moves only when the payment is confirmed),
+`premium.cancel`, `admin.activateSubscription` (operator, audited; also the webhook's
+path later); `/premium`; pending plan payments in `/ops/money`.
 
 ## 21. `seo` — SCOPE §08.1 "Business analysis for corporate profiles … proposes solutions as bricks or blocks"
 
@@ -398,6 +406,14 @@ company's public footprint + search presence; stored as findings), `seo.postProp
 (SCOPE §08.1).
 Tests: scan produces findings rows or a plain failure; proposed jobs go through the one
 posting act.
+Built 2026-10-14 (`seo.test.ts`): `analyse.ts` (allowlisted bounded fetch: public hosts
+only, 10 s, 1 MB; facts extracted from the HTML; a ten-point checklist; proposals only
+for what failed, grouped by the field that fixes them), act `seo.scan` (included on paid
+plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
+(findings + score + proposals stored; a failed fetch is stored plainly), act
+`seo.postProposed` (→ `writeJob` with `job.posted`, a project when more than one, under
+the open-jobs cap), `/seo`. Markets are stored for the search-presence step, which lands
+with the client's choice of engines (SCOPE §08.1 "refined with the client").
 
 ## 22. `notifications` — §Notifications (6+5)
 

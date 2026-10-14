@@ -7,6 +7,7 @@ import { notify } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "../doors";
+import { underCap } from "@/core/plans";
 import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, PostInput } from "../schema";
 
 const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === "society_last_owner" || String((e as { message?: string }).message ?? e).includes("at least one owner");
@@ -39,6 +40,8 @@ export const create = defineAct({
     may(actor, "company.edit", null);
     const taken = await tx.selectFrom("societies").select("id").where("slug", "=", input.slug).executeTakeFirst();
     if (taken) throw new Refused("That address is taken.", "slug-taken");
+    const mine = await tx.selectFrom("societies").select((eb) => eb.fn.countAll<number>().as("n")).where("owner_company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
+    await underCap(tx, actor.companyId!, "rooms", Number(mine.n), "rooms you run");
     const id = uuidv7(); const conv = uuidv7();
     await tx.insertInto("conversations").values({ id: conv, kind: "society", society_id: null, title: input.name }).execute();
     await tx.insertInto("societies").values({ id, slug: input.slug, name: input.name, purpose: input.purpose, owner_company_id: actor.companyId!, door_kind: input.door.kind, door_params: JSON.stringify(params(input.door)), member_count: 1, conversation_id: conv }).execute();

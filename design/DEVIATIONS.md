@@ -22,6 +22,7 @@ resolved row gets its resolution.
 | 2026-10-14 | us | Invoice PDF rendering deferred; `/money/invoices/[number]` is a printable page | Playwright-in-worker PDF job is a day's work; the numbers and the record are what the spec needs first | Week 3 |
 | 2026-10-14 | us | For `hold: none` jobs the state machine ends at `confirmed` ("Both ticked"); `paid` is only written when a rail confirms a release | A job that never used held funds has nothing to settle through Pantara | — |
 | 2026-10-14 | us | Vouch ceiling is 5 offers per company per calendar month | SPEC §Vouches · 7 asks for a ceiling and names no number | Open: client to confirm |
+| 2026-10-14 | us | Plan prices and caps: Standard free (360 credits; 10 open jobs, 3 projects, 2 rooms), Operator £48 (2,000; 50/20/10), House £320 (12,000; 500/200/100); fee 2.5% on every plan | Prices from the prototype's one price table; caps and credits are our defaults | Open: client to confirm (SCOPE §09 Premium) |
 
 ## Platform notes
 

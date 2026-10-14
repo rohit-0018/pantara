@@ -54,6 +54,10 @@ export async function auditLog(limit = 200) {
     .orderBy("a.at", "desc").limit(limit).execute();
 }
 
+export async function pendingPlans() {
+  return db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").innerJoin("plans as p", "p.code", "s.plan_code").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name", "p.monthly_minor", "p.currency"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
+}
+
 export async function companiesForOps(opts: { state?: string; limit?: number } = {}) {
   let q = db().selectFrom("companies as c")
     .leftJoin(db().selectFrom("memberships").select(["company_id", sql<number>`count(*)`.as("people")]).where("removed_at", "is", null).groupBy("company_id").as("m"), (j) => j.onRef("m.company_id", "=", "c.id"))
