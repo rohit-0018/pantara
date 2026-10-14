@@ -1,0 +1,135 @@
+// The rules every act obeys (design/06 §core tests, GUIDELINES §2, §5).
+import { describe, it, expect } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { defineAct, did, GUEST } from "@/core/act";
+import { db } from "@/core/db/client";
+import { Refused } from "@/core/errors";
+import { PUBLIC_ROUTES, isPublic } from "@/core/public-routes";
+import { rules } from "@/core/authz";
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const e of readdirSync(dir)) {
+    const p = join(dir, e);
+    if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx)$/.test(p) && !/\.test\.ts$/.test(p) && !/\.d\.ts$/.test(p)) out.push(p);
+  }
+  return out;
+}
+const SRC = join(process.cwd(), "src");
+
+describe("act files", () => {
+  const actFiles = walk(join(SRC, "modules")).filter((p) => /\/acts\//.test(p));
+
+  it("exist", () => { expect(actFiles.length).toBeGreaterThan(0); });
+
+  it("every act file calls may() unless every act in it is open to anybody", () => {
+    // @spec §Security · U1
+    for (const f of actFiles) {
+      const src = readFileSync(f, "utf8");
+      const defs = (src.match(/requires:\s*"(none|session|verified|company|operator)"/g) ?? []).map((m) => m.replace(/.*"(.*)"/, "$1"));
+      const allNone = defs.length > 0 && defs.every((d) => d === "none");
+      if (!allNone) expect(src.includes("may("), `${f} has an act that never calls may()`).toBe(true);
+    }
+  });
+
+  it("no DML outside acts, core, module job handlers, scripts, seeds and tests", () => {
+    // GUIDELINES §2
+    const dml = /\.(insertInto|updateTable|deleteFrom)\(/;
+    for (const f of walk(SRC)) {
+      if (/\/acts\//.test(f) || /\/core\//.test(f) || /__tests__/.test(f) || /\/modules\/[^/]+\/jobs\.ts$/.test(f)) continue;
+      expect(dml.test(readFileSync(f, "utf8")), `${f} writes to the database outside an act`).toBe(false);
+    }
+  });
+
+  it("process.env is read only in core/env.ts", () => {
+    for (const f of walk(SRC)) {
+      if (f.endsWith("core/env.ts") || f.endsWith("core/env-files.ts")) continue;
+      expect(/process\.env/.test(readFileSync(f, "utf8")), `${f} reads process.env`).toBe(false);
+    }
+  });
+
+  it("nothing in src imports legacy", () => {
+    for (const f of walk(SRC)) expect(/from\s+["'][^"']*legacy\//.test(readFileSync(f, "utf8")), `${f} imports legacy`).toBe(false);
+  });
+});
+
+describe("defineAct", () => {
+  it("rolls the transaction back when the act throws, writes a fault, and returns a quotable code", async () => {
+    const boom = defineAct({
+      name: "test.boom", input: z.object({}), requires: "none",
+      async run({ tx }) {
+        await tx.insertInto("settings_kv").values({ scope: "t", key: "boom", value: JSON.stringify(1) }).execute();
+        throw new Error("kaboom");
+      },
+    });
+    const out = await boom({}, { actor: null });
+    expect(out.ok).toBe(false);
+    if (!out.ok) expect(out.code).toMatch(/^PT-[A-Z2-9]{6}$/);
+    expect(await db().selectFrom("settings_kv").selectAll().where("key", "=", "boom").executeTakeFirst()).toBeUndefined();
+    const fault = await db().selectFrom("faults").select(["message", "stack"]).where("route", "=", "act:test.boom").executeTakeFirstOrThrow();
+    expect(fault.message).toBe("kaboom");
+    if (!out.ok) expect(out.says).not.toContain("kaboom");
+  });
+
+  it("a Refused becomes a refusal, not a fault, and nothing is written", async () => {
+    const act = defineAct({
+      name: "test.refuse", input: z.object({ n: z.number().max(3) }), requires: "none",
+      async run({ tx }) {
+        await tx.insertInto("settings_kv").values({ scope: "t", key: "refuse", value: JSON.stringify(1) }).execute();
+        throw new Refused("No.", "nope");
+      },
+    });
+    const out = await act({ n: 1 }, { actor: null });
+    expect(out).toMatchObject({ ok: false, code: "nope", says: "No." });
+    expect(await db().selectFrom("settings_kv").selectAll().where("key", "=", "refuse").executeTakeFirst()).toBeUndefined();
+    const bad = await act({ n: 9 }, { actor: null });
+    expect(bad.ok).toBe(false); if (!bad.ok) expect(bad.code).toBe("input");
+  });
+
+  it("writes the event inside the transaction and replays on the same opId", async () => {
+    let runs = 0;
+    const act = defineAct({
+      name: "test.once", input: z.object({}), requires: "session",
+      async run({ emit, actor }) {
+        runs++;
+        await emit({ name: "test.ran", subjectType: "person", subjectId: actor.personId });
+        return did("ran", { shows: { runs } });
+      },
+    });
+    const actor = { ...GUEST, personId: "00000000-0000-7000-8000-000000000001", sessionId: "s", verified: true };
+    const op = "00000000-0000-7000-8000-00000000abcd";
+    const a = await act({}, { actor, opId: op });
+    const b = await act({}, { actor, opId: op });
+    expect(runs).toBe(1);
+    expect(a).toEqual(b);
+  });
+
+  it("requires: verified refuses an unverified actor with the /verify link", async () => {
+    const act = defineAct({ name: "test.verified", input: z.object({}), requires: "verified", async run() { return did("ok"); } });
+    const out = await act({}, { actor: { ...GUEST, personId: "p", sessionId: "s", verified: false } });
+    expect(out.ok).toBe(false); if (!out.ok) { expect(out.code).toBe("unverified"); expect(out.href).toBe("/verify"); }
+  });
+});
+
+describe("public routes", () => {
+  it("is the one list and gates by prefix", () => {
+    // @spec §Security · U2
+    expect(PUBLIC_ROUTES.length).toBeGreaterThan(5);
+    expect(isPublic("/welcome")).toBe(true);
+    expect(isPublic("/record/acme")).toBe(true);
+    expect(isPublic("/settings")).toBe(false);
+    expect(isPublic("/ops/faults")).toBe(false);
+    expect(isPublic("/welcomex")).toBe(false);
+  });
+});
+
+describe("authz", () => {
+  it("every rule returns true or a sentence", () => {
+    const actor = { ...GUEST, personId: "p", sessionId: "s", companyId: "c", role: "viewer" as const };
+    for (const [name, rule] of Object.entries(rules)) {
+      const v = (rule as (x: unknown) => true | string)({ actor, subject: { personId: "x", role: "viewer", to: "viewer" } });
+      expect(v === true || (typeof v === "string" && v.length > 3), name).toBe(true);
+    }
+  });
+});

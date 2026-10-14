@@ -1,0 +1,123 @@
+# 08 · Money: held funds, rails, fee, invoices
+
+Source: SCOPE p4 "Held funds — Funds held against posted work and released when both sides
+confirm"; "Payments — Crypto and neobank payment options, including the platform fee";
+SCOPE p7 "Money and payments — Held funds, crypto and neobank payments, and a money
+overview", "Invoices" (p4 Figure 3). The client SPEC excludes money; SCOPE adds it. The
+founder's earlier ruling in the prototype notes: "beta moves REAL money" (`legacy/BRIEF-25.md`).
+
+## The regulatory boundary (this shapes everything)
+
+Holding other people's money against a future event is, in the UK, a regulated activity
+unless the holder is authorised under the Payment Services Regulations 2017 / Electronic
+Money Regulations 2011 or the money sits with a provider who is. Pantara is not
+authorised. Therefore:
+
+**Pantara never holds funds on its own books.** A "hold" is always a position inside a
+regulated rail's account structure (a Stripe Connect payment captured to the platform's
+Stripe balance with a delayed transfer, a Stripe-held stablecoin balance, or an on-chain
+escrow contract where neither party nor Pantara has unilateral control). Our `ledger` is
+a mirror and an audit trail, not custody. Payout timing and dispute outcomes are
+instructions to the rail. The terms must say this plainly (legal input, SCOPE §09).
+
+This is also why "neobank payments" is implemented as a *funding method* (a Revolut/Wise
+business account paying by bank transfer or card into the rail), not as Pantara holding a
+Revolut balance.
+
+## The lifecycle
+
+```
+job posted (terms: hold on post | hold on accept | no hold)
+      │
+      ▼
+hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold.held
+      │                                                             │
+      │ withdraw/expire before funding → hold cancelled              │ job.confirmed (both)
+      ▼                                                             ▼
+   (nothing)                              ┌──── release: payee = price − fee; platform = fee ──▶ hold.released → job.paid → invoice issued
+                                          │
+                       job.disputed ──▶ hold.frozen ──operator decides──▶ released | refunded | split
+                       job.handed_back / withdrawn after funding ──▶ hold.refunded (full, fee not taken)
+```
+
+- The hold amount is the job price in the job's currency. The fee is computed at release
+  from `plans.features.fee_bps` (default 250 bps = 2.5%, the prototype's displayed
+  constant; **client input pending**).
+- `job.paid` is written when the rail confirms the release (`holds.rail_release_ref` set), not at release intent; between the two the dashboard shows "release pending" and a reconcile job repairs any gap (13 A5).
+- A chargeback on a card-funded hold after release writes a `chargeback` ledger entry against the payee, flags the job and opens an operator queue item (13 C7).
+- `env.ts` refuses `sk_test_` keys in production and `sk_live_` keys anywhere else (13 C8).
+- Release requires both `confirmations` rows (the same condition that flips the job to
+  `confirmed`); the `money.release` listener runs inside the same transaction that writes
+  `job.confirmed`, so the two can never disagree.
+- Every state change writes two `ledger_entries` rows (double entry) under one `ref`;
+  a view `ledger_balances` must sum to zero per ref — a test asserts it after every act.
+
+## Rails (port `PaymentRail`)
+
+```ts
+interface PaymentRail {
+  name: "stripe" | "usdc" | "manual";
+  createHold(h: Hold): Promise<{ checkoutUrl?: string; railRef: string }>;
+  release(h: Hold, split: { payeeMinor: bigint; feeMinor: bigint }): Promise<RailResult>;
+  refund(h: Hold): Promise<RailResult>;
+  payout(p: Payout): Promise<RailResult>;
+  verifyWebhook(req: Request): Promise<RailEvent>;     // signature + idempotency id
+  reconcile(since: Date): Promise<RailEvent[]>;
+}
+```
+
+| Rail | What it covers | How the hold works | Status in the month |
+|------|----------------|--------------------|---------------------|
+| `stripe` (Stripe Connect, UK platform account) | Card, bank debit, and **neobank-funded** payments (a Revolut/Wise business pays by card or bank transfer); payouts to any UK/EU bank incl. Revolut/Wise accounts; invoices; stablecoin checkout where Stripe offers it | Payment captured to the platform balance; transfer to the connected account (payee) is created only at release; refund before release returns to payer | Build with Stripe test mode; switch keys for prod. Needs the client's Stripe account and KYB (Stripe does the onboarding of payees via Connect Express). |
+| `usdc` | Pay in USDC | Phase A (in the month): USDC accepted via the rail that supports it (Stripe stablecoin checkout or Coinbase Commerce), settled to the platform balance, released as fiat or USDC payout. Phase B (after the month): an audited escrow contract on an EVM chain with 2-of-3 release (payer, payee, Pantara) and a chain watcher job | Phase A in the month; Phase B designed, not built |
+| `manual` | Bank transfer agreed outside, confirmed by an operator with a reference | Hold is `held` when the operator records receipt; release/refund are operator acts | Built in week 2 as the fallback and for the demo walkthroughs |
+
+Decision needed from the client (SCOPE §09 "Payment preferences: currencies, providers and
+fees"): confirm Stripe Connect as the fiat rail, which stablecoin route, and the fee. Until
+then the code runs the `manual` rail and the Stripe adapter in test mode.
+
+## Money dashboard (SCOPE Figure 7)
+
+Four positions, each a query over `holds`/`jobs` for the viewer's company, each opening
+the jobs behind it:
+- **Owed to you**: your held jobs delivered or confirmed where you are payee, not yet released.
+- **You owe**: holds you are payer on, `pending` (unfunded) or awaiting your confirmation.
+- **Held**: funded holds in `held`/`frozen` where you are either side.
+- **Settled**: released holds, by period.
+Plus payment requests (holds awaiting your funding), payouts, invoices.
+
+## Invoices
+
+Issued automatically at `job.paid`: from payee to payer, number `INV-<year>-<seq>`, amount,
+fee line (platform fee invoiced by Pantara to the payer as a separate `INV-F-…` where the
+fee is charged), currency, PDF rendered by a job (`@react-pdf/renderer` or HTML→PDF via
+Playwright in the worker) to a file, downloadable from `/money/invoices/[number]`, listed
+on both companies' Money pages. VAT handling is a field on the company (`vat_number`,
+`vat_rate`) applied to the fee line only — **legal/accounting input pending**.
+
+## Disputes and the frozen hold
+
+`job.disputed` freezes the hold. An operator decision (`money.decideDispute`) is the only
+way out: release, refund, or split (payee share in minor units). The decision writes
+`admin_actions` with the reason, shown to both parties. "How held funds are handled when
+the two sides disagree" is a SCOPE §09 input; the default above is what ships until the
+client says otherwise.
+
+## The paying component of the score
+
+Released within 3 days of `confirmed` counts as on time. Fully automatic rails release
+at confirmation, so the component measures funding promptness: the payer who leaves holds
+`pending` past the job's acceptance loses points. Implemented as a query over `holds`.
+
+## Edge cases the tests cover
+
+- Fund twice (double webhook) → one `held` transition, second is a no-op by `event_id`.
+- Release when rail call fails → hold stays `held`, job stays `confirmed`, a job retries
+  with backoff, dashboard shows "release pending" (never prints "paid").
+- Currency mismatch between job and payout destination → payout refused with reason.
+- Fee rounding: fee = `round_half_even(price × bps / 10000)`; payee = price − fee; test
+  with 1, 3, 999 minor units.
+- Refund after partial payout → impossible by construction (payout only from released).
+- Dispute opened after release → refused ("already paid"; use a report).
+- Operator decides a split that exceeds the hold → refused.
+- Rail webhook for an unknown hold → stored, flagged, fault written, never 500.

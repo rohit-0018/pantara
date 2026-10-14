@@ -1,0 +1,45 @@
+// The one notification path (SPEC §Notifications · U2). Product row + mail per prefs + digest.
+import { db, type Tx } from "./db/client";
+import { uuidv7 } from "./ids";
+import { queueMail } from "./ports/mailer";
+
+export type Category = "jobs" | "messages" | "vouches" | "societies" | "projects" | "money" | "security" | "system";
+
+export type Notice = {
+  personId: string;
+  companyId?: string | null;
+  category: Category;
+  kind: string;
+  title: string;
+  body?: string | null;
+  href: string;
+  eventId?: string | null;
+};
+
+const ALWAYS_EMAIL: Category[] = ["security"];
+
+/** Write the product notification and, per preference, queue a mail now or leave it for the digest. */
+export async function notify(t: Tx, n: Notice): Promise<string> {
+  const id = uuidv7();
+  const pref = await t.selectFrom("notification_prefs").select(["product", "email"])
+    .where("person_id", "=", n.personId).where("category", "=", n.category).executeTakeFirst();
+  const product = pref?.product ?? true;
+  const email = ALWAYS_EMAIL.includes(n.category) ? "each" : (pref?.email ?? "each");
+  if (!product && email === "off") return id;
+  await t.insertInto("notifications").values({
+    id, person_id: n.personId, company_id: n.companyId ?? null, category: n.category, kind: n.kind,
+    title: n.title, body: n.body ?? null, href: n.href, event_id: n.eventId ?? null,
+    emailed_at: email === "each" ? new Date() : null,
+  }).execute();
+  if (email === "each") {
+    const person = await t.selectFrom("persons").select(["email", "name"]).where("id", "=", n.personId).executeTakeFirst();
+    if (person) await queueMail(t, { to: person.email, template: "notification", data: { title: n.title, body: n.body ?? "", href: n.href, name: person.name ?? "" } });
+  }
+  return id;
+}
+
+export async function unreadCount(personId: string): Promise<number> {
+  const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n"))
+    .where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirst();
+  return Number(r?.n ?? 0);
+}

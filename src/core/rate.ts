@@ -1,0 +1,59 @@
+// DB-backed rate limits that fail closed (design/07 §Rate limits).
+import { sql } from "kysely";
+import { db } from "./db/client";
+import { sha256 } from "./secret";
+
+export type Window = [count: number, per: "1m" | "15m" | "1h" | "1d" | "30d"];
+
+const MS: Record<Window[1], number> = { "1m": 60_000, "15m": 900_000, "1h": 3_600_000, "1d": 86_400_000, "30d": 30 * 86_400_000 };
+
+export const LIMITS = {
+  "signin.email": [10, "15m"],
+  "signin.ip": [60, "15m"],
+  "join.ip": [5, "1h"],
+  "code.person": [20, "1h"],
+  "reset.email": [3, "1h"],
+  "jobs.post": [30, "1h"],
+  "messages.send.hour": [120, "1h"],
+  "messages.send.minute": [10, "1m"],
+  "feed.post": [20, "1h"],
+  "invites": [50, "1d"],
+  "vouches.offer": [10, "30d"],
+  "assistant.ask": [60, "1h"],
+  "support.ticket": [5, "1d"],
+} as const satisfies Record<string, Window>;
+
+export type Gate = keyof typeof LIMITS;
+
+export type Verdict = { ok: true } | { ok: false; after: Date; says: string };
+
+function sayAfter(after: Date): string {
+  const mins = Math.max(1, Math.ceil((after.getTime() - Date.now()) / 60_000));
+  return mins >= 120 ? `Too many attempts. Try again in ${Math.ceil(mins / 60)} hours.` : `Too many attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`;
+}
+
+/** Counts attempts in the window and records this one. On a DB failure, refuses. */
+export async function within(gate: Gate, subject: string): Promise<Verdict> {
+  const [count, per] = LIMITS[gate];
+  const since = new Date(Date.now() - MS[per]);
+  const h = sha256(`${gate}:${subject.toLowerCase()}`);
+  try {
+    const rows = await db().selectFrom("rate_attempts").select(["at"])
+      .where("gate", "=", gate).where("subject_hash", "=", h).where("at", ">", since)
+      .orderBy("at", "asc").execute();
+    if (rows.length >= count) {
+      const oldest = rows[0]!.at;
+      return { ok: false, after: new Date(new Date(oldest).getTime() + MS[per]), says: sayAfter(new Date(new Date(oldest).getTime() + MS[per])) };
+    }
+    await db().insertInto("rate_attempts").values({ gate, subject_hash: h }).execute();
+    return { ok: true };
+  } catch {
+    const after = new Date(Date.now() + 60_000);
+    return { ok: false, after, says: "Try again in a minute." };
+  }
+}
+
+/** nightly: forget attempts older than the longest window */
+export async function sweepAttempts() {
+  await sql`delete from rate_attempts where at < now() - interval '31 days'`.execute(db());
+}

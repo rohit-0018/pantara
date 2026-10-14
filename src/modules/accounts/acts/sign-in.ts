@@ -1,0 +1,107 @@
+// accounts.signIn / signInSecond — SPEC §Account · 4 (same refusal either way), · 5 (rate-limited, told when), §Settings · 2 (2FA)
+import "../mail";
+import { z } from "zod";
+import { TOTP } from "otpauth";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { within } from "@/core/rate";
+import { dummyHash, verifyPassword, decrypt, hashCode, sha256 } from "@/core/secret";
+import { openSession, type DeviceInfo } from "@/core/session";
+import { queueMail } from "@/core/ports/mailer";
+import { uuidv7, token as mintToken } from "@/core/ids";
+import { SignInInput, SignInSecondInput, RecoveryInput } from "../schema";
+
+const REFUSAL = "That address and password do not match.";
+export type SignInShows = { needs: "2fa"; ticket: string } | { sessionToken: string; personId: string };
+const Device = z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional();
+
+async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], emit: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"], personId: string, device: DeviceInfo, to: string | undefined) {
+  const membership = await tx.selectFrom("memberships").select("company_id").where("person_id", "=", personId).where("removed_at", "is", null).orderBy("created_at").executeTakeFirst();
+  const { token, sessionId } = await openSession(tx, personId, membership?.company_id ?? null, device);
+  const known = await tx.selectFrom("sessions").select("id").where("person_id", "=", personId).where("ua", "=", device.ua.slice(0, 300)).where("id", "<>", sessionId).executeTakeFirst();
+  if (!known) {
+    const p = await tx.selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow();
+    await queueMail(tx, { to: p.email, template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country } });
+  }
+  await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80), newDevice: !known } });
+  const href = to && to.startsWith("/") && !to.startsWith("//") ? to : "/";
+  return did<SignInShows>("Signed in.", { href, shows: { sessionToken: token, personId } });
+}
+
+function describe(ua: string) {
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "an unknown system";
+  return `a browser on ${os}`;
+}
+
+export const signIn = defineAct({
+  name: "accounts.signIn",
+  input: SignInInput.extend({ device: Device }),
+  requires: "none",
+  async run({ input, tx, emit }) {
+    const device: DeviceInfo = input.device ?? { ua: "", ip: null, country: null };
+    const byEmail = await within("signin.email", input.email);
+    if (!byEmail.ok) throw new Refused(byEmail.says, "rate-limited");
+    if (device.ip) { const byIp = await within("signin.ip", device.ip); if (!byIp.ok) throw new Refused(byIp.says, "rate-limited"); }
+
+    const person = await tx.selectFrom("persons").select(["id", "password_hash", "state", "totp_enabled_at", "email"]).where("email", "=", input.email).executeTakeFirst();
+    const ok = await verifyPassword(input.password, person?.password_hash ?? (await dummyHash()));
+    if (!person || !ok || person.state === "deleted") throw new Refused(REFUSAL, "no-match");
+
+    if (person.totp_enabled_at) {
+      const ticket = mintToken(24);
+      const id = uuidv7();
+      await tx.insertInto("email_codes").values({ id, person_id: person.id, purpose: "signin_2fa", code_hash: hashCode(ticket, id), expires_at: new Date(Date.now() + 5 * 60_000) }).execute();
+      return did<SignInShows>("Enter the six digits from your authenticator.", { href: "/enter/second", shows: { needs: "2fa", ticket: `${id}.${ticket}` } });
+    }
+    return finish(tx, emit, person.id, device, input.to);
+  },
+});
+
+async function spendTicket(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], ticket: string): Promise<string> {
+  const [id, raw] = ticket.split(".");
+  if (!id || !raw) throw new Refused("Start signing in again.", "bad-ticket");
+  const row = await tx.selectFrom("email_codes").selectAll().where("id", "=", id).where("purpose", "=", "signin_2fa").where("used_at", "is", null).forUpdate().executeTakeFirst();
+  if (!row || new Date(row.expires_at) < new Date() || hashCode(raw, id) !== row.code_hash) throw new Refused("Start signing in again.", "bad-ticket");
+  if (row.attempts >= 5) throw new Refused("Too many tries. Start signing in again.", "too-many");
+  return row.id;
+}
+
+export const signInSecond = defineAct({
+  name: "accounts.signInSecond",
+  input: SignInSecondInput.extend({ device: Device, to: z.string().max(500).optional() }),
+  requires: "none",
+  async run({ input, tx, emit }) {
+    const ticketId = await spendTicket(tx, input.ticket);
+    const row = await tx.selectFrom("email_codes").select(["person_id", "attempts"]).where("id", "=", ticketId).executeTakeFirstOrThrow();
+    const person = await tx.selectFrom("persons").select(["id", "totp_secret_enc"]).where("id", "=", row.person_id).executeTakeFirstOrThrow();
+    const secret = person.totp_secret_enc ? decrypt(person.totp_secret_enc) : null;
+    const totp = secret ? new TOTP({ secret, digits: 6, period: 30 }) : null;
+    const delta = totp ? totp.validate({ token: input.code, window: 1 }) : null;
+    if (delta === null) {
+      await tx.updateTable("email_codes").set({ attempts: row.attempts + 1 }).where("id", "=", ticketId).execute();
+      throw new Refused("That code is not right.", "wrong-code");
+    }
+    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).execute();
+    return finish(tx, emit, person.id, input.device ?? { ua: "", ip: null, country: null }, input.to);
+  },
+});
+
+export const signInWithRecovery = defineAct({
+  name: "accounts.signInWithRecovery",
+  input: RecoveryInput.extend({ device: Device, to: z.string().max(500).optional() }),
+  requires: "none",
+  async run({ input, tx, emit }) {
+    const ticketId = await spendTicket(tx, input.ticket);
+    const row = await tx.selectFrom("email_codes").select(["person_id", "attempts"]).where("id", "=", ticketId).executeTakeFirstOrThrow();
+    const hash = sha256(input.recoveryCode.replace(/[\s-]/g, "").toLowerCase());
+    const rc = await tx.selectFrom("recovery_codes").selectAll().where("person_id", "=", row.person_id).where("code_hash", "=", hash).where("used_at", "is", null).executeTakeFirst();
+    if (!rc) {
+      await tx.updateTable("email_codes").set({ attempts: row.attempts + 1 }).where("id", "=", ticketId).execute();
+      throw new Refused("That recovery code is not right or was already used.", "wrong-code");
+    }
+    await tx.updateTable("recovery_codes").set({ used_at: new Date() }).where("person_id", "=", row.person_id).where("code_hash", "=", hash).execute();
+    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).execute();
+    await emit({ name: "recovery_code.used", subjectType: "person", subjectId: row.person_id });
+    return finish(tx, emit, row.person_id, input.device ?? { ua: "", ip: null, country: null }, input.to);
+  },
+});

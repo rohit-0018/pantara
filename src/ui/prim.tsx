@@ -1,0 +1,103 @@
+// Primitives on the design lock: rooms (40px), cards (20px), panels (14px), pills (9999px), no shadows.
+import Link from "next/link";
+import { clsx } from "clsx";
+
+type Tone = "paper" | "dark" | "brand" | "soft" | "sunk";
+const TONE: Record<Tone, string> = {
+  paper: "bg-surface text-ink",
+  dark: "bg-brand-deep text-oink",
+  brand: "bg-brand text-white",
+  soft: "bg-brand-soft text-ink",
+  sunk: "bg-sunk text-ink",
+};
+
+export function Room({ tone = "paper", className, children, as: Tag = "section", id }: { tone?: Tone; className?: string; children: React.ReactNode; as?: "section" | "div" | "article" | "header"; id?: string }) {
+  return <Tag id={id} className={clsx("rounded-[40px] px-6 py-7 md:px-10 md:py-9", TONE[tone], className)}>{children}</Tag>;
+}
+
+export function Card({ className, children, tone = "paper" }: { className?: string; children: React.ReactNode; tone?: Tone }) {
+  return <div className={clsx("rounded-[20px] p-5", TONE[tone], className)}>{children}</div>;
+}
+
+export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={clsx("rounded-[14px] bg-sunk p-4", className)}>{children}</div>;
+}
+
+export function Display({ children, className, size = "display" }: { children: React.ReactNode; className?: string; size?: "hero" | "display" | "room" | "head" }) {
+  const s = { hero: "text-[44px] md:text-[56px]", display: "text-[32px] md:text-[40px]", room: "text-[24px]", head: "text-[20px]" }[size];
+  return <h1 className={clsx("font-display font-[800] leading-[0.92] tracking-[-0.035em]", s, className)}>{children}</h1>;
+}
+
+export function Lead({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={clsx("text-[15px] leading-[1.45] text-ink-2 max-w-[60ch]", className)}>{children}</p>;
+}
+
+export function Meta({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={clsx("text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3", className)}>{children}</p>;
+}
+
+export function Mono({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={clsx("font-mono text-[12.5px]", className)}>{children}</span>;
+}
+
+type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line"; size?: "md" | "sm"; className?: string; children: React.ReactNode };
+const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
+  brand: "bg-brand text-white hover:bg-brand-hi",
+  dark: "bg-brand-deep text-oink hover:bg-brand-deep2",
+  quiet: "bg-sunk text-ink hover:bg-line",
+  line: "border border-line text-ink hover:bg-sunk",
+};
+const btnClass = (p: BtnProps) => clsx("inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
+
+export function Button(p: BtnProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { tone, size, className, children, ...rest } = p;
+  return <button {...rest} className={btnClass({ tone, size, className, children })}>{children}</button>;
+}
+
+export function ButtonLink(p: BtnProps & { href: string }) {
+  return <Link href={p.href} className={btnClass(p)}>{p.children}</Link>;
+}
+
+export function Pill({ children, hue, className }: { children: React.ReactNode; hue?: { room: string; deep: string }; className?: string }) {
+  return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", !hue && "bg-sunk text-ink-2", className)} style={hue ? { background: hue.room, color: hue.deep } : undefined}>{children}</span>;
+}
+
+export function Field({ label, hint, children, error }: { label: string; hint?: string; children: React.ReactNode; error?: string }) {
+  return (
+    <label className="block">
+      <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
+      {children}
+      {hint && !error && <span className="block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
+      {error && <span className="block text-[12.5px] text-disputed-deep mt-1" role="alert">{error}</span>}
+    </label>
+  );
+}
+
+export const inputClass = "w-full rounded-[10px] bg-sunk px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand";
+
+export function Input(p: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...p} className={clsx(inputClass, p.className)} />;
+}
+export function Textarea(p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...p} className={clsx(inputClass, "min-h-[120px]", p.className)} />;
+}
+export function Select(p: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...p} className={clsx(inputClass, p.className)} />;
+}
+
+export function Rule() { return <hr className="border-line my-5" />; }
+
+/** A figure with its source named (SPEC §Every screen · 8). */
+export function Figure({ value, label, n, thin, source }: { value: React.ReactNode; label: string; n?: number; thin?: boolean; source?: string }) {
+  return (
+    <div>
+      <div className="font-display font-[800] text-[32px] leading-none tracking-[-0.03em]">{thin ? "—" : value}</div>
+      <div className="text-[12.5px] text-ink-2 mt-1">{label}</div>
+      <div className="text-[11.5px] text-ink-3">{thin ? "too few to say" : n !== undefined ? `from ${n} ${source ?? "rows"}` : source}</div>
+    </div>
+  );
+}
+
+export function DemoMark() {
+  return <span className="inline-flex items-center rounded-full bg-delivered-room text-delivered-deep px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]">Demonstration</span>;
+}

@@ -1,0 +1,96 @@
+# 14 · Decisions (ADR log)
+
+Format: context → decision → consequences. Status is `accepted` unless marked.
+
+## ADR-001 · Rebuild the core in the same repo; port the surfaces; keep the prototype as reference
+
+Context: 02 shows the inherited data layer blends a generated fixture with the database at
+205 synchronous call sites, has no Postgres driver, no down-migrations, no tests, and two
+posting paths; the SPEC's 142 "underneath" lines are almost all about that layer. The
+visual system is accepted by the client (SCOPE Figures 5–9).
+Decision: new `src/core` + `src/modules` + `src/ui` tree; `legacy/` holds the inherited
+code (runnable, not deployed); each surface is ported onto the new core in the week SCOPE
+names it. Same git repository, history kept via `git mv`.
+Consequences: four weeks of build, not patching; the live link keeps serving the prototype
+until week 2's journey works, then switches; nothing from `legacy/` is imported by `src/`
+(lint rule).
+
+## ADR-002 · Stack
+
+Context: 03 §Stack. Alternatives considered: Drizzle (no down migrations; schema-as-code
+fights SQL review), Prisma (same, plus a query engine we do not need), Supabase (auth/RLS
+would duplicate the act contract), Auth.js (sessions as rows, device list, revoke-all and
+2FA with recovery codes are all custom work under it), pg-boss/Inngest (fine, but a table
+and `SKIP LOCKED` is the same guarantee with no new service; the signature is kept so either
+can replace it).
+Decision: Next.js 16 · Postgres 16 (Neon) · Kysely + `postgres` driver · SQL up/down
+migrations with our runner · own auth · Postgres job queue + Vercel Cron · ports for mail,
+storage, engine, rails, identity · Vitest + Playwright · pino.
+Consequences: more hand-written SQL, all of it reviewed; every outside service is behind an
+interface with a fake, so tests never call the network.
+
+## ADR-003 · Motion+ (`motion-plus`) licence — DECIDED 2026-10-14: keep the shim
+
+Context: 24 prototype components import the paid `@motionplus/core`; install fails
+without `MOTION_TOKEN`. We wrote `vendor/motion-plus-shim` (11 exports on the free
+`motion` package) so the prototype runs; the animations differ in detail (our ticker,
+number spring, scramble, typewriter, carousel, cursor are simpler than Motion+'s).
+Options: (a) buy a Motion+ licence (one-time, per developer; keeps the exact prototype
+motion and the motion-reviewer tooling) and set `MOTION_TOKEN` in CI/Vercel; (b) keep the
+shim and own the animations.
+Decision (user, 2026-10-14): (b). `vendor/motion-plus-shim` is the dependency for both
+`legacy/` and `src/ui`; we own the animations. `MOTION_TOKEN` is never needed in CI or
+Vercel. The port list in 11 names the components affected.
+
+## ADR-004 · Pantara never holds funds; rails are custodians; the ledger is a mirror
+
+Context: 08 §Regulatory boundary; UK PSRs 2017 / EMRs 2011.
+Decision: holds live inside Stripe Connect (fiat, neobank-funded) and a stablecoin route;
+`manual` rail for operator-confirmed transfers; on-chain self-custody escrow is designed
+for after the month.
+Consequences: terms must state it; the client's Stripe platform account is a week-1
+dependency; "crypto payments" in the month means USDC in via a provider, not a contract.
+
+## ADR-005 · One act contract, one authorisation helper, visibility in SQL
+
+Context: SPEC §Security · U1–U3, §How a record looks · U2, §Market · U1, §Search · U2.
+Decision: `defineAct`, `may`, `visible` in `src/core`; grep tests enforce that no act skips
+`may` and no DML exists outside acts; every list query applies the resolver's rules in
+`WHERE`.
+Consequences: a page can never decide visibility; new rules are table rows in `authz.ts`
+with a test each.
+
+## ADR-006 · Fields and door kinds are data
+
+Context: SCOPE §09 "launch focus across industries"; SPEC §Societies · U1.
+Decision: `fields`, `job_types`, `door_kinds`, `plans`, `credit_prices` are tables seeded
+by `seed:system`; evaluators/hues are looked up by key.
+Consequences: operators add rows; CSS hue variables are generated from `fields`.
+
+## ADR-007 · The demonstration dataset is a named seed with a `demo` column
+
+Context: SPEC §Platform · 1–3, 11–13.
+Decision: no fixture import anywhere under `src/`; `seed:demo` writes rows with `demo=true`;
+`DemoMark` renders on them; production never loads it.
+Consequences: the prototype's generator is ported into `db/seed/demo/` as a script, not a
+module.
+
+## ADR-008 · Act tests run on real Postgres
+
+Context: 13 A1 — PGlite is single-connection and cannot prove lock contention.
+Decision: `tests/setup` creates a template database once per run and clones it per test
+file (`CREATE DATABASE … TEMPLATE`), on Docker locally and the CI service container; PGlite
+is used only for pure functions that take a `db` for convenience.
+Consequences: Docker is a dev dependency; the test run takes seconds, not minutes.
+
+## ADR-009 · Jobs are resumable steps
+
+Context: 13 B3 — the cron handler has ~50 s.
+Decision: a handler returns `{done: true}` or `{done: false, cursor}`; the runner
+re-enqueues with the cursor; `max_attempts` counts errors only.
+
+## ADR-010 · Later-stage areas are hidden, not deleted
+
+Context: SCOPE §08.3; 13 D1.
+Decision: the switcher keeps the group headings; later-stage places show "later stage"
+and are not routable; DEVIATIONS lists them.

@@ -1,0 +1,50 @@
+// Input schemas and length ceilings for the accounts module (SPEC §Security · U5).
+import { z } from "zod";
+
+export const email = z.string().trim().toLowerCase().email().max(254);
+export const password = z.string().min(12, "Use at least 12 characters.").max(200);
+export const code = z.string().trim().regex(/^\d{6}$/, "The code is six digits.");
+export const handle = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/, "A handle is 3–30 letters, digits or hyphens.");
+export const shortText = (max: number) => z.string().trim().max(max);
+
+export const JoinInput = z.object({
+  email,
+  password,
+  handle,
+  companyName: shortText(120).min(1, "Name the company."),
+  kind: z.enum(["company", "individual"]).default("company"),
+  termsVersionId: z.string().uuid().optional(),
+  inviteCode: z.string().trim().max(64).optional(),
+  memberInviteToken: z.string().trim().max(200).optional(),
+  consent: z.object({ analytics: z.boolean().default(false) }).default({}),
+});
+export type JoinInput = z.infer<typeof JoinInput>;
+
+export const SignInInput = z.object({ email, password: z.string().min(1).max(200), to: z.string().max(500).optional() });
+export const SignInSecondInput = z.object({ ticket: z.string().min(10).max(200), code: z.string().trim().min(6).max(24) });
+export const VerifyInput = z.object({ code });
+export const CorrectEmailInput = z.object({ email });
+export const RequestResetInput = z.object({ email });
+export const ResetInput = z.object({ email, code, password });
+export const ChangePasswordInput = z.object({ current: z.string().min(1).max(200), next: password });
+export const ChangeEmailInput = z.object({ email, password: z.string().min(1).max(200) });
+export const ConfirmEmailChangeInput = z.object({ code });
+export const EndSessionInput = z.object({ sessionId: z.string().uuid() });
+export const SettingsInput = z.object({
+  timezone: z.string().max(64).optional(),
+  currency: z.enum(["GBP", "EUR", "USD", "USDC"]).optional(),
+  dateFormat: z.enum(["dd MMM yyyy", "yyyy-MM-dd", "MM/dd/yyyy", "dd/MM/yyyy"]).optional(),
+  contactRule: z.enum(["anyone", "worked_with", "nobody"]).optional(),
+});
+export const ProfileInput = z.object({
+  name: shortText(120).optional(),
+  headline: shortText(160).optional(),
+  bio: shortText(2000).optional(),
+});
+export const SocialLinkInput = z.object({ kind: z.enum(["website", "linkedin", "x", "github", "other"]), url: z.string().trim().url().max(500), onCompany: z.boolean().default(true) });
+export const RemoveSocialLinkInput = z.object({ id: z.string().uuid() });
+export const AcceptTermsInput = z.object({ termsVersionId: z.string().uuid() });
+export const ConsentInput = z.object({ key: z.enum(["analytics", "product_mail"]), allowed: z.boolean() });
+export const SwitchCompanyInput = z.object({ companyId: z.string().uuid() });
+export const TotpConfirmInput = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
+export const RecoveryInput = z.object({ ticket: z.string().min(10).max(200), recoveryCode: z.string().trim().min(8).max(32) });

@@ -1,0 +1,43 @@
+import { viewer } from "@/core/session";
+import { termsCurrent, termsStatus } from "@/modules/accounts/queries";
+import { Room, Display, Lead, Meta } from "@/ui/prim";
+import { EmptyState } from "@/ui/EmptyState";
+
+export const metadata = { title: "What we promise" };
+
+function Md({ body }: { body: string }) {
+  // terms are our own markdown, rendered as plain blocks; no HTML from the DB is trusted
+  return (
+    <div className="prose-pantara grid gap-2 text-[14px] leading-[1.55] text-ink-2">
+      {body.split("\n").filter((l) => l.trim()).map((l, i) =>
+        l.startsWith("# ") ? <h2 key={i} className="font-display font-[800] text-[22px] text-ink mt-2">{l.slice(2)}</h2>
+        : l.startsWith("## ") ? <h3 key={i} className="font-semibold text-ink mt-3">{l.slice(3)}</h3>
+        : l.startsWith("- ") ? <p key={i} className="pl-4">· {l.slice(2)}</p>
+        : <p key={i}>{l}</p>)}
+    </div>
+  );
+}
+
+export default async function Promises() {
+  const actor = await viewer();
+  const terms = await termsCurrent("terms");
+  const policy = await termsCurrent("data_policy");
+  const status = actor ? await termsStatus(actor.personId) : null;
+  if (!terms) return <EmptyState title="No terms yet" what="The terms have not been published on this platform. An operator loads them with the system seed." />;
+  return (
+    <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
+      <Room>
+        <Meta>Terms · version {terms.version}{terms.version.includes("draft") && " · awaiting counsel"}</Meta>
+        {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {new Date(status.accepted.at).toLocaleDateString("en-GB")}.</Lead>}
+        <div className="mt-4"><Md body={terms.body_md} /></div>
+      </Room>
+      {policy && (
+        <Room tone="sunk">
+          <Meta>Data policy · version {policy.version}</Meta>
+          <div className="mt-4"><Md body={policy.body_md} /></div>
+        </Room>
+      )}
+      <Display size="head" className="sr-only">Promises</Display>
+    </div>
+  );
+}

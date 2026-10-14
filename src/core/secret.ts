@@ -1,0 +1,75 @@
+// Password and code hashing, token hashing, symmetric encryption (design/07 §Identity).
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { env } from "./env";
+
+const N = 2 ** 15, R = 8, P = 1, KEYLEN = 64;
+function scrypt(password: string, salt: Buffer, keylen: number, opts: { N: number; r: number; p: number; maxmem: number }): Promise<Buffer> {
+  return new Promise((resolve, reject) => scryptCb(password, salt, keylen, opts, (err, key) => (err ? reject(err) : resolve(key))));
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const key = await scrypt(password, salt, KEYLEN, { N, r: R, p: P, maxmem: 64 * 1024 * 1024 });
+  return `scrypt$${N}$${R}$${P}$${salt.toString("base64")}$${key.toString("base64")}`;
+}
+
+/** Fixed-cost comparison; a stored hash of `DUMMY` is used for unknown accounts so timing is equal. */
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [alg, n, r, p, saltB64, keyB64] = stored.split("$");
+  if (alg !== "scrypt" || !n || !r || !p || !saltB64 || !keyB64) return false;
+  const key = await scrypt(password, Buffer.from(saltB64, "base64"), KEYLEN, { N: Number(n), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024 });
+  const expected = Buffer.from(keyB64, "base64");
+  return key.length === expected.length && timingSafeEqual(key, expected);
+}
+
+let dummy: string | null = null;
+export async function dummyHash(): Promise<string> {
+  if (!dummy) dummy = await hashPassword("not-a-real-password-" + randomBytes(8).toString("hex"));
+  return dummy;
+}
+
+/** six digits, uniformly random */
+export function sixDigitCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+export function sha256(input: string | Buffer): string {
+  return createHash("sha256").update(input).digest("hex");
+}
+
+/** hash a code for storage; codes are short so they get a per-row salt */
+export function hashCode(code: string, salt: string): string {
+  return sha256(`${salt}:${code}`);
+}
+
+/** daily-rotating hash of an IP so sessions can be grouped without storing the address */
+export function ipHash(ip: string | null | undefined, day = new Date().toISOString().slice(0, 10)): string {
+  if (!ip) return "";
+  return sha256(`${env().APP_KEY}:${day}:${ip}`).slice(0, 32);
+}
+
+function appKey(): Buffer {
+  const raw = Buffer.from(env().APP_KEY, "base64");
+  return raw.length >= 32 ? raw.subarray(0, 32) : createHash("sha256").update(env().APP_KEY).digest();
+}
+
+export function encrypt(plain: string): string {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", appKey(), iv);
+  const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return `${iv.toString("base64")}.${c.getAuthTag().toString("base64")}.${enc.toString("base64")}`;
+}
+
+export function decrypt(blob: string): string {
+  const [ivB64, tagB64, encB64] = blob.split(".");
+  if (!ivB64 || !tagB64 || !encB64) throw new Error("bad ciphertext");
+  const d = createDecipheriv("aes-256-gcm", appKey(), Buffer.from(ivB64, "base64"));
+  d.setAuthTag(Buffer.from(tagB64, "base64"));
+  return Buffer.concat([d.update(Buffer.from(encB64, "base64")), d.final()]).toString("utf8");
+}
+
+/** Pantara's own list is small; the full 10k breached list ships later under db/seed/system. */
+const WEAK = new Set(["password1234", "123456789012", "qwertyuiop12", "letmein12345", "pantarapantara"]);
+export function isWeakPassword(p: string): boolean {
+  return WEAK.has(p.toLowerCase()) || /^(.)\1{11,}$/.test(p);
+}

@@ -1,0 +1,41 @@
+import { db } from "@/core/db/client";
+
+export async function membersOf(companyId: string) {
+  return db().selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id")
+    .select(["memberships.id", "memberships.person_id", "memberships.role", "memberships.created_at", "persons.email", "persons.name"])
+    .where("memberships.company_id", "=", companyId).where("memberships.removed_at", "is", null).orderBy("memberships.created_at").execute();
+}
+
+export async function openInvitesOf(companyId: string) {
+  return db().selectFrom("member_invites").select(["id", "email", "role", "expires_at", "created_at"])
+    .where("company_id", "=", companyId).where("accepted_at", "is", null).where("withdrawn_at", "is", null).where("expires_at", ">", new Date()).execute();
+}
+
+export async function companyById(id: string) {
+  return db().selectFrom("companies").selectAll().where("id", "=", id).executeTakeFirst();
+}
+
+export async function companyByHandle(handle: string) {
+  const c = await db().selectFrom("companies").selectAll().where("handle", "=", handle).executeTakeFirst();
+  if (c) return { company: c, redirectedFrom: null };
+  const h = await db().selectFrom("handle_history").select("company_id").where("old_handle", "=", handle).executeTakeFirst();
+  if (!h) return null;
+  const company = await db().selectFrom("companies").selectAll().where("id", "=", h.company_id).executeTakeFirstOrThrow();
+  return { company, redirectedFrom: handle };
+}
+
+export async function fieldsOf(companyId: string) {
+  const rows = await db().selectFrom("company_fields").select(["field_id", "kind"]).where("company_id", "=", companyId).execute();
+  return { worked: rows.filter((r) => r.kind === "worked").map((r) => r.field_id), wanted: rows.filter((r) => r.kind === "wanted").map((r) => r.field_id) };
+}
+
+export async function allFields() {
+  return db().selectFrom("fields").selectAll().orderBy("position").execute();
+}
+
+/** Who did what on this company, from the event log (SPEC §People · 5). */
+export async function whoDid(companyId: string, limit = 50) {
+  return db().selectFrom("events").leftJoin("persons", "persons.id", "events.actor_person_id")
+    .select(["events.id", "events.at", "events.name", "events.data", "persons.email as actor_email", "persons.name as actor_name"])
+    .where("events.actor_company_id", "=", companyId).orderBy("events.at", "desc").limit(limit).execute();
+}

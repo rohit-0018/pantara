@@ -1,0 +1,51 @@
+// Shared test helpers: make persons/companies/actors directly, read the outbox.
+import { db, tx } from "../../src/core/db/client";
+import { uuidv7 } from "../../src/core/ids";
+import { hashPassword } from "../../src/core/secret";
+import type { Actor, Role } from "../../src/core/session";
+
+export async function makePerson(opts: { email?: string; verified?: boolean; operator?: boolean; password?: string } = {}) {
+  const id = uuidv7();
+  const email = opts.email ?? `${id.slice(-10)}@example.test`;
+  await db().insertInto("persons").values({
+    id, email, password_hash: await hashPassword(opts.password ?? "correct-horse-battery-staple"),
+    verified_at: opts.verified === false ? null : new Date(), is_operator: opts.operator ?? false,
+  }).execute();
+  return { id, email };
+}
+
+export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string } = {}) {
+  const id = uuidv7();
+  const handle = opts.handle ?? `co-${id.slice(-8).replace(/[^a-z0-9]/g, "a")}`;
+  await tx(async (t) => {
+    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}` }).execute();
+    await t.insertInto("memberships").values({ id: uuidv7(), person_id: ownerPersonId, company_id: id, role: "owner" }).execute();
+  });
+  return { id, handle };
+}
+
+export async function actorFor(personId: string, companyId: string | null = null, role: Role | null = companyId ? "owner" : null): Promise<Actor> {
+  const p = await db().selectFrom("persons").selectAll().where("id", "=", personId).executeTakeFirstOrThrow();
+  const c = companyId ? await db().selectFrom("companies").selectAll().where("id", "=", companyId).executeTakeFirstOrThrow() : null;
+  return {
+    personId, email: p.email, personName: p.name, verified: p.verified_at !== null, operator: p.is_operator,
+    sessionId: uuidv7(), companyId, companyHandle: c?.handle ?? null, companyName: c?.name ?? null, companyState: c?.state ?? null,
+    role, settings: { timezone: p.timezone, currency: p.currency, dateFormat: p.date_format }, termsAcceptedVersionId: null,
+  };
+}
+
+export async function outbox(to?: string) {
+  let q = db().selectFrom("mail_outbox").selectAll().orderBy("created_at");
+  if (to) q = q.where("to_email", "=", to);
+  return q.execute();
+}
+
+export async function lastCodeFor(personId: string, purpose: string): Promise<string | null> {
+  // the outbox carries the code in data for test adapters
+  const row = await db().selectFrom("mail_outbox").select(["data"]).orderBy("created_at", "desc").execute();
+  for (const r of row) {
+    const d = r.data as { code?: string; purpose?: string; personId?: string };
+    if (d.personId === personId && d.purpose === purpose && d.code) return d.code;
+  }
+  return null;
+}

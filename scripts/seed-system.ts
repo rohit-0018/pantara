@@ -1,0 +1,28 @@
+// seed:system — fields, terms v1, schedules. Idempotent. Never demo data (ADR-007).
+import { loadEnvFiles } from "../src/core/env-files";
+loadEnvFiles();
+const { db } = await import("../src/core/db/client");
+const { uuidv7 } = await import("../src/core/ids");
+const { FIELDS } = await import("../db/seed/system/fields");
+const { TERMS_V1, DATA_POLICY_V1 } = await import("../db/seed/system/terms");
+
+const d = db();
+for (const [i, f] of FIELDS.entries()) {
+  await d.insertInto("fields").values({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i })
+    .onConflict((oc) => oc.column("id").doUpdateSet({ name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i })).execute();
+}
+for (const t of [TERMS_V1, DATA_POLICY_V1]) {
+  await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material })
+    .onConflict((oc) => oc.columns(["kind", "version"]).doUpdateSet({ body_md: t.body_md })).execute();
+}
+const schedules = [
+  { name: "sessions.sweep", cron: "15 3 * * *", kind: "core.sweep" },
+  { name: "mail.retry", cron: "*/5 * * * *", kind: "core.mail" },
+];
+for (const s of schedules) {
+  await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}" }).onConflict((oc) => oc.column("name").doNothing()).execute();
+}
+const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
+for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
+console.log(`seed:system ok — ${FIELDS.length} fields, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
+await d.destroy();

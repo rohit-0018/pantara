@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.data/
+.vercel
+test-results/
+playwright-report/
+legacy/node_modules
+legacy/.next
+legacy/.data
+legacy/*.tsbuildinfo
+legacy/next-env.d.ts

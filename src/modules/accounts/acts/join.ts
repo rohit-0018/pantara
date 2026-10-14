@@ -1,0 +1,82 @@
+// accounts.join — SPEC §Account · 1 (signed in immediately), · 9 (invite link), §Terms · 1, §People (owner seat)
+import "../mail";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { uuidv7 } from "@/core/ids";
+import { hashPassword, isWeakPassword, sha256 } from "@/core/secret";
+import { env } from "@/core/env";
+import { queueMail } from "@/core/ports/mailer";
+import { openSession, type DeviceInfo } from "@/core/session";
+import { JoinInput } from "../schema";
+import { issueCode } from "@/core/codes";
+import { z } from "zod";
+
+const RESERVED = new Set(["admin", "ops", "api", "pantara", "support", "help", "market", "jobs", "work", "record", "settings", "join", "enter", "verify", "forgot", "reset", "welcome", "directory", "money", "inbox", "wire", "network", "societies", "race", "premium", "assistant", "prices", "search", "studio", "projects", "with", "c", "f", "invite", "promises", "seo"]);
+
+type JoinShows = { pending: true } | { personId: string; companyId: string; handle: string; sessionToken: string };
+
+const Input = JoinInput.extend({ device: z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional() });
+
+export const join = defineAct({
+  name: "accounts.join",
+  input: Input,
+  requires: "none",
+  rate: { gate: "join.ip", subject: (i) => i.device?.ip ?? "no-ip" },
+  async run({ input, tx, emit }) {
+    if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
+    if (RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");
+
+    const existing = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
+    if (existing) {
+      // same screen as success; the owner gets a mail instead of a stranger learning the address exists
+      await queueMail(tx, { to: input.email, template: "already-registered", data: {} });
+      return did<JoinShows>("Check your email for a six-digit code.", { href: "/verify", shows: { pending: true } });
+    }
+    const takenHandle = await tx.selectFrom("companies").select("id").where("handle", "=", input.handle).executeTakeFirst()
+      ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", input.handle).executeTakeFirst()
+      ?? await tx.selectFrom("reserved_handles").select("handle as id").where("handle", "=", input.handle).executeTakeFirst();
+    if (takenHandle) throw new Refused("That handle is taken. Try another.", "handle-taken");
+
+    let inviteLinkId: string | null = null;
+    if (env().INVITE_ONLY || input.inviteCode) {
+      const link = input.inviteCode
+        ? await tx.selectFrom("invite_links").selectAll().where("code", "=", input.inviteCode).forUpdate().executeTakeFirst()
+        : null;
+      if (!link || link.revoked_at) throw new Refused("Pantara is invite-only right now and that link does not work.", "invite");
+      if (link.used >= link.cap) throw new Refused("That invite link has been used as many times as it allows.", "invite-full");
+      inviteLinkId = link.id;
+    }
+
+    const terms = input.termsVersionId
+      ? await tx.selectFrom("terms_versions").select(["id"]).where("id", "=", input.termsVersionId).where("kind", "=", "terms").executeTakeFirst()
+      : await tx.selectFrom("terms_versions").select(["id"]).where("kind", "=", "terms").orderBy("published_at", "desc").limit(1).executeTakeFirst();
+
+    const personId = uuidv7();
+    const companyId = uuidv7();
+    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password) }).execute();
+    await tx.insertInto("companies").values({ id: companyId, handle: input.handle, name: input.companyName, kind: input.kind }).execute();
+    await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner", created_by: personId }).execute();
+    if (terms) await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: personId, terms_version_id: terms.id }).execute();
+    await tx.insertInto("consents").values({ person_id: personId, key: "analytics", allowed: input.consent.analytics }).execute();
+    if (inviteLinkId) {
+      await tx.updateTable("invite_links").set((eb) => ({ used: eb("used", "+", 1) })).where("id", "=", inviteLinkId).execute();
+      await tx.insertInto("invite_uses").values({ invite_link_id: inviteLinkId, company_id: companyId, person_id: personId }).execute();
+    }
+    if (input.memberInviteToken) {
+      const inv = await tx.selectFrom("member_invites").selectAll().where("token_hash", "=", sha256(input.memberInviteToken))
+        .where("accepted_at", "is", null).where("withdrawn_at", "is", null).where("expires_at", ">", new Date()).executeTakeFirst();
+      if (inv && inv.email.toLowerCase() === input.email) {
+        await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: inv.company_id, role: inv.role as "owner" | "manager" | "viewer", created_by: inv.invited_by }).execute();
+        await tx.updateTable("member_invites").set({ accepted_at: new Date() }).where("id", "=", inv.id).execute();
+      }
+    }
+    await issueCode(tx, personId, "verify", input.email, "verify-code");
+    const device: DeviceInfo = input.device ?? { ua: "", ip: null, country: null };
+    const { token, sessionId } = await openSession(tx, personId, companyId, device);
+    await emit({ name: "person.joined", subjectType: "person", subjectId: personId, data: { companyId, handle: input.handle, inviteLinkId } });
+    await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80) } });
+    return did<JoinShows>(`@${input.handle} exists. We sent a six-digit code to ${input.email}; enter it to start acting.`, {
+      href: "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },
+    });
+  },
+});

@@ -1,0 +1,29 @@
+// vitest setupFile: every test FILE gets its own database cloned from the template.
+import { afterAll, beforeAll } from "vitest";
+import postgres from "postgres";
+import { loadEnvFiles } from "../../src/core/env-files";
+
+loadEnvFiles();
+process.env.APP_ENV = "test";
+process.env.MAIL_ADAPTER = "outbox";
+process.env.APP_KEY ??= "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXk=";
+
+const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";
+const name = `pantara_test_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+const url = admin.replace(/\/[^/]*$/, `/${name}`);
+process.env.DATABASE_URL = url;
+process.env.DATABASE_URL_UNPOOLED = url;
+
+beforeAll(async () => {
+  const sql = postgres(admin, { max: 1, onnotice: () => {} });
+  await sql.unsafe(`create database ${name} template pantara_test_template`);
+  await sql.end();
+});
+
+afterAll(async () => {
+  const { db } = await import("../../src/core/db/client");
+  await db().destroy().catch(() => {});
+  const sql = postgres(admin, { max: 1, onnotice: () => {} });
+  await sql.unsafe(`drop database if exists ${name} with (force)`);
+  await sql.end();
+});

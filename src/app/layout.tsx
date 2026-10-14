@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import "./globals.css";
+import { viewer } from "@/core/session";
+import { Shell } from "@/ui/Shell";
+import { unreadCount } from "@/core/notify";
+
+const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
+const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
+const jbmono = localFont({ src: "./fonts/JetBrainsMono.woff2", variable: "--font-jbmono", display: "swap", weight: "100 800", fallback: ["ui-monospace", "monospace"] });
+
+export const metadata: Metadata = {
+  title: { default: "Pantara", template: "%s · Pantara" },
+  description: "Ask for anything. Offer anything back. Money moves when you both say so.",
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const actor = await viewer();
+  const unread = actor ? await unreadCount(actor.personId) : 0;
+  return (
+    <html lang="en" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+      <body>
+        <Shell actor={actor} unread={unread}>{children}</Shell>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,122 @@
+// accounts.changePassword / changeEmail / confirmEmailChange / enable2fa / confirm2fa / disable2fa
+// SPEC §Account · 8 (change email, re-verify), §Settings · 2 (password, second factor), U2 (recovery codes)
+import "../mail";
+import { z } from "zod";
+import { Secret, TOTP } from "otpauth";
+import { randomBytes } from "node:crypto";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { within } from "@/core/rate";
+import { hashPassword, verifyPassword, isWeakPassword, encrypt, decrypt, sha256 } from "@/core/secret";
+import { revokeAllSessions } from "@/core/session";
+import { queueMail } from "@/core/ports/mailer";
+import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpConfirmInput } from "../schema";
+import { issueCode, spendCode } from "@/core/codes";
+
+async function checkPassword(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string, password: string) {
+  const p = await tx.selectFrom("persons").select(["password_hash", "email"]).where("id", "=", personId).executeTakeFirstOrThrow();
+  if (!(await verifyPassword(password, p.password_hash))) throw new Refused("Your current password is not right.", "wrong-password");
+  return p;
+}
+
+export const changePassword = defineAct({
+  name: "accounts.changePassword",
+  input: ChangePasswordInput,
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await checkPassword(tx, actor.personId, input.current);
+    if (isWeakPassword(input.next)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
+    await tx.updateTable("persons").set({ password_hash: await hashPassword(input.next) }).where("id", "=", actor.personId).execute();
+    await revokeAllSessions(tx, actor.personId, "password changed", actor.sessionId);
+    await emit({ name: "password.changed", subjectType: "person", subjectId: actor.personId });
+    return did("Password changed. Every other device was signed out.", { href: "/settings#security" });
+  },
+});
+
+export const changeEmail = defineAct({
+  name: "accounts.changeEmail",
+  input: ChangeEmailInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await checkPassword(tx, actor.personId, input.password);
+    if (input.email === actor.email) throw new Refused("That is already your address.", "same");
+    const taken = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
+    if (taken) throw new Refused("That address already has an account.", "taken");
+    const v = await within("code.person", actor.personId);
+    if (!v.ok) throw new Refused(v.says, "rate-limited");
+    await tx.updateTable("persons").set({ email_pending: input.email }).where("id", "=", actor.personId).execute();
+    await issueCode(tx, actor.personId, "change_email", input.email, "change-email-code");
+    await emit({ name: "email.change_requested", subjectType: "person", subjectId: actor.personId });
+    return did(`A code is on its way to ${input.email}. Your address changes when you enter it.`, { href: "/settings#email" });
+  },
+});
+
+export const confirmEmailChange = defineAct({
+  name: "accounts.confirmEmailChange",
+  input: ConfirmEmailChangeInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const { targetEmail } = await spendCode(tx, actor.personId, "change_email", input.code);
+    const p = await tx.selectFrom("persons").select(["email", "email_pending"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    const next = targetEmail ?? p.email_pending;
+    if (!next) throw new Refused("There is no address change waiting.", "nothing-pending");
+    await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
+    await queueMail(tx, { to: p.email, template: "email-change-notice", data: { newEmail: next } });
+    await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
+    return did(`Your address is now ${next}.`, { href: "/settings#email" });
+  },
+});
+
+export const enable2fa = defineAct({
+  name: "accounts.enable2fa",
+  input: z.object({}),
+  requires: "verified",
+  async run({ actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const p = await tx.selectFrom("persons").select(["totp_enabled_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    if (p.totp_enabled_at) throw new Refused("A second factor is already on.", "already-on");
+    const secret = new Secret({ size: 20 });
+    await tx.updateTable("persons").set({ totp_secret_enc: encrypt(secret.base32) }).where("id", "=", actor.personId).execute();
+    const uri = new TOTP({ issuer: "Pantara", label: actor.email, secret, digits: 6, period: 30 }).toString();
+    await emit({ name: "2fa.setup_started", subjectType: "person", subjectId: actor.personId });
+    return did("Scan the code in your authenticator, then enter the six digits it shows.", { shows: { uri, secret: secret.base32 } });
+  },
+});
+
+export const confirm2fa = defineAct({
+  name: "accounts.confirm2fa",
+  input: TotpConfirmInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const p = await tx.selectFrom("persons").select(["totp_secret_enc", "totp_enabled_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    if (p.totp_enabled_at) throw new Refused("A second factor is already on.", "already-on");
+    if (!p.totp_secret_enc) throw new Refused("Start the setup first.", "no-setup");
+    const totp = new TOTP({ secret: decrypt(p.totp_secret_enc), digits: 6, period: 30 });
+    if (totp.validate({ token: input.code, window: 1 }) === null) throw new Refused("That code is not right. Check the time on your device.", "wrong-code");
+    const codes = Array.from({ length: 10 }, () => randomBytes(5).toString("hex"));
+    await tx.deleteFrom("recovery_codes").where("person_id", "=", actor.personId).execute();
+    await tx.insertInto("recovery_codes").values(codes.map((c) => ({ person_id: actor.personId, code_hash: sha256(c) }))).execute();
+    await tx.updateTable("persons").set({ totp_enabled_at: new Date() }).where("id", "=", actor.personId).execute();
+    await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId });
+    return did("Second factor on. Keep these ten recovery codes somewhere safe; they are shown once.", { shows: { recoveryCodes: codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`) } });
+  },
+});
+
+export const disable2fa = defineAct({
+  name: "accounts.disable2fa",
+  input: z.object({ password: z.string().min(1).max(200) }),
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await checkPassword(tx, actor.personId, input.password);
+    await tx.updateTable("persons").set({ totp_secret_enc: null, totp_enabled_at: null }).where("id", "=", actor.personId).execute();
+    await tx.deleteFrom("recovery_codes").where("person_id", "=", actor.personId).execute();
+    await emit({ name: "2fa.disabled", subjectType: "person", subjectId: actor.personId });
+    return did("Second factor off.", { href: "/settings#security" });
+  },
+});

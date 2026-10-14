@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pantara-db
+    environment:
+      POSTGRES_USER: pantara
+      POSTGRES_PASSWORD: pantara
+      POSTGRES_DB: pantara_dev
+    ports: ["5433:5432"]
+    volumes: ["pantara-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pantara -d pantara_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pantara-db:

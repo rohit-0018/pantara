@@ -1,0 +1,130 @@
+// The act contract: every write goes through defineAct (design/03 §The act contract, GUIDELINES §2).
+import { z } from "zod";
+import { tx as runTx, type Tx } from "./db/client";
+import { Refused, isRefused } from "./errors";
+import { recordFault } from "./faults";
+import { writeEvent, dispatchInTx, dispatchAfterCommit, type EventInput, type Emitted } from "./events";
+import { within, type Gate } from "./rate";
+import { viewer as currentViewer, type Actor } from "./session";
+import { log } from "./log";
+import { db } from "./db/client";
+import { uuidv7 } from "./ids";
+import { deliverQueued } from "./ports/mailer";
+
+export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
+export type Didnt = { ok: false; refused: true; says: string; code: string; href?: string };
+export type Outcome<S = unknown> = Did<S> | Didnt;
+
+export type Requires = "none" | "session" | "verified" | "company" | "operator";
+
+export type ActContext<I> = {
+  input: I;
+  actor: Actor;              // for requires: "none" this is a guest actor with empty ids
+  tx: Tx;
+  emit: (e: EventInput) => Promise<Emitted>;
+  requestId: string;
+};
+
+export type ActDef<I, S> = {
+  name: string;
+  input: z.ZodType<I, z.ZodTypeDef, unknown>;
+  requires: Requires;
+  rate?: { gate: Gate; subject?: (input: I, actor: Actor) => string };
+  run: (ctx: ActContext<I>) => Promise<Did<S>>;
+};
+
+export type Act<I, S> = ((raw: unknown, opts?: CallOpts) => Promise<Outcome<S>>) & { actName: string; requires: Requires };
+
+export type CallOpts = { actor?: Actor | null; requestId?: string; opId?: string | null };
+
+export const GUEST: Actor = {
+  personId: "", email: "", personName: null, verified: false, operator: false, sessionId: "",
+  companyId: null, companyHandle: null, companyName: null, companyState: null, role: null,
+  settings: { timezone: "Europe/London", currency: "GBP", dateFormat: "dd MMM yyyy" }, termsAcceptedVersionId: null,
+};
+
+export function did<S>(says: string, extra: { href?: string; shows?: S } = {}): Did<S> {
+  return { ok: true, says, ...extra };
+}
+
+const registry = new Map<string, Act<unknown, unknown>>();
+export function allActs(): Act<unknown, unknown>[] { return [...registry.values()]; }
+
+export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
+  const act = (async (raw: unknown, opts: CallOpts = {}): Promise<Outcome<S>> => {
+    const requestId = opts.requestId ?? uuidv7();
+    const started = Date.now();
+    // 1. input
+    const parsed = def.input.safeParse(raw);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return { ok: false, refused: true, says: first ? `${first.path.join(".") || "input"}: ${first.message}` : "That input is not right.", code: "input" };
+    }
+    const input = parsed.data;
+    // 2. actor
+    const actor = opts.actor === undefined ? await currentViewer() : opts.actor;
+    const gate = requireActor(def.requires, actor);
+    if (gate) return gate;
+    const who = actor ?? GUEST;
+    // 3. rate
+    if (def.rate) {
+      const subject = def.rate.subject ? def.rate.subject(input, who) : who.personId || "guest";
+      const v = await within(def.rate.gate, subject);
+      if (!v.ok) return { ok: false, refused: true, says: v.says, code: "rate-limited" };
+    }
+    // 4. idempotency
+    const opId = opts.opId ?? null;
+    if (opId && who.personId) {
+      const prior = await db().selectFrom("events").select(["data"]).where("actor_person_id", "=", who.personId).where("op_id", "=", opId).executeTakeFirst();
+      if (prior) {
+        const replay = (prior.data as { _result?: Outcome<S> })?._result;
+        if (replay) return replay;
+        return { ok: false, refused: true, says: "That was already done.", code: "duplicate" };
+      }
+    }
+    // 5. transaction
+    const emitted: Emitted[] = [];
+    try {
+      const result = await runTx(async (t) => {
+        const emit = async (e: EventInput) => {
+          const ev = await writeEvent(t, actor, e, requestId, emitted.length === 0 ? opId : null);
+          emitted.push(ev);
+          await dispatchInTx(ev, t);
+          return ev;
+        };
+        const out = await def.run({ input, actor: who, tx: t, emit, requestId });
+        if (opId && emitted[0]) {
+          await t.updateTable("events").set({ data: JSON.stringify({ ...(emitted[0].data ?? {}), _result: out }) }).where("id", "=", emitted[0].id).execute();
+        }
+        return out;
+      });
+      for (const ev of emitted) await dispatchAfterCommit(ev);
+      void deliverQueued().catch((e) => log.error({ err: String(e) }, "mail delivery after act failed"));
+      log.info({ act: def.name, requestId, person: who.personId || undefined, company: who.companyId ?? undefined, ms: Date.now() - started, outcome: "did" }, "act");
+      return result;
+    } catch (e) {
+      if (isRefused(e)) {
+        log.info({ act: def.name, requestId, ms: Date.now() - started, outcome: "refused", code: e.code }, "act");
+        return { ok: false, refused: true, says: e.why, code: e.code };
+      }
+      const code = await recordFault({ route: `act:${def.name}`, message: e instanceof Error ? e.message : String(e), stack: e instanceof Error ? (e.stack ?? null) : null, requestId, personId: who.personId || null });
+      return { ok: false, refused: true, says: `Something failed on our side. Quote ${code} if you reach us.`, code };
+    }
+  }) as Act<I, S>;
+  act.actName = def.name;
+  act.requires = def.requires;
+  registry.set(def.name, act as Act<unknown, unknown>);
+  return act;
+}
+
+function requireActor(requires: Requires, actor: Actor | null): Didnt | null {
+  if (requires === "none") return null;
+  if (!actor) return { ok: false, refused: true, says: "Sign in to do this.", code: "nobody", href: "/enter" };
+  if (requires === "session") return null;
+  if (requires === "operator") return actor.operator ? null : { ok: false, refused: true, says: "Not found.", code: "not-found" };
+  if (!actor.verified) return { ok: false, refused: true, says: "Confirm your email address before acting. We sent you a code.", code: "unverified", href: "/verify" };
+  if (requires === "company" && !actor.companyId) return { ok: false, refused: true, says: "Pick a company first.", code: "no-company", href: "/settings" };
+  return null;
+}
+
+export { Refused };

@@ -1,0 +1,59 @@
+// accounts.endSession / endOtherSessions / signOut / switchCompany — SPEC §Account · 7, §Settings · 3, §People · 7
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { revokeAllSessions, revokeSession } from "@/core/session";
+import { EndSessionInput, SwitchCompanyInput } from "../schema";
+
+export const endSession = defineAct({
+  name: "accounts.endSession",
+  input: EndSessionInput,
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    const s = await tx.selectFrom("sessions").select(["id", "person_id", "revoked_at"]).where("id", "=", input.sessionId).executeTakeFirst();
+    if (!s || s.revoked_at) throw new Refused("That session is already over.", "gone");
+    may(actor, "session.end", { personId: s.person_id });
+    await revokeSession(tx, s.id, "ended by the member");
+    await emit({ name: "session.ended", subjectType: "session", subjectId: s.id, data: { byOwner: true } });
+    return did(s.id === actor.sessionId ? "Signed out." : "That device is signed out.", { href: s.id === actor.sessionId ? "/enter" : "/settings#sessions" });
+  },
+});
+
+export const endOtherSessions = defineAct({
+  name: "accounts.endOtherSessions",
+  input: z.object({}),
+  requires: "session",
+  async run({ actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await revokeAllSessions(tx, actor.personId, "ended by the member", actor.sessionId);
+    await emit({ name: "sessions.ended_others", subjectType: "person", subjectId: actor.personId });
+    return did("Every other device is signed out.", { href: "/settings#sessions" });
+  },
+});
+
+export const signOut = defineAct({
+  name: "accounts.signOut",
+  input: z.object({}),
+  requires: "session",
+  async run({ actor, tx, emit }) {
+    await revokeSession(tx, actor.sessionId, "signed out");
+    await emit({ name: "session.ended", subjectType: "session", subjectId: actor.sessionId, data: { byOwner: true } });
+    return did("Signed out.", { href: "/welcome" });
+  },
+});
+
+export const switchCompany = defineAct({
+  name: "accounts.switchCompany",
+  input: SwitchCompanyInput,
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    const m = await tx.selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
+      .select(["memberships.company_id", "companies.name", "companies.state"])
+      .where("person_id", "=", actor.personId).where("company_id", "=", input.companyId).where("removed_at", "is", null).executeTakeFirst();
+    if (!m) throw new Refused("You are not on that company's account.", "not-member");
+    await tx.updateTable("sessions").set({ company_id: m.company_id }).where("id", "=", actor.sessionId).execute();
+    await emit({ name: "session.switched", subjectType: "session", subjectId: actor.sessionId, data: { companyId: m.company_id } });
+    return did(`You are now acting as ${m.name}.`, { href: "/" });
+  },
+});

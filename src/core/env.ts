@@ -1,0 +1,76 @@
+// The only reader of process.env (GUIDELINES §4). Fails loud in production; lists names, never values.
+import { z } from "zod";
+
+const envSchema = z.object({
+  APP_ENV: z.enum(["local", "test", "staging", "production"]).default("local"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_KEY: z.string().min(32),
+  DATABASE_URL: z.string().min(1),
+  DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
+  TEST_DATABASE_URL: z.string().optional(),
+  MAIL_ADAPTER: z.enum(["resend", "console", "outbox"]).default("console"),
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().default("Pantara <no-reply@localhost>"),
+  SUPPORT_EMAIL: z.string().default("support@localhost"),
+  STORAGE_ADAPTER: z.enum(["s3", "disk"]).default("disk"),
+  DISK_DIR: z.string().default(".data/files"),
+  S3_ENDPOINT: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_KEY: z.string().optional(),
+  S3_SECRET: z.string().optional(),
+  ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ENGINE_MODEL: z.string().default("claude-fable-5-1"),
+  ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
+  RAIL_FIAT: z.enum(["stripe", "manual"]).default("manual"),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  RAIL_CRYPTO: z.enum(["usdc", "off"]).default("off"),
+  IDENTITY_ADAPTER: z.enum(["manual", "sumsub", "veriff"]).default("manual"),
+  INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  CRON_SECRET: z.string().min(8).default("local-cron-secret"),
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error"]).default("info"),
+  SENTRY_DSN: z.string().optional(),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+const REQUIRED_IN_PRODUCTION: (keyof Env)[] = [
+  "APP_KEY", "DATABASE_URL", "DATABASE_URL_UNPOOLED", "MAIL_ADAPTER", "MAIL_FROM", "SUPPORT_EMAIL",
+  "STORAGE_ADAPTER", "ENGINE_ADAPTER", "RAIL_FIAT", "IDENTITY_ADAPTER", "CRON_SECRET",
+];
+
+function read(): Env {
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    throw new Error(`environment is invalid: ${names}`);
+  }
+  const env = parsed.data;
+  if (env.APP_ENV === "production") {
+    const missing = REQUIRED_IN_PRODUCTION.filter((k) => process.env[k] === undefined);
+    if (missing.length) throw new Error(`production is missing: ${missing.join(", ")}`);
+    if (env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("STRIPE_SECRET_KEY is a test key in production");
+  } else if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
+    throw new Error("STRIPE_SECRET_KEY is a live key outside production");
+  }
+  return env;
+}
+
+let cached: Env | null = null;
+export function env(): Env {
+  if (!cached) cached = read();
+  return cached;
+}
+
+/** Which host settings are present, by name only (for /ops/settings). */
+export function settingsPresence(): { name: string; present: boolean; required: boolean }[] {
+  return (Object.keys(envSchema.shape) as (keyof Env)[]).map((name) => ({
+    name,
+    present: process.env[name] !== undefined && process.env[name] !== "",
+    required: REQUIRED_IN_PRODUCTION.includes(name),
+  }));
+}
+
+/** test-only: forget the cached environment */
+export function _resetEnvForTests() { cached = null; }

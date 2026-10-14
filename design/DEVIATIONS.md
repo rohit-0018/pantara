@@ -1,0 +1,20 @@
+# Deviations and adjustments log
+
+SCOPE §08.4: "A simple running list of these adjustments is kept so both sides have
+visibility." Every row is something that differs from the SPEC's or the prototype's letter,
+or a default taken where the client has not yet answered. Rows are never deleted; a
+resolved row gets its resolution.
+
+| Date | Raised by | Item | Why | Status |
+|------|-----------|------|-----|--------|
+| 2026-10-13 | us | Pantara Life, the Workroom (calls, Scribe), the Clerk, Flows, the Consensus (except price references) are not built in the month | SCOPE §08.3 lists Flows, Consensus, Clerk, AI legal assistant as later stage; Life and Workroom are not in SCOPE's six areas at all | Open: confirm with client that Life and Workroom follow the same rule |
+| 2026-10-13 | us | Money is in scope despite SPEC's final line excluding it | SCOPE p4 "Payments and trust, as shared since the specification" | Accepted by SCOPE |
+| 2026-10-13 | us | Pantara never holds funds; held funds live with a regulated rail (Stripe Connect) and a stablecoin provider; a self-custody escrow contract is after the month | Regulatory (08, ADR-004) | Open: client to confirm rail, fee, currencies |
+| 2026-10-13 | us | File "scanning" in the month means type sniffing, size ceilings, image re-encoding and attachment-only serving; a malware scanner adapter is wired after the month | No scanner runs on Vercel functions (13 B6) | Open: tell the client |
+| 2026-10-13 | us | VAT on the fee invoice: fields exist, rate applied only to the fee line | Accounting input pending | Open |
+| 2026-10-13 | us | Identity checks are operator-confirmed (manual adapter) until a provider is chosen | SCOPE §09 input pending | Open |
+| 2026-10-13 | us | Fields seeded with the prototype's 12 crypto-protocol fields | SCOPE §09 "launch focus across industries" pending | Open |
+| 2026-10-13 | us | The Race is opt-in, default off, and shows only opted-in companies | SCOPE §08.1 "optional for users" | Proposed |
+| 2026-10-13 | us | Premium feature gates are caps and credits, never feed position | Prototype rule "a tier buys places, never position"; the founder's earlier request for a House feed lift (`legacy/FOUNDER-FEEDBACK-2026-09-18.md` FB8) was answered "have a think"; SPEC §Finding · U2 "never purchasable" | Open: confirm with client |
+| 2026-10-13 | us | Motion+ paid animation library replaced by an open shim | Licence not in the handover (ADR-003) | Decided 2026-10-14: keep the shim |
+| 2026-10-13 | us | The prototype's "member" (a company) and "person" are now two entities with roles | SPEC §People inside a company | Accepted by SPEC |

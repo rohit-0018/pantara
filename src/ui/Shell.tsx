@@ -1,0 +1,67 @@
+// The frame: a rail with five places and one door, or a thin bar when signed out (design/11 §Navigation).
+import Link from "next/link";
+import type { Actor } from "@/core/session";
+import { Icon } from "./icons";
+import { signOutAction } from "@/app/_actions/auth";
+
+export const PLACES = [
+  { n: "01", label: "Home", href: "/", icon: "home" },
+  { n: "02", label: "Market", href: "/market", icon: "market" },
+  { n: "03", label: "My Work", href: "/work", icon: "work" },
+  { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
+  { n: "05", label: "Wire", href: "/wire", icon: "wire" },
+] as const;
+
+export function Shell({ actor, unread, children }: { actor: Actor | null; unread: number; children: React.ReactNode }) {
+  if (!actor) {
+    return (
+      <div className="min-h-full">
+        <header className="flex items-center justify-between px-5 h-14">
+          <Link href="/welcome" className="font-display text-[20px] tracking-[-0.03em] text-ink">Pantara</Link>
+          <nav className="flex items-center gap-4 text-[13px]">
+            <Link href="/market" className="text-ink-2 hover:text-ink">Market</Link>
+            <Link href="/directory" className="text-ink-2 hover:text-ink">Companies</Link>
+            <Link href="/enter" className="text-ink-2 hover:text-ink">Sign in</Link>
+            <Link href="/join" className="rounded-full bg-brand text-white px-4 py-1.5 font-semibold">Join</Link>
+          </nav>
+        </header>
+        <main className="px-4 md:px-6 pb-16">{children}</main>
+      </div>
+    );
+  }
+  return (
+    <div className="min-h-full md:grid md:grid-cols-[72px_1fr]">
+      <aside className="hidden md:flex flex-col items-center py-3 gap-1 bg-paper border-r border-line min-h-full sticky top-0 h-screen">
+        <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
+        {PLACES.map((p) => (
+          <Link key={p.href} href={p.href} className="group flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink">
+            <span className="text-[9.5px] font-mono">{p.n}</span>
+            <Icon name={p.icon} />
+            <span className="text-[10px]">{p.label}</span>
+          </Link>
+        ))}
+        <Link href="/search" className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink mt-1">
+          <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
+        </Link>
+        <div className="mt-auto flex flex-col items-center gap-1">
+          <Link href="/notifications" className="relative flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink" aria-label={`${unread} unread notifications`}>
+            <Icon name="bell" />{unread > 0 && <span className="absolute top-1 right-3 min-w-4 h-4 px-1 rounded-full bg-brand text-white text-[10px] grid place-items-center">{unread}</span>}
+          </Link>
+          <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
+          <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3">
+          <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
+          {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-hi px-3 py-1 font-semibold">Confirm your email to act</Link>}
+        </header>
+        <main className="px-4 md:px-6 pb-24 md:pb-10">{children}</main>
+        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
+          {PLACES.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+          <Link href="/settings" className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name="you" />You</Link>
+        </nav>
+      </div>
+    </div>
+  );
+}

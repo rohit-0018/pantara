@@ -1,0 +1,124 @@
+# 07 · Security and access control
+
+Maps to SPEC §Security and access control (8+7), §Account and access (sessions, rate
+limits), and the platform's secret handling. Every item here has a test named in 06 or
+below.
+
+## Identity and sessions
+
+- Passwords: `scrypt` (N=2^15, r=8, p=1, 16-byte salt, 64-byte key) from `node:crypto`,
+  stored as `scrypt$<params>$<salt>$<key>`; compared with `timingSafeEqual`. Minimum 12
+  characters everywhere (join, reset, change). Checked against the top-10k breached list
+  shipped in the repo (offline, no network call).
+- Sign-in answer is identical for unknown email and wrong password, and takes the same
+  time (dummy hash compare on the unknown path). Test asserts the message and a timing
+  envelope.
+- Session token: 32 random bytes, base64url; the DB stores `sha256(token)` only. Cookie
+  `pantara.session`: `HttpOnly; Secure (outside dev); SameSite=Lax; Path=/`; 30-day
+  expiry, sliding `last_seen_at`; absolute cap 90 days.
+- Every session row carries device label (parsed UA), `ip_hash` (sha256 with a daily
+  server salt; never the IP), country (from Vercel's header), created/last seen. The
+  settings page lists them; ending one deletes the row; the next request with that cookie
+  gets `/enter`.
+- Password reset: code by email (hashed, 10 min, 5 attempts), sets the new hash, revokes
+  every session including the one performing it, emails "every device was signed out".
+- Email change: code sent to the new address; `persons.email_pending` until verified;
+  old address gets an informational mail.
+- 2FA: TOTP (RFC 6238, 30s, 6 digits, ±1 window) via `otpauth`; secret encrypted at rest
+  with `APP_KEY` (AES-256-GCM); 10 recovery codes shown once, stored hashed, single-use.
+  Sign-in with 2FA enabled is two acts: `signIn` returns `{needs: "2fa", ticket}`;
+  `signInSecond(ticket, code)` opens the session. The ticket is a 5-minute `email_codes`
+  row of purpose `signin_2fa`.
+- Verified email gates every act with `requires: "verified"` (all but join, verify,
+  resend, correct-email, reset, accept-terms, read-notices). The refusal names the act and
+  says why, with the `/verify` link (SPEC §Security · 1).
+
+## Authorisation
+
+- `may(actor, action, subject)` in `src/core/authz.ts` is the only place rules live. Rules
+  are a typed table; a test enumerates every act's `action` and fails if no rule exists.
+- Party checks are in the rule (`job.company_id === actor.companyId`, membership in the
+  conversation, etc.), never in the page. Pages call `may()` only to decide whether to
+  render a control, and print the refusal reason when not (SPEC §Every screen · 7).
+- Roles: owner > manager > viewer; `roleAtLeast()` helper. Operator is a person flag;
+  operator acts have `requires: "operator"` and are only called from `/ops/*`.
+- Detail pages inherit their parent's gate: `/jobs/[code]` runs the same `market()`
+  visibility predicate; `/society/[slug]/…` the same membership check; a test fetches
+  every detail route as an outsider and asserts 404 (SPEC §Security · U7).
+- `/ops/*`: 404 (not 403) for non-operators; never linked from member surfaces; a grep
+  test asserts no `href="/ops` outside `src/app/(operator)`.
+- No `preview`/`debug` query parameter opens anything. The preview-as mode of a record
+  (SPEC §How a record looks · 8) is a server-side render with a `viewerKind` override that
+  only lowers privileges, never raises them.
+
+## Rate limits (SPEC §Security · U4)
+
+DB-backed (`rate_attempts`), keyed by gate + `sha256(subject)`, **fail closed** when the
+DB is unreachable (the act refuses with "try again in a minute"; a fault is written).
+Subject is the email for sign-in/join/reset, the person id for signed-in acts, and the
+request IP (from Vercel's `x-real-ip`, never the first `X-Forwarded-For`) as a second
+dimension on public gates.
+
+| Gate | Limit | Tells `after`? |
+|------|-------|----------------|
+| signin (per email) | 10 / 15 min | yes |
+| signin (per ip) | 60 / 15 min | yes |
+| join (per ip) | 5 / hour | yes |
+| verify / 2fa code (per person) | 5 attempts per code, 20 / hour | yes |
+| reset request (per email) | 3 / hour | yes |
+| post job | 30 / hour | yes |
+| messages.send | 120 / hour, 10 / min | yes |
+| feed.post | 20 / hour | yes |
+| invites (company member + job) | 50 / day | yes |
+| vouches.offer | 10 / month (the ceiling) | yes |
+| assistant.ask | by credits, plus 60 / hour | yes |
+
+## Input ceilings (SPEC §Security · U5)
+
+Every text field has a zod `max()` in its module's `schema.ts`; the table of ceilings is
+generated into `design/CEILINGS.md` by `npm run trace`. Defaults: title 140, handle 3–30
+`[a-z0-9-]`, description 8,000, message 4,000, post 1,000, reason 1,000, bio 2,000,
+criteria ≤ 20 items × 300. Arrays capped. Files: images ≤ 10 MB, documents ≤ 25 MB,
+attachments ≤ 25 MB; MIME by sniffing (`file-type`), not by extension; allowlist.
+
+## Secrets and leakage (SPEC §Security · U6)
+
+- `src/core/env.ts` is the only reader of `process.env`; zod schema; the app refuses to
+  start in production with a missing required value and lists the names (never values) on
+  `/ops/settings` and in the boot log.
+- Error pages render the fault code only. The stack goes to `faults` and the log. A test
+  throws inside a page and asserts the response contains no stack frames and no env value.
+- Server Components never pass secrets as props; a lint rule flags `process.env` outside
+  `core/env.ts`.
+- Headers (set in `next.config.ts`): `Content-Security-Policy` (self + fonts + the rail's
+  checkout domain), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal.
+- Server Actions: Next 16 encrypts action ids; we additionally give every act a stable
+  name and check the origin header on route handlers; CSRF is covered by `SameSite=Lax`
+  plus origin check.
+- Webhooks (`/api/webhooks/[rail]`) verify the provider signature before parsing and store
+  the raw event with its id for idempotency.
+
+## Files
+
+Uploads go to the storage port with a server-minted key; nothing in the key reveals the
+owner. Serving is `/f/[id]?t=<expiring signed token>`; the route checks `may(actor,
+"file.read", file)` (owner, counterparty for job attachments, public for logos). Scan hook
+runs as a job; a file is served only after `scan_result='clean'` (or immediately for
+images under 2 MB after re-encoding through `sharp`, which strips metadata).
+
+## Abuse surfaces and what stops them
+
+| Surface | Control |
+|---------|---------|
+| Code brute force | 5 attempts per code, 20/hour, code invalidated on 5th miss |
+| Enumeration via join | join says "taken" (unavoidable for a handle; for email we send a "you already have an account" mail and show the same success screen) |
+| Spoofed source | `x-real-ip` from the platform only |
+| Session fixation | token minted after credentials; cookie replaced on sign-in |
+| Self-confirmation | DB triggers on `confirmations`, `licences`, `vouches` |
+| Double accept | `SELECT … FOR UPDATE` + state check inside the transaction |
+| Label collision | `sequences` row locked `FOR UPDATE` |
+| Fixture leakage | no fixture in the request path; `demo` column; test on empty DB |
+| Operator surfaces | role + 404 + no links |
+| SSRF via SEO scan | fetch allowlist (http/https only, no private ranges, 5 redirects, 10 MB) in the engine adapter |
+| Prompt injection via assistant tools | tools are read-only query functions; posting requires a second explicit act from the member; model output is rendered as text, never executed |

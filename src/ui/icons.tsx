@@ -1,0 +1,25 @@
+// Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
+export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "all" | "bell" | "you" | "out" | "check" | "x" | "arrow";
+
+const PATHS: Record<IconName, React.ReactNode> = {
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  market: <><path d="M4 7h16l-1.2 11.2A2 2 0 0 1 16.8 20H7.2A2 2 0 0 1 5.2 18.2z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></>,
+  work: <><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M8 6V4h8v2M3 12h18" /></>,
+  inbox: <><path d="M3 13h5l2 3h4l2-3h5" /><rect x="3" y="4" width="18" height="16" rx="3" /></>,
+  wire: <><path d="M4 6h16M4 12h10M4 18h16" /></>,
+  all: <><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></>,
+  bell: <><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
+  you: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  out: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9" /></>,
+  check: <path d="m5 12 5 5L20 7" />,
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+};
+
+export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      {PATHS[name]}
+    </svg>
+  );
+}

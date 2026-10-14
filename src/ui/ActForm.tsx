@@ -1,0 +1,41 @@
+"use client";
+// A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import type { Outcome } from "@/core/act";
+import { Button } from "./prim";
+
+export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
+
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone }: {
+  action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
+}) {
+  const [state, formAction, pending] = useActionState(action, null);
+  const router = useRouter();
+  useEffect(() => {
+    if (!state) return;
+    onDone?.(state);
+    if (state.ok) {
+      if (follow && state.href) router.push(state.href);
+      else router.refresh();
+    }
+  }, [state, router, follow, onDone]);
+  return (
+    <form action={formAction} className={className}>
+      {children}
+      <div className="mt-4 flex items-center gap-3 flex-wrap">
+        <Button type="submit" tone={tone} disabled={pending}>{pending ? "…" : submit}</Button>
+        <Says outcome={state} />
+      </div>
+    </form>
+  );
+}
+
+export function Says({ outcome }: { outcome: Outcome | null }) {
+  return (
+    <p aria-live="polite" className={`text-[13px] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
+      {outcome ? outcome.says : ""}
+      {outcome && !outcome.ok && outcome.href && <> <a className="underline" href={outcome.href}>Go there</a></>}
+    </p>
+  );
+}

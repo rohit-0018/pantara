@@ -1,0 +1,345 @@
+# 05 · Data model
+
+Postgres 16. Conventions: `id uuid primary key` (uuidv7 minted in app), `created_at
+timestamptz not null default now()`, `updated_at` maintained by trigger where rows are
+mutable, soft-delete only where the SPEC requires the row to stay readable (jobs, posts,
+messages), `demo boolean not null default false` on every table the demonstration seed
+can write (so "labelled as a demonstration on every screen" is a column, not a guess).
+Enumerations are `text` with a `check` constraint listed inline. Money is `bigint` minor
+units + `currency text`. All FKs `on delete restrict` unless stated.
+
+Migration `0001_core` creates everything under **Core** and **Accounts & companies**.
+Later migrations are listed per module in 06; this file is the target schema.
+
+## Core
+
+```
+schema_migrations(version text pk, applied_at timestamptz)
+sequences(name text pk, value bigint)                             -- public code counters
+events(id uuid pk, at timestamptz, name text, actor_person_id uuid null, actor_company_id uuid null,
+       subject_type text, subject_id uuid, data jsonb, request_id text, op_id uuid null, demo bool)
+  idx (subject_type, subject_id, at), idx (name, at), idx (actor_company_id, at)
+  unique (actor_person_id, op_id) where op_id is not null          -- idempotent acts (13 A3)
+jobs_queue(id uuid pk, kind text, payload jsonb, run_at timestamptz, attempts int default 0,
+       max_attempts int default 8, locked_at timestamptz null, locked_by text null,
+       done_at timestamptz null, failed_at timestamptz null, error text null, created_at)
+  idx (run_at) where done_at is null and failed_at is null
+schedules(name text pk, cron text, kind text, payload jsonb, last_run_at timestamptz null, enabled bool)
+mail_outbox(id uuid pk, to_email text, template text, data jsonb, state text check in
+       ('queued','sent','failed'), provider_id text null, error text null, attempts int,
+       sent_at timestamptz null, created_at)
+files(id uuid pk, owner_company_id uuid null, owner_person_id uuid null, kind text,
+       mime text, bytes bigint, sha256 text, storage_key text, scanned_at timestamptz null,
+       scan_result text not null default 'pending' check in ('pending','clean','infected','error'), created_at, demo bool)
+faults(id uuid pk, code text unique, at timestamptz, route text, message text, stack text,
+       request_id text, person_id uuid null, seen_at timestamptz null, cleared_at timestamptz null,
+       cleared_by uuid null)
+rate_attempts(id bigserial pk, gate text, subject_hash text, at timestamptz)
+  idx (gate, subject_hash, at);  partitioned by day or swept nightly
+settings_kv(scope text, key text, value jsonb, pk(scope,key))                -- operator-set platform settings
+```
+
+## Accounts & companies
+
+```
+persons(id uuid pk, email citext unique, email_pending citext null, password_hash text,
+       verified_at timestamptz null, name text null, headline text null, bio text null,
+       is_operator bool default false, state text check in ('active','deletion_requested','deleted'),
+       timezone text default 'Europe/London', currency text default 'GBP',
+       date_format text default 'dd MMM yyyy', totp_secret_enc text null, totp_enabled_at timestamptz null,
+       contact_rule text default 'anyone' check in ('anyone','worked_with','nobody'),
+       created_at, updated_at, deleted_at null, demo bool)
+recovery_codes(person_id uuid fk, code_hash text, used_at timestamptz null, pk(person_id, code_hash))
+email_codes(id uuid pk, person_id uuid fk, purpose text check in ('verify','reset','change_email','signin_2fa'),
+       code_hash text, target_email citext null, expires_at timestamptz, used_at timestamptz null,
+       attempts int default 0, created_at)
+sessions(id uuid pk, person_id uuid fk, company_id uuid null fk, token_hash text unique,
+       device_label text, ua text, ip_hash text, country text null, created_at,
+       last_seen_at timestamptz, expires_at timestamptz, revoked_at timestamptz null, revoked_reason text null)
+  idx (person_id) where revoked_at is null
+companies(id uuid pk, handle citext unique, name text, kind text check in ('company','individual'),
+       trade text null, location text null, size text null, description text null,
+       logo_file_id uuid null, photo_file_id uuid null, plan text default 'standard',
+       state text default 'active' check in ('active','restricted','suspended','removed'),
+       state_reason text null, score int default 0, score_components jsonb,
+       in_directory bool default true, availability text null, availability_note text null,
+       personal_profile_attached bool default true, race_opt_in bool default false,
+       vat_number text null, vat_rate numeric(5,2) null, created_at, updated_at, demo bool)
+handle_history(old_handle citext pk, company_id uuid fk, changed_at)          -- redirects
+reserved_handles(handle citext pk)
+company_fields(company_id uuid fk, field_id text fk, kind text check in ('worked','wanted'), pk(company_id, field_id, kind))
+memberships(id uuid pk, person_id uuid fk, company_id uuid fk, role text check in ('owner','manager','viewer'),
+       created_at, created_by uuid, removed_at timestamptz null, unique(person_id, company_id))
+  constraint via trigger: a company always has ≥1 active owner (refuse the removal/demotion that would leave none)
+member_invites(id uuid pk, company_id uuid fk, email citext, role text, token_hash text unique,
+       invited_by uuid, expires_at, accepted_at null, withdrawn_at null, created_at)
+invite_links(id uuid pk, code text unique, created_by uuid, cap int, used int default 0,
+       revoked_at null, note text null, created_at)
+invite_uses(invite_link_id uuid fk, company_id uuid fk, person_id uuid fk, at timestamptz, pk(invite_link_id, person_id))
+social_links(id uuid pk, company_id uuid null, person_id uuid null, kind text, url text, created_at)
+identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
+       ('person','entity','investor'), provider text, provider_ref text null,
+       state text check in ('started','passed','failed','expired'), checked_by text,
+       checked_at timestamptz null, evidence_file_id uuid null, notes text null, created_at)
+terms_versions(id uuid pk, kind text check in ('terms','data_policy'), version text, body_md text,
+       material bool, published_at timestamptz, unique(kind, version))
+terms_acceptances(id uuid pk, person_id uuid fk, terms_version_id uuid fk, at timestamptz, ip_hash text)
+consents(person_id uuid fk, key text, allowed bool, at timestamptz, pk(person_id, key))
+data_exports(id uuid pk, person_id uuid fk, state text check in ('queued','running','done','failed'),
+       file_id uuid null, error text null, requested_at, done_at null)
+deletion_requests(id uuid pk, person_id uuid fk, state text, requested_at, scheduled_for timestamptz,
+       done_at null, report jsonb null)
+```
+
+## Records (the company record)
+
+```
+documents(id uuid pk, company_id uuid fk, kind text check in ('licence','certificate','insurance','other'),
+       file_id uuid fk, title text, issued_by text null, valid_until date null, created_at, demo bool)
+licences(id uuid pk, company_id uuid fk, kind text, number text, document_id uuid null,
+       confirmed_by_person_id uuid null, confirmed_at timestamptz null, created_at)
+  check (confirmed_by_person_id is null or confirmed_at is not null)
+  trigger: refuse confirm when confirmed_by_person_id has an active membership in company_id   (SPEC §Company record · U2)
+record_visibility(company_id uuid fk, field text, audience text check in ('public','members','counterparties','nobody'), pk(company_id, field))
+record_sections(company_id uuid fk, section text, position int, shown bool, pk(company_id, section))
+record_pins(company_id uuid fk, job_id uuid fk, position int, pk(company_id, job_id))
+record_hidden_jobs(company_id uuid fk, job_id uuid fk, pk(company_id, job_id))
+record_views(id bigserial pk, company_id uuid fk, at timestamptz, country text null, viewer_kind text)   -- nothing identifying
+record_view_opt(company_id uuid pk, show_viewers bool)
+score_history(id uuid pk, company_id uuid fk, at timestamptz, score int, components jsonb, cause_event_id uuid fk)
+credentials(id uuid pk, company_id uuid fk, token text unique, fields jsonb, created_at, expires_at null, revoked_at null)
+```
+
+## Vouches
+
+```
+vouches(id uuid pk, from_company_id uuid fk, to_company_id uuid fk, field_id text fk, year int,
+       state text check in ('offered','confirmed','ignored','withdrawn','superseded'),
+       offered_at, confirmed_at null, confirmed_by_person_id uuid null, ended_at null, created_at)
+  unique (least(from,to), greatest(from,to))  -- one per pair, via expression index
+  check (from_company_id <> to_company_id)
+  trigger: confirmed_by_person_id must hold a membership in to_company_id and NOT in from_company_id   (SPEC §Vouches · U2)
+  monthly ceiling: act counts offered rows per from_company_id in the calendar month
+```
+
+## Jobs (posting, market, a job, work list)
+
+```
+fields(id text pk, name text, gloss text, open bool, requires_licence_kind text null, position int)
+job_types(code text pk, field_id text fk, name text, active bool)
+jobs(id uuid pk, code text unique, company_id uuid fk,                      -- poster
+       holder_company_id uuid null fk, project_id uuid null fk,
+       title text, description text, field_id text fk, job_type_code text null,
+       price bigint, currency text, deadline timestamptz null,
+       criteria jsonb not null default '[]',                               -- fixed at post
+       payment_terms jsonb not null,                                        -- {timing, kinds, upfront_pct}
+       visibility text check in ('public','members','society'), society_id uuid null fk,
+       state text check in ('draft','open','accepted','delivered','confirmed','paid','withdrawn','expired','handed_back','disputed'),
+       posted_at null, accepted_at null, delivered_at null, confirmed_at null, paid_at null,
+       withdrawn_reason text null, reposted_from uuid null fk, template_id uuid null,
+       search tsvector, created_at, updated_at, demo bool)
+  idx (state, posted_at desc), idx (company_id), idx (holder_company_id), idx (field_id), idx (society_id), gin(search)
+  check (visibility <> 'society' or society_id is not null)
+  check (holder_company_id is null or holder_company_id <> company_id)
+job_drafts(id uuid pk, company_id uuid fk, person_id uuid fk, body jsonb, updated_at)
+job_templates(id uuid pk, company_id uuid fk, name text, body jsonb, created_at)
+job_invitations(id uuid pk, job_id uuid fk, company_id uuid fk, state text check in ('sent','accepted','declined','withdrawn'), created_at, unique(job_id, company_id))
+job_questions(id uuid pk, job_id uuid fk, asked_by_company_id uuid fk, asked_by_person_id uuid fk, body text,
+       answer text null, answered_by_person_id uuid null, answered_at null, created_at)
+counter_offers(id uuid pk, job_id uuid fk, by_company_id uuid fk, price bigint null, currency text, deadline timestamptz null,
+       note text null, state text check in ('proposed','accepted','refused','withdrawn','superseded'), decided_by uuid null, decided_at null, created_at)
+confirmations(job_id uuid fk, by_company_id uuid fk, by_person_id uuid fk, at timestamptz, note text null, pk(job_id, by_company_id))
+  trigger: by_company_id must be jobs.company_id or jobs.holder_company_id
+hand_ons(id uuid pk, job_id uuid fk, from_company_id, to_company_id, state text check in ('proposed','agreed','refused'), reason text, created_at)
+job_views(job_id uuid fk, day date, count int, pk(job_id, day))                  -- aggregate only
+saved_jobs(company_id uuid fk, job_id uuid fk, person_id uuid fk, at, pk(company_id, job_id))
+saved_searches(id uuid pk, company_id uuid fk, person_id uuid fk, name text, params jsonb, last_run_at null, last_seen_count int, created_at)
+```
+
+## Projects
+
+```
+projects(id uuid pk, code text unique, company_id uuid fk, title text, objective text null,
+       state_cache text null, created_at, updated_at, demo bool)
+project_jobs(project_id uuid fk, job_id uuid fk, position int, pk(project_id, job_id))
+project_dependencies(project_id uuid fk, job_id uuid fk, depends_on_job_id uuid fk,
+       pk(project_id, job_id, depends_on_job_id), check(job_id <> depends_on_job_id))
+  trigger: refuse insert that creates a cycle (recursive CTE)                    (SPEC §Projects · U1)
+project_members(project_id uuid fk, company_id uuid fk, part text, invited_by uuid, state text check in ('invited','joined','left'), pk(project_id, company_id))
+```
+
+## Studio
+
+```
+studio_plans(id uuid pk, company_id uuid fk, person_id uuid fk, objective text, state text check in
+       ('draft','refused','posted'), refusal_reason text null, rows jsonb, dependencies jsonb,
+       estimate jsonb, engine_call_id uuid null, project_id uuid null, created_at, updated_at)
+```
+
+## Directory
+
+```
+shortlists(id uuid pk, company_id uuid fk, name text, created_at)
+shortlist_items(shortlist_id uuid fk, company_id uuid fk, note text null, pk(shortlist_id, company_id))
+```
+
+## Societies
+
+```
+door_kinds(kind text pk, evaluator text, description text)   -- open, score_min, field, invite, vote
+societies(id uuid pk, slug citext unique, name text, purpose text, owner_company_id uuid fk,
+       door_kind text fk, door_params jsonb, member_count int default 0, search tsvector, created_at, demo bool)
+society_members(society_id uuid fk, company_id uuid fk, role text check in ('owner','admin','member'), joined_at, left_at null, pk(society_id, company_id))
+  trigger: ≥1 owner while society exists
+society_applications(id uuid pk, society_id uuid fk, company_id uuid fk, state text check in ('waiting','admitted','refused'),
+       reason text null, decided_by uuid null, decided_at null, created_at, unique(society_id, company_id) where state='waiting')
+society_votes(application_id uuid fk, company_id uuid fk, vote bool, at, pk(application_id, company_id))
+society_invites(id uuid pk, society_id uuid fk, company_id uuid fk, by uuid, state text, created_at)
+society_posts  → use conversations with kind='society' (below)
+```
+
+## Messages
+
+```
+conversations(id uuid pk, kind text check in ('direct','job','society'), job_id uuid null, society_id uuid null,
+       title text null, last_message_at timestamptz null, created_at, demo bool)
+conversation_members(conversation_id uuid fk, company_id uuid fk, muted bool default false,
+       archived bool default false, last_read_at timestamptz null, pk(conversation_id, company_id))
+messages(id uuid pk, conversation_id uuid fk, company_id uuid fk, person_id uuid fk, body text,
+       file_id uuid null, state text check in ('delivered','held','released'), held_reason text null,
+       search tsvector, created_at, edited_at null, deleted_at null)
+  idx (conversation_id, created_at), gin(search)
+requests(id uuid pk, kind text check in ('introduction','offer','invitation','vouch','hand_on','counter_offer'),
+       from_company_id uuid fk, to_company_id uuid fk, via_company_id uuid null, subject_type text, subject_id uuid,
+       body text null, state text check in ('open','accepted','declined','expired'), decided_by uuid null, decided_at null, created_at)
+conversation_reports → reports(subject_type='conversation')
+```
+
+Unread = `count(messages where created_at > conversation_members.last_read_at)` per
+member; `read` is an act that moves `last_read_at` (SPEC §Messages · U3).
+
+## Feed
+
+```
+posts(id uuid pk, company_id uuid fk, person_id uuid fk, body text, parent_id uuid null fk,
+       quote_of_id uuid null fk, job_id uuid null fk, topic text null, field_id text null,
+       like_count int default 0, reply_count int default 0, search tsvector,
+       created_at, edited_at null, deleted_at null, demo bool)
+post_likes(post_id uuid fk, company_id uuid fk, at, pk(post_id, company_id))
+post_edits(id uuid pk, post_id uuid fk, body_before text, at, by uuid)
+topic_follows(company_id uuid fk, topic text, pk(company_id, topic))   -- topic = 'field:PR' | 'tag:x'
+```
+
+## Network, pairs
+
+No tables: both are queries over `jobs` (confirmed/paid) and `vouches`. A materialised
+view `network_edges(company_a, company_b, jobs_count, first_at, last_at, total_minor,
+vouched bool)` refreshed by the `job.confirmed` / `vouch.confirmed` event handler gives
+the map its speed; reach beyond first degree is a bounded recursive CTE (depth ≤ 3,
+limit 500 rows) (SPEC §Network · U2).
+
+```
+availability(company_id uuid pk, available bool, note text null, fields text[] null, until date null, updated_at)
+pair_access(company_a uuid, company_b uuid, opened_to text check in ('parties','members','public'), pk(company_a, company_b))
+```
+
+## Assistant
+
+```
+assistant_threads(id uuid pk, company_id uuid fk, person_id uuid fk, title text null, created_at)
+assistant_turns(id uuid pk, thread_id uuid fk, role text check in ('member','assistant'), body text,
+       sources jsonb null,            -- [{table, id, label}] the rows the answer used
+       engine_call_id uuid null, credits int default 0, created_at)
+engine_calls(id uuid pk, company_id uuid fk, person_id uuid fk, kind text, adapter text, model text,
+       input_hash text, input_tokens int, output_tokens int, cost_minor bigint, currency text,
+       latency_ms int, outcome text check in ('answered','refused','error'), refusal_reason text null, created_at)
+```
+
+## Prices & market data
+
+```
+price_views(id uuid pk, company_id uuid fk, person_id uuid fk, name text, params jsonb, created_at)
+price_alerts(id uuid pk, company_id uuid fk, person_id uuid fk, field_id text fk, metric text,
+       direction text check in ('above','below'), threshold bigint, currency text, last_fired_at null, created_at)
+price_stats_daily(day date, field_id text, currency text, n int, p25 bigint, p50 bigint, p75 bigint,
+       median_hours_to_accept int null, pk(day, field_id, currency))   -- recomputed on job.paid / job.confirmed
+```
+
+## Notifications
+
+```
+notifications(id uuid pk, person_id uuid fk, company_id uuid fk, category text, kind text,
+       title text, body text null, href text, read_at null, emailed_at null, digested_at null, event_id uuid null, created_at)
+  idx (person_id, read_at, created_at desc)
+notification_prefs(person_id uuid fk, category text, product bool default true, email text check in
+       ('each','digest','off') default 'each', pk(person_id, category))
+```
+
+## Money (08 has the reasoning)
+
+```
+holds(id uuid pk, job_id uuid fk unique, payer_company_id uuid fk, payee_company_id uuid null,
+       amount bigint, currency text, fee_minor bigint, rail text, rail_ref text null,
+       rail_release_ref text null,                                   -- set when the rail confirms the release (13 A5)
+       state text check in ('pending','held','released','refunded','split','frozen'),
+       held_at null, released_at null, decided_by uuid null, decision_reason text null, created_at)
+ledger_entries(id uuid pk, at timestamptz, account text, company_id uuid null, job_id uuid null,
+       hold_id uuid null, amount bigint, currency text,
+       kind text check in ('hold','release','fee','refund','split','payout','chargeback','adjustment'), ref text, created_at)
+  -- double entry: every movement is two rows summing to zero per ref; view ledger_balances
+payments(id uuid pk, hold_id uuid fk, rail text, rail_ref text, amount bigint, currency text,
+       state text check in ('created','authorised','captured','failed','refunded'), raw jsonb, created_at, updated_at)
+payouts(id uuid pk, company_id uuid fk, hold_id uuid null, amount bigint, currency text, rail text,
+       destination_id uuid fk, state text check in ('requested','sent','settled','failed'), rail_ref text null, created_at, updated_at)
+payout_destinations(id uuid pk, company_id uuid fk, rail text, label text, masked text, rail_ref text,
+       verified_at null, created_at)
+invoices(id uuid pk, number text unique, job_id uuid fk, from_company_id uuid fk, to_company_id uuid fk,
+       amount bigint, fee_minor bigint, currency text, state text check in ('draft','issued','paid','void'),
+       issued_at null, paid_at null, pdf_file_id uuid null, created_at)
+rail_webhooks(id uuid pk, rail text, event_id text unique, received_at, processed_at null, payload jsonb)
+```
+
+## Premium & credits
+
+```
+plans(id text pk, name text, monthly_minor bigint, currency text, caps jsonb, features jsonb, credits_monthly int)
+subscriptions(id uuid pk, company_id uuid fk, plan_id text fk, state text check in ('active','past_due','cancelled'),
+       rail text, rail_ref text null, period_start, period_end, created_at)
+credit_ledger(id uuid pk, company_id uuid fk, delta int, balance_after int, reason text, engine_call_id uuid null, at)
+credit_prices(kind text pk, credits int)
+```
+
+## Moderation & admin
+
+```
+reports(id uuid pk, kind text check in ('company','post','conversation','job'), subject_id uuid,
+       by_company_id uuid fk, by_person_id uuid fk, reason text, evidence jsonb null,
+       state text check in ('open','in_review','decided','appealed','appeal_decided'),
+       owner_person_id uuid null, decision text null, decision_reason text null, decided_at null, created_at)
+appeals(id uuid pk, report_id uuid null fk, company_id uuid fk, about text, body text,
+       state text, owner_person_id uuid null, decision text null, decision_reason text null, decided_at null, created_at)
+admin_actions(id uuid pk, at timestamptz, actor_person_id uuid fk, action text, subject_type text,
+       subject_id uuid, reason text null, data jsonb)      -- INSERT only; revoke UPDATE/DELETE for app role
+support_tickets(id uuid pk, reference text unique, person_id uuid null, email citext, subject text, body text,
+       fault_code text null, state text check in ('open','answered','closed'), created_at, updated_at)
+```
+
+## SEO & GEO
+
+```
+visibility_scans(id uuid pk, company_id uuid fk, requested_by uuid, state text check in ('queued','running','done','failed'),
+       markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null)
+```
+
+## Search
+
+`tsvector` columns on `companies` (name, trade, description, fields), `jobs` (title,
+description), `societies` (name, purpose), `messages` (body). Triggers keep them current on
+insert/update (SPEC §Search · U3). One query unions the four with visibility predicates and
+`ts_rank`, grouped by kind.
+
+## Roles at the database level
+
+Two Postgres roles: `pantara_app` (DML only; no `UPDATE`/`DELETE` on `events`,
+`admin_actions`, `ledger_entries`, `score_history`) and `pantara_migrate` (DDL). The app
+never connects as owner.

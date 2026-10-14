@@ -1,0 +1,43 @@
+// One Kysely instance per process over the pooled URL (design/03 §Stack, 13 B1).
+import { Kysely, PostgresDialect, type Transaction } from "kysely";
+import { Pool } from "pg";
+import { env } from "../env";
+import type { DB } from "./types";
+
+export type Db = Kysely<DB>;
+export type Tx = Transaction<DB>;
+
+declare global {
+  var __pantara_db: Db | undefined;
+  var __pantara_db_url: string | undefined;
+}
+
+function make(url: string): Db {
+  const pool = new Pool({ connectionString: url, max: env().APP_ENV === "production" ? 1 : 5 });
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+}
+
+/** The application database. Tests swap it with setDb(). */
+export function db(): Db {
+  const url = env().DATABASE_URL;
+  if (!globalThis.__pantara_db || globalThis.__pantara_db_url !== url) {
+    globalThis.__pantara_db = make(url);
+    globalThis.__pantara_db_url = url;
+  }
+  return globalThis.__pantara_db;
+}
+
+export function setDb(instance: Db, url = "override") {
+  globalThis.__pantara_db = instance;
+  globalThis.__pantara_db_url = url;
+}
+
+export function connect(url: string): Db {
+  return make(url);
+}
+
+/** Run `fn` in a transaction. Nested calls reuse the outer transaction. */
+export async function tx<T>(fn: (t: Tx) => Promise<T>, existing?: Tx): Promise<T> {
+  if (existing) return fn(existing);
+  return db().transaction().execute(fn);
+}

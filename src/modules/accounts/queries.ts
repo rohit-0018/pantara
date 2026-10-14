@@ -1,0 +1,44 @@
+// Reads for the accounts module.
+import { db } from "@/core/db/client";
+
+export async function sessionsFor(personId: string, currentSessionId: string) {
+  const rows = await db().selectFrom("sessions").select(["id", "device_label", "country", "created_at", "last_seen_at", "company_id"])
+    .where("person_id", "=", personId).where("revoked_at", "is", null).where("expires_at", ">", new Date())
+    .orderBy("last_seen_at", "desc").execute();
+  return rows.map((r) => ({ ...r, current: r.id === currentSessionId }));
+}
+
+export async function settingsFor(personId: string) {
+  const p = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at"])
+    .where("id", "=", personId).executeTakeFirstOrThrow();
+  const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();
+  const links = await db().selectFrom("social_links").select(["id", "kind", "url", "company_id"]).where("person_id", "=", personId).execute();
+  return { ...p, consents: Object.fromEntries(consents.map((c) => [c.key, c.allowed])), links };
+}
+
+export async function companiesOf(personId: string) {
+  return db().selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
+    .select(["companies.id", "companies.handle", "companies.name", "companies.state", "memberships.role"])
+    .where("memberships.person_id", "=", personId).where("memberships.removed_at", "is", null).orderBy("memberships.created_at").execute();
+}
+
+export async function termsCurrent(kind: "terms" | "data_policy" = "terms") {
+  return db().selectFrom("terms_versions").selectAll().where("kind", "=", kind).orderBy("published_at", "desc").limit(1).executeTakeFirst();
+}
+
+export async function termsStatus(personId: string) {
+  const current = await termsCurrent("terms");
+  const accepted = await db().selectFrom("terms_acceptances").innerJoin("terms_versions", "terms_versions.id", "terms_acceptances.terms_version_id")
+    .select(["terms_versions.id", "terms_versions.version", "terms_acceptances.at"]).where("person_id", "=", personId).where("terms_versions.kind", "=", "terms")
+    .orderBy("terms_acceptances.at", "desc").limit(1).executeTakeFirst();
+  const mustReaccept = !!current && current.material && accepted?.id !== current.id;
+  return { current, accepted, mustReaccept };
+}
+
+export async function exportStatus(personId: string) {
+  return db().selectFrom("data_exports").select(["id", "state", "file_id", "requested_at", "done_at", "error"]).where("person_id", "=", personId).orderBy("requested_at", "desc").limit(1).executeTakeFirst();
+}
+
+export async function deletionStatus(personId: string) {
+  return db().selectFrom("deletion_requests").select(["id", "state", "scheduled_for"]).where("person_id", "=", personId).where("state", "=", "scheduled").executeTakeFirst();
+}

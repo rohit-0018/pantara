@@ -1,0 +1,47 @@
+# Pantara — design folder
+
+This folder is the working design for the Pantara build. It is written for two readers:
+the people on the project and the AI that will build autonomously from it. Every claim in
+here is either (a) traced to a source document, (b) traced to a file:line in the inherited
+code, or (c) marked as a decision with its reasoning in `14-decisions.md`.
+
+Read in this order the first time:
+
+| # | File | What it settles |
+|---|------|-----------------|
+| 01 | `01-sources.md` | Which documents rule, in what order, and the scope boundary |
+| 02 | `02-inherited-audit.md` | What the handed-over code really does, proven by running it |
+| 03 | `03-architecture.md` | The system shape, stack, folder layout, the act contract |
+| 04 | `04-domain-model.md` | Entities, state machines, the score, the glossary |
+| 05 | `05-data-model.md` | Every table, constraint and index |
+| 06 | `06-modules.md` | The 28 modules, each traced to spec lines, with acts/queries/events/tests |
+| 07 | `07-security.md` | Auth, sessions, authorisation helper, rate limits, input caps |
+| 08 | `08-payments.md` | Ledger, held funds, rails, fee, invoices, regulatory boundary |
+| 09 | `09-ai.md` | The decision-engine port, Claude adapter, metering, provenance, swapping models |
+| 10 | `10-platform.md` | Environments, migrations, backups, logs, CI gates, deploy |
+| 11 | `11-ui-system.md` | The design lock we keep, the component port list, what every screen owes |
+| 12 | `12-plan.md` | Four weeks, module order, acceptance per week |
+| 13 | `13-review.md` | The live-conditions review: failure modes, races, load, risk register, open questions |
+| 14 | `14-decisions.md` | ADR log |
+
+The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
+`CLAUDE.md` at the root points the AI at both.
+
+## Status
+
+- 2026-10-13: folder created from a full read of both PDFs, the 91 handover notes, the
+  audit, the code, and a runtime walk of the inherited app on local (see 02).
+- 2026-10-13: repo restructured (prototype → `legacy/`), kernel + `accounts` + `companies`
+  built with 36 tests on real Postgres, first pages live on :3000; join → verify → settings
+  driven in a browser. See `walkthroughs/week-1.md` for what is done and what is next.
+
+## Conventions in this folder
+
+- Spec lines are referenced as `SPEC §<section> · <bullet n>` where sections are the
+  headings of `docs/Spec Document Demo.pdf` and bullets are counted from 1 inside the
+  "A member should be able to" list (prefix `U` for the "Underneath" list, e.g.
+  `SPEC §Vouches · U3`).
+- Scope lines are referenced as `SCOPE p<page> · <row>` from
+  `docs/Pantara_Scope_and_Timelinefinal.pdf`.
+- Inherited code is referenced as `legacy:<path>:<line>` (the inherited tree is kept at
+  `legacy/` in this repo, see 03).
