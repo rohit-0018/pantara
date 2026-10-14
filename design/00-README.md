@@ -38,6 +38,12 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
   `notifications`, `public`/`records` reads, worker, backups + restore drill, demo seed,
   53 unit/act tests, 6 Playwright journeys on a production build, CI workflow and Vercel
   cron written. Motion+ decided: keep the shim (ADR-003). See `walkthroughs/week-1.md`.
+- 2026-10-14 (later): weeks 2–4 built on local and committed: jobs, money, projects,
+  prices, Studio, records + score, vouches, messages, directory, network, pairs, societies,
+  feed, reports and appeals, race, search, assistant, premium, SEO scan; migrations 0001–0007;
+  113 unit/act tests; 19 Playwright journeys on a production build (weeks 1–3 and the
+  every-screen pass); perf budget met; `design/TRACE.tsv` generated. See
+  `walkthroughs/week-4.md` for what is proven and what waits on host access.
 
 ## Conventions in this folder
 

@@ -169,8 +169,9 @@ invisible to a non-member in the query, not the page); paging; overdue computed 
 deadline.
 Built 2026-10-14 (`post.test.ts`, `work.test.ts`, 14 tests): every act above except
 `jobs.exportWorkList` (a route handler, `/work/export`, reads the same `workList` query).
-`core/trust.ts` gives the accept gate what it needs (identity, investor, licences — the
-last empty until records). `takeJob()` is the one path to a holder (accept, invitation,
+`core/trust.ts` gives the accept gate what it needs (identity, investor, confirmed
+licences; the licence list was empty until 2026-10-14, when writing the demo dataset through
+the acts showed nobody could accept a licensed field, see `work.test.ts`). `takeJob()` is the one path to a holder (accept, invitation,
 counter-offer acceptance) and opens the job room. `JobControls` renders the moves on
 `/jobs/[code]`, `/work` and the market list from the same server actions. The 20-parallel
 accept test passes on real Postgres (`FOR UPDATE`). Society visibility refuses until the

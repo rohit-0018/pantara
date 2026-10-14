@@ -1,0 +1,36 @@
+# Walkthrough · Week 4 — Intelligence, operations and finish
+
+Run on the latest build. `npm run journeys` scripts the every-screen pass
+(`tests/journeys/screens.spec.ts`); the module steps below are unit-tested through their acts
+and driven by hand on local. Each step names the SPEC lines it shows.
+
+## Script
+1. **Assistant** (§The assistant · 1–6, U1–U3): `/assistant`, ask "which open jobs in security pay the most"; the answer names its sources (jobs, records) and the credits it cost; a question the record cannot answer is refused in words, not with an invented figure. The assistant reads through the same queries the pages use, so it never shows a row the viewer cannot see.
+2. **Studio from a brief** (§The Studio · 3–10): paste a brief, "Cut it into jobs"; the plan lists jobs with fields and prices; post one from the plan: it is the same `jobs.post` act, under the same caps.
+3. **Plans and caps** (§Premium, SCOPE §09): `/premium` shows the three plans and what the company has used of its caps; as a Standard company, post an eleventh open job → refused naming the cap and the plan that lifts it; subscribe to Operator on `/premium`; the operator confirms the plan change on `/ops/money` → the eleventh posts; cancel returns the company to Standard.
+4. **Prices** (§Prices and market data · 1–6, U1–U4): `/prices` shows typical price per field and job type with `n` and "too few to say" under the threshold; save a view; set an alert (it fires once per crossing); export CSV; snapshots record movement after `npm run worker`.
+5. **Search** (§Search · 1–5): `/search?q=bridge` groups jobs, companies, rooms and posts; the visibility parity test proves it shows nothing a module query would hide.
+6. **SEO** (§Search presence): `/seo` runs a scan of the company's public record; findings become proposed jobs through the one post act. Search-engine presence waits on the client's list of engines (DEVIATIONS).
+7. **Notifications** (§Notifications · 1–6, U1–U5): every category has an "email each / hourly digest / off" setting on `/settings`; security cannot be turned off; the digest job sends one mail per hour; every notification's link resolves (contract test).
+8. **Moderation** (§Societies · 10, §The feed · 5, §Administration): report a post → `/ops/reports` queue with states and owners; decide → the reporter follows it; the author appeals and an appeal can reverse a removal; every decision has an audit row.
+9. **Every screen** (§What every screen owes · 1–8): every route passes axe (WCAG 2.0 A/AA, serious and critical) signed out and in; no sideways scroll at 390 px; the market's first control is reachable by Tab; loading states on every list; error pages print a fault code and a way to `/help`.
+10. **Performance** (design/12 week 4 day 4): `npm run perf http://localhost:3100 <session cookie>` against `next start` with the demo dataset: p95 time-to-first-byte under 600 ms on the five rail places.
+11. **Traceability** (design/01): `npm run trace` regenerates `design/TRACE.tsv` from the `@spec` tags and names any SPEC section no test covers.
+
+## Status 2026-10-14
+Steps 1–9 are built and unit-tested (`assistant`, `premium`, `seo`, `prices`, `search`,
+`notifications`, `moderation`/`appeals` tests); step 9 is a Playwright journey, 28 page loads
+(`screens.spec.ts`, 2 journeys). Step 10 measured on the production build with the demo
+dataset: `/` 16 ms, `/market` 15 ms, `/work` 29 ms, `/inbox` 26 ms, `/wire` 27 ms at p95
+(25 requests each, local Postgres). Step 11: 124 tags across 32 test files; the trace names
+no uncovered section.
+
+Found and fixed while writing the demo dataset through the real acts: confirmed licences
+never reached the accept gate (`core/trust.ts` returned none since week 1, so nobody could
+accept a security, legal or compliance job), and the worker rendered per-event
+notification mail with no template registered (every such mail failed). Both now have
+tests (`work.test.ts`, `contract.test.ts`).
+
+Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
+Resend domain, the production restore drill, CI on the first push) need access Rohit has
+not yet granted; the reconciliation of DEVIATIONS with the client is a meeting, not code.
