@@ -120,6 +120,11 @@ skeletons stay only on routes without a 404 child so a missing row is a real 404
 companies' records stay readable to members. Left as they are: operator acts whose row
 leaves the list show no sentence (the audit log proves them), and background work needs
 `npm run worker` locally.
+A verifier over those batches then listed thirteen more places a viewer still met a
+control that refused (Wire cards, the vouch offer, pins and withdrawals, saved searches, the
+inbox, the assistant, prices, the shortlist, a new society, the pair page, the Race, SEO,
+funding); all now give way to the reason, a browser check as dev-viewer counts the reasons on
+each. A handle nobody answers to is refused in words; a society invite checks its target.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
