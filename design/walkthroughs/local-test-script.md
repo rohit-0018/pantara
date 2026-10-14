@@ -2,7 +2,8 @@
 
 For a tester on the local build: http://localhost:3000 after `npm run dev` in one terminal and
 `npm run worker` in another (exports, releases, mail and digests run there), with `seed:local`,
-`seed:demo` and `seed:features` run. Each step says what to do and what you should see. Anything
+`seed:demo` and `seed:features` run. To start over at any point: `npm run reset:local` (drops the
+local database, migrates, runs every seed; sign in again afterwards). Each step says what to do and what you should see. Anything
 else is a bug: note the page, the sentence you saw, and any `PT-XXXXXX` code.
 
 Accounts, password `correct-horse-battery-staple` for all:
