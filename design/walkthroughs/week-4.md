@@ -109,6 +109,17 @@ member", an appeal needed a hand-typed report id, the unverified refusal read od
 assistant refused the walkthrough's own question about the best-paid open jobs. The rest
 passed; what it could not drive (alert firing, digests, perf on :3100) is schedule- or
 host-bound. `design/walkthroughs/local-test-script.md` is the tester's version.
+A second agent then clicked every control on every page as owner, manager, viewer and
+operator with the seeded data (220 pages each). Fixed the same night, in three batches: Home
+now reads the work list and the record; a viewer sees the reason instead of a write control
+everywhere (`ActForm` gate + `WhyNot`) and is a party to its company's jobs; society
+invitations reach the requests page; invite, hand-on and project forms take a handle; a split
+or refund is said on the job page with the operator's reason; raw enums, raw JSON, a raw ISO
+date and raw event names read as words; a form left its paragraph on the plan page; loading
+skeletons stay only on routes without a 404 child so a missing row is a real 404; restricted
+companies' records stay readable to members. Left as they are: operator acts whose row
+leaves the list show no sentence (the audit log proves them), and background work needs
+`npm run worker` locally.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
