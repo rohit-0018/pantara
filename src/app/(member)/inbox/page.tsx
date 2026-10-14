@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { viewer } from "@/core/session";
+import { conversationsFor, openRequestCount, searchMessages } from "@/modules/messages/queries";
+import { companyByHandle } from "@/modules/companies/queries";
+import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { EmptyState } from "@/ui/EmptyState";
+import { openAction } from "@/app/_actions/messages";
+
+export const metadata = { title: "Inbox" };
+
+export default async function Inbox({ searchParams }: { searchParams: Promise<{ with?: string; q?: string; archived?: string }> }) {
+  const sp = await searchParams;
+  const actor = await viewer();
+  if (!actor) redirect("/enter?to=/inbox");
+  if (!actor.companyId) redirect("/settings");
+  const [rows, requests, target, hits] = await Promise.all([conversationsFor(actor.companyId, { archived: sp.archived === "1" }), openRequestCount(actor.companyId), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), actor.companyId) : []]);
+  const tz = actor.settings.timezone;
+  return (
+    <div className="grid gap-5 pt-2">
+      <Room>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div><Display>Inbox</Display><Lead className="mt-2">Every conversation persists. A room opens for each job you are in, with both parties.</Lead></div>
+          <div className="flex gap-2"><ButtonLink href="/inbox/requests" tone={requests ? "brand" : "quiet"}>Requests{requests ? ` · ${requests}` : ""}</ButtonLink><ButtonLink href={sp.archived === "1" ? "/inbox" : "/inbox?archived=1"} tone="line">{sp.archived === "1" ? "Back to inbox" : "Archived"}</ButtonLink></div>
+        </div>
+        <form method="get" className="mt-4 flex gap-2 max-w-[480px]"><Input name="q" defaultValue={sp.q ?? ""} placeholder="Search your messages" maxLength={120} /><button className="rounded-full bg-sunk px-4 text-[13px] font-semibold" type="submit">Search</button></form>
+        {sp.q && <ul className="mt-3 grid gap-1 text-[13px]">{hits.length === 0 ? <li className="text-ink-3">Nothing matches.</li> : hits.map((h) => <li key={h.id}><Link className="underline" href={`/inbox/${h.conversation_id}`}>{h.company_name}</Link> · {h.body.slice(0, 120)} · <span className="text-ink-3">{new Date(h.created_at).toLocaleDateString("en-GB", { timeZone: tz })}</span></li>)}</ul>}
+      </Room>
+      {target && target.company.id !== actor.companyId && (
+        <Room tone="soft">
+          <Meta>Write to {target.company.name}</Meta>
+          <ActForm action={openAction} submit="Send" tone="dark" className="mt-3 grid gap-2 max-w-[640px]"><input type="hidden" name="toCompanyId" value={target.company.id} /><Field label="Message" hint="Their contact rule is applied when you send, not just shown: a message outside it is held, and delivered if they open up."><Textarea name="body" rows={3} required maxLength={4000} /></Field></ActForm>
+        </Room>
+      )}
+      {rows.length === 0 ? <EmptyState title={sp.archived === "1" ? "Nothing archived" : "No conversations yet"} what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} /> : (
+        <Room>
+          <div className="grid gap-2">{rows.map((c) => (
+            <Link key={c.id} href={`/inbox/${c.id}`} className="block">
+              <Card tone={c.unread ? "sunk" : "paper"} className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
+                <div className="min-w-0"><span className={c.unread ? "font-semibold" : ""}>{c.kind === "job" ? <><Mono>{c.job_code}</Mono> · {c.title}</> : c.title ?? c.others.map((o) => o.name).join(", ")}</span>{c.kind === "job" && <Pill className="ml-2">{c.job_state}</Pill>}{c.muted && <Pill className="ml-1">muted</Pill>}
+                  <div className="text-[12.5px] text-ink-3 mt-0.5">{c.others.map((o) => o.name).join(", ")}{c.last && <> · {c.last.body.slice(0, 80) || "a file"} · {new Date(c.last.created_at).toLocaleString("en-GB", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</>}</div></div>
+                {c.unread > 0 && <Pill>{c.unread} new</Pill>}
+              </Card>
+            </Link>
+          ))}</div>
+        </Room>
+      )}
+    </div>
+  );
+}

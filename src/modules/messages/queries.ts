@@ -1,4 +1,5 @@
 // Requests are rows with a state, shown as one inbox (SPEC §Messages · 4; §Vouches · 3).
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 
 export async function requestsFor(companyId: string) {
@@ -17,4 +18,50 @@ export async function vouchDetails(ids: string[]) {
   if (!ids.length) return new Map<string, { field_name: string; year: number }>();
   const rows = await db().selectFrom("vouches as v").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "f.name as field_name", "v.year"]).where("v.id", "in", ids).execute();
   return new Map(rows.map((r) => [r.id, { field_name: r.field_name, year: r.year }]));
+}
+
+/** Every conversation this company is in, most recent first, with an accurate unread count (SPEC §Messages · 2, U3). */
+export async function conversationsFor(companyId: string, opts: { archived?: boolean } = {}) {
+  const rows = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
+    .leftJoin("jobs as j", "j.id", "c.job_id")
+    .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "j.code as job_code", "j.state as job_state"])
+    .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false).orderBy("c.last_message_at", "desc").limit(200).execute();
+  const ids = rows.map((r) => r.id);
+  if (!ids.length) return [];
+  const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();
+  const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
+    .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held")
+    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb("m.created_at", ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
+  const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
+  const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date }>();
+  for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
+  return rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null }));
+}
+
+export async function unreadMessages(companyId: string): Promise<number> {
+  const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
+    .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false)
+    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb("m.created_at", ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
+  return Number(r?.n ?? 0);
+}
+
+/** One thread, for a member of it: held messages show only to their sender. */
+export async function thread(conversationId: string, companyId: string) {
+  const me = await db().selectFrom("conversation_members").selectAll().where("conversation_id", "=", conversationId).where("company_id", "=", companyId).executeTakeFirst();
+  if (!me) return null;
+  const c = await db().selectFrom("conversations").selectAll().where("id", "=", conversationId).executeTakeFirstOrThrow();
+  const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle"]).where("m.conversation_id", "=", conversationId).execute();
+  const messages = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
+    .select(["m.id", "m.body", "m.state", "m.held_reason", "m.created_at", "m.company_id", "m.file_id", "co.name as company_name", "p.name as person_name", "f.mime", "f.bytes"])
+    .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null).orderBy("m.created_at").limit(500).execute())
+    .filter((m) => m.state !== "held" || m.company_id === companyId);
+  const job = c.job_id ? await db().selectFrom("jobs").select(["code", "title", "state"]).where("id", "=", c.job_id).executeTakeFirst() : null;
+  return { ...c, me, members, messages, job };
+}
+
+/** Searchable by their owner only (SPEC §Messages · 10, U7). */
+export async function searchMessages(q: string, companyId: string) {
+  return db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
+    .innerJoin("companies as co", "co.id", "m.company_id").select(["m.id", "m.conversation_id", "m.body", "m.created_at", "co.name as company_name"])
+    .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").orderBy("m.created_at", "desc").limit(50).execute();
 }

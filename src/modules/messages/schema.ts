@@ -1,0 +1,7 @@
+import { z } from "zod";
+export const OpenInput = z.object({ toCompanyId: z.string().uuid(), body: z.string().trim().min(1).max(4000) });
+export const SendInput = z.object({ conversationId: z.string().uuid(), body: z.string().trim().max(4000).default("") });
+export const ConversationIdInput = z.object({ conversationId: z.string().uuid() });
+export const MuteInput = z.object({ conversationId: z.string().uuid(), on: z.boolean() });
+export const RespondRequestInput = z.object({ requestId: z.string().uuid(), decision: z.enum(["accept", "decline"]) });
+export const ToJobInput = z.object({ conversationId: z.string().uuid(), title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), price: z.union([z.bigint(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v)), currency: z.enum(["GBP", "EUR", "USD", "USDC"]).default("GBP"), deadline: z.coerce.date().optional().nullable(), criteria: z.array(z.string().trim().min(1).max(300)).max(20).default([]) });

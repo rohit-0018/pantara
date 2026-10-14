@@ -57,6 +57,15 @@ export interface AssistantTurns {
   thread_id: string;
 }
 
+export interface Availability {
+  available: Generated<boolean>;
+  company_id: string;
+  fields: string[] | null;
+  note: string | null;
+  until: Timestamp | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -593,6 +602,14 @@ export interface Notifications {
   title: string;
 }
 
+export interface PairAccess {
+  company_a: string;
+  company_b: string;
+  opened_by: string;
+  opened_to: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Payments {
   amount: Int8;
   created_at: Generated<Timestamp>;
@@ -848,6 +865,21 @@ export interface SettingsKv {
   value: Json;
 }
 
+export interface ShortlistItems {
+  added_at: Generated<Timestamp>;
+  added_by: string;
+  company_id: string;
+  note: string | null;
+  shortlist_id: string;
+}
+
+export interface Shortlists {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  name: Generated<string>;
+}
+
 export interface SocialLinks {
   company_id: string | null;
   created_at: Generated<Timestamp>;
@@ -924,6 +956,7 @@ export interface DB {
   admin_actions: AdminActions;
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;
+  availability: Availability;
   companies: Companies;
   company_fields: CompanyFields;
   confirmations: Confirmations;
@@ -968,6 +1001,7 @@ export interface DB {
   messages: Messages;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
+  pair_access: PairAccess;
   payments: Payments;
   payout_destinations: PayoutDestinations;
   payouts: Payouts;
@@ -996,6 +1030,8 @@ export interface DB {
   sequences: Sequences;
   sessions: Sessions;
   settings_kv: SettingsKv;
+  shortlist_items: ShortlistItems;
+  shortlists: Shortlists;
   social_links: SocialLinks;
   studio_plans: StudioPlans;
   support_tickets: SupportTickets;

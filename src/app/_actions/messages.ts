@@ -1,0 +1,25 @@
+"use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
+import type { Outcome } from "@/core/act";
+import { toMinor } from "@/core/money";
+import { open, send, read, mute, archive, respondToRequest, toJob } from "@/modules/messages/acts/conversations";
+
+const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
+const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
+async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
+  const f = d.get(k);
+  if (!f || typeof f === "string" || !("arrayBuffer" in f) || f.size === 0) return undefined;
+  return Buffer.from(await f.arrayBuffer());
+}
+
+export async function openAction(_: Outcome | null, d: FormData): Promise<Outcome> { return open({ toCompanyId: str(d, "toCompanyId"), body: str(d, "body") }); }
+export async function sendAction(_: Outcome | null, d: FormData): Promise<Outcome> { return send({ conversationId: str(d, "conversationId"), body: str(d, "body") ?? "", file: await fileOf(d, "file") }); }
+export async function readAction(_: Outcome | null, d: FormData): Promise<Outcome> { return read({ conversationId: str(d, "conversationId") }); }
+export async function muteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return mute({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
+export async function archiveAction(_: Outcome | null, d: FormData): Promise<Outcome> { return archive({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
+export async function respondRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToRequest({ requestId: str(d, "requestId"), decision: str(d, "decision") }); }
+export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const minor = toMinor(str(d, "price") ?? "");
+  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
+  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: opt(d, "deadline") ?? null, criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
+}
