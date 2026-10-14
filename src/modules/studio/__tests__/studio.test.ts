@@ -110,7 +110,7 @@ describe("the Studio", () => {
     const plan = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
     const part = await postPlan({ planId, seqs: [1] }, { actor: me.actor }); // part of the plan: the rest stays open, not stranded
-    expect(part.ok).toBe(true);
+    expect(part, JSON.stringify(part)).toMatchObject({ ok: true });
     const partJob = (shows(part) as { jobs: { code: string }[] }).jobs[0]!;
     expect((await planById(planId, me.co.id))!.state).not.toBe("posted");
     expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
@@ -118,10 +118,13 @@ describe("the Studio", () => {
     const again = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: again.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: r.criteria, dependsOn: r.dependsOn })) }, { actor: me.actor });
     expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
-    const posted = await postPlan({ planId, title: "Audit and ship" }, { actor: me.actor });
+    const second = await postPlan({ planId, seqs: [2], title: "Audit and ship" }, { actor: me.actor }); // two posted rows: the project forms now
+    expect(second.ok).toBe(true);
+    expect((shows(second) as { project: { code: string } | null }).project).not.toBeNull();
+    const posted = await postPlan({ planId }, { actor: me.actor }); // the rest join the project that exists, dependencies and all
     expect(posted.ok).toBe(true);
     const { jobs, project } = shows(posted) as { jobs: { seq: number; code: string; jobId: string }[]; project: { code: string } };
-    expect(jobs.length).toBe(4); // the fifth went first, on its own
+    expect(jobs.length).toBe(3); // rows 1 and 2 went before
     expect(project.code).toMatch(/^P-RJ/);
     const first = (await jobByCode(partJob.code, null))!;
     expect(first).toMatchObject({ state: "open", price: 10000n, field_id: "SC" });
@@ -130,7 +133,7 @@ describe("the Studio", () => {
     const pr = (await projectByCode(project.code, me.actor))!;
     expect(pr.jobs.length).toBe(5);
     expect(pr.deps.length).toBe(5);
-    expect(pr.jobs.find((j) => j.code === jobs[3]!.code)!.derived).toBe("blocked"); // seq 5, posted in the second call
+    expect(pr.jobs.find((j) => j.code === jobs[2]!.code)!.derived).toBe("blocked"); // seq 5, posted in the last call
     expect((await planById(planId, me.co.id))!.state).toBe("posted");
     expect(await postPlan({ planId }, { actor: me.actor })).toMatchObject({ ok: false, code: "posted" });
   });

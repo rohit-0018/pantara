@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { post } from "../acts/post";
+import { post, edit } from "../acts/post";
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "../acts/accept";
 import { ask, answer } from "../acts/questions";
 import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute } from "../acts/move";
@@ -315,5 +315,23 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await confirm({ jobId: job.jobId }, { actor: poster.actor })).ok).toBe(true);
     expect((await jobByCode(job.code, poster.actor))!.state).toBe("confirmed");
     expect((await workList(solo.co.id)).rows.some((r) => r.code === job.code)).toBe(true);
+  });
+
+  it("a job handed on and handed back reopens the room to the former holder; editing into a room the poster is not in is refused", async () => {
+    // @spec §Messages · U4; §Societies · U5; §Posting · 7
+    await fields();
+    const poster = await company(); const holder = await company(); const third = await company();
+    const job = await posted(poster.actor);
+    await accept({ jobId: job.jobId }, { actor: holder.actor });
+    const h1 = shows(await proposeHandOn({ jobId: job.jobId, toCompanyId: third.co.id, reason: "Capacity." }, { actor: holder.actor }));
+    await decideHandOn({ handOnId: h1.handOnId, decision: "agree" }, { actor: poster.actor });
+    const h2 = shows(await proposeHandOn({ jobId: job.jobId, toCompanyId: holder.co.id, reason: "Back to you." }, { actor: third.actor }));
+    await decideHandOn({ handOnId: h2.handOnId, decision: "agree" }, { actor: poster.actor });
+    const room = await db().selectFrom("conversations").select("id").where("job_id", "=", job.jobId).executeTakeFirstOrThrow();
+    const rows = await db().selectFrom("conversation_members").select(["company_id", "left_at"]).where("conversation_id", "=", room.id).execute();
+    expect(rows.find((r) => r.company_id === holder.co.id)?.left_at).toBeNull();
+    expect(rows.find((r) => r.company_id === third.co.id)?.left_at).toBeInstanceOf(Date);
+    const open = await posted(poster.actor);
+    expect(await edit({ jobId: open.jobId, visibility: "society", societyId: crypto.randomUUID() }, { actor: poster.actor })).toMatchObject({ ok: false, code: "no-society" });
   });
 });

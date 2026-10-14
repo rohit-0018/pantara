@@ -3,7 +3,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { jobByCode, jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
-import { mySocieties } from "@/modules/societies/queries";
+import { mySocieties, societyById } from "@/modules/societies/queries";
 import { JobForm } from "@/modules/jobs/ui/JobForm";
 import { Room, Display, Lead } from "@/ui/prim";
 import { editAction } from "@/app/_actions/jobs";
@@ -16,7 +16,10 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
   if (!job) notFound();
   const can = allowed(actor, "job.poster", { companyId: job.company_id });
   if (!can.ok) notFound();
-  const [fields, types, rooms] = await Promise.all([allFields(), jobTypes(), actor.companyId ? mySocieties(actor.companyId) : []]);
+  const [fields, types, mine] = await Promise.all([allFields(), jobTypes(), actor.companyId ? mySocieties(actor.companyId) : []]);
+  // the job's own room stays on the list even if the poster has left it, so saving never moves or exposes the job by accident
+  const own = job.society_id && !mine.some((r) => r.id === job.society_id) ? await societyById(job.society_id) : null;
+  const rooms = own ? [{ id: own.id, name: own.name }, ...mine] : mine;
   const editable = job.state === "open" && !job.holder_company_id;
   const local = job.deadline ? new Date(job.deadline.getTime() - job.deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   return (

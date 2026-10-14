@@ -107,12 +107,13 @@ export const savePlan = defineAct({
     for (const r of input.rows) for (const d of r.dependsOn) if (!seqs.has(d) || d === r.seq) throw new Refused(`Row ${r.seq} waits on a row that is not there.`, "bad-dependency");
     if (!noCycles(input.rows)) throw new Refused("Those dependencies make a loop.", "cycle");
     // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
-    const postedBySeq = new Map((p.rows as { seq: number; postedJobId?: string | null }[]).map((r) => [r.seq, r.postedJobId ?? null]));
-    const rows = input.rows.map((r) => ({ ...r, postedJobId: postedBySeq.get(r.seq) ?? null }));
+    const postedBySeq = new Map((p.rows as { seq: number; title: string; postedJobId?: string | null }[]).map((r) => [r.seq, r]));
+    for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.rows.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
+    const rows = input.rows.map((r) => ({ ...r, postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }));
     const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
     for (const r of input.rows) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
     const est = await estimate(rows);
-    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq) ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
     return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => `${c} ${v}`).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
   },
@@ -143,11 +144,14 @@ export const postPlan = defineAct({
     const allPosted = rowsAfter.filter((r) => r.postedJobId);
     let project: { id: string; code: string } | null = null;
     if (p.project_id && posted.length > 0) {
+      project = await tx.selectFrom("projects").select(["id", "code"]).where("id", "=", p.project_id).executeTakeFirstOrThrow();
       // the project already exists: the rows posted now join it after the ones already there
       const last = await tx.selectFrom("project_jobs").select((eb) => eb.fn.max("position").as("m")).where("project_id", "=", p.project_id).executeTakeFirst();
       let position = Number(last?.m ?? 0);
       for (const x of posted) await tx.insertInto("project_jobs").values({ project_id: p.project_id, job_id: x.jobId, position: ++position }).onConflict((oc) => oc.doNothing()).execute();
       await tx.updateTable("jobs").set({ project_id: p.project_id }).where("id", "in", posted.map((x) => x.jobId)).execute();
+      const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
+      for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: p.project_id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
     }
     if (!p.project_id && (allPosted.length > 1 || chosen.length === all.length) && posted.length > 0) {
       project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });

@@ -8,6 +8,19 @@ import { visibleTo } from "@/modules/jobs/queries";
 export type SearchFilters = { kinds?: ("companies" | "jobs" | "societies" | "messages")[]; field?: string; since?: Date; state?: string; societyId?: string };
 export type Hit = { kind: "company" | "job" | "society" | "message"; id: string; title: string; snippet: string; href: string; rank: number };
 
+/** A hit on text the viewer may not read is not a hit: Postgres re-runs the same query over the visible columns only,
+ *  so stemming and operators behave exactly as the first match did; a field filter is not answered by a hidden field list. */
+async function visibleHits<T extends { name: string; trade: string | null; headline: string | null; description: string | null; hidden: string[] }>(rows: T[], tsq: ReturnType<typeof sql>, field?: string): Promise<T[]> {
+  const out: T[] = [];
+  for (const c of rows) {
+    if (field && c.hidden.includes("fields")) continue;
+    const text = [c.name, c.trade, c.headline, c.description].filter((v): v is string => typeof v === "string").join(" ");
+    const r = await sql<{ ok: boolean }>`select to_tsvector('english', ${text}) @@ ${tsq} as ok`.execute(db());
+    if (r.rows[0]?.ok) out.push(c);
+  }
+  return out;
+}
+
 export async function search(q: string, viewer: Actor | null, f: SearchFilters = {}): Promise<{ companies: Hit[]; jobs: Hit[]; societies: Hit[]; messages: Hit[]; total: number }> {
   const term = q.trim().slice(0, 120);
   const empty = { companies: [], jobs: [], societies: [], messages: [], total: 0 };
@@ -15,13 +28,11 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
   const kinds = new Set(f.kinds ?? ["companies", "jobs", "societies", "messages"]);
   const tsq = sql`websearch_to_tsquery('english', ${term})`;
   const companies: Hit[] = kinds.has("companies") ? (await db().selectFrom("companies as c")
-    .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", "c.description", sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank")])
+    .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", "c.description", sql<string[]>`coalesce((select array_agg(field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields"), sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false)
     .where(sql<boolean>`to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')) @@ ${tsq}`)
     .where(f.field ? sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id = ${f.field})` : sql<boolean>`true`)
-    .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows)))
-    // a hit on a field the viewer may not see is not a hit: every word must appear in what they may read
-    .filter((c) => term.toLowerCase().split(/\s+/).filter(Boolean).every((w) => [c.name, c.trade, c.headline, c.description].some((v) => typeof v === "string" && v.toLowerCase().includes(w.replace(/^"|"$/g, "")))))
+    .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows)).then((rows) => visibleHits(rows, tsq, f.field)))
     .map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
   let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank")])
     .where(visibleTo(viewer)).where("poster.state", "=", "active").where(sql<boolean>`jobs.search @@ ${tsq}`).where("jobs.state", "<>", "draft");

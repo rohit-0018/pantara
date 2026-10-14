@@ -46,4 +46,15 @@ describe("search", () => {
     expect((await search("x", null)).total).toBe(0);
     expect((await search(tag, null, { kinds: ["jobs"] })).companies).toEqual([]);
   });
+
+  it("a word that appears only in a field the viewer may not see is no hit; a visible match still stems like Postgres does", async () => {
+    // @spec §Search · U2; §How a record looks · 5
+    const tag = `quokka${Date.now().toString(36)}`;
+    const a = await company("Hidden Trade Co"); const stranger = await company("Stranger");
+    await db().updateTable("companies").set({ trade: `${tag} auditing`, headline: null, description: null, in_directory: true }).where("id", "=", a.co.id).execute();
+    await db().insertInto("record_visibility").values({ company_id: a.co.id, field: "trade", audience: "members" }).execute();
+    expect((await search(tag, null)).companies.map((c) => c.id)).not.toContain(a.co.id); // signed out: the trade is hidden, so the word is not there
+    expect((await search(tag, stranger.actor)).companies.map((c) => c.id)).toContain(a.co.id); // a member may see the trade
+    expect((await search(`${tag} audit`, stranger.actor)).companies.map((c) => c.id)).toContain(a.co.id); // "audit" matches "auditing": the re-check stems like the first match
+  });
 });

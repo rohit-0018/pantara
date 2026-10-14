@@ -45,3 +45,9 @@ export const produced = produced_;
 export async function mySocieties(companyId: string) {
   return db().selectFrom("society_members as m").innerJoin("societies as s", "s.id", "m.society_id").select(["s.id", "s.slug", "s.name", "m.role"]).where("m.company_id", "=", companyId).where("m.left_at", "is", null).orderBy("s.name").execute();
 }
+
+/** One room by id: name and address, for a job that belongs to it. */
+export async function societyById(id: string) {
+  return db().selectFrom("societies").select(["id", "slug", "name"]).where("id", "=", id).executeTakeFirst();
+}
+

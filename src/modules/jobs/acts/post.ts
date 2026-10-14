@@ -104,6 +104,11 @@ export const edit = defineAct({
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
+    if (merged.visibility === "society" && merged.societyId !== job.society_id) {
+      // a job moves rooms only into one the poster is in; its current room stays allowed even after the poster left it
+      const inRoom = merged.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", merged.societyId).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
+      if (!inRoom) throw new Refused("Pick a room you belong to.", "no-society");
+    }
     if (changed.fieldId) {
       const field = await tx.selectFrom("fields").select("open").where("id", "=", merged.fieldId).executeTakeFirst();
       if (!field?.open) throw new Refused("That field is not open for posting.", "field-closed");

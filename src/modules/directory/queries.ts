@@ -23,18 +23,21 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);
   if (params.available) q = q.where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)]));
   if (since) q = q.where("d.last_delivered", ">=", since);
+  // a score the viewer may not see is no score for ordering: public viewers rank public scores, members public and members-only ones; counterparty-only scores rank last for everybody but the record itself
+  const audiences = viewer?.operator ? ["public", "members", "counterparties", "nobody"] : viewer ? ["public", "members"] : ["public"];
+  const orderableScore = sql`case when c.score_audience in (${sql.join(audiences.map((a) => sql.lit(a)))}) then c.score else null end`;
   const sort = params.sort ?? "deliveries";
-  if (sort === "score") q = q.orderBy("c.score", "desc").orderBy("c.name");
+  if (sort === "score") q = q.orderBy(sql`${orderableScore} desc nulls last`).orderBy("c.name");
   else if (sort === "recent") q = q.orderBy(sql`d.last_delivered desc nulls last`).orderBy("c.name");
   else if (sort === "name") q = q.orderBy("c.name");
-  else q = q.orderBy(sql`coalesce(d.deliveries, 0) desc`).orderBy("c.score", "desc").orderBy("c.name");
+  else q = q.orderBy(sql`coalesce(d.deliveries, 0) desc`).orderBy(sql`${orderableScore} desc nulls last`).orderBy("c.name");
   // the resolver decides what each row shows this viewer; a row that matched only on a field it hides from them is dropped, or the filter itself would leak it
   const needle = params.q?.toLowerCase();
   const rows = (await redactForViewer(db(), viewer, await q.execute()))
     .filter((r) => !((params.location && r.hidden.includes("location")) || (params.size && r.hidden.includes("size")) || (params.scoreMin !== undefined && r.hidden.includes("score")) || (params.field && r.hidden.includes("fields"))))
     // a word that matched only in a field the viewer may not see is no match at all
     .filter((r) => !needle || [r.name, r.trade, r.description, r.headline].some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
-  if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // hidden scores sort last, never by their secret value
+  if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // self and counterparty views may see more than the SQL order assumed
   // mutuals: companies the viewer has worked with that have also worked with this result (SPEC §Finding a company · 7)
   const ids = rows.map((r) => r.id);
   const mutuals = viewerCompanyId && ids.length ? (await sql<{ result_id: string; n: string }>`

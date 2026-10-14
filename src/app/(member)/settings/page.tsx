@@ -161,7 +161,7 @@ export default async function Settings() {
                 <Field label="Role"><Select name="role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
               </ActForm>
               {invites.length > 0 && <div className="grid gap-2 mt-4">{invites.map((i) => (
-                <Card key={i.id} tone="sunk" className="flex items-center justify-between py-3 text-[13px]"><span>{i.email} · {i.role} · until {fmtDate(i.expires_at)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></Card>
+                <Card key={i.id} tone="sunk" className="flex items-center justify-between py-3 text-[13px]"><span>{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></Card>
               ))}</div>}
             </>
           ) : <p className="text-[13px] text-ink-3 mt-3">{canManage.why}</p>}
@@ -185,7 +185,7 @@ export default async function Settings() {
 
       <Room id="data" as="section">
         <Meta>Your data</Meta>
-        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you, as one file. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at)}` : ""}.`}</p>
+        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you, as one file. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
         <div className="mt-3 flex items-center gap-3 flex-wrap">
           <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
           {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}

@@ -85,5 +85,12 @@ describe("the directory", () => {
     const onList = (await shortlistOf(b.co.id, b.actor)).find((c) => c.id === a.co.id)!;
     expect(onList.score).toBe(61); expect(onList.location).toBeNull();
     expect((await shortlistOf(b.co.id, null)).find((c) => c.id === a.co.id)!.score).toBeNull();
+    // ordering by score never reads a hidden one: for a stranger the members-only 61 ranks below a public 40
+    const c = await company("Public Co");
+    await db().updateTable("companies").set({ score: 40, score_audience: "public", in_directory: true }).where("id", "=", c.co.id).execute();
+    const order = (await companies({ sort: "score" }, null, null)).map((x) => x.id);
+    expect(order.indexOf(c.co.id)).toBeLessThan(order.indexOf(a.co.id));
+    const memberOrder = (await companies({ sort: "score" }, b.co.id, b.actor)).map((x) => x.id);
+    expect(memberOrder.indexOf(a.co.id)).toBeLessThan(memberOrder.indexOf(c.co.id));
   });
 });
