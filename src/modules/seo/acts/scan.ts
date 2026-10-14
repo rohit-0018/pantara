@@ -48,7 +48,7 @@ export const postProposed = defineAct({
     await underCap(tx, actor.companyId!, "open_jobs", Number((await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow()).n), "open jobs at once");
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const p of chosen) {
-      const body = JobBody.parse({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
+      const body = JobBody.parse({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field ?? p.fieldId, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
       const out = await writeJob(tx, actor, body);
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, scanId: s.id } });
       posted.push({ seq: p.seq, ...out });

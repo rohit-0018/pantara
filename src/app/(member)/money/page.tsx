@@ -71,7 +71,7 @@ export default async function Money() {
               </ActForm>
             )}
           </div>
-        ) : <p className="text-[12.5px] text-ink-3 mt-2">{canManage.why}</p>}
+        ) : <p className="text-[12.5px] text-ink-3 mt-2">Only an owner moves money out or changes where it goes.</p>}
         {d.payouts.length > 0 && <ul className="mt-4 grid gap-1 text-[13px]">{d.payouts.map((p) => <li key={p.id}>{fmtDate(p.created_at, tz)} · {fmt(p.amount, p.currency)} → {p.label} <Pill>{p.state}</Pill>{p.rail_ref && <> · {p.rail_ref}</>}</li>)}</ul>}
       </Room>
       <Room id="invoices" as="section">

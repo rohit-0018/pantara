@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { viewer } from "@/core/session";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import { search } from "@/modules/search/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { mySocieties } from "@/modules/societies/queries";
@@ -26,7 +27,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
           <Select name="kind" defaultValue={sp.kind ?? ""} aria-label="Kind"><option value="">Everything</option><option value="companies">Companies</option><option value="jobs">Jobs</option><option value="societies">Societies</option><option value="posts">The Wire</option><option value="messages">My messages</option></Select>
           <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
           <Input name="since" type="date" defaultValue={sp.since ?? ""} aria-label="Since" />
-          <Select name="state" defaultValue={sp.state ?? ""} aria-label="Job state"><option value="">Any state</option>{["open", "accepted", "delivered", "confirmed", "paid"].map((s) => <option key={s}>{s}</option>)}</Select>
+          <Select name="state" defaultValue={sp.state ?? ""} aria-label="Job state"><option value="">Any state</option>{["open", "accepted", "delivered", "confirmed", "paid"].map((s) => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}</Select>
           <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Search</button>
           {rooms.length > 0 && <div className="md:col-span-6"><Select name="society" defaultValue={sp.society ?? ""} aria-label="Inside a society"><option value="">Everywhere</option>{rooms.map((s) => <option key={s.id} value={s.id}>only inside {s.name}</option>)}</Select></div>}
         </form>

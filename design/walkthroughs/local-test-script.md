@@ -58,9 +58,9 @@ Accounts, password `correct-horse-battery-staple` for all:
 4. Open a job room from the job page ("Open the room with …").
 
 ## 7. Societies, network, record
-1. `/societies`: Explorer builders (yours): two applicants, your vote cast on one; vote on the other → admitted at two votes. Score seventy: Apply → refused with the number that would pass. Capital table: invitation only.
+1. `/societies`: Explorer builders (yours): two applicants, your vote cast on one; vote on the other → admitted at two votes. Score seventy: no Apply; the page says your score, the bar and how many points short. Capital table: invitation only.
 2. `/network`: lines to every company you accepted a job with, settled counts, reach up to three hops, "Shortest path" to a company, availability on with your note, an introduction you asked Northwind for.
-3. `/record/devco`: headline and summary, links, the score with its 90% band and causes, location shown to members only (sign out and look: hidden), the declared licence waiting for confirmation, the credential link.
+3. `/record/devco`: headline and summary, links, the score with its 90% band and causes, location shown to members only (sign out and look: hidden), the declared licence waiting for confirmation. The credential link is under Settings → Record.
 4. `/with/demo-northwind`: the pair page, open to members.
 
 ## 8. Wire, projects, Studio, assistant, prices, SEO, plans, help

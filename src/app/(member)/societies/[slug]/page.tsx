@@ -42,7 +42,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
         {actor?.companyId && !s.me && (
           <div className="mt-4 flex items-center gap-3 flex-wrap text-[13px]">
             {s.myApplication?.state === "waiting" ? <Pill>your application is in the queue</Pill> : s.myApplication?.state === "refused" ? <span>Refused: {s.myApplication.reason ?? "no reason written"}.</span> : null}
-            {s.verdict && (s.verdict.clears ? <ActForm gate={canAct} action={A.applyAction} submit={s.verdict.auto ? "Join" : "Apply"} tone="brand" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm> : <span className="text-ink-2">{s.verdict.says} {s.verdict.wouldPass}</span>)}
+            {s.verdict && s.myApplication?.state !== "waiting" && (s.verdict.clears ? <ActForm gate={canAct} action={A.applyAction} submit={s.verdict.auto ? "Join" : "Apply"} tone="brand" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm> : <span className="text-ink-2">{s.verdict.says} {s.verdict.wouldPass}</span>)}
             {s.verdict?.gauge && <span className="text-ink-3">gauge {s.verdict.gauge.value} / needs {s.verdict.gauge.needs}</span>}
           </div>
         )}

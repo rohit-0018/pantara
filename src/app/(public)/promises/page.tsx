@@ -32,7 +32,8 @@ export default async function Promises() {
       <Room>
         <Meta>Terms · version {terms.version}{terms.version.includes("draft") && " · awaiting counsel"}</Meta>
         {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {fmtDate(status.accepted.at, actor?.settings)}.</Lead>}
-        {status?.mustReaccept && status.current && (
+        {status && !status.accepted && status.current && !status.mustReaccept && <Lead className="mt-2">You have not accepted version {status.current.version} yet.</Lead>}
+        {status && status.current && (status.mustReaccept || !status.accepted) && (
           <ActForm action={acceptTermsAction} submit={`Accept version ${status.current.version}`} className="mt-3" follow={false}>
             <p className="text-[14px]">Version {status.current.version} is a material change. Read it below; accepting lets you act again.</p>
             <input type="hidden" name="termsVersionId" value={status.current.id} />

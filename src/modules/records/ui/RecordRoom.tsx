@@ -24,7 +24,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         <div>
           <Meta>Who sees each field</Meta>
           <div className="grid gap-1.5 mt-2">{HIDEABLE_FIELDS.map((f) => (
-            <ActForm gate={canAct} key={f} action={A.setVisibilityAction} submit="Set" tone="line" follow={false} className="grid grid-cols-[1fr_150px_auto] gap-2 items-center text-[13px]">
+            <ActForm gate={canAct.ok ? canAct : { ok: false, why: HIDEABLE_FIELDS.indexOf(f) === 0 ? canAct.why : "" }} key={f} action={A.setVisibilityAction} submit="Set" tone="line" follow={false} className="grid grid-cols-[1fr_150px_auto] gap-2 items-center text-[13px]">
               <input type="hidden" name="field" value={f} /><span>{f.replace("_", " ")}</span>
               <Select name="audience" aria-label={`Who sees ${f.replace("_", " ")}`} defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
             </ActForm>

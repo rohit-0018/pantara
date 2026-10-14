@@ -58,5 +58,7 @@ export async function societyById(id: string) {
 /** Invitations waiting for this company: the door is open to it, it still has to walk in (apply). */
 export async function societyInvitesFor(companyId: string) {
   return db().selectFrom("society_invites as i").innerJoin("societies as s", "s.id", "i.society_id").innerJoin("persons as p", "p.id", "i.invited_by")
-    .select(["i.id", "i.created_at", "s.slug", "s.name", "s.purpose", "p.name as invited_by"]).where("i.company_id", "=", companyId).where("i.state", "=", "sent").orderBy("i.created_at", "desc").execute();
+    .select(["i.id", "i.created_at", "s.slug", "s.name", "s.purpose", "p.name as invited_by"]).where("i.company_id", "=", companyId).where("i.state", "=", "sent")
+    // already applied: it is in their queue now, not an invitation to answer
+    .where(sql<boolean>`not exists (select 1 from society_applications a where a.society_id = i.society_id and a.company_id = i.company_id and a.state = 'waiting')`).orderBy("i.created_at", "desc").execute();
 }

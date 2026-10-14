@@ -49,7 +49,7 @@ export function checklist(f: Facts): Finding[] {
   ];
 }
 
-export type Proposed = { seq: number; title: string; field: string; criteria: string[]; from: string[] };
+export type Proposed = { seq: number; title: string; field: string; fieldId?: string; criteria: string[]; from: string[] };
 
 /** Findings that fail become jobs, grouped by the field that fixes them; never a job for something that passed. */
 export function propose(findings: Finding[]): Proposed[] {

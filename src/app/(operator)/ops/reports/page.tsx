@@ -20,7 +20,7 @@ export default async function Reports() {
         {q.reports.length === 0 ? <div className="mt-5"><EmptyState title="Nothing reported" what="Reports from the feed, records, conversations and jobs land here." /></div> : (
           <div className="grid gap-2 mt-5">{q.reports.map((r) => (
             <Card key={r.id} tone="sunk" className="py-3 text-[13.5px]">
-              <div><Pill>{r.state}</Pill> <b>{r.kind}</b> <Mono>{r.subject_id.slice(-8)}</Mono> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
+              <div><Pill>{({ open: "open", in_review: "being looked at", decided: "decided", appeal_decided: "appeal decided" } as Record<string, string>)[r.state] ?? r.state}</Pill> <b>{r.kind}</b> <Mono>{r.subject_id.slice(-8)}</Mono> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
               <p className="mt-1">{r.reason}</p>
               {r.evidence && <p className="mt-1 text-[12.5px] text-ink-3 whitespace-pre-wrap">{typeof r.evidence === "string" ? r.evidence : Object.values(r.evidence as Record<string, unknown>).filter((v) => typeof v === "string").join(" · ")}</p>}
               {r.decision ? <p className="mt-1 text-ink-2">Decided: {r.decision} · {r.decision_reason}</p> : (
@@ -33,7 +33,7 @@ export default async function Reports() {
           ))}</div>
         )}
       </Room>
-      {q.appeals.length > 0 && <Room><Meta>Appeals · {q.appeals.length}</Meta><div className="mt-2 grid gap-2">{q.appeals.map((a) => <Card key={a.id} tone="sunk" className="py-3 text-[13.5px]"><div><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill> <b>{a.by_name}</b> · {a.about} · {fmtDateTime(a.created_at, when)}</div><p className="mt-1">{a.body}</p>{a.state !== "decided" && <ActForm action={decideAppealAction} submit="Decide" tone="dark" follow={false} className="mt-2 flex gap-2 items-end flex-wrap"><input type="hidden" name="appealId" value={a.id} /><Field label="Decision"><Select name="decision"><option value="upheld">upheld (the decision is reversed)</option><option value="dismissed">dismissed</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>}</Card>)}</div></Room>}
+      {q.appeals.length > 0 && <Room><Meta>Appeals · {q.appeals.length}</Meta><div className="mt-2 grid gap-2">{q.appeals.map((a) => <Card key={a.id} tone="sunk" className="py-3 text-[13.5px]"><div><Pill>{({ open: "open", decided: "decided" } as Record<string, string>)[a.state] ?? a.state}{a.decision && ` · ${a.decision}`}</Pill> <b>{a.by_name}</b> · {a.about} · {fmtDateTime(a.created_at, when)}</div><p className="mt-1">{a.body}</p>{a.state !== "decided" && <ActForm action={decideAppealAction} submit="Decide" tone="dark" follow={false} className="mt-2 flex gap-2 items-end flex-wrap"><input type="hidden" name="appealId" value={a.id} /><Field label="Decision"><Select name="decision"><option value="upheld">upheld (the decision is reversed)</option><option value="dismissed">dismissed</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>}</Card>)}</div></Room>}
     </div>
   );
 }

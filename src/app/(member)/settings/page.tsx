@@ -152,7 +152,7 @@ export default async function Settings() {
           <div className="grid gap-2 mt-4">
             {members.map((m) => (
               <Card key={m.id} tone="sunk" className="flex items-center justify-between gap-3 py-3 flex-wrap">
-                <div className="text-[13.5px]"><span className="font-semibold">{m.name ?? m.email}</span> <span className="text-ink-3">{m.email}</span> <Pill className="ml-1">{m.role}</Pill></div>
+                <div className="text-[13.5px]"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
                 {canManage.ok && (
                   <div className="flex gap-2 flex-wrap">
                     <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
