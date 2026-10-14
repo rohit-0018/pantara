@@ -78,8 +78,9 @@ export async function market(params: MarketParams, viewer: Viewer) {
 export async function jobByCode(code: string, viewer: Viewer) {
   const job = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .leftJoin("job_types as jt", "jt.code", "jobs.job_type_code")
+    .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
     .selectAll("jobs")
-    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name"])
+    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id"])
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
   return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };

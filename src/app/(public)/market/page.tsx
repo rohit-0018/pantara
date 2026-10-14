@@ -5,6 +5,7 @@ import { viewer } from "@/core/session";
 import { fmt, toMinor } from "@/core/money";
 import { market } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
+import { mySocieties } from "@/modules/societies/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Pill, Input, Select, Mono, DemoMark, ButtonLink, Field } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
@@ -14,15 +15,17 @@ import { saveSearchAction } from "@/app/_actions/jobs";
 
 export const metadata = { title: "Market" };
 
-type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string };
+type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; society?: string };
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const actor = await viewer();
-  const [fields, page] = await Promise.all([
+  const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;
+  const [fields, rooms, page] = await Promise.all([
     fieldCatalogue(),
+    actor?.companyId ? mySocieties(actor.companyId) : [],
     market({
-      q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay,
+      q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay, societyId,
       priceMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, priceMax: sp.max ? toMinor(sp.max) ?? undefined : undefined,
       dueBefore: sp.due ? new Date(sp.due) : undefined, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor, fits: sp.fits === "1", recut: sp.recut === "1",
     }, actor),
@@ -30,7 +33,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   // what the field typically pays, next to the job (SPEC §The market · 5): one figure per field and currency on this page
   const typical = new Map<string, Awaited<ReturnType<typeof typicalPrice>>>();
   for (const key of new Set(page.rows.map((j) => `${j.field_id}:${j.currency}`))) { const [f, c] = key.split(":"); typical.set(key, await typicalPrice(f!, null, c)); }
-  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || (sp.state && sp.state !== "open"));
+  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
   const tz = actor?.settings ?? DEFAULT_FMT;
   return (
@@ -43,6 +46,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         <form method="get" className="mt-5 grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-2 items-end">
           <Input name="q" defaultValue={sp.q ?? ""} placeholder="Words in the title or description" maxLength={120} aria-label="Search" />
           <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
+          {rooms.length > 0 && <Select name="society" defaultValue={societyId ?? ""} aria-label="Society"><option value="">Any society</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>}
           <Input name="min" defaultValue={sp.min ?? ""} placeholder="Min price" inputMode="decimal" aria-label="Minimum price" />
           <Input name="max" defaultValue={sp.max ?? ""} placeholder="Max price" inputMode="decimal" aria-label="Maximum price" />
           <Input name="due" type="date" defaultValue={sp.due ?? ""} aria-label="Due before" />

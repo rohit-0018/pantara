@@ -225,6 +225,7 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
 
     const second = await posted(poster.actor);
     await accept({ jobId: second.jobId }, { actor: holder.actor });
+    expect((await jobByCode(second.code, holder.actor))!.room_id).not.toBeNull(); // the job page links the room that opened on acceptance (Figure 6)
     await deliver({ jobId: second.jobId }, { actor: holder.actor });
     expect((await dispute({ jobId: second.jobId, reason: "The subgraph is not deployed" }, { actor: poster.actor })).ok).toBe(true);
     expect((await jobByCode(second.code, poster.actor))!.state).toBe("disputed");
