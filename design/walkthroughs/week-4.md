@@ -100,6 +100,15 @@ contrast on, and a last-24-hours readout on the platform page (events, faults an
 rate, mail, jobs). Axe over every page with demo data is clean; the perf budget holds.
 `npm run seed:features` (2026-10-14) then fills the local database so every feature can be
 tested one by one as Dev Co and as the operator; the README table says where each shows.
+An agent then drove all four weekly scripts against the local build as the client would
+(79 steps; scripts under /tmp, accounts walk-*@example.test). It found and we fixed the same
+evening: the second-factor step never left its page after a valid code, SEO proposals landed
+in a closed field, search had no Wire group, the directory's field filter ignored delivered
+work, an owner could not even try to step down, a nameless confirmer read "a verified
+member", an appeal needed a hand-typed report id, the unverified refusal read oddly, and the
+assistant refused the walkthrough's own question about the best-paid open jobs. The rest
+passed; what it could not drive (alert firing, digests, perf on :3100) is schedule- or
+host-bound. `design/walkthroughs/local-test-script.md` is the tester's version.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
