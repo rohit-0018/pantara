@@ -1,0 +1,21 @@
+import { z } from "zod";
+import { CURRENCIES } from "@/core/money";
+
+const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
+
+export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000) });
+export const PlanRow = z.object({
+  seq: z.number().int().min(1).max(60),
+  title: z.string().trim().min(3).max(160),
+  fieldId: z.string().trim().min(2).max(8),
+  typeCode: z.string().trim().max(40).optional().nullable(),
+  price: minor.optional().nullable(),
+  currency: z.enum(CURRENCIES).default("GBP"),
+  criteria: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+  dependsOn: z.array(z.number().int().min(1)).default([]),
+  gap: z.boolean().optional(),
+});
+export type PlanRow = z.infer<typeof PlanRow>;
+export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional() });
+export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: z.coerce.date().optional().nullable() });
+export const PlanIdInput = z.object({ planId: z.string().uuid() });

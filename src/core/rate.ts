@@ -22,6 +22,7 @@ export const LIMITS = {
   "assistant.ask": [60, "1h"],
   "support.ticket": [5, "1d"],
   "verification.start": [10, "1d"],
+  "studio.decompose": [30, "1h"],
 } as const satisfies Record<string, Window>;
 
 export type Gate = keyof typeof LIMITS;

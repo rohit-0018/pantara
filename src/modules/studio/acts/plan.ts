@@ -1,0 +1,161 @@
+// studio.decompose / savePlan / postPlan / deletePlan — SPEC §The Studio · 1–11, U1–U5
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { engine, metered, type CutTemplate, type Registry } from "@/core/ports/engine";
+import type { Tx } from "@/core/db/client";
+import { writeJob } from "@/modules/jobs/acts/post";
+import { createProject } from "@/modules/projects/acts/project";
+import { typicalPrice } from "@/modules/prices/queries";
+import { JobBody } from "@/modules/jobs/schema";
+import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, type PlanRow } from "../schema";
+
+export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, { p50: string | null; n: number; thin: boolean; sample: string[] }> };
+
+/** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
+export async function estimate(rows: PlanRow[]): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
+  const priced: Estimate["priced"] = {};
+  const weeksOf: Record<number, number | null> = {};
+  const out: PlanRow[] = [];
+  for (const r of rows) {
+    const t = await typicalPrice(r.fieldId, r.typeCode ?? null, r.currency);
+    priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: t.thin, sample: t.sample };
+    weeksOf[r.seq] = t.weeks;
+    out.push({ ...r, price: r.price ?? t.p50 ?? null });
+  }
+  const cost: Record<string, bigint> = {};
+  for (const r of out) if (r.price) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
+  // longest chain of medians; a row without a measured duration contributes nothing and the estimate says so through thinRows
+  const memo = new Map<number, number>();
+  const chain = (seq: number, seen: Set<number>): number => {
+    if (memo.has(seq)) return memo.get(seq)!;
+    if (seen.has(seq)) return 0;
+    const row = out.find((x) => x.seq === seq);
+    const own = weeksOf[seq] ?? 0;
+    const prev = row ? Math.max(0, ...row.dependsOn.map((d) => chain(d, new Set([...seen, seq])))) : 0;
+    const v = own + prev; memo.set(seq, v); return v;
+  };
+  const weeks = out.length && Object.values(weeksOf).some((w) => w !== null) ? Math.max(...out.map((r) => chain(r.seq, new Set()))) : null;
+  return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
+}
+
+function noCycles(rows: PlanRow[]) {
+  const deps = new Map(rows.map((r) => [r.seq, r.dependsOn]));
+  const state = new Map<number, 1 | 2>();
+  const visit = (s: number): boolean => {
+    if (state.get(s) === 2) return true;
+    if (state.get(s) === 1) return false;
+    state.set(s, 1);
+    for (const d of deps.get(s) ?? []) if (deps.has(d) && !visit(d)) return false;
+    state.set(s, 2); return true;
+  };
+  return rows.every((r) => visit(r.seq));
+}
+
+async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[] }> {
+  const types = await tx.selectFrom("job_types").select(["code", "field_id", "name", "active"]).execute();
+  const temps = await tx.selectFrom("cut_templates").selectAll().orderBy("confidence", "desc").execute();
+  return {
+    registry: types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active })),
+    templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: t.rows as CutTemplate["rows"], source: t.source, confidence: Number(t.confidence) })),
+  };
+}
+
+export const decompose = defineAct({
+  name: "studio.decompose",
+  input: DecomposeInput,
+  requires: "company",
+  rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
+  async run({ input, actor, tx, emit }) {
+    may(actor, "job.post", null);
+    const { registry, templates } = await registryAndTemplates(tx);
+    const eng = await engine();
+    // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, (signal) => eng.decompose({ objective: input.objective, registry, templates, signal }));
+    const id = uuidv7();
+    if (m.result.outcome !== "answered") {
+      const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "The engine failed; nothing was invented in its place. Try again in a minute.";
+      throw new Refused(reason, "cannot-cut");
+    }
+    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", criteria: [], dependsOn: r.dependsOn, gap: r.gap }));
+    const est = await estimate(rows);
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
+    await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
+    return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}. ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
+  },
+});
+
+const serialise = (r: PlanRow) => ({ ...r, price: r.price?.toString() ?? null });
+
+async function ownPlan(tx: Tx, actor: Parameters<typeof may>[0], planId: string) {
+  const p = await tx.selectFrom("studio_plans").selectAll().where("id", "=", planId).forUpdate().executeTakeFirst();
+  if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
+  may(actor, "job.post", null);
+  return p;
+}
+
+export const savePlan = defineAct({
+  name: "studio.savePlan",
+  input: SavePlanInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
+    const seqs = new Set(input.rows.map((r) => r.seq));
+    if (seqs.size !== input.rows.length) throw new Refused("Two rows share a number.", "dup-seq");
+    for (const r of input.rows) for (const d of r.dependsOn) if (!seqs.has(d) || d === r.seq) throw new Refused(`Row ${r.seq} waits on a row that is not there.`, "bad-dependency");
+    if (!noCycles(input.rows)) throw new Refused("Those dependencies make a loop.", "cycle");
+    const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
+    for (const r of input.rows) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
+    const est = await estimate(input.rows);
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
+    await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
+    return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => `${c} ${v}`).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
+  },
+});
+
+export const postPlan = defineAct({
+  name: "studio.postPlan",
+  input: PostPlanInput,
+  requires: "company",
+  rate: { gate: "jobs.post", subject: (_, a) => a.companyId ?? a.personId },
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    if (p.state === "posted") throw new Refused("Already posted.", "posted");
+    const all = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
+    const chosen = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
+    if (!chosen.length) throw new Refused("Pick at least one row.", "none");
+    const unpriced = chosen.filter((r) => !r.price || r.price <= 0n);
+    if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
+    const posted: { seq: number; jobId: string; code: string }[] = [];
+    for (const r of chosen) {
+      const body = JobBody.parse({ title: r.title, description: p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
+      const out = await writeJob(tx, actor, body);
+      await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
+      posted.push({ seq: r.seq, ...out });
+    }
+    let project: { id: string; code: string } | null = null;
+    if (posted.length > 1 || chosen.length === all.length) {
+      project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: posted.map((x) => x.jobId) });
+      const bySeq = new Map(posted.map((x) => [x.seq, x.jobId]));
+      for (const r of chosen) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: project.id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
+      await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: posted.length, studioPlanId: p.id } });
+    }
+    await tx.updateTable("studio_plans").set({ state: "posted", project_id: project?.id ?? null }).where("id", "=", p.id).execute();
+    await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
+    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+  },
+});
+
+export const deletePlan = defineAct({
+  name: "studio.deletePlan",
+  input: PlanIdInput,
+  requires: "company",
+  async run({ input, actor, tx }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    if (p.state === "posted") throw new Refused("A posted plan stays as the record of what was posted.", "posted");
+    await tx.deleteFrom("studio_plans").where("id", "=", p.id).execute();
+    return did("Plan discarded.", { href: "/studio" });
+  },
+});

@@ -22,6 +22,8 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
+  ENGINE_PRICE_IN_MICRO: z.coerce.number().default(0),
+  ENGINE_PRICE_OUT_MICRO: z.coerce.number().default(0),
   RAIL_FIAT: z.enum(["stripe", "manual"]).default("manual"),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),

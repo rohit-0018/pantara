@@ -185,6 +185,18 @@ Queries: `planFor(id, company)`, `pricesFor(rows)` (from `prices.typicalPrice`, 
 sample), `couldDoItself(rows, company)` (company's worked fields).
 Tests: a refusal returns a reason and zero rows; posting uses `jobs.post` (spy); prices
 cite sample size and say "too thin" under n<3; plan survives reload.
+Built 2026-10-14 (`studio.test.ts`, 6 tests): `core/ports/engine.ts` (port, `metered()`
+wrapper: quote, debit, timeout, `engine_calls` row, refund unless answered, in its own
+transactions so a refusal keeps its provenance), `core/engine/rules.ts` (the prototype's
+cutter ported: two-term floor, one term of the trade, nearest-miss refusal that names the
+written-up trades), `core/engine/claude.ts` (templates first, then the Messages API with
+one tool and a validated, registry-filtered answer; without a key it refuses), acts
+`studio.decompose` (prices rows through `prices.typicalPrice`, estimates cost and the
+longest chain in weeks, marks what the company could do itself), `savePlan` (rename,
+re-price, split, merge, delete, add, order, criteria; loop refused), `postPlan` (rows →
+`writeJob`, the one job writer, with `job.posted`; project + dependencies in the same
+transaction; unpriced rows refuse), `deletePlan`; pages `/studio`, `/studio/[id]`.
+A swapped adapter (`jev` fake) is proven to be what the act calls.
 
 ## 10. `directory` — §Finding a company (10+4)
 

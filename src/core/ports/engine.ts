@@ -1,0 +1,96 @@
+// The decision engine port (design/09). Adapters: rules (deterministic floor), claude (model), later jev.
+// The wrapper meters every call: credits quoted and debited, an engine_calls row, a refund when nothing was answered.
+import { createHash } from "node:crypto";
+import { sql } from "kysely";
+import { tx as runTx, type Tx } from "../db/client";
+import { env } from "../env";
+import { uuidv7 } from "../ids";
+import { log } from "../log";
+import { Refused } from "../errors";
+
+export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean };
+export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number };
+export type Registry = { code: string; field: string; name: string; active: boolean }[];
+
+export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; signal?: AbortSignal };
+export type DecomposeResult =
+  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage }
+  | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage };
+export type Usage = { inputTokens: number; outputTokens: number; model: string };
+
+export interface DecisionEngine {
+  name: "rules" | "claude" | "jev";
+  decompose(req: DecomposeRequest): Promise<DecomposeResult>;
+}
+
+let override: DecisionEngine | null = null;
+export function setEngineForTests(e: DecisionEngine | null) { override = e; }
+
+export async function engine(): Promise<DecisionEngine> {
+  if (override) return override;
+  if (env().ENGINE_ADAPTER === "claude") return (await import("../engine/claude")).claudeEngine;
+  return (await import("../engine/rules")).rulesEngine;
+}
+
+export type Metered<T> = { result: T; callId: string; credits: number; balance: number };
+
+/** Monthly grant if this month has none yet, then the balance. */
+export async function creditBalance(tx: Tx, companyId: string): Promise<number> {
+  const month = new Date().toISOString().slice(0, 7);
+  const granted = await tx.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", `grant:${month}`).executeTakeFirst();
+  if (!granted) {
+    const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_monthly").where("companies.id", "=", companyId).executeTakeFirst();
+    const last = await tx.selectFrom("credit_ledger").select("balance_after").where("company_id", "=", companyId).orderBy("at", "desc").limit(1).executeTakeFirst();
+    const grant = plan?.credits_monthly ?? 0;
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: grant, balance_after: (last?.balance_after ?? 0) + grant, reason: `grant:${month}` }).execute();
+  }
+  const r = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
+  return r.rows[0]?.bal ?? 0;
+}
+
+export async function creditPrice(tx: Tx, kind: string): Promise<number> {
+  const r = await tx.selectFrom("credit_prices").select("credits").where("kind", "=", kind).executeTakeFirst();
+  return r?.credits ?? 0;
+}
+
+/** Quote → debit → call with a timeout → engine_calls row → refund unless answered.
+ *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
+export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
+  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000,
+): Promise<Metered<T>> {
+  const callId = uuidv7();
+  const { price, balance } = await runTx(async (tx) => {
+    const price = await creditPrice(tx, kind);
+    const balance = await creditBalance(tx, who.companyId);
+    if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan.`, "no-credits");
+    if (price > 0) await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
+    return { price, balance };
+  });
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const started = Date.now();
+  let result: T;
+  try {
+    result = await call(ac.signal);
+  } catch (e) {
+    result = { outcome: "error" } as T;
+    log.error({ kind, err: String(e) }, "engine call failed");
+  } finally { clearTimeout(timer); }
+  const eng = override ?? (await engine());
+  const usage = result.usage ?? { inputTokens: 0, outputTokens: 0, model: eng.name };
+  const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
+  const after = await runTx(async (tx) => {
+  await tx.insertInto("engine_calls").values({
+    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: eng.name, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
+    input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
+    refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? "engine error" : null,
+  }).execute();
+  if (price > 0 && result.outcome !== "answered") {
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: price, balance_after: balance, reason: `refund:${kind}`, engine_call_id: callId }).execute();
+    return balance;
+  }
+  if (price > 0) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("company_id", "=", who.companyId).where("reason", "=", `spend:${kind}`).where("engine_call_id", "is", null).execute();
+  return balance - price;
+  });
+  return { result, callId, credits: result.outcome === "answered" ? price : 0, balance: after };
+}
