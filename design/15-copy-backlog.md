@@ -5,7 +5,7 @@ design/11 "VOICE" found 46 items. The incorrect ones (a price hint that said min
 an ISO date, dead anchors, an internal doc reference) and 46 plain rewrites are done. Items 2, 3, 4, 6, 9, 10, 11 and 12 were done on 2026-10-15 (recital sentences, join page,
 the unverified refusal, remedies in refusals, capitals from enums, help wording, the fee
 from the plan, the restricted sentence), as were the stray "we", "row", "act" and "rail"
-words. These remain, each with the rewrite the audit proposed; take them in order.
+words. Items 1, 5, 7, 8 and 13 were done on 2026-10-15 (money sentence, `src/ui/labels.ts` state words, edit page, report references, reassurance strings); item 14 needs no change. Nothing on this list is open; the entries stay as the record of what was said and why.
 
 1. Done 2026-10-15 with the proposed sentence; the client may still reword it (DEVIATIONS). Was: money claim vs the manual rail. `money/page.tsx` "Pantara never holds your money: a
    payment rail does" and the invoice's "holds no funds" are untrue when paid by bank
