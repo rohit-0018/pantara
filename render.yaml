@@ -77,7 +77,7 @@ services:
     branch: main
     schedule: "* * * * *"      # every minute: schedules tick, due background tasks drain for up to 50 s
     buildCommand: "true"
-    startCommand: curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/internal/jobs/run"
+    startCommand: 'curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/internal/jobs/run"'
     envVars:
       - key: CRON_SECRET
         fromService:
