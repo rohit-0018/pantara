@@ -1,6 +1,8 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
 import { sql, type ExpressionBuilder } from "kysely";
 import { db } from "@/core/db/client";
+import { trustOf } from "@/core/trust";
+import { allowed } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
@@ -193,4 +195,10 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
 export async function lookingNow(jobId: string): Promise<number> {
   const r = await db().selectFrom("job_looks").select((eb) => eb.fn.count<number>("company_id").distinct().as("n")).where("job_id", "=", jobId).where("day", ">=", sql<Date>`current_date - 7`).executeTakeFirst();
   return Number(r?.n ?? 0);
+}
+
+/** The reasons Accept would refuse this member, judged before the button is drawn (SPEC §Every screen · 7): the same rule the act applies. */
+export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }): Promise<{ ok: true } | { ok: false; why: string }> {
+  const t = await trustOf(db(), actor.personId, actor.companyId);
+  return allowed(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: t.identityPassed, investorPassed: t.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? t.licences.includes(job.requires_licence_kind) : true });
 }

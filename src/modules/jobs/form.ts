@@ -1,4 +1,6 @@
 // The job form → act input. Price comes in as "1,250.00" and leaves as minor units (a plain module: server actions may only export async functions).
+import { viewer } from "@/core/session";
+import { wallToInstant, DEFAULT_FMT } from "@/core/when";
 import { toMinor } from "@/core/money";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -18,3 +20,12 @@ export function bodyFrom(d: FormData) {
   };
 }
 
+
+/** The deadline as typed, read in the member's own zone: a wall-clock string becomes the instant it names there (SPEC §Settings · 5, U3). */
+export async function deadlineIn(d: FormData, key = "deadline"): Promise<string | null> {
+  const v = opt(d, key);
+  if (!v) return null;
+  if (/(?:Z|[+-]\d{2}:\d{2})$/.test(v)) return v; // already an instant
+  const tz = (await viewer())?.settings.timezone ?? DEFAULT_FMT.timezone;
+  return wallToInstant(v, tz)?.toISOString() ?? v;
+}

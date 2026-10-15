@@ -633,10 +633,11 @@ export interface Notifications {
 }
 
 export interface PairAccess {
+  a_opens: Generated<string>;
+  b_opens: Generated<string>;
   company_a: string;
   company_b: string;
   opened_by: string;
-  opened_to: Generated<string>;
   updated_at: Generated<Timestamp>;
 }
 

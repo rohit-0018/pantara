@@ -1,3 +1,4 @@
+import { wallToInstant, instantToWall } from "@/core/when";
 import { describe, it, expect } from "vitest";
 import { fmtDate, fmtDateTime, fmtMonth, fmtLong } from "@/core/when";
 
@@ -14,5 +15,20 @@ describe("dates in the member's format", () => {
     expect(fmtLong(d, "UTC")).toBe("14 October 2026");
     expect(fmtDate(null)).toBe("—");
     expect(fmtDate("not a date")).toBe("—");
+  });
+});
+
+describe("deadlines typed in the member's zone (SPEC §Settings · 5, U3; third audit MUST 1)", () => {
+  it("a wall-clock string names the instant in the member's zone, not the server's, and round-trips through the input", () => {
+    expect(wallToInstant("2026-11-01T10:00", "Asia/Kolkata")!.toISOString()).toBe("2026-11-01T04:30:00.000Z");
+    expect(wallToInstant("2026-11-01T10:00", "Europe/London")!.toISOString()).toBe("2026-11-01T10:00:00.000Z"); // GMT after the October change
+    expect(wallToInstant("2026-07-01T10:00", "Europe/London")!.toISOString()).toBe("2026-07-01T09:00:00.000Z"); // BST
+    expect(wallToInstant("2026-07-01T10:00", "America/New_York")!.toISOString()).toBe("2026-07-01T14:00:00.000Z");
+    expect(wallToInstant("2026-03-29T01:30", "Europe/London")).not.toBeNull(); // inside the clock change: still an instant, never a crash
+    expect(wallToInstant("not a date", "Europe/London")).toBeNull();
+    expect(wallToInstant("2026-11-01T10:00:00.000Z", "Asia/Kolkata")).toBeNull(); // an instant is not a wall clock
+    expect(instantToWall(new Date("2026-11-01T04:30:00.000Z"), "Asia/Kolkata")).toBe("2026-11-01T10:00");
+    expect(instantToWall(new Date("2026-07-01T09:00:00.000Z"), "Europe/London")).toBe("2026-07-01T10:00");
+    expect(instantToWall(null, "Europe/London")).toBe("");
   });
 });

@@ -165,3 +165,7 @@ section	lines	file	test
 §Security and access control	2	tests/unit/contract.test.ts	a return path is a path on this site or the fallback
 §Signed out	7	tests/unit/contract.test.ts	a return path is a path on this site or the fallback
 §The platform underneath	5, U3	tests/unit/when.test.ts	
+§A job	9, U1 (third audit MUST 2, 4)	src/modules/jobs/__tests__/work.test.ts	a job changes hands only to a company that may hold it: a hand-on to a company with no passed check is refused, and so is accepting an offer from a company restricted since
+§Societies	U5; §Posting work · 5 (third audit MUST 4, 5)	src/modules/jobs/__tests__/work.test.ts	a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it
+§Settings	5, U3 (third audit MUST 1)	tests/unit/when.test.ts	a wall-clock string names the instant in the member's zone, not the server's, and round-trips through the input
+§Two companies	U4 (third audit MUST 3)	src/modules/network/__tests__/network.test.ts	one side opening is not enough: the page opens as far as both allow

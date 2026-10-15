@@ -5,6 +5,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { trustOf } from "@/core/trust";
+import { whyCannotHold } from "../hold-gate";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
@@ -58,6 +59,10 @@ export const counterOffer = defineAct({
   async run({ input, actor, tx, emit }) {
     const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", input.jobId).forUpdate("jobs").executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
+    if (job.visibility === "society") { // outside the room the address stays unknown, as for taking, asking and looking
+      const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
+      if (!inRoom) throw new Refused("No such job.", "not-found");
+    }
     if (job.state !== "open" || job.holder_company_id) throw new Refused("This job is no longer open to offers.", "already-held");
     const trust = await trustOf(tx, actor.personId, actor.companyId);
     may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
@@ -89,6 +94,10 @@ export const decideCounterOffer = defineAct({
       return did("Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
     }
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Somebody already holds this job; the offer can no longer be accepted.", "already-held");
+    // the offerer is judged again now: a check, licence or company state may have changed since they proposed
+    const field = await tx.selectFrom("fields").select("requires_licence_kind").where("id", "=", job.field_id).executeTakeFirstOrThrow();
+    const why = await whyCannotHold(tx, { companyId: offer.by_company_id, personId: offer.by_person_id }, { company_id: job.company_id, field_id: job.field_id, requires_licence_kind: field.requires_licence_kind });
+    if (why) throw new Refused(`The offer can no longer be accepted. ${why}`, "not-allowed");
     // accepting their terms writes the new price and deadline and makes them the holder, in one transaction (design/04 §Counter-offer)
     await tx.updateTable("jobs").set({ price: offer.price ?? job.price, deadline: offer.deadline ?? job.deadline }).where("id", "=", job.id).execute();
     await tx.updateTable("counter_offers").set({ state: "accepted", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();

@@ -336,4 +336,41 @@ describe("saved jobs, saved searches, expiry", () => {
     const open = await posted(poster.actor);
     expect(await edit({ jobId: open.jobId, visibility: "society", societyId: crypto.randomUUID() }, { actor: poster.actor })).toMatchObject({ ok: false, code: "no-society" });
   });
+  it("a job changes hands only to a company that may hold it: a hand-on to a company with no passed check is refused, and so is accepting an offer from a company restricted since", async () => {
+    // @spec §A job · 9, U1 (third audit, MUST 2 and 4)
+    await fields();
+    const poster = await company(); const holder = await company(); const nobody = await company({ verified: false });
+    const j = await posted(poster.actor);
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const h = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: nobody.co.id, reason: "They have the time." }, { actor: holder.actor })) as { handOnId: string };
+    const out = await decideHandOn({ handOnId: h.handOnId, decision: "agree" }, { actor: poster.actor });
+    expect(out).toMatchObject({ ok: false, code: "not-allowed" });
+    if (!out.ok) expect(out.says).toContain("nobody with a passed identity check");
+    expect((await jobByCode(j.code, poster.actor))!.holder_company_id).toBe(holder.co.id);
+    const j2 = await posted(poster.actor);
+    const offerer = await company();
+    const o = shows(await counterOffer({ jobId: j2.jobId, price: "900" }, { actor: offerer.actor })) as { offerId: string };
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "unpaid fees" }).where("id", "=", offerer.co.id).execute();
+    const d = await decideCounterOffer({ offerId: o.offerId, decision: "accept" }, { actor: poster.actor });
+    expect(d).toMatchObject({ ok: false, code: "not-allowed" });
+    if (!d.ok) expect(d.says).toContain("is restricted: unpaid fees");
+    expect((await jobByCode(j2.code, poster.actor))!.state).toBe("open");
+  });
+
+  it("a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it", async () => {
+    // @spec §Societies · U5; §Posting work · 5 (third audit, MUST 4 and 5)
+    await fields();
+    const poster = await company(); const outsider = await company(); const insider = await company();
+    const societyId = crypto.randomUUID();
+    await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("societies").values({ id: societyId, slug: `room-${societyId.slice(-6)}`, name: "Room", purpose: "A room for the test.", owner_company_id: poster.co.id, door_kind: "open" }).execute();
+    await db().insertInto("society_members").values([{ society_id: societyId, company_id: poster.co.id, role: "owner" }, { society_id: societyId, company_id: insider.co.id, role: "member" }]).execute();
+    const scoped = await posted(poster.actor, { visibility: "society", societyId });
+    expect(await counterOffer({ jobId: scoped.jobId, price: "900" }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await counterOffer({ jobId: scoped.jobId, price: "900" }, { actor: insider.actor })).ok).toBe(true);
+    const direct = await post({ title: "For one company in the room", description: "", fieldId: "PR", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId, inviteCompanyId: outsider.co.id }, { actor: poster.actor });
+    expect(direct).toMatchObject({ ok: false, code: "not-in-room" });
+    expect((await post({ title: "For one company in the room", description: "", fieldId: "PR", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId, inviteCompanyId: insider.co.id }, { actor: poster.actor })).ok).toBe(true);
+  });
+
 });

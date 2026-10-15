@@ -1,0 +1,27 @@
+// Why a company may not hold a job, judged at the moment the job would change hands (SPEC §A job · 9, U1).
+// takeJob asks `may(actor, "job.accept")` for the acting member; this asks the same questions about another company:
+// the one a hand-on would give the job to, or the one whose counter-offer the poster is accepting.
+import type { Kysely } from "kysely";
+import type { DB } from "@/core/db/types";
+import { trustOf } from "@/core/trust";
+
+export type HoldJob = { company_id: string; field_id: string; requires_licence_kind: string | null };
+
+/** Null when the company may hold the job; otherwise the sentence that says why not. `personId` names the member who would hold it; without one, any owner or manager with a passed check will do. */
+export async function whyCannotHold(q: Kysely<DB>, who: { companyId: string; personId: string | null }, job: HoldJob): Promise<string | null> {
+  if (who.companyId === job.company_id) return "The company that posted a job cannot hold it too.";
+  const co = await q.selectFrom("companies").select(["name", "state", "state_reason"]).where("id", "=", who.companyId).executeTakeFirst();
+  if (!co) return "No such company.";
+  if (co.state !== "active") return `${co.name} is ${co.state}${co.state_reason ? `: ${co.state_reason}` : ""}. It can hold work again when an operator lifts that.`;
+  const trust = await trustOf(q, who.personId, who.companyId);
+  let identity = trust.identityPassed;
+  if (!who.personId) {
+    const passed = await q.selectFrom("memberships as m").innerJoin("identity_checks as c", "c.person_id", "m.person_id").select("m.person_id")
+      .where("m.company_id", "=", who.companyId).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).where("c.kind", "=", "person").where("c.state", "=", "passed").executeTakeFirst();
+    identity = !!passed;
+  }
+  if (!identity) return `${co.name} has nobody with a passed identity check; work cannot be held until somebody there passes one.`;
+  if (job.field_id === "CP" && !trust.investorPassed) return `${co.name} needs a passed investor check for a capital job.`;
+  if (job.requires_licence_kind && !trust.licences.includes(job.requires_licence_kind)) return `${co.name} needs a confirmed ${job.requires_licence_kind} licence.`;
+  return null;
+}

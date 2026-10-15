@@ -1,4 +1,5 @@
 "use server";
+import { deadlineIn } from "@/modules/jobs/form";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -22,5 +23,5 @@ export async function respondRequestAction(_: Outcome | null, d: FormData): Prom
 export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   const minor = toMinor(str(d, "price") ?? "");
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
-  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: opt(d, "deadline") ?? null, criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
+  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
 }

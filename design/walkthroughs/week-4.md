@@ -153,6 +153,18 @@ reference on each side, plurals, and the Ask button did not say what a question 
 All fixed the same morning; axe clean on every page swept; the local database was rebuilt
 from the seeds afterwards so Rohit's test data is untouched.
 
+Third adversarial SPEC audit, 2026-10-15 (the sections the first two left thin): six MUSTs,
+all built the same day with tests. Deadlines typed into a form were parsed in the server's
+zone, not the member's (`wallToInstant` in `core/when.ts`, `deadlineIn` in the job form; the
+edit page shows the deadline in the member's zone). A hand-on could give a job to a company
+with no passed identity check, and a counter-offer was accepted without judging the offerer
+again (`jobs/hold-gate.ts`, used by both). One party could open the shared pair page to the
+public on its own (migration 0013: each side opens its own door, the page opens as far as
+both allow). A counter-offer skipped the society room check. A direct offer on a room-only
+job pointed the invitee at a job it could not open. Accept was drawn for members the act
+would refuse (`acceptGateFor` on the job page). The audit's sixteen SHOULD items are listed
+in its report under `.data/` and worked next.
+
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
 not yet granted; the reconciliation of DEVIATIONS with the client is a meeting, not code.

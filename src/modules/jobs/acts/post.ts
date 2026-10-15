@@ -47,6 +47,10 @@ export const post = defineAct({
     may(actor, "job.post", null);
     const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
     if (input.inviteCompanyId && (!direct || direct.state !== "active" || direct.id === actor.companyId)) throw new Refused("That company cannot be offered the job; its account is paused until an operator lifts that.", "bad-company");
+    if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
+      const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
+      if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");
+    }
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input; // offered to one company: never on the open market
     const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId });
     if (direct) {

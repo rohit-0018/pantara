@@ -3,14 +3,22 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 
+const RANK = { parties: 0, members: 1, public: 2 } as const;
+export type Audience = keyof typeof RANK;
+/** The narrower of two doors: the shared page is readable only as far as both parties opened it (SPEC §Two companies · U4). */
+export const stricter = (x: string, y: string): Audience => ((RANK[x as Audience] ?? 0) <= (RANK[y as Audience] ?? 0) ? x : y) as Audience;
+
 export async function pair(meId: string, otherHandle: string, viewer: Actor | null) {
   const other = await db().selectFrom("companies").select(["id", "handle", "name", "state"]).where("handle", "=", otherHandle).executeTakeFirst();
   if (!other || other.id === meId) return null;
   const me = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "=", meId).executeTakeFirstOrThrow();
   const [a, b] = [meId, other.id].sort();
-  const access = await db().selectFrom("pair_access").select("opened_to").where("company_a", "=", a!).where("company_b", "=", b!).executeTakeFirst();
+  const row = await db().selectFrom("pair_access").select(["a_opens", "b_opens"]).where("company_a", "=", a!).where("company_b", "=", b!).executeTakeFirst();
+  const mine = (meId === a ? row?.a_opens : row?.b_opens) ?? "parties";
+  const theirs = (meId === a ? row?.b_opens : row?.a_opens) ?? "parties";
+  const access = stricter(mine, theirs);
   const party = !!viewer?.companyId && (viewer.companyId === meId || viewer.companyId === other.id);
-  const readable = party || viewer?.operator || access?.opened_to === "public" || (access?.opened_to === "members" && !!viewer);
+  const readable = party || viewer?.operator || access === "public" || (access === "members" && !!viewer);
   if (!readable) return null;
   const jobs = (await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
     .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (jn) => jn.onRef("cf.job_id", "=", "j.id"))
@@ -40,7 +48,7 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   const totals: Record<string, bigint> = {};
   for (const j of done) totals[j.currency] = (totals[j.currency] ?? 0n) + j.price;
   return {
-    me, other, access: access?.opened_to ?? "parties", party, jobs, waiting,
+    me, other, access, mine, theirs, party, jobs, waiting,
     counts: { all: jobs.length, done: done.length, handedBack, first: dates[0] ?? null, last: dates.at(-1) ?? null, largest: largest ? { code: largest.code, price: largest.price, currency: largest.currency } : null, totals },
     concentration: { mine: await volumeWith(meId, other.id), theirs: await volumeWith(other.id, meId) },
     vouch: vouch.length ? (vouch.some((v) => v.state === "superseded") || done.length ? "solid" : "dotted") : null,

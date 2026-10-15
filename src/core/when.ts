@@ -48,3 +48,29 @@ export function fmtLong(d: Date | string | number | null | undefined, f?: Fmt | 
   const t = parts(x, norm(f).timezone);
   return `${Number(t.dd)} ${t.MMMM} ${t.yyyy}`;
 }
+
+/** The zone's offset from UTC at an instant, in ms (positive east of Greenwich). */
+function offsetAt(x: Date, timeZone: string): number {
+  const t = parts(x, timeZone);
+  const wall = Date.UTC(Number(t.yyyy), Number(t.MM) - 1, Number(t.dd), Number(t.HH), Number(t.mm));
+  return wall - Math.floor(x.getTime() / 60_000) * 60_000;
+}
+
+/** A wall-clock "2026-11-01T10:00" typed by a member → the instant it names in their zone; null when it is not a wall-clock string. */
+export function wallToInstant(wall: string, timeZone: string): Date | null {
+  const m = wall.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = m.slice(1).map((v) => Number(v ?? 0));
+  const asUtc = Date.UTC(y!, mo! - 1, d!, h!, mi!, s ?? 0);
+  let guess = asUtc;
+  for (let i = 0; i < 2; i++) guess = asUtc - offsetAt(new Date(guess), timeZone); // a second pass settles a clock change
+  const out = new Date(guess);
+  return Number.isNaN(out.getTime()) ? null : out;
+}
+
+/** An instant → the wall-clock string a datetime-local input shows for it in the member's zone. */
+export function instantToWall(d: Date | string | number | null | undefined, timeZone: string): string {
+  const x = toDate(d); if (!x) return "";
+  const t = parts(x, timeZone);
+  return `${t.yyyy}-${t.MM}-${t.dd}T${t.HH}:${t.mm}`;
+}

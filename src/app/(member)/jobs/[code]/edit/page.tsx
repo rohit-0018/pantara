@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
+import { instantToWall } from "@/core/when";
 import { allowed } from "@/core/authz";
 import { jobByCode, jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
@@ -22,7 +23,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
   const own = job.society_id && !mine.some((r) => r.id === job.society_id) ? await societyById(job.society_id) : null;
   const rooms = own ? [{ id: own.id, name: own.name }, ...mine] : mine;
   const editable = job.state === "open" && !job.holder_company_id;
-  const local = job.deadline ? new Date(job.deadline.getTime() - job.deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+  const local = instantToWall(job.deadline, actor.settings.timezone); // shown in the member's zone, as it was typed
   return (
     <div className="grid gap-6 pt-2 max-w-[860px]">
       <Room>

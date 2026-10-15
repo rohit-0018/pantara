@@ -3,7 +3,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { trustOf } from "@/core/trust";
+import { whyCannotHold } from "../hold-gate";
 import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput, STATE_LABEL } from "../schema";
 import { tellCompany } from "./accept";
 
@@ -64,9 +64,9 @@ export const decideHandOn = defineAct({
       return did("Refused. The job stays with its holder.", { href: `/jobs/${job.code}` });
     }
     if (job.state !== "accepted" || job.holder_company_id !== h.from_company_id) throw new Refused("The job moved on; this hand-on no longer applies.", "stale");
-    const trust = await trustOf(tx, null, h.to_company_id);
-    if (job.field_id === "CP" && !trust.investorPassed) throw new Refused("The receiving company needs a passed investor check for a capital job.", "not-allowed");
-    if (job.requires_licence_kind && !trust.licences.includes(job.requires_licence_kind)) throw new Refused(`The receiving company needs a confirmed ${job.requires_licence_kind} licence.`, "not-allowed");
+    // the receiver is judged now, not when the hand-on was proposed: state, a passed identity check, the field's checks and licence
+    const why = await whyCannotHold(tx, { companyId: h.to_company_id, personId: null }, job);
+    if (why) throw new Refused(`${why} Refuse this hand-on, or wait and decide later.`, "not-allowed");
     await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now }).where("id", "=", job.id).execute();
     await tx.updateTable("hand_ons").set({ state: "agreed", decided_by: actor.personId, decided_at: now }).where("id", "=", h.id).execute();
     const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", job.id).executeTakeFirst();

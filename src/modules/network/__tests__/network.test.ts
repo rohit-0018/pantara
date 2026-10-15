@@ -76,11 +76,19 @@ describe("the network", () => {
     expect(p.concentration.theirs).toBe(1);
     expect(await pair(me.co.id, them.co.handle, stranger.actor)).toBeNull();
     expect((await pair(me.co.id, them.co.handle, them.actor))!.party).toBe(true);
-    expect((await openTo({ otherCompanyId: them.co.id, audience: "members" }, { actor: me.actor })).ok).toBe(true);
+    // one side opening is not enough: the page opens as far as both allow (U4, third audit)
+    const one = await openTo({ otherCompanyId: them.co.id, audience: "members" }, { actor: me.actor });
+    expect(one.ok && one.says).toContain("once the other company does too");
+    expect(await pair(me.co.id, them.co.handle, stranger.actor)).toBeNull();
+    expect((await openTo({ otherCompanyId: me.co.id, audience: "members" }, { actor: them.actor })).ok).toBe(true);
     expect((await pair(me.co.id, them.co.handle, stranger.actor))!.party).toBe(false);
     expect(await pair(me.co.id, them.co.handle, null)).toBeNull();
     await openTo({ otherCompanyId: them.co.id, audience: "public" }, { actor: me.actor });
+    expect(await pair(me.co.id, them.co.handle, null)).toBeNull(); // they said members
+    await openTo({ otherCompanyId: me.co.id, audience: "public" }, { actor: them.actor });
     expect((await pair(me.co.id, them.co.handle, null))!.counts.done).toBe(2);
+    await openTo({ otherCompanyId: me.co.id, audience: "parties" }, { actor: them.actor }); // either side closes it again
+    expect(await pair(me.co.id, them.co.handle, stranger.actor)).toBeNull();
     // every surface naming both companies links to the pair page (U3): a grep
     for (const f of ["src/app/(member)/network/page.tsx", "src/app/(member)/inbox/[id]/page.tsx", "src/app/(public)/record/[handle]/page.tsx", "src/app/(member)/jobs/[code]/page.tsx"]) {
       expect(readFileSync(join(process.cwd(), f), "utf8").includes("/with/") || readFileSync(join(process.cwd(), f), "utf8").includes("PairLink"), `${f} does not link to the shared page`).toBe(true);

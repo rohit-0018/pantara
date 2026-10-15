@@ -68,3 +68,5 @@ resolved row gets its resolution.
   Production timing is recorded when Neon is connected (week 1 day 5).
 
 - 2026-10-15 · money page wording: "Held money sits with the payment provider, or with Pantara when paid by bank transfer, until both sides confirm." replaces "Pantara never holds your money", which was untrue on the bank-transfer rail; the invoice foot no longer claims Pantara holds no funds. Client to confirm the sentence once the rail and escrow provider are chosen (see the escrow note of the same day).
+
+- 2026-10-15 · SPEC §Notifications · 5 "turn any category off entirely": the `security` category cannot be switched off (sign-ins, password and email changes, new devices). Reason: a member who could silence those would never learn their account was taken; the setting page says so. Client to confirm or overrule.

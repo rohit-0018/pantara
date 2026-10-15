@@ -39,7 +39,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
       <Room>
         <Meta>Shared page · belongs to neither</Meta>
         <Display className="mt-1"><Link className="hover:underline" href={`/record/${p.me.handle}`}>{p.me.name}</Link> <span className="text-ink-3">&</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}>{p.other.name}</Link></Display>
-        <Lead className="mt-2">Every job between the two, open and finished, from the record. Readable by {p.access === "parties" ? "the two parties only" : p.access}.</Lead>
+        <Lead className="mt-2">Every job between the two, open and finished, from the record. Readable by {p.access === "parties" ? "the two parties only" : p.access}{p.party && p.mine !== p.theirs && <>; you opened it to {p.mine}, they to {p.theirs}, and it opens as far as both allow</>}.</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-5">
           <Figure value={p.counts.all} label="jobs between you" n={p.counts.done} source="confirmed" />
           <Figure value={p.counts.first ? `${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}` : "—"} label="period" thin={!p.counts.first} />
@@ -52,7 +52,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="quiet">Message them</ButtonLink>
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`} tone="quiet">Post a job to them</ButtonLink>
             <ButtonLink href="/jobs/new" tone="quiet">Start a new job</ButtonLink>
-            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.access} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
+            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.mine} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
           </div>
         )}
       </Room>
