@@ -1,4 +1,5 @@
 import { viewer } from "@/core/session";
+import { companyIdFromHandleOrId } from "@/modules/companies/queries";
 import { fmtDateTime } from "@/core/when";
 import { notFound } from "next/navigation";
 import { companyForOps } from "@/modules/admin/queries";
@@ -10,7 +11,8 @@ import { stateWord, eventWords, actionWords } from "@/ui/labels";
 
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const { company } = await params;
+  const { company: given } = await params;
+  const company = (await companyIdFromHandleOrId(given)) ?? given; // a handle works as well as an id
   if (!/^[0-9a-f-]{36}$/.test(company)) notFound();
   const c = await companyForOps(company);
   if (!c) notFound();

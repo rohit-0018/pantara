@@ -17,7 +17,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true }: { job: Job
   let move = false;
   switch (job.state) {
     case "open":
-      text = job.viewerIsPoster ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : me ? null : "Open: accept it and it is yours to deliver by its deadline; or propose different terms.";
+      text = job.viewerIsPoster ? (canAct ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : "Waiting for a company to accept.") : me ? null : canAct ? "Open: accept it and it is yours to deliver by its deadline; or propose different terms." : "Open: an owner or a manager on your side may accept it or propose different terms.";
       break;
     case "accepted":
       if (hold?.state === "pending") {
