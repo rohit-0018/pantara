@@ -14,7 +14,7 @@ export function ScreenNote() {
   if (!g || path === "/") return null; // Home carries its own two cards
   return (
     <div className={`mt-2 mb-1 rounded-[14px] text-[12.5px] text-ink-2 ${open ? "bg-sunk" : "bg-sunk/60"}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full text-left px-3 py-2 flex items-baseline gap-2 flex-wrap cursor-pointer">
+      <button type="button" aria-expanded={open} aria-label={open ? "Close the notes on this screen" : "Open the notes on this screen"} onClick={() => setOpen((o) => !o)} className="w-full text-left px-3 py-2 flex items-baseline gap-2 flex-wrap cursor-pointer">
         <span className="font-semibold text-ink">{g.name}</span>
         <span className="text-ink-3">{open ? "Close" : "What can I do here, and what do the words mean?"}</span>
       </button>
