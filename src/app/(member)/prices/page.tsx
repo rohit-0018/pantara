@@ -87,7 +87,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           </Room>
         </div>
       )}
-      {alerts.length > 0 && <Room><Meta>Your alerts</Meta><ul className="mt-2 grid gap-1 text-[13px]">{alerts.map((a) => <li key={a.id} className="flex items-center gap-2 flex-wrap">{a.field_name} {a.metric} {a.direction} {fmt(a.threshold, a.currency)}{a.last_value !== null && <> · now {fmt(a.last_value, a.currency)}</>}{a.last_fired_at && <Pill>fired {fmtDate(a.last_fired_at, tz)}</Pill>}<ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="alertId" value={a.id} /></ActForm></li>)}</ul></Room>}
+      {alerts.length > 0 && <Room><Meta>Your alerts</Meta><ul className="mt-2 grid gap-1 text-[13px]">{alerts.map((a) => <li key={a.id} className="flex items-center gap-2 flex-wrap">{a.field_name} {({ p50: "median price", p25: "lower quartile", p75: "upper quartile", n: "settled jobs" } as Record<string, string>)[a.metric] ?? a.metric} {a.direction} {fmt(a.threshold, a.currency)}{a.last_value !== null && <> · now {fmt(a.last_value, a.currency)}</>}{a.last_fired_at && <Pill>fired {fmtDate(a.last_fired_at, tz)}</Pill>}<ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="alertId" value={a.id} /></ActForm></li>)}</ul></Room>}
     </div>
   );
 }
