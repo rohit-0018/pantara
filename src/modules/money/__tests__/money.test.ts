@@ -213,7 +213,9 @@ describe("held funds on the manual rail", () => {
     expect(await requestPayout({ destinationId: gbp, amount: "97501" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" });
     const p = shows(await requestPayout({ destinationId: gbp, amount: "90000" }, { actor: holder.actor })).payoutId;
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
-    expect((await opsMoney()).payouts.map((x) => x.id)).toEqual([p]);
+    const stored = await db().selectFrom("payout_destinations").select("rail_ref").where("id", "=", gbp).executeTakeFirstOrThrow();
+    expect(stored.rail_ref).not.toBe("12-34-56 12345678"); // at rest the account details are ciphertext (security review M6)
+    expect((await opsMoney()).payouts.map((x) => [x.id, x.destination])).toEqual([[p, "12-34-56 12345678"]]); // the operator who sends it reads them
     expect((await recordPayout({ payoutId: p, reference: "PO-1", state: "settled" }, { actor: op })).ok).toBe(true);
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
     await balanced();

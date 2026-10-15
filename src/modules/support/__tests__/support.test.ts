@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
 import { recordFault } from "@/core/faults";
 import { openTicket, reply, close } from "../acts/tickets";
 import { ticketsOf, ticketsForOps, answersOn } from "../queries";
@@ -29,6 +30,9 @@ describe("support", () => {
   it("an operator answers (mailed, kept as an event) and closes; a member cannot", async () => {
     // @spec §Help and support · 4; §Administration · U5
     const me = await makePerson();
+    const relay = await openTicket({ email: "somebody-else@example.test", subject: "Help me", body: "Something is wrong with my record page." }, { actor: await actorFor(me.id) });
+    expect(relay.ok && relay.says).toContain(me.email); // a signed-in member cannot address the receipt elsewhere (security review M8)
+    expect((await db().selectFrom("mail_outbox").select("to_email").where("template", "=", "ticket-receipt").orderBy("created_at", "desc").executeTakeFirst())?.to_email).toBe(me.email);
     const a = await openTicket({ email: me.email, subject: "Help me", body: "Something is wrong with my record page." }, { actor: await actorFor(me.id) });
     if (!a.ok) throw new Error(a.says);
     const { id } = a.shows as { id: string };
