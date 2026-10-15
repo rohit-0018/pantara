@@ -8,6 +8,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { ActForm } from "@/ui/ActForm";
 import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction } from "@/app/_actions/records";
 import type { RecordView } from "../queries";
+import { stateWord } from "@/ui/labels";
 
 export function ScoreCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   if (!r.score) return <Card><Meta>Score</Meta><p className="text-[13px] text-ink-3 mt-2">The score is shown to {r.company.score_audience} only.</p></Card>;
@@ -73,7 +74,7 @@ export function VouchesCard({ r, given = [], gate }: { r: RecordView; given?: Gi
       <Meta>Vouches</Meta>
       <p className="text-[12px] text-ink-3 mt-1">Vouches do not move the public score.</p>
       {r.vouches.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1 text-[13.5px]">{r.vouches.map((v) => <li key={v.id}><Link className="underline" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}</li>)}</ul>}
-      {shown.length > 0 && <><Meta className="mt-4">Vouched for</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{g.state}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul></>}
+      {shown.length > 0 && <><Meta className="mt-4">Vouched for</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul></>}
     </Card>
   );
 }

@@ -8,6 +8,7 @@ import { premiumOf } from "@/modules/premium/queries";
 import { Room, Display, Lead, Card, Meta, Pill, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { scanAction, postProposedAction } from "@/app/_actions/seo";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "SEO & GEO" };
 
@@ -30,7 +31,7 @@ export default async function Seo() {
       </Room>
       {scans.length === 0 ? <EmptyState title="No scans yet" what="Put your site's address in the box above and the scan reads what engines and assistants can see, judged against the checklist. Fixes come back as jobs you can post." /> : scans.map((s) => (
         <Room key={s.id}>
-          <Meta>{s.site} · <Pill>{s.state}</Pill> · {fmtDateTime(s.created_at, tz)}{s.findings && <> · score {s.findings.score}/100</>}</Meta>
+          <Meta>{s.site} · <Pill>{stateWord("scan", s.state)}</Pill> · {fmtDateTime(s.created_at, tz)}{s.findings && <> · score {s.findings.score}/100</>}</Meta>
           {s.state === "failed" && <p className="mt-2 text-[13.5px] text-disputed-deep">The scan failed: {s.error}. Nothing was guessed in its place.</p>}
           {s.findings && (
             <div className="grid md:grid-cols-2 gap-4 mt-3">

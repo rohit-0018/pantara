@@ -4,6 +4,7 @@ import Link from "next/link";
 import { companiesForOps } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Members" };
 
@@ -22,7 +23,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
             <Link key={c.id} href={`/ops/members/${c.id}`} className="block">
               <Card tone="sunk" className="py-3 text-[13px] flex items-center justify-between gap-3 flex-wrap">
                 <span><b>{c.name}</b> <span className="text-ink-3">@{c.handle}</span> · {c.people} {c.people === 1 ? "person" : "people"} · since {fmtDate(c.created_at, when)}</span>
-                <span><Pill>{c.state}</Pill>{c.state_reason && <span className="ml-2 text-ink-3">{c.state_reason}</span>}</span>
+                <span><Pill>{stateWord("company", c.state)}</Pill>{c.state_reason && <span className="ml-2 text-ink-3">{c.state_reason}</span>}</span>
               </Card>
             </Link>
           ))}

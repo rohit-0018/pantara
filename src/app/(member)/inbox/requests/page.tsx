@@ -10,6 +10,7 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
 import { respondRequestAction } from "@/app/_actions/messages";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Requests" };
 
@@ -48,7 +49,7 @@ export default async function Requests() {
           })}</div>
         </Room>
       )}
-      {rows.length > open.length && <Room><ul className="grid gap-1 text-[13px] text-ink-3">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id}>{r.from_name} · {KIND[r.kind] ?? r.kind} <Pill>{r.state}</Pill></li>)}</ul></Room>}
+      {rows.length > open.length && <Room><ul className="grid gap-1 text-[13px] text-ink-3">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id}>{r.from_name} · {KIND[r.kind] ?? r.kind} <Pill>{stateWord("request", r.state)}</Pill></li>)}</ul></Room>}
     </div>
   );
 }

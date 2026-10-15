@@ -2,6 +2,7 @@ import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
 import { platformStatus, activityDay } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Meta, Mono, Pill } from "@/ui/prim";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Platform" };
 
@@ -35,7 +36,7 @@ export default async function Platform() {
       </Room>
       <Room>
         <Meta>Mail</Meta>
-        <div className="mt-2 text-[13px]">{s.outbox.map((o) => <span key={o.state} className="mr-3"><Pill>{o.state}</Pill> {o.n}</span>)}{s.outbox.length === 0 && "No mail has been queued."}</div>
+        <div className="mt-2 text-[13px]">{s.outbox.map((o) => <span key={o.state} className="mr-3"><Pill>{stateWord("outbox", o.state)}</Pill> {o.n}</span>)}{s.outbox.length === 0 && "No mail has been queued."}</div>
         {s.failedMail.length > 0 && <ul className="mt-3 grid gap-1 text-[12.5px]">{s.failedMail.map((m) => <li key={m.id}>{m.to_email} · {m.template} · {m.attempts} attempts · {m.error}</li>)}</ul>}
       </Room>
     </div>

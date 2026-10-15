@@ -10,6 +10,7 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { fundHoldAction, addDestinationAction, removeDestinationAction, requestPayoutAction } from "@/app/_actions/money";
 import { HoldList } from "@/modules/money/ui/HoldList";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Money" };
 
@@ -72,7 +73,7 @@ export default async function Money() {
             )}
           </div>
         ) : <p className="text-[12.5px] text-ink-3 mt-2">Only an owner moves money out or changes where it goes.</p>}
-        {d.payouts.length > 0 && <ul className="mt-4 grid gap-1 text-[13px]">{d.payouts.map((p) => <li key={p.id}>{fmtDate(p.created_at, tz)} · {fmt(p.amount, p.currency)} → {p.label} <Pill>{p.state}</Pill>{p.rail_ref && <> · {p.rail_ref}</>}</li>)}</ul>}
+        {d.payouts.length > 0 && <ul className="mt-4 grid gap-1 text-[13px]">{d.payouts.map((p) => <li key={p.id}>{fmtDate(p.created_at, tz)} · {fmt(p.amount, p.currency)} → {p.label} <Pill>{stateWord("payout", p.state)}</Pill>{p.rail_ref && <> · {p.rail_ref}</>}</li>)}</ul>}
       </Room>
       <Room id="invoices" as="section">
         <Meta>Invoices</Meta>

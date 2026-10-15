@@ -8,6 +8,7 @@ import { Room, Meta, Card, Pill, Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import { questionsOf, offersOf, invitationsOf, handOnsOf } from "../queries";
+import { stateWord } from "@/ui/labels";
 
 export async function JobThreads({ job, actor, tz }: { job: { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; currency: string }; actor: Actor | null; tz: Fmt | string }) {
   const [questions, offers, invitations, handOns] = await Promise.all([questionsOf(job.id), offersOf(job.id, actor), actor?.companyId === job.company_id ? invitationsOf(job.id) : [], handOnsOf(job.id)]);
@@ -40,7 +41,7 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
           <div className="grid gap-2 mt-3">
             {offers.map((o) => (
               <Card key={o.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
-                <div><b>{o.by_name}</b> · {o.price !== null ? fmt(o.price, o.currency) : "same price"} · {o.deadline ? `by ${when(o.deadline)}` : "same deadline"} <Pill className="ml-1">{o.state}</Pill>{o.note && <div className="text-ink-2 mt-1">{o.note}</div>}</div>
+                <div><b>{o.by_name}</b> · {o.price !== null ? fmt(o.price, o.currency) : "same price"} · {o.deadline ? `by ${when(o.deadline)}` : "same deadline"} <Pill className="ml-1">{stateWord("offer", o.state)}</Pill>{o.note && <div className="text-ink-2 mt-1">{o.note}</div>}</div>
                 {o.state === "proposed" && poster && job.state === "open" && <div className="flex gap-2"><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Accept these terms" tone="dark"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Refuse" tone="line"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
                 {o.state === "proposed" && actor?.companyId === o.by_company_id && <ActForm gate={gate} action={A.withdrawCounterOfferAction} submit="Withdraw" tone="line"><input type="hidden" name="offerId" value={o.id} /></ActForm>}
               </Card>
@@ -52,7 +53,7 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
         <Room as="section">
           <Meta>Offer it to one company</Meta>
           <ActForm gate={gate} action={A.inviteAction} submit="Offer directly" tone="line" className="mt-3 grid md:grid-cols-[1fr_auto] gap-2 items-end max-w-[560px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>
-          {invitations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{invitations.map((i) => <li key={i.id}><Link className="underline" href={`/record/${i.handle}`}>{i.name}</Link> · {i.state} · {when(i.created_at)}</li>)}</ul>}
+          {invitations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{invitations.map((i) => <li key={i.id}><Link className="underline" href={`/record/${i.handle}`}>{i.name}</Link> · {stateWord("invitation", i.state)} · {when(i.created_at)}</li>)}</ul>}
         </Room>
       )}
       {handOns.length > 0 && (
@@ -60,7 +61,7 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
           <Meta>Hand-ons</Meta>
           <div className="grid gap-2 mt-3">{handOns.map((h) => (
             <Card key={h.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
-              <div>{h.from_name} → {h.to_name} <Pill className="ml-1">{h.state}</Pill><div className="text-ink-2 mt-1">{h.reason}</div></div>
+              <div>{h.from_name} → {h.to_name} <Pill className="ml-1">{stateWord("hand_on", h.state)}</Pill><div className="text-ink-2 mt-1">{h.reason}</div></div>
               {h.state === "proposed" && poster && <div className="flex gap-2"><ActForm gate={gate} action={A.decideHandOnAction} submit="Agree" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate} action={A.decideHandOnAction} submit="Refuse" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
             </Card>
           ))}</div>

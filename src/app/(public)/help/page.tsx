@@ -9,6 +9,7 @@ import { ActForm } from "@/ui/ActForm";
 import { openTicketAction } from "@/app/_actions/support";
 import { appealAction } from "@/app/_actions/moderation";
 import { myCases } from "@/modules/moderation/queries";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Help" };
 
@@ -54,7 +55,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <div className="font-semibold">Reports and appeals</div>
           <ul className="mt-3 grid gap-2 text-[13.5px]">
             {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · report <Mono>{r.id}</Mono> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{({ open: "open", in_review: "being looked at", decided: "decided" } as Record<string, string>)[r.state] ?? r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">· {r.decision_reason}</span>}</span></li>)}
-            {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{a.state}{a.decision && ` · ${a.decision}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
+            {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{stateWord("appeal", a.state)}{a.decision && ` · ${stateWord("decision", a.decision)}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
           </ul>
         </Room>
       )}
@@ -72,7 +73,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
       {mine.length > 0 && (
         <Room>
           <div className="font-semibold">What you have reported</div>
-          <ul className="mt-3 grid gap-2 text-[13.5px]">{mine.map((t) => <li key={t.id} className="flex justify-between gap-3 flex-wrap"><span><Mono>{t.reference}</Mono> · {t.subject}{t.fault_code && <> · {t.fault_code}</>}{t.answers.map((a, i) => <span key={i} className="block mt-1 pl-3 border-l-2 border-line text-ink-2">{a.body} <span className="text-ink-3">· answered {fmtDate(a.at, actor?.settings)}</span></span>)}</span><span><Pill>{t.state}</Pill> <span className="text-ink-3">{fmtDate(t.updated_at, actor?.settings)}</span></span></li>)}</ul>
+          <ul className="mt-3 grid gap-2 text-[13.5px]">{mine.map((t) => <li key={t.id} className="flex justify-between gap-3 flex-wrap"><span><Mono>{t.reference}</Mono> · {t.subject}{t.fault_code && <> · {t.fault_code}</>}{t.answers.map((a, i) => <span key={i} className="block mt-1 pl-3 border-l-2 border-line text-ink-2">{a.body} <span className="text-ink-3">· answered {fmtDate(a.at, actor?.settings)}</span></span>)}</span><span><Pill>{stateWord("ticket", t.state)}</Pill> <span className="text-ink-3">{fmtDate(t.updated_at, actor?.settings)}</span></span></li>)}</ul>
         </Room>
       )}
     </div>

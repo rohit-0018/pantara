@@ -4,7 +4,7 @@ import { fmt } from "@/core/money";
 import { Room, Card, Meta, Mono, Pill } from "@/ui/prim";
 import type { HoldRow } from "../queries";
 
-const LABEL: Record<string, string> = { pending: "not funded", held: "held", frozen: "frozen (dispute)", released: "released", split: "split", refunded: "refunded", cancelled: "cancelled" };
+const LABEL: Record<string, string> = { pending: "Not funded", held: "Held", frozen: "Frozen by a dispute", released: "Released", split: "Split", refunded: "Refunded", cancelled: "Cancelled" };
 
 export function HoldList({ id, title, rows, tz, empty }: { id: string; title: string; rows: HoldRow[]; tz: Fmt | string; empty: string }) {
   return (
@@ -19,7 +19,7 @@ export function HoldList({ id, title, rows, tz, empty }: { id: string; title: st
             </div>
             <div className="text-right">
               <div className="font-semibold">{fmt(h.amount, h.currency)}{!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && <span className="text-ink-3 font-normal"> → {fmt(h.payeeMinor, h.currency)} after fee</span>}</div>
-              <Pill>{h.releasePending ? "release pending" : LABEL[h.state] ?? h.state}</Pill>
+              <Pill>{h.releasePending ? "Release pending" : LABEL[h.state] ?? h.state}</Pill>
             </div>
           </Card>
         ))}</div>

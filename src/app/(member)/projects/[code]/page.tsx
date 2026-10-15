@@ -11,6 +11,7 @@ import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Mono, Pill, Figure, Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { addJobAction, removeJobAction, reorderAction, setDependencyAction, removeDependencyAction, inviteCompanyAction } from "@/app/_actions/projects";
+import { stateWord } from "@/ui/labels";
 
 const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
 
@@ -32,7 +33,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   return (
     <div className="grid gap-5 pt-2">
       <Room>
-        <Meta><Mono>{p.code}</Mono> · by <Link className="underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link> · <Pill>{p.state}</Pill></Meta>
+        <Meta><Mono>{p.code}</Mono> · by <Link className="underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link> · <Pill>{stateWord("project", p.state)}</Pill></Meta>
         <Display className="mt-1">{p.title}</Display>
         {p.objective && <Lead className="mt-2">{p.objective}</Lead>}
         <div className="grid md:grid-cols-3 gap-4 mt-5">
@@ -67,7 +68,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
       <div className="grid md:grid-cols-2 gap-4">
         <Room>
           <Meta>Companies in the project</Meta>
-          <ul className="mt-2 grid gap-1 text-[13.5px]"><li><b>{p.company_name}</b> · owner</li>{p.members.map((m) => <li key={m.company_id}><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> · {m.part} <Pill>{m.state}</Pill></li>)}</ul>
+          <ul className="mt-2 grid gap-1 text-[13.5px]"><li><b>{p.company_name}</b> · owner</li>{p.members.map((m) => <li key={m.company_id}><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> · {m.part} <Pill>{stateWord("project_member", m.state)}</Pill></li>)}</ul>
           {p.isOwner && <ActForm gate={canAct} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
         </Room>
         <Room>

@@ -7,6 +7,7 @@ import { ActForm } from "@/ui/ActForm";
 import { startCheckAction } from "@/app/_actions/verification";
 import { checksFor } from "../queries";
 import { KIND_LABEL } from "../schema";
+import { stateWord } from "@/ui/labels";
 
 const WHY: Record<keyof typeof KIND_LABEL, string> = {
   person: "Needed before you accept work. A reviewer confirms you are who you say.",
@@ -46,7 +47,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                 <ul className="mt-3 grid gap-1 text-[12.5px] text-ink-2">
                   {own.map((c) => (
                     <li key={c.id}>
-                      {fmtDate(c.created_at, timezone)} · {c.state}
+                      {fmtDate(c.created_at, timezone)} · {stateWord("check", c.state)}
                       {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_name ?? c.checked_by_email ?? c.provider}</>}
                       {c.state === "failed" && c.notes && <> · {c.notes}</>}
                     </li>

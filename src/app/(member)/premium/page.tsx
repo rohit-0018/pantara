@@ -6,6 +6,7 @@ import { plans, premiumOf } from "@/modules/premium/queries";
 import { Room, Display, Lead, Card, Meta, Pill, Figure, Mono } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { subscribeAction, cancelPlanAction } from "@/app/_actions/premium";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Plans" };
 
@@ -27,7 +28,7 @@ export default async function Premium() {
           <Figure value={`${me.usage.open_jobs} / ${me.plan.caps.open_jobs}`} label="open jobs" />
           <Figure value={`${me.usage.projects} / ${me.plan.caps.projects} · ${me.usage.rooms} / ${me.plan.caps.rooms}`} label="projects · rooms" />
         </div>
-        {live && <div className="mt-4 text-[13px]">Subscription: <Pill>{live.state}</Pill> {live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1)}{live.rail_ref && <> · reference <Mono>{live.rail_ref}</Mono></>}{live.state === "pending" && " · starts when the payment is confirmed"}{canManage.ok && <ActForm action={cancelPlanAction} submit={live.state === "pending" ? "Withdraw" : "Cancel"} tone="line" className="inline-block ml-3"><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}</div>}
+        {live && <div className="mt-4 text-[13px]">Subscription: <Pill>{stateWord("plan", live.state)}</Pill> {live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1)}{live.rail_ref && <> · reference <Mono>{live.rail_ref}</Mono></>}{live.state === "pending" && " · starts when the payment is confirmed"}{canManage.ok && <ActForm action={cancelPlanAction} submit={live.state === "pending" ? "Withdraw" : "Cancel"} tone="line" className="inline-block ml-3"><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}</div>}
       </Room>
       <div className="grid md:grid-cols-3 gap-4">{all.map((p) => {
         const caps = p.caps as { open_jobs: number; projects: number; rooms: number }; const f = p.features as { seo_scan?: boolean; reach_depth?: number };
