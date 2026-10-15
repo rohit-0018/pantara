@@ -134,6 +134,20 @@ twelve copies of the viewer's reason on the record room, and the wrong sentence 
 may move money or change the plan. Left: the USDC address and memo once a hold is held,
 and cosmetic chip spacing.
 
+2026-10-15, morning (Rohit asked "is the assistant good enough?" and for help on every
+screen): every page now has an "Ask about this page" door that opens the assistant with a card
+about that screen (`assistant/guide.ts`, one entry per route; a test walks `src/app` so a page
+without one fails), and questions about a screen are free. Measured against SPEC §The assistant
+the gaps were: no decomposition from the assistant itself, narrow phrasings without an API key,
+and no sense of the page or job you were on. Built: `cut_objective` through the Studio's own
+act (its four credits, nothing more), `waiting_on_me`, `job_status` (by code or from the job
+page), `guideByTask` for "how do I …", synonyms, and the thread remembers its screen
+(migration 0012). The copy backlog closed the same morning: state words as nouns everywhere
+(`src/ui/labels.ts`), the edit page's two cases, report references `RP-XXXXXX`, the money
+sentence that was untrue on bank transfer, and four reassurance strings. `LastSaid` keeps an
+act's sentence at the top of the page when its row leaves, proven on the operator's release.
+A fresh tester agent drove all of it as four roles; axe clean on every page swept.
+
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
 not yet granted; the reconciliation of DEVIATIONS with the client is a meeting, not code.
