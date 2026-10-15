@@ -197,7 +197,7 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   await card.getByLabel("Decision").selectOption("upheld");
   await card.getByLabel("Reason").fill("Off-topic promotion.");
   await card.getByRole("button", { name: "Decide" }).click();
-  await expect(po.getByText(/Decided: upheld/)).toBeVisible();
+  await expect(po.getByText(/Decided: upheld/i)).toBeVisible();
   await pa.goto(postUrl);
   await expect(pa.getByText("This post was removed.")).toBeVisible();
   await pa.goto("/help");
