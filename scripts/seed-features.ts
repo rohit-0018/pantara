@@ -182,7 +182,7 @@ await step("jobs-moving", async () => {
 
 // ── Money: a payout destination and a payout request from a job Dev Co was paid for; a refund in the operator's queue ──
 await step("money", async () => {
-  const earn = await postJob(nw, { title: "Paid to Dev Co: sequencer status page", fieldId: "FE", price: 250_000, hold: "on_accept" });
+  const earn = await postJob(nw, { title: "Sequencer status page", fieldId: "FE", price: 250_000, hold: "on_accept" });
   must(await JA.accept({ jobId: earn.jobId }, { actor: me }), "accept earn"); await fundAndConfirm(earn.jobId, nw, op);
   must(await JM.deliver({ jobId: earn.jobId }, { actor: me }), "deliver earn"); must(await JM.confirm({ jobId: earn.jobId }, { actor: me }), "c1"); must(await JM.confirm({ jobId: earn.jobId }, { actor: nw }), "c2");
   await runOnce(10_000, "seed");
@@ -332,7 +332,7 @@ await step("devco-real", async () => {
 
 // ── Owed to you: a job Dev Co delivered with the money held, waiting only for the poster's tick ──
 await step("owed", async () => {
-  const j = await postJob(hal, { title: "Owed to Dev Co: wallet connect flow, front end", fieldId: "FE", price: 95_000, hold: "on_accept" }); // FE: Dev Co holds no audit licence, so SC would refuse
+  const j = await postJob(hal, { title: "Wallet connect flow, front end", fieldId: "FE", price: 95_000, hold: "on_accept" }); // FE: Dev Co holds no audit licence, so SC would refuse
   must(await JA.accept({ jobId: j.jobId }, { actor: me }), "accept owed"); await fundAndConfirm(j.jobId, hal, op);
   must(await JM.deliver({ jobId: j.jobId, note: "Report in the room." }, { actor: me }), "deliver owed"); must(await JM.confirm({ jobId: j.jobId }, { actor: me }), "confirm owed");
   await db().updateTable("visibility_scans").set({ findings: sql`replace(findings::text, '"id":', '"key":')::jsonb` }).where("company_id", "=", me.companyId!).execute();
