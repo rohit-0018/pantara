@@ -12,10 +12,9 @@ need to do should be clearly stated and visible." A fresh agent read every scree
 | 4 | Requests: "offers to take a job of yours" (it was "offers you a job") | done |
 | 5 | One intro per page: the screen panel shows only its name and "What can I do here, and what do the words mean?"; the purpose line sits inside with the glossary | done (`ScreenNote`) |
 | 6 | A closing sentence for every job that left the road, and "Your move: …" for every job on it | done (`modules/jobs/ui/JobSituation.tsx`) |
-| 7 | Score and shortlist numbers spelled out | next |
+| 7 | Score and shortlist numbers spelled out | done (`RecordSections`, shortlist) |
 | 8 | One state vocabulary everywhere (room header, search results, project rows) | done |
-| 9 | Plans: a pending subscription shows amount, where to pay and the reference; "Fund it" says what it opens | "Fund it · bank transfer details / pay by card / USDC instructions" done; plan payment instructions next; renaming the "Operator" plan is a client decision (DEVIATIONS) |
-| 10 | Operator pages: background tasks not "jobs", audit rows in words, cron in words, member states defined | next |
+| 9 | Plans: a pending subscription shows amount, where to pay and the reference; "Fund it" says what it opens | done; renaming the "Operator" plan is a client decision (DEVIATIONS) |
+| 10 | Operator pages: background tasks not "jobs", audit rows in words, cron in words, member states defined | done (`labels.ts` `cronWords`, `eventWords`, `actionWords`) |
 
-The full per-screen table is in the agent's report (kept under `.data/qa2/`); the items below the ten
-are worked in order after these.
+The full per-screen table is in the agent's report (kept under `.data/qa2/`). Of the items below the ten, batch three did: inbox counters, the posting form's hold and up-front hints and currency price hint, settings naming (handle, link, credential links) and no role change for the only owner, network vocabulary, societies words, Race places and badges, SEO words, Studio words, directory "wants to be found for" and mutuals, welcome without field codes, Wire follow chips, the pair page's "who may open" sentence, and an operator landing on the operator pages. Left for the client or later: job types narrowed by the chosen field (needs a client-side select), up/down ordering instead of typed codes on projects and the record, the seed's state-bearing titles (kept for the local test script).

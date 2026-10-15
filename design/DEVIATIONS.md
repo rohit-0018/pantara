@@ -70,3 +70,5 @@ resolved row gets its resolution.
 - 2026-10-15 · money page wording: "Held money sits with the payment provider, or with Pantara when paid by bank transfer, until both sides confirm." replaces "Pantara never holds your money", which was untrue on the bank-transfer rail; the invoice foot no longer claims Pantara holds no funds. Client to confirm the sentence once the rail and escrow provider are chosen (see the escrow note of the same day).
 
 - 2026-10-15 · SPEC §Notifications · 5 "turn any category off entirely": the `security` category cannot be switched off (sign-ins, password and email changes, new devices). Reason: a member who could silence those would never learn their account was taken; the setting page says so. Client to confirm or overrule.
+
+- 2026-10-15 · the "Operator" plan shares its name with the operator role (the people who run the host). The clarity review proposes renaming the plan (for example "Studio"); the name came from the prototype's pricing. Client to decide; the code reads the name from the `plans` table, so an operator can rename it on `/ops/settings` without a release.
