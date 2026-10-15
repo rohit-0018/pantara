@@ -16,15 +16,16 @@ export const openTicket = defineAct({
   rate: { gate: "support.ticket", subject: (input) => input.email },
   async run({ input, actor, tx, emit }) {
     const personId = actor.personId || null;
+    const to = actor.personId ? actor.email : input.email; // a signed-in member cannot address a receipt to somebody else
     const fault = input.faultCode ? await tx.selectFrom("faults").select("id").where("code", "=", input.faultCode).executeTakeFirst() : null;
     const id = uuidv7();
     const reference = `S-${String(await nextSequence(tx, "tickets")).padStart(5, "0")}`;
-    await tx.insertInto("support_tickets").values({ id, reference, person_id: personId, email: input.email, subject: input.subject, body: input.body, fault_code: fault ? input.faultCode! : null }).execute();
-    await queueMail(tx, { to: input.email, template: "ticket-receipt", data: { reference, subject: input.subject } });
-    await queueMail(tx, { to: env().SUPPORT_EMAIL, template: "ticket-to-support", data: { reference, subject: input.subject, body: input.body, email: input.email, faultCode: fault ? input.faultCode : null } });
+    await tx.insertInto("support_tickets").values({ id, reference, person_id: personId, email: to, subject: input.subject, body: input.body, fault_code: fault ? input.faultCode! : null }).execute();
+    await queueMail(tx, { to, template: "ticket-receipt", data: { reference } });
+    await queueMail(tx, { to: env().SUPPORT_EMAIL, template: "ticket-to-support", data: { reference, subject: input.subject, body: input.body, email: to, faultCode: fault ? input.faultCode : null } });
     await emit({ name: "ticket.opened", subjectType: "ticket", subjectId: id, data: { reference, faultCode: fault ? input.faultCode : null } });
     const faultNote = input.faultCode && !fault ? " The fault code you quoted was not found; the message still went through." : "";
-    return did(`Sent. Your reference is ${reference}; a receipt is on its way to ${input.email}.${faultNote}`, { href: "/help", shows: { reference, id } });
+    return did(`Sent. Your reference is ${reference}; a receipt is on its way to ${to}.${faultNote}`, { href: "/help", shows: { reference, id } });
   },
 });
 

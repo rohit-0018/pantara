@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { db } from "@/core/db/client";
+import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number };
@@ -17,9 +18,9 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(Math.min(params.limit ?? 60, 200));
   if (!params.demo) q = q.where("c.demo", "=", false);
-  if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${params.q}%`), eb("c.trade", "ilike", `%${params.q}%`), eb("c.description", "ilike", `%${params.q}%`), eb("c.headline", "ilike", `%${params.q}%`)]));
+  if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(params.q)}%`), eb("c.trade", "ilike", `%${likeTerm(params.q)}%`), eb("c.description", "ilike", `%${likeTerm(params.q)}%`), eb("c.headline", "ilike", `%${likeTerm(params.q)}%`)]));
   if (params.field) q = q.where(sql<boolean>`exists (select 1 from company_fields f where f.company_id = c.id and f.field_id = ${params.field}) or exists (select 1 from jobs j where j.holder_company_id = c.id and j.field_id = ${params.field} and j.state in ('confirmed', 'paid'))`); // declared, or actually delivered in it (SPEC §Finding a company · 5)
-  if (params.location) q = q.where("c.location", "ilike", `%${params.location}%`);
+  if (params.location) q = q.where("c.location", "ilike", `%${likeTerm(params.location)}%`);
   if (params.size) q = q.where("c.size", "=", params.size);
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);
   if (params.available) q = q.where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)]));

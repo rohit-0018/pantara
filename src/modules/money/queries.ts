@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { openSecret } from "@/core/secret";
 
 const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
   .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
@@ -85,7 +86,7 @@ export async function opsMoney() {
     eb("h.state", "=", "frozen"),
   ])).orderBy("h.updated_at", "asc").execute()).map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
   const payouts = (await db().selectFrom("payouts as p").innerJoin("payout_destinations as d", "d.id", "p.destination_id").innerJoin("companies as c", "c.id", "p.company_id")
-    .select(["p.id", "p.amount", "p.currency", "p.state", "p.rail", "p.created_at", "d.label", "d.rail_ref as destination", "c.name as company_name"]).where("p.state", "in", ["requested", "sent"]).orderBy("p.created_at").execute()).map((r) => ({ ...r, amount: BigInt(r.amount) }));
+    .select(["p.id", "p.amount", "p.currency", "p.state", "p.rail", "p.created_at", "d.label", "d.rail_ref as destination", "c.name as company_name"]).where("p.state", "in", ["requested", "sent"]).orderBy("p.created_at").execute()).map((r) => ({ ...r, amount: BigInt(r.amount), destination: openSecret(r.destination) ?? "" }));
   const webhooks = await db().selectFrom("rail_webhooks").select(["id", "rail", "event_id", "kind", "received_at", "processed_at", "error"]).orderBy("received_at", "desc").limit(30).execute();
   // money held on a job delivered more than seven days ago with no second tick: nobody can release it but the parties, so the operator sees it and can ask (design/08 §Disagreement)
   const waiting = (await holdRow().select("j.delivered_at").where("h.state", "=", "held").where("j.state", "=", "delivered").where("j.delivered_at", "<", new Date(Date.now() - 7 * 86400_000)).orderBy("j.delivered_at", "asc").limit(100).execute())

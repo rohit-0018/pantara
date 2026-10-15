@@ -1,6 +1,7 @@
 // The assistant's tools are read-only queries scoped to the asking company; the company is injected here, never chosen by a model (design/09 §claude).
 import { saveDraft } from "@/modules/jobs/acts/post";
 import { db } from "@/core/db/client";
+import { likeTerm } from "@/core/text";
 import { fmt } from "@/core/money";
 import { dashboard } from "@/modules/money/queries";
 import { computeScore } from "@/modules/records/score";
@@ -19,7 +20,7 @@ export type ToolResult = { text: string; sources: Source[]; rows: number; thin: 
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 async function fieldByName(nameOrId: string) {
-  const f = await db().selectFrom("fields").select(["id", "name"]).where((eb) => eb.or([eb("id", "=", nameOrId.toUpperCase()), eb("name", "ilike", `%${nameOrId}%`)])).executeTakeFirst();
+  const f = await db().selectFrom("fields").select(["id", "name"]).where((eb) => eb.or([eb("id", "=", nameOrId.toUpperCase()), eb("name", "ilike", `%${likeTerm(nameOrId)}%`)])).executeTakeFirst();
   return f ?? null;
 }
 

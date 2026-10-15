@@ -1,6 +1,8 @@
 // The visibility analysis: fetch the company's public footprint (allowlisted, bounded), extract facts, compare to a checklist, propose work.
 // Deterministic; a model may later write prose around the same findings (design/09 §analyseVisibility). Nothing here invents a figure.
 import { lookup } from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
 
 export type Finding = { key: string; ok: boolean; says: string; fix: string | null; field: string | null };
 export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null };
@@ -8,13 +10,42 @@ export type Facts = { status: number; title: string | null; description: string 
 let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
 
-const PRIVATE = [/^10\./, /^127\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./, /^169\.254\./, /^::1$/, /^fc/i, /^fe80/i];
 
 /** SSRF guard (design/07 §risks): http(s) only, public addresses only, five redirects, one megabyte, ten seconds. */
-async function assertPublic(u: URL) {
+const PRIVATE_V4 = [/^10\./, /^127\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./, /^169\.254\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^224\./, /^255\./];
+const PRIVATE_V6 = [/^::1$/, /^::$/, /^f[cd]/i, /^fe[89ab]/i, /^64:ff9b:/i];
+function isPrivate(address: string): boolean {
+  const v4 = address.toLowerCase().replace(/^::ffff:/, ""); // a mapped IPv4 is judged as IPv4
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return PRIVATE_V4.some((p) => p.test(v4));
+  return PRIVATE_V6.some((p) => p.test(address));
+}
+
+/** Resolve once and judge every address; the fetch then uses that very address, so a second DNS answer cannot point elsewhere. */
+async function publicAddress(u: URL): Promise<{ address: string; family: 4 | 6 }> {
   if (!["http:", "https:"].includes(u.protocol)) throw new Error("only http and https");
   const addrs = await lookup(u.hostname, { all: true }).catch(() => []);
-  if (!addrs.length || addrs.some((a) => PRIVATE.some((p) => p.test(a.address)))) throw new Error("that address is not public");
+  if (!addrs.length || addrs.some((x) => isPrivate(x.address))) throw new Error("that address is not public");
+  const pick = addrs[0]!;
+  return { address: pick.address, family: pick.family === 6 ? 6 : 4 };
+}
+
+type Got = { status: number; location: string | null; body: string };
+function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal): Promise<Got> {
+  return new Promise((resolve, reject) => {
+    const mod = u.protocol === "https:" ? https : http;
+    const req = mod.request(u, {
+      method: "GET", signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)", accept: "text/html,*/*;q=0.5" },
+      lookup: (_host, _opts, cb) => cb(null, pin.address, pin.family), // the vetted address, whatever DNS says now
+    }, (res) => {
+      const chunks: Buffer[] = []; let bytes = 0;
+      res.on("data", (c: Buffer) => { if (bytes < 1_000_000) { chunks.push(c.subarray(0, 1_000_000 - bytes)); bytes += c.length; } else res.destroy(); });
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("error", reject);
+      res.on("close", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks).toString("utf8") }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number }> {
@@ -23,13 +54,13 @@ export async function fetchSite(url: string): Promise<{ status: number; body: st
   try {
     // redirects are followed by hand so that every hop is judged: a public site must not lead the scan to a private address
     for (let hop = 0; hop <= 5; hop++) {
-      await assertPublic(u);
-      const res = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)" } });
-      const to = res.headers.get("location");
-      if (res.status >= 300 && res.status < 400 && to && hop < 5) { u = new URL(to, u); continue; }
-      if (res.status >= 300 && res.status < 400 && to) throw new Error("too many redirects");
-      const text = (await res.text()).slice(0, 1_000_000);
-      return { status: res.status, body: text, bytes: text.length };
+      const pin = await publicAddress(u);
+      const res = fetchImpl !== fetch
+        ? await (async () => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal }); return { status: r.status, location: r.headers.get("location"), body: (await r.text()).slice(0, 1_000_000) } as Got; })() // tests stub the transport
+        : await getPinned(u, pin, ac.signal);
+      if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
+      if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");
+      return { status: res.status, body: res.body, bytes: res.body.length };
     }
     throw new Error("too many redirects");
   } finally { clearTimeout(timer); }

@@ -73,3 +73,9 @@ const WEAK = new Set(["password1234", "123456789012", "qwertyuiop12", "letmein12
 export function isWeakPassword(p: string): boolean {
   return WEAK.has(p.toLowerCase()) || /^(.)\1{11,}$/.test(p);
 }
+
+/** A value that may be ciphertext from encrypt() or, from before encryption was switched on, plain; opened either way. */
+export function openSecret(v: string | null | undefined): string | null {
+  if (!v) return null;
+  try { return decrypt(v); } catch { return v; }
+}

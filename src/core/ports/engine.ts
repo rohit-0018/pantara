@@ -79,6 +79,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
 ): Promise<Metered<T>> {
   const callId = uuidv7();
   const { price, balance } = await runTx(async (tx) => {
+    await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = await creditPrice(tx, kind);
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan.`, "no-credits");

@@ -63,7 +63,7 @@ export function DocumentsCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
     <Card>
       <Meta>Documents and licences</Meta>
       <ul className="mt-2 grid gap-1 text-[13.5px]">
-        {r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? <>confirmed by {l.confirmed_by_name ?? l.confirmed_by_email ?? "a verified member"} on {fmtDate(l.confirmed_at, tz)}</> : <span className="text-ink-3">declared, not yet confirmed by anyone outside the company</span>}</li>)}
+        {r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? <>confirmed by {l.confirmed_by_name ?? "a verified member"} on {fmtDate(l.confirmed_at, tz)}</> : <span className="text-ink-3">declared, not yet confirmed by anyone outside the company</span>}</li>)}
         {r.documents.map((d) => <li key={d.id}><a className="underline" href={`/f/${d.file_id}`}>{d.title}</a> · {d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until, tz)}</>}</li>)}
       </ul>
     </Card>

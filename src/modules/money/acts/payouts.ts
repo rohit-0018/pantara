@@ -1,4 +1,5 @@
 // money.addPayoutDestination / removePayoutDestination / requestPayout / recordPayout — design/08 §Rails, review 13 C3, C4
+import { encrypt } from "@/core/secret";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -18,7 +19,7 @@ export const addPayoutDestination = defineAct({
     may(actor, "company.manage_members", null);
     const id = uuidv7();
     const masked = input.details.length > 4 ? `…${input.details.slice(-4)}` : "…";
-    await tx.insertInto("payout_destinations").values({ id, company_id: actor.companyId!, rail: input.rail, label: input.label, masked, rail_ref: input.details, currency: input.currency }).execute();
+    await tx.insertInto("payout_destinations").values({ id, company_id: actor.companyId!, rail: input.rail, label: input.label, masked, rail_ref: encrypt(input.details), currency: input.currency }).execute();
     await emit({ name: "payout_destination.added", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: id, rail: input.rail, currency: input.currency, masked } });
     return did(`${input.label} (${masked}) added for ${input.currency} payouts.`, { href: "/money", shows: { destinationId: id } });
   },
@@ -51,6 +52,7 @@ export const requestPayout = defineAct({
     const dest = await tx.selectFrom("payout_destinations").selectAll().where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("removed_at", "is", null).executeTakeFirst();
     if (!dest) throw new Refused("No such destination on your account.", "not-found");
     if (input.amount <= 0n) throw new Refused("Say how much.", "input");
+    await sql`select pg_advisory_xact_lock(hashtext(${actor.companyId!}))`.execute(tx); // two requests at once cannot both pass the balance check
     const available = await availableBalance(tx, actor.companyId!, dest.currency);
     if (input.amount > available) throw new Refused(`Only ${fmt(available, dest.currency)} is available in ${dest.currency}; a ${dest.currency} destination pays out only ${dest.currency} (no conversion).`, "insufficient");
     const id = uuidv7();

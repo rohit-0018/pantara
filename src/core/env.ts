@@ -53,6 +53,7 @@ function read(): Env {
   if (env.APP_ENV === "production") {
     const missing = REQUIRED_IN_PRODUCTION.filter((k) => process.env[k] === undefined);
     if (missing.length) throw new Error(`production is missing: ${missing.join(", ")}`);
+    if (env.MAIL_ADAPTER === "console") throw new Error("MAIL_ADAPTER=console prints codes and addresses to the log; production needs resend");
     if (env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("STRIPE_SECRET_KEY is a test key in production");
   } else if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
     throw new Error("STRIPE_SECRET_KEY is a live key outside production");

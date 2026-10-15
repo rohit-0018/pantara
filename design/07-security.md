@@ -8,7 +8,7 @@ below.
 
 - Passwords: `scrypt` (N=2^15, r=8, p=1, 16-byte salt, 64-byte key) from `node:crypto`,
   stored as `scrypt$<params>$<salt>$<key>`; compared with `timingSafeEqual`. Minimum 12
-  characters everywhere (join, reset, change). Checked against the top-10k breached list
+  characters everywhere (join, reset, change). Checked against a short in-house list (five entries and repeated characters; the top-10k breached list is a seed still to ship, see DEVIATIONS)
   shipped in the repo (offline, no network call).
 - Sign-in answer is identical for unknown email and wrong password, and takes the same
   time (dummy hash compare on the unknown path). Test asserts the message and a timing
@@ -102,10 +102,9 @@ attachments ≤ 25 MB; MIME by sniffing (`file-type`), not by extension; allowli
 ## Files
 
 Uploads go to the storage port with a server-minted key; nothing in the key reveals the
-owner. Serving is `/f/[id]?t=<expiring signed token>`; the route checks `may(actor,
+owner. Serving is `/f/[id]`; the route decides from the session (owner, operator, public image, a document under the record's visibility, a room's attachment for its members) — there is no signed token; the route checks `may(actor,
 "file.read", file)` (owner, counterparty for job attachments, public for logos). Scan hook
-runs as a job; a file is served only after `scan_result='clean'` (or immediately for
-images under 2 MB after re-encoding through `sharp`, which strips metadata).
+runs as a job; files are byte-sniffed against an allowlist (pdf, png, jpeg, webp) and capped at 10 MB; there is no virus scan and no re-encoding yet (`scan_result` is written as `clean` on upload; see DEVIATIONS "not virus-scanned").
 
 ## Abuse surfaces and what stops them
 
@@ -121,4 +120,4 @@ images under 2 MB after re-encoding through `sharp`, which strips metadata).
 | Fixture leakage | no fixture in the request path; `demo` column; test on empty DB |
 | Operator surfaces | role + 404 + no links |
 | SSRF via SEO scan | fetch allowlist (http/https only, no private ranges, 5 redirects, 10 MB) in the engine adapter |
-| Prompt injection via assistant tools | tools are read-only query functions; posting requires a second explicit act from the member; model output is rendered as text, never executed |
+| Prompt injection via assistant tools | the model is handed read-only tools only (`draft_job` and `cut_objective` answer to the member's own phrasing through the deterministic shapes, never to the model); posting requires a second explicit act from the member; model output is rendered as text, never executed |

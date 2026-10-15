@@ -1,4 +1,5 @@
 // Background: call the rail after the intent committed (money.release, money.refund), process stored webhooks, reconcile hourly.
+import { openSecret } from "@/core/secret";
 import { sql } from "kysely";
 import { registerJob, enqueue } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
@@ -17,7 +18,7 @@ registerJob("money.release", async (payload) => {
   const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
   if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
   const dest = h.payee_company_id ? await db().selectFrom("payout_destinations").select("rail_ref").where("company_id", "=", h.payee_company_id).where("rail", "=", h.rail).where("currency", "=", h.currency).where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst() : null;
-  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: dest?.rail_ref ?? null });
+  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: openSecret(dest?.rail_ref) });
   if (r.status === "done") await tx((t) => finaliseRelease(t, h.id, r.ref, null));
   else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
 });

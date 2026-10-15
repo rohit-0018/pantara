@@ -3,7 +3,7 @@ import { env } from "@/core/env";
 
 registerTemplate("ticket-receipt", (d) => ({
   subject: `Pantara support · ${d.reference}`,
-  text: `Your message about "${d.subject}". Your reference is ${d.reference}. A person will answer at this address.\n\n${env().APP_URL}/help`,
+  text: `Your message to Pantara support was received. Your reference is ${d.reference}. A person will answer at this address.\n\n${env().APP_URL}/help`,
 }));
 
 registerTemplate("ticket-to-support", (d) => ({

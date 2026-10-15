@@ -6,6 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { engine, metered } from "@/core/ports/engine";
 import { isHelpQuestion, isCutQuestion } from "@/core/engine/answer-rules";
 import { TOOLS, toolByName } from "../tools";
+
+const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
 import { AskInput } from "../schema";
 
 export const ask = defineAct({
@@ -29,7 +31,7 @@ export const ask = defineAct({
     const kind = isHelpQuestion(input.question, screen) ? "help" : isCutQuestion(input.question) ? "cut" : "answer";
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: eng.name }, (signal) => eng.answer({
       question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
-      tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })),
+      tools: TOOLS.filter((t) => !WRITES.has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })), // the model reads; writes (a draft, a cut) answer only to the member's own phrasing through the rules
       call: async (name, args) => { const t = toolByName(name); return t ? t.run(args, actor) : null; },
     }));
     // the wrapper's rule, enforced here too: an "answer" with nothing behind it is a refusal (SPEC §Assistant · U6)
