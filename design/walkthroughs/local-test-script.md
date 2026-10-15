@@ -15,6 +15,8 @@ Accounts, password `correct-horse-battery-staple` for all:
 | dev-viewer@example.test | viewer on Dev Co (read-only) |
 | dev-ops@example.test | operator (`/ops`) |
 
+Sign-in is rate-limited per email (see `src/core/rate.ts`); after many sign-ins the form says "Too many attempts. Try again in N minutes." Signing in once per account and staying signed in avoids it; `npm run reset:local` clears it too.
+
 ## 1. Signed out
 1. Open `/`. You land on `/enter?to=/`. Open `/welcome`: what Pantara is, how a job travels.
 2. Open `/market` signed out: open jobs render; "Disputed" is a state chip; a poster that hides its score shows no score.
