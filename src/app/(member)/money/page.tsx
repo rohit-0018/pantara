@@ -57,7 +57,7 @@ export default async function Money() {
       <Room id="payouts" as="section">
         <Meta>Payouts</Meta>
         <p className="text-[13.5px] text-ink-2 mt-2">Available: {sums(d.available)}. A destination pays out in its own currency only.</p>
-        {d.destinations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{d.destinations.map((x) => <li key={x.id} className="flex items-center gap-3 flex-wrap"><span>{x.label} · {x.masked} · {x.currency} · {x.rail}</span>{canManage.ok && <ActForm gate={gate()} action={removeDestinationAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}</li>)}</ul>}
+        {d.destinations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{d.destinations.map((x) => <li key={x.id} className="flex items-center gap-3 flex-wrap"><span>{x.label} · {x.masked} · {x.currency} · {stateWord("rail", x.rail)}</span>{canManage.ok && <ActForm gate={gate()} action={removeDestinationAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}</li>)}</ul>}
         {canManage.ok ? (
           <div className="grid md:grid-cols-2 gap-4 mt-4">
             <ActForm gate={gate()} action={addDestinationAction} submit="Add destination" tone="line" className="grid gap-2">

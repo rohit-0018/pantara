@@ -95,7 +95,7 @@ export function Figure({ value, label, n, thin, source }: { value: React.ReactNo
     <div>
       <div className="font-display font-[800] text-[32px] leading-none tracking-[-0.03em]">{thin ? "—" : value}</div>
       <div className="text-[12.5px] text-ink-2 mt-1">{label}</div>
-      <div className="text-[11.5px] text-ink-3">{thin ? "too few to say" : n !== undefined ? `from ${n} ${source ?? "rows"}` : source}</div>
+      <div className="text-[11.5px] text-ink-3">{thin ? "too few to say" : n !== undefined ? `from ${n} ${n === 1 ? (source ?? "rows").replace(/s$/, "") : source ?? "rows"}` : source}</div>
     </div>
   );
 }
