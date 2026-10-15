@@ -13,6 +13,7 @@ const WORDS: Record<string, Record<string, string>> = {
   scan: { queued: "Queued", running: "Running", done: "Finished", failed: "Failed" },
   request: { open: "Open", accepted: "Accepted", declined: "Declined", expired: "Expired" },
   appeal: { open: "Open", in_review: "Being looked at", decided: "Decided" },
+  report: { open: "Open", in_review: "Being looked at", decided: "Decided", appealed: "Appealed", appeal_decided: "Appeal decided" },
   decision: { upheld: "Upheld", dismissed: "Dismissed", overturned: "Overturned" },
   company: { active: "Active", restricted: "Restricted", suspended: "Suspended", removed: "Removed" },
   outbox: { queued: "Queued", sent: "Sent", failed: "Failed" },

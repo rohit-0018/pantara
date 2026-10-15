@@ -23,7 +23,7 @@ words. These remain, each with the rewrite the audit proposed; take them in orde
    used. The emailed code unlocks acting."
 4. `core/act.ts` unverified refusal still ends "We sent you a code." → "A code is in your
    inbox."
-5. Raw state pills where a noun belongs: holds on `money/page.tsx` (pending/held/released),
+5. Done 2026-10-15 (`src/ui/labels.ts`, `stateWord(family, state)`). Was: raw state pills where a noun belongs: holds on `money/page.tsx` (pending/held/released),
    `JobThreads.tsx` offer and invitation states, `VerificationRoom.tsx` check states,
    `RecordSections.tsx` vouch states, `help/page.tsx` ticket states, `seo/page.tsx` scan
    states, `studio` plan states. Each table wants its own label map, like STATE_LABEL.
@@ -34,18 +34,18 @@ words. These remain, each with the rewrite the audit proposed; take them in orde
    operator lifts that.` "That field is not open for posting yet." → add "An operator opens
    fields; ask from Help." "Start signing in again." → "That sign-in step expired. Start
    again from the sign-in page."
-7. `jobs/[code]/edit/page.tsx` one sentence for two cases → "Somebody holds this job; talk
+7. Done 2026-10-15. Was: `jobs/[code]/edit/page.tsx` one sentence for two cases → "Somebody holds this job; talk
    to them in the job room." / "This job is {label}; it cannot be edited."
-8. UUIDs shown to members: `admin/acts/reports.ts` "quoting report ${r.id}", help's report
+8. Done 2026-10-15 (`shortRef("RP", id)`; the appeal link carries the id). Was: UUIDs shown to members: `admin/acts/reports.ts` "quoting report ${r.id}", help's report
    rows and the appeal form → a short reference like the ticket's.
-9. Lower-case sentence starts from enums: "upheld. The reporter…", "Appeal ${decision}",
+9. Done earlier (no such string remains). Was: lower-case sentence starts from enums: "upheld. The reporter…", "Appeal ${decision}",
    "The door is now \"score\"." → capitalise and label.
 10. `help/page.tsx` "or the card link where the host takes cards" → "or, where card payment
     is on, a link to pay by card." "rail" → "payment provider" in help and on the invoice.
 11. `premium/page.tsx` "Fee 2.5% on settled work" is hard-coded; render the plan's fee.
 12. `core/authz.ts` restricted sentence: fall back without "no reason recorded"; add
     "Appeal from Help."
-13. Reassurance about the implementation: "read from the jobs", "Timeline, from stored
+13. Done 2026-10-15. Was: Reassurance about the implementation: "read from the jobs", "Timeline, from stored
     dates", "Every figure here is computed by the platform", "on the same number the door
     tests" → cut, or say it to the reader.
 14. Strings that promise mail, Stripe or the worker without saying so locally: README and

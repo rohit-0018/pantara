@@ -27,7 +27,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
           {"licences" in f && <div><dt className="text-ink-3 text-[12px] uppercase tracking-wide">Confirmed licences</dt><dd>{f.licences?.join(", ") || "none confirmed"}</dd></div>}
           {"entityCheckPassed" in f && <div><dt className="text-ink-3 text-[12px] uppercase tracking-wide">Entity check</dt><dd>{f.entityCheckPassed ? "passed" : "not passed"}</dd></div>}
         </dl>
-        <p className="mt-5 text-[12.5px] text-ink-3">Every figure here is computed by the platform from confirmed work and checks; the company cannot edit it. <Link className="underline" href={`/record/${c.handle}`}>Open the public record</Link>.</p>
+        <p className="mt-5 text-[12.5px] text-ink-3">Every figure here comes from confirmed work and passed checks; the company cannot edit it. <Link className="underline" href={`/record/${c.handle}`}>Open the public record</Link>.</p>
       </Room>
     </div>
   );

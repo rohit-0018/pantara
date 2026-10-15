@@ -10,6 +10,7 @@ import { openTicketAction } from "@/app/_actions/support";
 import { appealAction } from "@/app/_actions/moderation";
 import { myCases } from "@/modules/moderation/queries";
 import { stateWord } from "@/ui/labels";
+import { shortRef } from "@/core/ids";
 
 export const metadata = { title: "Help" };
 
@@ -54,7 +55,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Room>
           <div className="font-semibold">Reports and appeals</div>
           <ul className="mt-3 grid gap-2 text-[13.5px]">
-            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · report <Mono>{r.id}</Mono> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{({ open: "open", in_review: "being looked at", decided: "decided" } as Record<string, string>)[r.state] ?? r.state}{r.decision && ` · ${r.decision}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">· {r.decision_reason}</span>}</span></li>)}
+            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · <Mono>{shortRef("RP", r.id)}</Mono> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{stateWord("report", r.state)}{r.decision && ` · ${stateWord("decision", r.decision)}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">· {r.decision_reason}</span>}</span></li>)}
             {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{stateWord("appeal", a.state)}{a.decision && ` · ${stateWord("decision", a.decision)}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
           </ul>
         </Room>
@@ -65,7 +66,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <p className="text-[13.5px] text-ink-2 mt-1">A decision against your company (a restriction, a removed post, a dismissed report) can be appealed; you see where it has got to here.</p>
           <ActForm gate={actor ? allowed(actor, "company.edit", null) : undefined} action={appealAction} submit="Appeal" tone="line" className="mt-3 grid md:grid-cols-2 gap-3" follow={false}>
             <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={sp.appeal ? "A decided report against us" : ""} /></Field>
-            <Field label="Report id (filled in from the decision above; an upheld appeal reverses that decision)"><Input name="reportId" defaultValue={sp.appeal ?? ""} /></Field>
+            {sp.appeal ? <div><input type="hidden" name="reportId" value={sp.appeal} /><p className="text-[13.5px] mt-6">About report <Mono>{shortRef("RP", sp.appeal)}</Mono>; an upheld appeal reverses that decision.</p></div> : <Field label="Report, if it is about one (press 'appeal it' beside the decision above to fill this in)"><Input name="reportId" /></Field>}
             <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>
           </ActForm>
         </Room>

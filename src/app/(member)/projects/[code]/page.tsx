@@ -72,7 +72,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
           {p.isOwner && <ActForm gate={canAct} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
         </Room>
         <Room>
-          <Meta>Timeline, from stored dates</Meta>
+          <Meta>Timeline</Meta>
           {p.timeline.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing has happened yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{p.timeline.map((t, i) => <li key={i}><span className="text-ink-3">{fmtDateTime(t.at, tz)}</span> · <Mono>{t.code}</Mono> {t.what}</li>)}</ul>}
         </Room>
       </div>

@@ -32,6 +32,9 @@ export async function nextSequence(tx: Kysely<DB>, name: string): Promise<bigint
 }
 
 /** public code like J-PR7F3KQ: prefix, field, then 5 base32 chars from a sequence */
+/** A reference a person can quote for a row that has no public code: the id's tail, like a ticket's. */
+export const shortRef = (prefix: string, id: string) => `${prefix}-${id.replace(/-/g, "").slice(-6).toUpperCase()}`;
+
 export function publicCode(prefix: string, field: string, n: bigint): string {
   let x = n;
   let out = "";

@@ -7,6 +7,7 @@ import { mySocieties, societyById } from "@/modules/societies/queries";
 import { JobForm } from "@/modules/jobs/ui/JobForm";
 import { Room, Display, Lead } from "@/ui/prim";
 import { editAction } from "@/app/_actions/jobs";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 
 export default async function EditJob({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -26,7 +27,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
     <div className="grid gap-6 pt-2 max-w-[860px]">
       <Room>
         <Display>Edit {job.code}</Display>
-        <Lead className="mt-2">{editable ? "Every change is written to the job's history with your name and the time." : "Somebody holds this job, or it is no longer open; it cannot be edited now."}</Lead>
+        <Lead className="mt-2">{editable ? "Every change is written to the job's history with your name and the time." : job.holder_company_id ? "Somebody holds this job; talk to them in the job room." : `This job is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}; it cannot be edited.`}</Lead>
         {editable && <div className="mt-6"><JobForm action={editAction} submit="Save changes" hidden={{ jobId: job.id }} fields={fields} jobTypes={types} societies={rooms} values={{ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code, price: (Number(job.price) / 100).toFixed(2), currency: job.currency, deadline: local, criteria: job.criteria, paymentTerms: job.paymentTerms, visibility: job.visibility, societyId: job.society_id }} /></div>}
       </Room>
     </div>
