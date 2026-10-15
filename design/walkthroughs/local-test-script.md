@@ -70,6 +70,9 @@ Sign-in is rate-limited per email (see `src/core/rate.ts`); after many sign-ins 
 1. `/wire`: your two posts with a reply, a quote and a like; post a reply; follow a topic; the "following" lens.
 2. `/projects` → Explorer v2: two jobs, a dependency (the second is blocked until the first confirms), an invitation out to Tessellate.
 3. `/studio` → "Testnet explorer launch": priced rows, one posted; post the rest → a project.
+   Cut something new: "Harden and audit our settlement contracts, add an invariant fuzz suite, then deploy to production" → "Based on a written-up trade: audit-and-ship", five rows, each with a phase pill (verify/build/ship), a scope and done criteria the template wrote.
+   Cut something no trade covers (with the Claude engine): "A mobile wallet for a Cosmos chain with staking, a fiat on-ramp, a security review and a launch page" → "Cut by the model: <its title>", rows in the same shape; typeCodes only from the registry; takes 20–60 s.
+   Cut nonsense: "Write me a limerick about a lighthouse keeper" → refused, no credits spent.
 4. `/assistant`: a thread of two answers with sources and the credits each cost; ask "What am I owed?" again → answered from the record.
    On any page press "Ask about this page" (top bar; on a phone under More) → the assistant opens with a card about that screen; ask "what can I do here?" → answered for free with a link back to the screen. "What is the inbox page for?" works from anywhere. Also try: "what is waiting on me", "how do I end a session", "J-<code> status" or "what happens next" from a job page, and "cut: a settlement layer taken to mainnet with an orderbook" (the Studio's 4 credits; the answer links the plan).
 5. `/prices`: a saved view "Front end, this year", an alert; figures under the threshold say "thin".
