@@ -13,6 +13,8 @@ const name = `pantara_test_${process.pid}_${Math.random().toString(36).slice(2, 
 const url = admin.replace(/\/[^/]*$/, `/${name}`);
 process.env.DATABASE_URL = url;
 process.env.DATABASE_URL_UNPOOLED = url;
+// mail templates exist in every test, as in the app through the registry; loaded after the env lines above, since an import would read the env first
+await import("@/modules/accounts/mail"); await import("@/modules/notifications/mail"); await import("@/modules/support/mail");
 
 beforeAll(async () => {
   const sql = postgres(admin, { max: 1, onnotice: () => {} });
