@@ -22,7 +22,7 @@ export default async function Reports() {
         {q.reports.length === 0 ? <div className="mt-5"><EmptyState title="Nothing reported" what="Reports from the feed, records, conversations and jobs land here." /></div> : (
           <div className="grid gap-2 mt-5">{q.reports.map((r) => (
             <Card key={r.id} tone="sunk" className="py-3 text-[13.5px]">
-              <div><Pill>{stateWord("report", r.state)}</Pill> <Mono>{shortRef("RP", r.id)}</Mono> · <b>{r.kind}</b> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
+              <div><Pill>{stateWord("report", r.state)}</Pill> <Mono>{shortRef("RP", r.id)}</Mono> · <b>{r.kind}</b> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · handled by {r.owner_email}</>}</div>
               <p className="mt-1">{r.reason}</p>
               {r.evidence && <p className="mt-1 text-[12.5px] text-ink-3 whitespace-pre-wrap">{typeof r.evidence === "string" ? r.evidence : Object.values(r.evidence as Record<string, unknown>).filter((v) => typeof v === "string").join(" · ")}</p>}
               {r.decision ? <p className="mt-1 text-ink-2">Decided: {stateWord("decision", r.decision)} · {r.decision_reason}</p> : (

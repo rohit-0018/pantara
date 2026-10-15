@@ -32,8 +32,8 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
         <Display className="mt-1">{t.title ?? others.map((o) => o.name).join(", ")}</Display>
         <Lead className="mt-1">With {others.map((o) => <Link key={o.company_id} className="underline" href={`/record/${o.handle}`}>{o.name}</Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}{others.length === 1 && <> · <Link className="underline" href={`/with/${others[0]!.handle}`}>your shared page</Link></>}</Lead>
         <div className="mt-3 flex gap-2 flex-wrap">
-          <ActForm gate={canAct} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute"} tone="line" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
-          <ActForm gate={canAct} action={archiveAction} submit={t.me.archived ? "Unarchive" : "Archive"} tone="line"><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.archived ? "0" : "1"} /></ActForm>
+          <ActForm gate={canAct} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute · no notifications from this room"} tone="line" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
+          <ActForm gate={canAct} action={archiveAction} submit={t.me.archived ? "Unarchive" : "Archive · hidden until somebody writes"} tone="line"><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.archived ? "0" : "1"} /></ActForm>
           <ActForm gate={canAct} action={reportConversationAction} submit="Report" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="conversationId" value={t.id} /><Input name="reason" placeholder="why" className="py-1" required aria-label="Reason for the report" /></ActForm>
         </div>
       </Room>
