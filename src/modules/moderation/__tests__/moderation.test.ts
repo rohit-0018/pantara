@@ -33,6 +33,7 @@ describe("reports and appeals", () => {
     expect((await myCases(b.co.id)).reports.find((x) => x.id === pr.reportId)).toMatchObject({ against: true, decision: "upheld" });
     expect((await myCases(a.co.id)).reports.find((x) => x.id === pr.reportId)).toMatchObject({ against: false });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("report.upheld_against");
+    expect(await appeal({ reportId: pr.reportId, about: "Not mine to appeal", body: "The reporter cannot flip a decision about somebody else's post." }, { actor: a.actor })).toMatchObject({ ok: false, code: "not-found" }); // security review L1
     const ap = shows(await appeal({ reportId: pr.reportId, about: "My removed post", body: "It was a real post about real work, not spam at all." }, { actor: b.actor }));
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ id: ap.appealId, state: "open" });
     expect(await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "On review it is not spam." }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-found" });

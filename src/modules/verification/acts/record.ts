@@ -23,7 +23,7 @@ export const recordResult = defineAct({
 
     const label = KIND_LABEL[row.kind as keyof typeof KIND_LABEL];
     const recipients = row.company_id
-      ? (await tx.selectFrom("memberships").select("person_id").where("company_id", "=", row.company_id).where("role", "in", ["owner", "manager"]).execute()).map((m) => m.person_id)
+      ? (await tx.selectFrom("memberships").select("person_id").where("company_id", "=", row.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute()).map((m) => m.person_id)
       : [row.person_id!];
     for (const personId of recipients) {
       await notify(tx, {

@@ -3,6 +3,8 @@ import "../mail";
 import { z } from "zod";
 import { TOTP } from "otpauth";
 import { safePath } from "@/core/public-routes";
+import { db } from "@/core/db/client";
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { within } from "@/core/rate";
@@ -61,7 +63,8 @@ export const signIn = defineAct({
 async function spendTicket(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], ticket: string): Promise<string> {
   const [id, raw] = ticket.split(".");
   if (!id || !raw) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
-  const row = await tx.selectFrom("email_codes").selectAll().where("id", "=", id).where("purpose", "=", "signin_2fa").where("used_at", "is", null).forUpdate().executeTakeFirst();
+  // no row lock here: a miss is counted from outside the transaction, and a lock would make that wait on itself
+  const row = await tx.selectFrom("email_codes").selectAll().where("id", "=", id).where("purpose", "=", "signin_2fa").where("used_at", "is", null).executeTakeFirst();
   if (!row || new Date(row.expires_at) < new Date() || hashCode(raw, id) !== row.code_hash) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
   if (row.attempts >= 5) throw new Refused("Too many tries. Start signing in again.", "too-many");
   return row.id;
@@ -71,6 +74,7 @@ export const signInSecond = defineAct({
   name: "accounts.signInSecond",
   input: SignInSecondInput.extend({ device: Device, to: z.string().max(500).optional() }),
   requires: "none",
+  rate: { gate: "signin.second", subject: (i) => i.ticket.split(".")[0] ?? "none" },
   async run({ input, tx, emit }) {
     const ticketId = await spendTicket(tx, input.ticket);
     const row = await tx.selectFrom("email_codes").select(["person_id", "attempts"]).where("id", "=", ticketId).executeTakeFirstOrThrow();
@@ -79,16 +83,18 @@ export const signInSecond = defineAct({
     const totp = secret ? new TOTP({ secret, digits: 6, period: 30 }) : null;
     const delta = totp ? totp.validate({ token: input.code, window: 1 }) : null;
     if (delta === null) {
-      await tx.updateTable("email_codes").set({ attempts: row.attempts + 1 }).where("id", "=", ticketId).execute();
+      await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", ticketId).execute(); // outside the act transaction: the refusal must not roll the miss back
       throw new Refused("That code is not right.", "wrong-code");
     }
-    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).execute();
+    const spent = await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).where("used_at", "is", null).executeTakeFirst();
+    if (!Number(spent.numUpdatedRows)) throw new Refused("That sign-in step was already used. Start again from the sign-in page.", "bad-ticket"); // one ticket opens one session
     return finish(tx, emit, person.id, input.device ?? { ua: "", ip: null, country: null }, input.to);
   },
 });
 
 export const signInWithRecovery = defineAct({
   name: "accounts.signInWithRecovery",
+  rate: { gate: "signin.second", subject: (i) => i.ticket.split(".")[0] ?? "none" },
   input: RecoveryInput.extend({ device: Device, to: z.string().max(500).optional() }),
   requires: "none",
   async run({ input, tx, emit }) {
@@ -97,11 +103,12 @@ export const signInWithRecovery = defineAct({
     const hash = sha256(input.recoveryCode.replace(/[\s-]/g, "").toLowerCase());
     const rc = await tx.selectFrom("recovery_codes").selectAll().where("person_id", "=", row.person_id).where("code_hash", "=", hash).where("used_at", "is", null).executeTakeFirst();
     if (!rc) {
-      await tx.updateTable("email_codes").set({ attempts: row.attempts + 1 }).where("id", "=", ticketId).execute();
+      await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", ticketId).execute(); // outside the act transaction: the refusal must not roll the miss back
       throw new Refused("That recovery code is not right or was already used.", "wrong-code");
     }
     await tx.updateTable("recovery_codes").set({ used_at: new Date() }).where("person_id", "=", row.person_id).where("code_hash", "=", hash).execute();
-    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).execute();
+    const spent = await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).where("used_at", "is", null).executeTakeFirst();
+    if (!Number(spent.numUpdatedRows)) throw new Refused("That sign-in step was already used. Start again from the sign-in page.", "bad-ticket"); // one ticket opens one session
     await emit({ name: "recovery_code.used", subjectType: "person", subjectId: row.person_id });
     return finish(tx, emit, row.person_id, input.device ?? { ua: "", ip: null, country: null }, input.to);
   },

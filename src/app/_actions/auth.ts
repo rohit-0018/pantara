@@ -19,17 +19,20 @@ export async function joinAction(_: Outcome | null, data: FormData): Promise<Out
     consent: { analytics: data.get("analytics") === "on" }, device: await deviceFromRequest(),
   }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
-  return out;
+  return withoutSecrets(out);
 }
+
+/** The cookie carries the session; the response must not (it would sit in React state and any proxy log). */
+function withoutSecrets(out: Outcome): Outcome { return out.ok ? { ...out, shows: undefined } : out; }
 
 export async function signInAction(_: Outcome | null, data: FormData): Promise<Outcome> {
   const out = await signIn({ email: str(data, "email"), password: str(data, "password"), to: str(data, "to"), device: await deviceFromRequest() }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object") {
     const s = out.shows as { sessionToken?: string; needs?: string; ticket?: string };
     if (s.sessionToken) await setSessionCookie(s.sessionToken);
-    if (s.needs === "2fa" && s.ticket) return { ...out, href: `/enter/second?ticket=${encodeURIComponent(s.ticket)}${str(data, "to") ? `&to=${encodeURIComponent(str(data, "to")!)}` : ""}` };
+    if (s.needs === "2fa" && s.ticket) return { ...withoutSecrets(out), href: `/enter/second?ticket=${encodeURIComponent(s.ticket)}${str(data, "to") ? `&to=${encodeURIComponent(str(data, "to")!)}` : ""}` };
   }
-  return out;
+  return withoutSecrets(out);
 }
 
 export async function signInSecondAction(_: Outcome | null, data: FormData): Promise<Outcome> {
@@ -38,7 +41,7 @@ export async function signInSecondAction(_: Outcome | null, data: FormData): Pro
     ? await signInWithRecovery({ ticket: str(data, "ticket"), recoveryCode: recovery, to: str(data, "to"), device: await deviceFromRequest() }, { actor: null })
     : await signInSecond({ ticket: str(data, "ticket"), code: str(data, "code"), to: str(data, "to"), device: await deviceFromRequest() }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
-  return out;
+  return withoutSecrets(out);
 }
 
 export async function verifyAction(_: Outcome | null, data: FormData): Promise<Outcome> {

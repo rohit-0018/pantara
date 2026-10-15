@@ -58,6 +58,7 @@ export const confirmEmailChange = defineAct({
   name: "accounts.confirmEmailChange",
   input: ConfirmEmailChangeInput,
   requires: "verified",
+  rate: { gate: "code.person", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const { targetEmail } = await spendCode(tx, actor.personId, "change_email", input.code);

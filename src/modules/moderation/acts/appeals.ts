@@ -32,8 +32,8 @@ export const appeal = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     if (input.reportId) {
-      const r = await tx.selectFrom("reports").select(["id", "state", "kind", "subject_id"]).where("id", "=", input.reportId).executeTakeFirst();
-      if (!r) throw new Refused("No such report.", "not-found");
+      const r = await tx.selectFrom("reports").select(["id", "state", "kind", "subject_id", "subject_company_id"]).where("id", "=", input.reportId).executeTakeFirst();
+      if (!r || r.subject_company_id !== actor.companyId) throw new Refused("No such report.", "not-found"); // only the company it was decided against may appeal
       if (r.state !== "decided") throw new Refused("Only a decided report can be appealed.", "not-decided");
       await tx.updateTable("reports").set({ state: "appealed" }).where("id", "=", r.id).execute();
     }

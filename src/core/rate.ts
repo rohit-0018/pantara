@@ -12,6 +12,8 @@ export const LIMITS = {
   "signin.ip": [60, "15m"],
   "join.ip": [5, "1h"],
   "code.person": [20, "1h"],
+  "signin.second": [10, "15m"],
+  "faults.report": [20, "1h"],
   "reset.email": [3, "1h"],
   "jobs.post": [30, "1h"],
   "messages.send.hour": [120, "1h"],

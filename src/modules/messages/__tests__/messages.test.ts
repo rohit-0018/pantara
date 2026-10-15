@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
+import { fileForViewer } from "@/core/files";
 import "../events";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
 import { myCases } from "@/modules/moderation/queries";
@@ -75,6 +76,9 @@ describe("messages", () => {
     const t = (await thread(room, poster.co.id))!;
     expect(t.messages.map((m) => m.state)).toEqual(["delivered", "delivered"]);
     expect(t.messages[1]!.mime).toBe("image/png");
+    const fileId = t.messages[1]!.file_id!;
+    expect((await fileForViewer(fileId, poster.actor))?.id).toBe(fileId); // the recipient reads what was sent to the room (security review L11)
+    expect(await fileForViewer(fileId, stranger.actor)).toBeNull();
     expect((await mute({ conversationId: room, on: true }, { actor: poster.actor })).ok).toBe(true);
     const before = (await db().selectFrom("notifications").select("id").where("person_id", "=", poster.p.id).execute()).length;
     await send({ conversationId: room, body: "Ping" }, { actor: holder.actor });

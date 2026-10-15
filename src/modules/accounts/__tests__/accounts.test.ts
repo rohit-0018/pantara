@@ -262,8 +262,14 @@ describe("credentials", () => {
     const ticket = (first.ok && first.shows && "ticket" in first.shows && first.shows.ticket)!;
     const wrong = await signInSecond({ ticket, code: "000000", device }, { actor: null });
     expect(wrong.ok).toBe(false);
+    expect(Number((await db().selectFrom("email_codes").select("attempts").where("id", "=", String(ticket).split(".")[0]!).executeTakeFirstOrThrow()).attempts)).toBe(1); // the miss counts although the act rolled back (security review H2)
     const right = await signInSecond({ ticket, code: totp.generate(), device }, { actor: null });
     expect(right.ok).toBe(true);
+    const locked = await signIn({ email: a.email, password: PW, device }, { actor: null });
+    const ticketL = (locked.ok && locked.shows && "ticket" in locked.shows && locked.shows.ticket)!;
+    for (let i = 0; i < 5; i++) await signInSecond({ ticket: ticketL, code: "111111", device }, { actor: null });
+    const sixth = await signInSecond({ ticket: ticketL, code: totp.generate(), device }, { actor: null });
+    expect(sixth.ok).toBe(false); if (!sixth.ok) expect(sixth.code).toBe("too-many"); // five misses spend the ticket, even with the right code after
     const again = await signIn({ email: a.email, password: PW, device }, { actor: null });
     const ticket2 = (again.ok && again.shows && "ticket" in again.shows && again.shows.ticket)!;
     const rec = await signInWithRecovery({ ticket: ticket2, recoveryCode: codes[0]!, device }, { actor: null });

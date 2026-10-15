@@ -19,7 +19,11 @@ async function ensureHold(e: Emitted, tx: Tx) {
   if (e.name === "job.posted" && wanted !== "on_post") return;
   const existing = await tx.selectFrom("holds").select(["id", "state"]).where("job_id", "=", job.id).executeTakeFirst();
   if (existing) {
-    if (existing.state === "pending") await tx.updateTable("holds").set({ amount: BigInt(job.price), payee_company_id: job.holder_company_id }).where("id", "=", existing.id).execute();
+    if (existing.state === "pending") {
+      const before = await tx.selectFrom("holds").select("amount").where("id", "=", existing.id).executeTakeFirstOrThrow();
+      // a new amount voids any checkout or reference issued for the old one
+      await tx.updateTable("holds").set({ amount: BigInt(job.price), payee_company_id: job.holder_company_id, ...(BigInt(before.amount) !== BigInt(job.price) ? { rail_ref: null } : {}) }).where("id", "=", existing.id).execute();
+    }
     return;
   }
   const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.features").where("companies.id", "=", job.company_id).executeTakeFirst();

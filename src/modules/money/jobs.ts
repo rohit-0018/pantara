@@ -47,7 +47,16 @@ export async function processWebhook(webhookId: string) {
       if (plan) {
         // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
         await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
-      } else await markHeld(t, holdId, ref, emit);
+      } else {
+        // the payment must match the hold as it stands now: a session made for an earlier, smaller amount proves nothing for a bigger one
+        const h = await t.selectFrom("holds").select(["amount", "currency"]).where("id", "=", holdId).executeTakeFirst();
+        const paid = obj.amount_total ?? obj.amount_received ?? obj.amount;
+        const cur = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
+        if (!h) throw new Error(`webhook names hold ${holdId}, which does not exist`);
+        if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
+          await recordFault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, stack: null, requestId: w.event_id, personId: null });
+        } else await markHeld(t, holdId, ref, emit);
+      }
     } else if (w.kind === "charge.refunded") {
       if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => recordFault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {

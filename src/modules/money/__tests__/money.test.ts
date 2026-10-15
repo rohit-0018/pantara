@@ -228,7 +228,7 @@ describe("stripe webhooks", () => {
     const { jobId } = await postAndAccept(poster.actor, holder.actor);
     const hold = (await holdForJob(jobId))!;
     const secret = "whsec_test";
-    const payload = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_1", payment_intent: "pi_1", metadata: { hold_id: hold.id } } } });
+    const payload = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_1", payment_intent: "pi_1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } });
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret), secret)).toBe(true);
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, "whsec_other"), secret)).toBe(false);
     expect(verifyStripeSignature(payload, signStripePayloadForTests(payload, secret, Date.now() - 600_000), secret)).toBe(false);
@@ -256,6 +256,25 @@ describe("stripe webhooks", () => {
     const row = await db().selectFrom("rail_webhooks").select(["processed_at", "error"]).where("id", "=", orphan.id).executeTakeFirstOrThrow();
     expect(row.processed_at).toBeNull();
     expect(row.error).toContain("hold_id");
+  });
+
+  it("a payment that does not match the hold's amount or currency leaves it pending with a fault; a changed price voids the old checkout reference", async () => {
+    // security review 2026-10-15 H1
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const short = await storeWebhook("stripe", "evt_short", "checkout.session.completed", JSON.stringify({ id: "evt_short", type: "checkout.session.completed", data: { object: { id: "cs_s", payment_intent: "pi_s", amount_total: 100, currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    await processWebhook(short.id);
+    expect((await holdForJob(jobId))!.state).toBe("pending");
+    expect((await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").orderBy("at", "desc").executeTakeFirst())?.message).toContain("left pending");
+    const wrongCur = await storeWebhook("stripe", "evt_cur", "checkout.session.completed", JSON.stringify({ id: "evt_cur", type: "checkout.session.completed", data: { object: { id: "cs_c", payment_intent: "pi_c", amount_total: Number(hold.amount), currency: "usd", metadata: { hold_id: hold.id } } } }));
+    await processWebhook(wrongCur.id);
+    expect((await holdForJob(jobId))!.state).toBe("pending");
+    const exact = await storeWebhook("stripe", "evt_ok", "checkout.session.completed", JSON.stringify({ id: "evt_ok", type: "checkout.session.completed", data: { object: { id: "cs_ok", payment_intent: "pi_ok", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    await processWebhook(exact.id);
+    expect((await holdForJob(jobId))!).toMatchObject({ state: "held", rail_ref: "pi_ok" });
+    await balanced();
   });
 
   it("a USDC job holds on the usdc rail: instructions name the coin and the memo, the operator confirms the transfer, release waits on the operator", async () => {

@@ -13,6 +13,7 @@ export const verifyEmail = defineAct({
   name: "accounts.verifyEmail",
   input: VerifyInput,
   requires: "session",
+  rate: { gate: "code.person", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     if (actor.verified) return did("Your address is already confirmed.", { href: "/" });

@@ -40,6 +40,12 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   const isPublicImage = file.kind === "logo" || file.kind === "photo";
   const isDocument = file.kind === "document";
   if (mine || isPublicImage || actor?.operator) return file;
+  if (file.kind === "attachment" && actor?.companyId) {
+    // a message's file belongs to the room: anyone still in that room may read it
+    const inRoom = await db().selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
+      .select("m.id").where("m.file_id", "=", file.id).where("cm.company_id", "=", actor.companyId).where("cm.left_at", "is", null).where("m.state", "<>", "held").executeTakeFirst();
+    return inRoom ? file : null;
+  }
   if (isDocument && file.owner_company_id) {
     // a document follows its record's visibility (default public), decided by the resolver
     const { viewerKindFor, visibilityOf, visible } = await import("./visibility");

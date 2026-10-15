@@ -25,7 +25,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   if (!self && !listed) return null;
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);
-  const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, views, viewOpt, history] = await Promise.all([
+  const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, views, viewOpt, history, tallyAccepted] = await Promise.all([
     db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute(),
     db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst(),
     db().selectFrom("documents as d").innerJoin("files as fl", "fl.id", "d.file_id").select(["d.id", "d.kind", "d.title", "d.issued_by", "d.valid_until", "d.created_at", "d.file_id", "fl.mime", "fl.bytes"]).where("d.company_id", "=", company.id).orderBy("d.created_at", "desc").execute(),
@@ -43,6 +43,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     db().selectFrom("record_views").select([sql<number>`count(*)`.as("n"), sql<string[]>`array_remove(array_agg(distinct country), null)`.as("countries")]).where("company_id", "=", company.id).where("at", ">", new Date(Date.now() - 30 * 86400_000)).executeTakeFirst(),
     db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
     db().selectFrom("score_history as h").leftJoin("events as e", "e.id", "h.cause_event_id").select(["h.at", "h.score", "h.components", "h.cause_event_id", "e.name as cause_name", "e.data as cause_data"]).where("h.company_id", "=", company.id).orderBy("h.at", "desc").limit(60).execute(),
+    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("holder_company_id", "=", company.id).where("state", "in", ["accepted", "delivered", "confirmed", "paid", "disputed", "handed_back"]).executeTakeFirst(), // Figure 5: jobs this company took on, ever
   ]);
   const hiddenIds = new Set(hidden.map((h) => h.job_id));
   const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));
@@ -69,6 +70,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     fields: can("fields") ? fields : [], people: Number(people?.n ?? 0),
     documents: can("documents") ? documents : [], licences: can("licences") ? licences : [],
     deliveries: visibleDeliveries, deliveriesTotal: deliveries.length, concentration,
+    tallies: { delivered: deliveries.length, accepted: Number(tallyAccepted?.n ?? 0), failed: components?.delivery?.failures ?? 0 },
     social: can("social") ? social : [],
     profiles: can("personal_profile") && company.personal_profile_attached ? owners.filter((o) => o.bio || o.headline) : [],
     vouches: can("vouches") ? vouches : [],

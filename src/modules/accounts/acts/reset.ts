@@ -31,6 +31,7 @@ export const resetPassword = defineAct({
   name: "accounts.resetPassword",
   input: ResetInput,
   requires: "none",
+  rate: { gate: "code.person", subject: (i) => i.email },
   async run({ input, tx, emit }) {
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     const person = await tx.selectFrom("persons").select(["id", "verified_at"]).where("email", "=", input.email).executeTakeFirst();

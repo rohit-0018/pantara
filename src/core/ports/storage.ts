@@ -24,17 +24,3 @@ export function storage(): Storage {
   return diskStorage;
 }
 
-/** Signed, expiring token for /f/[id] (viewer-bound). */
-export function fileToken(fileId: string, personId: string, ttlSec = 600): string {
-  const exp = Math.floor(Date.now() / 1000) + ttlSec;
-  const sig = createHmac("sha256", env().APP_KEY).update(`${fileId}:${personId}:${exp}`).digest("base64url");
-  return `${exp}.${sig}`;
-}
-
-export function checkFileToken(fileId: string, personId: string, token: string): boolean {
-  const [expS, sig] = token.split(".");
-  const exp = Number(expS);
-  if (!exp || !sig || exp < Math.floor(Date.now() / 1000)) return false;
-  const expect = createHmac("sha256", env().APP_KEY).update(`${fileId}:${personId}:${exp}`).digest("base64url");
-  return sig === expect;
-}

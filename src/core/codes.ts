@@ -1,4 +1,5 @@
 // Six-digit codes: issue, check with attempt limits, spend. Shared by verify, reset, change-email, 2FA.
+import { sql } from "kysely";
 import { db, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
 import { hashCode, sixDigitCode } from "./secret";
@@ -32,9 +33,9 @@ export async function spendCode(t: Tx, personId: string, purpose: Purpose, code:
   if (new Date(row.expires_at) < new Date()) throw new Refused("That code has expired. Ask for a new one.", "expired");
   if (row.attempts >= MAX_ATTEMPTS) throw new Refused("Too many wrong tries for that code. Ask for a new one.", "too-many");
   if (hashCode(code, row.id) !== row.code_hash) {
-    const attempts = row.attempts + 1;
-    // outside the act's transaction: a refusal rolls the act back, the miss must still count
-    await db().updateTable("email_codes").set({ attempts }).where("id", "=", row.id).execute();
+    // outside the act's transaction and atomic: a refusal rolls the act back, and concurrent misses must each count
+    const bumped = await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", row.id).returning("attempts").executeTakeFirst();
+    const attempts = Number(bumped?.attempts ?? row.attempts + 1);
     throw new Refused(attempts >= MAX_ATTEMPTS ? "That was the last try for this code. Ask for a new one." : `That code is not right. ${MAX_ATTEMPTS - attempts} tries left.`, "wrong-code");
   }
   await t.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", row.id).execute();

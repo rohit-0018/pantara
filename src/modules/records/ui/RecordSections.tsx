@@ -35,6 +35,11 @@ export function Deliveries({ r, tz, gate }: { r: RecordView; tz: Fmt | string; g
   const self = r.viewerKind === "self";
   return (
     <Card>
+      <div className="grid grid-cols-3 gap-3 mb-3 text-[12.5px]">
+        <div><div className="font-display font-[800] text-[22px] leading-none">{r.tallies.delivered}</div><div className="text-ink-3">delivered and confirmed</div></div>
+        <div><div className="font-display font-[800] text-[22px] leading-none">{r.tallies.accepted}</div><div className="text-ink-3">taken on, ever</div></div>
+        <div><div className="font-display font-[800] text-[22px] leading-none">{r.tallies.failed}</div><div className="text-ink-3">handed back after delivery or lost a dispute</div></div>
+      </div>
       <Meta>Deliveries · {r.deliveriesTotal} confirmed{r.concentration > 0 && <> · {Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`}</>}</Meta>
       {r.deliveries.length === 0 ? <EmptyState title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
         <ul className="mt-3 grid gap-2">{r.deliveries.map((d) => (
