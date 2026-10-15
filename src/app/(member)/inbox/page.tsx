@@ -27,7 +27,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       <Room>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div><Display>Inbox</Display><Lead className="mt-2">Every conversation persists. A room opens for each job you are in, with both parties.</Lead>
-            <p className="mt-2 text-[13px] text-ink-2">{requests} waiting on you · {unread} unread · {rooms} {rooms === 1 ? "room" : "rooms"} that built themselves</p>
+            <p className="mt-2 text-[13px] text-ink-2">{requests} request{requests === 1 ? "" : "s"} waiting on you · {unread} unread · {rooms} job {rooms === 1 ? "room" : "rooms"}, opened when a job was accepted</p>
             <nav className="mt-3 flex gap-2 text-[12.5px]" aria-label="Kind">{([["", "All"], ["direct", "People"], ["job", "Rooms"], ["society", "Societies"]] as const).map(([k, label]) => <Link key={k} href={k ? `/inbox?kind=${k}${sp.archived === "1" ? "&archived=1" : ""}` : sp.archived === "1" ? "/inbox?archived=1" : "/inbox"} className={`rounded-full px-3 py-1 ${(sp.kind ?? "") === k ? "bg-line" : "bg-sunk"}`}>{label}</Link>)}</nav>
           </div>
           <div className="flex gap-2"><ButtonLink href="/inbox/requests" tone={requests ? "brand" : "quiet"}>Requests{requests ? ` · ${requests}` : ""}</ButtonLink><ButtonLink href={sp.archived === "1" ? "/inbox" : "/inbox?archived=1"} tone="line">{sp.archived === "1" ? "Back to inbox" : "Archived"}</ButtonLink></div>

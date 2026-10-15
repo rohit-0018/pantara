@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { stateWord } from "@/ui/labels";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -33,7 +34,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   return (
     <div className="grid gap-5 pt-2">
       <Room>
-        <Meta>Cut from {plan.from_label} · <Pill>{plan.path}</Pill> <Pill>{plan.state}</Pill>{plan.project && <> · <Link className="underline" href={`/projects/${plan.project.code}`}>project {plan.project.code}</Link></>}</Meta>
+        <Meta>{plan.path === "template" ? "Based on a written-up trade" : "Cut by the model"}: {(plan.from_label ?? "").replace(/ · (\d+) of (\d+) terms/, " · $1 of its $2 lines matched")} <Pill>{stateWord("studio", plan.state)}</Pill>{plan.project && <> · <Link className="underline" href={`/projects/${plan.project.code}`}>project {plan.project.code}</Link></>}</Meta>
         <Display className="mt-1">{plan.objective.length > 90 ? `${plan.objective.slice(0, 90)}…` : plan.objective}</Display>
         <Lead className="mt-2">Every price is the median of settled work in that field; rows the record is too thin for say so and wait for your figure.</Lead>
         <div className="grid md:grid-cols-3 gap-4 mt-5">

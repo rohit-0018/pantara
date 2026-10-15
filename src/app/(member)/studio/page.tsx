@@ -34,7 +34,7 @@ export default async function Studio() {
           <Meta>Your cuts</Meta>
           <div className="grid gap-2 mt-3">{plans.map((p) => (
             <Card key={p.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
-              <div className="min-w-0"><Link className="font-semibold hover:underline" href={p.state === "refused" ? "#" : `/studio/${p.id}`}>{p.objective.slice(0, 120)}</Link> <Pill className="ml-1">{stateWord("studio", p.state)}</Pill><div className="text-[12.5px] text-ink-3 mt-0.5">{p.state === "refused" ? p.refusal_reason : <>{(p.rows as unknown[]).length} jobs · from {p.from_label} · {fmtDateTime(p.updated_at, actor.settings)}</>}</div></div>
+              <div className="min-w-0"><Link className="font-semibold hover:underline" href={p.state === "refused" ? "#" : `/studio/${p.id}`}>{p.objective.slice(0, 120)}</Link> <Pill className="ml-1">{stateWord("studio", p.state)}</Pill><div className="text-[12.5px] text-ink-3 mt-0.5">{p.state === "refused" ? p.refusal_reason : <>{(p.rows as unknown[]).length} jobs · {(p.from_label ?? "").replace(/ · (\d+) of (\d+) terms/, " · $1 of its $2 lines matched")} · {fmtDateTime(p.updated_at, actor.settings)}</>}</div></div>
               {p.state !== "posted" && <ActForm gate={canAct} action={deletePlanAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="planId" value={p.id} /></ActForm>}
             </Card>
           ))}</div>

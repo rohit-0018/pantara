@@ -37,7 +37,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <div><Display>Network</Display><Lead className="mt-2">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</Lead></div>
           <ButtonLink href="/network/export" tone="line">Export CSV</ButtonLink>
         </div>
-        <div className="grid grid-cols-3 gap-4 mt-5 text-[13px]">{byHop.map((n, i) => <div key={i}><div className="font-display font-[800] text-[28px] tracking-[-0.03em]">{n}</div><div className="text-ink-3">{i === 0 ? "worked with you" : i === 1 ? "one step away" : "two steps away"}</div></div>)}</div>
+        <div className="grid grid-cols-3 gap-4 mt-5 text-[13px]">{byHop.map((n, i) => <div key={i}><div className="font-display font-[800] text-[28px] tracking-[-0.03em]">{n}</div><div className="text-ink-3">{i === 0 ? "worked with you" : i === 1 ? "one introduction away" : "two introductions away"}</div></div>)}</div>
         <form method="get" className="mt-4 grid md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
           <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
           <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="From" /><Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="To" />
@@ -47,7 +47,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       </Room>
       {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} /> : (
         <Room>
-          <Meta>Lines · {edges.length}</Meta>
+          <Meta>Companies you have worked with · {edges.length}</Meta>
           <div className="grid gap-2 mt-3">{edges.map((e) => (
             <Card key={e.id} tone="sunk" className="py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
               <div><span className={e.kind === "dotted" ? "border-b border-dashed border-ink" : "border-b-2 border-ink"}><Link className="font-semibold hover:underline" href={`/record/${e.handle}`}>{e.name}</Link></span>{e.score !== null && <> · score {e.score}</>}{e.kind === "solid" ? <> · {e.jobs} job{e.jobs === 1 ? "" : "s"} · {Object.entries(e.totals).map(([c, v]) => fmt(v, c)).join(" + ")} · {e.first_at && fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</> : " · vouch, dotted"}<div className="mt-1 flex gap-1 flex-wrap">{e.fields.map((f) => hue[f] && <Pill key={f} hue={{ room: hue[f].hue_room, deep: hue[f].hue_deep }}>{hue[f].name}</Pill>)}</div></div>
@@ -69,7 +69,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         <Room>
           <Meta>Available now</Meta>
           {available.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{available.slice(0, 10).map((a) => <li key={a.id}><Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link>{a.note && <span className="text-ink-3"> · {a.note}</span>}{a.until && <span className="text-ink-3"> · until {fmtDate(a.until, tz)}</span>}</li>)}</ul>}
-          <Meta className="mt-5">Gaps · fields with no line</Meta>
+          <Meta className="mt-5">Fields where you know nobody yet</Meta>
           <div className="mt-2 flex gap-1.5 flex-wrap">{holes.map((h) => <Pill key={h.id} hue={{ room: h.hue_room, deep: h.hue_deep }}>{h.name}</Pill>)}{holes.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}</div>
           <Meta className="mt-5">Availability · shown on the market</Meta>
           <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">

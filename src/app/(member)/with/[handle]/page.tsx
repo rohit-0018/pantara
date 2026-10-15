@@ -39,7 +39,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
       <Room>
         <Meta>Shared page · belongs to neither</Meta>
         <Display className="mt-1"><Link className="hover:underline" href={`/record/${p.me.handle}`}>{p.me.name}</Link> <span className="text-ink-3">&</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}>{p.other.name}</Link></Display>
-        <Lead className="mt-2">Every job between the two, open and finished, from the record. Readable by {p.access === "parties" ? "the two parties only" : p.access}{p.party && p.mine !== p.theirs && <>; you opened it to {p.mine}, they to {p.theirs}, and it opens as far as both allow</>}.</Lead>
+        <Lead className="mt-2">Every job between the two, open and finished, from the record. Who may open this page: {p.access === "parties" ? "the two of you" : p.access === "members" ? "any member" : "anyone"}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</Lead>
         <div className="grid md:grid-cols-4 gap-4 mt-5">
           <Figure value={p.counts.all} label="jobs between you" n={p.counts.done} source="confirmed" />
           <Figure value={p.counts.first ? `${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}` : "—"} label="period" thin={!p.counts.first} />

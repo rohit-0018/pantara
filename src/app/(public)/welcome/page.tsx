@@ -28,7 +28,7 @@ export default async function Welcome() {
         <div className="grid grid-cols-3 gap-2">
           {fields.map((f) => (
             <div key={f.id} className="rounded-[14px] px-3 py-3 text-[12px] font-semibold min-h-[64px]" style={{ background: f.hue_room, color: f.hue_deep }}>
-              <span className="font-mono text-[11px] block">{f.id}</span>{f.name}
+              {f.name}
             </div>
           ))}
         </div>

@@ -36,7 +36,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         <div>
           <Meta>Sections and order</Meta>
           <ActForm gate={gate()} action={A.setSectionsAction} submit="Save order" tone="line" follow={false} className="mt-2 grid gap-2 text-[13px]">
-            <Field label="Order (comma-separated)"><Input name="order" defaultValue={r.sections.map((s) => s.section).join(", ")} /></Field>
+            <Field label="Order, first to last (comma-separated)"><Input name="order" defaultValue={r.sections.map((s) => s.section).join(", ")} /></Field>
             <div className="grid gap-1">{SECTIONS.map((s) => <label key={s} className="flex gap-2"><input type="checkbox" name="shown" value={s} defaultChecked={r.sections.find((x) => x.section === s)?.shown ?? true} />{s}</label>)}</div>
           </ActForm>
           <ActForm gate={gate()} action={A.attachProfileAction} submit="Save" tone="line" follow={false} className="mt-3"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={r.company.personal_profile_attached} /> Show personal profiles alongside the company record</label></ActForm>
@@ -56,7 +56,8 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           {r.licences.length > 0 && <ul className="mt-2 text-[12.5px] grid gap-1">{r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? "confirmed" : "waiting for somebody outside the company to confirm"}</li>)}</ul>}
         </div>
         <div>
-          <Meta>Credentials</Meta>
+          <Meta>Credential links</Meta>
+          <p className="text-[12.5px] text-ink-3 mt-1">A signed page that proves the facts you tick, for anyone outside Pantara; it stops working on the date you set.</p>
           <ActForm gate={gate()} action={A.makeCredentialAction} submit="Make a link" tone="line" follow={false} className="mt-2 grid gap-2 text-[13px]">
             <div className="flex gap-3 flex-wrap">{["name", "score", "deliveries", "fields", "licences", "identity"].map((f) => <label key={f} className="flex gap-1"><input type="checkbox" name="fields" value={f} defaultChecked={f !== "identity"} />{f}</label>)}</div>
             <Field label="Expires in days (optional)"><Input name="expiresInDays" type="number" min={1} max={365} /></Field>

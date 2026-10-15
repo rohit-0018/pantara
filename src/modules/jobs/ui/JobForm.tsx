@@ -25,11 +25,11 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <div className="grid md:grid-cols-2 gap-4">
         <Field label="Field"><Select name="fieldId" defaultValue={values.fieldId ?? ""} required><option value="">—</option>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{!f.open ? " (not open yet)" : ""}</option>)}</Select></Field>
         <Field label="Job type (optional)"><Select name="jobTypeCode" defaultValue={values.jobTypeCode ?? ""}><option value="">—</option>{fields.map((f) => <optgroup key={f.id} label={f.name}>{jobTypes.filter((t) => t.field_id === f.id).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</optgroup>)}</Select></Field>
-        <Field label="Price" hint="In pounds: 1250 or 1250.50."><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
+        <Field label="Price" hint={`In ${values.currency === "USDC" ? "USDC" : values.currency === "USD" ? "dollars" : values.currency === "EUR" ? "euros" : "pounds"}: 1250 or 1250.50.`}><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
         <Field label="Currency"><Select name="currency" defaultValue={values.currency ?? "GBP"}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field>
         <Field label="Who can see it"><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
-        {societies.length > 0 && <Field label="Which room (if one society)"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
+        {societies.length > 0 && <Field label="Which society (when it is visible to one society)"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
       </div>
       <div>
         <Meta>What done means</Meta>
@@ -39,9 +39,9 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <div>
         <Meta>Payment terms</Meta>
         <div className="grid md:grid-cols-3 gap-4 mt-2">
-          <Field label="Funds are held"><Select name="hold" defaultValue={terms.hold ?? "on_accept"}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>
+          <Field label="Funds are held" hint="When somebody accepts: you pay the price into a hold at acceptance; it is released to them when you both confirm. From posting: you pay before it goes on the market. Not held: you pay the holder outside Pantara."><Select name="hold" defaultValue={terms.hold ?? "on_accept"}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>
           <Field label="Paid in"><div className="grid gap-1 text-[13px]">{(["fiat", "usdc", "other"] as const).map((k) => <label key={k} className="flex gap-2 items-center"><input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} />{k === "fiat" ? "Bank, card or neobank" : k === "usdc" ? "USDC" : "Agreed otherwise"}</label>)}</div></Field>
-          <Field label="Up front, %"><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
+          <Field label="Up front, %" hint="Share of the price released to the holder as soon as they accept; the rest when you both confirm."><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
         </div>
       </div>
     </ActForm>

@@ -39,7 +39,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
             </ActForm>
             <div className="mt-3 flex gap-2 flex-wrap items-center text-[12.5px]">
               <span className="text-ink-3">Following:</span>{follows.length === 0 && <span className="text-ink-3">nothing yet</span>}
-              {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.replace(":", " ")} ×`} tone="line" follow={false}><input type="hidden" name="topic" value={t} /></ActForm>)}
+              {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.startsWith("topic:") ? `#${t.slice(6)}` : `field ${t.slice(6)}`} ×`} tone="line" follow={false}><input type="hidden" name="topic" value={t} /></ActForm>)}
               {(lens.kind === "topic" || lens.kind === "field") && <ActForm gate={gate()} action={followAction} submit={`Follow ${lens.kind === "topic" ? `#${lens.topic}` : lens.fieldId}`} tone="dark" follow={false}><input type="hidden" name="topic" value={lens.kind === "topic" ? `tag:${lens.topic}` : `field:${lens.fieldId}`} /></ActForm>}
             </div>
           </>

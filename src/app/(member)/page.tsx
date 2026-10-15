@@ -13,6 +13,7 @@ export const metadata = { title: "Home" };
 export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
+  if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   const [work, record] = actor.companyId ? await Promise.all([workList(actor.companyId), recordSummary(actor.companyId)]) : [null, null];
   return (
     <div className="grid gap-6 pt-2">

@@ -118,7 +118,7 @@ export default async function Settings() {
             )}
             <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="mt-2 flex gap-2 items-end flex-wrap">
               <Field label="Kind"><Select name="kind" defaultValue="website">{["website", "linkedin", "x", "github", "other"].map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>
-              <Field label="Address"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
+              <Field label="Link (https://…)"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
               {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> On the company</label>}
             </ActForm>
           </div>
@@ -139,7 +139,7 @@ export default async function Settings() {
                 </div>
               </ActForm>
               <ActForm action={A.handleAction} submit="Change address" tone="quiet" className="mt-6 max-w-[360px]">
-                <Field label="Address" hint="The old address keeps redirecting here."><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" /></Field>
+                <Field label="Handle (your record's web address)" hint="The old handle keeps redirecting here."><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" /></Field>
               </ActForm>
             </>
           ) : <p className="text-[13px] text-ink-3 mt-3">{canEdit.why}</p>}
@@ -157,10 +157,10 @@ export default async function Settings() {
                 <div className="text-[13.5px]"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
                 {canManage.ok && (
                   <div className="flex gap-2 flex-wrap">
-                    <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
+                    {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
                       <input type="hidden" name="personId" value={m.person_id} />
                       <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
-                    </ActForm>
+                    </ActForm>}
                     {m.person_id !== actor.personId && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
                     {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
                   </div>
