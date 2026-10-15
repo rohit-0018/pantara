@@ -35,9 +35,9 @@ export default async function HostSettings() {
             <ActForm action={updatePlanAction} submit={`Save ${p.name}`} tone="dark" follow={false} className="grid md:grid-cols-4 gap-2 items-end">
               <input type="hidden" name="code" value={p.code} />
               <Field label="Name"><Input name="name" defaultValue={p.name} maxLength={40} /></Field>
-              <Field label={`Monthly, minor (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
+              <Field label={`Monthly, in ${p.currency === "GBP" ? "pence" : "cents"} (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
               <Field label="Credits a month"><Input name="creditsMonthly" inputMode="numeric" defaultValue={String(p.credits_monthly)} /></Field>
-              <Field label="Fee, bps"><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps ?? 250)} /></Field>
+              <Field label="Fee, in basis points (250 = 2.5%)"><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps ?? 250)} /></Field>
               <Field label="Open jobs at once"><Input name="openJobs" inputMode="numeric" defaultValue={String(caps.open_jobs ?? 10)} /></Field>
               <Field label="Projects"><Input name="projects" inputMode="numeric" defaultValue={String(caps.projects ?? 3)} /></Field>
               <Field label="Rooms"><Input name="rooms" inputMode="numeric" defaultValue={String(caps.rooms ?? 2)} /></Field>

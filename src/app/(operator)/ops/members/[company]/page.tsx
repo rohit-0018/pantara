@@ -6,7 +6,7 @@ import { whoDid } from "@/modules/companies/queries";
 import { Room, Display, Lead, Card, Pill, Field, Select, Textarea, Meta } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { memberStateAction } from "@/app/_actions/ops";
-import { stateWord } from "@/ui/labels";
+import { stateWord, eventWords } from "@/ui/labels";
 
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
@@ -22,7 +22,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
         <Lead className="mt-2">State: <Pill>{stateWord("company", c.state)}</Pill>{c.state_reason && <> · {c.state_reason}</>}</Lead>
         <ActForm action={memberStateAction} submit="Change state" tone="dark" className="mt-4 grid md:grid-cols-[180px_1fr] gap-3">
           <input type="hidden" name="companyId" value={c.id} />
-          <Field label="New state"><Select name="state" defaultValue={c.state}>{["active", "restricted", "suspended", "removed"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+          <Field label="New state"><Select name="state" defaultValue={c.state}>{[["active", "active · full use"], ["restricted", "restricted · cannot post or accept; can read and message"], ["suspended", "suspended · cannot sign in"], ["removed", "removed · account closed by an operator"]].map(([s, label]) => <option key={s} value={s}>{label}</option>)}</Select></Field>
           <Field label="Reason (shown to the owners)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field>
         </ActForm>
       </Room>
@@ -38,7 +38,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
       </Room>
       <Room>
         <Meta>Who did what on this account</Meta>
-        {trail.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No acts yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{trail.map((e) => <li key={e.id}>{fmtDateTime(e.at, when)} · {e.name} · {e.actor_name ?? e.actor_email ?? "system"}</li>)}</ul>}
+        {trail.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No acts yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{trail.map((e) => <li key={e.id}>{fmtDateTime(e.at, when)} · {e.actor_name ?? e.actor_email ?? "system"} · {eventWords(e.name)}</li>)}</ul>}
       </Room>
     </div>
   );

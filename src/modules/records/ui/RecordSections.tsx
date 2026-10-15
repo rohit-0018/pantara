@@ -18,15 +18,15 @@ export function ScoreCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
     <Card>
       <Meta>Score</Meta>
       <div className="flex items-end gap-6 flex-wrap mt-1">
-        <div><div className="font-display font-[800] text-[56px] tracking-[-0.04em] leading-none">{r.score.value}</div>{c.band && <div className="text-[12px] text-ink-3 mt-1">{c.band.lo}–{c.band.hi} · 90% band, narrows as confirmed work grows</div>}</div>
+        <div><div className="font-display font-[800] text-[56px] tracking-[-0.04em] leading-none">{r.score.value}</div>{c.band && <div className="text-[12px] text-ink-3 mt-1">likely range {c.band.lo}–{c.band.hi} until more work is confirmed</div>}</div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-[12.5px]">
           <div><b>{c.identity?.points ?? 0}</b>/20 identity<div className="text-ink-3">{c.identity?.emailProven ? "email proven" : "email unproven"}{c.identity?.identityPassed ? ", person checked" : ""}{c.identity?.entityPassed ? ", entity checked" : ""}</div></div>
-          <div><b>{c.profile?.points ?? 0}</b>/30 profile<div className="text-ink-3">{c.profile ? Object.values(c.profile.grounds).filter(Boolean).length : 0} of 6 grounds</div></div>
-          <div><b>{c.delivery?.points ?? 0}</b>/50 delivery<div className="text-ink-3">{c.delivery?.confirmed ?? 0} confirmed, {c.delivery?.failures ?? 0} failed, {c.delivery?.counterparties ?? 0} counterparties</div></div>
-          <div><b>{c.paying?.points ?? 0}</b>/25 paying<div className="text-ink-3">{c.paying?.posted ? `${c.paying.onTime} of ${c.paying.posted} on time` : "under 3 jobs posted"}</div></div>
+          <div><b>{c.profile?.points ?? 0}</b>/30 profile<div className="text-ink-3">{c.profile ? Object.values(c.profile.grounds).filter(Boolean).length : 0} of the 6 facts filled in</div></div>
+          <div><b>{c.delivery?.points ?? 0}</b>/50 delivery<div className="text-ink-3">{c.delivery?.confirmed ?? 0} confirmed job{(c.delivery?.confirmed ?? 0) === 1 ? "" : "s"}, {c.delivery?.failures ?? 0} failed, with {c.delivery?.counterparties ?? 0} compan{(c.delivery?.counterparties ?? 0) === 1 ? "y" : "ies"}</div></div>
+          <div><b>{c.paying?.points ?? 0}</b>/25 paying<div className="text-ink-3">{c.paying?.posted ? `${c.paying.onTime} of ${c.paying.posted} holds funded on time${c.paying.posted < 3 ? "; counts from the third job you post" : ""}` : "counts from the third job you post"}</div></div>
         </div>
       </div>
-      <p className="text-[12px] text-ink-3 mt-3">Self-supplied facts cap at 50. Vouches never move it.{last && <> Last moved {fmtDate(last.at, tz)} to {last.score}.</>} <Link className="underline" href={`/record/${r.company.handle}/history`}>History</Link></p>
+      <p className="text-[12px] text-ink-3 mt-3">Facts you supply yourself count for at most 50 of the 100; the rest is confirmed work and paying on time. Vouches never move it.{last && <> Last moved {fmtDate(last.at, tz)} to {last.score}.</>} <Link className="underline" href={`/record/${r.company.handle}/history`}>History</Link></p>
     </Card>
   );
 }
@@ -35,7 +35,7 @@ export function Deliveries({ r, tz, gate }: { r: RecordView; tz: Fmt | string; g
   const self = r.viewerKind === "self";
   return (
     <Card>
-      <Meta>Deliveries · {r.deliveriesTotal} confirmed{r.concentration > 0 && <> · concentration {Math.round(r.concentration * 100)}% with one counterparty</>}</Meta>
+      <Meta>Deliveries · {r.deliveriesTotal} confirmed{r.concentration > 0 && <> · {Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`}</>}</Meta>
       {r.deliveries.length === 0 ? <EmptyState title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
         <ul className="mt-3 grid gap-2">{r.deliveries.map((d) => (
           <li key={d.id} className="flex items-start justify-between gap-3 flex-wrap text-[13.5px]">

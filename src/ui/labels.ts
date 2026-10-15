@@ -32,3 +32,32 @@ export function stateWord(family: keyof typeof WORDS | string, state: string | n
   if (!state) return "";
   return WORDS[family]?.[state] ?? state.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
+
+/** A cron line in words for the common shapes; anything else is shown as written. */
+export function cronWords(cron: string): string {
+  const [m, h, dom, mon, dow] = cron.trim().split(/\s+/);
+  const pad = (v: string) => v.padStart(2, "0");
+  if (dom === "*" && mon === "*" && dow === "*") {
+    if (m && h === "*" && /^\*\/\d+$/.test(m)) return `every ${m.slice(2)} minutes`;
+    if (m && h === "*" && /^\d+$/.test(m)) return `every hour at :${pad(m)}`;
+    if (m && h && /^\d+$/.test(m) && /^\d+$/.test(h)) return `daily at ${pad(h)}:${pad(m)}`;
+  }
+  if (dom === "*" && mon === "*" && dow && /^\d$/.test(dow) && m && h && /^\d+$/.test(m) && /^\d+$/.test(h)) return `every ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(dow)]} at ${pad(h)}:${pad(m)}`;
+  return cron;
+}
+
+/** An event name in words, for trails an operator reads. */
+export function eventWords(name: string): string {
+  const KNOWN: Record<string, string> = { "appeal.filed": "filed an appeal", "settings.changed": "changed settings", "race.opted_in": "joined the Race boards", "race.opted_out": "left the Race boards", "society.admitted": "was admitted to a society", "job.posted": "posted a job", "job.accepted": "accepted a job", "job.delivered": "marked a job delivered", "job.confirmed": "confirmed a job", "job.withdrawn": "withdrew a job", "job.handed_back": "handed a job back", "hold.held": "funded a hold", "member.state_changed": "state changed by an operator" };
+  return KNOWN[name] ?? name.replace(/^[a-z]+\./, (p) => `${p.slice(0, -1)}: `).replace(/_/g, " ");
+}
+
+/** An operator's act, in words, for the audit log. */
+export function actionWords(action: string): string {
+  const KNOWN: Record<string, string> = {
+    "money.confirmReceipt": "Confirmed a receipt", "money.recordRelease": "Recorded a release sent", "money.recordRefund": "Recorded a refund sent", "money.decideDispute": "Decided a dispute", "money.settlePayout": "Recorded a payout sent",
+    "admin.takeReport": "Took a report", "admin.decideReport": "Decided a report", "admin.decideAppeal": "Decided an appeal", "admin.setMemberState": "Changed a member's state", "admin.faultSeen": "Marked a fault seen", "admin.faultClear": "Cleared a fault", "admin.makeInvite": "Made an invitation link", "admin.revokeInvite": "Revoked an invitation link",
+    "support.answer": "Answered a ticket", "support.close": "Closed a ticket", "verification.record": "Recorded a check", "premium.updatePlan": "Edited a plan", "premium.confirmPayment": "Confirmed a plan payment", "admin.backup": "Ran a backup", "admin.restoreDrill": "Ran the restore drill",
+  };
+  return KNOWN[action] ?? action.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+}

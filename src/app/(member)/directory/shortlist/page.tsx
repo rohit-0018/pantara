@@ -33,7 +33,7 @@ export default async function Shortlist() {
               <tbody>{rows.map((c) => (
                 <tr key={c.id} className="border-t border-line align-top">
                   <td className="py-2 pr-3"><Link className="font-semibold underline" href={`/record/${c.handle}`}>{c.name}</Link>{c.available && <Pill className="ml-1">available</Pill>}<div className="text-ink-3">{c.trade}</div></td>
-                  <td className="pr-3">{c.score === null ? <span className="text-ink-3">kept private</span> : <b>{c.score}</b>}<div className="text-ink-3 text-[11.5px]">id {c.components?.identity?.points ?? 0} · pr {c.components?.profile?.points ?? 0} · dl {c.components?.delivery?.points ?? 0} · pay {c.components?.paying?.points ?? 0}</div></td>
+                  <td className="pr-3">{c.score === null ? <span className="text-ink-3">kept private</span> : <b>{c.score}</b>}<div className="text-ink-3 text-[11.5px]">identity {c.components?.identity?.points ?? 0} · profile {c.components?.profile?.points ?? 0} · delivered {c.components?.delivery?.points ?? 0} · paying {c.components?.paying?.points ?? 0}</div></td>
                   <td className="pr-3">{c.deliveries}</td>
                   <td className="pr-3">{fmt(c.volume, "GBP")}</td>
                   <td className="pr-3">{c.last_delivered ? fmtDate(c.last_delivered, tz) : "—"}</td>

@@ -2,7 +2,7 @@ import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
 import { platformStatus, activityDay } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Meta, Mono, Pill } from "@/ui/prim";
-import { stateWord } from "@/ui/labels";
+import { stateWord, cronWords } from "@/ui/labels";
 
 export const metadata = { title: "Platform" };
 
@@ -13,7 +13,7 @@ export default async function Platform() {
     <div className="grid gap-5">
       <Room>
         <Display>Platform</Display>
-        <Lead className="mt-2">Jobs, schedules, mail, backups and the last restore drill, read from the database.</Lead>
+        <Lead className="mt-2">Background tasks, schedules, mail, backups and the last restore drill, read from the database.</Lead>
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2 text-[13px]">
           <Card tone="sunk"><Meta>Last 24 h · events</Meta><div className="mt-1 text-[20px] font-semibold">{day.events}</div></Card>
           <Card tone="sunk"><Meta>Faults</Meta><div className="mt-1 text-[20px] font-semibold">{day.faults}</div><div className="text-ink-3">{day.events ? `${(100 * day.faultRate).toFixed(2)}% of events` : "no events"}</div></Card>
@@ -26,13 +26,13 @@ export default async function Platform() {
         </div>
       </Room>
       <Room>
-        <Meta>Job queue</Meta>
-        {s.queue.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No jobs have been queued.</p> : <table className="mt-2 w-full text-[13px]"><thead><tr className="text-left text-ink-3"><th>Kind</th><th>Waiting</th><th>Failed</th><th>Done</th><th>Last done</th></tr></thead><tbody>{s.queue.map((q) => <tr key={q.kind} className="border-t border-line"><td className="py-1"><Mono>{q.kind}</Mono></td><td>{q.waiting}</td><td>{q.failed}</td><td>{q.done}</td><td>{q.last_done ? fmtDateTime(q.last_done, when) : "—"}</td></tr>)}</tbody></table>}
+        <Meta>Background tasks</Meta>
+        {s.queue.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No background tasks yet.</p> : <table className="mt-2 w-full text-[13px]"><thead><tr className="text-left text-ink-3"><th>Kind</th><th>Waiting</th><th>Failed</th><th>Done</th><th>Last done</th></tr></thead><tbody>{s.queue.map((q) => <tr key={q.kind} className="border-t border-line"><td className="py-1"><Mono>{q.kind}</Mono></td><td>{q.waiting}</td><td>{q.failed}</td><td>{q.done}</td><td>{q.last_done ? fmtDateTime(q.last_done, when) : "—"}</td></tr>)}</tbody></table>}
         {s.failedJobs.length > 0 && <ul className="mt-3 grid gap-1 text-[12.5px]">{s.failedJobs.map((j) => <li key={j.id}><Mono>{j.kind}</Mono> · {j.attempts} attempts · {j.error}</li>)}</ul>}
       </Room>
       <Room>
         <Meta>Schedules</Meta>
-        <ul className="mt-2 grid gap-1 text-[13px]">{s.schedules.map((x) => <li key={x.name}><Mono>{x.name}</Mono> · {x.cron} · last {x.last_run_at ? fmtDateTime(x.last_run_at, when) : "never"} {!x.enabled && <Pill>off</Pill>}</li>)}</ul>
+        <ul className="mt-2 grid gap-1 text-[13px]">{s.schedules.map((x) => <li key={x.name}><Mono>{x.name}</Mono> · {cronWords(x.cron)} · last run {x.last_run_at ? fmtDateTime(x.last_run_at, when) : "never"} {!x.enabled && <Pill>off</Pill>}</li>)}</ul>
       </Room>
       <Room>
         <Meta>Mail</Meta>

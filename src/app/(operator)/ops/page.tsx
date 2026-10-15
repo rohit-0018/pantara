@@ -9,7 +9,7 @@ export default async function OpsHome() {
   const c = reach.ok ? await opsCounts() : null;
   const tiles: [string, number, string][] = c ? [
     ["Open faults", c.openFaults, "/ops/faults"], ["Checks waiting", c.pendingChecks, "/ops/checks"], ["Open tickets", c.openTickets, "/ops/tickets"],
-    ["Failed mail", c.failedMail, "/ops/platform"], ["Jobs waiting", c.dueJobs, "/ops/platform"], ["Jobs failed", c.failedJobs, "/ops/platform"],
+    ["Mail not delivered", c.failedMail, "/ops/platform"], ["Background tasks waiting", c.dueJobs, "/ops/platform"], ["Background tasks failed", c.failedJobs, "/ops/platform"],
   ] : [];
   return (
     <Room>
