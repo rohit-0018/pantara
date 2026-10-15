@@ -1,0 +1,97 @@
+# Render blueprint (Infrastructure as Code): one web service with a persistent disk, one cron job that drives the
+# background work, one Postgres. Apply it from the Render dashboard ("Blueprints" → New → this repo), then fill the
+# env vars marked sync: false. Every deploy runs `npm run release` (migrations, then the system seed) before traffic moves.
+services:
+  - type: web
+    name: pantara
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci && npm run build
+    preDeployCommand: npm run release
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: pantara-files
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: APP_ENV
+        value: production
+      - key: APP_URL
+        sync: false            # https://<service>.onrender.com, then the custom domain
+      - key: APP_KEY
+        generateValue: true    # 32+ bytes base64: encrypts 2FA secrets, payout details and backups
+      - key: CRON_SECRET
+        generateValue: true    # the cron job below sends it as a bearer
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pantara-db
+          property: connectionString
+      - key: DATABASE_URL_UNPOOLED
+        fromDatabase:
+          name: pantara-db
+          property: connectionString
+      - key: TRUST_PROXY
+        value: forwarded       # Render sets X-Forwarded-For; the first entry is the client
+      - key: STORAGE_ADAPTER
+        value: disk
+      - key: DISK_DIR
+        value: /var/data/files # on the persistent disk; backups land beside it in /var/data/backups
+      - key: MAIL_ADAPTER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false            # "Pantara <no-reply@your-domain>" on a domain verified at Resend
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: RAIL_FIAT
+        value: stripe
+      - key: STRIPE_SECRET_KEY
+        sync: false            # sk_test_… until the client goes live
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false            # from the Stripe webhook endpoint https://<app>/api/webhooks/stripe
+      - key: RAIL_CRYPTO
+        value: usdc
+      - key: USDC_TREASURY_ADDRESS
+        sync: false
+      - key: ENGINE_ADAPTER
+        value: rules           # claude once ANTHROPIC_API_KEY is set
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: IDENTITY_ADAPTER
+        value: manual
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: cron
+    name: pantara-tick
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: main
+    schedule: "* * * * *"      # every minute: schedules tick, due background tasks drain for up to 50 s
+    buildCommand: "true"
+    startCommand: curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/internal/jobs/run"
+    envVars:
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: pantara
+          envVarKey: CRON_SECRET
+      - key: APP_URL
+        fromService:
+          type: web
+          name: pantara
+          envVarKey: APP_URL
+
+databases:
+  - name: pantara-db
+    plan: basic-256mb
+    region: frankfurt
+    postgresMajorVersion: "16"

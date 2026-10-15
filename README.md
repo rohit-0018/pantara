@@ -93,10 +93,21 @@ A change is not done without a test (`GUIDELINES.md` §5). Say what you verified
 
 ## Deploy
 
-Vercel runs the app and the cron routes (`vercel.json`); Neon holds the database; Stripe
-(fiat rail), Resend (mail) and S3-compatible storage (Cloudflare R2) are the adapters, each
-with a local stand-in (`manual`, `console`, `disk`). `.github/workflows/ci.yml` runs `check`, `migrate verify` and
-`journeys` on every push. Every deploy runs `npm run release` against the target database
-before traffic moves: migrations, then the system seed (fields, terms, the schedules that
-back up, expire and digest; without it a host has no nightly backup). Production traffic always follows the latest revision; nothing is
-pinned by name. The first staging and production deploys wait on project access.
+The host is Render (Dotstrix account); `render.yaml` is the blueprint. One web service runs
+the app with a persistent disk at `/var/data` for files and backups; one cron job calls
+`/api/internal/jobs/run` every minute with the bearer, which ticks the schedules and drains
+due background work; one Render Postgres 16 holds the data. Stripe (card rail), Resend
+(mail) and Anthropic (the model) are adapters with local stand-ins (`manual`, `console`,
+`rules`). `preDeployCommand` runs `npm run release` against the database before traffic
+moves: migrations, then the system seed (fields, terms, plans, the schedules that back up,
+expire and digest). Zero-downtime deploys are Render's default; nothing is pinned.
+
+Steps, first time: (1) push to GitHub and apply the blueprint from the Render dashboard;
+(2) fill the `sync: false` env vars (APP_URL, Resend key and MAIL_FROM on a verified domain,
+SUPPORT_EMAIL, Stripe test keys and the webhook secret for `https://<app>/api/webhooks/stripe`,
+USDC treasury address, Anthropic key if the model is on); (3) once live, `curl /api/health`
+(database reachable), sign in, run `design/walkthroughs/local-test-script.md` against the
+host; (4) point the custom domain at the service and set APP_URL to it.
+`.github/workflows/ci.yml` runs `check`, `migrate verify`, backup + restore drill and
+`journeys` on every push. Vercel remains possible (`vercel.json` keeps the cron route) but is
+not the plan.

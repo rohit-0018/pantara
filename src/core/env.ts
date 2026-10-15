@@ -32,6 +32,8 @@ const envSchema = z.object({
   IDENTITY_ADAPTER: z.enum(["manual", "sumsub", "veriff"]).default("manual"),
   INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   CRON_SECRET: z.string().min(8).default("local-cron-secret"),
+  /** Which proxy may name the client address: vercel (x-vercel-id marks the request), forwarded (X-Forwarded-For, first entry: Render and most proxies), off (none, local) */
+  TRUST_PROXY: z.enum(["off", "vercel", "forwarded"]).default("off"),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error"]).default("info"),
   SENTRY_DSN: z.string().optional(),
 });
