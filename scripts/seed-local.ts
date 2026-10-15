@@ -1,9 +1,9 @@
 // seed:local — two accounts for working on a machine: a verified owner with a company and an operator.
-// Local only: refuses to run against anything but APP_ENV=local. Password for both: correct-horse-battery-staple.
+// A test database only (APP_ENV local or staging): refuses production. Password for both: correct-horse-battery-staple.
 import { loadEnvFiles } from "../src/core/env-files";
 loadEnvFiles();
 const { env } = await import("../src/core/env");
-if (env().APP_ENV !== "local") { console.error("seed:local runs only with APP_ENV=local"); process.exit(1); }
+if (!["local", "staging"].includes(env().APP_ENV)) { console.error("seed:local runs only with APP_ENV=local or staging (a test host); never production"); process.exit(1); }
 const { db, tx } = await import("../src/core/db/client");
 const { uuidv7 } = await import("../src/core/ids");
 const { hashPassword } = await import("../src/core/secret");

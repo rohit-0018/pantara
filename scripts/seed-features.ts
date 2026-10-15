@@ -5,7 +5,7 @@ import { loadEnvFiles } from "../src/core/env-files";
 loadEnvFiles();
 await import("../src/registry/jobs");
 const { env } = await import("../src/core/env");
-if (env().APP_ENV !== "local") { console.error("seed:features runs only with APP_ENV=local"); process.exit(1); }
+if (!["local", "staging"].includes(env().APP_ENV)) { console.error("seed:features runs only with APP_ENV=local or staging (a test host); never production"); process.exit(1); }
 const { db, tx } = await import("../src/core/db/client");
 const { sql } = await import("kysely");
 const { uuidv7 } = await import("../src/core/ids");

@@ -9,10 +9,16 @@ import { cutFromTemplates, refusal, fits } from "./rules";
 const Row = z.object({ seq: z.number().int().min(1).max(40), typeCode: z.string().max(40), title: z.string().trim().min(3).max(160), dependsOn: z.array(z.number().int()).default([]) });
 const Out = z.object({ rows: z.array(z.unknown()).max(40), refusal: z.string().max(500).optional() });
 
-const TOOL = {
-  name: "decompose",
-  description: "Return the objective cut into discrete jobs from the registry, or a refusal when the objective is not work the registry can price.",
-  input_schema: { type: "object", properties: { rows: { type: "array", items: { type: "object", properties: { seq: { type: "integer" }, typeCode: { type: "string" }, title: { type: "string" }, dependsOn: { type: "array", items: { type: "integer" } } }, required: ["seq", "typeCode", "title"] } }, refusal: { type: "string" } }, required: ["rows"] },
+// The cut comes back as structured output (output_config.format): the current models reject a forced tool call
+// (tool_choice "tool"/"any" is a 400 on Fable 5.1, Opus 5.5 and Sonnet 5.5), and the call only ever existed to get JSON back.
+const SCHEMA = {
+  type: "object",
+  properties: {
+    rows: { type: "array", items: { type: "object", properties: { seq: { type: "integer" }, typeCode: { type: "string" }, title: { type: "string" }, dependsOn: { type: "array", items: { type: "integer" } } }, required: ["seq", "typeCode", "title", "dependsOn"], additionalProperties: false } },
+    refusal: { type: "string" },
+  },
+  required: ["rows", "refusal"],
+  additionalProperties: false,
 };
 
 /** Pure: the model's tool input → rows the registry knows, or null when nothing survives. Tested without the network. */
@@ -76,16 +82,18 @@ export const claudeEngine: DecisionEngine = {
       method: "POST", signal: req.signal,
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model, max_tokens: 2000, tools: [TOOL], tool_choice: { type: "tool", name: "decompose" },
-        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace. Use ONLY these job types; never invent one. Each row: seq, typeCode, a concrete title, dependsOn (seqs it waits for). If the objective is not work these types can describe, return rows: [] and a one-sentence refusal. Never price anything.\n\nRegistry:\n${registry}`, cache_control: { type: "ephemeral" } }],
+        model, max_tokens: 4000, output_config: { format: { type: "json_schema", schema: SCHEMA } },
+        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace. Use ONLY these job types; never invent one. Each row: seq, typeCode, a concrete title, dependsOn (seqs it waits for). If the objective is not work these types can describe, return rows: [] and a one-sentence refusal; otherwise refusal is an empty string. Never price anything.\n\nRegistry:\n${registry}`, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: req.objective.slice(0, 4000) }],
       }),
     });
     if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const body = (await res.json()) as { content?: { type: string; input?: unknown }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+    const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
     const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
-    const tool = body.content?.find((c) => c.type === "tool_use");
-    const parsed = tool ? parseDecomposition(tool.input, req.registry) : null;
+    const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+    let json: unknown = null;
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+    const parsed = json ? parseDecomposition(json, req.registry) : null;
     if (!parsed || parsed.rows.length === 0) {
       const base = refusal(req.objective, req.templates, fits(req.objective, req.templates), "the model could not name work the registry prices");
       return { ...base, reason: parsed?.refusal ? `${parsed.refusal} ${base.reason}` : base.reason, usage };
