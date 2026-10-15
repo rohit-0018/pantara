@@ -1,7 +1,7 @@
 import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
+import { allowed, sayOnce } from "@/core/authz";
 import { fmt, toMinor } from "@/core/money";
 import { stats, jobsBehind, movement, viewsOf, alertsOf } from "@/modules/prices/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -27,6 +27,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}`; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -43,11 +44,11 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
         </form>
         {actor?.companyId && (
           <div className="mt-3 flex gap-2 flex-wrap items-end text-[12.5px]">
-            <ActForm gate={canAct} action={saveViewAction} submit="Save these conditions" tone="line" follow={false} className="flex gap-2 items-end">
+            <ActForm gate={gate()} action={saveViewAction} submit="Save these conditions" tone="line" follow={false} className="flex gap-2 items-end">
               {Object.entries({ field: sp.field, days: sp.days, min: sp.min, max: sp.max, currency: sp.currency }).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
               <Field label="Name"><Input name="name" required maxLength={80} className="py-1.5" /></Field>
             </ActForm>
-            {views.map((v) => <span key={v.id} className="flex items-center gap-1"><Link href={`/prices?view=${v.id}`} className={`rounded-full px-3 py-1 ${sp.view === v.id ? "bg-line" : "bg-sunk"}`}>{v.name}</Link><ActForm gate={canAct} action={deleteViewAction} submit="×" tone="line" follow={false}><input type="hidden" name="viewId" value={v.id} /></ActForm></span>)}
+            {views.map((v) => <span key={v.id} className="flex items-center gap-1"><Link href={`/prices?view=${v.id}`} className={`rounded-full px-3 py-1 ${sp.view === v.id ? "bg-line" : "bg-sunk"}`}>{v.name}</Link><ActForm gate={gate()} action={deleteViewAction} submit="×" tone="line" follow={false}><input type="hidden" name="viewId" value={v.id} /></ActForm></span>)}
           </div>
         )}
       </Room>
@@ -76,7 +77,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
             <Meta>Movement · daily snapshots</Meta>
             {moves.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">No snapshot yet; one is written when work settles and each night.</p> : <ul className="mt-2 grid gap-0.5 text-[12.5px]">{moves.map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? fmt(m.p50, m.currency) : "—"} · {m.n} jobs</li>)}</ul>}
             {actor?.companyId && (
-              <ActForm gate={canAct} action={setAlertAction} submit="Tell me" tone="line" follow={false} className="mt-4 grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end">
+              <ActForm gate={gate()} action={setAlertAction} submit="Tell me" tone="line" follow={false} className="mt-4 grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end">
                 <input type="hidden" name="fieldId" value={sp.field} /><input type="hidden" name="currency" value={sp.currency ?? "GBP"} />
                 <Field label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median</option><option value="p25">p25</option><option value="p75">p75</option></Select></Field>
                 <Field label="goes"><Select name="direction"><option value="above">above</option><option value="below">below</option></Select></Field>
@@ -86,7 +87,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           </Room>
         </div>
       )}
-      {alerts.length > 0 && <Room><Meta>Your alerts</Meta><ul className="mt-2 grid gap-1 text-[13px]">{alerts.map((a) => <li key={a.id} className="flex items-center gap-2 flex-wrap">{a.field_name} {a.metric} {a.direction} {fmt(a.threshold, a.currency)}{a.last_value !== null && <> · now {fmt(a.last_value, a.currency)}</>}{a.last_fired_at && <Pill>fired {fmtDate(a.last_fired_at, tz)}</Pill>}<ActForm gate={canAct} action={removeAlertAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="alertId" value={a.id} /></ActForm></li>)}</ul></Room>}
+      {alerts.length > 0 && <Room><Meta>Your alerts</Meta><ul className="mt-2 grid gap-1 text-[13px]">{alerts.map((a) => <li key={a.id} className="flex items-center gap-2 flex-wrap">{a.field_name} {a.metric} {a.direction} {fmt(a.threshold, a.currency)}{a.last_value !== null && <> · now {fmt(a.last_value, a.currency)}</>}{a.last_fired_at && <Pill>fired {fmtDate(a.last_fired_at, tz)}</Pill>}<ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="alertId" value={a.id} /></ActForm></li>)}</ul></Room>}
     </div>
   );
 }

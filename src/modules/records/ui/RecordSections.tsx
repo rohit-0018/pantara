@@ -31,7 +31,7 @@ export function ScoreCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   );
 }
 
-export function Deliveries({ r, tz, gate }: { r: RecordView; tz: Fmt | string; gate?: { ok: true } | { ok: false; why: string } }) {
+export function Deliveries({ r, tz, gate }: { r: RecordView; tz: Fmt | string; gate?: () => { ok: true } | { ok: false; why: string } }) {
   const self = r.viewerKind === "self";
   return (
     <Card>
@@ -42,8 +42,8 @@ export function Deliveries({ r, tz, gate }: { r: RecordView; tz: Fmt | string; g
             <div><Mono>{d.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${d.code}`}>{d.title}</Link> · <Pill hue={{ room: d.hue_room, deep: d.hue_deep }}>{d.field_name}</Pill>{d.pinned && <Pill className="ml-1">pinned</Pill>}{d.hidden && <Pill className="ml-1">hidden from public</Pill>}
               <div className="text-[12.5px] text-ink-3">{fmt(d.price, d.currency)} · for <Link className="underline" href={`/record/${d.poster_handle}`}>{d.poster_name}</Link>{d.signed_by && <> · counter-signed by {d.signed_by}</>}{d.confirmed_at && <> · {fmtDate(d.confirmed_at, tz)}</>}{d.state === "paid" && " · settled"}</div></div>
             {self && <div className="flex gap-1">
-              {d.pinned ? <ActForm gate={gate} action={unpinJobAction} submit="Unpin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm gate={gate} action={pinJobAction} submit="Pin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
-              {d.hidden ? <ActForm gate={gate} action={unhideJobAction} submit="Show" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm gate={gate} action={hideJobAction} submit="Hide" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
+              {d.pinned ? <ActForm gate={gate?.()} action={unpinJobAction} submit="Unpin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm gate={gate?.()} action={pinJobAction} submit="Pin" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
+              {d.hidden ? <ActForm gate={gate?.()} action={unhideJobAction} submit="Show" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm> : <ActForm gate={gate?.()} action={hideJobAction} submit="Hide" tone="line" follow={false}><input type="hidden" name="jobId" value={d.id} /></ActForm>}
             </div>}
           </li>
         ))}</ul>
@@ -66,7 +66,7 @@ export function DocumentsCard({ r, tz }: { r: RecordView; tz: Fmt | string }) {
 }
 
 type Given = Awaited<ReturnType<typeof import("@/modules/vouches/queries").vouchesBy>>;
-export function VouchesCard({ r, given = [], gate }: { r: RecordView; given?: Given; gate?: { ok: true } | { ok: false; why: string } }) {
+export function VouchesCard({ r, given = [], gate }: { r: RecordView; given?: Given; gate?: () => { ok: true } | { ok: false; why: string } }) {
   const self = r.viewerKind === "self";
   const shown = given.filter((g) => g.state === "confirmed" || self);
   return (
@@ -74,7 +74,7 @@ export function VouchesCard({ r, given = [], gate }: { r: RecordView; given?: Gi
       <Meta>Vouches</Meta>
       <p className="text-[12px] text-ink-3 mt-1">Vouches do not move the public score.</p>
       {r.vouches.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1 text-[13.5px]">{r.vouches.map((v) => <li key={v.id}><Link className="underline" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}</li>)}</ul>}
-      {shown.length > 0 && <><Meta className="mt-4">Vouched for</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul></>}
+      {shown.length > 0 && <><Meta className="mt-4">Vouched for</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul></>}
     </Card>
   );
 }

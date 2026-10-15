@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
+import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor } from "@/modules/records/queries";
@@ -34,6 +34,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) notFound();
   const actor = await viewer();
   const editGate = allowed(actor, "company.edit", null);
+  const editOnce = sayOnce(editGate); // the reason once across the sections
   const actGate = allowed(actor, "company.act", null); // reporting is a company act too // pins, hides, vouches: an owner or a manager, not a viewer
   const previewAs: ViewerKind | null = sp.as === "public" || sp.as === "member" || sp.as === "counterparty" ? sp.as : null;
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
@@ -53,10 +54,10 @@ export default async function Record({ params, searchParams }: { params: Promise
         {r.social.length > 0 && <div className="mt-3 flex gap-3 text-[13px]">{r.social.map((s) => <a key={s.id} className="underline" href={s.url} rel="noopener nofollow">{s.kind}</a>)}</div>}
       </Card>
     ),
-    deliveries: <Deliveries r={r} tz={tz} gate={editGate} />,
+    deliveries: <Deliveries r={r} tz={tz} gate={editOnce} />,
     score: <ScoreCard r={r} tz={tz} />,
     documents: <DocumentsCard r={r} tz={tz} />,
-    vouches: <VouchesCard r={r} given={given} gate={editGate} />,
+    vouches: <VouchesCard r={r} given={given} gate={editOnce} />,
     people: <PeopleCard r={r} />,
   };
   return (

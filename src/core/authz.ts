@@ -74,6 +74,12 @@ export function may<A extends Action>(actor: Actor, action: A, subject: SubjectO
 }
 
 /** Non-throwing form for rendering controls (GUIDELINES §6). */
+/** The reason once per page: the first closed form says why, every later one on the same render gives way silently. */
+export function sayOnce(gate: { ok: true } | { ok: false; why: string }): () => { ok: true } | { ok: false; why: string } {
+  let said = false;
+  return () => { if (gate.ok) return gate; if (said) return { ok: false, why: "" }; said = true; return gate; };
+}
+
 export function allowed<A extends Action>(actor: Actor | null, action: A, subject: SubjectOf<A>): { ok: true } | { ok: false; why: string } {
   if (!actor) return { ok: false, why: "Sign in to do this." };
   const verdict = (rules[action] as Rule<SubjectOf<A>>)({ actor, subject });
