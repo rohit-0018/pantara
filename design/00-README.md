@@ -4,10 +4,6 @@ This folder is the working design for the Pantara build. It is written for two r
 the people on the project and the AI that will build autonomously from it. Every claim in
 here is either (a) traced to a source document, (b) traced to a file:line in the inherited
 code, or (c) marked as a decision with its reasoning in `14-decisions.md`.
-- `15-copy-backlog.md` — the voice audit's open items, each with its proposed sentence; closed 2026-10-15
-- `16-audit-3.md` — third adversarial SPEC audit: six MUSTs and fifteen SHOULDs, all done
-- `17-clarity-review.md` — Rohit's clarity brief: what each screen is for, whose move it is; the ten ranked changes and their state
-- `18-scope-audit.md` — the scope deliverables audit (68 of 83 proven) and what closed the rest
 
 Read in this order the first time:
 
@@ -27,6 +23,10 @@ Read in this order the first time:
 | 12 | `12-plan.md` | Four weeks, module order, acceptance per week |
 | 13 | `13-review.md` | The live-conditions review: failure modes, races, load, risk register, open questions |
 | 14 | `14-decisions.md` | ADR log |
+| 15 | `15-copy-backlog.md` | The voice audit's open items with their proposed sentences; closed 2026-10-15 |
+| 16 | `16-audit-3.md` | Third adversarial SPEC audit: six MUSTs and fifteen SHOULDs, all done |
+| 17 | `17-clarity-review.md` | The clarity brief: what each screen is for and whose move it is; ten ranked changes and their state |
+| 18 | `18-scope-audit.md` | The scope deliverables audit (68 of 83 proven) and what closed the rest |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.
