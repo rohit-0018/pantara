@@ -213,6 +213,6 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   await ap.getByRole("button", { name: "Decide" }).click();
   await expect(ap.getByText(/decided · upheld/i)).toBeVisible();
   await pa.goto("/help");
-  await expect(pa.getByText(/decided · upheld/).first()).toBeVisible();
+  await expect(pa.getByText(/decided · upheld/i).first()).toBeVisible();
   await a.close(); await b.close(); await o.close();
 });
