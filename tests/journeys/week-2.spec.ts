@@ -99,7 +99,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await ph.goto("/money");
   await expect(ph.getByText("Settled · 1")).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
-  await expect(ph.getByRole("link", { name: "£1,170 Settled from 1 jobs" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await expect(ph.getByRole("link", { name: "£1,170 Settled from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
   await h.close(); await p.close(); await o.close();
 });
 
