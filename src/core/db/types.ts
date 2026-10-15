@@ -599,6 +599,7 @@ export interface Messages {
   conversation_id: string;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
+  delivered_at: Timestamp | null;
   edited_at: Timestamp | null;
   file_id: string | null;
   held_reason: string | null;

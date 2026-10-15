@@ -29,3 +29,15 @@ export async function deadlineIn(d: FormData, key = "deadline"): Promise<string 
   const tz = (await viewer())?.settings.timezone ?? DEFAULT_FMT.timezone;
   return wallToInstant(v, tz)?.toISOString() ?? v;
 }
+
+/** A stored draft or template body → form values: only the fields the form knows, as strings; anything else is dropped rather than crashing the page. */
+export function safeValues(body: unknown): Record<string, unknown> {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
+  const b = body as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of ["title", "description", "fieldId", "jobTypeCode", "price", "currency", "deadline", "visibility", "societyId", "hold", "upfrontPct"]) if (typeof b[k] === "string" || typeof b[k] === "number") out[k] = String(b[k]);
+  if (Array.isArray(b.criteria)) out.criteria = b.criteria.map((c) => (typeof c === "string" ? { text: c } : c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string" ? { text: (c as { text: string }).text } : null)).filter(Boolean);
+  if (Array.isArray(b.kinds)) out.kinds = b.kinds.filter((k) => typeof k === "string");
+  if (b.paymentTerms && typeof b.paymentTerms === "object") out.paymentTerms = b.paymentTerms;
+  return out;
+}

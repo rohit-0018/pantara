@@ -2,6 +2,7 @@ import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
+import { heldForMe } from "@/modules/messages/queries";
 import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Room, Display, Lead, Field, Input, Select, Textarea, Meta, Pill, Card } from "@/ui/prim";
@@ -24,6 +25,7 @@ export default async function Settings() {
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
+  const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);
   const canManage = allowed(actor, "company.manage_members", null);
 
@@ -185,7 +187,7 @@ export default async function Settings() {
       <Room id="privacy" as="section">
         <Meta>Privacy</Meta>
         <ActForm action={A.settingsAction} submit="Save" tone="dark" className="mt-4 max-w-[420px]">
-          <Field label="Who may write to you" hint="Enforced when a message is sent, not just shown.">
+          <Field label="Who may write to you" hint={held > 0 ? `Enforced when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Enforced when a message is sent, not just shown."}>
             <Select name="contactRule" defaultValue={me.contact_rule}><option value="anyone">Anyone</option><option value="worked_with">Companies I have worked with</option><option value="nobody">Nobody</option></Select>
           </Field>
         </ActForm>
@@ -197,7 +199,7 @@ export default async function Settings() {
 
       <Room id="data" as="section">
         <Meta>Your data</Meta>
-        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you, as one file. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
+        <p className="text-[13.5px] text-ink-2 mt-2">Everything the platform holds about you as a person, as one file: your account, settings, sessions, notifications, messages and vouches. Jobs, offers and other company rows stay with the company. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
         <div className="mt-3 flex items-center gap-3 flex-wrap">
           <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
           {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}
@@ -208,7 +210,7 @@ export default async function Settings() {
             <div className="mt-2 text-[13.5px]">Closing on {fmtDate(del.scheduled_for, actor.settings)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
           ) : (
             <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="mt-2 grid md:grid-cols-2 gap-3 max-w-[560px]">
-              <p className="md:col-span-2 text-[13px] text-ink-2">What is kept: completed work on company records, under the terms. What is removed: your email, name, profile, password, second factor, sessions, notifications and links. Seven days&apos; grace.</p>
+              <p className="md:col-span-2 text-[13px] text-ink-2">What is removed: your email, name, profile, password, second factor, sessions, notifications and links. What is kept, under the terms: completed work on company records, the messages and posts you wrote (unsigned), support tickets, identity checks and their files, and the record of what you agreed to. Seven days&apos; grace.</p>
               <Field label="Your password"><Input name="password" type="password" /></Field>
               <Field label={'Type "delete my account"'}><Input name="confirm" /></Field>
             </ActForm>

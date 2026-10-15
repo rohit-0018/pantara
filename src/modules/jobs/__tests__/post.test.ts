@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { post, saveDraft, edit, withdraw, repost, saveTemplate, postFromTemplate } from "../acts/post";
+import { post, saveDraft, edit, withdraw, repost, saveTemplate, postFromTemplate, deleteTemplate } from "../acts/post";
 import { market, jobByCode, historyOf, draftsOf, templatesOf } from "../queries";
 import { bodyFrom } from "../form";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -131,6 +131,20 @@ describe("posting", () => {
     const j = await jobByCode(shows(again).code, null);
     expect(j).toMatchObject({ title: "Audit the bridge contracts", price: 99000n, state: "open" });
     expect(j!.criteria.length).toBe(2);
+  });
+
+  it("a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's", async () => {
+    // @spec §Every screen · 6 (third audit, SHOULD 1 and 2)
+    const { actor } = await poster(); const other = await poster();
+    const out = shows(await post(body(), { actor }));
+    const t = shows(await saveTemplate({ jobId: out.jobId, name: "Once" }, { actor })) as { templateId: string };
+    expect(await deleteTemplate({ templateId: t.templateId }, { actor })).toMatchObject({ ok: true, says: "Template removed." });
+    expect(await deleteTemplate({ templateId: t.templateId }, { actor })).toMatchObject({ ok: true, says: "That template was already gone." });
+    const d = shows(await saveDraft({ body: { title: "Mine" } }, { actor })) as { draftId: string };
+    expect(await saveDraft({ draftId: d.draftId, body: { title: "Theirs now" } }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await draftsOf((await poster()).co.id)).length).toBe(0);
+    await db().insertInto("projects").values({ id: "01a13d00-0000-7000-8000-000000000001", code: "P-TEST001", company_id: other.co.id, title: "Not yours", objective: "" }).onConflict((oc) => oc.doNothing()).execute();
+    expect(await post({ ...body(), projectId: "01a13d00-0000-7000-8000-000000000001" }, { actor })).toMatchObject({ ok: false, code: "not-yours" });
   });
 });
 

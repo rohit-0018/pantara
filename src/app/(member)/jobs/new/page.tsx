@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { draftById, draftsOf, templatesOf, jobTypes } from "@/modules/jobs/queries";
+import { safeValues } from "@/modules/jobs/form";
 import { allFields, companyById } from "@/modules/companies/queries";
 import { mySocieties } from "@/modules/societies/queries";
 import { JobForm, type FormValues } from "@/modules/jobs/ui/JobForm";
@@ -22,7 +23,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   const [fields, types, drafts, templates, rooms] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId), mySocieties(actor.companyId)]);
   const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
-  const values = ((draft?.body ?? template?.body ?? {}) as FormValues);
+  const values = safeValues(draft?.body ?? template?.body ?? {}) as FormValues;
   if (sp.price && !values.price) values.price = sp.price;
   if (sp.field && !values.fieldId) values.fieldId = sp.field;
   if (!values.currency) values.currency = actor.settings.currency; // the member's currency, from settings, unless the draft or template says otherwise

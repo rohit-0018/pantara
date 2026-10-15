@@ -9,13 +9,14 @@ import { EmptyState } from "@/ui/EmptyState";
 
 export const metadata = { title: "Search" };
 
+const KINDS = ["companies", "jobs", "societies", "messages", "posts"] as const;
 type SP = { q?: string; kind?: string; field?: string; since?: string; state?: string; society?: string };
 
 export default async function Search({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const actor = await viewer();
   const [fields, rooms] = await Promise.all([fieldCatalogue(), actor?.companyId ? mySocieties(actor.companyId) : []]);
-  const r = sp.q ? await search(sp.q, actor, { kinds: sp.kind ? [sp.kind as "jobs"] : undefined, field: sp.field, since: sp.since ? new Date(sp.since) : undefined, state: sp.state, societyId: sp.society }) : null;
+  const r = sp.q ? await search(sp.q, actor, { kinds: (KINDS as readonly string[]).includes(sp.kind ?? "") ? [sp.kind as (typeof KINDS)[number]] : undefined, field: sp.field, since: sp.since ? new Date(sp.since) : undefined, state: sp.state, societyId: sp.society }) : null;
   const groups = r ? [["Companies", r.companies], ["Jobs", r.jobs], ["Societies", r.societies], ["The Wire", r.posts], ["Your messages", r.messages]] as const : [];
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">

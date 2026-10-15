@@ -169,3 +169,6 @@ section	lines	file	test
 §Societies	U5; §Posting work · 5 (third audit MUST 4, 5)	src/modules/jobs/__tests__/work.test.ts	a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it
 §Settings	5, U3 (third audit MUST 1)	tests/unit/when.test.ts	a wall-clock string names the instant in the member's zone, not the server's, and round-trips through the input
 §Two companies	U4 (third audit MUST 3)	src/modules/network/__tests__/network.test.ts	one side opening is not enough: the page opens as far as both allow
+§Every screen	6 (third audit SHOULD 1, 2)	src/modules/jobs/__tests__/post.test.ts	a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's
+§Messages	8 (third audit SHOULD 4)	src/modules/messages/__tests__/messages.test.ts	a held message is released when the two companies start a job together; sending is rate-limited per minute
+design/07 risks	SSRF (third audit SHOULD 8)	src/modules/seo/__tests__/seo.test.ts	a public site that redirects to a private address is refused at the hop, and a redirect loop stops

@@ -13,7 +13,7 @@ onEvent("settings.changed", async (e, tx) => {
     for (const h of held) {
       const a = await mayWrite(tx, h.company_id, company_id);
       if (!a.ok) continue;
-      await tx.updateTable("messages").set({ state: "released", held_reason: null }).where("id", "=", h.id).execute();
+      await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).execute();
       await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", h.conversation_id).execute();
       const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
       for (const p of people) await notify(tx, { personId: p.person_id, companyId: company_id, category: "messages", kind: "message.released", title: "A held message reached you", body: h.body.slice(0, 160), href: `/inbox/${h.conversation_id}`, eventId: e.id });
@@ -32,7 +32,7 @@ for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, async (e, tx
     for (const h of held) {
       const a = await mayWrite(tx, from, to);
       if (!a.ok) continue;
-      await tx.updateTable("messages").set({ state: "released", held_reason: null }).where("id", "=", h.id).execute();
+      await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).execute();
       await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", h.conversation_id).execute();
       const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", to).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
       for (const pp of people) await notify(tx, { personId: pp.person_id, companyId: to, category: "messages", kind: "message.released", title: "A held message reached you", body: h.body.slice(0, 160), href: `/inbox/${h.conversation_id}` });

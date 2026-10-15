@@ -162,8 +162,9 @@ again (`jobs/hold-gate.ts`, used by both). One party could open the shared pair 
 public on its own (migration 0013: each side opens its own door, the page opens as far as
 both allow). A counter-offer skipped the society room check. A direct offer on a room-only
 job pointed the invitee at a job it could not open. Accept was drawn for members the act
-would refuse (`acceptGateFor` on the job page). The audit's sixteen SHOULD items are listed
-in its report under `.data/` and worked next.
+would refuse (`acceptGateFor` on the job page). The audit's sixteen SHOULD items are in `design/16-audit-3.md`; fifteen were done the same
+day (migration 0014 `messages.delivered_at`, truthful removals, loading states, the scan judging
+every redirect hop, and the rest), one is met as specified.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has

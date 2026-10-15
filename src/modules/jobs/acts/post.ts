@@ -51,6 +51,10 @@ export const post = defineAct({
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");
     }
+    if (input.projectId) { // a job joins only a project of the poster's
+      const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
+      if (!pr || pr.company_id !== actor.companyId) throw new Refused("That project is not yours.", "not-yours");
+    }
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input; // offered to one company: never on the open market
     const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId });
     if (direct) {
@@ -71,8 +75,9 @@ export const saveDraft = defineAct({
   async run({ input, actor, tx }) {
     may(actor, "job.post", null);
     const id = input.draftId ?? uuidv7();
-    await tx.insertInto("job_drafts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: JSON.stringify(input.body) })
-      .onConflict((oc) => oc.column("id").doUpdateSet({ body: JSON.stringify(input.body), updated_at: new Date() }).where("job_drafts.company_id", "=", actor.companyId!)).execute();
+    const row = await tx.insertInto("job_drafts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: JSON.stringify(input.body) })
+      .onConflict((oc) => oc.column("id").doUpdateSet({ body: JSON.stringify(input.body), updated_at: new Date() }).where("job_drafts.company_id", "=", actor.companyId!)).returning("id").executeTakeFirst();
+    if (!row) throw new Refused("No such draft of yours.", "not-found"); // another company's draft id: the write did not happen, so nothing is claimed
     return did("Draft saved. It is here when you come back.", { href: `/jobs/new?draft=${id}`, shows: { draftId: id } });
   },
 });
@@ -188,8 +193,8 @@ export const deleteTemplate = defineAct({
   requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "job.post", null);
-    await tx.deleteFrom("job_templates").where("id", "=", input.templateId).where("company_id", "=", actor.companyId!).execute();
-    return did("Template removed.", { href: "/jobs/new" });
+    const r = await tx.deleteFrom("job_templates").where("id", "=", input.templateId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    return did(Number(r.numDeletedRows) ? "Template removed." : "That template was already gone.", { href: "/jobs/new" });
   },
 });
 

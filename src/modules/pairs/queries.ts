@@ -27,7 +27,10 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
     .orderBy(sql`coalesce(j.confirmed_at, j.accepted_at, j.posted_at) desc`).execute()).map((j) => ({ ...j, price: BigInt(j.price), posterIsMe: j.company_id === meId }));
   const done = jobs.filter((j) => j.state === "confirmed" || j.state === "paid");
   const dates = jobs.flatMap((j) => [j.accepted_at, j.confirmed_at].filter((d): d is Date => !!d)).sort((x, y) => x.getTime() - y.getTime());
-  const largest = jobs.reduce<typeof jobs[number] | null>((m, j) => (!m || j.price > m.price ? j : m), null);
+  const currencies = [...new Set(jobs.map((j) => j.currency))];
+  // the largest job in each currency: amounts in different currencies are never compared
+  const largestBy = currencies.map((c) => jobs.filter((j) => j.currency === c).reduce<typeof jobs[number] | null>((m, j) => (!m || j.price > m.price ? j : m), null)).filter((j): j is typeof jobs[number] => !!j);
+  const largest = largestBy[0] ?? null;
   const handedBack = jobs.filter((j) => j.state === "handed_back").length;
   const waiting = jobs.filter((j) => ["open", "accepted", "delivered", "disputed"].includes(j.state)).map((j) => {
     const onHolder = j.state === "accepted";
@@ -38,18 +41,23 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
     return { code: j.code, title: j.title, state: j.state, waitsOnMe: waitsOn.includes(meId), waitsOnThem: waitsOn.includes(other.id) };
   });
   // concentration: the share of each side's confirmed volume that is with the other (SPEC · 5, U2)
+  // concentration per currency, the highest share reported: one currency's minor units are never added to another's
   const volumeWith = async (companyId: string, withId: string) => {
-    const all = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).executeTakeFirst();
-    const pairV = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb.and([eb("company_id", "=", companyId), eb("holder_company_id", "=", withId)]), eb.and([eb("company_id", "=", withId), eb("holder_company_id", "=", companyId)])])).executeTakeFirst();
-    const total = BigInt(all?.v ?? "0"); const p = BigInt(pairV?.v ?? "0");
-    return total > 0n ? Number((p * 1000n) / total) / 1000 : 0;
+    let worst = 0;
+    for (const currency of currencies.length ? currencies : ["GBP"]) {
+      const all = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).executeTakeFirst();
+      const pairV = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where((eb) => eb.or([eb.and([eb("company_id", "=", companyId), eb("holder_company_id", "=", withId)]), eb.and([eb("company_id", "=", withId), eb("holder_company_id", "=", companyId)])])).executeTakeFirst();
+      const total = BigInt(all?.v ?? "0"); const p = BigInt(pairV?.v ?? "0");
+      worst = Math.max(worst, total > 0n ? Number((p * 1000n) / total) / 1000 : 0);
+    }
+    return worst;
   };
   const vouch = await db().selectFrom("vouches").select(["from_company_id", "state"]).where("state", "in", ["confirmed", "superseded"]).where((eb) => eb.or([eb.and([eb("from_company_id", "=", meId), eb("to_company_id", "=", other.id)]), eb.and([eb("from_company_id", "=", other.id), eb("to_company_id", "=", meId)])])).execute();
   const totals: Record<string, bigint> = {};
   for (const j of done) totals[j.currency] = (totals[j.currency] ?? 0n) + j.price;
   return {
     me, other, access, mine, theirs, party, jobs, waiting,
-    counts: { all: jobs.length, done: done.length, handedBack, first: dates[0] ?? null, last: dates.at(-1) ?? null, largest: largest ? { code: largest.code, price: largest.price, currency: largest.currency } : null, totals },
+    counts: { all: jobs.length, done: done.length, handedBack, first: dates[0] ?? null, last: dates.at(-1) ?? null, largest: largest ? { code: largest.code, price: largest.price, currency: largest.currency } : null, largestBy: largestBy.map((j) => ({ code: j.code, price: j.price, currency: j.currency })), totals },
     concentration: { mine: await volumeWith(meId, other.id), theirs: await volumeWith(other.id, meId) },
     vouch: vouch.length ? (vouch.some((v) => v.state === "superseded") || done.length ? "solid" : "dotted") : null,
   };

@@ -18,8 +18,8 @@ export const deleteView = defineAct({
   name: "prices.deleteView", input: ViewIdInput, requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    await tx.deleteFrom("price_views").where("id", "=", input.viewId).where("company_id", "=", actor.companyId!).execute();
-    return did("View removed.", { href: "/prices" });
+    const r = await tx.deleteFrom("price_views").where("id", "=", input.viewId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    return did(Number(r.numDeletedRows) ? "View removed." : "That view was already gone.", { href: "/prices" });
   },
 });
 export const setAlert = defineAct({
@@ -38,7 +38,7 @@ export const removeAlert = defineAct({
   name: "prices.removeAlert", input: AlertIdInput, requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    await tx.deleteFrom("price_alerts").where("id", "=", input.alertId).where("company_id", "=", actor.companyId!).execute();
-    return did("Alert removed.", { href: "/prices" });
+    const r = await tx.deleteFrom("price_alerts").where("id", "=", input.alertId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    return did(Number(r.numDeletedRows) ? "Alert removed." : "That alert was already gone.", { href: "/prices" });
   },
 });

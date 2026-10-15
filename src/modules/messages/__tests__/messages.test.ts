@@ -147,11 +147,13 @@ describe("messages", () => {
     await updateSettings({ contactRule: "worked_with" }, { actor: holder.actor });
     const c = shows(await open({ toCompanyId: holder.co.id, body: "We would like to work with you." }, { actor: poster.actor }));
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // held: the holder sees nothing yet
+    await read({ conversationId: c.conversationId }, { actor: holder.actor }); // read while empty: a release later must still count as unread
     const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // "worked with" means confirmed, not accepted
     await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
     expect((await thread(c.conversationId, holder.co.id))!.messages.map((m) => m.state)).toEqual(["released"]);
+    expect(await unreadMessages(holder.co.id)).toBe(1); // delivered on release, not when it was written (third audit, SHOULD 4)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).execute()).map((n) => n.kind)).toContain("message.released");
     let refused = null;
     for (let i = 0; i < 12; i++) { const r = await send({ conversationId: c.conversationId, body: `Message ${i}` }, { actor: poster.actor }); if (!r.ok) { refused = r; break; } }

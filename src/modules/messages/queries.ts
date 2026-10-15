@@ -47,7 +47,7 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
   const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held")
-    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb("m.created_at", ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
+    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
   const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
   const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date }>();
   for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
@@ -57,7 +57,7 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
 export async function unreadMessages(companyId: string): Promise<number> {
   const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null)
-    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb("m.created_at", ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
+    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
   return Number(r?.n ?? 0);
 }
 
@@ -80,4 +80,11 @@ export async function searchMessages(q: string, companyId: string) {
   return db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .innerJoin("companies as co", "co.id", "m.company_id").select(["m.id", "m.conversation_id", "m.body", "m.created_at", "co.name as company_name"])
     .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").orderBy("m.created_at", "desc").limit(50).execute();
+}
+
+/** Messages held under this company's contact rule right now: the setting is enforced, and the page can say by how much (SPEC §Settings · 4). */
+export async function heldForMe(companyId: string): Promise<number> {
+  const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
+    .select(db().fn.countAll<number>().as("n")).where("m.state", "=", "held").where("m.company_id", "<>", companyId).executeTakeFirst();
+  return Number(r?.n ?? 0);
 }

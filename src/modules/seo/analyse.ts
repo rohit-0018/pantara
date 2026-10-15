@@ -11,16 +11,27 @@ export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetc
 const PRIVATE = [/^10\./, /^127\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./, /^169\.254\./, /^::1$/, /^fc/i, /^fe80/i];
 
 /** SSRF guard (design/07 §risks): http(s) only, public addresses only, five redirects, one megabyte, ten seconds. */
-export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number }> {
-  const u = new URL(url);
+async function assertPublic(u: URL) {
   if (!["http:", "https:"].includes(u.protocol)) throw new Error("only http and https");
   const addrs = await lookup(u.hostname, { all: true }).catch(() => []);
   if (!addrs.length || addrs.some((a) => PRIVATE.some((p) => p.test(a.address)))) throw new Error("that address is not public");
+}
+
+export async function fetchSite(url: string): Promise<{ status: number; body: string; bytes: number }> {
+  let u = new URL(url);
   const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10_000);
   try {
-    const res = await fetchImpl(u.toString(), { redirect: "follow", signal: ac.signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)" } });
-    const text = (await res.text()).slice(0, 1_000_000);
-    return { status: res.status, body: text, bytes: text.length };
+    // redirects are followed by hand so that every hop is judged: a public site must not lead the scan to a private address
+    for (let hop = 0; hop <= 5; hop++) {
+      await assertPublic(u);
+      const res = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)" } });
+      const to = res.headers.get("location");
+      if (res.status >= 300 && res.status < 400 && to && hop < 5) { u = new URL(to, u); continue; }
+      if (res.status >= 300 && res.status < 400 && to) throw new Error("too many redirects");
+      const text = (await res.text()).slice(0, 1_000_000);
+      return { status: res.status, body: text, bytes: text.length };
+    }
+    throw new Error("too many redirects");
   } finally { clearTimeout(timer); }
 }
 

@@ -31,7 +31,7 @@ export const unshortlist = defineAct({
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
     const list = await tx.selectFrom("shortlists").select("id").where("company_id", "=", actor.companyId!).executeTakeFirst();
-    if (list) await tx.deleteFrom("shortlist_items").where("shortlist_id", "=", list.id).where("company_id", "=", input.companyId).execute();
-    return did("Removed from your shortlist.", { href: "/directory/shortlist" });
+    const r = list ? await tx.deleteFrom("shortlist_items").where("shortlist_id", "=", list.id).where("company_id", "=", input.companyId).executeTakeFirst() : null;
+    return did(r && Number(r.numDeletedRows) ? "Removed from your shortlist." : "It was not on your shortlist.", { href: "/directory/shortlist" });
   },
 });

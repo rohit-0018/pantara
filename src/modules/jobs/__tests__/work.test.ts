@@ -260,8 +260,13 @@ describe("saved jobs, saved searches, expiry", () => {
 
     const stale = await posted(poster.actor, { title: `${tag} stale` });
     await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", stale.jobId).execute();
+    const invitee = await company(); const bidder = await company();
+    await invite({ jobId: stale.jobId, companyId: invitee.co.id }, { actor: poster.actor });
+    await counterOffer({ jobId: stale.jobId, price: "900" }, { actor: bidder.actor });
     await enqueue("jobs.expire"); await runOnce(10_000, "test");
     expect((await jobByCode(stale.code, poster.actor))!.state).toBe("expired");
+    expect((await db().selectFrom("job_invitations").select("state").where("job_id", "=", stale.jobId).execute()).map((r) => r.state)).toEqual(["withdrawn"]); // nothing waits on an expired job
+    expect((await db().selectFrom("counter_offers").select("state").where("job_id", "=", stale.jobId).execute()).map((r) => r.state)).toEqual(["superseded"]);
     expect(await notices(poster.p.id)).toContain("job.expired");
     expect((await workList(poster.co.id)).ended.map((r) => r.code)).toContain(stale.code);
   });

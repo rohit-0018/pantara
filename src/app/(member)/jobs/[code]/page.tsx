@@ -21,6 +21,8 @@ import { ActForm } from "@/ui/ActForm";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
 
+// an offer or an invitation is between the poster and one company; a third reader sees the job's road, not who bid on it
+const BETWEEN_TWO = new Set(["job.counter_offered", "job.counter_decided", "job.invited", "job.invitation_declined"]);
 const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 
 /** The tab and a shared link name the job (SPEC §Platform · link previews); what a viewer may not see stays "Job". */
@@ -125,7 +127,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <Room>
         <Meta>History</Meta>
         <ul className="mt-3 grid gap-1.5 text-[13px]">
-          {history.map((e) => (
+          {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
             <li key={e.id} className="flex gap-3 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2">{e.actor_company ?? e.actor_name ?? e.actor_email ?? "system"}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
           ))}
         </ul>

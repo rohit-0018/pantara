@@ -12,6 +12,8 @@ registerJob("jobs.expire", async () => {
     await tx(async (t) => {
       const r = await t.updateTable("jobs").set({ state: "expired" }).where("id", "=", j.id).where("state", "=", "open").executeTakeFirst();
       if (!Number(r.numUpdatedRows)) return;
+      await t.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", j.id).where("state", "=", "sent").execute(); // nothing waits on an expired job
+      await t.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", j.id).where("state", "=", "proposed").execute();
       const ev = await emitEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } });
       const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", j.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
       for (const p of people) await notify(t, { personId: p.person_id, companyId: j.company_id, category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });

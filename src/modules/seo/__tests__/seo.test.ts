@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { setFetchForTests, extract, checklist, propose } from "../analyse";
+import { setFetchForTests, extract, checklist, propose, fetchSite } from "../analyse";
 import { scan, postProposed } from "../acts/scan";
 import { scansOf } from "../queries";
 import { jobByCode } from "@/modules/jobs/queries";
@@ -58,4 +58,20 @@ describe("SEO & GEO", () => {
       expect(refund.map((r) => r.delta)).toEqual([12]); // a failed scan costs nothing: the 12 come back
     } finally { setFetchForTests(null); }
   });
+  it("a public site that redirects to a private address is refused at the hop, and a redirect loop stops", async () => {
+    // design/07 §risks (third audit, SHOULD 8)
+    setFetchForTests((async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("to-private")) return new Response("", { status: 302, headers: { location: "http://10.0.0.1/admin" } });
+      if (u.includes("loop")) return new Response("", { status: 302, headers: { location: u } });
+      if (u.includes("hop")) return new Response("", { status: 302, headers: { location: "https://example.com/landed" } });
+      return new Response("<html><title>Landed</title></html>", { status: 200 });
+    }) as typeof fetch);
+    try {
+      await expect(fetchSite("https://example.com/to-private")).rejects.toThrow("that address is not public");
+      await expect(fetchSite("https://example.com/loop")).rejects.toThrow("too many redirects");
+      expect((await fetchSite("https://example.com/hop")).body).toContain("Landed");
+    } finally { setFetchForTests(null); }
+  });
+
 });
