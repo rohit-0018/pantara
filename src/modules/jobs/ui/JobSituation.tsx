@@ -8,7 +8,7 @@ type Job = { state: string; price: bigint; currency: string; deadline: Date | nu
 type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; confirmedBy: string[]; endedAt: Date | null };
 
-export function JobSituation({ job, hold, facts, tz }: { job: Job; hold: Hold; facts: Facts; tz: Fmt }) {
+export function JobSituation({ job, hold, facts, tz, canAct = true }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; canAct?: boolean }) {
   const me = job.viewerIsPoster || job.viewerIsHolder;
   const holder = job.holder_name ?? "the holder";
   const price = fmt(job.price, job.currency);
@@ -36,7 +36,7 @@ export function JobSituation({ job, hold, facts, tz }: { job: Job; hold: Hold; f
       text = job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {holder}; you are told when it lands.</>;
       break;
     case "paid":
-      text = <>Settled: {net ?? price} released to {holder}{job.viewerIsHolder && net && net !== price ? ` (${price} less the fee)` : ""}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
+      text = <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
       break;
     case "disputed":
       text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. An operator decides: release, refund or split; both sides are told. Nothing to do here; add anything new in the room.</>;
@@ -46,12 +46,13 @@ export function JobSituation({ job, hold, facts, tz }: { job: Job; hold: Hold; f
         : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
-      text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
+      text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
       break;
     case "expired":
       text = <>Expired{job.deadline && ` on ${fmtDate(job.deadline, tz)}`} with nobody holding it. {job.viewerIsPoster ? "Re-post it with a new deadline, or leave it." : "Nothing to do."}</>;
       break;
   }
   if (!text) return null;
+  if (move && !canAct) { move = false; text = <>An owner or a manager on your side has the move: {text}</>; } // a viewer reads; the move is the company's, not theirs
   return <p className={`mt-3 text-[14px] rounded-[12px] px-3 py-2 ${move ? "bg-brand-soft text-brand-deep" : "bg-sunk text-ink-2"}`}>{move && <b>Your move: </b>}{text}</p>;
 }

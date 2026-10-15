@@ -51,7 +51,7 @@ export default async function Money() {
           ))}</div>
         </Room>
       )}
-      <HoldList id="paid-in" title="Paid in, waiting on confirmation" rows={d.paidIn} tz={tz} empty="You have no money in a hold right now." />
+      <HoldList id="paid-in" title="Paid in, waiting on confirmation or a dispute" rows={d.paidIn} tz={tz} empty="You have no money in a hold right now." />
       <HoldList id="held-for-you" title="Held for you, released when you both confirm" rows={d.heldForYou} tz={tz} empty="Nothing is held for you right now." />
       {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} tz={tz} empty="" />}
       <HoldList id="settled" title="Settled: received and paid out" rows={d.settled} tz={tz} empty="Nothing has settled yet." />

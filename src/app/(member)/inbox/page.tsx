@@ -5,6 +5,7 @@ import { viewer } from "@/core/session";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { allowed } from "@/core/authz";
 import { unreadMessages, roomCount, conversationsFor, openRequestCount, searchMessages } from "@/modules/messages/queries";
+import { societyInvitesFor } from "@/modules/societies/queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { Room, Display, Lead, Card, Meta, Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -18,7 +19,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox");
   if (!actor.companyId) redirect("/settings");
-  const [all, requests, unread, rooms, target, hits] = await Promise.all([conversationsFor(actor.companyId, { archived: sp.archived === "1" }), openRequestCount(actor.companyId), unreadMessages(actor.companyId), roomCount(actor.companyId), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), actor.companyId) : []]);
+  const [all, requests, unread, rooms, target, hits] = await Promise.all([conversationsFor(actor.companyId, { archived: sp.archived === "1" }), openRequestCount(actor.companyId).then(async (n) => n + (await societyInvitesFor(actor.companyId!)).length), unreadMessages(actor.companyId), roomCount(actor.companyId), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), actor.companyId) : []]);
   const rows = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? all.filter((c) => c.kind === sp.kind) : all;
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

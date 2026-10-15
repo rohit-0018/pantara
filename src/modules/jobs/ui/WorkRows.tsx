@@ -16,7 +16,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
   return (
     <Card tone="sunk" className="py-3 grid md:grid-cols-[1fr_auto] gap-3 items-start">
       <div className="min-w-0 text-[13.5px]">
-        <div className="text-[12px] text-ink-3"><Mono>{r.code}</Mono> · <Pill hue={{ room: r.hue_room, deep: r.hue_deep }}>{r.field_name}</Pill> · <Pill>{STATE_LABEL[r.state]}</Pill>{r.overdue && <Pill className="ml-1">overdue</Pill>}{r.move && <Pill className="ml-1">your move: {r.move}</Pill>}{!r.move && r.waitsOn && <span className="ml-1">· waits on {r.waitsOn}</span>}{r.fundingNote && <span className="ml-1">· {r.fundingNote}</span>}</div>
+        <div className="text-[12px] text-ink-3"><Mono>{r.code}</Mono> · <Pill hue={{ room: r.hue_room, deep: r.hue_deep }}>{r.field_name}</Pill> · <Pill>{STATE_LABEL[r.state]}</Pill>{r.overdue && <Pill className="ml-1">overdue</Pill>}{r.move && <Pill className="ml-1">{allowed(actor, "company.act", null).ok ? "your move" : "your company's move"}: {r.move}</Pill>}{!r.move && r.waitsOn && <span className="ml-1">· waits on {r.waitsOn}</span>}{r.fundingNote && <span className="ml-1">· {r.fundingNote}</span>}</div>
         <Link href={`/jobs/${r.code}`} className="font-semibold hover:underline block mt-0.5">{r.title}</Link>
         <div className="text-[12.5px] text-ink-3 mt-0.5">
           {r.mine ? <>for <Link className="underline" href={`/record/${r.poster_handle}`}>{r.poster_name}</Link></> : r.holder_name ? <>held by <Link className="underline" href={`/record/${r.holder_handle}`}>{r.holder_name}</Link></> : "nobody holds it yet"}
@@ -24,7 +24,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
           {counts.length > 0 && <> · <Link className="underline" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link></>}
         </div>
       </div>
-      <div className="flex gap-2 items-start flex-wrap">{r.move?.startsWith("fund ") && <ButtonLink href="/money#fund" tone="brand">Fund it</ButtonLink>}<JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} quiet /></div>
+      <div className="flex gap-2 items-start flex-wrap">{r.move?.startsWith("fund ") && allowed(actor, "company.act", null).ok && <ButtonLink href="/money#fund" tone="brand">Fund it</ButtonLink>}<JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} quiet /></div>
     </Card>
   );
 }

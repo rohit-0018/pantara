@@ -5,7 +5,7 @@ import { reportFault } from "./_actions/faults";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [code, setCode] = useState<string | null>(null);
-  useEffect(() => { reportFault(error.message, error.stack ?? null, error.digest ?? null).then(setCode).catch(() => setCode(null)); }, [error]);
+  useEffect(() => { reportFault(error.message, error.stack ?? null, error.digest ?? null, typeof window !== "undefined" ? window.location.pathname : null).then(setCode).catch(() => setCode(null)); }, [error]);
   return (
     <div className="max-w-[520px] mx-auto mt-10">
       <p className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">This page did not load</p>

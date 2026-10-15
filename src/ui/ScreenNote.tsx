@@ -3,15 +3,17 @@
 // Read from the same guide the assistant answers from (modules/assistant/guide.ts), so the two never disagree.
 // The body is rendered only while open: hidden text would otherwise sit before the page's own words in the document.
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { guideFor } from "@/modules/assistant/guide";
 
 export function ScreenNote() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => { const id = requestAnimationFrame(() => setMissing(!!document.querySelector("[data-not-found]"))); return () => cancelAnimationFrame(id); }, [path]); // a page that is not there has no notes
   const g = path ? guideFor(path) : null;
-  if (!g || path === "/") return null; // Home carries its own two cards
+  if (!g || path === "/" || missing) return null; // Home carries its own two cards
   return (
     <div className={`mt-2 mb-1 rounded-[14px] text-[12.5px] text-ink-2 ${open ? "bg-sunk" : "bg-sunk/60"}`}>
       <button type="button" aria-expanded={open} aria-label={open ? "Close the notes on this screen" : "Open the notes on this screen"} onClick={() => setOpen((o) => !o)} className="w-full text-left px-3 py-2 flex items-baseline gap-2 flex-wrap cursor-pointer">

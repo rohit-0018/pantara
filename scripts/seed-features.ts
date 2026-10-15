@@ -163,7 +163,7 @@ await step("jobs-moving", async () => {
   must(await JA.accept({ jobId: back.jobId }, { actor: mar }), "accept back"); await fundAndConfirm(back.jobId, me, op);
   must(await JM.handBack({ jobId: back.jobId, reason: "Conflict with another client; sorry." }, { actor: mar }), "hand back");
   // withdrawn, then re-cut
-  const gone = await postJob(me, { title: "Withdrawn: landing page copy", fieldId: "DS", price: 40_000 });
+  const gone = await postJob(me, { title: "Landing page copy", fieldId: "DS", price: 40_000 });
   must(await J.withdraw({ jobId: gone.jobId, reason: "Scope changed; posting it again with the new brief." }, { actor: me }), "withdraw");
   const recut = must<{ jobId: string }>(await J.repost({ jobId: gone.jobId, deadline: days(20) }, { actor: me }), "repost"); await demo(recut.jobId);
   // expired: a job nobody took before its deadline

@@ -4,6 +4,7 @@ import { ActForm, type FormAction } from "@/ui/ActForm";
 import { CURRENCIES } from "@/core/money";
 import type { PaymentTerms } from "../schema";
 import { FieldAndType } from "./FieldAndType";
+import { PriceAndCurrency } from "./PriceAndCurrency";
 
 export type FormValues = {
   title?: string; description?: string; fieldId?: string; jobTypeCode?: string | null; price?: string; currency?: string; deadline?: string | null;
@@ -25,8 +26,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <Field label="What it is" hint="What you need, in plain words. The criteria below say what done means."><Textarea name="description" defaultValue={values.description ?? ""} rows={5} maxLength={8000} /></Field>
       <div className="grid md:grid-cols-2 gap-4">
         <FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} />
-        <Field label="Price" hint={`In ${values.currency === "USDC" ? "USDC" : values.currency === "USD" ? "dollars" : values.currency === "EUR" ? "euros" : "pounds"}: 1250 or 1250.50.`}><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
-        <Field label="Currency"><Select name="currency" defaultValue={values.currency ?? "GBP"}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+        <PriceAndCurrency price={values.price} currency={values.currency} currencies={CURRENCIES} />
         <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field>
         <Field label="Who can see it"><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
         {societies.length > 0 && <Field label="Which society (when it is visible to one society)"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}

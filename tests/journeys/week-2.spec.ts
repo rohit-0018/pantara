@@ -64,7 +64,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await row.getByRole("button", { name: "Received" }).click();
   await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
   await pp.goto("/money");
-  await expect(pp.getByText("Paid in, waiting on confirmation · 1")).toBeVisible();
+  await expect(pp.getByText("Paid in, waiting on confirmation or a dispute · 1")).toBeVisible();
   await h.close(); await p.close(); await o.close();
 });
 

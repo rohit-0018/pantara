@@ -31,7 +31,7 @@ met is in its report; what it found is below with its state.
 | 3 | job history named offerers and invitees to third readers | done: those events show only to the parties, the actor and operators |
 | 4 | a released held message arrived silently | done: migration 0014 `messages.delivered_at`; unread compares on it |
 | 5 | pair figures mixed currencies | done: largest per currency, concentration per currency (highest share) |
-| 6 | loading states missing on twelve list routes | done: `loading.tsx` on each |
+| 6 | loading states missing on twelve list routes | partly: `loading.tsx` on the routes without a not-found child (requests, posting, shortlist, saved and the earlier ones). A loading boundary streams the page, and a `notFound()` beneath it then arrives with status 200; so inbox, projects, societies, wire, money, studio, assistant and the member root keep no loading state (found by tester round four) |
 | 7 | security notifications cannot be switched off, undocumented | done: DEVIATIONS row |
 | 8 | SEO fetch followed redirects without re-checking the host | done: hops followed by hand, each judged; loops stop |
 | 9 | deletion sentence did not name what is kept | done |

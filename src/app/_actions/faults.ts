@@ -4,7 +4,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import { recordFault } from "@/core/faults";
 import { viewer } from "@/core/session";
 
-export async function reportFault(message: string, stack: string | null, digest: string | null): Promise<string> {
+export async function reportFault(message: string, stack: string | null, digest: string | null, path: string | null = null): Promise<string> {
   const actor = await viewer().catch(() => null);
-  return recordFault({ route: "page", message, stack, requestId: digest, personId: actor?.personId ?? null });
+  return recordFault({ route: path ? `page:${path.slice(0, 120)}` : "page", message, stack, requestId: digest, personId: actor?.personId ?? null });
 }

@@ -6,7 +6,7 @@ import { whoDid } from "@/modules/companies/queries";
 import { Room, Display, Lead, Card, Pill, Field, Select, Textarea, Meta } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { memberStateAction } from "@/app/_actions/ops";
-import { stateWord, eventWords } from "@/ui/labels";
+import { stateWord, eventWords, actionWords } from "@/ui/labels";
 
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
@@ -34,7 +34,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
       </Room>
       <Room>
         <Meta>Operator actions on this company</Meta>
-        {c.actions.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{c.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at, when)} · {a.action} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
+        {c.actions.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{c.actions.map((a, i) => <li key={i}>{fmtDateTime(a.at, when)} · {actionWords(a.action)} · {a.actor_email}{a.reason && <> · {a.reason}</>}</li>)}</ul>}
       </Room>
       <Room>
         <Meta>Who did what on this account</Meta>
