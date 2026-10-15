@@ -7,7 +7,7 @@ the unverified refusal, remedies in refusals, capitals from enums, help wording,
 from the plan, the restricted sentence), as were the stray "we", "row", "act" and "rail"
 words. These remain, each with the rewrite the audit proposed; take them in order.
 
-1. Money claim vs the manual rail. `money/page.tsx` "Pantara never holds your money: a
+1. Done 2026-10-15 with the proposed sentence; the client may still reword it (DEVIATIONS). Was: money claim vs the manual rail. `money/page.tsx` "Pantara never holds your money: a
    payment rail does" and the invoice's "holds no funds" are untrue when paid by bank
    transfer to Pantara's account. → "Held money sits with the payment provider, or with
    Pantara when paid by bank transfer, until both sides confirm." Drop the invoice line.

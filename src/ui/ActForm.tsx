@@ -1,10 +1,11 @@
 "use client";
 // A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
 import { WhyNot } from "./WhyNot";
+import { SAID_EVENT } from "./LastSaid";
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
@@ -16,6 +17,10 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   const [state, formAction, pending] = useActionState(action, null);
   const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
   const router = useRouter();
+  const latest = useRef<Outcome | null>(null);
+  useEffect(() => { latest.current = state; }, [state]);
+  // the refreshed page may drop this form with its row; the sentence then goes to the top of the page (LastSaid)
+  useEffect(() => () => { const s = latest.current; if (s?.ok && !(follow && s.href)) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says })); }, [follow]);
   useEffect(() => {
     if (!state) return;
     onDone?.(state);

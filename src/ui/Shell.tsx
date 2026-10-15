@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
 import { AskHere } from "./AskHere";
+import { LastSaid } from "./LastSaid";
 import { signOutAction } from "@/app/_actions/auth";
 
 export const PLACES = [
@@ -30,7 +31,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
             <Link href="/join" className="rounded-full bg-brand text-ink px-4 py-1.5 font-semibold">Join</Link>
           </nav>
         </header>
-        <main className="px-4 md:px-6 pb-16">{children}</main>
+        <main className="px-4 md:px-6 pb-16"><LastSaid />{children}</main>
       </div>
     );
   }
@@ -63,7 +64,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
         </header>
-        <main className="px-4 md:px-6 pb-24 md:pb-10">{children}</main>
+        <main className="px-4 md:px-6 pb-24 md:pb-10"><LastSaid />{children}</main>
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
           {PLACES.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}

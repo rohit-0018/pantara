@@ -43,7 +43,7 @@ export async function passIdentity(memberPage: Page, opsPage: Page, email: strin
   await memberPage.goto("/settings");
   const card = memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
   await card.getByRole("button", { name: "Start" }).click();
-  await expect(card.getByText(/started/).first()).toBeVisible({ timeout: 20_000 }); // the state pill and the dated history row both say it
+  await expect(card.getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the state pill and the dated history row both say it
   await signIn(opsPage, OPERATOR.email, OPERATOR.password);
   await opsPage.goto("/ops/checks");
   const row = opsPage.getByText(email).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");

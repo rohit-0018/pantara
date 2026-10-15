@@ -92,6 +92,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await row.locator('input[name="reference"]').fill("TRF-JOURNEY-1");
   await row.getByRole("button", { name: "Sent to payee" }).click();
   await expect(po.getByText("Releases to send · 0")).toBeVisible();
+  await expect(po.getByText(`${code} recorded as paid out with reference TRF-JOURNEY-1.`)).toBeVisible(); // the row left; the sentence stayed
 
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();

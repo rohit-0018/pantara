@@ -66,3 +66,5 @@ resolved row gets its resolution.
   restored into `pantara_dev_drill`, migrations equal, ten tables counted equal, 1.1 s,
   recorded in `settings_kv('ops','last_restore_drill')` and shown on `/ops/platform`.
   Production timing is recorded when Neon is connected (week 1 day 5).
+
+- 2026-10-15 · money page wording: "Held money sits with the payment provider, or with Pantara when paid by bank transfer, until both sides confirm." replaces "Pantara never holds your money", which was untrue on the bank-transfer rail; the invoice foot no longer claims Pantara holds no funds. Client to confirm the sentence once the rail and escrow provider are chosen (see the escrow note of the same day).
