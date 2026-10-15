@@ -2,7 +2,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
+import { allowed, sayOnce } from "@/core/authz";
 import { scansOf } from "@/modules/seo/queries";
 import { premiumOf } from "@/modules/premium/queries";
 import { Room, Display, Lead, Card, Meta, Pill, Field, Input } from "@/ui/prim";
@@ -19,12 +19,13 @@ export default async function Seo() {
   const [scans, me] = await Promise.all([scansOf(actor.companyId), premiumOf(actor.companyId)]);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-5 pt-2">
       <Room>
         <Display>SEO & GEO</Display>
         <Lead className="mt-2">A scan of your public footprint: what engines and assistants can read, judged against a checklist, with the fixes proposed as jobs you can post like any other job. {me.plan.features.seo_scan ? "Included in your plan." : "On Standard a scan costs 12 credits, quoted before you commit."}</Lead>
-        <ActForm gate={canAct} action={scanAction} submit={me.plan.features.seo_scan ? "Scan" : "Scan · 12 credits"} tone="brand" className="mt-4 grid md:grid-cols-[2fr_1fr_auto] gap-2 items-end">
+        <ActForm gate={gate()} action={scanAction} submit={me.plan.features.seo_scan ? "Scan" : "Scan · 12 credits"} tone="brand" className="mt-4 grid md:grid-cols-[2fr_1fr_auto] gap-2 items-end">
           <Field label="Your site"><Input name="site" type="url" placeholder="https://" required /></Field>
           <Field label="Markets (optional, comma-separated)"><Input name="markets" placeholder="UK, Portugal" /></Field>
         </ActForm>
@@ -39,7 +40,7 @@ export default async function Seo() {
               <div>
                 <Meta>Proposed jobs · {s.proposed.length}</Meta>
                 {s.proposed.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nothing to fix: no job is proposed.</p> : (
-                  <ActForm gate={canAct} action={postProposedAction} submit="Post the chosen ones" tone="dark" className="mt-2 grid gap-2">
+                  <ActForm gate={gate()} action={postProposedAction} submit="Post the chosen ones" tone="dark" className="mt-2 grid gap-2">
                     <input type="hidden" name="scanId" value={s.id} />
                     {s.proposed.map((p) => <Card key={p.seq} tone="sunk" className="py-2 text-[13px]"><label className="flex gap-2"><input type="checkbox" name="seqs" value={p.seq} defaultChecked /><span><b>{p.title}</b> · {p.field}<ul className="list-disc pl-5 text-ink-2">{p.criteria.map((c) => <li key={c}>{c}</li>)}</ul></span></label></Card>)}
                     <Field label="Price per job (the scan never invents one)"><Input name="price" inputMode="decimal" required /></Field>

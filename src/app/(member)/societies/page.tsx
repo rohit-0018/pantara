@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
+import { allowed, sayOnce } from "@/core/authz";
 import { societies } from "@/modules/societies/queries";
 import { Room, Display, Lead, Card, Pill, ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -13,6 +13,7 @@ export default async function Societies() {
   const actor = await viewer();
   const rows = await societies(actor);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -31,7 +32,7 @@ export default async function Societies() {
               {s.member ? <Pill>you are in</Pill> : s.verdict ? <>
                 <Pill>{s.verdict.clears ? (s.verdict.auto ? "you clear the door" : "you can apply") : "you do not clear the door yet"}</Pill>
                 {s.verdict.gauge && <span className="text-ink-3">gauge {s.verdict.gauge.value} / needs {s.verdict.gauge.needs}</span>}
-                {s.verdict.clears && <ActForm gate={canAct} action={applyAction} submit="Apply" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm>}
+                {s.verdict.clears && <ActForm gate={gate()} action={applyAction} submit="Apply" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /></ActForm>}
                 {!s.verdict.clears && <span className="text-ink-3">{s.verdict.wouldPass}</span>}
               </> : <span className="text-ink-3">{s.door_description}</span>}
             </div>

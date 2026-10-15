@@ -30,6 +30,7 @@ export default async function Premium() {
         </div>
         {live && <div className="mt-4 text-[13px]">Subscription: <Pill>{stateWord("plan", live.state)}</Pill> {live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1)}{live.rail_ref && <> · reference <Mono>{live.rail_ref}</Mono></>}{live.state === "pending" && " · starts when the payment is confirmed"}{canManage.ok && <ActForm action={cancelPlanAction} submit={live.state === "pending" ? "Withdraw" : "Cancel"} tone="line" className="inline-block ml-3"><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}</div>}
       </Room>
+      {!canManage.ok && <p className="text-[12.5px] text-ink-3">Only an owner changes the plan.</p>}
       <div className="grid md:grid-cols-3 gap-4">{all.map((p) => {
         const caps = p.caps as { open_jobs: number; projects: number; rooms: number }; const f = p.features as { seo_scan?: boolean; reach_depth?: number };
         return (
@@ -38,7 +39,6 @@ export default async function Premium() {
             <div className="font-display font-[800] text-[28px] tracking-[-0.03em] mt-1">{p.monthly_minor === 0n ? "Free" : `${fmt(p.monthly_minor, p.currency)} a month`}</div>
             <ul className="mt-3 text-[13px] grid gap-1"><li>{p.credits_monthly} credits a month</li><li>{caps.open_jobs} open jobs at once</li><li>{caps.projects} projects · {caps.rooms} rooms</li><li>Network reach {f.reach_depth ?? 2} steps</li><li>{f.seo_scan ? "SEO & GEO scans included" : "SEO & GEO scans on credits"}</li><li>Fee {(me.plan.features.fee_bps / 100).toFixed(1).replace(/\.0$/, "")}% on settled work</li></ul>
             {canManage.ok && p.code !== me.plan.code && !live?.state?.includes("pending") && <ActForm action={subscribeAction} submit={p.code === "standard" ? "Move to Standard" : `Choose ${p.name}`} tone={p.code === "standard" ? "line" : "dark"} className="mt-4" follow={false}><input type="hidden" name="plan" value={p.code} /></ActForm>}
-            {!canManage.ok && <p className="text-[12px] text-ink-3 mt-3">Only an owner changes the plan.</p>}
           </Card>
         );
       })}</div>

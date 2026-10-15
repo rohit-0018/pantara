@@ -3,7 +3,7 @@ import { fmtDate, fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
+import { allowed, sayOnce } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { projectByCode } from "@/modules/projects/queries";
 import { postedBy } from "@/modules/jobs/queries";
@@ -30,6 +30,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   const tz = actor.settings;
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-5 pt-2">
       <Room>
@@ -51,25 +52,25 @@ export default async function Project({ params }: { params: Promise<{ code: stri
               <div className="min-w-0">
                 <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill> <Pill className={j.derived === "blocked" ? "bg-line" : ""}>{stateWord("project_job", j.derived)}</Pill></div>
                 <div className="text-[12.5px] text-ink-3 mt-0.5">{fmt(j.price, j.currency)}{j.holder_name && <> · held by <Link className="underline" href={`/record/${j.holder_handle}`}>{j.holder_name}</Link></>}{j.deadline && <> · due {fmtDate(j.deadline, tz)}</>}{j.waitsOn.length > 0 && <> · waits on {j.waitsOn.join(", ")}{j.blockedBy.length > 0 && <> (blocked by {j.blockedBy.join(", ")})</>}</>}</div>
-                {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 mt-1 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={canAct} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
+                {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 mt-1 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
               </div>
               {p.isOwner && (
                 <div className="flex gap-2 flex-wrap items-end">
-                  <ActForm gate={canAct} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</Select></ActForm>
-                  <ActForm gate={canAct} action={removeJobAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
+                  <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</Select></ActForm>
+                  <ActForm gate={gate()} action={removeJobAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
                 </div>
               )}
             </Card>
           ))}</div>
         )}
-        {p.isOwner && p.jobs.length > 1 && <ActForm gate={canAct} action={reorderAction} submit="Save order" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Job ids in the order you want (comma-separated)"><Input name="order" defaultValue={p.jobs.map((j) => j.id).join(",")} /></Field></ActForm>}
-        {p.isOwner && candidates.length > 0 && <ActForm gate={canAct} action={addJobAction} submit="Add" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Add one of your jobs"><Select name="jobId" className="py-1.5">{candidates.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field></ActForm>}
+        {p.isOwner && p.jobs.length > 1 && <ActForm gate={gate()} action={reorderAction} submit="Save order" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Job ids in the order you want (comma-separated)"><Input name="order" defaultValue={p.jobs.map((j) => j.id).join(",")} /></Field></ActForm>}
+        {p.isOwner && candidates.length > 0 && <ActForm gate={gate()} action={addJobAction} submit="Add" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Add one of your jobs"><Select name="jobId" className="py-1.5">{candidates.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field></ActForm>}
       </Room>
       <div className="grid md:grid-cols-2 gap-4">
         <Room>
           <Meta>Companies in the project</Meta>
           <ul className="mt-2 grid gap-1 text-[13.5px]"><li><b>{p.company_name}</b> · owner</li>{p.members.map((m) => <li key={m.company_id}><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> · {m.part} <Pill>{stateWord("project_member", m.state)}</Pill></li>)}</ul>
-          {p.isOwner && <ActForm gate={canAct} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
+          {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
         </Room>
         <Room>
           <Meta>Timeline</Meta>

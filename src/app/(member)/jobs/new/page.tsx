@@ -18,6 +18,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   if (!actor) redirect("/enter?to=/jobs/new");
   if (!actor.companyId) redirect("/settings");
   const can = allowed(actor, "job.post", null);
+  const quiet = can.ok ? can : { ok: false as const, why: "" }; // the page says why once, above the form
   const [fields, types, drafts, templates, rooms] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId), mySocieties(actor.companyId)]);
   const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
@@ -43,15 +44,15 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <div className="grid md:grid-cols-2 gap-4">
           <Card>
             <Meta>Drafts</Meta>
-            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{fmtDate(d.updated_at, actor.settings)}</span><ActForm gate={can} action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
+            {drafts.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None.</p> : <ul className="mt-2 grid gap-2 text-[13px]">{drafts.map((d) => <li key={d.id} className="flex items-center justify-between gap-2"><a className="underline" href={`/jobs/new?draft=${d.id}`}>{((d.body as FormValues).title || "Untitled draft")}</a><span className="text-ink-3">{fmtDate(d.updated_at, actor.settings)}</span><ActForm gate={quiet} action={deleteDraftAction} submit="Discard" tone="line" follow={false}><input type="hidden" name="draftId" value={d.id} /></ActForm></li>)}</ul>}
           </Card>
           <Card>
             <Meta>Templates</Meta>
             {templates.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None. Save one from a posted job.</p> : <ul className="mt-2 grid gap-3 text-[13px]">{templates.map((t) => (
               <li key={t.id}>
                 <div className="flex items-center justify-between gap-2"><b>{t.name}</b><a className="underline" href={`/jobs/new?template=${t.id}`}>Open in the form</a></div>
-                <ActForm gate={can} action={postFromTemplateAction} submit="Post now" tone="line" className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2 items-end"><input type="hidden" name="templateId" value={t.id} /><Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field><Field label="Price (optional)"><Input name="price" inputMode="decimal" /></Field></ActForm>
-                <ActForm gate={can} action={deleteTemplateAction} submit="Remove" tone="line" follow={false} className="mt-1"><input type="hidden" name="templateId" value={t.id} /></ActForm>
+                <ActForm gate={quiet} action={postFromTemplateAction} submit="Post now" tone="line" className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2 items-end"><input type="hidden" name="templateId" value={t.id} /><Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field><Field label="Price (optional)"><Input name="price" inputMode="decimal" /></Field></ActForm>
+                <ActForm gate={quiet} action={deleteTemplateAction} submit="Remove" tone="line" follow={false} className="mt-1"><input type="hidden" name="templateId" value={t.id} /></ActForm>
               </li>
             ))}</ul>}
           </Card>
