@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { engine, metered } from "@/core/ports/engine";
-import { isHelpQuestion } from "@/core/engine/answer-rules";
+import { isHelpQuestion, isCutQuestion } from "@/core/engine/answer-rules";
 import { TOOLS, toolByName } from "../tools";
 import { AskInput } from "../schema";
 
@@ -16,17 +16,19 @@ export const ask = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     let threadId = input.threadId ?? null;
+    let screen = input.screen ?? null;
     if (threadId) {
-      const t = await tx.selectFrom("assistant_threads").select("id").where("id", "=", threadId).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).executeTakeFirst();
+      const t = await tx.selectFrom("assistant_threads").select(["id", "screen"]).where("id", "=", threadId).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).executeTakeFirst();
       if (!t) throw new Refused("No such conversation.", "not-found");
+      screen = screen ?? t.screen; // a follow-up stays about the screen the conversation started from
     }
     const history = threadId ? await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at").limit(20).execute() : [];
     const eng = await engine();
     // the wrapper meters outside this transaction: a refusal below still keeps the engine_calls row and refunds the credits
     // a question about the screen is help, not the record: no credit_prices row for "help", so it costs nothing
-    const kind = isHelpQuestion(input.question, input.screen) ? "help" : "answer";
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen: input.screen ?? null, adapter: eng.name }, (signal) => eng.answer({
-      question: input.question, screen: input.screen ?? null, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
+    const kind = isHelpQuestion(input.question, screen) ? "help" : isCutQuestion(input.question) ? "cut" : "answer";
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: eng.name }, (signal) => eng.answer({
+      question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })),
       call: async (name, args) => { const t = toolByName(name); return t ? t.run(args, actor) : null; },
     }));
@@ -35,7 +37,7 @@ export const ask = defineAct({
     if (result.outcome !== "answered") throw new Refused(result.outcome === "refused" ? result.reason : "No answer was reached, and nothing was made up. Try again or ask it differently.", "cannot-answer");
     if (!threadId) {
       threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80) }).execute();
+      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80), screen }).execute();
     }
     await tx.insertInto("assistant_turns").values([
       { id: uuidv7(), thread_id: threadId, role: "member", body: input.question },

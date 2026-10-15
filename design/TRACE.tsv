@@ -30,6 +30,7 @@ section	lines	file	test
 §The assistant	1, 2, 4, 5, 10, 11, U1, U2, U4, U5, U6	src/modules/assistant/__tests__/assistant.test.ts	an empty record is refused, costs nothing and is recorded; an answer carries sources and is metered; threads are private; questions outside the shapes are refused by name
 §The assistant	7, U3	src/modules/assistant/__tests__/assistant.test.ts	draft a job: the assistant writes a draft with done criteria and hands it to the member; nothing reaches the market
 §The assistant	1, 8; §Every screen · 3	src/modules/assistant/__tests__/assistant.test.ts	screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused
+§The assistant	1, 3, 5, 8	src/modules/assistant/__tests__/assistant.test.ts	plain words: what waits on me, one job by code or from its page, how do I do a task, earnings; a cut goes through the Studio act and costs the Studio's credits only
 §The assistant	6	src/modules/assistant/__tests__/assistant.test.ts	compare: two fields by what settled work pays, and one field over two periods; thin windows say so
 §People inside a company	1, 2, 3, U1	src/modules/companies/__tests__/companies.test.ts	invites by email, the invitee joins with their own login and role, the invite can be withdrawn
 §People inside a company	U2	src/modules/companies/__tests__/companies.test.ts	only an owner manages members; a manager is refused with the reason

@@ -378,6 +378,12 @@ here" from the screen the question came from (`AnswerRequest.screen`, the `?abou
 page"); the act meters such questions as kind `help`, which has no price, so they are free
 and still leave an `engine_calls` row. `/assistant?about=<path>` shows the guide card before
 the form, to operators too (no company needed to read it).
+Plain words, 2026-10-15: tools `waiting_on_me` (work list moves + holds to fund),
+`job_status` (one job by code, or the job the question came from, with what happens next for
+the asker) and `cut_objective` (the Studio's `decompose` act, so the assistant decomposes
+through the same act and its credits; the ask is kind `cut`, unpriced); `guideByTask` answers
+"how do I …" with the screen that offers it; synonyms (earned, charge, what do I need to do);
+the thread stores `screen` (migration 0012) so follow-ups stay about the page.
 
 ## 19. `race` — SCOPE §08.1 (prototype behaviour)
 

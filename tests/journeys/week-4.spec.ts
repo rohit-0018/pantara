@@ -60,6 +60,16 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
   await expect(pb.getByText(/^Money: You owe, Held/).first()).toBeVisible();
   await expect(pb.getByText("screens · Money")).toBeVisible();
+  await expect(pb.getByText("about Money")).toBeVisible();
+  // plain words: how to do a task, and a cut through the Studio's act from the assistant
+  await pb.getByLabel("Follow up").fill("how do I post a job?");
+  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await expect(pb.getByText(/Post now: on Post a job/).first()).toBeVisible();
+  await pb.getByLabel("Follow up").fill("cut: a settlement layer taken to mainnet with an orderbook and a sequencer");
+  await pb.getByRole("button", { name: /^Ask/ }).click();
+  await expect(pb.getByText(/Cut into \d+ jobs/).first()).toBeVisible();
+  await pb.getByRole("link", { name: "studio_plans · open the plan" }).click();
+  await expect(pb).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await b.close();
 });
 

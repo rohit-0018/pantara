@@ -7,6 +7,8 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
+import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
 async function company(name = "Co") {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -85,6 +87,48 @@ describe("the assistant", () => {
     expect(unknown.ok).toBe(false); if (!unknown.ok) expect(unknown.says).toContain("No screen answers");
     const calls = await db().selectFrom("engine_calls").select(["kind", "outcome"]).where("company_id", "=", me.co.id).orderBy("created_at").execute();
     expect(calls.map((c) => c.kind)).toEqual(["help", "help", "help", "answer", "help"]);
+    const { threadId } = here.ok ? (here.shows as { threadId: string }) : { threadId: "" };
+    const follow = await ask({ threadId, question: "and how does this work?" }, { actor: me.actor });
+    expect(follow.ok).toBe(true); if (follow.ok) expect(follow.says).toContain("Money:"); // the conversation remembers its screen
+    expect((await thread(threadId, me.co.id, me.p.id))!.screen).toBe("/money");
+  });
+
+  it("plain words: what waits on me, one job by code or from its page, how do I do a task, earnings; a cut goes through the Studio act and costs the Studio's credits only", async () => {
+    // @spec §The assistant · 1, 3 (decompose and post through the Studio's act), 5, 8
+    await fields();
+    await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("cut_templates").values(CUT_TEMPLATES.map((c) => ({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("credit_prices").values({ kind: "decompose", credits: 4 }).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company("Poster"); const holder = await company("Holder");
+    const nothing = await ask({ question: "what is waiting on me?" }, { actor: holder.actor });
+    expect(nothing.ok).toBe(true); if (nothing.ok) expect(nothing.says).toContain("Nothing waits on you");
+    const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const waiting = await ask({ question: "What do I need to do?" }, { actor: holder.actor });
+    expect(waiting.ok).toBe(true); if (waiting.ok) { expect(waiting.says).toContain(`${j.code} "Index the bridge": deliver`); expect((waiting.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/${j.code}`); }
+    const byCode = await ask({ question: `what is happening on ${j.code}?` }, { actor: poster.actor });
+    expect(byCode.ok).toBe(true); if (byCode.ok) { expect(byCode.says).toContain("is Held: you posted it, Holder holds it"); expect(byCode.says).toContain("Next: wait for delivery"); }
+    const fromPage = await ask({ question: "what happens next?", screen: `/jobs/${j.code}` }, { actor: holder.actor });
+    expect(fromPage.ok).toBe(true); if (fromPage.ok) expect(fromPage.says).toContain("Next: deliver, then mark it delivered");
+    const unknownCode = await ask({ question: "status of J-ZZZZZZ" }, { actor: holder.actor });
+    expect(unknownCode.ok).toBe(false); if (!unknownCode.ok) expect(unknownCode.says).toContain("No job J-ZZZZZZ");
+    const before = (await quote(holder.co.id)).balance;
+    const howTo = await ask({ question: "how do I post a job?" }, { actor: holder.actor });
+    expect(howTo.ok).toBe(true); if (howTo.ok) { expect(howTo.says).toContain("Post a job"); expect((howTo.shows as { sources: { href: string }[] }).sources[0]!.href).toBe("/jobs/new"); }
+    const session = await ask({ question: "how can I end a session?" }, { actor: holder.actor });
+    expect(session.ok).toBe(true); if (session.ok) expect(session.says).toContain("Settings");
+    expect((await quote(holder.co.id)).balance).toBe(before); // how-to is help: free
+    const earned = await ask({ question: "how much have I earned?" }, { actor: holder.actor });
+    expect(earned.ok).toBe(false); if (!earned.ok) expect(earned.says).toContain("No confirmed deliveries");
+    const cut = await ask({ question: "cut: a settlement layer taken to mainnet with an orderbook and a sequencer" }, { actor: poster.actor });
+    expect(cut.ok).toBe(true);
+    if (cut.ok) { expect(cut.says).toMatch(/Cut into \d+ jobs/); const src = (cut.shows as { sources: { table: string; href: string }[] }).sources; expect(src[0]!.table).toBe("studio_plans"); expect(src[0]!.href).toMatch(/^\/studio\//); }
+    expect((await quote(poster.co.id)).balance).toBe(360 - 1 - 4); // one for the job question, the Studio's four for the cut, nothing for the ask
+    const kinds = (await db().selectFrom("engine_calls").select("kind").where("company_id", "=", poster.co.id).orderBy("created_at").execute()).map((c) => c.kind);
+    expect(kinds).toEqual(["answer", "decompose", "cut"]);
+    const vague = await ask({ question: "cut: too short" }, { actor: poster.actor });
+    expect(vague.ok).toBe(false); if (!vague.ok) expect(vague.says).toContain("Say what you need in a sentence or two");
   });
 
   it("the engine is a port: a swapped adapter answers, and an answer with no sources is downgraded to a refusal", async () => {

@@ -58,6 +58,7 @@ export interface AssistantThreads {
   created_at: Generated<Timestamp>;
   id: string;
   person_id: string;
+  screen: string | null;
   title: string | null;
 }
 

@@ -82,6 +82,23 @@ export function guideByName(words: string): Guide | null {
   return G.find((g) => g.name.toLowerCase() === w) ?? G.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? G.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
 }
 
+const STOP = new Set(["a", "an", "the", "my", "to", "i", "do", "can", "how", "on", "in", "of", "for", "and", "or", "it", "this", "that", "page", "screen", "with", "me", "is", "what"]);
+const tokens = (s: string) => new Set((s.toLowerCase().match(/[a-z][a-z-]{1,}/g) ?? []).filter((w) => !STOP.has(w)).map((w) => w.replace(/(ed|ing|s|e)$/, "")));
+
+/** A task in words ("post a job", "end a session") → the screen that offers it and the line that says so. */
+export function guideByTask(words: string): { g: Guide; line: string } | null {
+  const want = tokens(words);
+  if (!want.size) return null;
+  let best: { g: Guide; line: string; n: number } | null = null;
+  for (const g of G) for (const line of [...g.can, g.what]) {
+    // a screen named for the task outranks another screen's button to it
+    const have = tokens(`${line} ${g.name}`); const name = tokens(g.name);
+    const n = [...want].filter((w) => have.has(w)).length + [...want].filter((w) => name.has(w)).length;
+    if (n > (best?.n ?? 0) || (best && n === best.n && g.can.includes(line) && !best.g.can.includes(best.line))) best = { g, line, n };
+  }
+  return best && best.n >= Math.min(2, want.size) ? { g: best.g, line: best.line } : null;
+}
+
 /** The guide as one answer, read aloud. */
 export function sayGuide(g: Guide): string {
   const states = g.states ? ` States: ${Object.entries(g.states).map(([k, v]) => `${k} means ${v}`).join("; ")}.` : "";

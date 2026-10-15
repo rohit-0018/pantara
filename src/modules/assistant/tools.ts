@@ -8,7 +8,10 @@ import { typicalPrice, stats } from "@/modules/prices/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { search } from "@/modules/search/queries";
 import type { Actor } from "@/core/session";
-import { guideFor, guideByName, sayGuide } from "./guide";
+import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
+import { decompose } from "@/modules/studio/acts/plan";
+import { workList, jobByCode } from "@/modules/jobs/queries";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 
 export type Source = { table: string; id: string; label: string; href: string };
 export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean };
@@ -22,12 +25,58 @@ async function fieldByName(nameOrId: string) {
 const DEFAULT_CRITERIA = ["Delivered as described in the brief", "Reviewed by the poster with nothing left open", "Handed over with what the next person needs"];
 export const TOOLS: Tool[] = [
   {
-    name: "screen_help", description: "What a screen of Pantara is for and what the member can do there. `screen` is a path like /money or a name like 'the money page'.", input_schema: { type: "object", properties: { screen: { type: "string" } }, required: ["screen"] },
+    name: "screen_help", description: "What a screen of Pantara is for and what the member can do there. `screen` is a path like /money or a name like 'the money page'; `task` is something the member wants to do, like 'post a job', and names the screen that offers it.", input_schema: { type: "object", properties: { screen: { type: "string" }, task: { type: "string" } } },
     async run(i) {
       const s = String(i.screen ?? "").trim();
+      const task = String(i.task ?? "").trim();
+      if (task) {
+        const hit = guideByTask(task);
+        if (!hit) return { rows: 0, thin: true, sources: [], text: `No screen offers "${task}" in those words.` };
+        return { rows: 1, thin: false, sources: [{ table: "screens", id: hit.g.path, label: hit.g.name, href: hit.g.path }], text: `${hit.line}: on ${hit.g.name}. ${hit.g.what}` };
+      }
       const g = (s.startsWith("/") ? guideFor(s) : null) ?? guideByName(s);
       if (!g) return { rows: 0, thin: true, sources: [], text: `No screen answers to "${s}".` };
       return { rows: 1, thin: false, sources: [{ table: "screens", id: g.path, label: g.name, href: s.startsWith("/") && guideFor(s) ? s.split("?")[0]! : g.path }], text: sayGuide(g) };
+    },
+  },
+  {
+    name: "cut_objective", description: "Cut an objective into priced jobs through the Studio (the same act the Studio page uses; costs the Studio's credits). Returns the plan to edit and post; never posts.", input_schema: { type: "object", properties: { objective: { type: "string" } }, required: ["objective"] },
+    async run(i, actor) {
+      const out = await decompose({ objective: String(i.objective ?? "") }, { actor });
+      if (!out.ok) return { rows: 0, thin: true, sources: [], text: out.says };
+      const { planId, rows } = out.shows as { planId: string; rows: number };
+      return { rows, thin: false, sources: [{ table: "studio_plans", id: planId, label: "open the plan", href: `/studio/${planId}` }], text: `${out.says} Open the plan to edit prices and rows, then post it as a project; nothing is on the market yet.` };
+    },
+  },
+  {
+    name: "waiting_on_me", description: "What waits on the asking company right now: jobs to move (deliver, confirm, answer, decide) and holds to fund.", input_schema: { type: "object", properties: {} },
+    async run(_i, actor) {
+      const [w, d] = await Promise.all([workList(actor.companyId!), dashboard(actor.companyId!)]);
+      const moves = w.toMove.map((j) => ({ code: j.code, id: j.id, say: `${j.code} "${j.title}": ${j.move}${j.overdue ? ", overdue" : ""}` }));
+      const funds = d.owing.map((h) => ({ code: h.code, id: h.id, say: `${h.code}: fund ${fmt(h.amount, h.currency)}` }));
+      const n = moves.length + funds.length;
+      if (!n) return { rows: 1, thin: false, sources: [{ table: "screens", id: "/work", label: "My Work", href: "/work" }], text: "Nothing waits on you right now." };
+      return { rows: n, thin: false, sources: [...moves.map((m) => ({ table: "jobs", id: m.id, label: m.code, href: `/jobs/${m.code}` })), ...funds.map((f) => ({ table: "holds", id: f.id, label: f.code, href: "/money" }))], text: `${n} thing${n === 1 ? "" : "s"} wait${n === 1 ? "s" : ""} on you: ${[...moves, ...funds].map((x) => x.say).join("; ")}.` };
+    },
+  },
+  {
+    name: "job_status", description: "One job by its code (J-XXXXXX): its state in words, who posted and who holds it, the money, and what happens next for the asking company.", input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] },
+    async run(i, actor) {
+      const code = String(i.code ?? "").trim().toUpperCase();
+      const j = await jobByCode(code, actor);
+      if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.` };
+      const hold = await db().selectFrom("holds").select(["id", "state", "amount", "currency"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst();
+      const who = j.viewerIsPoster ? "you posted it" : j.viewerIsHolder ? "you hold it" : `${j.poster_name} posted it`;
+      const holder = j.holder_name ? `${j.viewerIsHolder ? "you" : j.holder_name} hold${j.viewerIsHolder ? "" : "s"} it` : "nobody holds it yet";
+      const next: Record<string, string> = {
+        open: j.viewerIsPoster ? "wait for applications, answer questions, decide offers, or invite a company" : "apply, counter-offer or ask a question",
+        accepted: hold?.state === "pending" ? (j.viewerIsPoster ? "fund the hold on Money; the holder works meanwhile" : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",
+        delivered: j.viewerIsPoster ? "confirm it is done, or dispute" : "wait for the poster's tick",
+        confirmed: "both ticked; the money is being released", paid: "settled; the invoices are on Money",
+        disputed: "frozen until an operator decides", handed_back: "the holder gave it up; the refund is pending", withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
+      };
+      const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}` : "";
+      return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[j.state] ?? j.state}: ${who}, ${holder}${money}. Next: ${next[j.state] ?? "nothing"}.` };
     },
   },
   {
