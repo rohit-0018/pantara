@@ -85,7 +85,9 @@ export async function clearSessionCookie() {
 
 export async function deviceFromRequest(): Promise<DeviceInfo> {
   const h = await headers();
-  return { ua: h.get("user-agent") ?? "", ip: h.get("x-real-ip") ?? null, country: h.get("x-vercel-ip-country") ?? null };
+  // the client address is believed only from a proxy that sets it (Vercel marks every request with x-vercel-id); anywhere else the header could be typed by the caller
+  const proxied = !!h.get("x-vercel-id");
+  return { ua: h.get("user-agent") ?? "", ip: proxied ? h.get("x-real-ip") ?? null : null, country: proxied ? h.get("x-vercel-ip-country") ?? null : null };
 }
 
 /** Resolve the actor for a raw token. Touches last_seen_at at most once a minute. */

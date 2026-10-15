@@ -8,7 +8,7 @@ below.
 
 - Passwords: `scrypt` (N=2^15, r=8, p=1, 16-byte salt, 64-byte key) from `node:crypto`,
   stored as `scrypt$<params>$<salt>$<key>`; compared with `timingSafeEqual`. Minimum 12
-  characters everywhere (join, reset, change). Checked against a short in-house list (five entries and repeated characters; the top-10k breached list is a seed still to ship, see DEVIATIONS)
+  characters everywhere (join, reset, change). Checked against the top ten thousand common passwords (SecLists, bundled as `core/weak-passwords.ts`, checked on the password and on its core once leading and trailing digits and punctuation are stripped, so "password1234" is refused), Pantara's own words, and a single repeated character
   shipped in the repo (offline, no network call).
 - Sign-in answer is identical for unknown email and wrong password, and takes the same
   time (dummy hash compare on the unknown path). Test asserts the message and a timing

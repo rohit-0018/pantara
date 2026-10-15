@@ -1,4 +1,5 @@
 // Password and code hashing, token hashing, symmetric encryption (design/07 §Identity).
+import { WEAK_PASSWORDS } from "./weak-passwords";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 
@@ -68,10 +69,12 @@ export function decrypt(blob: string): string {
   return Buffer.concat([d.update(Buffer.from(encB64, "base64")), d.final()]).toString("utf8");
 }
 
-/** Pantara's own list is small; the full 10k breached list ships later under db/seed/system. */
-const WEAK = new Set(["password1234", "123456789012", "qwertyuiop12", "letmein12345", "pantarapantara"]);
+/** The top ten thousand common passwords (core/weak-passwords.ts), plus Pantara's own words and a single repeated character. */
+const OWN = new Set(["password1234", "123456789012", "qwertyuiop12", "letmein12345", "pantarapantara", "pantara12345"]);
 export function isWeakPassword(p: string): boolean {
-  return WEAK.has(p.toLowerCase()) || /^(.)\1{11,}$/.test(p);
+  const low = p.toLowerCase();
+  const core = low.replace(/^[^a-z]+|[^a-z]+$/g, ""); // "password1234" is "password" with a number on the end
+  return OWN.has(low) || WEAK_PASSWORDS.has(low) || (core.length >= 4 && WEAK_PASSWORDS.has(core)) || /^(.)\1{11,}$/.test(p);
 }
 
 /** A value that may be ciphertext from encrypt() or, from before encryption was switched on, plain; opened either way. */
