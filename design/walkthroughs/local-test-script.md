@@ -25,7 +25,7 @@ Accounts, password `correct-horse-battery-staple` for all:
 1. `/join`: company name, handle, email, password, six answers. You are signed in at once; the top bar says "Confirm your email to act".
 2. Try to post a job: refused with "Confirm your email address before acting" and a link to `/verify`.
 3. The code is printed in the dev server terminal (mail adapter `console`). Enter a wrong code: counted; the right one: confirmed.
-4. Settings → Verification → Start the identity check → the pill says "started". As dev-ops, `/ops/checks` → record passed → the member's row says passed.
+4. Settings → Verification → Start the identity check → the pill says "Started". As dev-ops, `/ops/checks` → record passed → the member's row says "Passed on <date> by …".
 
 ## 3. Dev Co's work (dev-owner)
 1. `/work`: lists a job in every state. The "Both ticked / Settled" road shows on each job page.
@@ -40,12 +40,12 @@ Accounts, password `correct-horse-battery-staple` for all:
 10. `/market`: lenses (All open, Closing soon, Newly posted, Fits my record, Highest paid, Re-cut); filter by field → "Save this search" appears; `/market/saved` lists it and the saved job.
 
 ## 4. Money (dev-owner)
-1. `/money`: four tiles (You owe, Held, Owed to you, Settled), Available with a GBP balance, a payout destination, a payout request "requested".
+1. `/money`: four tiles (You owe, Held, Owed to you, Settled), Available with a GBP balance, a payout destination, a payout request "Requested".
 2. Settled → the paid job → invoice `INV-…` and the fee invoice; each opens, and "PDF" downloads a file.
 3. The USDC job: instructions name USDC, the address and the memo `PT-<code>-…`.
 
 ## 5. Operator money (dev-ops)
-1. `/ops/money`: Receipts to confirm (the USDC transfer) → enter a reference → Received → the hold is "held".
+1. `/ops/money`: Receipts to confirm (the USDC transfer) → enter a reference → Received → the hold is "Held".
 2. Releases to send → reference → Sent to payee → the job is "Settled", invoices issued, the member is told.
 3. Refunds to send → reference → Returned to payer.
 4. Disputes to decide → Split with a payee share → both parties told; the ledger stays balanced.
@@ -72,7 +72,7 @@ Accounts, password `correct-horse-battery-staple` for all:
    On any page press "Ask about this page" (top bar; on a phone under More) → the assistant opens with a card about that screen; ask "what can I do here?" → answered for free with a link back to the screen. "What is the inbox page for?" works from anywhere. Also try: "what is waiting on me", "how do I end a session", "J-<code> status" or "what happens next" from a job page, and "cut: a settlement layer taken to mainnet with an orderbook" (the Studio's 4 credits; the answer links the plan).
 5. `/prices`: a saved view "Front end, this year", an alert; figures under the threshold say "thin".
 6. `/seo`: a finished scan with findings and three proposed jobs → post one → it lands on the market.
-7. `/premium`: Operator plan "pending · starts when the payment is confirmed"; as dev-ops `/ops/money` → record it → the plan is active and caps lift.
+7. `/premium`: Operator plan "Pending payment · starts when the payment is confirmed"; as dev-ops `/ops/money` → record it → the plan is active and caps lift.
 8. `/help`: two tickets, one with the operator's answer under it; open a ticket → a reference comes back.
 
 ## 9. Roles
