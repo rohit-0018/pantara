@@ -43,7 +43,10 @@ export async function passIdentity(memberPage: Page, opsPage: Page, email: strin
   await memberPage.goto("/settings");
   const card = memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
   await card.getByRole("button", { name: "Start" }).click();
-  await expect(card.getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the state pill and the dated history row both say it
+  // the act answers, the page refreshes itself; a reload makes the assertion independent of that refresh racing the act
+  await expect(memberPage.getByText(/started|already/i).first()).toBeVisible({ timeout: 20_000 });
+  await memberPage.reload();
+  await expect(memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]").getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the state pill and the dated history row both say it
   await signIn(opsPage, OPERATOR.email, OPERATOR.password);
   await opsPage.goto("/ops/checks");
   const row = opsPage.getByText(email).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
