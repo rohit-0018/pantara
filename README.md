@@ -43,7 +43,7 @@ dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-
 | Questions, counter-offer, invitation | the open job "Explorer front end…": one question to answer, a counter-offer to decide, an invitation Northwind can accept or decline |
 | Hand-on | Northwind's job "Held by Dev Co, hand-on proposed…": Northwind decides on its job page |
 | Draft, template, saved job, saved search | `/jobs/new` (Drafts, Templates), `/market/saved` |
-| Money | `/money`: You owe (accepted, unpaid), Held, Owed to you, Settled with invoices, a payout destination and a £1,000 payout request; the USDC job's instructions |
+| Money | `/money`: To fund now (accepted, unpaid), Paid in waiting, Held for you, Received and Paid out with invoices, a payout destination and a £1,000 payout request; the USDC job's instructions |
 | Operator money queues | `/ops/money`: a USDC receipt to confirm, a release and a refund to record, a dispute to decide, a payout to send |
 | Societies | `/societies`: Explorer builders (yours, vote door, two applicants), Score seventy (score door, try to apply), Capital table (invitation in your requests) |
 | Requests | `/inbox/requests`: a vouch offered to you, a society invitation, an offer on your Wire post |

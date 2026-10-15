@@ -6,6 +6,7 @@ import { recordFor, credentialsOf, licencesToConfirm } from "../queries";
 import { SECTIONS } from "../schema";
 import { Room, Meta, Card, Field, Input, Select, Textarea, Mono, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { OrderList } from "@/ui/OrderList";
 import * as A from "@/app/_actions/records";
 
 export async function RecordRoom({ actor }: { actor: Actor }) {
@@ -36,7 +37,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         <div>
           <Meta>Sections and order</Meta>
           <ActForm gate={gate()} action={A.setSectionsAction} submit="Save order" tone="line" follow={false} className="mt-2 grid gap-2 text-[13px]">
-            <Field label="Order, first to last (comma-separated)"><Input name="order" defaultValue={r.sections.map((s) => s.section).join(", ")} /></Field>
+            <div><div className="text-[12.5px] text-ink-2 mb-1">Order, first to last</div><OrderList name="order" items={r.sections.map((s) => ({ id: s.section, label: s.section }))} /></div>
             <div className="grid gap-1">{SECTIONS.map((s) => <label key={s} className="flex gap-2"><input type="checkbox" name="shown" value={s} defaultChecked={r.sections.find((x) => x.section === s)?.shown ?? true} />{s}</label>)}</div>
           </ActForm>
           <ActForm gate={gate()} action={A.attachProfileAction} submit="Save" tone="line" follow={false} className="mt-3"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={r.company.personal_profile_attached} /> Show personal profiles alongside the company record</label></ActForm>

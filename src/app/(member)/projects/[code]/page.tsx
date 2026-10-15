@@ -12,6 +12,7 @@ import { Room, Display, Lead, Card, Meta, Mono, Pill, Figure, Field, Input, Sele
 import { ActForm } from "@/ui/ActForm";
 import { addJobAction, removeJobAction, reorderAction, setDependencyAction, removeDependencyAction, inviteCompanyAction } from "@/app/_actions/projects";
 import { stateWord } from "@/ui/labels";
+import { OrderList } from "@/ui/OrderList";
 
 const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
 
@@ -63,7 +64,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
             </Card>
           ))}</div>
         )}
-        {p.isOwner && p.jobs.length > 1 && <ActForm gate={gate()} action={reorderAction} submit="Save order" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Job ids in the order you want (comma-separated)"><Input name="order" defaultValue={p.jobs.map((j) => j.id).join(",")} /></Field></ActForm>}
+        {p.isOwner && p.jobs.length > 1 && <ActForm gate={gate()} action={reorderAction} submit="Save order" tone="line" className="mt-3 grid gap-2 max-w-[560px]" follow={false}><input type="hidden" name="projectId" value={p.id} /><div className="min-w-[320px]"><div className="text-[12.5px] text-ink-2 mb-1">Order, first to last</div><OrderList name="order" items={p.jobs.map((j) => ({ id: j.id, label: `${j.code} · ${j.title}` }))} /></div></ActForm>}
         {p.isOwner && candidates.length > 0 && <ActForm gate={gate()} action={addJobAction} submit="Add" tone="line" className="mt-3 flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Add one of your jobs"><Select name="jobId" className="py-1.5">{candidates.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field></ActForm>}
       </Room>
       <div className="grid md:grid-cols-2 gap-4">

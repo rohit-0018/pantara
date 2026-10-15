@@ -33,7 +33,7 @@ Sign-in is rate-limited per email (see `src/core/rate.ts`); after many sign-ins 
 1. `/work`: lists a job in every state. The "Both ticked / Settled" road shows on each job page.
 2. Open "Explorer front end": one answered question and one to answer (type an answer → it shows under the question); a counter-offer from Tessellate (Accept or Refuse → the pill changes); an invitation sent to Northwind listed; "Save as draft" is inside the form on `/jobs/new`.
 3. Open "Delivered, waiting for your tick": press Confirm → state "Both ticked"; `/money` shows the hold moving to release pending.
-4. Open "Accepted, unpaid": `/money` → You owe lists it with a reference to quote; press "Fund it" → the transfer instructions and a reference to quote; once you say it is sent, it sits in Receipts on `/ops/money`.
+4. Open "Accepted, unpaid": the page says "Your move: fund £4,000 so Halide Audits can start"; `/money` → To fund now lists it; press "Fund it · bank transfer details" → the transfer instructions and a reference to quote; once you say it is sent, it sits in Receipts on `/ops/money`.
 5. Open "Disputed": the dispute reason, the frozen hold; nothing more to do until the operator decides.
 6. Open "Handed back": the reason; `/money` shows the refund pending.
 7. Open "Withdrawn": the reason and the link to the re-cut job (the market lens "Re-cut" lists it).
@@ -42,7 +42,7 @@ Sign-in is rate-limited per email (see `src/core/rate.ts`); after many sign-ins 
 10. `/market`: lenses (All open, Closing soon, Newly posted, Fits my record, Highest paid, Re-cut); filter by field → "Save this search" appears; `/market/saved` lists it and the saved job.
 
 ## 4. Money (dev-owner)
-1. `/money`: four tiles (You owe, Held, Owed to you, Settled), Available with a GBP balance, a payout destination, a payout request "Requested".
+1. `/money`: five tiles by direction (To fund now, Paid in waiting, Held for you, Received, Paid out), "Available to pay out" with how it is derived, a payout destination, a payout request "Requested". Every signed-in page has a panel at the top ("What can I do here, and what do the words mean?") built from the same guide the assistant uses.
 2. Settled → the paid job → invoice `INV-…` and the fee invoice; each opens, and "PDF" downloads a file.
 3. The USDC job: instructions name USDC, the address and the memo `PT-<code>-…`.
 

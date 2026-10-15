@@ -3,6 +3,7 @@ import { Field, Input, Textarea, Select, Meta } from "@/ui/prim";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { CURRENCIES } from "@/core/money";
 import type { PaymentTerms } from "../schema";
+import { FieldAndType } from "./FieldAndType";
 
 export type FormValues = {
   title?: string; description?: string; fieldId?: string; jobTypeCode?: string | null; price?: string; currency?: string; deadline?: string | null;
@@ -23,8 +24,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
       <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required /></Field>
       <Field label="What it is" hint="What you need, in plain words. The criteria below say what done means."><Textarea name="description" defaultValue={values.description ?? ""} rows={5} maxLength={8000} /></Field>
       <div className="grid md:grid-cols-2 gap-4">
-        <Field label="Field"><Select name="fieldId" defaultValue={values.fieldId ?? ""} required><option value="">—</option>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{!f.open ? " (not open yet)" : ""}</option>)}</Select></Field>
-        <Field label="Job type (optional)"><Select name="jobTypeCode" defaultValue={values.jobTypeCode ?? ""}><option value="">—</option>{fields.map((f) => <optgroup key={f.id} label={f.name}>{jobTypes.filter((t) => t.field_id === f.id).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</optgroup>)}</Select></Field>
+        <FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} />
         <Field label="Price" hint={`In ${values.currency === "USDC" ? "USDC" : values.currency === "USD" ? "dollars" : values.currency === "EUR" ? "euros" : "pounds"}: 1250 or 1250.50.`}><Input name="price" defaultValue={values.price ?? ""} inputMode="decimal" required /></Field>
         <Field label="Currency"><Select name="currency" defaultValue={values.currency ?? "GBP"}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field>
