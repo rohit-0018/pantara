@@ -119,7 +119,7 @@ describe("the assistant", () => {
     const session = await ask({ question: "how can I end a session?" }, { actor: holder.actor });
     expect(session.ok).toBe(true); if (session.ok) expect(session.says).toContain("Settings");
     const vouch = await ask({ question: "how do I vouch for a company?" }, { actor: holder.actor });
-    expect(vouch.ok).toBe(true); if (vouch.ok) expect(vouch.says).toContain("Vouch: on Record"); // the verb wins over a screen that merely mentions companies
+    expect(vouch.ok).toBe(true); if (vouch.ok) expect(vouch.says).toMatch(/^Vouch[^:]*: on Record/); // the verb wins over a screen that merely mentions companies
     expect((await quote(holder.co.id)).balance).toBe(before); // how-to is help: free
     const earned = await ask({ question: "how much have I earned?" }, { actor: holder.actor });
     expect(earned.ok).toBe(false); if (!earned.ok) expect(earned.says).toContain("No confirmed deliveries");
