@@ -119,6 +119,6 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page.getByText("£4,500")).toBeVisible();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
-  await expect(page.getByText("Jobs in order").first()).toBeVisible();
+  await expect(page.getByText("Jobs in order", { exact: true })).toBeVisible();
   await expect(page.getByText("blocked").first()).toBeVisible();
 });
