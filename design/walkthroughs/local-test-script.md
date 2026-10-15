@@ -82,7 +82,7 @@ Sign-in is rate-limited per email (see `src/core/rate.ts`); after many sign-ins 
 2. dev-manager@: can post, accept, message; cannot change roles or hand ownership.
 
 ## 10. Operator pages (dev-ops)
-1. `/ops`: counts. `/ops/faults`: two faults (mark seen, clear). `/ops/checks`: Dev Co's entity check started → record passed. `/ops/tickets`: answer the open one → it shows on the member's `/help`. `/ops/reports`: the report taken → decide; the appeal → decide. `/ops/members`: Ione restricted → set active. `/ops/invites`: a link with a cap. `/ops/settings`: plan prices and caps editable; host keys listed. `/ops/platform`: last 24 h, backup, restore drill, queue, schedules.
+1. `/ops`: counts. Note: `/ops/settings` edits the plans for real; if you lower the Standard cap below Dev Co's four open jobs, posting on `/jobs/new` refuses with the cap named until you raise it again or run `npm run reset:local`. `/ops/faults`: two faults (mark seen, clear). `/ops/checks`: Dev Co's entity check started → record passed. `/ops/tickets`: answer the open one → it shows on the member's `/help`. `/ops/reports`: the report taken → decide; the appeal → decide. `/ops/members`: Ione restricted → set active. `/ops/invites`: a link with a cap. `/ops/settings`: plan prices and caps editable; host keys listed. `/ops/platform`: last 24 h, backup, restore drill, queue, schedules.
 2. Every operator page passes axe and fits a phone (the journey proves it; check by eye).
 
 ## 11. Settings (dev-owner)
