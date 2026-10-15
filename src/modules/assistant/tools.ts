@@ -12,6 +12,7 @@ import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
 import { workList, jobByCode } from "@/modules/jobs/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
+import { stateWord } from "@/ui/labels";
 
 export type Source = { table: string; id: string; label: string; href: string };
 export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean };
@@ -111,7 +112,7 @@ export const TOOLS: Tool[] = [
     async run(_i, actor) {
       const rows = await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "c.name as poster", "f.name as field"]).where("j.holder_company_id", "=", actor.companyId!).where("j.state", "in", ["confirmed", "paid"]).orderBy("j.confirmed_at", "desc").limit(50).execute();
       const by: Record<string, bigint> = {}; for (const r of rows) by[r.currency] = (by[r.currency] ?? 0n) + BigInt(r.price);
-      return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "jobs", id: r.id, label: `${r.code} ${r.title}`, href: `/jobs/${r.code}` })), text: rows.length ? `${rows.length} confirmed deliveries worth ${Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ")}: ${rows.slice(0, 8).map((r) => `${r.code} "${r.title}" for ${r.poster} (${r.field}, ${fmt(r.price, r.currency)})`).join("; ")}.` : "No confirmed deliveries." };
+      return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "jobs", id: r.id, label: `${r.code} ${r.title}`, href: `/jobs/${r.code}` })), text: rows.length ? `${rows.length} confirmed deliver${rows.length === 1 ? "y" : "ies"} worth ${Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ")}: ${rows.slice(0, 8).map((r) => `${r.code} "${r.title}" for ${r.poster} (${r.field}, ${fmt(r.price, r.currency)})`).join("; ")}.` : "No confirmed deliveries." };
     },
   },
   {
@@ -119,7 +120,8 @@ export const TOOLS: Tool[] = [
     async run(_i, actor) {
       const d = await dashboard(actor.companyId!);
       const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "nothing";
-      return { rows: d.holds.length, thin: d.holds.length === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${h.state}`, href: `/jobs/${h.code}` })), text: d.holds.length ? `Owed to you: ${sums(d.totals.owed)} (${d.owed.length} jobs). You owe: ${sums(d.totals.owing)} (${d.owing.length}). Held: ${sums(d.totals.held)}. Settled: ${sums(d.totals.settled)} (${d.settled.length}).` : "No money has moved through held funds yet." };
+      const who = (rows: typeof d.owed, from: boolean) => rows.length ? ` (${rows.length} job${rows.length === 1 ? "" : "s"}: ${rows.slice(0, 4).map((h) => `${h.code} ${from ? "from" : "to"} ${from ? h.payer_name : h.payee_name ?? "the holder"}`).join(", ")}${rows.length > 4 ? ", …" : ""})` : "";
+      return { rows: d.holds.length, thin: d.holds.length === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.holds.length ? `Owed to you: ${sums(d.totals.owed)}${who(d.owed, true)}. You owe: ${sums(d.totals.owing)}${who(d.owing, false)}. Held: ${sums(d.totals.held)}. Settled: ${sums(d.totals.settled)} (${d.settled.length} job${d.settled.length === 1 ? "" : "s"}).` : "No money has moved through held funds yet." };
     },
   },
   {

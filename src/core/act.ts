@@ -58,7 +58,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const parsed = def.input.safeParse(raw);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
-      return { ok: false, refused: true, says: first ? `${first.path.join(".") || "input"}: ${first.message}` : "That input is not right.", code: "input" };
+      return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : `${first.path.join(".") || "input"}: ${first.message}`) : "That input is not right.", code: "input" };
     }
     const input = parsed.data;
     // 2. actor

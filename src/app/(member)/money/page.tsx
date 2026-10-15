@@ -77,7 +77,7 @@ export default async function Money() {
       </Room>
       <Room id="invoices" as="section">
         <Meta>Invoices</Meta>
-        {d.invoices.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Issued automatically when a job settles.</p> : <ul className="mt-3 grid gap-1 text-[13px]">{d.invoices.map((i) => <li key={i.id}><Link className="underline" href={`/money/invoices/${i.number}`}><Mono>{i.number}</Mono></Link> · {i.kind === "fee" ? "platform fee" : i.code} · {fmt(i.amount, i.currency)} · {i.from_name ?? "Pantara"} → {i.to_name} <Pill>{i.state}</Pill></li>)}</ul>}
+        {d.invoices.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Issued automatically when a job settles.</p> : <ul className="mt-3 grid gap-1 text-[13px]">{d.invoices.map((i) => <li key={i.id}><Link className="underline" href={`/money/invoices/${i.number}`}><Mono>{i.number}</Mono></Link> · {i.kind === "fee" ? "platform fee" : i.code} · {fmt(i.amount, i.currency)} · {i.from_name ?? "Pantara"} → {i.to_name} <Pill>{stateWord("invoice", i.state)}</Pill></li>)}</ul>}
       </Room>
     </div>
   );

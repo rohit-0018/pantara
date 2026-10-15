@@ -7,6 +7,7 @@ import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { readAction, readAllAction } from "@/app/_actions/notifications";
+import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Notifications" };
 
@@ -26,7 +27,7 @@ export default async function Notifications() {
           {rows.map((n) => (
             <Card key={n.id} tone={n.read_at ? "paper" : "sunk"} className="py-3 flex items-center justify-between gap-3 flex-wrap">
               <div className="text-[13.5px] min-w-0">
-                <div className={n.read_at ? "" : "font-semibold"}>{n.title} <Pill className="ml-1">{n.category}</Pill></div>
+                <div className={n.read_at ? "" : "font-semibold"}>{n.title} <Pill className="ml-1">{stateWord("category", n.category)}</Pill></div>
                 {n.body && <div className="text-ink-2 mt-0.5">{n.body}</div>}
                 <div className="text-ink-3 text-[12px] mt-0.5">{fmtDateTime(n.created_at, actor.settings)}</div>
               </div>

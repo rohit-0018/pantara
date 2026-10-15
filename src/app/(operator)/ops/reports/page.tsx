@@ -6,6 +6,8 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { takeReportAction, decideReportAction } from "@/app/_actions/ops";
 import { decideAppealAction } from "@/app/_actions/moderation";
+import { stateWord } from "@/ui/labels";
+import { shortRef } from "@/core/ids";
 
 export const metadata = { title: "Reports" };
 
@@ -20,10 +22,10 @@ export default async function Reports() {
         {q.reports.length === 0 ? <div className="mt-5"><EmptyState title="Nothing reported" what="Reports from the feed, records, conversations and jobs land here." /></div> : (
           <div className="grid gap-2 mt-5">{q.reports.map((r) => (
             <Card key={r.id} tone="sunk" className="py-3 text-[13.5px]">
-              <div><Pill>{({ open: "open", in_review: "being looked at", decided: "decided", appeal_decided: "appeal decided" } as Record<string, string>)[r.state] ?? r.state}</Pill> <b>{r.kind}</b> <Mono>{r.subject_id.slice(-8)}</Mono> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
+              <div><Pill>{stateWord("report", r.state)}</Pill> <Mono>{shortRef("RP", r.id)}</Mono> · <b>{r.kind}</b> · by {r.by_name} · {fmtDateTime(r.created_at, when)}{r.owner_email && <> · owner {r.owner_email}</>}</div>
               <p className="mt-1">{r.reason}</p>
               {r.evidence && <p className="mt-1 text-[12.5px] text-ink-3 whitespace-pre-wrap">{typeof r.evidence === "string" ? r.evidence : Object.values(r.evidence as Record<string, unknown>).filter((v) => typeof v === "string").join(" · ")}</p>}
-              {r.decision ? <p className="mt-1 text-ink-2">Decided: {r.decision} · {r.decision_reason}</p> : (
+              {r.decision ? <p className="mt-1 text-ink-2">Decided: {stateWord("decision", r.decision)} · {r.decision_reason}</p> : (
                 <div className="mt-2 flex gap-2 flex-wrap items-start">
                   {(r.state === "open" || r.state === "appealed") && <ActForm action={takeReportAction} submit="Take it" tone="line" follow={false}><input type="hidden" name="reportId" value={r.id} /></ActForm>}
                   <ActForm action={decideReportAction} submit="Decide" tone="dark" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="reportId" value={r.id} /><Field label="Decision"><Select name="decision"><option value="upheld">upheld (a post is removed)</option><option value="dismissed">dismissed</option></Select></Field><Field label="Reason"><Textarea name="reason" rows={1} required /></Field></ActForm>

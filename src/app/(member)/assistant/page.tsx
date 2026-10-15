@@ -36,7 +36,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
         <Display>Assistant</Display>
         <Lead className="mt-2">Answers from work that was actually completed here, with where they came from. When the record is too thin, it says so instead of guessing. A question about a screen is free. To cut an objective into jobs, use <Link className="underline" href="/studio">the Studio</Link>.</Lead>
         {q ? (
-          <ActForm gate={canAct} action={askAction} submit={guide ? "Ask" : `Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}`} tone="brand" className="mt-5">
+          <ActForm gate={canAct} action={askAction} submit={`Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}, free about a screen`} tone="brand" className="mt-5">
             {guide && <input type="hidden" name="screen" value={about!} />}
             <Field label="Your question" hint={guide ? `About ${guide.name}, free: what can I do here · how does this work. About your record, ${q.credits} credit: what am I owed · why is my score what it is. ${q.balance} credits this month.` : `${q.balance} credits this month. A refusal costs nothing. Try: what have I delivered · what am I owed · why is my score what it is · what is waiting on me · what does Protocol Engineering pay · who could supply Front End · compare @a and @b · how do I post a job · J-XXXXXX status · cut: an objective in a sentence (the Studio's credits)`}><Textarea name="question" rows={2} required maxLength={2000} placeholder={guide ? "What can I do here?" : undefined} /></Field>
           </ActForm>

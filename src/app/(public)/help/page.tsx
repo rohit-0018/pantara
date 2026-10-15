@@ -55,7 +55,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Room>
           <div className="font-semibold">Reports and appeals</div>
           <ul className="mt-3 grid gap-2 text-[13.5px]">
-            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · <Mono>{shortRef("RP", r.id)}</Mono> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{stateWord("report", r.state)}{r.decision && ` · ${stateWord("decision", r.decision)}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">· {r.decision_reason}</span>}</span></li>)}
+            {cases.reports.map((r) => <li key={r.id} className="flex justify-between gap-3 flex-wrap"><span>{r.against ? "Decision against you" : "Report"} · <Mono>{shortRef("RP", r.id)}</Mono> · {r.kind} · {r.reason.slice(0, 80)}{r.against && <> · <Link className="underline" href={`/help?appeal=${r.id}#appeal`}>appeal it</Link></>}</span><span><Pill>{stateWord("report", r.state)}{r.decision && ` · ${stateWord("decision", r.decision)}`}</Pill>{r.decision_reason && <span className="text-ink-3 ml-2">· {r.decision_reason}</span>}</span></li>)}
             {cases.appeals.map((a) => <li key={a.id} className="flex justify-between gap-3 flex-wrap"><span>Appeal · {a.about}</span><span><Pill>{stateWord("appeal", a.state)}{a.decision && ` · ${stateWord("decision", a.decision)}`}</Pill>{a.decision_reason && <span className="text-ink-3 ml-2">{a.decision_reason}</span>}</span></li>)}
           </ul>
         </Room>
