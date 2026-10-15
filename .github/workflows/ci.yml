@@ -2,6 +2,7 @@ name: ci
 on:
   push: { branches: [main] }
   pull_request:
+  workflow_dispatch: # run by hand from the Actions tab or `gh workflow run ci`
 jobs:
   check:
     runs-on: ubuntu-24.04
