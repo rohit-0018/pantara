@@ -107,7 +107,7 @@ Steps, first time: (1) push to GitHub and apply the blueprint from the Render da
 SUPPORT_EMAIL, Stripe test keys and the webhook secret for `https://<app>/api/webhooks/stripe`,
 USDC treasury address, Anthropic key if the model is on); (3) once live, `curl /api/health`
 (database reachable), sign in, run `design/walkthroughs/local-test-script.md` against the
-host; (4) point the custom domain at the service and set APP_URL to it.
+host; (4) point the custom domain at the service and set APP_URL to it; (5) make the first operator with a one-off job on the web service: `npx tsx scripts/make-operator.ts ops@your-domain` prints a one-time password, which the person changes at once under Settings → Security.
 `.github/workflows/ci.yml` runs `check`, `migrate verify`, backup + restore drill and
 `journeys` on every push. Vercel remains possible (`vercel.json` keeps the cron route) but is
 not the plan.
