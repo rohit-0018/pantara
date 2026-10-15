@@ -20,7 +20,11 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   const latest = useRef<Outcome | null>(null);
   useEffect(() => { latest.current = state; }, [state]);
   // the refreshed page may drop this form with its row; the sentence then goes to the top of the page (LastSaid)
-  useEffect(() => () => { const s = latest.current; if (s?.ok && !(follow && s.href)) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says })); }, [follow]);
+  useEffect(() => () => {
+    const s = latest.current;
+    const stays = !follow || !s?.href || s.href.split(/[?#]/)[0] === window.location.pathname; // an href to this same page is a refresh, not a departure
+    if (s?.ok && stays) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says }));
+  }, [follow]);
   useEffect(() => {
     if (!state) return;
     onDone?.(state);

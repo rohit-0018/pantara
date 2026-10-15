@@ -211,7 +211,7 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   await ap.getByLabel("Decision").selectOption("upheld");
   await ap.getByLabel("Reason").fill("Fair: it named their own job.");
   await ap.getByRole("button", { name: "Decide" }).click();
-  await expect(ap.getByText(/decided · upheld/)).toBeVisible();
+  await expect(ap.getByText(/decided · upheld/i)).toBeVisible();
   await pa.goto("/help");
   await expect(pa.getByText(/decided · upheld/).first()).toBeVisible();
   await a.close(); await b.close(); await o.close();
