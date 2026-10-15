@@ -146,7 +146,12 @@ page), `guideByTask` for "how do I …", synonyms, and the thread remembers its 
 (`src/ui/labels.ts`), the edit page's two cases, report references `RP-XXXXXX`, the money
 sentence that was untrue on bank transfer, and four reassurance strings. `LastSaid` keeps an
 act's sentence at the top of the page when its row leaves, proven on the operator's release.
-A fresh tester agent drove all of it as four roles; axe clean on every page swept.
+A fresh tester agent drove all of it as four roles and found nine more: the guide's state
+words did not match the screens, the money answer named nobody, invoice, notification and
+rail words were raw, the Studio's refusal carried its field name, reports had a different
+reference on each side, plurals, and the Ask button did not say what a question would cost.
+All fixed the same morning; axe clean on every page swept; the local database was rebuilt
+from the seeds afterwards so Rohit's test data is untouched.
 
 Not done, and why: the staging and production proofs (Vercel + Neon, Stripe test keys,
 Resend domain, the production restore drill, CI on the first push) need access Rohit has
