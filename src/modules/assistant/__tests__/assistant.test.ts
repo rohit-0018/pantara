@@ -61,6 +61,32 @@ describe("the assistant", () => {
     expect(cmp.ok).toBe(true); if (cmp.ok) expect(cmp.says).toContain("2 confirmed deliveries".replace("2", "3"));
   });
 
+  it("screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused", async () => {
+    // @spec §The assistant · 1, 8 (help on every screen); SPEC §Every screen · 3 (a door to help)
+    await fields();
+    const me = await company("Helped");
+    const { readdirSync, statSync } = await import("node:fs"); const { join } = await import("node:path");
+    const pages: string[] = [];
+    const walk = (dir: string, url: string) => { for (const e of readdirSync(dir)) { const f = join(dir, e); if (statSync(f).isDirectory()) walk(f, /^\(.*\)$/.test(e) ? url : `${url}/${e.replace(/^\[(\w+)\]$/, ":$1")}`); else if (e === "page.tsx") pages.push(url || "/"); } };
+    walk(join(process.cwd(), "src/app"), "");
+    const { guideFor } = await import("../guide");
+    expect(pages.filter((p) => !guideFor(p.replace(/:\w+/g, "x")))).toEqual([]);
+    const before = (await quote(me.co.id)).balance;
+    const here = await ask({ question: "What can I do here?", screen: "/money" }, { actor: me.actor });
+    expect(here.ok).toBe(true); if (here.ok) { expect(here.says).toContain("Money:"); expect(here.says).toContain("Fund a hold"); expect((here.shows as { sources: { href: string }[] }).sources[0]!.href).toBe("/money"); }
+    expect((await quote(me.co.id)).balance).toBe(before); // help is free
+    const job = await ask({ question: "how does this work", screen: "/jobs/J-PR2K3M9" }, { actor: me.actor });
+    expect(job.ok).toBe(true); if (job.ok) expect(job.says).toContain("Job:");
+    const named = await ask({ question: "what is the inbox page for?" }, { actor: me.actor });
+    expect(named.ok).toBe(true); if (named.ok) expect(named.says).toContain("Inbox:");
+    const nowhere = await ask({ question: "what can I do here" }, { actor: me.actor });
+    expect(nowhere.ok).toBe(false); if (!nowhere.ok) expect(nowhere.says).toContain("Which screen");
+    const unknown = await ask({ question: "what is the treasure page for" }, { actor: me.actor });
+    expect(unknown.ok).toBe(false); if (!unknown.ok) expect(unknown.says).toContain("No screen answers");
+    const calls = await db().selectFrom("engine_calls").select(["kind", "outcome"]).where("company_id", "=", me.co.id).orderBy("created_at").execute();
+    expect(calls.map((c) => c.kind)).toEqual(["help", "help", "help", "answer", "help"]);
+  });
+
   it("the engine is a port: a swapped adapter answers, and an answer with no sources is downgraded to a refusal", async () => {
     // design/09 §The port; SPEC §Assistant · U6
     await fields();

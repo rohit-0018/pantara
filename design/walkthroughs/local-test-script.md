@@ -69,6 +69,7 @@ Accounts, password `correct-horse-battery-staple` for all:
 2. `/projects` → Explorer v2: two jobs, a dependency (the second is blocked until the first confirms), an invitation out to Tessellate.
 3. `/studio` → "Testnet explorer launch": priced rows, one posted; post the rest → a project.
 4. `/assistant`: a thread of two answers with sources and the credits each cost; ask "What am I owed?" again → answered from the record.
+   On any page press "Ask about this page" (top bar; on a phone under More) → the assistant opens with a card about that screen; ask "what can I do here?" → answered for free with a link back to the screen. "What is the inbox page for?" works from anywhere.
 5. `/prices`: a saved view "Front end, this year", an alert; figures under the threshold say "thin".
 6. `/seo`: a finished scan with findings and three proposed jobs → post one → it lands on the market.
 7. `/premium`: Operator plan "pending · starts when the payment is confirmed"; as dev-ops `/ops/money` → record it → the plan is active and caps lift.

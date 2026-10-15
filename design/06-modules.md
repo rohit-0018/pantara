@@ -370,6 +370,14 @@ bounded tool-use loop and falls back to the rules without a key; `assistant.ask`
 refusal, stores member/assistant turns with sources and the `engine_calls` id; threads
 are per person per company; `/assistant`, `/assistant/[id]`. Decompose/post go through
 the Studio (linked), never a second path.
+Screen help, 2026-10-15: `assistant/guide.ts` holds one entry per screen (name, what it is
+for, what you can do, state words, where next); a test walks `src/app` and fails on a page
+without one. `screen_help` is a tool like the others; `answer-rules` answers "what can I do
+here" from the screen the question came from (`AnswerRequest.screen`, the `?about=` path the
+"Ask about this page" door in the frame carries) or a screen named in words ("the inbox
+page"); the act meters such questions as kind `help`, which has no price, so they are free
+and still leave an `engine_calls` row. `/assistant?about=<path>` shows the guide card before
+the form, to operators too (no company needed to read it).
 
 ## 19. `race` — SCOPE §08.1 (prototype behaviour)
 

@@ -39,7 +39,7 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   for (let turn = 0; turn < 6; turn++) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete.", cache_control: { type: "ephemeral" } }] }),
+      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete." + (req.screen ? ` The member asked from the screen ${req.screen}; for a question about the page itself call screen_help with that path.` : ""), cache_control: { type: "ephemeral" } }] }),
     });
     if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };

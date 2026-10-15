@@ -4,6 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { engine, metered } from "@/core/ports/engine";
+import { isHelpQuestion } from "@/core/engine/answer-rules";
 import { TOOLS, toolByName } from "../tools";
 import { AskInput } from "../schema";
 
@@ -22,8 +23,10 @@ export const ask = defineAct({
     const history = threadId ? await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at").limit(20).execute() : [];
     const eng = await engine();
     // the wrapper meters outside this transaction: a refusal below still keeps the engine_calls row and refunds the credits
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "answer", { q: input.question, adapter: eng.name }, (signal) => eng.answer({
-      question: input.question, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
+    // a question about the screen is help, not the record: no credit_prices row for "help", so it costs nothing
+    const kind = isHelpQuestion(input.question, input.screen) ? "help" : "answer";
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen: input.screen ?? null, adapter: eng.name }, (signal) => eng.answer({
+      question: input.question, screen: input.screen ?? null, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })),
       call: async (name, args) => { const t = toolByName(name); return t ? t.run(args, actor) : null; },
     }));

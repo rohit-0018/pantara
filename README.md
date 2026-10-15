@@ -52,6 +52,7 @@ dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-
 | Network | `/network`: lines from accepted jobs, reach, availability on, an introduction you asked for |
 | Record | `/record/devco`: headline, links, a declared licence waiting for confirmation, a credential link, location shown to members only |
 | Project and Studio | `/projects` (Explorer v2 with a dependency and an invitation out), `/studio` (a priced plan with one row posted) |
+| Help on every screen | "Ask about this page" in the top bar (phone: the More sheet) opens `/assistant?about=<page>`: what the screen is for, what you can do, state words; asking "what can I do here" is free |
 | Assistant, prices, SEO | `/assistant` (a thread of two), `/prices` (a saved view and an alert), `/seo` (a finished scan with three proposed jobs) |
 | Plans | `/premium`: an Operator plan purchase pending until the operator records it on `/ops/money` |
 | Help | `/help`: two tickets, one answered |

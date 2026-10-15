@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
+import { AskHere } from "./AskHere";
 import { signOutAction } from "@/app/_actions/auth";
 
 export const PLACES = [
@@ -57,7 +58,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       </aside>
       <div className="min-w-0">
         <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
-          <nav className="hidden md:flex gap-3 flex-wrap">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}</nav>
+          <nav className="hidden md:flex gap-3 flex-wrap">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<AskHere className="text-brand-deep hover:text-ink" /></nav>
           <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
@@ -76,6 +77,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
               {MORE.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
               <a href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</a>
               {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
+              <AskHere className="px-3 py-2 rounded-[12px] hover:bg-sunk text-brand-deep" />
               <form action={signOutAction} className="contents"><button type="submit" className="text-left px-3 py-2 rounded-[12px] hover:bg-sunk">Log out</button></form>
             </div>
           </details>

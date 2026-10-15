@@ -1,0 +1,90 @@
+// What every screen is for, in the words of the person on it: the assistant's `screen_help` tool and the "Ask about this page" door
+// read from here. A screen with no entry fails `assistant.test.ts` ("every screen has a guide"), so a new page brings its lines.
+export type Guide = { path: string; name: string; what: string; can: string[]; states?: Record<string, string>; next?: string[] };
+
+const G: Guide[] = [
+  { path: "/", name: "Home", what: "Your day on Pantara: what waits on you, your work list and your record in one glance.", can: ["Open anything that waits on you", "Go to your work, inbox or record"], next: ["/work", "/inbox", "/money"] },
+  { path: "/welcome", name: "Welcome", what: "What Pantara is and how a job travels from posting to paid.", can: ["Join", "Sign in", "Read the market signed out"], next: ["/join", "/market"] },
+  { path: "/market", name: "Market", what: "Every open job you may see, with its price, deadline and the poster's confirmed record.", can: ["Filter by field, lens or society", "Save a search", "Open a job and apply", "Post a job"], states: { Open: "anyone may apply", Disputed: "frozen until an operator decides", "Re-cut": "withdrawn and posted again" }, next: ["/market/saved", "/jobs/new"] },
+  { path: "/market/saved", name: "Saved", what: "Jobs you saved and searches you asked to keep.", can: ["Open a saved job", "Run or remove a saved search"], next: ["/market"] },
+  { path: "/work", name: "My Work", what: "Every job you posted or hold, in every state, with what each one waits on.", can: ["Open a job", "Confirm delivered work", "Mark your own work delivered", "Hand back or withdraw"], states: { Open: "nobody holds it yet", Accepted: "held; the hold may still need funding", Delivered: "waiting for the poster's tick", "Both ticked": "money is on its way", Settled: "paid and invoiced", Disputed: "frozen for an operator", "Handed back": "the holder gave it up; refund pending", Withdrawn: "the poster took it down" }, next: ["/money", "/jobs/new"] },
+  { path: "/jobs/new", name: "Post a job", what: "Say what you need, what it pays and when; done means the criteria you write.", can: ["Post now", "Save as draft", "Start from a template", "Choose who may see it and whether money is held"], next: ["/work", "/market"] },
+  { path: "/jobs/:code", name: "Job", what: "One job: its brief, price, criteria, road from posted to settled, who holds it and what happens next.", can: ["Apply, counter-offer or invite", "Answer questions", "Accept or refuse an offer", "Mark delivered, confirm, hand back, withdraw or dispute", "Open the room with the other side", "Fund the hold"], next: ["/work", "/money"] },
+  { path: "/jobs/:code/edit", name: "Edit a job", what: "Change an open job that nobody holds yet.", can: ["Edit the brief, price, deadline and criteria"], next: ["/work"] },
+  { path: "/inbox", name: "Inbox", what: "Rooms with people, job rooms and society rooms; counters say what waits on you.", can: ["Open a room and write", "Archive or mute a room", "Switch lens: People, Rooms, Societies"], states: { held: "the other side takes messages from nobody right now" }, next: ["/inbox/requests"] },
+  { path: "/inbox/:id", name: "Room", what: "One conversation. Messages held by the other side's contact rule say so.", can: ["Write", "Archive or mute"], next: ["/inbox"] },
+  { path: "/inbox/requests", name: "Requests", what: "What others ask of you: vouches offered, society invitations, offers on your posts, introductions.", can: ["Accept or decline each one", "Open and apply to a society that invited you"], next: ["/inbox"] },
+  { path: "/wire", name: "Wire", what: "Short posts from companies, each next to its confirmed record; follow topics and fields.", can: ["Post", "Reply, quote or like", "Follow a topic", "Make an offer on a post"], next: ["/wire/:id"] },
+  { path: "/wire/:id", name: "Post", what: "One Wire post with its replies and quotes.", can: ["Reply, quote or like", "Make an offer"], next: ["/wire"] },
+  { path: "/directory", name: "Companies", what: "Every listed company with the fields it has delivered in and what it wants.", can: ["Filter by field", "Open a record", "Shortlist a company", "Show demo companies"], next: ["/directory/shortlist"] },
+  { path: "/directory/shortlist", name: "Shortlist", what: "Companies you set aside to come back to.", can: ["Open a record", "Remove from the shortlist"], next: ["/directory"] },
+  { path: "/record", name: "Your record", what: "Your company as others see it, and the parts only members see.", can: ["Edit headline, summary, links and fields", "Declare a licence", "Attach a document"], next: ["/settings"] },
+  { path: "/record/:handle", name: "Record", what: "A company's public record: score with its band and causes, confirmed work, links, licences; location to members only.", can: ["Vouch", "Open the pair page", "Report"], next: ["/record/:handle/history"] },
+  { path: "/record/:handle/history", name: "Score history", what: "Every time the score moved, and the event that moved it.", can: ["Read what moved the score"], next: ["/record/:handle"] },
+  { path: "/with/:handle", name: "Pair page", what: "You and one other company: jobs between you, settled counts, concentration.", can: ["Open a shared job", "Open the room"], next: ["/network"] },
+  { path: "/money", name: "Money", what: "You owe, Held, Owed to you and Settled; held money sits with the payment provider until both sides confirm.", can: ["Fund a hold", "Open an invoice and download its PDF", "Add a payout destination", "Ask for a payout"], states: { pending: "accepted, not yet funded", held: "funded and locked", released: "both ticked; being sent", refunded: "going back to the payer", frozen: "a dispute is open" }, next: ["/work", "/premium"] },
+  { path: "/money/invoices/:number", name: "Invoice", what: "One invoice: the work or the fee, who to whom, paid when.", can: ["Download the PDF"], next: ["/money"] },
+  { path: "/network", name: "Network", what: "Lines to every company you accepted a job with, reach up to three hops, shortest paths, availability.", can: ["Find the shortest path to a company", "Set your availability", "Ask for an introduction"], next: ["/with/:handle"] },
+  { path: "/projects", name: "Projects", what: "Jobs grouped into a project with dependencies; a job waits until the ones before it confirm.", can: ["Open a project", "Invite a company to a project"], next: ["/projects/:code", "/studio"] },
+  { path: "/projects/:code", name: "Project", what: "One project: its jobs in order, which are blocked, invitations out.", can: ["Open a job", "Invite", "Post the next job"], next: ["/projects"] },
+  { path: "/studio", name: "Studio", what: "Cut an objective into priced jobs. Known trades come from written-up templates; prices from settled work; thin rows say so.", can: ["Cut an objective", "Open a plan"], next: ["/studio/:id", "/projects"] },
+  { path: "/studio/:id", name: "Plan", what: "One plan: its rows, prices, dependencies and the estimate.", can: ["Rename, re-price, split, merge, reorder rows", "Post some or all rows as a project", "Discard the plan"], next: ["/studio", "/projects"] },
+  { path: "/assistant", name: "Assistant", what: "Answers from work completed here, with where each came from; a thin record is refused, never guessed. Questions about a screen are free.", can: ["Ask about your deliveries, money, score, prices, suppliers", "Draft a job", "Open an earlier conversation"], next: ["/studio"] },
+  { path: "/assistant/:id", name: "Conversation", what: "One conversation with the assistant and the sources behind each answer.", can: ["Follow up", "Open a source"], next: ["/assistant"] },
+  { path: "/prices", name: "Prices", what: "What fields settle at: median, spread, how fast jobs are taken, from confirmed jobs only; under three jobs is thin.", can: ["Save a view", "Set an alert", "Carry a price into a new job", "Export CSV"], next: ["/jobs/new"] },
+  { path: "/race", name: "Race", what: "Boards from confirmed work: height, breadth, flow, chain. Opt in to appear.", can: ["Opt in or out"], next: ["/record"] },
+  { path: "/seo", name: "SEO", what: "Scans of your site and search presence, findings, and jobs proposed from them; a failed scan refunds its credits.", can: ["Start a scan", "Post a proposed job"], next: ["/market"] },
+  { path: "/premium", name: "Plans", what: "Your plan, its caps and fee, credits this month; a change waits until the payment is confirmed.", can: ["Choose a plan", "See credits used"], states: { pending: "starts when the payment is confirmed", active: "caps and fee apply" }, next: ["/money"] },
+  { path: "/societies", name: "Societies", what: "Groups with a door: vote, score, or invitation. Members post inside and see each other's work.", can: ["Apply where the door allows", "Vote on applicants", "Start a society"], next: ["/societies/:slug", "/societies/new"] },
+  { path: "/societies/new", name: "New society", what: "Start a society and choose its door.", can: ["Name it", "Set the door: vote, score or invitation"], next: ["/societies"] },
+  { path: "/societies/:slug", name: "Society", what: "One society: its door, members, applicants and posts.", can: ["Apply", "Vote", "Invite", "Post inside"], next: ["/societies"] },
+  { path: "/search", name: "Search", what: "Companies, jobs, societies and Wire posts you may see, grouped.", can: ["Search by word", "Open a result"], next: ["/market", "/directory"] },
+  { path: "/notifications", name: "Notifications", what: "Everything that happened to you, newest first.", can: ["Open the thing it is about", "Mark as read"], next: ["/settings"] },
+  { path: "/settings", name: "Settings", what: "You and your company: timezone, currency, sessions, people and roles, links, notifications, export, terms.", can: ["Change timezone, date format, currency", "End sessions", "Change a role or invite a person", "Choose email, digest or off per category", "Build an export", "Start the identity check"], next: ["/record", "/promises"] },
+  { path: "/help", name: "Help", what: "Open a ticket, read the operator's answer, appeal a decision, report a fault.", can: ["Open a ticket", "Appeal", "Read answers"], next: ["/promises"] },
+  { path: "/promises", name: "Terms", what: "The terms, every version, and the one you accepted.", can: ["Read", "Accept the current version"], next: ["/help"] },
+  { path: "/join", name: "Join", what: "Six answers. Every one is used. The emailed code unlocks acting.", can: ["Create your company and sign in"], next: ["/verify"] },
+  { path: "/enter", name: "Sign in", what: "Sign in with email and password; a second step if you turned it on.", can: ["Sign in", "Reset a forgotten password"], next: ["/forgot"] },
+  { path: "/enter/second", name: "Second step", what: "The code from your email, for accounts with two steps.", can: ["Enter the code"], next: ["/enter"] },
+  { path: "/forgot", name: "Forgot password", what: "Ask for a reset link by email.", can: ["Send the link"], next: ["/reset"] },
+  { path: "/reset", name: "Reset password", what: "Set a new password from the link.", can: ["Set a new password"], next: ["/enter"] },
+  { path: "/verify", name: "Confirm your email", what: "Enter the code that was emailed; acting is open once it matches.", can: ["Enter the code", "Ask for a new one"], next: ["/"] },
+  { path: "/invite/:token", name: "Invitation", what: "An invitation to join a company or the platform.", can: ["Accept"], next: ["/join"] },
+  { path: "/c/:token", name: "Credential", what: "A credential link a company shared: its record, read-only.", can: ["Read"], next: ["/record/:handle"] },
+  { path: "/ops", name: "Operator overview", what: "Counts of what waits on an operator: checks, tickets, reports, money, faults.", can: ["Open any queue"], next: ["/ops/money", "/ops/tickets"] },
+  { path: "/ops/faults", name: "Faults", what: "Errors the platform recorded, with the member's reference.", can: ["Mark seen", "Clear"], next: ["/ops/platform"] },
+  { path: "/ops/checks", name: "Checks", what: "Identity and entity checks members started.", can: ["Record passed or failed"], next: ["/ops/members"] },
+  { path: "/ops/tickets", name: "Tickets", what: "Help tickets from members.", can: ["Answer", "Close"], next: ["/ops/reports"] },
+  { path: "/ops/reports", name: "Reports", what: "Reports on companies and posts, and appeals against decisions.", can: ["Take a report", "Decide: uphold or dismiss", "Decide an appeal"], next: ["/ops/members"] },
+  { path: "/ops/money", name: "Operator money", what: "Receipts to confirm, releases and refunds to send, disputes to decide, payouts, plan payments.", can: ["Record a reference for each", "Decide a dispute: release, refund or split"], next: ["/ops/platform"] },
+  { path: "/ops/members", name: "Members", what: "Every company and its state.", can: ["Restrict or set active", "Open a company"], next: ["/ops/members/:company"] },
+  { path: "/ops/members/:company", name: "Member", what: "One company as the operator sees it: people, state, history.", can: ["Change its state with a reason"], next: ["/ops/members"] },
+  { path: "/ops/invites", name: "Invites", what: "Invitation links with caps.", can: ["Make a link", "Revoke one"], next: ["/ops/members"] },
+  { path: "/ops/audit", name: "Audit", what: "Every operator act, who did it and when.", can: ["Read"], next: ["/ops"] },
+  { path: "/ops/settings", name: "Host", what: "Plans, their prices and caps; fields; host keys present or missing.", can: ["Edit a plan", "Open or close a field"], next: ["/ops/platform"] },
+  { path: "/ops/platform", name: "Platform", what: "The last 24 hours, the queue, schedules, backups and the restore drill.", can: ["Run a backup", "Read the queue"], next: ["/ops/faults"] },
+];
+
+export const GUIDE: readonly Guide[] = G;
+
+/** The guide for a path like `/jobs/J-PR2K3M9` or `/search?q=x`; null when no screen answers to it. */
+export function guideFor(path: string): Guide | null {
+  const clean = path.split("?")[0]!.replace(/\/+$/, "") || "/";
+  const segs = clean.split("/");
+  // the most literal match wins: /inbox/requests is its own screen, not a room called "requests"
+  const hits = G.filter((g) => { const p = g.path.split("/"); return p.length === segs.length && p.every((s, i) => s.startsWith(":") ? segs[i]!.length > 0 : s === segs[i]); });
+  return hits.sort((a, z) => (a.path.match(/:/g)?.length ?? 0) - (z.path.match(/:/g)?.length ?? 0))[0] ?? null;
+}
+
+/** A screen named in words ("the money page", "my work") → its guide. */
+export function guideByName(words: string): Guide | null {
+  const w = words.trim().toLowerCase().replace(/^(the|my)\s+/, "");
+  return G.find((g) => g.name.toLowerCase() === w) ?? G.find((g) => g.path === `/${w.replace(/\s+/g, "-")}`) ?? G.find((g) => g.name.toLowerCase().includes(w) && w.length >= 4) ?? null;
+}
+
+/** The guide as one answer, read aloud. */
+export function sayGuide(g: Guide): string {
+  const states = g.states ? ` States: ${Object.entries(g.states).map(([k, v]) => `${k} means ${v}`).join("; ")}.` : "";
+  const next = g.next?.length ? ` From here: ${g.next.map((n) => guideFor(n.replace(/:[a-z]+/g, "x"))?.name ?? n).join(", ")}.` : "";
+  return `${g.name}: ${g.what} You can: ${g.can.join("; ")}.${states}${next}`;
+}

@@ -48,6 +48,18 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.getByLabel("Follow up").fill("tell me a joke about bridges");
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb.getByText(/I cannot answer that from the record/)).toBeVisible();
+  // help on every screen: the door carries the page, the card says what it is for, the question is free
+  await pb.goto("/money");
+  await pb.getByRole("link", { name: "Ask about this page" }).first().click();
+  await expect(pb).toHaveURL(/\/assistant\?about=%2Fmoney$/);
+  await expect(pb.getByText("About this screen")).toBeVisible();
+  await expect(pb.getByRole("heading", { name: "Money" })).toBeVisible();
+  await expect(pb.getByText("Fund a hold")).toBeVisible();
+  await pb.getByLabel("Your question").fill("what can I do here?");
+  await pb.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
+  await expect(pb.getByText(/^Money: You owe, Held/).first()).toBeVisible();
+  await expect(pb.getByText("screens · Money")).toBeVisible();
   await b.close();
 });
 

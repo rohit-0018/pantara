@@ -8,6 +8,7 @@ import { typicalPrice, stats } from "@/modules/prices/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { search } from "@/modules/search/queries";
 import type { Actor } from "@/core/session";
+import { guideFor, guideByName, sayGuide } from "./guide";
 
 export type Source = { table: string; id: string; label: string; href: string };
 export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean };
@@ -20,6 +21,15 @@ async function fieldByName(nameOrId: string) {
 
 const DEFAULT_CRITERIA = ["Delivered as described in the brief", "Reviewed by the poster with nothing left open", "Handed over with what the next person needs"];
 export const TOOLS: Tool[] = [
+  {
+    name: "screen_help", description: "What a screen of Pantara is for and what the member can do there. `screen` is a path like /money or a name like 'the money page'.", input_schema: { type: "object", properties: { screen: { type: "string" } }, required: ["screen"] },
+    async run(i) {
+      const s = String(i.screen ?? "").trim();
+      const g = (s.startsWith("/") ? guideFor(s) : null) ?? guideByName(s);
+      if (!g) return { rows: 0, thin: true, sources: [], text: `No screen answers to "${s}".` };
+      return { rows: 1, thin: false, sources: [{ table: "screens", id: g.path, label: g.name, href: s.startsWith("/") && guideFor(s) ? s.split("?")[0]! : g.path }], text: sayGuide(g) };
+    },
+  },
   {
     name: "compare_periods", description: "One field's median price over two windows of days, from settled work.", input_schema: { type: "object", properties: { field: { type: "string" }, daysA: { type: "number" }, daysB: { type: "number" } }, required: ["field", "daysA", "daysB"] },
     async run(i) {
