@@ -201,7 +201,7 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   await pa.goto(postUrl);
   await expect(pa.getByText("This post was removed.")).toBeVisible();
   await pa.goto("/help");
-  await expect(pa.getByText(/Decision against you · post/).first()).toBeVisible();
+  await expect(pa.getByText(/Decision against you · RP-[A-Z0-9]{6} · post/).first()).toBeVisible();
   await pa.getByLabel("What it is about").fill("The removed wire post");
   await pa.getByLabel("Your case").fill("It was an announcement of our own open job, not promotion.");
   await pa.getByRole("button", { name: "Appeal" }).click();
