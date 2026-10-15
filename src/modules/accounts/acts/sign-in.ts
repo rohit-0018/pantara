@@ -7,7 +7,7 @@ import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
-import { within } from "@/core/rate";
+import { within, peek, record } from "@/core/rate";
 import { dummyHash, verifyPassword, decrypt, hashCode, sha256 } from "@/core/secret";
 import { openSession, type DeviceInfo } from "@/core/session";
 import { queueMail } from "@/core/ports/mailer";
@@ -42,13 +42,13 @@ export const signIn = defineAct({
   requires: "none",
   async run({ input, tx, emit }) {
     const device: DeviceInfo = input.device ?? { ua: "", ip: null, country: null };
-    const byEmail = await within("signin.email", input.email);
+    const byEmail = await peek("signin.email", input.email); // only failures count against an address: ten honest sign-ins must not lock it
     if (!byEmail.ok) throw new Refused(byEmail.says, "rate-limited");
     if (device.ip) { const byIp = await within("signin.ip", device.ip); if (!byIp.ok) throw new Refused(byIp.says, "rate-limited"); }
 
     const person = await tx.selectFrom("persons").select(["id", "password_hash", "state", "totp_enabled_at", "email"]).where("email", "=", input.email).executeTakeFirst();
     const ok = await verifyPassword(input.password, person?.password_hash ?? (await dummyHash()));
-    if (!person || !ok || person.state === "deleted") throw new Refused(REFUSAL, "no-match");
+    if (!person || !ok || person.state === "deleted") { await record("signin.email", input.email); throw new Refused(REFUSAL, "no-match"); }
 
     if (person.totp_enabled_at) {
       const ticket = mintToken(24);

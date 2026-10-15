@@ -61,3 +61,20 @@ export async function within(gate: Gate, subject: string): Promise<Verdict> {
 export async function sweepAttempts() {
   await sql`delete from rate_attempts where at < now() - interval '31 days'`.execute(db());
 }
+
+/** The verdict without recording an attempt: for gates that count failures only (the caller records the miss with `record`). */
+export async function peek(gate: Gate, subject: string): Promise<Verdict> {
+  const [count, per] = LIMITS[gate];
+  const since = new Date(Date.now() - MS[per]);
+  const h = sha256(`${gate}:${subject.toLowerCase()}`);
+  try {
+    const rows = await db().selectFrom("rate_attempts").select(["at"]).where("gate", "=", gate).where("subject_hash", "=", h).where("at", ">", since).orderBy("at", "asc").execute();
+    if (rows.length >= count) { const after = new Date(new Date(rows[0]!.at).getTime() + MS[per]); return { ok: false, after, says: sayAfter(after) }; }
+    return { ok: true };
+  } catch { const after = new Date(Date.now() + 60_000); return { ok: false, after, says: "Try again in a minute." }; }
+}
+
+/** Records one attempt against a gate, for a miss the act is about to refuse. */
+export async function record(gate: Gate, subject: string): Promise<void> {
+  await db().insertInto("rate_attempts").values({ gate, subject_hash: sha256(`${gate}:${subject.toLowerCase()}`) }).execute().catch(() => undefined);
+}

@@ -121,3 +121,8 @@ runs as a job; files are byte-sniffed against an allowlist (pdf, png, jpeg, webp
 | Operator surfaces | role + 404 + no links |
 | SSRF via SEO scan | fetch allowlist (http/https only, no private ranges, 5 redirects, 10 MB) in the engine adapter |
 | Prompt injection via assistant tools | the model is handed read-only tools only (`draft_job` and `cut_objective` answer to the member's own phrasing through the deterministic shapes, never to the model); posting requires a second explicit act from the member; model output is rendered as text, never executed |
+
+
+## Dependencies (2026-10-15)
+
+`npm audit --omit=dev` is clean after Next 16.4.1 and the removal of `sharp` (it was never imported). The dev tree carries one open advisory, `braces` through `micromatch` under `kysely-codegen` (the type generator, run only on a developer's machine); no fixed `braces` release exists yet and the forced fix would downgrade the generator five majors, so it stays and is re-checked at each release. vitest is on 5.

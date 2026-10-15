@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
-  serverExternalPackages: ["postgres", "pino", "sharp"],
+  serverExternalPackages: ["postgres", "pino"],
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
