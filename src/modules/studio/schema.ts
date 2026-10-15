@@ -13,6 +13,8 @@ export const PlanRow = z.object({
   price: minor.optional().nullable(),
   currency: z.enum(CURRENCIES).default("GBP"),
   criteria: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+  scope: z.string().trim().max(600).optional().nullable(), // what is in and out (design/19); posted as the job's description
+  phase: z.enum(["ground", "build", "verify", "ship"]).optional().nullable(),
   dependsOn: z.array(z.number().int().min(1)).default([]),
   gap: z.boolean().optional(),
 });

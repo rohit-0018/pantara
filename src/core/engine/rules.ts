@@ -1,6 +1,7 @@
 // The deterministic floor: template first, refuse by name (ported from legacy:src/lib/cut/cutter.ts, with its tests).
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
+import { normaliseCut } from "./cut";
 
 export type Refusal = Extract<DecomposeResult, { outcome: "refused" }>;
 
@@ -15,15 +16,42 @@ function words(s: string): Set<string> {
   return new Set(all.flatMap((w) => [w, stem(w)]));
 }
 
-export type Hit = { t: CutTemplate; n: number; trade: number };
+export type Hit = { t: CutTemplate; n: number; trade: number; coverage: number };
+
+/** How much of a template the objective covers: a term of the trade weighs 1, a plain word 0.35, so "review" and "ship" alone never carry a cut. */
+const weight = (m: string) => (ofTheTrade(m) ? 1 : 0.35);
 
 /** Every template that fits, best first; the refusal names the nearest miss. */
 export function fits(objective: string, templates: CutTemplate[]): Hit[] {
   const w = words(objective);
   return templates
-    .map((t) => { const hit = t.matches.filter((m) => w.has(m) || w.has(stem(m))); return { t, n: hit.length, trade: hit.filter(ofTheTrade).length }; })
+    .map((t) => {
+      const hit = t.matches.filter((m) => w.has(m) || w.has(stem(m)));
+      const total = t.matches.reduce((a, m) => a + weight(m), 0) || 1;
+      return { t, n: hit.length, trade: hit.filter(ofTheTrade).length, coverage: Math.round((hit.reduce((a, m) => a + weight(m), 0) / total) * 100) / 100 };
+    })
     .filter((h) => h.n > 0)
-    .sort((a, z) => z.n - a.n || z.t.confidence - a.t.confidence);
+    .sort((a, z) => z.coverage - a.coverage || z.n - a.n || z.t.confidence - a.t.confidence);
+}
+
+/**
+ * The bar a template must clear (design/19 §The bar). "floor" is the prototype's: two terms, one of the trade — the rules engine has
+ * nothing better, so a near fit beats a refusal. "strong" is what an engine with a model behind it asks: a quarter of the template's
+ * weight, or three terms of the trade — so a wallet is not cut as an audit because "security" and "review" appeared.
+ */
+export type Bar = "floor" | "strong";
+export function clears(h: Hit, bar: Bar): boolean {
+  if (h.trade < 1) return false;
+  return bar === "floor" ? h.n >= FLOOR : h.coverage >= 0.25 || h.trade >= 3;
+}
+
+export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): DecomposeResult | null {
+  const near = fits(req.objective, req.templates);
+  const best = near.find((h) => clears(h, bar));
+  if (!best) return null;
+  const rows = normaliseCut(best.t.rows, req.registry);
+  if (!rows.length) return null;
+  return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: best.t.source !== "platform" ? `${best.t.label} · ${best.n} of ${best.t.matches.length} terms · written up by @${best.t.source}` : `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`, rows };
 }
 
 export function refusal(objective: string, templates: CutTemplate[], near: Hit[], modelNote = "no model is configured"): Refusal {
@@ -37,17 +65,6 @@ export function refusal(objective: string, templates: CutTemplate[], near: Hit[]
       : `I cannot cut that. Nothing in the written-up trades matches it, and ${modelNote}; a guess would be worse than no answer.`,
     wouldPass: `${templates.length} ${templates.length === 1 ? "trade has" : "trades have"} been written up: ${titles.join(" · ")}. Say which of those it is in the words of the work, or ask an operator to write yours up.`,
   };
-}
-
-export function cutFromTemplates(req: DecomposeRequest): DecomposeResult | null {
-  const near = fits(req.objective, req.templates);
-  const best = near[0];
-  if (best && best.n >= FLOOR && best.trade >= 1) {
-    const known = new Set(req.registry.filter((r) => r.active).map((r) => r.code));
-    const rows = best.t.rows.filter((r) => known.has(r.typeCode) || r.gap);
-    return { outcome: "answered", path: "template", confidence: best.t.confidence, from: best.t.source !== "platform" ? `${best.t.label} · ${best.n} of ${best.t.matches.length} terms · written up by @${best.t.source}` : `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`, rows };
-  }
-  return null;
 }
 
 export const rulesEngine: DecisionEngine = {

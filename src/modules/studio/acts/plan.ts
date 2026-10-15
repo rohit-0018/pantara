@@ -72,13 +72,14 @@ export const decompose = defineAct({
     const { registry, templates } = await registryAndTemplates(tx);
     const eng = await engine();
     // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, (signal) => eng.decompose({ objective: input.objective, registry, templates, signal }));
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, (signal) => eng.decompose({ objective: input.objective, registry, templates, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
     const id = uuidv7();
     if (m.result.outcome !== "answered") {
       const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "The engine failed; nothing was invented in its place. Try again in a minute.";
       throw new Refused(reason, "cannot-cut");
     }
-    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", criteria: [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
+    // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
+    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
     const est = await estimate(rows);
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
@@ -134,7 +135,7 @@ export const postPlan = defineAct({
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
-      const body = JobBody.parse({ title: r.title, description: p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
+      const body = JobBody.parse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
       const out = await writeJob(tx, actor, body);
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });

@@ -8,7 +8,9 @@ import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { Refused } from "../errors";
 
-export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean };
+/** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
+ * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
+export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship" };
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 

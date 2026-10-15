@@ -45,7 +45,7 @@ describe("rules engine (the prototype's cutter, ported)", () => {
   it("the model's output is validated: unknown job types are dropped, dangling dependencies cut, nothing survives from an empty answer", () => {
     // design/09 §claude: never invented jobs
     const ok = parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }, { seq: 2, typeCode: "MADE.UP", title: "x", dependsOn: [1] }, { seq: 3, typeCode: "INFRA.RELEASE", title: "Release", dependsOn: [1, 2, 3] }] }, registry);
-    expect(ok!.rows.map((r) => [r.seq, r.typeCode, r.dependsOn])).toEqual([[1, "SEC.AUDIT.FULL", []], [3, "INFRA.RELEASE", [1]]]);
+    expect(ok!.rows.map((r) => [r.seq, r.typeCode, r.dependsOn])).toEqual([[1, "SEC.AUDIT.FULL", []], [2, "INFRA.RELEASE", [1]]]); // design/19: numbered densely after the drop
     expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "MADE.UP", title: "x" }] }, registry)!.rows).toEqual([]);
     expect(parseDecomposition({ nonsense: true }, registry)).toBeNull();
   });
@@ -76,6 +76,9 @@ describe("the Studio", () => {
     expect(plan.estimate.thinRows.length).toBe(5);
     expect(plan.rows.filter((r) => r.couldDoItself).map((r) => r.fieldId)).toEqual(["SC", "SC", "SC"]);
     expect(plan.rows.find((r) => r.seq === 5)!.dependsOn).toEqual([3, 4]);
+    expect(plan.rows.map((r) => r.phase)).toEqual(["verify", "verify", "verify", "build", "ship"]); // design/19: the template's own phases
+    expect(plan.rows[0]!.scope).toContain("diff");
+    expect(plan.rows[0]!.criteria).toEqual(["The two commits named", "Every finding in the diff listed with severity", "Findings fixed or accepted in writing"]); // the template's criteria, not the plan's defaults
     expect((await planById(planId, (await makeCompany((await makePerson()).id)).id))).toBeNull();
   });
 

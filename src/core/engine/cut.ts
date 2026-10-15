@@ -1,0 +1,73 @@
+// The one shape a cut has, whichever path made it (design/19). Templates are written in it, the model is made to answer in it,
+// and normaliseCut() is the only door into a plan: unknown job types out, numbering dense, every dependency earlier and acyclic.
+import type { CutRow, Registry } from "../ports/engine";
+
+/** The order work happens in. A cut lists its rows ground → build → verify → ship; a row never waits on a later phase. */
+export const PHASES = ["ground", "build", "verify", "ship"] as const;
+export type Phase = (typeof PHASES)[number];
+export const PHASE_WORDS: Record<Phase, string> = {
+  ground: "what must exist before anything is built: the entity, the opinion, the identity, the schedule",
+  build: "the thing itself, made",
+  verify: "proof it holds: review, invariants, simulation, measurement",
+  ship: "put in front of people, with a way back",
+};
+
+export const LIMITS = { rows: 24, title: 160, scope: 600, criteria: 5, criterion: 200 } as const;
+
+/** The rules every cut follows; the model reads this verbatim, a template author reads it in design/19. */
+export const FORMAT_RULES = `A cut is a list of discrete jobs, each one thing a supplier could be paid for on its own.
+Each row has: seq (1, 2, 3 … in the order the work happens), typeCode (one from the registry, exactly), title (what is delivered, as a noun phrase with its qualifier, under ${LIMITS.title} characters, no verb at the front), phase (ground | build | verify | ship), scope (one to three sentences: what is in, what is out, what it is built against), criteria (two to ${LIMITS.criteria} lines, each a check the poster can make when it is handed over: a number, a document, a passing run, a signed thing), dependsOn (the seqs it cannot start before; only earlier rows).
+Rows run ground → build → verify → ship. Verification rows depend on the rows they verify. A ship row depends on the verification that clears it.
+Between four and twelve rows is usual; do not split one deliverable into steps, and do not merge two trades into one row.
+Never invent a job type: a need the registry has no type for is left out, and the refusal or scope says so in plain words.
+Never price anything; prices come from settled work.`;
+
+type Loose = Partial<CutRow> & { seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
+
+const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/**
+ * Pure. Rows the registry knows (or marked gap with a field the registry has) come out in a dependency-respecting order, numbered
+ * 1..n, deduplicated, each dependency pointing at an earlier row; a loop is broken by dropping the edge that closes it.
+ * Row order is kept where it already respects the dependencies, so a hand-ordered template comes out as written.
+ */
+export function normaliseCut(input: unknown, registry: Registry): CutRow[] {
+  if (!Array.isArray(input)) return [];
+  const byCode = new Map(registry.filter((r) => r.active).map((r) => [r.code, r]));
+  const fields = new Set(registry.map((r) => r.field));
+  const seen = new Set<string>();
+  const rows: (CutRow & { key: number })[] = [];
+  for (const [i, raw] of (input as Loose[]).entries()) {
+    if (!raw || typeof raw !== "object") continue;
+    const typeCode = clean(raw.typeCode, 40);
+    const title = clean(raw.title, LIMITS.title);
+    const known = byCode.get(typeCode);
+    const gap = raw.gap === true && typeof raw.field === "string" && fields.has(raw.field);
+    if (title.length < 3 || (!known && !gap)) continue;
+    const dedupe = `${known ? typeCode : "gap"}|${title.toLowerCase()}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    const phase = PHASES.includes(raw.phase as Phase) ? (raw.phase as Phase) : undefined;
+    const criteria = Array.isArray(raw.criteria) ? [...new Set(raw.criteria.map((c) => clean(c, LIMITS.criterion)).filter(Boolean))].slice(0, LIMITS.criteria) : [];
+    const scope = clean(raw.scope, LIMITS.scope) || undefined;
+    const seq = typeof raw.seq === "number" && Number.isInteger(raw.seq) ? raw.seq : i + 1;
+    const dependsOn = Array.isArray(raw.dependsOn) ? [...new Set(raw.dependsOn.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d !== seq))] : [];
+    rows.push({ key: seq, seq, typeCode: known ? typeCode : typeCode || "GAP", field: known ? known.field : (raw.field as string), title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap ? { gap: true } : {}) });
+    if (rows.length === LIMITS.rows) break;
+  }
+  // dependencies are keyed by the seq the author wrote; ones that point nowhere are dropped
+  const keys = new Set(rows.map((r) => r.key));
+  for (const r of rows) r.dependsOn = r.dependsOn.filter((d) => keys.has(d));
+  // stable topological order: the first row in written order whose dependencies are all placed; a loop is broken at the row written first
+  const placed: typeof rows = [];
+  const done = new Set<number>();
+  const pending = [...rows];
+  while (pending.length) {
+    let i = pending.findIndex((r) => r.dependsOn.every((d) => done.has(d)));
+    if (i < 0) { i = 0; pending[0]!.dependsOn = pending[0]!.dependsOn.filter((d) => done.has(d)); }
+    const [r] = pending.splice(i, 1);
+    placed.push(r!); done.add(r!.key);
+  }
+  const renumber = new Map(placed.map((r, i) => [r.key, i + 1]));
+  return placed.map((r) => { const { key, ...rest } = r; void key; return { ...rest, seq: renumber.get(r.key)!, dependsOn: r.dependsOn.map((d) => renumber.get(d)!).sort((a, b) => a - b) }; });
+}

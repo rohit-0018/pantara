@@ -2,36 +2,55 @@
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
 import { z } from "zod";
 import { env } from "../env";
-import type { DecisionEngine, DecomposeRequest, CutRow, AnswerRequest, AnswerResult, Source } from "../ports/engine";
+import type { DecisionEngine, DecomposeRequest, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
+import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
 
-const Row = z.object({ seq: z.number().int().min(1).max(40), typeCode: z.string().max(40), title: z.string().trim().min(3).max(160), dependsOn: z.array(z.number().int()).default([]) });
-const Out = z.object({ rows: z.array(z.unknown()).max(40), refusal: z.string().max(500).optional() });
+const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
 
-// The cut comes back as structured output (output_config.format): the current models reject a forced tool call
-// (tool_choice "tool"/"any" is a 400 on Fable 5.1, Opus 5.5 and Sonnet 5.5), and the call only ever existed to get JSON back.
+// The cut comes back as structured output (output_config.format) in the one cut shape (design/19): the current models reject a
+// forced tool call (tool_choice "tool"/"any" is a 400 on Fable 5.1, Opus 5.5 and Sonnet 5.5), and the call only ever existed to get JSON back.
 const SCHEMA = {
   type: "object",
   properties: {
-    rows: { type: "array", items: { type: "object", properties: { seq: { type: "integer" }, typeCode: { type: "string" }, title: { type: "string" }, dependsOn: { type: "array", items: { type: "integer" } } }, required: ["seq", "typeCode", "title", "dependsOn"], additionalProperties: false } },
-    refusal: { type: "string" },
+    trade: { type: "string", description: "A short kebab-case name for this kind of work, like a template label" },
+    title: { type: "string", description: "The cut in one line, like a template title" },
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          seq: { type: "integer" },
+          typeCode: { type: "string" },
+          title: { type: "string" },
+          phase: { type: "string", enum: [...PHASES] },
+          scope: { type: "string" },
+          criteria: { type: "array", items: { type: "string" } },
+          dependsOn: { type: "array", items: { type: "integer" } },
+        },
+        required: ["seq", "typeCode", "title", "phase", "scope", "criteria", "dependsOn"],
+        additionalProperties: false,
+      },
+    },
+    refusal: { type: "string", description: "Empty when rows are returned; one sentence when the objective is not work the registry can describe" },
   },
-  required: ["rows", "refusal"],
+  required: ["trade", "title", "rows", "refusal"],
   additionalProperties: false,
 };
 
-/** Pure: the model's tool input → rows the registry knows, or null when nothing survives. Tested without the network. */
-export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"]): { rows: CutRow[]; refusal?: string } | null {
+/** Pure: the model's answer → rows in the one cut shape, or null when the answer is not even that shape. Tested without the network. */
+export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"]): { rows: CutRow[]; refusal?: string; title?: string; trade?: string } | null {
   const parsed = Out.safeParse(input);
   if (!parsed.success) return null;
-  const byCode = new Map(registry.filter((r) => r.active).map((r) => [r.code, r]));
-  // a malformed row is dropped on its own; one bad row must not void an otherwise usable answer
-  const rows = parsed.data.rows.map((r) => Row.safeParse(r)).filter((r) => r.success).map((r) => r.data)
-    .filter((r) => byCode.has(r.typeCode)).map((r) => ({ seq: r.seq, typeCode: r.typeCode, field: byCode.get(r.typeCode)!.field, title: r.title, dependsOn: r.dependsOn }));
-  const seqs = new Set(rows.map((r) => r.seq));
-  for (const r of rows) r.dependsOn = r.dependsOn.filter((d) => seqs.has(d) && d !== r.seq);
-  return { rows, refusal: parsed.data.refusal };
+  return { rows: normaliseCut(parsed.data.rows, registry), refusal: parsed.data.refusal || undefined, title: parsed.data.title?.trim() || undefined, trade: parsed.data.trade?.trim() || undefined };
+}
+
+/** The templates as worked examples: the model sees the shape it must answer in, with real registry codes, before it sees the objective. */
+function examples(templates: CutTemplate[]): string {
+  return templates.filter((t) => t.source === "platform").slice(0, 3)
+    .map((t) => JSON.stringify({ trade: t.label, title: t.title, rows: t.rows.map((r) => ({ seq: r.seq, typeCode: r.typeCode, title: r.title, phase: r.phase ?? "build", scope: r.scope ?? "", criteria: r.criteria ?? [], dependsOn: r.dependsOn })) }))
+    .join("\n");
 }
 
 /** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
@@ -72,18 +91,22 @@ export const claudeEngine: DecisionEngine = {
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {
-    const fromTemplates = cutFromTemplates(req);
+    const fromTemplates = cutFromTemplates(req, "strong"); // a template that truly fits beats a model call: cheaper, and the same every time
     if (fromTemplates) return { ...fromTemplates, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
     const key = env().ANTHROPIC_API_KEY;
-    if (!key) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
+    if (!key) {
+      const floor = cutFromTemplates(req, "floor"); // no model: the prototype's bar, so a near fit still beats a refusal
+      if (floor) return { ...floor, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
+      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
+    }
     const model = env().ENGINE_MODEL;
-    const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} (${r.field}): ${r.name}`).join("\n");
+    const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: req.signal,
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model, max_tokens: 4000, output_config: { format: { type: "json_schema", schema: SCHEMA } },
-        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace. Use ONLY these job types; never invent one. Each row: seq, typeCode, a concrete title, dependsOn (seqs it waits for). If the objective is not work these types can describe, return rows: [] and a one-sentence refusal; otherwise refusal is an empty string. Never price anything.\n\nRegistry:\n${registry}`, cache_control: { type: "ephemeral" } }],
+        model, max_tokens: 6000, output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } }, // a shaped extraction with worked examples: low effort keeps a cut inside the act's window
+        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace, in exactly the shape of the examples.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line, in the shape you answer in:\n${examples(req.templates)}\n\nIf the objective is not work these types can describe, return rows: [] and a one-sentence refusal; otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: req.objective.slice(0, 4000) }],
       }),
     });
@@ -98,6 +121,6 @@ export const claudeEngine: DecisionEngine = {
       const base = refusal(req.objective, req.templates, fits(req.objective, req.templates), "the model could not name work the registry prices");
       return { ...base, reason: parsed?.refusal ? `${parsed.refusal} ${base.reason}` : base.reason, usage };
     }
-    return { outcome: "answered", path: "model", from: `${model}`, confidence: 0.5, rows: parsed.rows, usage };
+    return { outcome: "answered", path: "model", from: parsed.title ? `${parsed.title} · ${model}` : model, confidence: 0.5, rows: parsed.rows, usage };
   },
 };

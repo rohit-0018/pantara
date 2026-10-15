@@ -1,3 +1,4 @@
+import { PHASE_WORDS as phaseWords } from "@/core/engine/cut";
 import type { Metadata } from "next";
 import { stateWord } from "@/ui/labels";
 import Link from "next/link";
@@ -48,14 +49,16 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
         {editable ? (
           <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="mt-3 grid gap-3" follow={false}>
             <input type="hidden" name="planId" value={plan.id} />
-            {[...plan.rows, { seq: next, title: "", fieldId: fields[0]?.id ?? "PR", typeCode: null, price: null, currency: "GBP", criteria: [], dependsOn: [], couldDoItself: false, gap: false }].map((r) => {
+            {[...plan.rows, { seq: next, title: "", fieldId: fields[0]?.id ?? "PR", typeCode: null, price: null, currency: "GBP", criteria: [], dependsOn: [], couldDoItself: false, gap: false, scope: null, phase: null }].map((r) => {
               const priced = est.priced?.[r.seq];
               return (
                 <Card key={r.seq} tone="sunk" className="py-3 grid md:grid-cols-[48px_2fr_1fr_1fr_1fr] gap-2 items-start">
-                  <div className="font-mono text-ink-3 pt-2">{r.seq}{r.gap && <Pill className="ml-1">gap</Pill>}</div>
+                  <div className="font-mono text-ink-3 pt-2 grid gap-1">{r.seq}{r.gap && <Pill>gap</Pill>}{r.phase && <span title={phaseWords[r.phase]}><Pill>{r.phase}</Pill></span>}</div>
                   <div className="grid gap-2">
                     <Input name={`row.${r.seq}.title`} defaultValue={r.title} placeholder={r.seq === next ? "Add a job (leave empty to skip)" : "Title"} maxLength={160} />
+                    <Textarea name={`row.${r.seq}.scope`} defaultValue={r.scope ?? ""} rows={2} maxLength={600} placeholder="Scope: what is in, what is out, what it is built against" />
                     <Textarea name={`row.${r.seq}.criteria`} defaultValue={r.criteria.join("\n")} rows={2} placeholder="What done means, one line each" />
+                    <input type="hidden" name={`row.${r.seq}.phase`} value={r.phase ?? ""} />
                   </div>
                   <div className="grid gap-2">
                     <Select name={`row.${r.seq}.fieldId`} defaultValue={r.fieldId}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}</option>)}</Select>
@@ -74,7 +77,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
               );
             })}
           </ActForm>
-        ) : <ul className="mt-3 grid gap-1 text-[13.5px]">{plan.rows.map((r) => <li key={r.seq}>{r.seq}. {r.title} · {r.fieldId} · {r.price !== null ? fmt(r.price, r.currency) : "—"}</li>)}</ul>}
+        ) : <ul className="mt-3 grid gap-2 text-[13.5px]">{plan.rows.map((r) => <li key={r.seq}>{r.seq}. {r.title} · {r.fieldId}{r.phase ? ` · ${r.phase}` : ""} · {r.price !== null ? fmt(r.price, r.currency) : "—"}{r.scope && <div className="text-ink-2 text-[12.5px]">{r.scope}</div>}</li>)}</ul>}
       </Room>
       {editable && (
         <Room tone="soft">

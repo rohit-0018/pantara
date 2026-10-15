@@ -62,3 +62,4 @@ The coding guideline that every change must follow is at the repo root: `GUIDELI
   `docs/Pantara_Scope_and_Timelinefinal.pdf`.
 - Inherited code is referenced as `legacy:<path>:<line>` (the inherited tree is kept at
   `legacy/` in this repo, see 03).
+- [19 · The cut format](19-cut-format.md) — one shape for templates, the model and the plan; the template bar; what the model is given.

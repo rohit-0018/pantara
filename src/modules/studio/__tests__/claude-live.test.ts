@@ -15,7 +15,7 @@ describe.skipIf(!key)("claude, live", () => {
     if (cut.outcome === "answered") { expect(cut.path).toBe("model"); expect(cut.rows.length).toBeGreaterThan(1); for (const r of cut.rows) expect(registry.some((t) => t.code === r.typeCode)).toBe(true); }
     const nope = await claudeEngine.decompose({ objective: "Write me a limerick about a lighthouse keeper who loves soup.", registry, templates: [] });
     expect(nope.outcome).toBe("refused");
-  }, 60_000);
+  }, 240_000);
   it("answers from tools only: with no tool rows it refuses rather than estimates", async () => {
     const out = await claudeEngine.answer({ question: "What does Protocol Engineering pay?", history: [], tools: [{ name: "market_prices", description: "What a field settles at.", input_schema: { type: "object", properties: { field: { type: "string" } } } }], call: async () => ({ text: "Protocol Engineering: only 0 settled jobs, too few to state a price.", sources: [], rows: 0, thin: true }) });
     expect(out.outcome).toBe("refused");

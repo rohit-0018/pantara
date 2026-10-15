@@ -15,7 +15,7 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
   const rows = seqs.map((seq) => {
     const g = (k: string) => opt(d, `row.${seq}.${k}`);
     const price = g("price"); const minor = price ? toMinor(price) : null;
-    return { seq, title: g("title") ?? "", fieldId: g("fieldId") ?? "", typeCode: g("typeCode") ?? null, price: minor === null ? null : minor.toString(), currency: g("currency") ?? "GBP", criteria: (g("criteria") ?? "").split("\n").map((s) => s.trim()).filter(Boolean), dependsOn: (g("dependsOn") ?? "").split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0) };
+    return { seq, title: g("title") ?? "", fieldId: g("fieldId") ?? "", typeCode: g("typeCode") ?? null, price: minor === null ? null : minor.toString(), currency: g("currency") ?? "GBP", scope: g("scope") ?? null, phase: (["ground", "build", "verify", "ship"] as const).find((x) => x === g("phase")) ?? null, criteria: (g("criteria") ?? "").split("\n").map((s) => s.trim()).filter(Boolean), dependsOn: (g("dependsOn") ?? "").split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0) };
   }).filter((r) => r.title.trim());
   return savePlan({ planId: str(d, "planId"), rows });
 }
