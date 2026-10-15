@@ -22,7 +22,7 @@ export const join = defineAct({
   name: "accounts.join",
   input: Input,
   requires: "none",
-  rate: { gate: "join.ip", subject: (i) => i.device?.ip ?? "no-ip" },
+  rate: { gate: "join.ip", subject: (i) => i.device?.ip ?? null }, // without a trusted address there is nothing to key on; the email itself must be unique
   async run({ input, tx, emit }) {
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     if (RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");

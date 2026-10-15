@@ -29,7 +29,7 @@ export type ActDef<I, S> = {
   name: string;
   input: z.ZodType<I, z.ZodTypeDef, unknown>;
   requires: Requires;
-  rate?: { gate: Gate; subject?: (input: I, actor: Actor) => string };
+  rate?: { gate: Gate; subject?: (input: I, actor: Actor) => string | null };
   run: (ctx: ActContext<I>) => Promise<Did<S>>;
 };
 
@@ -69,8 +69,10 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     // 3. rate
     if (def.rate) {
       const subject = def.rate.subject ? def.rate.subject(input, who) : who.personId || "guest";
-      const v = await within(def.rate.gate, subject);
-      if (!v.ok) return { ok: false, refused: true, says: v.says, code: "rate-limited" };
+      if (subject !== null) { // a gate keyed on something unknown (no trusted client address) does not apply
+        const v = await within(def.rate.gate, subject);
+        if (!v.ok) return { ok: false, refused: true, says: v.says, code: "rate-limited" };
+      }
     }
     // 4. idempotency
     const opId = opts.opId ?? null;
