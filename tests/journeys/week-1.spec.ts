@@ -42,6 +42,10 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
   await page.goto("/settings");
+  // a colleague is invited with a role from the people section (SCOPE week 1: several people and roles)
+  await page.getByLabel("Colleague's email").fill("colleague@example.test");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText(/Invitation sent to colleague@example.test as (viewer|manager|owner)/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText(`@${member.handle}`).first()).toBeVisible();
   await page.goto("/promises");

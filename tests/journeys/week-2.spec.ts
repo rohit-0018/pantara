@@ -65,6 +65,8 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
   await pp.goto("/money");
   await expect(pp.getByText("Paid in, waiting on confirmation or a dispute · 1")).toBeVisible();
+  await pp.getByRole("link", { name: /Paid in, waiting/ }).click(); // every figure opens the jobs behind it
+  await expect(pp).toHaveURL(/#paid-in$/);
   await h.close(); await p.close(); await o.close();
 });
 

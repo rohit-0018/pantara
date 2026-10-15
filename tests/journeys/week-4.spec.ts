@@ -115,6 +115,10 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.locator('select[name="hold"]').selectOption("none");
   await pa.getByRole("button", { name: "Post it" }).click();
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
+  await pa.goto("/market");
+  await expect(pa.getByRole("link", { name: "Fits my record" })).toBeVisible(); // Figure 9 lenses
+  await expect(pa.getByRole("link", { name: "Newly posted" })).toBeVisible();
+  await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field on every card
   await pa.goto("/market?q=Room-only");
   await expect(pa.getByText("Room-only indexing job")).toBeVisible(); // the poster, inside the room, finds it with the same words
   const b = await context(browser); const pb = await b.newPage();
