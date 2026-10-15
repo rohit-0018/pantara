@@ -4,6 +4,10 @@ This folder is the working design for the Pantara build. It is written for two r
 the people on the project and the AI that will build autonomously from it. Every claim in
 here is either (a) traced to a source document, (b) traced to a file:line in the inherited
 code, or (c) marked as a decision with its reasoning in `14-decisions.md`.
+- `15-copy-backlog.md` — the voice audit's open items, each with its proposed sentence; closed 2026-10-15
+- `16-audit-3.md` — third adversarial SPEC audit: six MUSTs and fifteen SHOULDs, all done
+- `17-clarity-review.md` — Rohit's clarity brief: what each screen is for, whose move it is; the ten ranked changes and their state
+- `18-scope-audit.md` — the scope deliverables audit (68 of 83 proven) and what closed the rest
 
 Read in this order the first time:
 
