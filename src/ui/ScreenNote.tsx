@@ -13,10 +13,10 @@ export function ScreenNote() {
     <details className="group mt-2 mb-1 rounded-[14px] bg-sunk/60 text-[12.5px] text-ink-2 open:bg-sunk">
       <summary className="list-none cursor-pointer px-3 py-2 flex items-baseline gap-2 flex-wrap">
         <span className="font-semibold text-ink">{g.name}</span>
-        <span>{g.what}</span>
-        <span className="ml-auto text-ink-3 group-open:hidden">What can I do here?</span>
+        <span className="text-ink-3 group-open:hidden">What can I do here, and what do the words mean?</span>
         <span className="ml-auto text-ink-3 hidden group-open:inline">Close</span>
       </summary>
+      <p className="px-3 pb-2">{g.what}</p>
       <div className="px-3 pb-3 grid md:grid-cols-3 gap-3">
         <div>
           <div className="text-[11px] uppercase tracking-wide text-ink-3">You can</div>

@@ -57,7 +57,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
         )}
       </Room>
       {p.waiting.length > 0 && (
-        <Room tone="soft"><Meta>Who waits on whom</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{p.waiting.map((w) => <li key={w.code}><Mono>{w.code}</Mono> · <Link className="underline" href={`/jobs/${w.code}`}>{w.title}</Link> · {STATE_LABEL[w.state]} · {w.waitsOnMe && w.waitsOnThem ? "waits on both" : w.waitsOnMe ? `waits on ${p.me.name}` : w.waitsOnThem ? `waits on ${p.other.name}` : "waits on nobody"}</li>)}</ul></Room>
+        <Room tone="soft"><Meta>Who waits on whom</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{p.waiting.map((w) => <li key={w.code}><Mono>{w.code}</Mono> · <Link className="underline" href={`/jobs/${w.code}`}>{w.title}</Link> · {STATE_LABEL[w.state]} · {w.waitsOnMe && w.waitsOnThem ? "waits on both" : w.waitsOnMe ? `waits on ${p.me.name}` : w.waitsOnThem ? `waits on ${p.other.name}` : "waits on nobody"}{w.what && <> · {w.what}</>}</li>)}</ul></Room>
       )}
       {p.jobs.length === 0 ? <EmptyState title="No jobs between you yet" what="Post one and offer it to them, or accept one of theirs." next={{ label: "Post a job", href: "/jobs/new" }} /> : (
         <Room>

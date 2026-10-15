@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 
@@ -40,7 +41,7 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
   if (f.state) jq = jq.where("jobs.state", "=", f.state);
   if (f.since) jq = jq.where("jobs.posted_at", ">=", f.since);
   if (f.societyId) jq = jq.where("jobs.society_id", "=", f.societyId);
-  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${j.state} · ${j.description.slice(0, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank) })) : [];
+  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${STATE_LABEL[j.state] ?? j.state} · ${j.description.slice(0, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank) })) : [];
   const societies: Hit[] = kinds.has("societies") && !f.societyId ? (await db().selectFrom("societies as s").select(["s.id", "s.slug", "s.name", "s.purpose", "s.member_count", sql<number>`ts_rank(to_tsvector('english', s.name || ' ' || s.purpose), ${tsq})`.as("rank")])
     .where(sql<boolean>`to_tsvector('english', s.name || ' ' || s.purpose) @@ ${tsq}`).orderBy("rank", "desc").limit(10).execute()).map((s) => ({ kind: "society" as const, id: s.id, title: s.name, snippet: `${s.member_count} in it · ${s.purpose.slice(0, 120)}`, href: `/societies/${s.slug}`, rank: Number(s.rank) })) : [];
   // messages: the searcher's own rooms only, never held ones (mirrors messages.searchMessages)

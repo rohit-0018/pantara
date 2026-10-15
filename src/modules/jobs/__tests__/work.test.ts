@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
+import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post, edit } from "../acts/post";
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "../acts/accept";
 import { ask, answer } from "../acts/questions";
@@ -376,6 +377,20 @@ describe("saved jobs, saved searches, expiry", () => {
     const direct = await post({ title: "For one company in the room", description: "", fieldId: "PR", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId, inviteCompanyId: outsider.co.id }, { actor: poster.actor });
     expect(direct).toMatchObject({ ok: false, code: "not-in-room" });
     expect((await post({ title: "For one company in the room", description: "", fieldId: "PR", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId, inviteCompanyId: insider.co.id }, { actor: poster.actor })).ok).toBe(true);
+  });
+
+  it("an unfunded hold is the poster's move, and every waiting row says who it waits on", async () => {
+    // clarity review 2026-10-15 (whose move)
+    await fields();
+    const poster = await company(); const holder = await company();
+    const j = await posted(poster.actor, { paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } });
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const p = (await workList(poster.co.id)).rows.find((r) => r.id === j.jobId)!;
+    expect(p.move).toBe("fund £800");
+    const h = (await workList(holder.co.id)).rows.find((r) => r.id === j.jobId)!;
+    expect(h.move).toBe("deliver"); expect(h.fundingNote).toContain("has not funded £800 yet"); // the holder may still deliver; the row says the money is not in
+    const open = await posted(poster.actor);
+    expect((await workList(poster.co.id)).rows.find((r) => r.id === open.jobId)!.waitsOn).toBe("a company to accept");
   });
 
 });

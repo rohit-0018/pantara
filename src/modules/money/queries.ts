@@ -8,7 +8,7 @@ const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
 export async function holdsOf(companyId: string) {
   const rows = await holdRow().where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").limit(500).execute();
-  return rows.map((r) => ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), iAmPayer: r.payer_company_id === companyId, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref }));
+  return rows.map((r) => ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref }));
 }
 
 export async function holdForJob(jobId: string) {
@@ -33,9 +33,20 @@ export async function dashboard(companyId: string) {
   const available: Record<string, bigint> = {};
   for (const b of balances) available[b.currency] = BigInt(b.bal);
   for (const p of pendingPayouts) available[p.currency] = (available[p.currency] ?? 0n) - BigInt(p.bal);
+  // by direction, so that no figure adds money going out to money coming in (clarity review, 2026-10-15)
+  const toFund = holds.filter((r) => r.iAmPayer && r.state === "pending");
+  const paidIn = holds.filter((r) => r.iAmPayer && (r.state === "held" || r.state === "frozen" || r.releasePending));
+  const heldForYou = holds.filter((r) => !r.iAmPayer && (r.state === "held" || r.state === "frozen" || r.releasePending));
+  const received = settled.filter((r) => !r.iAmPayer);
+  const paidOut = settled.filter((r) => r.iAmPayer);
+  const refunds = holds.filter((r) => r.state === "refunded");
+  const payoutsRequested: Record<string, bigint> = {};
+  for (const p of pendingPayouts) payoutsRequested[p.currency] = BigInt(p.bal);
   const [invoices, payouts, destinations] = await Promise.all([invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId)]);
   return {
     owed, owing, held, settled, holds,
+    toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested,
+    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.amount) },
     totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.amount : (r.payeeMinor ?? 0n)) },
     available, invoices, payouts, destinations,
   };
@@ -90,4 +101,9 @@ export async function opsMoney() {
     disputes: holds.filter((h) => h.state === "frozen"),
     payouts, webhooks,
   };
+}
+
+/** The work invoice a settled job produced, for the job page to name. */
+export async function invoiceForJob(jobId: string) {
+  return db().selectFrom("invoices").select(["number", "amount", "currency"]).where("job_id", "=", jobId).where("kind", "=", "work").executeTakeFirst();
 }

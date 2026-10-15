@@ -1,0 +1,57 @@
+// One sentence under the title of every job page: what is going on and whose move it is (clarity review, 2026-10-15).
+// "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road.
+import Link from "next/link";
+import { fmt } from "@/core/money";
+import { fmtDate, type Fmt } from "@/core/when";
+
+type Job = { state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
+type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean } | null;
+type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; confirmedBy: string[]; endedAt: Date | null };
+
+export function JobSituation({ job, hold, facts, tz }: { job: Job; hold: Hold; facts: Facts; tz: Fmt }) {
+  const me = job.viewerIsPoster || job.viewerIsHolder;
+  const holder = job.holder_name ?? "the holder";
+  const price = fmt(job.price, job.currency);
+  const net = hold?.payee_minor !== null && hold?.payee_minor !== undefined ? fmt(BigInt(hold.payee_minor), hold.currency) : null;
+  let text: React.ReactNode = null;
+  let move = false;
+  switch (job.state) {
+    case "open":
+      text = job.viewerIsPoster ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : me ? null : "Open: accept it and it is yours to deliver by its deadline; or propose different terms.";
+      break;
+    case "accepted":
+      if (hold?.state === "pending") {
+        if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
+        else if (job.viewerIsHolder) text = <>Waiting on {job.poster_name} to fund {fmt(hold.amount, hold.currency)}. Deliver when done; you are told when the money is in.</>;
+        else text = `Held by ${holder}, waiting on ${job.poster_name} to fund it.`;
+      } else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
+      else text = <>Waiting on {holder} to deliver{job.deadline && <> by {fmtDate(job.deadline, tz)}</>}.</>;
+      break;
+    case "delivered":
+      if (job.viewerIsPoster && !facts.iConfirmed) { move = true; text = <>Confirm it is done{hold && hold.state !== "pending" ? <>; that releases {net ?? price} to {holder}{net && net !== price ? " after the fee" : ""}</> : ""}. Dispute it instead if it is not.</>; }
+      else if (job.viewerIsHolder && !facts.iConfirmed) { move = true; text = "Confirm delivery on your side; the poster confirms on theirs."; }
+      else text = <>Waiting on {job.viewerIsPoster ? holder : job.poster_name} to confirm.</>;
+      break;
+    case "confirmed":
+      text = job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {holder}; you are told when it lands.</>;
+      break;
+    case "paid":
+      text = <>Settled: {net ?? price} released to {holder}{job.viewerIsHolder && net && net !== price ? ` (${price} less the fee)` : ""}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
+      break;
+    case "disputed":
+      text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. An operator decides: release, refund or split; both sides are told. Nothing to do here; add anything new in the room.</>;
+      break;
+    case "handed_back":
+      text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
+        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
+      break;
+    case "withdrawn":
+      text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
+      break;
+    case "expired":
+      text = <>Expired{job.deadline && ` on ${fmtDate(job.deadline, tz)}`} with nobody holding it. {job.viewerIsPoster ? "Re-post it with a new deadline, or leave it." : "Nothing to do."}</>;
+      break;
+  }
+  if (!text) return null;
+  return <p className={`mt-3 text-[14px] rounded-[12px] px-3 py-2 ${move ? "bg-brand-soft text-brand-deep" : "bg-sunk text-ink-2"}`}>{move && <b>Your move: </b>}{text}</p>;
+}

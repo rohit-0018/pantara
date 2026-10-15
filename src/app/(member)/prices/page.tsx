@@ -52,7 +52,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           </div>
         )}
       </Room>
-      {answered.length > 0 && <Room><Meta>Your saved views, answered now</Meta><div className="mt-2 grid gap-1 text-[13px]">{answered.map(({ v, rows: vr }) => <div key={v.id} className="flex gap-2 flex-wrap items-center"><Link className="font-semibold underline" href={`/prices?view=${v.id}`}>{v.name}</Link>{vr.length === 0 ? <span className="text-ink-3">nothing settled in it yet</span> : vr.map((r) => <span key={r.fieldId}>{r.fieldName}: {r.thin ? `too few to say (${r.n})` : `${fmt(r.p50!, r.currency)} median of ${r.n}`}</span>)}</div>)}</div></Room>}
+      {answered.length > 0 && <Room><Meta>Your saved views, answered now</Meta><div className="mt-2 grid gap-1 text-[13px]">{answered.map(({ v, rows: vr }) => <div key={v.id} className="flex gap-2 flex-wrap items-center"><Link className="font-semibold underline" href={`/prices?view=${v.id}`}>{v.name}</Link>{vr.length === 0 ? <span className="text-ink-3">nothing settled in it yet</span> : vr.map((r) => <span key={r.fieldId}>{r.fieldName}: {r.thin ? `${r.n} settled job${r.n === 1 ? "" : "s"} so far; three are needed to say` : `${fmt(r.p50!, r.currency)} median of ${r.n}`}</span>)}</div>)}</div></Room>}
       {rows.length === 0 ? <EmptyState title="Nothing settled in this view yet" what="Figures appear when real work is confirmed by both sides. Nothing here is estimated." next={{ label: "Open the market", href: "/market" }} /> : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">{rows.map((r) => (
           <Card key={r.fieldId}>

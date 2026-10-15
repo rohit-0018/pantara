@@ -1,5 +1,6 @@
 import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -27,7 +28,7 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">
       <Room>
-        <Meta><Link className="underline" href="/inbox">Inbox</Link> · {t.kind === "job" ? <>job room · <Link className="underline" href={`/jobs/${t.job?.code}`}><Mono>{t.job?.code}</Mono></Link> <Pill>{t.job?.state}</Pill></> : "conversation"}</Meta>
+        <Meta><Link className="underline" href="/inbox">Inbox</Link> · {t.kind === "job" ? <>job room · <Link className="underline" href={`/jobs/${t.job?.code}`}><Mono>{t.job?.code}</Mono></Link> <Pill>{t.job?.state ? STATE_LABEL[t.job.state] ?? t.job.state : ""}</Pill></> : "conversation"}</Meta>
         <Display className="mt-1">{t.title ?? others.map((o) => o.name).join(", ")}</Display>
         <Lead className="mt-1">With {others.map((o) => <Link key={o.company_id} className="underline" href={`/record/${o.handle}`}>{o.name}</Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}{others.length === 1 && <> · <Link className="underline" href={`/with/${others[0]!.handle}`}>your shared page</Link></>}</Lead>
         <div className="mt-3 flex gap-2 flex-wrap">

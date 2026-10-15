@@ -23,7 +23,7 @@ export default async function Money() {
   const d = await dashboard(actor.companyId);
   const canManage = allowed(actor, "company.manage_members", null);
   const tz = actor.settings;
-  const unfunded = d.owing.filter((h: HoldRow) => h.state === "pending");
+  const unfunded = d.toFund;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
@@ -31,11 +31,12 @@ export default async function Money() {
       <Room>
         <Display>Money</Display>
         <Lead className="mt-2">Held money sits with the payment provider, or with Pantara when paid by bank transfer, until both sides confirm. Every figure opens the jobs behind it.</Lead>
-        <div className="grid md:grid-cols-4 gap-4 mt-6">
-          <a href="#owed"><Figure value={sums(d.totals.owed)} label="Owed to you" n={d.owed.length} source="jobs" /></a>
-          <a href="#owing"><Figure value={sums(d.totals.owing)} label="You owe" n={d.owing.length} source="jobs" /></a>
-          <a href="#held"><Figure value={sums(d.totals.held)} label="Held" n={d.held.length} source="holds" /></a>
-          <a href="#settled"><Figure value={sums(d.totals.settled)} label="Settled" n={d.settled.length} source="jobs" /></a>
+        <div className="grid md:grid-cols-5 gap-4 mt-6">
+          <a href="#fund"><Figure value={sums(d.direction.toFund)} label="To fund now" n={d.toFund.length} source="jobs" /></a>
+          <a href="#paid-in"><Figure value={sums(d.direction.paidIn)} label="Paid in, waiting" n={d.paidIn.length} source="jobs" /></a>
+          <a href="#held-for-you"><Figure value={sums(d.direction.heldForYou)} label="Held for you" n={d.heldForYou.length} source="jobs" /></a>
+          <a href="#settled"><Figure value={sums(d.direction.received)} label="Received" n={d.received.length} source="jobs" /></a>
+          <a href="#settled"><Figure value={sums(d.direction.paidOut)} label="Paid out" n={d.paidOut.length} source="jobs" /></a>
         </div>
       </Room>
       {d.holds.length === 0 && d.invoices.length === 0 && <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, the hold shows here to fund. When a job you hold is confirmed, the release shows here." next={{ label: "Open the market", href: "/market" }} />}
@@ -45,18 +46,18 @@ export default async function Money() {
           <div className="grid gap-2 mt-3">{unfunded.map((h: HoldRow) => (
             <Card key={h.id} tone="paper" className="py-3 flex items-center justify-between gap-3 flex-wrap text-[13.5px]">
               <div><Mono>{h.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link> · {fmt(h.amount, h.currency)} · held by {h.payee_name ?? "nobody yet"}{h.rail_ref && <div className="text-ink-3 text-[12.5px]">Quote <Mono>{h.rail_ref}</Mono> on the transfer; an operator confirms receipt.</div>}</div>
-              <ActForm gate={gate()} action={fundHoldAction} submit={h.rail_ref ? "Show instructions again" : "Fund it"} tone="brand" follow={false}><input type="hidden" name="holdId" value={h.id} /></ActForm>
+              <ActForm gate={gate()} action={fundHoldAction} submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"} tone="brand" follow={false}><input type="hidden" name="holdId" value={h.id} /></ActForm>
             </Card>
           ))}</div>
         </Room>
       )}
-      <HoldList id="owed" title="Owed to you" rows={d.owed} tz={tz} empty="Nothing is owed to you right now." />
-      <HoldList id="owing" title="You owe" rows={d.owing} tz={tz} empty="You owe nothing right now." />
-      <HoldList id="held" title="Held" rows={d.held} tz={tz} empty="No funds are held on either side." />
-      <HoldList id="settled" title="Settled" rows={d.settled} tz={tz} empty="Nothing has settled yet." />
+      <HoldList id="paid-in" title="Paid in, waiting on confirmation" rows={d.paidIn} tz={tz} empty="You have no money in a hold right now." />
+      <HoldList id="held-for-you" title="Held for you, released when you both confirm" rows={d.heldForYou} tz={tz} empty="Nothing is held for you right now." />
+      {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} tz={tz} empty="" />}
+      <HoldList id="settled" title="Settled: received and paid out" rows={d.settled} tz={tz} empty="Nothing has settled yet." />
       <Room id="payouts" as="section">
         <Meta>Payouts</Meta>
-        <p className="text-[13.5px] text-ink-2 mt-2">Available: {sums(d.available)}. A destination pays out in its own currency only.</p>
+        <p className="text-[13.5px] text-ink-2 mt-2">Available to pay out: {sums(d.available)} (received so far, less {Object.keys(d.payoutsRequested).length ? `payouts already requested: ${sums(d.payoutsRequested)}` : "nothing requested yet"}). A destination pays out in its own currency only.</p>
         {d.destinations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{d.destinations.map((x) => <li key={x.id} className="flex items-center gap-3 flex-wrap"><span>{x.label} · {x.masked} · {x.currency} · {stateWord("rail", x.rail)}</span>{canManage.ok && <ActForm gate={gate()} action={removeDestinationAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}</li>)}</ul>}
         {canManage.ok ? (
           <div className="grid md:grid-cols-2 gap-4 mt-4">

@@ -14,7 +14,7 @@ import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Requests" };
 
-const KIND: Record<string, string> = { vouch: "offers to vouch for you", introduction: "asks for an introduction", offer: "offers you a job", invitation: "invites you", hand_on: "asks to hand a job on", counter_offer: "proposes different terms" };
+const KIND: Record<string, string> = { vouch: "offers to vouch for you", introduction: "asks for an introduction", offer: "offers to take a job of yours", invitation: "invites you", hand_on: "asks to hand a job on", counter_offer: "proposes different terms" };
 
 export default async function Requests() {
   const actor = await viewer();

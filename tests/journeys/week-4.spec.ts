@@ -58,7 +58,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.getByLabel("Your question").fill("what can I do here?");
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
-  await expect(pb.getByText(/^Money: You owe, Held/).first()).toBeVisible();
+  await expect(pb.getByText(/^Money: What you must fund/).first()).toBeVisible();
   await expect(pb.getByText("screens · Money")).toBeVisible();
   await expect(pb.getByText("about Money")).toBeVisible();
   // plain words: how to do a task, and a cut through the Studio's act from the assistant
@@ -90,7 +90,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.goto("/premium");
   await expect(pa.getByText("Standard", { exact: true }).first()).toBeVisible();
   await pa.getByRole("button", { name: "Choose Operator" }).click();
-  await expect(pa.getByText("pending").first()).toBeVisible();
+  await expect(pa.locator("span", { hasText: /^Pending payment$/ })).toBeVisible(); // the plan pill, not the panel's word list
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
   const card = po.getByText(`${poster.company} → `).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");

@@ -79,7 +79,7 @@ const days = (n: number) => new Date(Date.now() + n * 86_400_000);
 const demo = async (jobId: string) => { await db().updateTable("jobs").set({ demo: true }).where("id", "=", jobId).execute(); };
 const postJob = async (actor: Actor, b: { title: string; fieldId: string; price: number; hold?: "none" | "on_accept" | "on_post"; kinds?: ("fiat" | "usdc" | "other")[]; visibility?: "public" | "members" | "society"; societyId?: string; currency?: "GBP" | "USDC"; description?: string; criteria?: string[] }) => {
   const { jobId, code } = must<{ jobId: string; code: string }>(await J.post({
-    title: b.title, description: b.description ?? `${b.title}. Demonstration row, made by seed:features.`, fieldId: b.fieldId, price: String(b.price), currency: b.currency ?? "GBP", deadline: days(30),
+    title: b.title, description: b.description ?? `${b.title}. Sample job on this local build, to try the feature with.`, fieldId: b.fieldId, price: String(b.price), currency: b.currency ?? "GBP", deadline: days(30),
     criteria: (b.criteria ?? ["Delivered as described", "Both sides tick it"]).map((text) => ({ text })), paymentTerms: { hold: b.hold ?? "none", kinds: b.kinds ?? ["fiat"], upfrontPct: 0 },
     visibility: b.visibility ?? "public", societyId: b.societyId,
   }, { actor }), `post ${b.title}`);

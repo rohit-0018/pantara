@@ -3,10 +3,12 @@ import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { fmt } from "@/core/money";
-import { Room, Card, Meta, Pill, Mono } from "@/ui/prim";
+import { Room, Card, Meta, Pill, Mono, ButtonLink } from "@/ui/prim";
 import type { WorkRow } from "../queries";
 import { STATE_LABEL } from "../schema";
 import { JobControls } from "./JobControls";
+import { allowed } from "@/core/authz";
+import { WhyNot } from "@/ui/WhyNot";
 
 export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
   const tz = actor.settings;
@@ -14,7 +16,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
   return (
     <Card tone="sunk" className="py-3 grid md:grid-cols-[1fr_auto] gap-3 items-start">
       <div className="min-w-0 text-[13.5px]">
-        <div className="text-[12px] text-ink-3"><Mono>{r.code}</Mono> · <Pill hue={{ room: r.hue_room, deep: r.hue_deep }}>{r.field_name}</Pill> · <Pill>{STATE_LABEL[r.state]}</Pill>{r.overdue && <Pill className="ml-1">overdue</Pill>}{r.move && <Pill className="ml-1">your move: {r.move}</Pill>}</div>
+        <div className="text-[12px] text-ink-3"><Mono>{r.code}</Mono> · <Pill hue={{ room: r.hue_room, deep: r.hue_deep }}>{r.field_name}</Pill> · <Pill>{STATE_LABEL[r.state]}</Pill>{r.overdue && <Pill className="ml-1">overdue</Pill>}{r.move && <Pill className="ml-1">your move: {r.move}</Pill>}{!r.move && r.waitsOn && <span className="ml-1">· waits on {r.waitsOn}</span>}{r.fundingNote && <span className="ml-1">· {r.fundingNote}</span>}</div>
         <Link href={`/jobs/${r.code}`} className="font-semibold hover:underline block mt-0.5">{r.title}</Link>
         <div className="text-[12.5px] text-ink-3 mt-0.5">
           {r.mine ? <>for <Link className="underline" href={`/record/${r.poster_handle}`}>{r.poster_name}</Link></> : r.holder_name ? <>held by <Link className="underline" href={`/record/${r.holder_handle}`}>{r.holder_name}</Link></> : "nobody holds it yet"}
@@ -22,7 +24,7 @@ export function WorkRowCard({ r, actor }: { r: WorkRow; actor: Actor }) {
           {counts.length > 0 && <> · <Link className="underline" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link></>}
         </div>
       </div>
-      <JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} />
+      <div className="flex gap-2 items-start flex-wrap">{r.move?.startsWith("fund ") && <ButtonLink href="/money#fund" tone="brand">Fund it</ButtonLink>}<JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} quiet /></div>
     </Card>
   );
 }
@@ -31,6 +33,7 @@ export function WorkSection({ title, rows, empty, actor }: { title: string; rows
   return (
     <Room as="section">
       <Meta>{title} · {rows.length}</Meta>
+      {rows.length > 0 && !allowed(actor, "company.act", null).ok && <WhyNot why={allowed(actor, "company.act", null).ok ? "" : (allowed(actor, "company.act", null) as { why: string }).why} className="mt-2" />}
       {rows.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">{empty}</p> : <div className="grid gap-2 mt-3">{rows.map((r) => <WorkRowCard key={r.id} r={r} actor={actor} />)}</div>}
     </Room>
   );

@@ -1,6 +1,7 @@
 // One query produces the pair view from real jobs, open and finished (SPEC §Two companies together · 1–5, U1, U2, U4).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { fmt } from "@/core/money";
 import type { Actor } from "@/core/session";
 
 const RANK = { parties: 0, members: 1, public: 2 } as const;
@@ -22,7 +23,8 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   if (!readable) return null;
   const jobs = (await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
     .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (jn) => jn.onRef("cf.job_id", "=", "j.id"))
-    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "j.holder_company_id", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.withdrawn_reason", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
+    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount"]).where("state", "=", "pending").as("hp"), (jn) => jn.onRef("hp.job_id", "=", "j.id"))
+    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "j.holder_company_id", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.withdrawn_reason", "hp.hold_amount", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
     .where((eb) => eb.or([eb.and([eb("j.company_id", "=", meId), eb("j.holder_company_id", "=", other.id)]), eb.and([eb("j.company_id", "=", other.id), eb("j.holder_company_id", "=", meId)])]))
     .orderBy(sql`coalesce(j.confirmed_at, j.accepted_at, j.posted_at) desc`).execute()).map((j) => ({ ...j, price: BigInt(j.price), posterIsMe: j.company_id === meId }));
   const done = jobs.filter((j) => j.state === "confirmed" || j.state === "paid");
@@ -33,12 +35,14 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   const largest = largestBy[0] ?? null;
   const handedBack = jobs.filter((j) => j.state === "handed_back").length;
   const waiting = jobs.filter((j) => ["open", "accepted", "delivered", "disputed"].includes(j.state)).map((j) => {
-    const onHolder = j.state === "accepted";
-    const onPoster = j.state === "open";
+    const unfunded = j.state === "accepted" && j.hold_amount !== null && j.hold_amount !== undefined; // the poster pays before the holder owes delivery
+    const onHolder = j.state === "accepted" && !unfunded;
+    const onPoster = j.state === "open" || unfunded;
     const onBoth = j.state === "delivered";
     const confirmedBy = j.confirmed_by ?? [];
     const waitsOn = onBoth ? [j.company_id, j.holder_company_id].filter((c): c is string => !!c && !confirmedBy.includes(c)) : onHolder ? [j.holder_company_id!] : onPoster ? [j.company_id] : [];
-    return { code: j.code, title: j.title, state: j.state, waitsOnMe: waitsOn.includes(meId), waitsOnThem: waitsOn.includes(other.id) };
+    const what = unfunded ? `to fund ${fmt(BigInt(j.hold_amount!), j.currency)}` : onHolder ? "to deliver" : onPoster ? "to accept somebody" : onBoth ? "to confirm" : j.state === "disputed" ? "an operator decides" : "";
+    return { code: j.code, title: j.title, state: j.state, waitsOnMe: waitsOn.includes(meId), waitsOnThem: waitsOn.includes(other.id), what };
   });
   // concentration: the share of each side's confirmed volume that is with the other (SPEC · 5, U2)
   // concentration per currency, the highest share reported: one currency's minor units are never added to another's

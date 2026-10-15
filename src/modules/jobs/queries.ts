@@ -1,6 +1,7 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
 import { sql, type ExpressionBuilder } from "kysely";
 import { db } from "@/core/db/client";
+import { fmt } from "@/core/money";
 import { trustOf } from "@/core/trust";
 import { allowed } from "@/core/authz";
 import type { DB } from "@/core/db/types";
@@ -157,8 +158,9 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     .leftJoin(db().selectFrom("counter_offers").select(["job_id", sql<number>`count(*)`.as("offers")]).where("state", "=", "proposed").groupBy("job_id").as("co"), (j) => j.onRef("co.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("job_questions").select(["job_id", sql<number>`count(*)`.as("questions")]).where("answered_at", "is", null).groupBy("job_id").as("qq"), (j) => j.onRef("qq.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("hand_ons").select(["job_id", sql<number>`count(*)`.as("hand_ons")]).where("state", "=", "proposed").groupBy("job_id").as("ho"), (j) => j.onRef("ho.job_id", "=", "jobs.id"))
+    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "currency as hold_currency"]).where("state", "=", "pending").as("hp"), (j) => j.onRef("hp.job_id", "=", "jobs.id"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
-      "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons"])
+      "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency"])
     .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb("jobs.holder_company_id", "=", companyId)]))
     .where("jobs.state", "<>", "draft");
   if (filters.state) q = q.where("jobs.state", "=", filters.state);
@@ -173,12 +175,24 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     const iConfirmed = confirmedBy.includes(companyId);
     // what is this company's move right now (SPEC §The work list · 3, U3)
     let move: string | null = null;
+    const unfunded = r.hold_amount !== null && r.hold_amount !== undefined; // a pending hold: the poster pays before the holder is owed anything
+    const fund = unfunded ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null;
     if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
+    else if (r.state === "accepted" && !mine && Number(r.hand_ons ?? 0) > 0) move = "decide a hand-on"; // a decision somebody waits on comes before paying in
+    else if (r.state === "accepted" && !mine && fund) move = fund;
     else if (r.state === "accepted" && mine) move = "deliver";
-    else if (r.state === "accepted" && !mine && Number(r.hand_ons ?? 0) > 0) move = "decide a hand-on";
     else if (r.state === "delivered" && !iConfirmed) move = "confirm";
+    // who the row waits on when it is not this company's move (clarity review, 2026-10-15)
+    const other = mine ? r.poster_name : r.holder_name ?? "a company";
+    const fundingNote = unfunded && mine ? `${r.poster_name} has not funded ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} yet; you are told when it is in` : null;
+    const waitsOn = move ? null
+      : r.state === "open" ? "a company to accept"
+      : r.state === "accepted" ? (fund && mine ? `${r.poster_name} to ${fund}` : `${other} to deliver`)
+      : r.state === "delivered" ? `${other} to confirm`
+      : r.state === "disputed" ? "an operator to decide the dispute"
+      : null;
     const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
-    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
+    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   });
   return {
     rows,
@@ -201,4 +215,13 @@ export async function lookingNow(jobId: string): Promise<number> {
 export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }): Promise<{ ok: true } | { ok: false; why: string }> {
   const t = await trustOf(db(), actor.personId, actor.companyId);
   return allowed(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: t.identityPassed, investorPassed: t.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? t.licences.includes(job.requires_licence_kind) : true });
+}
+
+/** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it. */
+export async function situationFacts(jobId: string) {
+  const [repost, disputed] = await Promise.all([
+    db().selectFrom("jobs").select("code").where("reposted_from", "=", jobId).orderBy("posted_at", "desc").executeTakeFirst(),
+    db().selectFrom("events").leftJoin("companies as c", "c.id", "events.actor_company_id").select(["c.name", "events.at"]).where("events.subject_type", "=", "job").where("events.subject_id", "=", jobId).where("events.name", "=", "job.disputed").orderBy("events.at", "desc").executeTakeFirst(),
+  ]);
+  return { repostCode: repost?.code ?? null, disputedBy: disputed?.name ?? null, disputedAt: disputed?.at ?? null };
 }

@@ -7,11 +7,12 @@ import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved, lookingNow, acceptGateFor } from "@/modules/jobs/queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved, lookingNow, acceptGateFor, situationFacts } from "@/modules/jobs/queries";
+import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
-import { holdForJob } from "@/modules/money/queries";
+import { holdForJob, invoiceForJob } from "@/modules/money/queries";
 import { canOpen } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
@@ -43,6 +44,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
   const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
+  const [facts, invoice] = await Promise.all([situationFacts(job.id), job.state === "paid" ? invoiceForJob(job.id) : null]);
+  const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
@@ -62,6 +65,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Meta><Mono>{job.code}</Mono> · <Pill hue={{ room: job.hue_room, deep: job.hue_deep }}>{job.field_name}</Pill>{job.job_type_name && <> · {job.job_type_name}</>} · <Pill>{STATE_LABEL[job.state] ?? job.state}</Pill>{job.demo && <DemoMark />}</Meta>
             <Display className="mt-2">{job.title}</Display>
             <StateStrip state={job.state} holdsFunds={job.paymentTerms.hold !== "none"} />
+            <JobSituation job={job} hold={hold} tz={tz} facts={{ ...facts, invoiceNumber: invoice?.number ?? null, iConfirmed: !!actor?.companyId && confirmations.some((c) => c.by_company_id === actor.companyId), confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
             {cutFrom && <p className="mt-2 text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
             {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="mt-2 text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
             <Lead className="mt-2">Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</Lead>
@@ -69,7 +73,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div className="text-right">
             <div className="font-display font-[800] text-[36px] tracking-[-0.04em] leading-none">{fmt(job.price, job.currency)}</div>
             <div className="text-[12.5px] text-ink-3 mt-1">{job.deadline ? <>due {when(job.deadline)}{overdue && <Pill className="ml-1">overdue</Pill>}</> : "no deadline"}</div>
-            <div className="text-[12px] text-ink-3 mt-1">{typical.thin ? `typical for ${job.field_name}: too few to say (${typical.n})` : `typical for ${job.field_name}: ${fmt(typical.p50!, typical.currency)} (from ${typical.n})`}</div>
+            <div className="text-[12px] text-ink-3 mt-1">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : `typical price for ${job.field_name}: ${fmt(typical.p50!, typical.currency)}, from ${typical.n} settled jobs`}</div>
             {job.state === "open" && looking > 0 && <div className="text-[12px] text-ink-3 mt-1">{looking} compan{looking === 1 ? "y" : "ies"} looked this week</div>}
           </div>
         </div>
@@ -94,7 +98,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <li>Funds {job.paymentTerms.hold === "none" ? "are not held through Pantara" : job.paymentTerms.hold === "on_post" ? "held from posting" : "held when accepted"}.</li>
             <li>Paid in {job.paymentTerms.kinds.map((k) => k === "fiat" ? "bank, card or neobank" : k === "usdc" ? "USDC" : "something agreed").join(", ")}.</li>
             {job.paymentTerms.upfrontPct > 0 && <li>{job.paymentTerms.upfrontPct}% up front.</li>}
-            {hold && (job.viewerIsPoster || job.viewerIsHolder || actor?.operator) && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? "refunded to the payer" : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">fund it</Link></>}</li>}
+            {hold && (job.viewerIsPoster || job.viewerIsHolder || actor?.operator) && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? (hold.rail_release_ref ? "refunded to the payer" : "refund owed to the payer; an operator sends it and both sides are told") : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">fund it</Link></>}</li>}
             <li>Visible to {job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society"}.</li>
           </ul>
         </Card>

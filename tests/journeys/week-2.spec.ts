@@ -64,7 +64,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await row.getByRole("button", { name: "Received" }).click();
   await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
   await pp.goto("/money");
-  await expect(pp.getByText("Held · 1")).toBeVisible();
+  await expect(pp.getByText("Paid in, waiting on confirmation · 1")).toBeVisible();
   await h.close(); await p.close(); await o.close();
 });
 
@@ -99,7 +99,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await ph.goto("/money");
   await expect(ph.getByText("Settled · 1")).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
-  await expect(ph.getByRole("link", { name: "£1,170 Settled from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await expect(ph.getByRole("link", { name: "£1,170 Received from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
   await h.close(); await p.close(); await o.close();
 });
 
