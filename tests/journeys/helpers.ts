@@ -41,12 +41,12 @@ export async function signIn(page: Page, email: string, password: string) {
 /** The member starts the identity check; the operator records it passed (SCOPE p4: identity before work). */
 export async function passIdentity(memberPage: Page, opsPage: Page, email: string) {
   await memberPage.goto("/settings");
-  const card = memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
-  await card.getByRole("button", { name: "Start" }).click();
-  // the act answers, the page refreshes itself; a reload makes the assertion independent of that refresh racing the act
-  await expect(memberPage.getByText(/started|already/i).first()).toBeVisible({ timeout: 20_000 });
+  // the label's element also holds the state pill once a check exists, so the card is found by a contains-match, never an exact one
+  const cardOf = () => memberPage.locator("section#verification").getByText("Identity check").first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  await cardOf().getByRole("button", { name: "Start" }).click();
+  await expect(memberPage.getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the act's sentence or the pill, whichever lands first
   await memberPage.reload();
-  await expect(memberPage.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]").getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the state pill and the dated history row both say it
+  await expect(cardOf().getByText(/^Started$/).first()).toBeVisible({ timeout: 20_000 }); // the state pill after the page's own refresh
   await signIn(opsPage, OPERATOR.email, OPERATOR.password);
   await opsPage.goto("/ops/checks");
   const row = opsPage.getByText(email).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
