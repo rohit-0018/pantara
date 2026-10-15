@@ -33,7 +33,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
             <Card key={kind} tone="sunk" className="py-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="text-[13.5px]">
-                  <div className="font-semibold">{KIND_LABEL[kind]}{latest && <Pill className="ml-2">{latest.state}</Pill>}</div>
+                  <div className="font-semibold">{KIND_LABEL[kind]}{latest && <Pill className="ml-2">{stateWord("check", latest.state)}</Pill>}</div>
                   <div className="text-ink-3 text-[12px]">{WHY[kind]}</div>
                 </div>
                 {!open && (can.ok ? (

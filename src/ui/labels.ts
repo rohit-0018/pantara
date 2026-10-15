@@ -18,6 +18,7 @@ const WORDS: Record<string, Record<string, string>> = {
   company: { active: "Active", restricted: "Restricted", suspended: "Suspended", removed: "Removed" },
   outbox: { queued: "Queued", sent: "Sent", failed: "Failed" },
   project: { forming: "Forming", running: "Under way", blocked: "Blocked", done: "Done" },
+  project_job: { open: "Open", running: "Under way", blocked: "Blocked", done: "Done" },
   project_member: { invited: "Invited", joined: "Joined", left: "Left" },
   hold_prose: { pending: "not yet funded", held: "held", frozen: "frozen by a dispute", cancelled: "cancelled", released: "released", split: "split", refunded: "refunded" },
 };
