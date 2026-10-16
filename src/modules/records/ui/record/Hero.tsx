@@ -1,6 +1,5 @@
 // The tinted hero of a record (legacy/src/app/record/[handle]/page.tsx, components/Standing.tsx): who it is, what is checked, the
 // facts in one line, and on the right the score as a dial with its likely range and the line it has travelled.
-import Link from "next/link";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { PRoom, Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
 import { ButtonLink, DemoMark } from "@/ui/prim";
@@ -18,7 +17,7 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
   const checks = comp ? [comp.identity?.entityPassed && "Entity checked", comp.identity?.identityPassed && "Person checked"].filter((x): x is string => !!x) : [];
   const licences = r.licences.filter((l) => l.confirmed_at);
   const trend = [...r.scoreHistory].reverse().map((h) => h.score);
-  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.size && `${c.size} people`].filter(Boolean) as string[];
+  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`].filter(Boolean) as string[];
   return (
     <PRoom tone="hue" hue={RECORD_HUE} className="grid gap-8 md:grid-cols-[1fr_300px] items-start">
       <div className="grid gap-5 min-w-0">
@@ -59,11 +58,9 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
         {views}
         {showScore && r.score ? (
           <>
-            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band ? <span className="font-mono">likely range {comp.band.lo}–{comp.band.hi} until more work is confirmed</span> : undefined} />
-            {trend.length > 1
-              ? <Area points={trend} height={70} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />
-              : <p className="text-[12.5px] text-center">Too few changes to draw a line yet.</p>}
-            <p className="text-[12.5px] text-center leading-[1.45]"><b>The band is what is not yet known.</b> It closes as other companies confirm the work. <Link className="underline" href={`/record/${c.handle}/history`}>How it moved</Link></p>
+            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="font-mono">likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed</span> : undefined} />
+            {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
+            <a href="#score" className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">How this score is made ↓</a>
           </>
         ) : showScore ? (
           <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience} only.</p></div>

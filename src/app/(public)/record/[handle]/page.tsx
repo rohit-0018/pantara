@@ -9,7 +9,8 @@ import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, credentialsOf } from "@/modules/records/queries";
 import { recordExtras } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
-import { WhoAccepted, Facts, OwnerDoors, Figures, Standing } from "@/modules/records/ui/record/Strips";
+import { WhoAccepted, Facts, OwnerDoors, Figures } from "@/modules/records/ui/record/Strips";
+import { ScoreExplained } from "@/modules/records/ui/record/Score";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
 import { Label } from "@/ui/proto";
@@ -78,7 +79,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         <Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={shown("score")} />
       </div>
     ),
-    score: <Standing r={r} tz={tz} />,
+    score: null, // the score, its four parts and what moved it sit under the hero (ScoreExplained); this toggle still hides them
     documents: <Attached r={r} tz={tz} />,
     vouches: <Vouches r={r} given={given} gate={editOnce} />,
     people: <People r={r} />,
@@ -94,6 +95,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Hero r={r} tz={tz} showScore={shown("score")} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
+      {shown("score") && <ScoreExplained r={r} tz={tz} own={self && actor?.companyId === c.id && !previewAs} />}
       <Facts r={r} x={x} />
       {self && actor?.companyId === c.id && <OwnerDoors x={x} />}
       {r.sections.filter((s) => s.shown || self).map((s) => blocks[s.section] ? <div key={s.section}>{blocks[s.section]}</div> : null)}
