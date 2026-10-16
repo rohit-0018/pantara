@@ -15,6 +15,9 @@ import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs"
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
+import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
+import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 
 export const metadata = { title: "Settings" };
 
@@ -33,12 +36,15 @@ export default async function Settings() {
   const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);
   const canManage = allowed(actor, "company.manage_members", null);
-  const rooms = [
-    { id: "account", label: "Account" }, { id: "security", label: "Security" }, { id: "verification", label: "Verification" }, { id: "sessions", label: "Sessions" },
-    { id: "companies", label: "Companies" }, ...(company ? [{ id: "company", label: "Company" }, { id: "record", label: "Record" }, { id: "people", label: "People" }] : []),
-    { id: "notifications", label: "Notifications" }, { id: "privacy", label: "Privacy" }, { id: "data", label: "Your data" },
+  const tabs: SettingsTab[] = [
+    { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
+    { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], note: "Password, second factor, sessions" },
+    { id: "verification", label: "Verification", sections: ["verification"], note: "Identity and licences" },
+    { id: "company", label: company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
+    ...(company ? [{ id: "record", label: "Record", sections: ["record"], note: "What your public page shows" }] : []),
+    { id: "notifications", label: "Notifications", sections: ["notifications"], note: "Email, digest or off" },
+    { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], note: "Who may write, export, close" },
   ];
-  let n = 0; const next = () => ++n;
 
   return (
     <div className="grid gap-6 pt-2">
@@ -47,10 +53,10 @@ export default async function Settings() {
         facts={[
           { href: "#security", figure: me.totp_enabled_at ? "On" : "Off", label: "second factor" },
           { href: "#sessions", figure: sessions.length, label: sessions.length === 1 ? "device signed in" : "devices signed in" },
-          { href: "#people", figure: company ? members.length : "—", label: "people on the company" },
+          { href: company ? "#people" : "#companies", figure: company ? members.length : "—", label: "people on the company" },
           { href: "#privacy", figure: RULE[me.contact_rule] ?? me.contact_rule, label: held > 0 ? `may write to you · ${held} held` : "may write to you" },
         ]}
-        rooms={rooms} />
+      />
 
       {terms.mustReaccept && terms.current && (
         <PRoom tone="hue" hue={{ solid: "var(--color-delivered)", room: "var(--color-delivered-room)", deep: "var(--color-delivered-deep)" }} className="grid gap-3">
@@ -60,7 +66,9 @@ export default async function Settings() {
         </PRoom>
       )}
 
-      <SettingsRoom id="account" n={next()} title="Account" sub="Your own name and how dates, times and money are shown to you.">
+      <SettingsTabs tabs={tabs}>
+      <SettingsPanel tab="account">
+      <SettingsRoom id="account" title="Account" sub="Your own name and how dates, times and money are shown to you.">
         <ActForm action={A.profileAction} submit="Save profile" tone="dark" className="grid gap-4">
           <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
           <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} /></Field>
@@ -84,8 +92,10 @@ export default async function Settings() {
           )}
         </Well>
       </SettingsRoom>
+      </SettingsPanel>
 
-      <SettingsRoom id="security" n={next()} title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>
+      <SettingsPanel tab="security">
+      <SettingsRoom id="security" title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>
         <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3">
           <Field label="Current password"><Input name="current" type="password" autoComplete="current-password" /></Field>
           <Field label="New password" hint="At least 12 characters. Every other device is signed out."><Input name="next" type="password" minLength={12} autoComplete="new-password" /></Field>
@@ -93,9 +103,7 @@ export default async function Settings() {
         <Well><TwoFactor enabled={!!me.totp_enabled_at} /></Well>
       </SettingsRoom>
 
-      <VerificationRoom actor={actor} timezone={actor.settings} />
-
-      <SettingsRoom id="sessions" n={next()} title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
+      <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
         <div className="grid gap-2">
           {sessions.map((s) => (
             <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
@@ -109,8 +117,13 @@ export default async function Settings() {
         </div>
         {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false}><span /></ActForm>}
       </SettingsRoom>
+      </SettingsPanel>
+      <SettingsPanel tab="verification"><VerificationRoom actor={actor} timezone={actor.settings} /></SettingsPanel>
 
-      <SettingsRoom id="companies" n={next()} title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
+      
+
+      <SettingsPanel tab="company">
+      <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
         {companies.length === 0 ? <p className="text-[13.5px] text-ink-2">You are not on a company yet. An invitation from a colleague adds you to theirs.</p> : (
           <div className="grid gap-2 md:grid-cols-2">
             {companies.map((c) => (
@@ -126,7 +139,7 @@ export default async function Settings() {
       </SettingsRoom>
 
       {company && (
-        <SettingsRoom id="company" n={next()} title={`Company · @${company.handle}`} sub="What the record says about the company, where it is found, and its address.">
+        <SettingsRoom id="company" title={`Company · @${company.handle}`} sub="What the record says about the company, where it is found, and its address.">
           <Well label="Links">
             {links.length === 0 ? <p className="text-[13px] text-ink-3">None yet. A company link shows on the record; a personal one stays on your profile.</p> : (
               <ul className="grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{l.kind}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
@@ -163,47 +176,18 @@ export default async function Settings() {
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
         </SettingsRoom>
       )}
-
-      {company && <RecordRoom actor={actor} />}
-
       {company && (
-        <SettingsRoom id="people" n={next()} title="People on this account" sub={`${members.length} ${members.length === 1 ? "person" : "people"}${invites.length ? `, ${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : ""}. An owner can do anything, a manager can post, accept and message, a viewer reads.`}>
-          <div className="grid gap-2">
-            {members.map((m) => (
-              <div key={m.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-                <div className="text-[13.5px] min-w-0"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3 break-all">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
-                {canManage.ok && (
-                  <div className="flex gap-2 flex-wrap">
-                    {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
-                      <input type="hidden" name="personId" value={m.person_id} />
-                      <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5 bg-surface">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
-                    </ActForm>}
-                    {m.person_id !== actor.personId && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
-                    {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          {canManage.ok ? (
-            <Well label="Invitations">
-              <ActForm action={A.inviteAction} submit="Invite" tone="dark" className="grid md:grid-cols-[1fr_200px] gap-3">
-                <Field label="Colleague's email"><Input name="email" type="email" required /></Field>
-                <Field label="Role"><Select name="role" aria-label="Role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
-              </ActForm>
-              {invites.length > 0 && <div className="grid gap-2">{invites.map((i) => (
-                <div key={i.id} className={`${row} flex items-center justify-between gap-3 flex-wrap text-[13px]`}><span className="min-w-0 break-all">{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
-              ))}</div>}
-            </Well>
-          ) : <p className="text-[13px] text-ink-3">{canManage.why}</p>}
-        </SettingsRoom>
+        <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />
       )}
+      </SettingsPanel>
+      {company && <SettingsPanel tab="record"><RecordRoom actor={actor} /></SettingsPanel>}
 
-      <NotificationPrefs personId={actor.personId} />
+      <SettingsPanel tab="notifications"><NotificationPrefs personId={actor.personId} /></SettingsPanel>
 
-      <SettingsRoom id="privacy" n={next()} title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown.">
+      <SettingsPanel tab="privacy">
+      <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown.">
         <div className="grid gap-3 md:grid-cols-2 items-start">
-          <Well label="Who may reach you">
+          <Well>
             <ActForm action={A.settingsAction} submit="Save" tone="dark">
               <Field label="Who may write to you" hint={held > 0 ? `Enforced when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Enforced when a message is sent, not just shown."}>
                 <Select name="contactRule" defaultValue={me.contact_rule}><option value="anyone">Anyone</option><option value="worked_with">Companies I have worked with</option><option value="nobody">Nobody</option></Select>
@@ -219,27 +203,9 @@ export default async function Settings() {
         </div>
       </SettingsRoom>
 
-      <SettingsRoom id="data" n={next()} title="Your data" sub="Take everything with you, or close the account.">
-        <Well label="Export">
-          <p className="text-[13.5px] text-ink-2">Everything the platform holds about you as a person, as one file: your account, settings, sessions, notifications, messages and vouches. Jobs, offers and other company rows stay with the company. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
-          <div className="flex items-center gap-3 flex-wrap">
-            <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
-            {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}
-          </div>
-        </Well>
-        <div className="rounded-[20px] p-4 md:p-5 grid gap-3" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>
-          <Label tone="var(--color-disputed-deep)">Close the account</Label>
-          {del ? (
-            <div className="text-[13.5px]">Closing on {fmtDate(del.scheduled_for, actor.settings)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
-          ) : (
-            <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="grid md:grid-cols-2 gap-3 max-w-[620px]">
-              <p className="md:col-span-2 text-[13px]">What is removed: your email, name, profile, password, second factor, sessions, notifications and links. What is kept, under the terms: completed work on company records, the messages and posts you wrote (unsigned), support tickets, identity checks and their files, and the record of what you agreed to. Seven days&apos; grace.</p>
-              <Field label="Your password"><Input name="password" type="password" /></Field>
-              <Field label={'Type "delete my account"'}><Input name="confirm" /></Field>
-            </ActForm>
-          )}
-        </div>
-      </SettingsRoom>
+      <DataRoom actor={actor} exp={exp} del={del} />
+      </SettingsPanel>
+      </SettingsTabs>
     </div>
   );
 }

@@ -43,10 +43,11 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   await pb.goto(`/record/${holder.handle}`);
   await expect(pb.getByText("Audit the vault")).toBeVisible();
   await expect(pb.getByText(/counter-signed by/)).toBeVisible();
-  await pb.goto("/settings");
+  await pb.goto("/settings#record");
   await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
   await pb.locator('form:has(input[name="field"][value="location"])').getByRole("button", { name: "Set" }).click();
   await expect(pb.getByText(/location: shown to counterparties/)).toBeVisible();
+  await pb.goto("/settings#company"); // the company profile is its own tab
   await pb.locator('input[name="location"]').fill("Lisbon");
   await pb.getByRole("button", { name: "Save company" }).click();
   await expect(pb.getByText("Saved.", { exact: true })).toBeVisible();
@@ -99,7 +100,7 @@ test("messages: the contact rule holds a message and releases it when the recipi
   const a = await context(browser); const b = await context(browser);
   const pa = await a.newPage(); const pb = await b.newPage();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto("/settings");
+  await pb.goto("/settings#privacy");
   await pb.locator('select[name="contactRule"]').selectOption("nobody");
   await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
   await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
@@ -110,7 +111,7 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await expect(pa.getByText(/held · they take messages from nobody right now/)).toBeVisible();
   await pb.goto("/inbox");
   await expect(pb.getByText("Can we talk about the next vault?")).toHaveCount(0); // held: the recipient sees nothing
-  await pb.goto("/settings");
+  await pb.goto("/settings#privacy");
   await pb.locator('select[name="contactRule"]').selectOption("anyone");
   await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
   await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();

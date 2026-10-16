@@ -50,7 +50,7 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
             <span><b className="text-ink">{c.shape.atOnce}</b> at once</span>
             {c.estimate.weeks != null && <span><b className="text-ink">{c.estimate.weeks}</b> wk</span>}
           </div>
-          <div className="text-[12.5px] text-ink-3">{c.rows.length} jobs · {fromLine(c.from_label)}</div>
+          {c.from_label && <div className="text-[12.5px] text-ink-3">{fromLine(c.from_label)}</div>}
         </>
       )}
       {(c.project_code || c.state !== "posted") && (
@@ -66,7 +66,7 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
 export function CutList({ d, actor }: { d: StudioDesk; actor: Actor }) {
   if (!d.cuts.length) return null;
   return (
-    <Band title="Your cuts" count={d.cuts.length} sub="Every cut you have made, newest first. A draft is yours to change; a posted one is a project.">
+    <Band title="Your cuts" count={d.cuts.length} sub="Newest first. A draft is yours to change; a posted one is a project.">
       <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">
         {d.cuts.map((c) => <CutCard key={c.id} c={c} d={d} actor={actor} />)}
       </div>

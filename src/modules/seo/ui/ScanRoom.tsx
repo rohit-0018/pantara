@@ -12,6 +12,20 @@ import type { SeoBoard } from "../seo-queries";
 import { SEO_HUE, scanHue } from "./hue";
 
 const QUIET = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
+type Found = NonNullable<SeoBoard["scans"][number]["findings"]>["findings"][number];
+
+function Finding({ f, hues }: { f: Found; hues: SeoBoard["hues"] }) {
+  const fh = f.field ? hues[f.field] : undefined;
+  return (
+    <li className="rounded-[14px] bg-sunk px-3.5 py-3 grid gap-1 text-[13px]" style={{ boxShadow: `inset 3px 0 0 ${f.ok ? SEO_HUE.solid : "var(--color-disputed)"}` }}>
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="rounded-full px-2 h-5 inline-flex items-center text-[11px] font-semibold" style={f.ok ? { background: SEO_HUE.room, color: SEO_HUE.deep } : { background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{f.ok ? "passes" : "needs a fix"}</span>
+        <span>{f.says}</span>
+      </div>
+      {f.fix && <div className="flex items-center gap-2 text-ink-2">{fh && f.field && <FieldMark id={f.field} hue={fh.hue} size={20} />}<span>→ {f.fix}</span></div>}
+    </li>
+  );
+}
 
 export function ScanRoom({ s, hues, actor, gate }: { s: SeoBoard["scans"][number]; hues: SeoBoard["hues"]; actor: Actor; gate: { ok: true } | { ok: false; why: string } }) {
   const h = scanHue(s.state);
@@ -38,17 +52,13 @@ export function ScanRoom({ s, hues, actor, gate }: { s: SeoBoard["scans"][number
           <div className="grid gap-3 min-w-0">
             <H level={3} sub={`${failing.length} of ${fs.length} checks need a fix.`}>Findings</H>
             <StackBar parts={[{ label: "Needs a fix", value: failing.length, hue: "var(--color-disputed)" }, { label: "Passes", value: passing.length, hue: SEO_HUE.solid }]} />
-            <ul className="grid gap-2">
-              {[...failing, ...passing].map((f) => { const fh = f.field ? hues[f.field] : undefined; return (
-                <li key={f.key} className="rounded-[14px] bg-sunk px-3.5 py-3 grid gap-1 text-[13px]" style={{ boxShadow: `inset 3px 0 0 ${f.ok ? SEO_HUE.solid : "var(--color-disputed)"}` }}>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="rounded-full px-2 h-5 inline-flex items-center text-[11px] font-semibold" style={f.ok ? { background: SEO_HUE.room, color: SEO_HUE.deep } : { background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{f.ok ? "passes" : "needs a fix"}</span>
-                    <span>{f.says}</span>
-                  </div>
-                  {f.fix && <div className="flex items-center gap-2 text-ink-2">{fh && f.field && <FieldMark id={f.field} hue={fh.hue} size={20} />}<span>→ {f.fix}</span></div>}
-                </li>
-              ); })}
-            </ul>
+            {failing.length > 0 && <ul className="grid gap-2">{failing.map((f) => <Finding key={f.key} f={f} hues={hues} />)}</ul>}
+            {passing.length > 0 && (
+              <details className="text-[13px]">
+                <summary className="cursor-pointer text-ink-2 w-fit">{passing.length} check{passing.length === 1 ? "" : "s"} pass{passing.length === 1 ? "es" : ""}</summary>
+                <ul className="grid gap-2 mt-2">{passing.map((f) => <Finding key={f.key} f={f} hues={hues} />)}</ul>
+              </details>
+            )}
           </div>
           <div className="grid gap-3 min-w-0">
             <H level={3} sub="The fixes, grouped by the field that does them.">Proposed jobs · {s.proposed.length}</H>
@@ -65,7 +75,7 @@ export function ScanRoom({ s, hues, actor, gate }: { s: SeoBoard["scans"][number
                     </span>
                   </label>
                 ); })}
-                <Field label="Price per job (the scan never invents one)"><Input name="price" inputMode="decimal" required /></Field>
+                <Field label="Price for each job" hint="Yours to set; a scan never suggests one."><Input name="price" inputMode="decimal" required className="font-mono" /></Field>
               </ActForm>
             )}
           </div>

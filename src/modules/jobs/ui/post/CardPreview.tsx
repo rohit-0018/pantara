@@ -1,0 +1,46 @@
+// The card the job becomes, drawn from what is typed so far: the field as its left rule and mark, Open as its state, the price at
+// the right, the deadline, the checks, and who sees it. Under it, what is still missing before Post can work.
+import { toMinor } from "@/core/money";
+import { FieldMark, Money, StateMark, Label, type Hue } from "@/ui/proto";
+
+export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string };
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The deadline as it was typed (a wall time in the member's zone), never moved through the browser's zone. */
+const wall = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}, ${m[4]}:${m[5]}` : null; };
+const SEE: Record<string, string> = { public: "Everyone", members: "Members only", society: "One society" };
+const HOLD: Record<string, string> = { on_accept: "held when accepted", on_post: "held from posting", none: "paid outside Pantara" };
+
+export function CardPreview({ live, field, typeName, code, society }: { live: Live; field?: { id: string; name: string; hue: Hue }; typeName?: string; code?: string; society?: string }) {
+  const minor = live.price ? toMinor(live.price) : null;
+  const due = wall(live.deadline);
+  const missing = [!live.title && "a title", !field && "a field", (minor === null || minor <= 0n) && "a price"].filter(Boolean) as string[];
+  return (
+    <div className="grid gap-3">
+      <Label>How it shows on the market</Label>
+      <article className="rounded-[20px] bg-surface p-5 grid gap-3 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${field?.hue.solid ?? "var(--color-line)"}` }}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="w-[22px] h-[22px] rounded-[7px] bg-sunk" />}
+            <span className="font-mono text-[11.5px] text-ink-3">{code ?? "new"}</span>
+            <StateMark state="open" size="sm" />
+          </div>
+          {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="font-mono text-[13px] text-ink-3">no price</span>}
+        </div>
+        <div className={`font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[20px] break-words ${live.title ? "" : "text-ink-3"}`}>{live.title || "Your title goes here"}</div>
+        {(field || typeName) && <div className="text-[12.5px] text-ink-2">{field?.name}{typeName && ` · ${typeName}`}</div>}
+        {live.criteria.length > 0 && (
+          <ul className="grid gap-1 text-[12.5px] text-ink-2">
+            {live.criteria.slice(0, 4).map((c, i) => <li key={i} className="flex gap-2 items-start"><span aria-hidden className="mt-[3px] w-3 h-3 rounded-[4px] border-2 border-line shrink-0" /><span className="break-words min-w-0">{c}</span></li>)}
+            {live.criteria.length > 4 && <li className="pl-5 text-ink-3">and {live.criteria.length - 4} more</li>}
+          </ul>
+        )}
+        <div className="flex justify-between gap-2 flex-wrap text-[11.5px] text-ink-3 pt-2" style={{ boxShadow: "inset 0 1px 0 var(--color-line)" }}>
+          <span>{due ? `due ${due}` : "no deadline"}</span>
+          <span>{live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · {HOLD[live.hold] ?? live.hold}</span>
+        </div>
+      </article>
+      <p className={`text-[12.5px] ${missing.length ? "text-ink-2" : "text-verified-deep font-semibold"}`}>{missing.length ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : code ? "Ready to save." : "Ready to post."}</p>
+    </div>
+  );
+}

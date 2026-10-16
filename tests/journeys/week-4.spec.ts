@@ -167,7 +167,7 @@ test("notifications: a preference is one row per kind; security cannot be switch
   // @spec §Notifications · 4, 5, U3
   const a = await context(browser); const pa = await a.newPage();
   await signIn(pa, poster.email, poster.password);
-  await pa.goto("/settings");
+  await pa.goto("/settings#notifications");
   const row = pa.locator('form:has(input[name="category"][value="jobs"])');
   await row.getByLabel(/Email for/).selectOption("digest");
   await row.getByRole("button", { name: "Save" }).click();
