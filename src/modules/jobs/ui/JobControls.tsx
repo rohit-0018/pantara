@@ -15,7 +15,7 @@ function more(compact: boolean, node: React.ReactNode) {
   return <details className="text-[13px]"><summary className="cursor-pointer rounded-full bg-sunk px-3 py-1.5 inline-block font-semibold">More moves</summary><div className="mt-2 grid gap-2">{node}</div></details>;
 }
 
-export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate, stack = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string }; /** in the job page's narrow options column: one form per row, full width */ stack?: boolean }) {
+export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate, stack = false, unfunded = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string }; /** in the job page's narrow options column: one form per row, full width */ stack?: boolean; /** the hold is not paid in yet: delivering is allowed but not the bright move */ unfunded?: boolean }) {
   if (!actor?.companyId) return null;
   const can = allowed(actor, "company.act", null);
   if (!can.ok) return quiet ? null : <WhyNot why={can.why} />; // a viewer on either side reads; the controls are not drawn
@@ -53,7 +53,8 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       )}
       {job.state === "accepted" && holder && (
         <>
-          <ActForm action={A.deliverAction} submit="Mark delivered" tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
+          {unfunded && <p className="text-[12.5px] text-ink-2">Not funded yet: you can deliver, but at your own risk until the poster pays the hold in.</p>}
+          <ActForm action={A.deliverAction} submit="Mark delivered" tone={unfunded ? "line" : "brand"} className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
           {more(compact, <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
           {more(compact, <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
         </>

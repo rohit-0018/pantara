@@ -231,11 +231,12 @@ export function Dial({ value, max = 100, size = 120, hue = "var(--color-verified
 /* ── Cards ────────────────────────────────────────────────────────────────── */
 
 /** A job card: the left rule is the field, the mark is the state, the price sits at the right, the deadline bar runs under it. */
-export function JobCard({ code, title, state, field, price, currency = "GBP", deadline, from, by, byHref, href, note, move, action, wide, className, children, tags }: {
+export function JobCard({ code, title, state, field, price, currency = "GBP", deadline, from, by, byHref, href, note, move, waiting, action, wide, className, children, tags }: {
   code: string; title: string; state: string; field: { id: string; name?: string; hue: Hue }; price?: bigint | number | string | null; currency?: string; deadline?: string | Date | null; from?: string | Date | null;
   by?: React.ReactNode; byHref?: string; href: string; note?: React.ReactNode; action?: React.ReactNode; wide?: boolean; className?: string; children?: React.ReactNode;
   /** small facts that sit on the code's line (a demo mark, how many looked) */ tags?: React.ReactNode;
   /** what the viewer must do next, drawn in the state's room so it reads first after the title */ move?: React.ReactNode;
+  /** what the job waits on that is not the viewer (the poster's funding), drawn quiet where the move would be */ waiting?: React.ReactNode;
 }) {
   const h = stateHue(state);
   const who = by && (byHref ? <Link href={byHref} className="hover:underline truncate min-w-0 font-semibold" style={{ color: "var(--color-ink-2)" }}>{by}</Link> : <span className="truncate min-w-0">{by}</span>);
@@ -256,6 +257,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
       </div>
       {children}
       {move && <p className="rounded-[12px] px-3 py-2 text-[12.5px] font-semibold" style={{ background: h.room, color: h.deep }}>Your move: {move}</p>}
+      {!move && waiting && <p className="rounded-[12px] px-3 py-2 text-[12.5px] bg-sunk text-ink-2">Waiting for {waiting}</p>}
       {deadline && <div className="grid gap-1.5"><Deplete from={from} to={deadline} hue={h.solid} /><div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><TimeLeft to={deadline} fallback={note ? String(note) : "due"} />{who}</div></div>}
       {!deadline && (note || by) && <div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><span>{note}</span>{who}</div>}
       {action && <div className="flex gap-2 flex-wrap items-start pt-1 empty:hidden">{action}</div>}

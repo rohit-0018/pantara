@@ -360,7 +360,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           <Card tone="soft" id="act" className="grid gap-3 scroll-mt-24">
             <Label tone="var(--color-brand-ink)">Your options</Label>
-            <JobControls job={job} actor={actor} acceptGate={acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack />
+            <JobControls job={job} actor={actor} acceptGate={acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
             {canPost.ok && (
               <div className="grid gap-3">
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}

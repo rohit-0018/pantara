@@ -52,7 +52,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.goto("/money");
   await pb.getByRole("link", { name: "Ask about this page" }).first().click();
   await expect(pb).toHaveURL(/\/assistant\?about=%2Fmoney$/);
-  await expect(pb.getByText("About this screen")).toBeVisible();
+  await expect(pb.getByText("About this screen", { exact: true })).toBeVisible(); // the card's label, not the box hint that says questions about this screen are free
   await expect(pb.getByRole("heading", { name: "Money" })).toBeVisible();
   await expect(pb.getByText("Fund a hold")).toBeVisible();
   await pb.getByLabel("Your question").fill("what can I do here?");

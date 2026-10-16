@@ -4,6 +4,7 @@ import { viewer } from "@/core/session";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
+import { ready } from "@/modules/jobs/work-queries";
 import { workList, pulse, openNow, lastSettled } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
@@ -147,13 +148,13 @@ export default async function Home() {
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
-        <H sub={work && work.toMove.length > 0 ? `${work.toMove.length} of the ${active} on your list need your move. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
+        <H sub={work && work.toMove.length > 0 ? `${work.toMove.filter(ready).length} of the ${active} on your list need your move${work.toMove.some((j) => !ready(j)) ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
           right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}>Waiting on you</H>
         {!work || work.toMove.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
           <div className="grid md:grid-cols-3 gap-3">
             {work.toMove.slice(0, 6).map((j) => (
               <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
-                deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.move}
+                deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.fundWait ? undefined : j.move} waiting={j.fundWait}
                 by={j.mine ? j.poster_name : j.holder_name ?? undefined} byHref={(j.mine ? j.poster_handle : j.holder_handle) ? `/record/${j.mine ? j.poster_handle : j.holder_handle}` : undefined} />
             ))}
           </div>
