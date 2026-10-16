@@ -140,3 +140,14 @@ at confirmation, so the component measures funding promptness: the payer who lea
 - Dispute opened after release → refused ("already paid"; use a report).
 - Operator decides a split that exceeds the hold → refused.
 - Rail webhook for an unknown hold → stored, flagged, fault written, never 500.
+
+## Release versus payout, said to people (2026-10-17)
+
+A release moves the held money from custody to the holder's **Pantara balance** (`ledger_entries`, `ACCOUNT.company(payee)`). It is not a transfer to their bank. On the manual and USDC rails the operator *confirms* the release (`money.recordRelease`, reference kept on the job; that is when `job.paid` is written and the invoice issued). The money reaches a bank only through a **payout** the holder asks for (`payouts`), which the operator sends and records.
+
+Screens must say exactly that.
+- **Ops › Money:** "Releases to confirm" with a "Confirm the release" button and "do not send it to their bank now". "Payouts asked for" is where money is sent.
+- **/money:** "released to your balance, being confirmed".
+- **Refunds:** these do leave Pantara (`ACCOUNT.external`), so "send it back and record the reference" is right for them.
+
+Until 40c8c22 the operator page said "Send the money to the payee" at release. An operator following it would have paid the holder twice: once at release, and again when the holder asked for a payout of the same balance.

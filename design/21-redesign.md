@@ -69,3 +69,20 @@ An owner who needs a new piece makes it in their own `ui/` folder.
 | Operator | six grey tiles; a money queue with invisible fields | a board (what waits on a person, the money's road with Your move, the job strip, every queue in a line, newest faults); the money queue as amount · who → whom · to do · form |
 
 Also fixed on the way: the job crumb said "Edit a job"; the platform page showed a stored drill note with a database password (redacted on read now); the restore drill failed on pg_dump 17 vs Postgres 16; the USDC sample job was 1.5m, not 1,500; a foreign invoice link was shown to non-parties; the shortlist added currencies together; the assistant's matcher took one shared word for a match.
+
+## Walkthroughs and verification (same night)
+
+Two tester agents (a poster, and a newcomer or supplier) ran full journeys on a local production build. A third agent verified the fixes: 11 of 14 checks passed first time, and the rest are fixed in 40c8c22.
+
+Fixed:
+- **Money:** exact amounts under £10,000 (and `Money exact` for amounts someone sends); whose move after one tick; the pay line; no "Deliver it now" before funding; the release-versus-payout wording (design/08); USDC wording.
+- **Forms:** values kept after a refusal, repeated fields restored by position, saved settings shown.
+- **Newcomers:** the identity check named before Accept; "Do these first" on Home; score counted at email confirmation.
+- **Frame:** a company switcher; "You work as" for individuals.
+- **Wording:** "Taken" for the accepted state; one day count everywhere; schema refusals in words.
+
+Known and left:
+- Joining with an address that is already registered is still distinguishable from a new join. A new join is signed in at once and the other is not; making them identical would mean not signing anyone in until the code is confirmed. That is a product decision.
+- The holder ticks twice: Mark delivered, then the tick. That is per SPEC (two ticks close a job).
+
+Local lesson: `npm run journeys` rebuilds `.next`. Restart a `next start` server after every journey run, or its CSS chunks return 500.
