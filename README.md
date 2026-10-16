@@ -37,6 +37,21 @@ every screen with something waiting for Dev Co and for the operator. Sign in as
 dev-owner@example.test (also dev-manager@ and dev-viewer@ for the roles), and as
 dev-ops@example.test for `/ops`; the password for all is `correct-horse-battery-staple`.
 
+### Test accounts (local and the staging host; `npm run seed:testers` after the other seeds)
+
+Every one uses the password `correct-horse-battery-staple`. The script refuses a production database.
+
+| Sign in as | What it is |
+|---|---|
+| dev-owner@example.test | Owner of Dev Co, identity checked: the full member view |
+| dev-manager@example.test | Manager at Dev Co: can act, cannot change the plan or remove people |
+| dev-viewer@example.test | Viewer at Dev Co: reads everything, every form shows why it cannot act |
+| dev-ops@example.test | Operator, no company: the `/ops` pages |
+| dev-solo@example.test | An individual (Sol Okafor), working under their own name |
+| dev-new@example.test | Joined, email not confirmed: the verify page shows the code on a test host |
+| dev-multi@example.test | Owner of Two Hats Studio and manager at Dev Co: "Act as" switches |
+| demo-northwind@, demo-halide@, demo-tessellate@, demo-ferro@, demo-marrow@, demo-ione@demo.pantara.invalid | The other side of Dev Co's jobs (posters, holders, licensed firms) |
+
 | Feature | Where to look |
 |---|---|
 | Jobs in every state | `/work` (open, accepted, delivered waiting for your tick, paid, disputed, handed back, withdrawn and re-cut, expired); `/market` for the open ones, the "Disputed" state too |
