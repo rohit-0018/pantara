@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
@@ -23,7 +24,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}`);
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const [plan, fields, types, hues] = await Promise.all([planById(id, actor.companyId), allFields(), jobTypes(), fieldHues()]);
   if (!plan) notFound();
   const est = plan.estimate;

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { projectBoard } from "@/modules/projects/project-queries";
@@ -15,7 +16,7 @@ export const metadata = { title: "Projects" };
 export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
   const [b, jobs] = await Promise.all([projectBoard(actor.companyId), postedBy(actor.companyId)]);
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

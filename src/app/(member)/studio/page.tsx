@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { studioDesk } from "@/modules/studio/studio-queries";
 import { Desk } from "@/modules/studio/ui/Desk";
@@ -9,7 +10,7 @@ export const metadata = { title: "The Studio" };
 export default async function Studio() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/studio");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const d = await studioDesk(actor.companyId);
   return (
     <div className="grid gap-8 pt-2">

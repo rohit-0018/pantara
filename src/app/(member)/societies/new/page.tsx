@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -22,7 +23,7 @@ const DOORS: [string, string][] = [
 export default async function NewSociety() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/societies/new");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="A new society" />;
   const fields = await fieldCatalogue();
   const canAct = allowed(actor, "company.edit", null); // a viewer reads: forms give way to the reason
   return (

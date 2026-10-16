@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { thread, quote } from "@/modules/assistant/queries";
@@ -14,7 +15,7 @@ export default async function AssistantThread({ params }: { params: Promise<{ id
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/assistant/${id}`);
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The assistant" />;
   const [t, q] = await Promise.all([thread(id, actor.companyId, actor.personId), quote(actor.companyId)]);
   if (!t) notFound();
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

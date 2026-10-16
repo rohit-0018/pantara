@@ -1,4 +1,5 @@
 import { fmtDate } from "@/core/when";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -16,7 +17,7 @@ export const metadata = { title: "Shortlist" };
 export default async function Shortlist() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/directory/shortlist");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Your shortlist" />;
   const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor), postedBy(actor.companyId)]);
   const open = jobs.filter((j) => j.state === "open");
   const tz = actor.settings;

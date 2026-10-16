@@ -1,4 +1,5 @@
 import { EmptyState } from "@/ui/EmptyState";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -12,7 +13,7 @@ export const metadata = { title: "SEO & GEO" };
 export default async function Seo() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/seo");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="SEO" />;
   const [b, me] = await Promise.all([seoBoard(actor.companyId), premiumOf(actor.companyId)]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page

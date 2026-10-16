@@ -1,5 +1,6 @@
 // One conversation, in the Inbox's split pane: the list beside it on a wide screen, the conversation first on a phone.
 import { notFound, redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { thread, conversationsFor } from "@/modules/messages/queries";
@@ -15,7 +16,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/inbox/${id}`);
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
   const t = await thread(id, actor.companyId);
   if (!t) notFound();
   // reading is an act, not a side effect of loading a list: this page is the room itself (SPEC §Messages · U3)

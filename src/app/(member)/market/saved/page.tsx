@@ -1,4 +1,5 @@
 import { EmptyState } from "@/ui/EmptyState";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -19,7 +20,7 @@ const describe = (p: Record<string, string>) => [p.q && `"${p.q}"`, p.field && `
 export default async function Saved() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/market/saved");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Saved" />;
   const [jobs, searches] = await Promise.all([savedOf(actor.companyId), searchesOf(actor.companyId)]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page

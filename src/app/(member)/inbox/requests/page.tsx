@@ -1,4 +1,5 @@
 import { fmtDateTime, fmtDate } from "@/core/when";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -19,7 +20,7 @@ const KIND: Record<string, string> = { vouch: "offers to vouch for you", introdu
 export default async function Requests() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox/requests");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
   const societyInvites = await societyInvitesFor(actor.companyId);
   const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));

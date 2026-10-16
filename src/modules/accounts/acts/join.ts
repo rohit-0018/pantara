@@ -54,7 +54,7 @@ export const join = defineAct({
 
     const personId = uuidv7();
     const companyId = uuidv7();
-    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password) }).execute();
+    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password), ...(input.kind === "individual" ? { name: input.companyName } : {}) }).execute(); // an individual's name is theirs as well as the account's
     await tx.insertInto("companies").values({ id: companyId, handle: input.handle, name: input.companyName, kind: input.kind }).execute();
     await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner", created_by: personId }).execute();
     if (terms) await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: personId, terms_version_id: terms.id }).execute();

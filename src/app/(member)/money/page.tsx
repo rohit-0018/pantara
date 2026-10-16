@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -25,7 +26,7 @@ export const metadata = { title: "Money" };
 export default async function Money_() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/money");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const d = await moneyBoard(actor.companyId);
   const canManage = allowed(actor, "company.manage_members", null);
   const tz = actor.settings;

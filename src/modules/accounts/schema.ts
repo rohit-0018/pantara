@@ -11,7 +11,7 @@ export const JoinInput = z.object({
   email,
   password,
   handle,
-  companyName: shortText(120).min(1, "Name the company."),
+  companyName: shortText(120).min(1, "Say the name: the company's, or yours if you join as an individual."),
   to: z.string().max(500).optional(),
   kind: z.enum(["company", "individual"]).default("company"),
   termsVersionId: z.string().uuid().optional(),

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { workBoard } from "@/modules/jobs/work-queries";
@@ -19,7 +20,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/work");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
   const [b, fields] = await Promise.all([
     workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined }, { side: sp.side, band: sp.band }),
     fieldCatalogue(),

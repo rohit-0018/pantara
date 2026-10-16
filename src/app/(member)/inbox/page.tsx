@@ -1,6 +1,7 @@
 // The Inbox, ported from the prototype (legacy/src/app/inbox/page.tsx): what needs an answer, the conversations beside the one
 // open, the decisions waiting on this company, and who may reach it. Nothing is opened (or read) by landing here.
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { unreadMessages, roomCount, conversationsFor, searchMessages } from "@/modules/messages/queries";
@@ -22,7 +23,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
   const me = actor.companyId;
   const archived = sp.archived === "1";
   const [all, waiting, unread, rooms, target, hits, reach] = await Promise.all([conversationsFor(me, { archived }), waitingOn(me), unreadMessages(me), roomCount(me), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), me) : [], reachOf(me)]);

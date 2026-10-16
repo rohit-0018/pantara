@@ -1,4 +1,5 @@
 import { fmtDate } from "@/core/when";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -17,7 +18,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/jobs/new");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Posting a job" />;
   const can = allowed(actor, "job.post", null);
   const quiet = can.ok ? can : { ok: false as const, why: "" }; // the page says why once, above the form
   const [fields, types, drafts, templates, rooms] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId), mySocieties(actor.companyId)]);

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { plans, premiumOf } from "@/modules/premium/queries";
@@ -14,7 +15,7 @@ export const metadata = { title: "Plans" };
 export default async function Premium() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/premium");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Plans" />;
   const [all, me, holders] = await Promise.all([plans(), premiumOf(actor.companyId), capHolders(actor.companyId)]);
   const canManage = allowed(actor, "company.manage_members", null);
   const live = me.subscriptions.find((s) => s.state === "active" || s.state === "pending");

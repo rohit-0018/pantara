@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import { fmtDate, fmtMonth } from "@/core/when";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -27,7 +28,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
   // the page belongs to neither: a member sees "me and them"; `?of=` reads another pair when it has been opened
   const meId = sp.of ? (await import("@/modules/companies/queries")).companyByHandle(sp.of.toLowerCase()).then((c) => c?.company.id ?? null) : actor.companyId;
   const myId = await meId;
-  if (!myId) redirect("/settings");
+  if (!myId) return <NeedsCompany actor={actor} place="The shared page" />;
   const p = await pair(myId, handle.toLowerCase(), actor);
   if (!p) notFound();
   const tz = actor.settings;

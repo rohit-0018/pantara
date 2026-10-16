@@ -1,4 +1,5 @@
 import { fmtDate } from "@/core/when";
+import { NeedsCompany } from "@/ui/NeedsCompany";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -30,7 +31,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/network");
-  if (!actor.companyId) redirect("/settings");
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="The Network" />;
   const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
