@@ -90,15 +90,17 @@ export function guideByTask(words: string): { g: Guide; line: string } | null {
   const want = tokens(words);
   if (!want.size) return null;
   const verb = [...want][0]!; // "vouch for a company" is about vouching, not about companies
-  let best: { g: Guide; line: string; n: number } | null = null;
+  let best: { g: Guide; line: string; n: number; hits: number } | null = null;
   for (const g of G) for (const line of [...g.can, g.what]) {
     // a screen named for the task outranks another screen's button to it
     const have = tokens(`${line} ${g.name}`); const name = tokens(g.name);
-    const n = [...want].filter((w) => have.has(w)).length + [...want].filter((w) => name.has(w)).length + (have.has(verb) ? 1 : 0);
-    if (n > (best?.n ?? 0) || (best && n === best.n && g.can.includes(line) && !best.g.can.includes(best.line))) best = { g, line, n };
+    const hits = [...want].filter((w) => have.has(w)).length;
+    const n = hits + [...want].filter((w) => name.has(w)).length + (have.has(verb) ? 1 : 0);
+    if (n > (best?.n ?? 0) || (best && n === best.n && g.can.includes(line) && !best.g.can.includes(best.line))) best = { g, line, n, hits };
   }
-  // two words must land when the task is long; a short task ("vouch for a company") may land on one
-  return best && best.n >= (want.size >= 3 ? 2 : 1) ? { g: best.g, line: best.line } : null;
+  // two different words must land when the task is long (the bonuses rank, they never make one shared word a match:
+  // "tell me a joke" is not the Saved screen because its line says "tell you"); a short task ("vouch for a company") may land on one
+  return best && best.hits >= (want.size >= 3 ? 2 : 1) ? { g: best.g, line: best.line } : null;
 }
 
 /** The guide as one answer, read aloud. */
