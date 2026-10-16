@@ -30,6 +30,13 @@ const PLACE_HUE = ["var(--color-d-pr)", "var(--color-d-fe)", "var(--color-d-tk)"
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const shortWeek = (w: string) => `${w.slice(8, 10)}/${w.slice(5, 7)}`;
 
+/** The map of places says what each is for in a breath: the guide's line up to its first stop, the rest is one press away on the place. */
+const firstClause = (what: string): string => {
+  const m = /^(.{12,}?)[.;:](\s|$)/.exec(what); const c = m ? m[1]! : what.replace(/\.$/, "");
+  if (c.length <= 110) return `${c}.`;
+  const cut = c.slice(0, 110).lastIndexOf(","); return `${cut > 40 ? c.slice(0, cut) : c.slice(0, 110)}.`;
+};
+
 export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
@@ -103,7 +110,7 @@ export default async function Home() {
                       <Money minor={j.price} currency={j.currency} size={15} tone="var(--color-oink)" />
                     </div>
                     <span className="font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.1] text-oink">{j.title}</span>
-                    <span className="text-[12px] text-oink-2">{j.holder_name} handed it over{j.hoursToTick !== null ? `; ticked ${plural(j.hoursToTick, "hour", "hours")} later` : "; both sides ticked it"}</span>
+                    <span className="text-[12px] text-oink-2">{j.holder_name} handed it over{j.hoursToTick !== null ? (j.hoursToTick < 1 ? "; ticked within the hour" : `; ticked ${plural(j.hoursToTick, "hour", "hours")} later`) : "; both sides ticked it"}</span>
                   </Link>
                 ))}
               </div>
@@ -126,7 +133,7 @@ export default async function Home() {
           <div className="grid md:grid-cols-3 gap-3">
             {work.toMove.slice(0, 6).map((j) => (
               <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
-                deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} note={`Your move: ${j.move}`}
+                deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.move}
                 by={j.mine ? j.poster_name : j.holder_name ?? undefined} byHref={(j.mine ? j.poster_handle : j.holder_handle) ? `/record/${j.mine ? j.poster_handle : j.holder_handle}` : undefined} />
             ))}
           </div>
@@ -200,7 +207,7 @@ export default async function Home() {
                 {g.items.map(({ path, g: guide }) => (
                   <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
                     <b className="text-[13.5px]">{guide!.name}</b>
-                    <span className="text-[12.5px] text-ink-2 leading-[1.35]">{guide!.what}</span>
+                    <span className="text-[12.5px] text-ink-2 leading-[1.35]">{firstClause(guide!.what)}</span>
                   </Link>
                 ))}
               </div>
