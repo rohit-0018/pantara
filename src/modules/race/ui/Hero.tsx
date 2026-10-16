@@ -9,6 +9,9 @@ import { BOARDS, type BoardMeta, ordinal } from "./boards";
 
 const RACE = BOARDS[0]!.hue; // the Race's own hue is Height's amber
 
+/** The reason a control is not drawn, in the dark room's own ink (WhyNot's grey does not read on it). */
+const Why = ({ why }: { why: string }) => <p className="text-[13px]" style={{ color: "var(--color-oink-2)" }}>{why}</p>;
+
 export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; canAct: { ok: true } | { ok: false; why: string } }) {
   const me = r.me;
   const place = me?.place[board.id] ?? null;
@@ -22,7 +25,7 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px]" style={{ background: RACE.solid }} /><Label tone="var(--color-oink)" className="tracking-[0.18em]">The Race</Label></div>
         {me && (me.optedIn
-          ? <span className="flex items-center gap-2 flex-wrap text-[13px]"><span className="rounded-full px-3 py-1 font-semibold" style={{ background: RACE.room, color: RACE.deep }}>You are on the boards</span><ActForm gate={canAct} action={optOutAction} submit="Leave the boards" tone="quiet" className="[&>div]:mt-0"><span /></ActForm></span>
+          ? <span className="flex items-center gap-2 flex-wrap text-[13px]"><span className="rounded-full px-3 py-1 font-semibold" style={{ background: RACE.room, color: RACE.deep }}>You are on the boards</span>{canAct.ok ? <ActForm action={optOutAction} submit="Leave the boards" tone="quiet" className="[&>div]:mt-0"><span /></ActForm> : <Why why={canAct.why} />}</span>
           : null)}
       </div>
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] items-end">
@@ -57,7 +60,7 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
       {me && !me.optedIn && (
         <div className="flex items-center gap-3 flex-wrap rounded-[20px] px-5 py-4" style={{ background: "var(--color-brand-deep2)" }}>
           <span className="text-[14px] min-w-0 flex-1">You are not on the boards. Joining shows your confirmed work here; nothing else is read.</span>
-          <ActForm gate={canAct} action={optInAction} submit="Join the boards" tone="brand" className="[&>div]:mt-0"><span /></ActForm>
+          {canAct.ok ? <ActForm action={optInAction} submit="Join the boards" tone="brand" className="[&>div]:mt-0"><span /></ActForm> : <Why why={canAct.why} />}
         </div>
       )}
       {podium.length > 0 && (
