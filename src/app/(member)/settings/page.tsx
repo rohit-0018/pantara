@@ -15,6 +15,8 @@ import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs"
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
+import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 
 export const metadata = { title: "Settings" };
@@ -175,36 +177,7 @@ export default async function Settings() {
         </SettingsRoom>
       )}
       {company && (
-        <SettingsRoom id="people" title="People on this account" sub={`${members.length} ${members.length === 1 ? "person" : "people"}${invites.length ? `, ${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : ""}. An owner can do anything, a manager can post, accept and message, a viewer reads.`}>
-          <div className="grid gap-2">
-            {members.map((m) => (
-              <div key={m.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-                <div className="text-[13.5px] min-w-0"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3 break-all">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
-                {canManage.ok && (
-                  <div className="flex gap-2 flex-wrap">
-                    {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
-                      <input type="hidden" name="personId" value={m.person_id} />
-                      <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5 bg-surface">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
-                    </ActForm>}
-                    {m.person_id !== actor.personId && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
-                    {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          {canManage.ok ? (
-            <Well label="Invitations">
-              <ActForm action={A.inviteAction} submit="Invite" tone="dark" className="grid md:grid-cols-[1fr_200px] gap-3">
-                <Field label="Colleague's email"><Input name="email" type="email" required /></Field>
-                <Field label="Role"><Select name="role" aria-label="Role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
-              </ActForm>
-              {invites.length > 0 && <div className="grid gap-2">{invites.map((i) => (
-                <div key={i.id} className={`${row} flex items-center justify-between gap-3 flex-wrap text-[13px]`}><span className="min-w-0 break-all">{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
-              ))}</div>}
-            </Well>
-          ) : <p className="text-[13px] text-ink-3">{canManage.why}</p>}
-        </SettingsRoom>
+        <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />
       )}
       </SettingsPanel>
       {company && <SettingsPanel tab="record"><RecordRoom actor={actor} /></SettingsPanel>}
@@ -214,7 +187,7 @@ export default async function Settings() {
       <SettingsPanel tab="privacy">
       <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown.">
         <div className="grid gap-3 md:grid-cols-2 items-start">
-          <Well label="Who may reach you">
+          <Well>
             <ActForm action={A.settingsAction} submit="Save" tone="dark">
               <Field label="Who may write to you" hint={held > 0 ? `Enforced when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Enforced when a message is sent, not just shown."}>
                 <Select name="contactRule" defaultValue={me.contact_rule}><option value="anyone">Anyone</option><option value="worked_with">Companies I have worked with</option><option value="nobody">Nobody</option></Select>
@@ -230,27 +203,7 @@ export default async function Settings() {
         </div>
       </SettingsRoom>
 
-      <SettingsRoom id="data" title="Your data" sub="Take everything with you, or close the account.">
-        <Well label="Export">
-          <p className="text-[13.5px] text-ink-2">Everything the platform holds about you as a person, as one file: your account, settings, sessions, notifications, messages and vouches. Jobs, offers and other company rows stay with the company. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
-          <div className="flex items-center gap-3 flex-wrap">
-            <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
-            {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}
-          </div>
-        </Well>
-        <div className="rounded-[20px] p-4 md:p-5 grid gap-3" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>
-          <Label tone="var(--color-disputed-deep)">Close the account</Label>
-          {del ? (
-            <div className="text-[13.5px]">Closing on {fmtDate(del.scheduled_for, actor.settings)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
-          ) : (
-            <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="grid md:grid-cols-2 gap-3 max-w-[620px]">
-              <p className="md:col-span-2 text-[13px]">What is removed: your email, name, profile, password, second factor, sessions, notifications and links. What is kept, under the terms: completed work on company records, the messages and posts you wrote (unsigned), support tickets, identity checks and their files, and the record of what you agreed to. Seven days&apos; grace.</p>
-              <Field label="Your password"><Input name="password" type="password" /></Field>
-              <Field label={'Type "delete my account"'}><Input name="confirm" /></Field>
-            </ActForm>
-          )}
-        </div>
-      </SettingsRoom>
+      <DataRoom actor={actor} exp={exp} del={del} />
       </SettingsPanel>
       </SettingsTabs>
     </div>

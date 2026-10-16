@@ -91,7 +91,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
           <Field label="What it is" hint="In plain words: what is in, what is out, what it is built against."><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
           <div className="grid sm:grid-cols-2 gap-4"><FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} /></div>
         </Step>
-        <Step n={2} title="What done means" sub="Checks you can both make at handover: a number, a document, a passing run. They are fixed once it is posted.">
+        <Step n={2} title="What done means" sub={`Checks you can both make at handover: a number, a document, a passing run.${code ? "" : " They are fixed once somebody accepts it."}`}>
           <Criteria initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read(price)} />
         </Step>
         <Step n={3} title="Price and deadline">

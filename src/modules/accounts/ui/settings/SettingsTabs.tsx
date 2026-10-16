@@ -19,8 +19,11 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
   useEffect(() => {
     const sync = () => { const t = tabFor(list.current, window.location.hash); if (t) setActive(t); };
     const first = window.setTimeout(sync, 0); // the address a person arrived with; a timer, so the first paint is the server's
+    // a Next <Link> to /settings#… from this page (the top bar's company switch) moves the address without a hashchange
+    const onClick = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.("a[href]"); if (a && /^\/settings#/.test(a.getAttribute("href") ?? "")) window.setTimeout(sync, 80); }; // after the router has moved the address
     window.addEventListener("hashchange", sync);
-    return () => { window.clearTimeout(first); window.removeEventListener("hashchange", sync); };
+    document.addEventListener("click", onClick);
+    return () => { window.clearTimeout(first); window.removeEventListener("hashchange", sync); document.removeEventListener("click", onClick); };
   }, []);
   const go = (e: React.MouseEvent, id: string) => {
     e.preventDefault();

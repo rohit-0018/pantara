@@ -40,7 +40,7 @@ export function CardPreview({ live, field, typeName, code, society }: { live: Li
           <span>{live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · {HOLD[live.hold] ?? live.hold}</span>
         </div>
       </article>
-      <p className={`text-[12.5px] ${missing.length ? "text-ink-2" : "text-verified-deep font-semibold"}`}>{missing.length ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "Ready to post."}</p>
+      <p className={`text-[12.5px] ${missing.length ? "text-ink-2" : "text-verified-deep font-semibold"}`}>{missing.length ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : code ? "Ready to save." : "Ready to post."}</p>
     </div>
   );
 }
