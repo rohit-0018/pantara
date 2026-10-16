@@ -108,7 +108,7 @@ describe("the assistant", () => {
     const waiting = await ask({ question: "What do I need to do?" }, { actor: holder.actor });
     expect(waiting.ok).toBe(true); if (waiting.ok) { expect(waiting.says).toContain(`${j.code} "Index the bridge": deliver`); expect((waiting.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/${j.code}`); }
     const byCode = await ask({ question: `what is happening on ${j.code}?` }, { actor: poster.actor });
-    expect(byCode.ok).toBe(true); if (byCode.ok) { expect(byCode.says).toContain("is Held: you posted it, Holder holds it"); expect(byCode.says).toContain("Next: wait for delivery"); }
+    expect(byCode.ok).toBe(true); if (byCode.ok) { expect(byCode.says).toContain("is Taken: you posted it, Holder holds it"); expect(byCode.says).toContain("Next: wait for delivery"); }
     const fromPage = await ask({ question: "what happens next?", screen: `/jobs/${j.code}` }, { actor: holder.actor });
     expect(fromPage.ok).toBe(true); if (fromPage.ok) expect(fromPage.says).toContain("Next: deliver, then mark it delivered");
     const unknownCode = await ask({ question: "status of J-ZZZZZZ" }, { actor: holder.actor });

@@ -69,13 +69,13 @@ export default async function Settings() {
       <SettingsTabs tabs={tabs}>
       <SettingsPanel tab="account">
       <SettingsRoom id="account" title="Account" sub="Your own name and how dates, times and money are shown to you.">
-        <ActForm action={A.profileAction} submit="Save profile" tone="dark" className="grid gap-4">
+        <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4">
           <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
           <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} /></Field>
           <Field label="Personal profile" hint="Shown alongside the company record when you choose to attach it."><Textarea name="bio" defaultValue={me.bio ?? ""} maxLength={2000} /></Field>
         </ActForm>
         <Well label="Preferences">
-          <ActForm action={A.settingsAction} submit="Save preferences" tone="dark" className="grid md:grid-cols-3 gap-4">
+          <ActForm action={A.settingsAction} submit="Save preferences" keep tone="dark" className="grid md:grid-cols-3 gap-4">
             <Field label="Timezone"><Select name="timezone" defaultValue={me.timezone}>{TZ.map((z) => <option key={z}>{z}</option>)}</Select></Field>
             <Field label="Currency" hint="The default for what you post and plan. Every figure on a screen stays in its job's own currency; nothing is converted."><Select name="currency" defaultValue={me.currency}>{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <Field label="Date format"><Select name="dateFormat" defaultValue={me.date_format}>{["dd MMM yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
@@ -153,7 +153,7 @@ export default async function Settings() {
           </Well>
           {canEdit.ok ? (
             <>
-              <ActForm action={A.companyAction} submit="Save company" tone="dark" className="grid md:grid-cols-2 gap-4">
+              <ActForm action={A.companyAction} submit="Save company" keep tone="dark" className="grid md:grid-cols-2 gap-4">
                 <Field label="Name"><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
@@ -162,7 +162,7 @@ export default async function Settings() {
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search</label>
               </ActForm>
               <Well>
-                <ActForm action={A.fieldsAction} submit="Save fields" tone="dark">
+                <ActForm action={A.fieldsAction} submit="Save fields" keep tone="dark">
                   <div className="grid md:grid-cols-2 gap-4">
                     <div><Meta>Fields you have worked in</Meta><div className="grid gap-1 mt-2">{catalogue.map((f) => <label key={f.id} className="text-[13px] flex gap-2"><input type="checkbox" name="worked" value={f.id} defaultChecked={fields.worked.includes(f.id)} />{f.name}</label>)}</div></div>
                     <div><Meta>Fields you want to be found for</Meta><div className="grid gap-1 mt-2">{catalogue.map((f) => <label key={f.id} className="text-[13px] flex gap-2"><input type="checkbox" name="wanted" value={f.id} defaultChecked={fields.wanted.includes(f.id)} />{f.name}</label>)}</div></div>
@@ -188,14 +188,14 @@ export default async function Settings() {
       <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown.">
         <div className="grid gap-3 md:grid-cols-2 items-start">
           <Well>
-            <ActForm action={A.settingsAction} submit="Save" tone="dark">
+            <ActForm action={A.settingsAction} submit="Save" keep tone="dark">
               <Field label="Who may write to you" hint={held > 0 ? `Enforced when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Enforced when a message is sent, not just shown."}>
                 <Select name="contactRule" defaultValue={me.contact_rule}><option value="anyone">Anyone</option><option value="worked_with">Companies I have worked with</option><option value="nobody">Nobody</option></Select>
               </Field>
             </ActForm>
           </Well>
           <Well label="Measurement">
-            <ActForm action={A.consentAction} submit="Save" tone="quiet">
+            <ActForm action={A.consentAction} submit="Save" keep tone="quiet">
               <input type="hidden" name="key" value="analytics" />
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="allowed" defaultChecked={!!me.consents.analytics} /> Allow non-essential analytics</label>
             </ActForm>

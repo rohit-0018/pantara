@@ -43,7 +43,7 @@ export const DeleteTemplateInput = z.object({ templateId: z.string().uuid() });
 export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: minor.optional() });
 
 export const STATE_LABEL: Record<string, string> = {
-  draft: "Draft", open: "Open", accepted: "Held", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
+  draft: "Draft", open: "Open", accepted: "Taken", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
   withdrawn: "Withdrawn", expired: "Expired", handed_back: "Handed back", disputed: "Disputed",
 };
 

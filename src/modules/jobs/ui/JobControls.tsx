@@ -36,14 +36,18 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
           ) : (
             <ActForm gate={acceptGate} action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
           )}
-          {more(compact,
-            <ActForm gate={acceptGate && !acceptGate.ok ? { ok: false, why: "" } : acceptGate} action={A.counterOfferAction} submit="Propose different terms" tone="line" className={stack ? "grid gap-2" : "grid md:grid-cols-3 gap-2 items-end"}>
-              <input type="hidden" name="jobId" value={job.id} />
-              <Field label="Price"><Input name="price" inputMode="decimal" /></Field>
-              <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>
-              <Field label="Note"><Input name="note" maxLength={1000} /></Field>
-            </ActForm>
-          )}
+          {more(compact, (acceptGate?.ok ?? true) && (
+            // its own fold: drawn open under Accept, the price and deadline boxes read as Accept's (walkthrough 2026-10-17)
+            <details className="rounded-[14px] bg-sunk px-3 py-2 text-[13px]">
+              <summary className="cursor-pointer font-semibold">Propose different terms instead</summary>
+              <ActForm action={A.counterOfferAction} submit="Propose these terms" tone="line" className={stack ? "grid gap-2 mt-2" : "grid md:grid-cols-3 gap-2 items-end mt-2"}>
+                <input type="hidden" name="jobId" value={job.id} />
+                <Field label="Price"><Input name="price" inputMode="decimal" /></Field>
+                <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>
+                <Field label="Note"><Input name="note" maxLength={1000} /></Field>
+              </ActForm>
+            </details>
+          ))}
           {more(compact, saved ? <ActForm action={A.unsaveJobAction} submit="Unsave" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /></ActForm> : <ActForm action={A.saveJobAction} submit="Save for later" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /></ActForm>)}
         </>
       )}

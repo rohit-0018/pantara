@@ -12,7 +12,7 @@ export type Hue = { solid: string; room: string; deep: string };
 export const STATE_HUE: Record<string, Hue & { label: string; means: string }> = {
   draft:       { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Draft",       means: "Not posted yet" },
   open:        { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a", label: "Open",        means: "Nobody has taken this yet" },
-  accepted:    { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", label: "Held",        means: "Somebody is doing it now" },
+  accepted:    { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", label: "Taken",       means: "Somebody is doing it now" }, // not "Held": held is what money is (walkthrough 2026-10-17)
   delivered:   { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13", label: "Delivered",   means: "Done, waiting on the other side's tick" },
   confirmed:   { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", label: "Both ticked", means: "Both sides ticked it" },
   paid:        { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40", label: "Settled",     means: "Both ticked, and the money moved" },
@@ -34,12 +34,14 @@ export const JOURNEY = [
 
 export const cx = clsx;
 
-/** Compact money: £31,600 → "£31.6k"; the unit drawn smaller and quieter is the product's money grammar. */
-export function compact(minor: bigint | number | string, currency = "GBP"): { figure: string; unit: string; symbol: string; negative: boolean } {
+/** Compact money: £31,600 → "£31.6k"; the unit drawn smaller and quieter is the product's money grammar. Under £10,000 the figure is
+ *  exact (£1,755, £12.50): a rounded £1.8k beside a £1,755 payout told an operator to send £45 too much (design/21 walkthrough). */
+export function compact(minor: bigint | number | string, currency = "GBP", exact = false): { figure: string; unit: string; symbol: string; negative: boolean } {
   const n = Number(minor) / 100; const negative = n < 0; const v = Math.abs(n);
   const symbol = currency === "GBP" ? "£" : currency === "EUR" ? "€" : currency === "USD" ? "$" : "";
   const suffix = currency === "USDC" ? " USDC" : "";
   const f = (x: number, d: number) => (Number.isInteger(x) || d === 0 ? String(Math.round(x)) : x.toFixed(d).replace(/\.?0+$/, ""));
+  if (exact || v < 10_000) return { figure: v.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }), unit: suffix, symbol, negative };
   if (v >= 1_000_000) return { figure: f(v / 1_000_000, v >= 10_000_000 ? 1 : 2), unit: "m" + suffix, symbol, negative };
   if (v >= 1_000) return { figure: f(v / 1_000, v >= 100_000 ? 0 : 1), unit: "k" + suffix, symbol, negative };
   return { figure: f(v, v < 100 ? 2 : 0), unit: suffix, symbol, negative };
@@ -98,8 +100,8 @@ export function Fig({ value, label, prefix, unit, size = 32, tone, sub, classNam
 }
 
 /** Money as a figure. */
-export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, className }: { minor: bigint | number | string; currency?: string; size?: number; weight?: number; tone?: string; className?: string }) {
-  const m = compact(minor, currency);
+export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, className, exact }: { minor: bigint | number | string; currency?: string; size?: number; weight?: number; tone?: string; className?: string; /** every penny, at any size: amounts someone sends or is sent */ exact?: boolean }) {
+  const m = compact(minor, currency, exact);
   return <span className={clsx("whitespace-nowrap tracking-[-0.03em]", className)} style={{ fontSize: size, fontWeight: weight, color: tone }}>
     <span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.unit}</span>
   </span>;

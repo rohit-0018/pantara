@@ -21,7 +21,7 @@ function Item({ hue, amount, currency, top, line, todo, children }: { hue: strin
     <article className="rounded-[20px] bg-surface p-5 grid gap-3" style={{ boxShadow: `inset 4px 0 0 ${hue}` }}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="grid gap-0.5 min-w-0"><div className="text-[14px] font-semibold min-w-0 break-words">{top}</div><div className="text-[12.5px] text-ink-2">{line}</div></div>
-        <Money minor={amount} currency={currency} size={24} weight={800} />
+        <Money minor={amount} currency={currency} size={24} weight={800} exact />
       </div>
       <p className="text-[13px] text-ink"><b>To do:</b> {todo}</p>
       {children}
@@ -30,7 +30,7 @@ function Item({ hue, amount, currency, top, line, todo, children }: { hue: strin
 }
 
 const holdTop = (h: Hold) => <><Mono>{h.code}</Mono> · <Link className="underline" href={`/jobs/${h.code}`}>{h.title}</Link></>;
-const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
+const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
 
 export default async function OpsMoney() {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too

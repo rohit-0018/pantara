@@ -37,7 +37,7 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   await expect(page).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   code = page.url().split("/").pop()!;
   await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
-  await expect(page.getByText("£1,200")).toBeVisible();
+  await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
   await page.goto("/market");
   await expect(page.getByRole("link", { name: "Index the bridge events" })).toBeVisible();
 });

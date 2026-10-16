@@ -72,6 +72,8 @@ export async function whereItSits(jobId: string, viewer: Viewer) {
 }
 
 /** The day count between now and a deadline, whole days, negative when past (a figure, so it lives beside the queries that feed it). */
+/** Whole days, counted the way every card counts them (full days left, full days over), so one job never shows 18 and 19. */
 export function daysTo(deadline: Date, now = new Date()): number {
-  return Math.round((deadline.getTime() - now.getTime()) / 86_400_000);
+  const ms = deadline.getTime() - now.getTime();
+  return ms >= 0 ? Math.floor(ms / 86_400_000) : -Math.floor(-ms / 86_400_000);
 }

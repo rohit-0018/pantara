@@ -6,6 +6,8 @@ import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
 import { ScreenNote } from "./ScreenNote";
 import { signOutAction } from "@/app/_actions/auth";
+import { switchCompanyAction } from "@/app/_actions/settings";
+import { ActForm } from "./ActForm";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE } from "@/modules/assistant/guide";
 import { QuickFind } from "@/modules/search/ui/QuickFind";
@@ -26,7 +28,9 @@ export const MORE = [
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; children: React.ReactNode }) {
+type Mine = { id: string; name: string; kind: string; role: string };
+
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -71,7 +75,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, children }
         <header className="relative flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
           <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
-            ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</span>
+            ? <ActingAs actor={actor} companies={companies} />
             : <span>{actor.operator ? "Operator · " : ""}not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
@@ -101,5 +105,27 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, children }
         </nav>
       </div>
     </div>
+  );
+}
+
+/** Who you act as, said plainly (an individual works as themselves, with no role), and, for a person in more than one company,
+ *  a switch right there: it used to sit only in Settings, off-screen on a phone (walkthrough 2026-10-17). */
+function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
+  const me = companies.find((c) => c.id === actor.companyId);
+  const who = me?.kind === "individual"
+    ? <>You work as <b className="text-ink font-semibold">{actor.companyName}</b></>
+    : <>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</>;
+  const others = companies.filter((c) => c.id !== actor.companyId);
+  if (!others.length) return <span>{who}</span>;
+  return (
+    <details className="relative group">
+      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span aria-hidden className="text-ink-3 text-[11px]">▾</span><span className="sr-only">Switch company</span></summary>
+      <div className="absolute z-40 left-0 top-full mt-1 w-[min(320px,calc(100vw-2rem))] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
+        <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
+        {others.map((c) => (
+          <ActForm key={c.id} action={switchCompanyAction} submit={`${c.name} · ${c.kind === "individual" ? "just you" : c.role}`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:w-full [&_button]:justify-start"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+        ))}
+      </div>
+    </details>
   );
 }

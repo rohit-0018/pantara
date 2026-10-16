@@ -21,7 +21,7 @@ export function whoseMove(r: WorkRow, actor: Actor): string | null {
 
 /** The countdown in days, the way a person says it: 3 days left, 1 day over, due today. */
 function countdown(deadline: Date | string, now: number): { n: number; unit: string; over: boolean } {
-  const d = Math.ceil((new Date(deadline).getTime() - now) / DAY);
+  const ms = new Date(deadline).getTime() - now; const d = ms >= 0 ? Math.floor(ms / DAY) : -Math.floor(-ms / DAY); // full days, as every card counts
   if (d === 0) return { n: 0, unit: "due today", over: false };
   return { n: Math.abs(d), unit: `${Math.abs(d) === 1 ? "day" : "days"} ${d > 0 ? "left" : "over"}`, over: d < 0 };
 }

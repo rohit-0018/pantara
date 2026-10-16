@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
-import { opsCounts, opsBoard, dbReachable } from "@/modules/admin/queries";
+import { opsCounts, opsBoard, dbReachable, platformText } from "@/modules/admin/queries";
 import { PRoom, Label, H, Fig, Money, Journey, cx } from "@/ui/proto";
 
 export const metadata = { title: "Operator" };
@@ -29,9 +29,11 @@ function Amount({ list, size = 17 }: { list: Amounts | undefined; size?: number 
 export default async function OpsHome() {
   const reach = await dbReachable();
   if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
-  const [c, b, me] = await Promise.all([opsCounts(), opsBoard(), viewer()]);
+  const [c, b, me, bank] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details")]);
   const step = (k: string) => b.steps[k];
   const queues = [
+    // a payer funding by bank transfer is told to ask support for the account until this is set (walkthrough 2026-10-17)
+    ...(bank ? [] : [{ label: "Bank details to publish", n: 1, href: "/ops/settings", says: "Payers choosing bank transfer see no account to pay into. Publish the account on Host settings." }]),
     { label: "Transfers to confirm", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer says the money was sent. Nothing is held until you confirm it." },
     { label: "Money to send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Released holds and payouts members asked for. Send each one, then record the reference." },
     { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },

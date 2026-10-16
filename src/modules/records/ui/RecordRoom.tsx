@@ -19,7 +19,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
   return (
     <PRoom id="record" className="grid gap-6">
       <H right={<><a className="underline text-[13px]" href={`/record/${r.company.handle}`}>see it</a><a className="underline text-[13px]" href={`/record/${r.company.handle}?as=public`}>as a stranger</a></>} sub="What shows, to whom, in which order; and what is attached to prove it.">Your record</H>
-      <ActForm gate={gate()} action={A.setHeadlineAction} submit="Save headline" tone="dark" className="grid gap-3 rounded-[20px] bg-sunk p-5" follow={false}>
+      <ActForm gate={gate()} action={A.setHeadlineAction} submit="Save headline" keep tone="dark" className="grid gap-3 rounded-[20px] bg-sunk p-5" follow={false}>
         <Field label="Headline"><Input name="headline" defaultValue={r.company.headline ?? ""} maxLength={160} /></Field>
         <Field label="Short summary"><Textarea name="summary" defaultValue={r.company.summary ?? ""} rows={2} maxLength={600} /></Field>
       </ActForm>
@@ -27,13 +27,13 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         <div className="rounded-[20px] bg-sunk p-5 min-w-0">
           <Label>Who sees each field</Label>
           <div className="grid gap-1.5 mt-2">{HIDEABLE_FIELDS.map((f) => (
-            <ActForm gate={gate()} key={f} action={A.setVisibilityAction} submit="Set" tone="line" follow={false} className="grid grid-cols-[1fr_130px_auto] gap-2 items-center text-[13px]">
+            <ActForm gate={gate()} key={f} action={A.setVisibilityAction} submit="Set" keep tone="line" follow={false} className="grid grid-cols-[1fr_130px_auto] gap-2 items-center text-[13px]">
               <input type="hidden" name="field" value={f} /><span>{f.replace("_", " ")}</span>
               <Select name="audience" aria-label={`Who sees ${f.replace("_", " ")}`} defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
             </ActForm>
           ))}</div>
           <p className="text-[12px] text-ink-2 mt-2">The score, deliveries, concentration and &quot;since&quot; are computed and cannot be hidden.</p>
-          <ActForm gate={gate()} action={A.setScoreAudienceAction} submit="Set" tone="line" follow={false} className="mt-3 grid grid-cols-[1fr_130px_auto] gap-2 items-center text-[13px]"><span>score</span><Select name="audience" aria-label="Who sees the score" defaultValue={r.company.score_audience} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option></Select></ActForm>
+          <ActForm gate={gate()} action={A.setScoreAudienceAction} submit="Set" keep tone="line" follow={false} className="mt-3 grid grid-cols-[1fr_130px_auto] gap-2 items-center text-[13px]"><span>score</span><Select name="audience" aria-label="Who sees the score" defaultValue={r.company.score_audience} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option></Select></ActForm>
         </div>
         <div className="rounded-[20px] bg-sunk p-5 min-w-0">
           <Label>Sections and order</Label>
@@ -41,8 +41,8 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             <div><div className="text-[12.5px] text-ink-2 mb-1">Order, first to last</div><OrderList name="order" items={r.sections.map((s) => ({ id: s.section, label: s.section }))} /></div>
             <div className="grid gap-1">{SECTIONS.map((s) => <label key={s} className="flex gap-2"><input type="checkbox" name="shown" value={s} defaultChecked={r.sections.find((x) => x.section === s)?.shown ?? true} />{s}</label>)}</div>
           </ActForm>
-          <ActForm gate={gate()} action={A.attachProfileAction} submit="Save" tone="line" follow={false} className="mt-3"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={r.company.personal_profile_attached} /> Show personal profiles alongside the company record</label></ActForm>
-          <ActForm gate={gate()} action={A.toggleViewersAction} submit="Save" tone="line" follow={false} className="mt-2"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={!!r.views} /> Show me how many people opened my record, and from where</label></ActForm>
+          <ActForm gate={gate()} action={A.attachProfileAction} submit="Save" keep tone="line" follow={false} className="mt-3"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={r.company.personal_profile_attached} /> Show personal profiles alongside the company record</label></ActForm>
+          <ActForm gate={gate()} action={A.toggleViewersAction} submit="Save" keep tone="line" follow={false} className="mt-2"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={!!r.views} /> Show me how many people opened my record, and from where</label></ActForm>
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-4">

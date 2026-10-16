@@ -5,7 +5,7 @@ import "./globals.css";
 import { viewer } from "@/core/session";
 import { Shell } from "@/ui/Shell";
 import { unreadCount } from "@/core/notify";
-import { termsStatus } from "@/modules/accounts/queries";
+import { termsStatus, companiesOf } from "@/modules/accounts/queries";
 import { workInHand } from "@/modules/jobs/rail-queries";
 import { unreadMessages } from "@/modules/messages/queries";
 
@@ -27,10 +27,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // the rail's badges: work in hand and unread messages, for the company acted as
   const [work, inbox] = actor?.companyId ? await Promise.all([workInHand(actor.companyId), unreadMessages(actor.companyId)]) : [0, 0];
   const terms = actor ? (await termsStatus(actor.personId)).mustReaccept : false;
+  const companies = actor ? (await companiesOf(actor.personId)).filter((c) => c.state === "active" || c.state === "restricted") : []; // the bar's switcher
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body>
-        <Shell actor={actor} unread={unread} termsDue={terms} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell>
+        <Shell actor={actor} unread={unread} termsDue={terms} companies={companies} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell>
       </body>
     </html>
   );

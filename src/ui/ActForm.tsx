@@ -9,25 +9,29 @@ import { SAID_EVENT } from "./LastSaid";
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
+  /** A settings form: after a save it goes on showing what was saved rather than the values it was drawn with. */ keep?: boolean;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
-  // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password
+  // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
+  // `keep`, a saved form keeps showing what was saved too (a settings select snapped back to the old value until a reload).
   const sent = useRef<FormData | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; return action(prev, data); }, null);
   useEffect(() => {
     const f = formRef.current, data = sent.current;
-    if (!state || state.ok || !f || !data) return;
+    if (!state || (state.ok && !keep) || !f || !data) return;
+    const seen = new Map<string, number>(); // fields sharing a name (criteria) come back by position, not all as the first
     for (const el of Array.from(f.elements) as (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[]) {
       if (!el.name || el.type === "password" || el.type === "hidden" || el.type === "file" || el.type === "submit") continue;
-      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) { el.checked = data.getAll(el.name).includes(el.value); continue; }
-      const v = data.get(el.name); if (typeof v === "string") el.value = v;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) { put(el, "checked", data.getAll(el.name).includes(el.value)); continue; }
+      const i = seen.get(el.name) ?? 0; seen.set(el.name, i + 1);
+      const v = data.getAll(el.name)[i]; if (typeof v === "string") put(el, "value", v);
     }
-  }, [state]);
+  }, [state, keep]);
   const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
   const router = useRouter();
   const latest = useRef<Outcome | null>(null);
@@ -58,6 +62,14 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       </div>
     </form>
   );
+}
+
+/** Sets a field the way typing does, so a controlled field's state (a live preview) follows the restored value too. */
+function put(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, prop: "value" | "checked", v: string | boolean) {
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), prop)?.set;
+  if (setter) setter.call(el, v); else (el as unknown as Record<string, unknown>)[prop] = v;
+  el.dispatchEvent(new Event(el instanceof HTMLSelectElement || prop === "checked" ? "change" : "input", { bubbles: true }));
+  if (!(el instanceof HTMLSelectElement) && prop === "value") el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 export function Says({ outcome }: { outcome: Outcome | null }) {
