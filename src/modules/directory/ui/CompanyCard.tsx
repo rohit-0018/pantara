@@ -6,7 +6,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { Chip } from "@/ui/proto";
 import { DemoMark, Pill, Select } from "@/ui/prim";
-import { shortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
+import { shortlistAction, unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 import type { companies } from "../queries";
 
 type Row = Awaited<ReturnType<typeof companies>>[number];
@@ -46,7 +46,9 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
       {acting && c.mutuals > 0 && <p className="text-[12.5px] text-ink-2">{c.mutuals} {c.mutuals === 1 ? "company" : "companies"} you have both worked with</p>}
       {acting && (
         <div className="mt-auto pt-1 flex gap-2 flex-wrap items-start">
-          <ActForm gate={gate} action={shortlistAction} submit="Shortlist" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+          {listed // on the list already: the button takes it off again rather than repeat itself beside a Shortlisted mark
+            ? <ActForm gate={gate} action={unshortlistAction} submit="Remove from shortlist" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+            : <ActForm gate={gate} action={shortlistAction} submit="Shortlist" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>}
           <details className="group relative">
             <summary className="list-none cursor-pointer rounded-full border border-line px-4 py-2.5 text-[14px] font-semibold hover:bg-sunk [&::-webkit-details-marker]:hidden">More</summary>
             <div className="mt-2 grid gap-2 rounded-[16px] bg-sunk p-3 text-[13px] min-w-[240px]">

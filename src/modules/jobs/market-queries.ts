@@ -27,7 +27,7 @@ export async function marketDoor(viewer: Viewer) {
       // looked at by nobody but the poster, ever
       sql<number>`count(*) filter (where not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id))`.as("unlooked"),
       viewer?.companyId
-        ? sql<number>`count(*) filter (where exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked'))`.as("fits")
+        ? sql<number>`count(*) filter (where exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId})`.as("fits")
         : sql<number>`0`.as("fits"),
     ]).executeTakeFirst(),
     // every open job on the market, whoever may read it: the difference is what is withheld from this viewer (a number, never a title)
@@ -59,7 +59,7 @@ export async function marketCount(params: Omit<MarketParams, "sort" | "cursor" |
   if (params.paymentKind) q = q.where(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
   if (params.societyId) q = q.where("jobs.society_id", "=", params.societyId);
   if (params.q) q = q.where(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
-  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked')`);
+  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId}`);
   if (params.recut) q = q.where("jobs.reposted_from", "is not", null);
   const r = await q.executeTakeFirst();
   return Number(r?.n ?? 0);

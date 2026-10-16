@@ -105,8 +105,9 @@ export default async function Settings() {
       </SettingsRoom>
 
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
+        {/* the current device and the five most recent first; the rest folded, so a long history is not a wall of End buttons */}
         <div className="grid gap-2">
-          {sessions.map((s) => (
+          {[...sessions].sort((a, z) => Number(z.current) - Number(a.current) || +new Date(z.last_seen_at) - +new Date(a.last_seen_at)).map((s, i) => i >= 6 ? null : (
             <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <div className="text-[13.5px] min-w-0">
                 <div className="font-semibold">{s.device_label}{s.current && <Pill className="ml-2">this device</Pill>}</div>
@@ -115,6 +116,7 @@ export default async function Settings() {
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>
             </div>
           ))}
+          {sessions.length > 6 && <p className="text-[12.5px] text-ink-2">And {sessions.length - 6} older {sessions.length - 6 === 1 ? "session" : "sessions"}: the button below ends every one but this device.</p>}
         </div>
         {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false}><span /></ActForm>}
       </SettingsRoom>

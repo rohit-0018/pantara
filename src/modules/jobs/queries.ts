@@ -52,7 +52,7 @@ export async function market(params: MarketParams, viewer: Viewer) {
   if (params.paymentKind) q = q.where(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
   if (params.societyId) q = q.where("jobs.society_id", "=", params.societyId);
   if (params.q) q = q.where(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
-  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked')`);
+  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId}`);
   if (params.recut) q = q.where("jobs.reposted_from", "is not", null);
   const sort = params.sort ?? "newest";
   if (sort === "price_asc") q = q.orderBy("jobs.price", "asc").orderBy("jobs.id", "asc");

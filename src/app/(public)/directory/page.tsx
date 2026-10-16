@@ -89,7 +89,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory" } : { label: "Be the first", href: "/join" }} />
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {rows.map((c) => <CompanyCard key={c.id} c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} />)}
+          {rows.filter((c) => c.id !== actor?.companyId).map((c) => <CompanyCard key={c.id} c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} />)}
         </div>
       )}
       <section id="meet" className="grid gap-3 scroll-mt-6" aria-labelledby="meet-h">

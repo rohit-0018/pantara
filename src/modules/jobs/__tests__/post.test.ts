@@ -32,9 +32,12 @@ describe("posting", () => {
     expect(job!.criteria.map((c) => c.text)).toEqual(["Report delivered", "Findings triaged"]);
     expect(job!.paymentTerms.hold).toBe("on_accept");
     expect((await market({}, null)).rows.map((r) => r.code)).toContain(code);
-    expect((await market({ fits: true }, actor)).rows.map((r) => r.code)).not.toContain(code); // Figure 9 "Fits my record": a field you have worked in
-    await db().insertInto("company_fields").values({ company_id: co.id, field_id: "PR", kind: "worked" }).onConflict((oc) => oc.doNothing()).execute();
-    expect((await market({ fits: true }, actor)).rows.map((r) => r.code)).toContain(code);
+    // Figure 9 "Fits my record": a field you have worked in, and never your own job (walkthrough 2026-10-17)
+    const taker = await poster();
+    expect((await market({ fits: true }, taker.actor)).rows.map((r) => r.code)).not.toContain(code);
+    await db().insertInto("company_fields").values([{ company_id: taker.co.id, field_id: "PR", kind: "worked" }, { company_id: co.id, field_id: "PR", kind: "worked" }]).onConflict((oc) => oc.doNothing()).execute();
+    expect((await market({ fits: true }, taker.actor)).rows.map((r) => r.code)).toContain(code);
+    expect((await market({ fits: true }, actor)).rows.map((r) => r.code)).not.toContain(code);
     expect((await market({ recut: true }, null)).rows.map((r) => r.code)).not.toContain(code); // "Re-cut": only jobs posted again from an earlier one
     await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", co.id).execute(); // the poster's score on the market follows its audience (§How a record looks · 5)
     expect((await market({}, null)).rows.find((r) => r.code === code)!.poster_score).toBeNull();

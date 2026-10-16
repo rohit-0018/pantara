@@ -99,11 +99,12 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const primary = !actor ? (job.state === "open" ? { href: `/enter?to=/jobs/${job.code}`, label: "Sign in to take it" } : null)
     : !actor.companyId ? null
     : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
-    : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Your side of it" }
+    : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
+    : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
     : job.state === "accepted" && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
-    : { href: "#timeline", label: "What is happening to it" };
+    : null; // nothing for this reader to do: no bright button (it used to say "What is happening to it" even on a settled job)
 
   // ── how it is paid: when, and in what ──
   const upfront = (job.price * BigInt(job.paymentTerms.upfrontPct)) / 100n;
@@ -181,7 +182,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
               <Money minor={job.price} currency={job.currency} size={44} weight={800} tone={sh.deep} className="font-display" />
-              <span className="text-[13px] capitalize" style={{ color: "var(--room-ink-2)" }}>{kinds}</span>
+              <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>{kinds.charAt(0).toUpperCase() + kinds.slice(1)}</span>
               <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-ink)" } : { background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{payLine}</span>
               {job.deadline ? (
                 <div className="grid gap-1.5 w-[220px] max-w-full">

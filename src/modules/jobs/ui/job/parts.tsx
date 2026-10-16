@@ -25,7 +25,7 @@ export function WhatIsLeft({ rows, end }: { rows: { key: string; label: React.Re
           <li key={r.key} className="grid grid-cols-[14px_minmax(0,1fr)_auto] gap-2.5 items-baseline text-[13px] leading-[1.45]">
             <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
             <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
-            <span className="text-[11.5px] font-mono text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ?? "open"}</span>
+            <span className="text-[11.5px] font-mono text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : "to check"}</span>
           </li>
         ))}
       </ol>
@@ -78,7 +78,7 @@ export function Party({ label, name, handle, score, confirmed }: { label: string
       <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate">{name}</span></Link>
       <div className="flex items-center gap-2.5">
         {score !== null && <span aria-hidden className="h-[5px] w-[60px] rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-verified" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></span>}
-        <span className="font-mono text-[11.5px] text-ink-3">{score !== null ? `${score} · ` : "score not shown to you · "}{confirmed} confirmed</span>
+        <span className="font-mono text-[11.5px] text-ink-3">{score !== null ? `score ${score} · ` : "score not shown to you · "}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed, either side</span>
       </div>
     </div>
   );
