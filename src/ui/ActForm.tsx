@@ -14,7 +14,20 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
+  // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password
+  const sent = useRef<FormData | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; return action(prev, data); }, null);
+  useEffect(() => {
+    const f = formRef.current, data = sent.current;
+    if (!state || state.ok || !f || !data) return;
+    for (const el of Array.from(f.elements) as (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[]) {
+      if (!el.name || el.type === "password" || el.type === "hidden" || el.type === "file" || el.type === "submit") continue;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) { el.checked = data.getAll(el.name).includes(el.value); continue; }
+      const v = data.get(el.name); if (typeof v === "string") el.value = v;
+    }
+  }, [state]);
   const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
   const router = useRouter();
   const latest = useRef<Outcome | null>(null);
@@ -36,7 +49,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   }, [state, router, follow, onDone]);
   if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
-    <form action={formAction} className={className}>
+    <form ref={formRef} action={formAction} className={className}>
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         <Button type="submit" tone={tone} disabled={pending}>{pending ? "…" : submit}</Button>

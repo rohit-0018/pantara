@@ -61,11 +61,11 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
   const list = await db().selectFrom("shortlists").select("id").where("company_id", "=", companyId).executeTakeFirst();
   if (!list) return [];
   const rows = await db().selectFrom("shortlist_items as s").innerJoin("companies as c", "c.id", "s.company_id").leftJoin("availability as a", "a.company_id", "c.id")
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<string>`coalesce(sum(price), 0)::text`.as("volume"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
-    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.state", "s.note", "s.added_at", "d.deliveries", "d.volume", "d.last_delivered", "a.available",
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<string>`coalesce(sum(price) filter (where currency = 'GBP'), 0)::text`.as("volume"), sql<number>`count(*) filter (where currency <> 'GBP')`.as("other_currency"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
+    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.state", "s.note", "s.added_at", "d.deliveries", "d.volume", "d.other_currency", "d.last_delivered", "a.available",
       sql<string[]>`coalesce((select array_agg(f.name order by f.position) from company_fields cf join fields f on f.id = cf.field_id where cf.company_id = c.id and cf.kind = 'worked'), '{}')`.as("fields")])
     .where("s.shortlist_id", "=", list.id).orderBy("s.added_at", "desc").execute();
-  return (await redactForViewer(db(), viewer, rows)).map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), volume: BigInt(r.volume ?? "0"), components: r.score === null ? null : (r.score_components as Components) }));
+  return (await redactForViewer(db(), viewer, rows)).map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), volume: BigInt(r.volume ?? "0"), otherCurrency: Number(r.other_currency ?? 0), components: r.score === null ? null : (r.score_components as Components) }));
 }
 
 /** Suppliers for a posted job: who has delivered confirmed work in that field, most first; nothing when nobody has (SPEC §Finding a company · 10, U4). */

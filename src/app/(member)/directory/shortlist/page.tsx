@@ -54,7 +54,7 @@ export default async function Shortlist() {
                 <div className="grid grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden text-center">
                   <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.score === null ? "–" : c.score}</span><span className="text-[11.5px] text-ink-2">{c.score === null ? "score private" : "score"}</span></div>
                   <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.deliveries}</span><span className="text-[11.5px] text-ink-2">delivered</span></div>
-                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{fmt(c.volume, "GBP")}</span><span className="text-[11.5px] text-ink-2">volume</span></div>
+                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{fmt(c.volume, "GBP")}</span><span className="text-[11.5px] text-ink-2">volume in GBP{c.otherCurrency > 0 && <> · {c.otherCurrency} more in other currencies</>}</span></div>
                 </div>
                 {c.components?.identity && (
                   <div className="grid grid-cols-4 gap-2" aria-label="The score's four parts">
