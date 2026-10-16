@@ -25,7 +25,7 @@ export const MORE = [
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
-export function Shell({ actor, unread, termsDue = false, children }: { actor: Actor | null; unread: number; termsDue?: boolean; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -52,7 +52,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
         <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
-        <RailNav places={places} />
+        <RailNav places={places} badges={badges} />
         <Link href="/search" className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink mt-1">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
         </Link>
