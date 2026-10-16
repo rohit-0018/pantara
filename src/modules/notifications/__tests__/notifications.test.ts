@@ -4,7 +4,7 @@ import { notify } from "@/core/notify";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
 import { read, readAll, setPref } from "../acts/read";
-import { inbox, prefsOf } from "../queries";
+import { inbox, prefsOf, countsOf } from "../queries";
 import { actorFor, makePerson, outbox } from "../../../../tests/setup/helpers";
 
 describe("notifications", () => {
@@ -22,6 +22,19 @@ describe("notifications", () => {
     await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "x", title: "Two", href: "/" }));
     expect((await readAll({}, { actor })).ok).toBe(true);
     expect((await inbox(me.id)).every((n) => n.read_at !== null)).toBe(true);
+  });
+
+  it("the page's chips: a category narrows the list, and each category counts its rows and its unread", async () => {
+    // @spec §Notifications · 1, 2
+    const me = await makePerson();
+    const actor = await actorFor(me.id);
+    const job = await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "job.accepted", title: "Accepted", href: "/jobs/J-1" }));
+    await tx((t) => notify(t, { personId: me.id, category: "money", kind: "hold.funded", title: "Funded", href: "/money" }));
+    expect((await inbox(me.id, { category: "money" })).map((n) => n.title)).toEqual(["Funded"]);
+    await read({ id: job }, { actor });
+    const counts = await countsOf(me.id);
+    expect(counts.find((c) => c.category === "jobs")).toMatchObject({ n: 1, unread: 0 });
+    expect(counts.find((c) => c.category === "money")).toMatchObject({ n: 1, unread: 1 });
   });
 
   it("preferences govern the list and the mailer: off/off drops the row, email off is never digested, product off is mail-only; digest batches; security cannot be turned off", async () => {

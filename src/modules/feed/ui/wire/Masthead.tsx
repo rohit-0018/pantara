@@ -32,10 +32,14 @@ export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate
           <Chip href="/wire" active={lens.kind === "all"} hue={WIRE_HUE} count={counts.everything}>Everything</Chip>
         </nav>
       </div>
-      <p className="text-[13.5px] text-ink-2 max-w-[70ch]">The public feed. Every post carries its company&apos;s confirmed record next to its name.</p>
-      <nav aria-label="Fields" className="flex gap-1.5 flex-wrap">
-        {fields.map((f) => <Chip key={f.id} href={`/wire?field=${f.id}`} active={lens.kind === "field" && lens.fieldId === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }} className="min-h-7 px-3 text-[12px]">{f.name}</Chip>)}
-      </nav>
+      <details className="group [&>summary::-webkit-details-marker]:hidden" open={lens.kind === "field"}>
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line">
+          {lens.kind === "field" ? fieldName(lens.fieldId) : "By field"}<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <nav aria-label="Fields" className="flex gap-1.5 flex-wrap mt-2">
+          {fields.map((f) => <Chip key={f.id} href={`/wire?field=${f.id}`} active={lens.kind === "field" && lens.fieldId === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }} className="min-h-7 px-3 text-[12px]">{f.name}</Chip>)}
+        </nav>
+      </details>
       {canFollow && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
           <span className="text-ink-3">Following:</span>{follows.length === 0 && <span className="text-ink-3">nothing yet</span>}

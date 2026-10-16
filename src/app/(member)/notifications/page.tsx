@@ -1,41 +1,49 @@
-import { fmtDateTime } from "@/core/when";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
-import { inbox } from "@/modules/notifications/queries";
-import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
+import { inbox, countsOf } from "@/modules/notifications/queries";
+import { CATEGORIES } from "@/modules/notifications/schema";
+import { NoticeList, CATEGORY_HUE } from "@/modules/notifications/ui/NoticeList";
+import { PRoom, Chip } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
-import { readAction, readAllAction } from "@/app/_actions/notifications";
+import { readAllAction } from "@/app/_actions/notifications";
 import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Notifications" };
 
-export default async function Notifications() {
+export default async function Notifications({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+  const sp = await searchParams;
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/notifications");
-  const rows = await inbox(actor.personId);
-  const unread = rows.filter((r) => !r.read_at).length;
+  const category = (CATEGORIES as readonly string[]).includes(sp.c ?? "") ? sp.c : undefined;
+  const [rows, counts] = await Promise.all([inbox(actor.personId, { category }), countsOf(actor.personId)]);
+  const unread = counts.reduce((a, c) => a + c.unread, 0);
+  const total = counts.reduce((a, c) => a + c.n, 0);
+  // eslint-disable-next-line react-hooks/purity -- Today and Yesterday are read off the moment the page was rendered
+  const now = Date.now();
   return (
-    <Room>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div><Display>Notifications</Display><Lead className="mt-2">Everything that needs you, newest first. Each one opens the thing it is about.</Lead></div>
-        {unread > 0 && <ActForm action={readAllAction} submit="Mark all read" tone="quiet" follow={false}><span /></ActForm>}
-      </div>
-      {rows.length === 0 ? <div className="mt-6"><EmptyState title="Nothing yet" what="When somebody accepts your job, writes to you, or your account changes, it shows here and goes to your email the way you set in Settings." next={{ label: "Notification settings", href: "/settings#notifications" }} /></div> : (
-        <div className="grid gap-2 mt-5">
-          {rows.map((n) => (
-            <Card key={n.id} tone={n.read_at ? "paper" : "sunk"} className="py-3 flex items-center justify-between gap-3 flex-wrap">
-              <div className="text-[13.5px] min-w-0">
-                <div className={n.read_at ? "" : "font-semibold"}>{n.title} <Pill className="ml-1">{stateWord("category", n.category)}</Pill></div>
-                {n.body && <div className="text-ink-2 mt-0.5">{n.body}</div>}
-                <div className="text-ink-3 text-[12px] mt-0.5">{fmtDateTime(n.created_at, actor.settings)}</div>
-              </div>
-              {n.read_at ? <Link href={n.href} className="underline text-[13px]">Open</Link> : <ActForm action={readAction} submit="Open" tone="line"><input type="hidden" name="id" value={n.id} /></ActForm>}
-            </Card>
-          ))}
+    <div className="grid gap-6 pt-2 max-w-[920px]">
+      <PRoom className="grid gap-5">
+        <div className="flex items-end justify-between gap-5 flex-wrap">
+          <div className="grid gap-2 min-w-0">
+            <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Notifications</h1>
+            <p className="text-[14px] text-ink-2">{unread > 0 ? <><b className="text-ink">{unread}</b> unread. Each one opens the thing it is about.</> : total > 0 ? "All read. Each one opens the thing it is about." : "Nothing yet."}</p>
+          </div>
+          {unread > 0 && <ActForm action={readAllAction} submit="Mark all read" tone="brand" follow={false} className="[&>div]:mt-0"><span /></ActForm>}
         </div>
-      )}
-    </Room>
+        {counts.length > 1 && (
+          <nav aria-label="Category" className="flex gap-2 flex-wrap">
+            <Chip href="/notifications" active={!category} count={total}>Everything</Chip>
+            {CATEGORIES.filter((c) => counts.some((x) => x.category === c)).map((c) => {
+              const x = counts.find((k) => k.category === c)!;
+              return <Chip key={c} href={`/notifications?c=${c}`} active={category === c} hue={CATEGORY_HUE[c]} count={x.unread || x.n}>{stateWord("category", c)}{x.unread > 0 && <span className="sr-only"> unread</span>}</Chip>;
+            })}
+          </nav>
+        )}
+      </PRoom>
+      {rows.length === 0
+        ? <EmptyState title={category ? `Nothing in ${stateWord("category", category)}` : "Nothing yet"} what={category ? "Nothing in this category yet." : "When somebody accepts your job, writes to you, or your account changes, it shows here and goes to your email the way you set in Settings."} next={category ? { label: "See everything", href: "/notifications" } : { label: "Notification settings", href: "/settings#notifications" }} />
+        : <NoticeList rows={rows} tz={actor.settings} now={now} />}
+    </div>
   );
 }

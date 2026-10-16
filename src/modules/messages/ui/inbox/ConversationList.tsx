@@ -1,5 +1,5 @@
-// The left pane (prototype InboxView): kind tabs with their unread counts, the search, and one row per conversation with its
-// title, last line, kind and age; an unread one carries the brand rule and its count, the open one is filled with ink.
+// The left pane, read like a messenger (prototype InboxView): kind tabs with their unread counts, the search, and one row per
+// conversation with its mark, name, age and latest line; an unread one is bold with its count, the open one is filled with ink.
 import Link from "next/link";
 import { cx, Chip, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -16,8 +16,8 @@ export function titleOf(c: { kind: string; title: string | null; job_code?: stri
   return c.title ?? c.others.map((o) => o.name).join(", ");
 }
 
-export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now }: {
-  all: Row[]; rows: Row[]; kind: string; archived: boolean; q?: string; hits: Hit[]; openId?: string; tz: Fmt; now: number;
+export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me }: {
+  all: Row[]; rows: Row[]; kind: string; archived: boolean; q?: string; hits: Hit[]; openId?: string; tz: Fmt; now: number; me: string;
 }) {
   const keep = (k: string) => (k ? `/inbox?kind=${k}${archived ? "&archived=1" : ""}` : archived ? "/inbox?archived=1" : "/inbox");
   const unreadOf = (k: string) => all.filter((c) => c.unread > 0 && (!k || c.kind === k)).length;
@@ -39,40 +39,46 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
           ))}
         </ul>
       )}
-      <div className="grid gap-1 lg:max-h-[calc(100dvh-260px)] lg:overflow-y-auto lg:overscroll-contain">
+      <ul className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden max-h-[440px] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-260px)]" aria-label="Conversations">
+        {rows.length === 0 && all.length > 0 && <li className="px-3.5 py-3 text-[13px] text-ink-2">{archived ? "Nothing archived." : "No conversations in this view."}</li>}
         {rows.map((c) => {
           const on = c.id === openId;
-          const who = c.others.length > 3 ? `${c.others.length} people` : c.others.map((o) => o.name).join(", ");
+          const name = titleOf(c);
+          const fromMe = c.last?.company_id === me;
+          const line = c.last ? `${fromMe ? "You: " : ""}${c.last.body.slice(0, 90) || "a file"}` : c.kind === "job" ? "The room is open. Say hello." : "No messages yet";
           return (
-            <Link key={c.id} href={`/inbox/${c.id}${qs ? `?${qs}` : ""}`} aria-current={on ? "page" : undefined}
-              className={cx("block rounded-[20px] px-3.5 py-3 min-w-0", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
-              <div className="flex items-center justify-between gap-2.5 min-w-0">
-                <span className="inline-flex items-center gap-2 min-w-0">
-                  <KindMark kind={c.kind} name={c.others[0]?.name} />
-                  <span className={cx("text-[13px] truncate", c.unread ? "font-[750]" : "font-[650]")}>
-                    {c.kind === "job" && <span className="font-mono text-[11.5px] mr-1.5">{c.job_code}</span>}{titleOf(c)}
+            <li key={c.id}>
+              <Link href={`/inbox/${c.id}${qs ? `?${qs}` : ""}`} aria-current={on ? "page" : undefined}
+                className={cx("grid grid-cols-[40px_minmax(0,1fr)] gap-3 items-center rounded-[14px] px-2.5 py-2.5 min-w-0", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
+                <Avatar kind={c.kind} name={c.kind === "job" ? c.others[0]?.name ?? name : name} code={c.job_code} />
+                <span className="grid gap-0.5 min-w-0">
+                  <span className="flex items-baseline justify-between gap-2 min-w-0">
+                    <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
+                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5">{c.job_code}</span>}{name}
+                    </span>
+                    <span className={cx("font-mono text-[11px] shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
+                  </span>
+                  <span className="flex items-center justify-between gap-2 min-w-0">
+                    <span className={cx("text-[13px] truncate", on ? "text-oink-2" : c.unread ? "text-ink font-medium" : "text-ink-2")}>{line}</span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {c.muted && <span className="text-[11px] font-semibold" style={{ color: on ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>muted</span>}
+                      {c.kind === "job" && c.job_state && !on && <StateMark state={c.job_state} size="sm" />}
+                      {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-ink text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
+                    </span>
                   </span>
                 </span>
-                {c.unread > 0 && <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] font-semibold" style={{ color: on ? "var(--color-paper)" : "var(--color-brand-ink)" }}><span aria-hidden className="w-[3px] h-3 rounded-[2px] bg-brand" />{c.unread} new</span>}
-              </div>
-              <p className={cx("mt-1.5 text-[13px] truncate", on ? "text-oink-2" : "text-ink-2")}>{c.last ? c.last.body.slice(0, 80) || "a file" : "no messages yet"}</p>
-              <div className={cx("mt-1.5 flex items-center justify-between gap-2 text-[11.5px]", on ? "text-oink-3" : "text-ink-3")}>
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                  <span className="truncate">{c.kind === "job" ? "Job room" : c.kind === "society" ? "Society" : "Direct"}{who ? ` · ${who}` : ""}</span>
-                  {c.kind === "job" && c.job_state && <StateMark state={c.job_state} size="sm" />}
-                  {c.muted && <span className="rounded-full px-2 py-0.5 bg-sunk text-ink-2 text-[11px] font-semibold">muted</span>}
-                </span>
-                <span className="font-mono shrink-0">{since(c.last?.created_at ?? c.created_at, now)}</span>
-              </div>
-            </Link>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
 
-function KindMark({ kind, name }: { kind: string; name?: string }) {
-  const s = kind === "job" ? { bg: "var(--color-held-room)", fg: "var(--color-held-deep)", t: "J" } : kind === "society" ? { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)", t: "S" } : { bg: "var(--color-d-fe-room)", fg: "var(--color-d-fe-deep)", t: (name ?? "?").slice(0, 1).toUpperCase() };
-  return <span aria-hidden className="w-[22px] h-[22px] shrink-0 rounded-[7px] grid place-items-center text-[10.5px] font-bold" style={{ background: s.bg, color: s.fg }}>{s.t}</span>;
+/** A conversation's face: the other company's initials in a round avatar; a job room in the held room's square with its field letters. */
+function Avatar({ kind, name, code }: { kind: string; name: string; code?: string | null }) {
+  const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+  const s = kind === "job" ? { bg: "var(--color-held-room)", fg: "var(--color-held-deep)", r: "12px", t: code?.slice(2, 4) ?? "J" } : kind === "society" ? { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)", r: "12px", t: ini } : { bg: "var(--color-d-fe-room)", fg: "var(--color-d-fe-deep)", r: "9999px", t: ini };
+  return <span aria-hidden className="w-10 h-10 grid place-items-center text-[13px] font-bold font-display shrink-0" style={{ background: s.bg, color: s.fg, borderRadius: s.r }}>{s.t}</span>;
 }

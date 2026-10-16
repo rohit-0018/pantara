@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fig, Label } from "@/ui/proto";
 
-export function InboxHead({ oldest, waiting, requests, unread, rooms, archived }: { oldest: string | null; waiting: number; requests: number; unread: number; rooms: number; archived: boolean }) {
+export function InboxHead({ oldest, oldestId, waiting, requests, unread, rooms, archived }: { oldest: string | null; oldestId: string | null; waiting: number; requests: number; unread: number; rooms: number; archived: boolean }) {
   return (
     <header className="flex items-end justify-between gap-5 flex-wrap px-0.5 pb-1">
       <div className="grid gap-1.5 min-w-0">
@@ -14,9 +14,9 @@ export function InboxHead({ oldest, waiting, requests, unread, rooms, archived }
           <Label className="tracking-[0.16em]">{oldest ? <>Oldest has waited <span className="font-mono text-ink-2">{oldest}</span></> : archived ? "Inbox · archived" : "Inbox"}</Label>
         </span>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[44px]">What needs an answer</h1>
-        <p className="text-[13px] text-ink-2 max-w-[52ch] leading-[1.5]">Private messages, and the rooms that build themselves: one opens for each job you are in, with both parties.</p>
+        <p className="text-[13px] text-ink-2 max-w-[52ch] leading-[1.5]">Messages with other companies, and a room for every job you are in.</p>
         <div className="flex gap-2.5 flex-wrap pt-1.5">
-          {waiting > 0 && <Link href="#waiting" className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Answer it{oldest ? ` · waited ${oldest}` : ""}</Link>}
+          {waiting > 0 && <Link href={oldestId ? `#${oldestId}` : "#waiting"} className="inline-flex items-center min-h-12 px-6 rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Answer it{oldest ? ` · waited ${oldest}` : ""}</Link>}
           <Link href="/inbox/requests" className="inline-flex items-center min-h-12 px-5 rounded-full bg-sunk text-ink text-[14px] font-semibold hover:bg-line">Requests{requests ? ` · ${requests}` : ""}</Link>
         </div>
       </div>

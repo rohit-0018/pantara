@@ -43,16 +43,17 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const writing = target && target.company.id !== me ? target.company : null;
   return (
     <div className="grid gap-7 pt-2 min-w-0">
-      <InboxHead oldest={oldest} waiting={waiting.length} requests={requests} unread={unread} rooms={rooms} archived={archived} />
-      <div className="grid gap-5 items-start lg:grid-cols-[320px_minmax(0,1fr)]">
-        <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} />
+      <InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.length} requests={requests} unread={unread} rooms={rooms} archived={archived} />
+      <div className="grid gap-5 items-start lg:grid-cols-[360px_minmax(0,1fr)]">
+        <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} />
         {writing ? <WritePane company={writing} gate={gate()} />
+          : waiting.length > 0 ? <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
           : rows.length === 0 ? <EmptyState title={archived ? "Nothing archived" : "No conversations yet"} what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} />
-          : <section className="rounded-[40px] bg-surface px-6 py-8 md:px-10 grid gap-3 content-start min-h-[240px]" aria-label="Conversation">
-              <Empty title="Pick a conversation">Open one on the left to read it and answer; reading it is what marks it read. {unread > 0 ? `${unread} unread across your rooms.` : "Nothing unread."}</Empty>
+          : <section className="rounded-[40px] bg-surface px-6 py-8 md:px-10 grid gap-3 content-start" aria-label="Conversation">
+              <Empty title="Nothing waits on you">Open a conversation to read it and answer; reading it is what marks it read. {unread > 0 ? `${unread} unread across your rooms.` : "Nothing unread."}</Empty>
             </section>}
       </div>
-      <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
+      {writing && <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />}
       <Closing reach={reach} rooms={rooms} />
     </div>
   );
