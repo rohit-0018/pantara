@@ -90,7 +90,7 @@ describe("the network", () => {
     await openTo({ otherCompanyId: me.co.id, audience: "parties" }, { actor: them.actor }); // either side closes it again
     expect(await pair(me.co.id, them.co.handle, stranger.actor)).toBeNull();
     // every surface naming both companies links to the pair page (U3): a grep
-    for (const f of ["src/app/(member)/network/page.tsx", "src/app/(member)/inbox/[id]/page.tsx", "src/app/(public)/record/[handle]/page.tsx", "src/app/(member)/jobs/[code]/page.tsx"]) {
+    for (const f of ["src/app/(member)/network/page.tsx", "src/modules/messages/ui/inbox/ThreadPane.tsx" /* the conversation pane the inbox page renders */, "src/app/(public)/record/[handle]/page.tsx", "src/app/(member)/jobs/[code]/page.tsx"]) {
       expect(readFileSync(join(process.cwd(), f), "utf8").includes("/with/") || readFileSync(join(process.cwd(), f), "utf8").includes("PairLink"), `${f} does not link to the shared page`).toBe(true);
     }
   });

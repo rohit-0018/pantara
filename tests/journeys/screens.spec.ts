@@ -38,7 +38,7 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
-  await expect(page.getByRole("link", { name: "Money" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
   await page.locator("summary", { hasText: "More" }).click();
   for (const name of ["Money", "SEO", "Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   for (const p of MEMBER) {

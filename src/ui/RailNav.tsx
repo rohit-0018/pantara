@@ -1,0 +1,78 @@
+"use client";
+// The rail's places as the prototype draws them (legacy/src/components/Nav.tsx): numbered tiles, the active one filled in the
+// place's own hue, a count badge where something waits. ⌘0 goes Home, ⌘1–⌘5 jump to the numbered places.
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { Icon, type IconName } from "./icons";
+
+export type RailPlace = { n: string; label: string; href: string; icon: IconName };
+
+// each place wears a hue from the field palette, as the prototype's SURFACE_HUE does; ink is dark on the light ones
+const HUE: Record<string, { solid: string; ink: string }> = {
+  "/": { solid: "#ff4d2e", ink: "#1b1420" },
+  "/market": { solid: "#2f6fed", ink: "#ffffff" },
+  "/work": { solid: "#ff4d2e", ink: "#1b1420" },
+  "/inbox": { solid: "#8b47e0", ink: "#ffffff" },
+  "/wire": { solid: "#e02b54", ink: "#ffffff" },
+  "/directory": { solid: "#0fa8a0", ink: "#ffffff" },
+  "/ops": { solid: "#160c27", ink: "#ffffff" },
+  "/settings": { solid: "#5f7392", ink: "#ffffff" },
+};
+
+export function RailNav({ places, badges = {} }: { places: readonly RailPlace[]; badges?: Record<string, number> }) {
+  const path = usePathname() ?? "/";
+  const router = useRouter();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "0") { e.preventDefault(); router.push("/"); return; }
+      const n = Number(e.key);
+      if (n >= 1 && n <= places.length) { e.preventDefault(); router.push(places[n - 1]!.href); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [places, router]);
+  return (
+    <nav aria-label="Places" className="grid gap-1 w-full px-2">
+      {places.map((p, i) => {
+        const active = p.href === "/" ? path === "/" : path === p.href || path.startsWith(`${p.href}/`);
+        const hue = HUE[p.href] ?? { solid: "#1b1420", ink: "#ffffff" };
+        const badge = badges[p.href] ?? 0;
+        return (
+          <Link key={p.href} href={p.href} title={`${p.label}  ⌘${i + 1}`} aria-current={active ? "page" : undefined}
+            className="relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-sunk"
+            style={active ? { background: hue.solid, color: hue.ink } : { color: "var(--color-ink-2)" }}>
+            {!active && <span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full" style={{ background: hue.solid, opacity: 0.55 }} />}
+            <span className="text-[9.5px] font-mono">{p.n}</span>
+            <Icon name={p.icon} />
+            <span className="text-[10px] font-semibold">{p.label}</span>
+            {badge > 0 && <span className="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center" aria-label={`${badge} waiting`}>{badge > 99 ? "99+" : badge}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** "You are in <place>" in the top bar, read from the same guide the notes and the assistant use. */
+export function PlaceCrumb({ names }: { names: Record<string, string> }) {
+  const path = usePathname() ?? "/";
+  const key = Object.keys(names).filter((k) => (k === "/" ? path === "/" : path === k || path.startsWith(`${k}/`))).sort((a, b) => b.length - a.length)[0];
+  const name = key ? names[key] : null;
+  if (!name) return null;
+  return <span className="font-semibold text-ink text-[14px] tracking-[-0.02em] whitespace-nowrap">{name}</span>;
+}
+
+/** The prompt pill at the top right: asks the assistant about the page you are on. */
+export function AskPill() {
+  const path = usePathname() ?? "/";
+  if (path.startsWith("/assistant")) return null;
+  return (
+    <Link href={`/assistant?about=${encodeURIComponent(path)}`} className="hidden md:inline-flex items-center gap-2 h-8 pl-3 pr-1.5 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk">
+      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" />Ask Pantara anything<span className="font-mono text-[10.5px] rounded-full bg-sunk px-1.5 py-0.5">help</span>
+    </Link>
+  );
+}

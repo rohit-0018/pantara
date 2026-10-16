@@ -1,0 +1,149 @@
+// The pieces of a job page in the prototype's visual language (legacy/src/app/brick/[code]/page.tsx): what is left before it pays,
+// the five steps with dates and who, the two ticks, the parties with their standing, a job row, the project roll. Server-safe; no data reads.
+import Link from "next/link";
+import { clsx } from "clsx";
+import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
+
+/** A card on the page: 20px corners, white on the paper, no shadow. */
+export function Card({ children, className, id, tone = "surface" }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft" }) {
+  return <div id={id} className={clsx("rounded-[20px] p-5 min-w-0", tone === "surface" ? "bg-surface" : tone === "sunk" ? "bg-sunk" : "bg-brand-soft", className)}>{children}</div>;
+}
+
+/** A section of the left column: a heading with its claim, then its cards. */
+export function Section({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={clsx("grid gap-3.5 min-w-0 scroll-mt-24", className)}>{children}</section>;
+}
+
+/** The rows a reader needs at the door: every criterion, the ticks, the release; how many are still open. */
+export function WhatIsLeft({ rows, end }: { rows: { key: string; label: React.ReactNode; done: boolean; who?: string }[]; end: string }) {
+  const left = rows.filter((r) => !r.done).length;
+  return (
+    <div className="grid gap-2.5">
+      <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}><b className="font-display font-[800] text-[15px]" style={{ color: "var(--room-ink)" }}>{left}</b> {left === 1 ? "thing" : "things"} left before {end}</p>
+      <ol className="grid gap-1.5">
+        {rows.map((r) => (
+          <li key={r.key} className="grid grid-cols-[14px_minmax(0,1fr)_auto] gap-2.5 items-baseline text-[13px] leading-[1.45]">
+            <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
+            <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
+            <span className="text-[11.5px] font-mono text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ?? "open"}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export type Step = { label: string; at: string | null; who?: React.ReactNode; note: string; done: boolean; state: string; tick?: boolean };
+
+/** What happened, and when: one row per step, the mark in the state's hue when it happened, dashed when it has not. */
+export function Timeline({ steps }: { steps: Step[] }) {
+  return (
+    <ol className="grid">
+      {steps.map((t, i) => {
+        const h = stateHue(t.state);
+        return (
+          <li key={t.label} className="grid grid-cols-[30px_minmax(0,1fr)] gap-3.5">
+            <div className="grid justify-items-center" style={{ gridTemplateRows: "auto 1fr" }}>
+              <span aria-hidden className="w-[22px] h-[22px] rounded-full mt-0.5 grid place-items-center" style={t.done ? { background: t.tick ? "var(--color-verified)" : h.solid } : { background: "var(--color-sunk)", boxShadow: "inset 0 0 0 2px var(--color-ink-4)" }}>
+                {t.done && t.tick && <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </span>
+              {i < steps.length - 1 && <span aria-hidden className="w-[2px] min-h-6" style={{ background: t.done ? h.solid : "var(--color-line)" }} />}
+            </div>
+            <div className={clsx("grid gap-1 pb-5 min-w-0", !t.done && "text-ink-3")}>
+              <div className="flex gap-3 items-baseline flex-wrap">
+                <span className="text-[15px] font-bold tracking-[-0.02em]">{t.label}</span>
+                <span className="text-[13px] text-ink-3">{t.done ? t.at : "not yet"}</span>
+              </div>
+              {t.done && t.who && <span className="text-[13px] font-semibold text-ink">{t.who}</span>}
+              <span className="text-[13px] text-ink-3 leading-[1.45] max-w-[62ch]">{t.note}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** A company's square mark: its initials, in the quiet well. */
+export function Mark({ name, size = 24 }: { name: string; size?: number }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  return <span aria-hidden className="grid place-items-center rounded-[7px] bg-sunk font-bold text-ink-2 shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>{initials}</span>;
+}
+
+/** One side of the job: who, their score as their record shows it to this reader, and the confirmed jobs behind it. */
+export function Party({ label, name, handle, score, confirmed }: { label: string; name: string; handle: string; score: number | null; confirmed: number }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate">{name}</span></Link>
+      <div className="flex items-center gap-2.5">
+        {score !== null && <span aria-hidden className="h-[5px] w-[60px] rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-verified" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></span>}
+        <span className="font-mono text-[11.5px] text-ink-3">{score !== null ? `${score} · ` : "score not shown to you · "}{confirmed} confirmed</span>
+      </div>
+    </div>
+  );
+}
+
+/** One side's tick: who, what they tick, whether they have, and their note. */
+export function TickRow({ name, role, ticked, at, says, note }: { name: string; role: string; ticked: boolean; at: string | null; says: string; note?: string | null }) {
+  return (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-center py-3.5 border-t border-line first:border-t-0">
+      <Mark name={name} size={28} />
+      <div className="min-w-0">
+        <div className="text-[13.5px]"><b>{name}</b> <span className="text-ink-3">· {role}</span></div>
+        <div className="text-[12px] text-ink-3">{ticked ? `Ticked ${at ?? ""} that ${says}`.trim() : `Has not ticked that ${says}`}</div>
+        {note && <div className="text-[12.5px] text-ink-2 mt-1">{note}</div>}
+      </div>
+      <span className={clsx("inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap", ticked ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2")}>
+        <svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="3" fill="none" stroke="currentColor" strokeWidth="1.4" />{ticked && <path d="M3.4 6.1l1.8 1.8 3.4-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}</svg>
+        {ticked ? "Ticked" : "Waiting"}
+      </span>
+    </div>
+  );
+}
+
+type RowJob = { code: string; title: string; state: string; price: bigint; currency: string; field_id: string; hue_solid: string; hue_room: string; hue_deep: string; holder_name: string | null };
+
+/** A job in a list: the field's rule at the left, the state, the price. */
+export function JobRow({ j }: { j: RowJob }) {
+  return (
+    <div className="rounded-[20px] bg-surface px-4 py-3.5 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-center" style={{ boxShadow: `inset 4px 0 0 ${j.hue_solid}` }}>
+      <FieldMark id={j.field_id} hue={{ solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep }} size={28} />
+      <div className="min-w-0 grid gap-0.5">
+        <Link href={`/jobs/${j.code}`} className="text-[13.5px] font-semibold truncate hover:underline">{j.title}</Link>
+        <span className="text-[11.5px] text-ink-3"><span className="font-mono">{j.code}</span>{j.holder_name && <> · {j.holder_name}</>}</span>
+      </div>
+      <div className="flex items-center gap-2.5 flex-wrap justify-end"><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={14} /></div>
+    </div>
+  );
+}
+
+/** The project as a dark card: one segment per job in order, this one outlined. */
+export function ProjectRoll({ code, title, jobs, at, total, done }: { code: string; title: string; jobs: { code: string; state: string; here: boolean }[]; at: number; total: number; done: number }) {
+  return (
+    <Link href={`/projects/${code}`} className="relative overflow-hidden grid gap-3 rounded-[20px] bg-brand-deep text-oink px-6 py-5 hover:bg-brand-deep2">
+      <span className="flex items-center gap-2.5 flex-wrap"><span className="font-mono text-[11.5px] text-oink-2">{code}</span><span className="text-[17px] font-semibold tracking-[-0.02em]">{title}</span></span>
+      <span className="flex gap-[3px]">
+        {jobs.map((x) => <span key={x.code} title={x.code} className="flex-1 h-2 rounded-[2px]" style={{ outline: x.here ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1, background: ["confirmed", "paid"].includes(x.state) ? "var(--color-verified)" : ["accepted", "delivered"].includes(x.state) ? "var(--color-brand)" : "var(--color-oink-3)" }} />)}
+      </span>
+      <span className="text-[13px] text-oink-2">Job {at} of {total} · {done} of them closed →</span>
+    </Link>
+  );
+}
+
+/** Where the held money sits, true to the rail that carries it (design/08: custody is the rail's; the ledger mirrors it). */
+export function custodySentence(rail: string | null, currency: string): string {
+  if (rail === "stripe") return "Paid by card, the held money sits with the payment provider, not in a Pantara account. Pantara's ledger mirrors it, and the release or the refund is asked of the provider.";
+  if (rail === "manual") return "Paid by bank transfer, the money sits with Pantara until it is released or returned. An operator confirms each transfer and records its reference.";
+  if (rail === "usdc") return "Paid in USDC to Pantara's treasury address. An operator confirms each transfer by its hash and records the release or the return the same way. No smart contract holds it.";
+  return currency === "USDC"
+    ? "Nothing is held yet. Funded in USDC, it goes to Pantara's treasury address and an operator confirms it by its hash. No smart contract holds it."
+    : "Nothing is held yet. Funded by card, it sits with the payment provider; by bank transfer, with Pantara, until it is released or returned.";
+}
+
+/** The same, for a reader who is neither side: which rail carries it is theirs to know, so the sentence covers both. */
+export function custodyGeneral(currency: string): string {
+  return currency === "USDC"
+    ? "Held USDC sits at Pantara's treasury address until an operator releases or returns it, recording each transfer by its hash. No smart contract holds it."
+    : "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned.";
+}

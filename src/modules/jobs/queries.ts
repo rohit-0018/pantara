@@ -160,7 +160,7 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     .leftJoin(db().selectFrom("hand_ons").select(["job_id", sql<number>`count(*)`.as("hand_ons")]).where("state", "=", "proposed").groupBy("job_id").as("ho"), (j) => j.onRef("ho.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "currency as hold_currency"]).where("state", "=", "pending").as("hp"), (j) => j.onRef("hp.job_id", "=", "jobs.id"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
-      "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency"])
+      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency"])
     .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb("jobs.holder_company_id", "=", companyId)]))
     .where("jobs.state", "<>", "draft");
   if (filters.state) q = q.where("jobs.state", "=", filters.state);
@@ -224,4 +224,44 @@ export async function situationFacts(jobId: string) {
     db().selectFrom("events").leftJoin("companies as c", "c.id", "events.actor_company_id").select(["c.name", "events.at"]).where("events.subject_type", "=", "job").where("events.subject_id", "=", jobId).where("events.name", "=", "job.disputed").orderBy("events.at", "desc").executeTakeFirst(),
   ]);
   return { repostCode: repost?.code ?? null, disputedBy: disputed?.name ?? null, disputedAt: disputed?.at ?? null };
+}
+
+/** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1). */
+export async function pulse(viewer: Viewer) {
+  const [byState, byField, pairs, withRecord, settled] = await Promise.all([
+    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
+    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
+    // a working relationship is confirmed when both sides ticked at least one job between them
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where("state", "=", "paid").groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+  ]);
+  return {
+    byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
+    byField: Object.fromEntries(byField.map((r) => [r.field_id, Number(r.n)])) as Record<string, number>,
+    open: byState.filter((r) => r.state === "open").reduce((t, r) => t + Number(r.n), 0),
+    relationships: Number(pairs?.n ?? 0),
+    withRecord: Number(withRecord?.n ?? 0),
+    settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
+  };
+}
+
+/** Open jobs the viewer may see, the most looked at this week first; newest breaks the tie (SPEC §A job · 8 keeps it a number). */
+export async function openNow(viewer: Viewer, limit = 6) {
+  const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
+    .leftJoin(db().selectFrom("job_looks").select(["job_id", sql<number>`count(distinct company_id)`.as("looks")]).where("day", ">=", sql<Date>`current_date - 7`).groupBy("job_id").as("lk"), (j) => j.onRef("lk.job_id", "=", "jobs.id"))
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "lk.looks"])
+    .where(visibleTo(viewer)).where("jobs.state", "=", "open").where("poster.state", "=", "active")
+    .orderBy(sql`coalesce(lk.looks, 0) desc`).orderBy("jobs.posted_at", "desc").limit(limit).execute();
+  return rows.map((r) => ({ ...r, price: BigInt(r.price), looks: Number(r.looks ?? 0) }));
+}
+
+/** The last jobs both sides ticked, newest first: who delivered, how long the poster took to tick it, what it paid. */
+export async function lastSettled(viewer: Viewer, limit = 6) {
+  const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as holder", "holder.id", "jobs.holder_company_id")
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "holder.name as holder_name", "holder.handle as holder_handle",
+      sql<number | null>`extract(epoch from (jobs.confirmed_at - jobs.delivered_at)) / 3600`.as("hours_to_tick")])
+    .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"])
+    .orderBy(sql`coalesce(jobs.paid_at, jobs.confirmed_at) desc nulls last`).orderBy("jobs.id", "desc").limit(limit).execute();
+  return rows.map((r) => ({ ...r, price: BigInt(r.price), hoursToTick: r.hours_to_tick === null ? null : Math.max(0, Math.round(Number(r.hours_to_tick))) }));
 }

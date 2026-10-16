@@ -113,9 +113,10 @@ export async function licencesToConfirm(personId: string) {
     .where(sql<boolean>`not exists (select 1 from memberships m where m.person_id = ${personId} and m.company_id = l.company_id and m.removed_at is null)`).orderBy("l.created_at", "desc").limit(50).execute();
 }
 
-/** The home card: the score and how much counter-signed work stands behind it. */
+/** The home card: the score, how much counter-signed work stands behind it, and what went wrong (the record's own failure tally). */
 export async function recordSummary(companyId: string) {
-  const c = await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirst();
+  const c = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirst();
   const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
-  return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0) };
+  const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
+  return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
 }

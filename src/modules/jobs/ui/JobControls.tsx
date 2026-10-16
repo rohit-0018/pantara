@@ -15,14 +15,14 @@ function more(compact: boolean, node: React.ReactNode) {
   return <details className="text-[13px]"><summary className="cursor-pointer rounded-full bg-sunk px-3 py-1.5 inline-block font-semibold">More moves</summary><div className="mt-2 grid gap-2">{node}</div></details>;
 }
 
-export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string } }) {
+export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate, stack = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string }; /** in the job page's narrow options column: one form per row, full width */ stack?: boolean }) {
   if (!actor?.companyId) return null;
   const can = allowed(actor, "company.act", null);
   if (!can.ok) return quiet ? null : <WhyNot why={can.why} />; // a viewer on either side reads; the controls are not drawn
   const poster = actor.companyId === job.company_id;
   const holder = !!job.holder_company_id && actor.companyId === job.holder_company_id;
   const party = poster || holder;
-  const cls = compact ? "flex gap-2 flex-wrap items-start" : "flex gap-3 flex-wrap items-start";
+  const cls = compact ? "flex gap-2 flex-wrap items-start" : stack ? "grid gap-3 [&>form]:w-full [&_form]:min-w-0" : "flex gap-3 flex-wrap items-start";
   const open = job.state === "open" && !job.holder_company_id;
   return (
     <div className={cls}>
@@ -37,7 +37,7 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
             <ActForm gate={acceptGate} action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
           )}
           {more(compact,
-            <ActForm gate={acceptGate && !acceptGate.ok ? { ok: false, why: "" } : acceptGate} action={A.counterOfferAction} submit="Propose different terms" tone="line" className="grid md:grid-cols-3 gap-2 items-end">
+            <ActForm gate={acceptGate && !acceptGate.ok ? { ok: false, why: "" } : acceptGate} action={A.counterOfferAction} submit="Propose different terms" tone="line" className={stack ? "grid gap-2" : "grid md:grid-cols-3 gap-2 items-end"}>
               <input type="hidden" name="jobId" value={job.id} />
               <Field label="Price"><Input name="price" inputMode="decimal" /></Field>
               <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>

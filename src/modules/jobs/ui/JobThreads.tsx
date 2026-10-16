@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { Room, Meta, Card, Pill, Field, Input, Textarea } from "@/ui/prim";
+import { Pill, Field, Input, Textarea } from "@/ui/prim";
+import { H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import { questionsOf, offersOf, invitationsOf, handOnsOf } from "../queries";
@@ -19,53 +20,52 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
   const when = (d: Date) => fmtDateTime(d, tz);
   return (
     <>
-      <Room id="questions" as="section">
-        <Meta>Questions</Meta>
-        {questions.length === 0 && <p className="text-[13px] text-ink-3 mt-2">None yet. Answers show here for everyone who can see the job.</p>}
-        <div className="grid gap-2 mt-3">
+      <section id="questions" className="grid gap-3.5">
+        <H level={2} sub={questions.length === 0 ? "None yet. Answers show here for everyone who can see the job." : `${questions.length} asked, ${questions.filter((q) => q.answer).length} answered. Answers show for everyone who can see the job.`}>Questions</H>
+        <div className="grid gap-2">
           {questions.map((q) => (
-            <Card key={q.id} tone="sunk" className="py-3 text-[13.5px]">
+            <div key={q.id} className="rounded-[20px] bg-surface p-5 text-[13.5px]">
               <div><b>{q.asked_by}</b> <span className="text-ink-3">{when(q.created_at)}</span></div>
               <p className="mt-1">{q.body}</p>
               {q.answer ? <p className="mt-2 pl-3 border-l-2 border-line"><b>{q.answered_by ?? "Poster"}</b> · {q.answer}</p> : poster ? (
                 <ActForm gate={gate} action={A.answerAction} submit="Answer" tone="dark" className="mt-2 grid gap-2"><input type="hidden" name="questionId" value={q.id} /><Field label="Your answer"><Textarea name="answer" rows={2} maxLength={4000} required /></Field></ActForm>
               ) : <p className="mt-1 text-ink-3 text-[12.5px]">Not answered yet.</p>}
-            </Card>
+            </div>
           ))}
         </div>
-        {canAsk && <ActForm gate={gate} action={A.askAction} submit="Ask" tone="line" className="mt-3 grid gap-2 max-w-[560px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Ask the poster"><Textarea name="body" rows={2} maxLength={2000} required /></Field></ActForm>}
-      </Room>
+        {canAsk && <ActForm gate={gate} action={A.askAction} submit="Ask" tone="line" className="rounded-[20px] bg-surface p-5 grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Ask the poster"><Textarea name="body" rows={2} maxLength={2000} required /></Field></ActForm>}
+      </section>
       {offers.length > 0 && (
-        <Room as="section">
-          <Meta>Counter-offers</Meta>
-          <div className="grid gap-2 mt-3">
+        <section className="grid gap-3.5">
+          <H level={2} sub="Different terms proposed against this job; the poster accepts or refuses each.">Counter-offers</H>
+          <div className="grid gap-2">
             {offers.map((o) => (
-              <Card key={o.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
+              <div key={o.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
                 <div><b>{o.by_name}</b> · {o.price !== null ? fmt(o.price, o.currency) : "same price"} · {o.deadline ? `by ${when(o.deadline)}` : "same deadline"} <Pill className="ml-1">{stateWord("offer", o.state)}</Pill>{o.note && <div className="text-ink-2 mt-1">{o.note}</div>}</div>
                 {o.state === "proposed" && poster && job.state === "open" && <div className="flex gap-2"><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Accept these terms" tone="dark"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Refuse" tone="line"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
                 {o.state === "proposed" && actor?.companyId === o.by_company_id && <ActForm gate={gate} action={A.withdrawCounterOfferAction} submit="Withdraw" tone="line"><input type="hidden" name="offerId" value={o.id} /></ActForm>}
-              </Card>
+              </div>
             ))}
           </div>
-        </Room>
+        </section>
       )}
       {poster && job.state === "open" && (
-        <Room as="section">
-          <Meta>Offer it to one company</Meta>
-          <ActForm gate={gate} action={A.inviteAction} submit="Offer directly" tone="line" className="mt-3 grid md:grid-cols-[1fr_auto] gap-2 items-end max-w-[560px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>
-          {invitations.length > 0 && <ul className="mt-3 grid gap-1 text-[13px]">{invitations.map((i) => <li key={i.id}><Link className="underline" href={`/record/${i.handle}`}>{i.name}</Link> · {stateWord("invitation", i.state)} · {when(i.created_at)}</li>)}</ul>}
-        </Room>
+        <section className="grid gap-3.5">
+          <H level={2} sub="It is then theirs to accept or decline.">Offer it to one company</H>
+          <ActForm gate={gate} action={A.inviteAction} submit="Offer directly" tone="line" className="rounded-[20px] bg-surface p-5 grid md:grid-cols-[1fr_auto] gap-2 items-end"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>
+          {invitations.length > 0 && <ul className="rounded-[20px] bg-surface p-5 grid gap-1 text-[13px]">{invitations.map((i) => <li key={i.id}><Link className="underline" href={`/record/${i.handle}`}>{i.name}</Link> · {stateWord("invitation", i.state)} · {when(i.created_at)}</li>)}</ul>}
+        </section>
       )}
       {handOns.length > 0 && (
-        <Room as="section">
-          <Meta>Hand-ons</Meta>
-          <div className="grid gap-2 mt-3">{handOns.map((h) => (
-            <Card key={h.id} tone="sunk" className="py-3 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
+        <section className="grid gap-3.5">
+          <H level={2} sub="The holder proposes another company; the poster agrees or refuses.">Hand-ons</H>
+          <div className="grid gap-2">{handOns.map((h) => (
+            <div key={h.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
               <div>{h.from_name} → {h.to_name} <Pill className="ml-1">{stateWord("hand_on", h.state)}</Pill><div className="text-ink-2 mt-1">{h.reason}</div></div>
               {h.state === "proposed" && poster && <div className="flex gap-2"><ActForm gate={gate} action={A.decideHandOnAction} submit="Agree" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate} action={A.decideHandOnAction} submit="Refuse" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
-            </Card>
+            </div>
           ))}</div>
-        </Room>
+        </section>
       )}
     </>
   );

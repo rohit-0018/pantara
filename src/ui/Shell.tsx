@@ -6,6 +6,11 @@ import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
 import { ScreenNote } from "./ScreenNote";
 import { signOutAction } from "@/app/_actions/auth";
+import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
+import { GUIDE } from "@/modules/assistant/guide";
+
+// every place by its path, for the crumb in the top bar (the guide is the one list of places)
+const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
 
 export const PLACES = [
   { n: "01", label: "Home", href: "/", icon: "home" },
@@ -46,13 +51,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
         <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
-        {places.map((p) => (
-          <Link key={p.href} href={p.href} className="group flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink">
-            <span className="text-[9.5px] font-mono">{p.n}</span>
-            <Icon name={p.icon} />
-            <span className="text-[10px]">{p.label}</span>
-          </Link>
-        ))}
+        <RailNav places={places} />
         <Link href="/search" className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink mt-1">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
         </Link>
@@ -65,6 +64,10 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
         </div>
       </aside>
       <div className="min-w-0">
+        <div className="flex items-center justify-between gap-3 px-4 md:px-6 pt-3 pb-1">
+          <div className="flex items-center gap-2 min-w-0 text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><span className="hidden sm:inline">You are on</span><PlaceCrumb names={PLACE_NAMES} /></div>
+          <AskPill />
+        </div>
         <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
           <nav className="hidden md:flex gap-3 flex-wrap">{more.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<AskHere className="text-brand-deep hover:text-ink" /></nav>
           {actor.companyId

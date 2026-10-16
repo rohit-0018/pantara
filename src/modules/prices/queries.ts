@@ -62,3 +62,21 @@ export async function viewsOf(companyId: string) {
 export async function alertsOf(companyId: string) {
   return (await db().selectFrom("price_alerts as a").innerJoin("fields as f", "f.id", "a.field_id").select(["a.id", "a.field_id", "a.metric", "a.direction", "a.threshold", "a.currency", "a.last_fired_at", "a.last_value", "f.name as field_name"]).where("a.company_id", "=", companyId).orderBy("a.created_at", "desc").execute()).map((a) => ({ ...a, threshold: BigInt(a.threshold), last_value: a.last_value === null ? null : BigInt(a.last_value) }));
 }
+
+/** What settled each week over the last `weeks`, one point per week with zero where nothing did; demo jobs excluded like every price here. */
+export async function settledByWeek(weeks = 26, currency = "GBP") {
+  const since = new Date(Date.now() - weeks * 7 * 86400_000);
+  const rows = await db().selectFrom("jobs")
+    .select([sql<string>`(date_trunc('week', coalesce(confirmed_at, paid_at) at time zone 'UTC'))::date::text`.as("week"), sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")])
+    .where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where("demo", "=", false).where(sql<boolean>`coalesce(confirmed_at, paid_at) >= ${since}`)
+    .groupBy(sql`1`).orderBy(sql`1`).execute();
+  const got = new Map(rows.map((r) => [r.week, { total: BigInt(r.total ?? "0"), n: Number(r.n) }]));
+  // the same Monday-based weeks Postgres cut, walked in UTC so the keys match
+  const monday = new Date(Date.UTC(since.getUTCFullYear(), since.getUTCMonth(), since.getUTCDate() - ((since.getUTCDay() + 6) % 7)));
+  const out: { week: string; total: bigint; n: number }[] = [];
+  for (let d = monday; d.getTime() <= Date.now(); d = new Date(d.getTime() + 7 * 86400_000)) {
+    const key = d.toISOString().slice(0, 10);
+    out.push({ week: key, ...(got.get(key) ?? { total: 0n, n: 0 }) });
+  }
+  return { currency, weeks: out, settledWeeks: out.filter((w) => w.n > 0).length };
+}

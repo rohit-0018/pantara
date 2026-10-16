@@ -1,0 +1,288 @@
+// The prototype's visual kit (pantara1.vercel.app, legacy/src/components/{prim,Room,draw,brick}.tsx), ported onto this app's data
+// without motion-plus: rooms of one colour with hard cuts, big figures with a quiet label, state marks that carry the eight-state
+// palette, field marks in the field's own hue, the deadline bar that depletes, cards whose left rule is the field. Server-safe; the
+// live clock and the lit room are in proto-client.tsx. Inks on a coloured room are the hue's own deep, never a transparent copy.
+import Link from "next/link";
+import { clsx } from "clsx";
+import { Countdown, Lit } from "./proto-client";
+
+export type Hue = { solid: string; room: string; deep: string };
+
+/** The eight states a job can be seen in, in the prototype's palette; this app's states map onto them. */
+export const STATE_HUE: Record<string, Hue & { label: string; means: string }> = {
+  draft:       { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Draft",       means: "Not posted yet" },
+  open:        { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a", label: "Open",        means: "Nobody has taken this yet" },
+  accepted:    { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17", label: "Held",        means: "Somebody is doing it now" },
+  delivered:   { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13", label: "Delivered",   means: "Done, waiting on the other side's tick" },
+  confirmed:   { solid: "#12b76a", room: "#ddf6ea", deep: "#0a6e40", label: "Both ticked", means: "Both sides ticked it" },
+  paid:        { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40", label: "Settled",     means: "Both ticked, and the money moved" },
+  disputed:    { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34", label: "Disputed",    means: "Frozen until an operator decides" },
+  expired:     { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Expired",     means: "The deadline passed with nobody on it" },
+  handed_back: { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Handed back", means: "The holder gave it back; it is open again" },
+  withdrawn:   { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Withdrawn",   means: "The poster took it down" },
+};
+export const stateHue = (state: string): Hue & { label: string; means: string } => STATE_HUE[state] ?? STATE_HUE.draft!;
+
+/** The order a job travels in, for the strip on Home and the timeline on a job. */
+export const JOURNEY = [
+  { state: "open", who: "Nobody has taken this yet" },
+  { state: "accepted", who: "Somebody is doing it now" },
+  { state: "delivered", who: "Done, waiting on the other party's tick" },
+  { state: "confirmed", who: "Both parties ticked it" },
+  { state: "paid", who: "Both ticked, and paid" },
+] as const;
+
+export const cx = clsx;
+
+/** Compact money: £31,600 → "£31.6k"; the unit drawn smaller and quieter is the product's money grammar. */
+export function compact(minor: bigint | number | string, currency = "GBP"): { figure: string; unit: string; symbol: string; negative: boolean } {
+  const n = Number(minor) / 100; const negative = n < 0; const v = Math.abs(n);
+  const symbol = currency === "GBP" ? "£" : currency === "EUR" ? "€" : currency === "USD" ? "$" : "";
+  const suffix = currency === "USDC" ? " USDC" : "";
+  const f = (x: number, d: number) => (Number.isInteger(x) || d === 0 ? String(Math.round(x)) : x.toFixed(d).replace(/\.?0+$/, ""));
+  if (v >= 1_000_000) return { figure: f(v / 1_000_000, v >= 10_000_000 ? 1 : 2), unit: "m" + suffix, symbol, negative };
+  if (v >= 1_000) return { figure: f(v / 1_000, v >= 100_000 ? 0 : 1), unit: "k" + suffix, symbol, negative };
+  return { figure: f(v, v < 100 ? 2 : 0), unit: suffix, symbol, negative };
+}
+
+/* ── Rooms and type ───────────────────────────────────────────────────────── */
+
+type Tone = "paper" | "dark" | "brand" | "sunk" | "soft" | "hue";
+const ROOM: Record<Exclude<Tone, "hue">, { bg: string; fg: string; ink2: string; ink3: string; line: string }> = {
+  paper: { bg: "var(--color-surface)", fg: "var(--color-ink)", ink2: "var(--color-ink-2)", ink3: "var(--color-ink-3)", line: "var(--color-line)" },
+  dark:  { bg: "var(--color-brand-deep)", fg: "var(--color-oink)", ink2: "var(--color-oink-2)", ink3: "var(--color-oink-3)", line: "var(--color-oline)" },
+  brand: { bg: "var(--color-brand)", fg: "var(--color-ink)", ink2: "var(--color-ink)", ink3: "var(--color-brand-ink)", line: "rgba(0,0,0,.18)" },
+  sunk:  { bg: "var(--color-sunk)", fg: "var(--color-ink)", ink2: "var(--color-ink-2)", ink3: "var(--color-ink-3)", line: "var(--color-line)" },
+  soft:  { bg: "var(--color-brand-soft)", fg: "var(--color-ink)", ink2: "var(--color-brand-ink)", ink3: "var(--color-brand-ink)", line: "rgba(0,0,0,.08)" },
+};
+
+/** A room: one colour, hard cuts, 40px corners. `tone="hue"` paints a field's or a state's room with its deep as the ink. `lit` answers the pointer (dark rooms). */
+export function PRoom({ children, tone = "paper", hue, lit, className, style, as: Tag = "section", id, flush }: { children: React.ReactNode; tone?: Tone; hue?: Hue; lit?: boolean; className?: string; style?: React.CSSProperties; as?: "section" | "div" | "article" | "header"; id?: string; flush?: boolean }) {
+  const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "rgba(0,0,0,.1)" } : ROOM[tone === "hue" ? "paper" : tone];
+  const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
+  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
+  return lit ? <Lit className="rounded-[40px]">{body}</Lit> : body;
+}
+
+/** The smallest line of type: a label over a figure or a section. */
+export function Label({ children, className, tone }: { children: React.ReactNode; className?: string; tone?: string }) {
+  return <div className={clsx("text-[11.5px] uppercase tracking-[0.08em] font-semibold", className)} style={{ color: tone ?? "var(--room-ink-3, var(--color-ink-3))" }}>{children}</div>;
+}
+
+/** A heading with its one-line claim under it. */
+export function H({ children, sub, level = 2, className, right }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode }) {
+  const Tag = (`h${level}` as "h1" | "h2" | "h3");
+  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[22px] md:text-[26px]" : "text-[17px]";
+  return (
+    <div className={clsx("flex items-end justify-between gap-4 flex-wrap", className)}>
+      <div className="grid gap-1 min-w-0">
+        <Tag className={clsx("font-display font-[800] leading-[0.92] tracking-[-0.035em] flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
+        {sub && <p className="text-[13.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
+      </div>
+      {right && <div className="flex gap-2 items-center flex-wrap">{right}</div>}
+    </div>
+  );
+}
+
+/** A figure: the number large, its prefix and unit smaller and quieter, the label under it. */
+export function Fig({ value, label, prefix, unit, size = 32, tone, sub, className }: { value: React.ReactNode; label?: React.ReactNode; prefix?: string; unit?: string; size?: number; tone?: string; sub?: React.ReactNode; className?: string }) {
+  return (
+    <div className={clsx("grid gap-0.5 min-w-0", className)}>
+      <span className="font-display font-[800] tracking-[-0.03em] leading-none whitespace-nowrap" style={{ fontSize: size, color: tone }}>
+        {prefix && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))" }}>{prefix}</span>}{value}{unit && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))", marginLeft: 1 }}>{unit}</span>}
+      </span>
+      {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
+      {sub && <span className="text-[11.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{sub}</span>}
+    </div>
+  );
+}
+
+/** Money as a figure. */
+export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, className }: { minor: bigint | number | string; currency?: string; size?: number; weight?: number; tone?: string; className?: string }) {
+  const m = compact(minor, currency);
+  return <span className={clsx("whitespace-nowrap tracking-[-0.03em]", className)} style={{ fontSize: size, fontWeight: weight, color: tone }}>
+    <span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.unit}</span>
+  </span>;
+}
+
+/* ── Marks and chips ──────────────────────────────────────────────────────── */
+
+/** The state of a job, in its hue, with the meaning on hover or beside it. */
+export function StateMark({ state, size = "md", showMeaning, className }: { state: string; size?: "sm" | "md"; showMeaning?: boolean; className?: string }) {
+  const h = stateHue(state);
+  return (
+    <span data-state={state} title={showMeaning ? undefined : h.means} className={clsx("inline-flex items-center gap-1.5 rounded-full font-semibold max-w-full min-w-0 overflow-hidden", size === "sm" ? "h-5 px-2 text-[11px]" : "h-6 px-2.5 text-[11.5px]", className)} style={{ background: h.room, color: h.deep }}>
+      <span aria-hidden className="w-[3px] h-[10px] rounded-[2px] shrink-0" style={{ background: h.solid }} />
+      <span className="whitespace-nowrap">{h.label}</span>
+      {showMeaning && <span className="font-normal truncate" style={{ color: h.deep }}>· {h.means}</span>}
+    </span>
+  );
+}
+
+/** A field, as the two-letter mark in its hue, with the name when asked. */
+export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: string; name?: string; hue: Hue; size?: number; withName?: boolean; href?: string }) {
+  const inner = (
+    <span className="inline-flex items-center gap-2 min-w-0">
+      <span className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>{id}</span>
+      {withName && name && <span className="text-[13px] font-semibold truncate" style={{ color: hue.deep }}>{name}</span>}
+    </span>
+  );
+  return href ? <Link href={href} className="hover:opacity-90">{inner}</Link> : inner;
+}
+
+/** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
+export function Chip({ children, href, active, hue, count, tone, className }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string }) {
+  const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
+  const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
+  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", className);
+  return href ? <Link href={href} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
+}
+
+/* ── Bars and clocks ──────────────────────────────────────────────────────── */
+
+/** The deadline bar: what is used up of the time a job had, red past the end. Static; the clock beside it is the live part. */
+export function Deplete({ from, to, height = 6, hue, className }: { from: string | Date | null | undefined; to: string | Date | null | undefined; height?: number; hue?: string; className?: string }) {
+  if (!to) return null;
+  // eslint-disable-next-line react-hooks/purity -- the bar is a snapshot of the moment the page was rendered; the clock beside it is the live part
+  const now = Date.now();
+  const start = from ? new Date(from).getTime() : now - 7 * 86400_000;
+  const end = new Date(to).getTime();
+  const total = Math.max(1, end - start); const used = Math.min(1, Math.max(0, (now - start) / total));
+  const over = now > end;
+  return (
+    <div className={clsx("w-full rounded-full overflow-hidden", className)} style={{ height, background: over ? "var(--color-disputed-room)" : "var(--room-line, var(--color-line))" }} role="img" aria-label={over ? "past the deadline" : `${Math.round(used * 100)}% of the time used`}>
+      <div className="h-full rounded-full" style={{ width: `${over ? 100 : used * 100}%`, background: over ? "var(--color-disputed)" : hue ?? "var(--color-brand)" }} />
+    </div>
+  );
+}
+
+/** The sentence a deadline makes, with the live clock after hydration. */
+export function Clock({ to, fallback, className }: { to: string | Date | null | undefined; fallback: string; className?: string }) {
+  if (!to) return <span className={className}>{fallback}</span>;
+  return <Countdown at={to} fallback={fallback} className={clsx("font-mono text-[12px]", className)} />;
+}
+
+/** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. */
+export function StackBar({ parts, total, height = 10, legend = true, className }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string }) {
+  const sum = total ?? parts.reduce((t, p) => t + p.value, 0);
+  return (
+    <div className={clsx("grid gap-2", className)}>
+      <div className="flex gap-[1.5px] rounded-full overflow-hidden" style={{ height }}>
+        {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
+      </div>
+      {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
+        {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
+        {total === undefined && <span className="ml-auto">{sum} in all</span>}
+      </div>}
+    </div>
+  );
+}
+
+/** Columns: one bar per label, the tallest sets the scale, each a door when it has one. */
+export function Columns({ items, height = 72, className }: { items: { label: string; value: number; hue: string; href?: string }[]; height?: number; className?: string }) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return (
+    <div className={clsx("flex items-end gap-2", className)} style={{ height: height + 22 }}>
+      {items.map((i) => { const col = (
+        <div key={i.label} className="flex-1 min-w-0 grid gap-1 justify-items-center" title={`${i.label} ${i.value}`}>
+          <div className="w-full rounded-[6px]" style={{ height: Math.max(3, Math.round((i.value / max) * height)), background: i.hue, opacity: i.value ? 1 : 0.35 }} />
+          <span className="font-mono text-[10.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{i.label}</span>
+        </div>);
+        return i.href ? <Link key={i.label} href={i.href} className="flex-1 min-w-0 contents">{col}</Link> : col; })}
+    </div>
+  );
+}
+
+/** A line over time, with its area under it; a flat line when there is one point. */
+export function Area({ points, height = 90, hue = "var(--color-brand)", className, note }: { points: number[]; height?: number; hue?: string; className?: string; note?: React.ReactNode }) {
+  const w = 600; const n = Math.max(1, points.length - 1); const max = Math.max(1, ...points); const min = Math.min(0, ...points);
+  const y = (v: number) => height - ((v - min) / (max - min || 1)) * (height - 6) - 3;
+  const d = points.length ? points.map((v, i) => `${i === 0 ? "M" : "L"}${(i / n) * w},${y(v)}`).join(" ") : "";
+  return (
+    <div className={clsx("grid gap-2", className)}>
+      <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points`}>
+        {points.length > 1 && <path d={`${d} L${w},${height} L0,${height} Z`} fill={hue} opacity="0.12" />}
+        {points.length > 1 && <path d={d} fill="none" stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+        {points.length === 1 && <line x1="0" x2={w} y1={y(points[0]!)} y2={y(points[0]!)} stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+      </svg>
+      {note && <div className="font-mono text-[10.5px] flex justify-between gap-2" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{note}</div>}
+    </div>
+  );
+}
+
+/** A dial: a figure in a ring that fills to its share. */
+export function Dial({ value, max = 100, size = 120, hue = "var(--color-verified)", label, sub }: { value: number; max?: number; size?: number; hue?: string; label?: React.ReactNode; sub?: React.ReactNode }) {
+  const r = (size - 12) / 2; const c = 2 * Math.PI * r; const share = Math.min(1, Math.max(0, value / max));
+  return (
+    <div className="grid justify-items-center gap-1">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${value} of ${max}`}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--room-line, var(--color-line))" strokeWidth="10" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hue} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="font-display" style={{ fontSize: size * 0.3, fontWeight: 800, fill: "var(--room-ink, var(--color-ink))" }}>{value}</text>
+      </svg>
+      {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
+      {sub && <span className="text-[11.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{sub}</span>}
+    </div>
+  );
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+
+/** A job card: the left rule is the field, the mark is the state, the price sits at the right, the deadline bar runs under it. */
+export function JobCard({ code, title, state, field, price, currency = "GBP", deadline, from, by, byHref, href, note, action, wide, className, children }: {
+  code: string; title: string; state: string; field: { id: string; name?: string; hue: Hue }; price?: bigint | number | string | null; currency?: string; deadline?: string | Date | null; from?: string | Date | null;
+  by?: React.ReactNode; byHref?: string; href: string; note?: React.ReactNode; action?: React.ReactNode; wide?: boolean; className?: string; children?: React.ReactNode;
+}) {
+  const h = stateHue(state);
+  return (
+    <article className={clsx("relative rounded-[20px] bg-surface p-5 grid gap-3 min-w-0", wide && "md:col-span-2", state === "paid" && "bg-sunk", className)} style={{ boxShadow: `inset 4px 0 0 ${field.hue.solid}` }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} />
+          <span className="font-mono text-[11.5px]" style={{ color: "var(--color-ink-3)" }}>{code}</span>
+          <StateMark state={state} size="sm" />
+        </div>
+        {price !== undefined && price !== null && <Money minor={price} currency={currency} size={17} />}
+      </div>
+      <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.05] text-[18px] hover:underline" style={{ color: "var(--color-ink)" }}>{title}</Link>
+      {children}
+      {deadline && <div className="grid gap-1"><Deplete from={from} to={deadline} hue={h.solid} /><div className="flex justify-between text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><Clock to={deadline} fallback={note ? String(note) : "due"} />{by && (byHref ? <Link href={byHref} className="hover:underline truncate">{by}</Link> : <span className="truncate">{by}</span>)}</div></div>}
+      {!deadline && (note || by) && <div className="flex justify-between gap-2 text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><span>{note}</span>{by && (byHref ? <Link href={byHref} className="hover:underline truncate">{by}</Link> : <span className="truncate">{by}</span>)}</div>}
+      {action && <div className="flex gap-2 flex-wrap pt-1">{action}</div>}
+    </article>
+  );
+}
+
+/** A band: a titled group of cards on the page, with its count and one line of what it is. */
+export function Band({ title, count, sub, children, hue, id, right }: { title: string; count?: number; sub?: React.ReactNode; children: React.ReactNode; hue?: string; id?: string; right?: React.ReactNode }) {
+  return (
+    <section id={id} className="grid gap-3">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap pl-3" style={{ boxShadow: `inset 3px 0 0 ${hue ?? "var(--color-brand)"}` }}>
+        <div className="flex items-baseline gap-2 flex-wrap"><h3 className="font-display font-[800] text-[18px] tracking-[-0.03em]">{title}</h3>{count !== undefined && <span className="font-mono text-[12px] text-ink-3">{count}</span>}{sub && <span className="text-[12.5px] text-ink-2">{sub}</span>}</div>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** How a job travels: the five rooms in a strip, each with how many are in it now. */
+export function Journey({ counts, hrefFor }: { counts: Partial<Record<string, number>>; hrefFor?: (state: string) => string }) {
+  return (
+    <div className="grid md:grid-cols-5 gap-3">
+      {JOURNEY.map((j, i) => { const h = stateHue(j.state); const inner = (
+        <div className="rounded-[20px] p-4 grid gap-1 h-full" style={{ background: h.room, color: h.deep }}>
+          <div className="flex items-center justify-between"><span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold" style={{ background: h.solid, color: "#fff" }}>{i + 1}</span>{i < JOURNEY.length - 1 && <span aria-hidden className="text-[16px] opacity-60">→</span>}</div>
+          <div className="font-display font-[800] text-[17px] tracking-[-0.02em] mt-1">{h.label}</div>
+          <div className="text-[12.5px] leading-[1.3]">{j.who}</div>
+          <div className="mt-2"><span className="font-display font-[800] text-[22px]">{counts[j.state] ?? 0}</span> <span className="text-[11.5px]">now</span></div>
+        </div>);
+        return hrefFor ? <Link key={j.state} href={hrefFor(j.state)} className="hover:opacity-95">{inner}</Link> : <div key={j.state}>{inner}</div>; })}
+    </div>
+  );
+}
+
+/** What the record cannot say, said plainly instead of drawn empty. */
+export function Empty({ title, children, className }: { title: string; children?: React.ReactNode; className?: string }) {
+  return <div className={clsx("rounded-[20px] bg-sunk p-5 grid gap-1", className)}><div className="font-semibold text-[14px]">{title}</div>{children && <div className="text-[13px] text-ink-2">{children}</div>}</div>;
+}
