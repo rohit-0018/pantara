@@ -40,7 +40,7 @@ export async function signIn(page: Page, email: string, password: string) {
 
 /** The member starts the identity check; the operator records it passed (SCOPE p4: identity before work). */
 export async function passIdentity(memberPage: Page, opsPage: Page, email: string) {
-  await memberPage.goto("/settings");
+  await memberPage.goto("/settings#verification"); // the tab that holds the identity check
   // the label's element also holds the state pill once a check exists, so the card is found by a contains-match, never an exact one
   const cardOf = () => memberPage.locator("section#verification").getByText("Identity check").first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
   await cardOf().getByRole("button", { name: "Start" }).click();

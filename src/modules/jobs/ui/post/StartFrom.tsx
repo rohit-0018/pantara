@@ -1,0 +1,49 @@
+// Start from a draft or a template: each is one door into the form; posting a template straight away, discarding a draft and
+// removing a template sit behind one quiet "Manage" so the strip carries one action per thing (design/21 rule 3).
+import Link from "next/link";
+import { Label } from "@/ui/proto";
+import { Field, Input } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { deleteDraftAction, postFromTemplateAction, deleteTemplateAction } from "@/app/_actions/jobs";
+
+type Gate = { ok: true } | { ok: false; why: string };
+const chip = (on: boolean) => `inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold max-w-full ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-line"}`;
+const Kind = ({ on, children }: { on: boolean; children: React.ReactNode }) => <span className={`font-mono text-[11px] ${on ? "text-oink-2" : "text-ink-3"}`}>{children}</span>;
+
+export function StartFrom({ drafts, templates, current, gate }: {
+  drafts: { id: string; title: string; when: string }[]; templates: { id: string; name: string }[]; current?: string; gate: Gate;
+}) {
+  if (!drafts.length && !templates.length) return null;
+  return (
+    <section aria-label="Start from" className="grid gap-2">
+      <Label>Start from</Label>
+      <div className="flex gap-2 flex-wrap" role="group" aria-label="Drafts and templates">
+        <Link href="/jobs/new" aria-current={current ? undefined : "page"} className={chip(!current)}>A blank job</Link>
+        {drafts.map((d) => <Link key={d.id} href={`/jobs/new?draft=${d.id}`} aria-current={current === d.id ? "page" : undefined} className={chip(current === d.id)}><Kind on={current === d.id}>draft</Kind><span className="truncate max-w-[26ch]">{d.title}</span></Link>)}
+        {templates.map((t) => <Link key={t.id} href={`/jobs/new?template=${t.id}`} aria-current={current === t.id ? "page" : undefined} className={chip(current === t.id)}><Kind on={current === t.id}>template</Kind><span className="truncate max-w-[26ch]">{t.name}</span></Link>)}
+      </div>
+      <details className="text-[13px]">
+        <summary className="cursor-pointer text-ink-2 w-fit">Manage drafts and templates</summary>
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          {drafts.map((d) => (
+            <div key={d.id} className="rounded-[14px] bg-surface px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+              <span className="min-w-0"><b className="break-words">{d.title}</b> <span className="text-ink-3">· draft, {d.when}</span></span>
+              <ActForm gate={gate} action={deleteDraftAction} submit="Discard" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="draftId" value={d.id} /></ActForm>
+            </div>
+          ))}
+          {templates.map((t) => (
+            <div key={t.id} className="rounded-[14px] bg-surface px-4 py-3 grid gap-2">
+              <b className="break-words">{t.name} <span className="font-normal text-ink-3">· template</span></b>
+              <ActForm gate={gate} action={postFromTemplateAction} submit="Post now" tone="line" className="grid grid-cols-2 gap-2 items-end [&>div]:mt-1 [&>div]:col-span-2">
+                <input type="hidden" name="templateId" value={t.id} />
+                <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>
+                <Field label="Price (optional)"><Input name="price" inputMode="decimal" /></Field>
+              </ActForm>
+              <ActForm gate={gate} action={deleteTemplateAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="templateId" value={t.id} /></ActForm>
+            </div>
+          ))}
+        </div>
+      </details>
+    </section>
+  );
+}

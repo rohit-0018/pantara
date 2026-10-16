@@ -1,13 +1,10 @@
-// One room on Settings: a section with its anchor, a numbered label, the heading and the one line that says what the room is for.
-import { PRoom, Label, H } from "@/ui/proto";
+// One room on Settings: a section with its anchor, the heading and the one line that says what the room is for.
+import { PRoom, H } from "@/ui/proto";
 
-export function SettingsRoom({ id, n, title, sub, children, tone = "paper", right }: { id: string; n: number; title: string; sub?: React.ReactNode; children: React.ReactNode; tone?: "paper" | "sunk"; right?: React.ReactNode }) {
+export function SettingsRoom({ id, title, sub, children, tone = "paper", right }: { id: string; n?: number; title: string; sub?: React.ReactNode; children: React.ReactNode; tone?: "paper" | "sunk"; right?: React.ReactNode }) {
   return (
     <PRoom id={id} tone={tone} className="grid gap-5 scroll-mt-20">
-      <div className="grid gap-1.5">
-        <Label>{String(n).padStart(2, "0")} · {id}</Label>
-        <H sub={sub} right={right}>{title}</H>
-      </div>
+      <H sub={sub} right={right}>{title}</H>
       {children}
     </PRoom>
   );
@@ -17,7 +14,7 @@ export function SettingsRoom({ id, n, title, sub, children, tone = "paper", righ
 export function Well({ label, children, className }: { label?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={`rounded-[20px] border border-line p-4 md:p-5 grid gap-3 min-w-0 ${className ?? ""}`}>
-      {label && <Label>{label}</Label>}
+      {label && <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{label}</div>}
       {children}
     </div>
   );

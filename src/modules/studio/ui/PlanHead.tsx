@@ -1,60 +1,56 @@
-// One plan's door (legacy/src/app/analyst "Say what you want in a sentence" with "The working"): the objective large in the dark
-// room, where the cut came from, and how it was made, step by step, every line counted from the plan's own rows and estimate.
+// One plan's door (legacy/src/app/analyst, legacy/src/app/make "What it comes to"): the sentence large in the dark room, where the
+// cut came from, and what it comes to in four figures. How it was cut, step by step, waits behind one quiet disclosure.
 import Link from "next/link";
-import { PRoom, Label } from "@/ui/proto";
+import { PRoom } from "@/ui/proto";
 import type { Estimate } from "../acts/plan";
 import { QUIET_HUE, type FieldHue, type shapeOf } from "../studio-queries";
 import { CutMark } from "./CutMark";
 import { fromLine } from "./hue";
 
-type Row = { seq: number; fieldId: string; dependsOn: number[]; title: string };
+type Row = { seq: number; fieldId: string; dependsOn: number[]; title: string; couldDoItself?: boolean };
 type Plan = { objective: string; path: string | null; from_label: string | null; state: string; project: { code: string } | null | undefined; estimate: Estimate; rows: Row[] };
 
-function Step({ title, children }: { title: string; children: React.ReactNode }) {
+function Fact({ value, label, small }: { value: React.ReactNode; label: React.ReactNode; small?: boolean }) {
   return (
-    <li className="grid gap-1.5 pl-4 relative">
-      <span aria-hidden className="absolute left-0 top-[7px] w-[7px] h-[7px] rounded-full bg-brand" />
-      <span className="text-[13.5px] font-semibold" style={{ color: "var(--room-ink)" }}>{title}</span>
-      <div className="text-[12.5px] leading-[1.45] grid gap-1.5" style={{ color: "var(--room-ink-2)" }}>{children}</div>
-    </li>
+    <div className="grid gap-1 content-start min-w-0">
+      <span className={`font-display font-[800] tracking-[-0.03em] leading-none break-words ${small ? "text-[18px]" : "text-[30px] md:text-[34px]"}`}>{value}</span>
+      <span className="text-[12.5px]" style={{ color: "var(--room-ink-2)" }}>{label}</span>
+    </div>
   );
 }
-const Tag = ({ children }: { children: React.ReactNode }) => <span className="inline-flex items-center rounded-full h-6 px-2.5 font-mono text-[11px]" style={{ background: "var(--color-brand-deep2)", color: "var(--room-ink)" }}>{children}</span>;
 
-export function PlanHead({ plan, fields, shape }: { plan: Plan; fields: Record<string, FieldHue>; shape: ReturnType<typeof shapeOf> }) {
+export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Record<string, FieldHue>; shape: ReturnType<typeof shapeOf>; cost: string }) {
   const used = [...new Set(plan.rows.map((r) => r.fieldId))];
   const priced = plan.rows.filter((r) => plan.estimate.priced?.[r.seq] && !plan.estimate.priced[r.seq]!.thin).length;
   const waiting = plan.rows.filter((r) => r.dependsOn.length);
+  const weeks = plan.estimate.weeks;
+  const yourselves = plan.rows.filter((r) => r.couldDoItself).length;
   return (
-    <PRoom tone="dark" lit as="header" className="grid gap-8 lg:grid-cols-[1.25fr_1fr]">
-      <div className="grid gap-4 content-start min-w-0">
+    <PRoom tone="dark" as="header" className="grid gap-7">
+      <div className="grid gap-3 min-w-0">
         <div className="text-[12.5px] flex items-center gap-2 flex-wrap" style={{ color: "var(--room-ink-2)" }}>
           <span>{plan.path === "template" ? "Based on a written-up trade" : "Cut by the model"}: {fromLine(plan.from_label)}</span>
           <CutMark state={plan.state} />
           {plan.project && <Link className="underline" style={{ color: "var(--room-ink)" }} href={`/projects/${plan.project.code}`}>project {plan.project.code}</Link>}
         </div>
-        <h1 className="font-display font-[800] tracking-[-0.035em] leading-[0.95] text-[30px] md:text-[44px] break-words">{plan.objective.length > 90 ? `${plan.objective.slice(0, 90)}…` : plan.objective}</h1>
-        <p className="text-[14px] leading-[1.5] max-w-[56ch]" style={{ color: "var(--room-ink-2)" }}>Every price is the median of settled work in that field; rows the record is too thin for say so and wait for your figure.</p>
+        <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[0.98] break-words max-w-[34ch] ${plan.objective.length > 80 ? "text-[24px] md:text-[32px]" : "text-[28px] md:text-[40px]"}`}>{plan.objective.length > 140 ? `${plan.objective.slice(0, 140)}…` : plan.objective}</h1>
+        <div className="flex gap-1.5 flex-wrap">{used.map((id) => { const f = fields[id]; const h = f?.hue ?? QUIET_HUE; return <span key={id} className="inline-flex items-center gap-1.5 rounded-full h-6 px-2.5 text-[11.5px] font-semibold" style={{ background: h.room, color: h.deep }}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: h.solid }} />{f?.name ?? id}</span>; })}</div>
       </div>
-      <div className="grid gap-3 content-start lg:pl-8 min-w-0" style={{ boxShadow: "inset 1px 0 0 var(--room-line)" }}>
-        <div className="flex justify-between gap-2"><Label>The working</Label><span className="font-mono text-[11px]" style={{ color: "var(--room-ink-3)" }}>{plan.rows.length} rows</span></div>
-        <ol className="grid gap-4">
-          <Step title="Read the objective">
-            <span>The sentence came out as {plan.rows.length} job{plan.rows.length === 1 ? "" : "s"} in {used.length} field{used.length === 1 ? "" : "s"}.</span>
-            <span className="flex gap-1.5 flex-wrap">{used.map((id) => { const f = fields[id]; const h = f?.hue ?? QUIET_HUE; return <span key={id} className="inline-flex items-center gap-1.5 rounded-full h-6 px-2.5 text-[11.5px] font-semibold" style={{ background: h.room, color: h.deep }}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: h.solid }} />{f?.name ?? id}</span>; })}</span>
-          </Step>
-          <Step title={plan.path === "template" ? "Matched a trade that was written up" : "No written-up trade matched; the model cut it"}>
-            <span>Each row is one job a supplier could be paid for on its own, in a field of the registry.</span>
-          </Step>
-          <Step title="Priced each from what settled">
-            <span>{priced} of {plan.rows.length} rows have a median from settled work of the same type. {plan.rows.length - priced > 0 ? `${plan.rows.length - priced} have too few settlements to say, so they carry your figure or none.` : "None is short of settlements."}</span>
-          </Step>
-          <Step title="Ordered by dependency">
-            <span>{waiting.length} of {plan.rows.length} cannot open until something else is delivered; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</span>
-            {waiting.length > 0 && <span className="flex gap-1.5 flex-wrap">{waiting.slice(0, 8).map((r) => <Tag key={r.seq}>#{r.seq} after {r.dependsOn.join(", ")}</Tag>)}</span>}
-          </Step>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-5 pt-6" style={{ boxShadow: "inset 0 1px 0 var(--room-line)" }}>
+        <Fact value={cost} label={shape.unpriced.length ? `total of the priced rows; ${shape.unpriced.length} without a price` : "total, from the rows below"} small={cost.length > 12} />
+        <Fact value={plan.rows.length} label={yourselves ? `jobs; you could do ${yourselves} yourselves` : "jobs"} />
+        <Fact value={shape.depth} label={`step${shape.depth === 1 ? "" : "s"} end to end, ${shape.atOnce} at once`} />
+        <Fact value={weeks === null ? "—" : <>{weeks}<span className="text-[0.6em]" style={{ color: "var(--room-ink-2)" }}> wk</span></>} label={weeks === null ? "weeks: too few settled jobs to say" : "along the longest chain"} />
+      </div>
+      <details className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>
+        <summary className="cursor-pointer w-fit" style={{ color: "var(--room-ink)" }}>How it was cut</summary>
+        <ol className="mt-3 grid gap-2 md:grid-cols-2 max-w-[900px] list-decimal pl-5">
+          <li>The sentence came out as {plan.rows.length} job{plan.rows.length === 1 ? "" : "s"} in {used.length} field{used.length === 1 ? "" : "s"}.</li>
+          <li>{plan.path === "template" ? "It matched a trade that was written up, used as written." : "No written-up trade matched, so the model cut it in the same shape."}</li>
+          <li>{priced} of {plan.rows.length} rows are priced from the median of settled work of the same type; {plan.rows.length - priced ? `${plan.rows.length - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
+          <li>{waiting.length} of {plan.rows.length} wait on another row being delivered first; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</li>
         </ol>
-      </div>
+      </details>
     </PRoom>
   );
 }

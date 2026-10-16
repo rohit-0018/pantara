@@ -41,7 +41,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
-  await page.goto("/settings");
+  await page.goto("/settings#people");
   // a colleague is invited with a role from the people section (SCOPE week 1: several people and roles)
   await page.getByLabel("Colleague's email").fill("colleague@example.test");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
@@ -66,7 +66,7 @@ test("identity check: the member starts it, the operator records it, the member 
   const me = await browser.newContext(); const ops = await browser.newContext();
   const mine = await me.newPage(); const theirs = await ops.newPage();
   await signIn(mine, member.email, member.password);
-  await mine.goto("/settings");
+  await mine.goto("/settings#verification");
   const card = mine.locator("section#verification").getByText("Identity check", { exact: true }).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
   await card.getByRole("button", { name: "Start" }).click();
   await expect(card.getByText("started")).toBeVisible({ timeout: 20_000 });
@@ -81,7 +81,7 @@ test("identity check: the member starts it, the operator records it, the member 
 
   await mine.goto("/notifications");
   await expect(mine.getByText("Identity check passed")).toBeVisible();
-  await mine.goto("/settings");
+  await mine.goto("/settings#verification");
   await expect(mine.locator("section#verification").getByText(/passed on .* by Journey Operator/i)).toBeVisible();
   expect(await mailsTo(member.email)).toContain("notification");
   await me.close(); await ops.close();
@@ -121,7 +121,7 @@ test("sessions: a second device shows up and can be ended from the first", async
   const pa = await a.newPage(); const pb = await b.newPage();
   await signIn(pa, member.email, member.password);
   await signIn(pb, member.email, member.password);
-  await pa.goto("/settings");
+  await pa.goto("/settings#sessions");
   const sessions = pa.locator("section#sessions");
   await expect(sessions.getByRole("button", { name: "End" }).first()).toBeVisible();
   await expect(sessions.getByText("this device")).toHaveCount(1);

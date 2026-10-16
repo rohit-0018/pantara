@@ -108,6 +108,20 @@ export async function templatesOf(companyId: string) {
 export async function jobTypes() {
   return db().selectFrom("job_types").select(["code", "field_id", "name"]).where("active", "=", true).orderBy("position").execute();
 }
+/** What settled work of each field, and each type inside it, went for: the median and the middle half, per currency, for the price
+ *  line on Post a job. The same rule as prices.typicalPrice: confirmed or paid, no demo rows, thin under three. */
+export type TypicalRow = { fieldId: string; typeCode: string | null; currency: string; n: number; p25: string | null; p50: string | null; p75: string | null };
+export async function typicalPrices(): Promise<TypicalRow[]> {
+  const rows = await db().selectFrom("jobs").select(["field_id", "job_type_code", "currency", sql<string[]>`array_agg(price::text order by price)`.as("prices"), sql<number>`grouping(job_type_code)`.as("whole")])
+    .where("state", "in", ["confirmed", "paid"]).where("demo", "=", false)
+    .groupBy(sql`grouping sets ((field_id, currency), (field_id, job_type_code, currency))`).execute();
+  return rows.flatMap((r) => {
+    const vals = r.prices ?? []; const n = vals.length;
+    if (Number(r.whole) === 0 && r.job_type_code === null) return []; // jobs posted with no type: already in the field's own row
+    const at = (p: number) => (n < 3 ? null : vals[Math.min(n - 1, Math.floor(n * p))]!);
+    return [{ fieldId: r.field_id, typeCode: r.job_type_code, currency: r.currency, n, p25: at(0.25), p50: at(0.5), p75: at(0.75) }];
+  });
+}
 export async function postedBy(companyId: string, limit = 50) {
   return db().selectFrom("jobs").select(["id", "code", "title", "state", "price", "currency", "deadline", "posted_at"]).where("company_id", "=", companyId).orderBy("posted_at", "desc").limit(limit).execute();
 }

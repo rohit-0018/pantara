@@ -60,3 +60,9 @@ export async function studioDesk(companyId: string) {
   return { cuts, credits, fields, counts: { draft: count("draft"), posted: count("posted"), refused: count("refused") } };
 }
 export type StudioDesk = Awaited<ReturnType<typeof studioDesk>>;
+
+/** The trades written up for cutting, the platform's and this company's own: offered on the desk as sentences to start from. */
+export async function writtenTrades(companyId: string) {
+  return db().selectFrom("cut_templates").select(["label", "title", "field_id"])
+    .where((eb) => eb.or([eb("source", "=", "platform"), eb("company_id", "=", companyId)])).orderBy("label").limit(12).execute();
+}
