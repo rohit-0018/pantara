@@ -43,7 +43,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
           {c.wanted.filter((id) => !c.fields.includes(id)).map((id) => hue[id] && <Chip key={id} className="min-h-7 px-3 text-[12px]">wants {hue[id].name}</Chip>)}
         </div>
       )}
-      {c.mutuals > 0 && <p className="text-[12.5px] text-ink-2">{c.mutuals} {c.mutuals === 1 ? "company" : "companies"} you have both worked with</p>}
+      {acting && c.mutuals > 0 && <p className="text-[12.5px] text-ink-2">{c.mutuals} {c.mutuals === 1 ? "company" : "companies"} you have both worked with</p>}
       {acting && (
         <div className="mt-auto pt-1 flex gap-2 flex-wrap items-start">
           <ActForm gate={gate} action={shortlistAction} submit="Shortlist" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>
