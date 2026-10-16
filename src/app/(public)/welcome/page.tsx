@@ -27,6 +27,7 @@ export default async function Welcome() {
             <ButtonLink href={actor ? "/jobs/new" : "/join"}>{actor ? "Post a job →" : "Get started →"}</ButtonLink>
             <ButtonLink href="/market" tone="quiet">Look around first</ButtonLink>
           </div>
+          {!actor && <p className="text-[13px] text-ink-2 max-w-[52ch]">Joining takes a minute. The emailed code lets you post and message; taking work also needs an identity check, which a person reviews.</p>}
         </div>
         {facts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 lg:justify-self-end">

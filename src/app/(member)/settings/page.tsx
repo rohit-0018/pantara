@@ -35,12 +35,13 @@ export default async function Settings() {
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
   const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);
+  const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
   const tabs: SettingsTab[] = [
     { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], note: "Password, second factor, sessions" },
     { id: "verification", label: "Verification", sections: ["verification"], note: "Identity and licences" },
-    { id: "company", label: company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
+    { id: "company", label: solo ? "Your details" : company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: solo ? "Description, location, fields, links" : company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
     ...(company ? [{ id: "record", label: "Record", sections: ["record"], note: "What your public page shows" }] : []),
     { id: "notifications", label: "Notifications", sections: ["notifications"], note: "Email, digest or off" },
     { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], note: "Who may write, export, close" },
@@ -49,11 +50,11 @@ export default async function Settings() {
   return (
     <div className="grid gap-6 pt-2">
       <Hero name={me.name} email={me.email} verified={!!me.verified_at}
-        company={company ? { name: company.name, handle: company.handle, role: actor.role } : null}
+        company={company ? { name: company.name, handle: company.handle, role: solo ? null : actor.role } : null}
         facts={[
           { href: "#security", figure: me.totp_enabled_at ? "On" : "Off", label: "second factor" },
           { href: "#sessions", figure: sessions.length, label: sessions.length === 1 ? "device signed in" : "devices signed in" },
-          { href: company ? "#people" : "#companies", figure: company ? members.length : "—", label: "people on the company" },
+          solo && members.length === 1 ? { href: "#people", figure: "Just you", label: "on this account" } : { href: company ? "#people" : "#companies", figure: company ? members.length : "—", label: members.length === 1 ? "person on the company" : "people on the company" },
           { href: "#privacy", figure: RULE[me.contact_rule] ?? me.contact_rule, label: held > 0 ? `may write to you · ${held} held` : "may write to you" },
         ]}
       />
@@ -128,7 +129,7 @@ export default async function Settings() {
           <div className="grid gap-2 md:grid-cols-2">
             {companies.map((c) => (
               <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
-                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle} · {c.role}{c.state !== "active" ? ` · ${c.state}` : ""}</span></div>
+                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${c.role}`}{c.state !== "active" ? ` · ${c.state}` : ""}</span></div>
                 {c.id === actor.companyId ? <Chip tone="brand" className="min-h-7">Acting as</Chip> : (
                   <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
@@ -139,7 +140,7 @@ export default async function Settings() {
       </SettingsRoom>
 
       {company && (
-        <SettingsRoom id="company" title={`Company · @${company.handle}`} sub="What the record says about the company, where it is found, and its address.">
+        <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`} sub={solo ? "What your record says about you, where you are found, and its address." : "What the record says about the company, where it is found, and its address."}>
           <Well label="Links">
             {links.length === 0 ? <p className="text-[13px] text-ink-3">None yet. A company link shows on the record; a personal one stays on your profile.</p> : (
               <ul className="grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{l.kind}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
@@ -148,13 +149,13 @@ export default async function Settings() {
             <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
               <Field label="Kind"><Select name="kind" defaultValue="website">{["website", "linkedin", "x", "github", "other"].map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>
               <Field label="Link (https://…)"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
-              {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> On the company</label>}
+              {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> {solo ? "On your record" : "On the company"}</label>}
             </ActForm>
           </Well>
           {canEdit.ok ? (
             <>
-              <ActForm action={A.companyAction} submit="Save company" tone="dark" className="grid md:grid-cols-2 gap-4">
-                <Field label="Name"><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
+              <ActForm action={A.companyAction} submit={solo ? "Save your details" : "Save company"} tone="dark" className="grid md:grid-cols-2 gap-4">
+                <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
                 <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
@@ -170,7 +171,7 @@ export default async function Settings() {
                 </ActForm>
               </Well>
               <ActForm action={A.handleAction} submit="Change address" tone="quiet" className="max-w-[360px]">
-                <Field label="Handle (your record's web address)" hint="The old handle keeps redirecting here."><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" /></Field>
+                <Field label="Handle (your record's web address)" hint="The old handle keeps redirecting here."><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
               </ActForm>
             </>
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}

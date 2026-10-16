@@ -98,7 +98,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // ── the act at the door: which one is this reader's, and it lands on it ──
   const primary = !actor ? (job.state === "open" ? { href: `/enter?to=/jobs/${job.code}`, label: "Sign in to take it" } : null)
     : !actor.companyId ? null
-    : job.state === "open" && !job.viewerIsPoster ? { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" }
+    : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Your side of it" }
     : job.state === "accepted" && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder ? { href: "#act", label: "Deliver it" }
@@ -172,7 +172,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words">{job.title}</h1>
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
               {job.withdrawn_reason && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
-              <JobSituation job={job} hold={hold} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
+              <JobSituation job={job} hold={hold} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
               {cutFrom && <p className="text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>

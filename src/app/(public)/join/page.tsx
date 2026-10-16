@@ -20,7 +20,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining
   const terms = await termsCurrent("terms");
   return (
-    <EntryCard wide title="Join Pantara" lead="A few answers, every one of them used. You are signed in the moment you join; the code sent to your email unlocks posting and accepting."
+    <EntryCard wide title="Join Pantara" lead="A few answers, every one of them used. You are signed in the moment you join; the code sent to your email unlocks posting and messaging. Taking work also needs an identity check, which a person reviews."
       foot={<p>Already a member? <Link href={sp.to ? `/enter?to=${encodeURIComponent(sp.to)}` : "/enter"} className="font-semibold text-ink underline">Sign in</Link></p>}>
       <ActForm action={joinAction} submit="Join Pantara" className={entryForm}>
         <JoinWho />

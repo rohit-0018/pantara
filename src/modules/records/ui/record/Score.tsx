@@ -20,7 +20,11 @@ export const CAUSE: Record<string, string> = {
   "job.confirmed": "a job both sides confirmed", "job.paid": "a job settled", "identity.passed": "an identity check passed", "licence.confirmed": "a licence confirmed",
   "record.changed": "the record changed", "profile.changed": "the profile changed", "job.handed_back": "a job handed back", "dispute.decided": "a dispute decided",
   "hold.released": "money released", "vouch.confirmed": "a vouch (no points)", "document.uploaded": "a document attached",
+  "company.changed": "the company details changed", "company.fields_changed": "the fields changed", "person.profile_changed": "a personal profile changed",
+  "person.verified": "the email was confirmed", "password.reset": "the email was confirmed by a password reset", "identity.failed": "an identity check did not pass",
 };
+/** A cause with no entry above still reads as words: "company.fields_changed" → "company fields changed", never the raw code. */
+export const causeWords = (name: string) => CAUSE[name] ?? name.replace(/[._]/g, " ");
 
 type Step = { what: string; gain: number; href: string; act: string; effort?: number };
 export type Part = { key: "identity" | "profile" | "delivery" | "paying"; name: string; pts: number; of: number; hue: string; earns: string; facts: { label: string; ok: boolean }[]; next: Step | null; nextNote?: string };
@@ -125,9 +129,11 @@ function PartCard({ p, self, listed }: { p: Part; self: boolean; listed: boolean
 }
 
 /** The explainer under the hero: the sum, the four parts, and for one's own record what to do next. */
-export function ScoreExplained({ r, tz, own }: { r: RecordView; tz: Fmt | string; own: boolean }) {
+export function ScoreExplained({ r, tz, own, live }: { r: RecordView; tz: Fmt | string; own: boolean; /** for one's own record before its first count: score.ts run now, so the steps to raise it show from day one */ live?: Components }) {
   if (!r.score?.components) return null;
-  const { parts, steps, selfSupplied, counted } = scoreParts(r.score.components, r.company.kind);
+  const stored = scoreParts(r.score.components, r.company.kind);
+  const { parts, selfSupplied, counted } = stored;
+  const steps = !counted && own && live ? scoreParts(live, r.company.kind).steps : stored.steps;
   const self = r.viewerKind === "self";
   const shownSteps = own ? steps.slice(0, RAISE_SHOWN) : [];
   return (
@@ -181,7 +187,7 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
           <li key={i} className="rounded-[14px] bg-surface px-4 py-2.5 grid grid-cols-[48px_1fr] sm:grid-cols-[56px_1fr_auto] gap-x-3 gap-y-0.5 items-center">
             <span className="font-display font-[800] text-[18px] leading-none" style={{ color: x.delta > 0 ? "var(--color-verified-deep)" : x.delta < 0 ? "var(--color-disputed-deep)" : "var(--color-ink-2)" }}>{plus(x.delta)}</span>
             <span className="text-[13px] min-w-0">
-              <b>{x.cause_name ? CAUSE[x.cause_name] ?? x.cause_name.replace(".", " ") : "recounted"}</b>{x.first && <span className="text-ink-2"> · the first count</span>}
+              <b>{x.cause_name ? causeWords(x.cause_name) : "recounted"}</b>{x.first && <span className="text-ink-2"> · the first count</span>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}`).join(", ")}</span>}
               {r.viewerKind === "self" && (x.cause_data as { code?: string } | null)?.code && <span className="font-mono text-[12px] text-ink-2"> · {(x.cause_data as { code?: string }).code}</span>}
             </span>

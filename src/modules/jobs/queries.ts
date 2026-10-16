@@ -2,7 +2,7 @@
 import { sql, type ExpressionBuilder } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
-import { trustOf } from "@/core/trust";
+import { trustOf, type Trust } from "@/core/trust";
 import { allowed } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
@@ -225,10 +225,20 @@ export async function lookingNow(jobId: string): Promise<number> {
   return Number(r?.n ?? 0);
 }
 
+export type AcceptGate = { ok: true } | { ok: false; why: string; /** the identity check is all that stands between this member and Accept */ identityOnly?: boolean };
+
+/** The accept rule on known trust; identityOnly when the same rule passes once the identity check does, so the screen can send
+ *  the member to the check instead of drawing a button that refuses after the press. */
+export function acceptVerdict(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }, t: Trust): AcceptGate {
+  const subject = { companyId: job.company_id, fieldId: job.field_id, identityPassed: t.identityPassed, investorPassed: t.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? t.licences.includes(job.requires_licence_kind) : true };
+  const v = allowed(actor, "job.accept", subject);
+  if (v.ok || t.identityPassed) return v;
+  return { ...v, identityOnly: allowed(actor, "job.accept", { ...subject, identityPassed: true }).ok };
+}
+
 /** The reasons Accept would refuse this member, judged before the button is drawn (SPEC §Every screen · 7): the same rule the act applies. */
-export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }): Promise<{ ok: true } | { ok: false; why: string }> {
-  const t = await trustOf(db(), actor.personId, actor.companyId);
-  return allowed(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: t.identityPassed, investorPassed: t.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? t.licences.includes(job.requires_licence_kind) : true });
+export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }): Promise<AcceptGate> {
+  return acceptVerdict(actor, job, await trustOf(db(), actor.personId, actor.companyId));
 }
 
 /** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it. */

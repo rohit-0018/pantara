@@ -16,7 +16,7 @@ export function CodeBox({ given }: { given?: string | null }) {
       )}
       <Field label="Code">
         <Input name="code" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" pattern="\d{6}" maxLength={6} required autoFocus
-          autoComplete="one-time-code" placeholder="000000" className="font-mono text-[30px] tracking-[0.5em] text-center py-4 pl-[0.5em]" />
+          autoComplete="one-time-code" placeholder="······" /* dots, not digits: zeros read as a code already filled in */ className="font-mono text-[30px] tracking-[0.5em] text-center py-4 pl-[0.5em]" />
       </Field>
     </div>
   );

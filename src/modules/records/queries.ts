@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
-import type { Components } from "./score";
+import { computeScore, type Components } from "./score";
 import { SECTIONS } from "./schema";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
@@ -119,4 +119,20 @@ export async function recordSummary(companyId: string) {
   const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
   const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
   return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
+}
+
+/** A new member's first steps on Home, each from the row that decides it; the description counts as the score counts it (40+ characters). */
+export async function firstSteps(personId: string, companyId: string) {
+  const [co, field, check] = await Promise.all([
+    db().selectFrom("companies").select(["description", "location"]).where("id", "=", companyId).executeTakeFirst(),
+    db().selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).limit(1).executeTakeFirst(),
+    db().selectFrom("identity_checks").select("state").where("kind", "=", "person").where("person_id", "=", personId).where("state", "in", ["started", "passed"])
+      .orderBy(sql`state = 'passed'`, "desc").limit(1).executeTakeFirst(),
+  ]);
+  return { identity: (check?.state ?? null) as "started" | "passed" | null, description: (co?.description?.trim().length ?? 0) >= 40, location: !!co?.location?.trim(), fields: !!field };
+}
+
+/** score.ts run now, read-only: for one's own record before its first count, so the steps to raise it can be shown. Never stored here. */
+export async function liveComponents(companyId: string): Promise<Components> {
+  return (await computeScore(db(), companyId)).components;
 }

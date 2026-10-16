@@ -31,7 +31,8 @@ export const join = defineAct({
     if (existing) {
       // same screen as success; the owner gets a mail instead of a stranger learning the address exists
       await queueMail(tx, { to: input.email, template: "already-registered", data: {} });
-      return did<JoinShows>("Check your email for a six-digit code.", { href: "/verify", shows: { pending: true } });
+      // no session is opened, so /verify would bounce to sign-in; ?sent shows the same "check your email" card signed out
+      return did<JoinShows>("Check your email for a six-digit code.", { href: `/verify?sent=1${input.to ? `&to=${encodeURIComponent(safePath(input.to))}` : ""}`, shows: { pending: true } });
     }
     const takenHandle = await tx.selectFrom("companies").select("id").where("handle", "=", input.handle).executeTakeFirst()
       ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", input.handle).executeTakeFirst()

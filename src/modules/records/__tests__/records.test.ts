@@ -17,7 +17,10 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { join as joinPantara } from "@/modules/accounts/acts/join";
+import { verifyEmail } from "@/modules/accounts/acts/verify";
+import { actorForToken } from "@/core/session";
+import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
@@ -185,5 +188,22 @@ describe("the score", () => {
     const src = readFileSync(join(process.cwd(), "src/modules/records/score.ts"), "utf8");
     expect(/vouch/i.test(src.replace(/\/\/.*$/gm, ""))).toBe(false);
     expect(await tx((t) => recomputeScore(t, me.co.id, null))).toBe(s.score);
+  });
+});
+
+describe("a new record", () => {
+  it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
+    // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming
+    const handle = `nr${crypto.randomUUID().slice(-8)}`;
+    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
+    if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
+    const { personId, companyId, sessionToken } = out.shows;
+    expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);
+    await verifyEmail({ code: (await lastCodeFor(personId, "verify"))! }, { actor: (await actorForToken(sessionToken))! });
+    const co = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirstOrThrow();
+    expect(co.score).toBe(8);
+    expect((co.score_components as { identity?: { emailProven: boolean } }).identity?.emailProven).toBe(true);
+    const hist = await db().selectFrom("score_history as h").innerJoin("events as e", "e.id", "h.cause_event_id").select(["h.score", "e.name"]).where("h.company_id", "=", companyId).execute();
+    expect(hist).toEqual([{ score: 8, name: "person.verified" }]);
   });
 });

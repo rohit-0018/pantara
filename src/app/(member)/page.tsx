@@ -5,7 +5,7 @@ import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
 import { workList, pulse, openNow, lastSettled } from "@/modules/jobs/queries";
-import { recordSummary } from "@/modules/records/queries";
+import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
@@ -47,6 +47,16 @@ export default async function Home() {
     pulse(actor), openNow(actor, 6), lastSettled(actor, 6), allFields(),
   ]);
   // the settled figure is said in one currency: the member's own when the record holds any, else the one most jobs settled in
+  // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
+  const fresh = !!work && work.rows.length === 0 && (!record || record.confirmed === 0);
+  const steps = fresh && actor.companyId ? await firstSteps(actor.personId, actor.companyId) : null;
+  const solo = actor.companyKind === "individual";
+  const todo = steps ? [
+    { done: actor.verified, what: "Confirm your email", why: "Posting and messaging open with the code.", href: "/verify", act: "Enter the code" },
+    { done: steps.identity === "passed", what: "Get your identity checked", why: steps.identity === "started" ? "Under review: a person at Pantara checks it and you hear by email." : "Taking work needs it. A person reviews it.", href: "/settings#verification", act: steps.identity === "started" ? "See where it is" : "Start the check" },
+    { done: steps.description && steps.location && steps.fields, what: solo ? "Fill in your record" : "Fill in the company's record", why: `Still to add: ${[!steps.description && "a description of a sentence or two", !steps.location && "where you are", !steps.fields && "your fields"].filter(Boolean).join(", ")}. Each adds 5 to the score.`, href: "/settings#company", act: "Fill it in" },
+    { done: false, what: "Post or take a first job", why: "Your record starts with the first job both sides tick.", href: "/jobs/new", act: "Post a job", alt: { href: "/market", act: "Find work" } },
+  ] : null;
   const settled = p.settled.find((s) => s.currency === actor.settings.currency) ?? p.settled[0] ?? null;
   const otherSettled = p.settled.filter((s) => s !== settled).reduce((t, s) => t + s.n, 0);
   const series = await settledByWeek(26, settled?.currency ?? actor.settings.currency);
@@ -99,7 +109,23 @@ export default async function Home() {
             <Fig value={p.withRecord} label="companies with a record" size={40} />
             <Fig value={p.relationships} label="confirmed working relationships" size={40} />
           </div>
-          {last.length > 0 && (
+          {todo ? (
+            <section className="grid gap-3" aria-labelledby="first-h">
+              <Label><span id="first-h">Do these first · {todo.filter((t) => t.done).length} of {todo.length} done</span></Label>
+              <ol className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {todo.map((t, i) => (
+                  <li key={t.what} className="rounded-[20px] border border-oline p-4 grid gap-2 content-start min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      <span aria-hidden className={`w-7 h-7 rounded-full grid place-items-center text-[13px] font-bold shrink-0 ${t.done ? "bg-brand text-ink" : "border border-oline text-oink"}`}>{t.done ? "✓" : i + 1}</span>
+                      <span className={`font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.15] ${t.done ? "text-oink-2 line-through" : "text-oink"}`}><span className="sr-only">{t.done ? "Done: " : "To do: "}</span>{t.what}</span>
+                    </div>
+                    {!t.done && <p className="text-[12.5px] text-oink-2 leading-[1.4]">{t.why}</p>}
+                    {!t.done && <div className="flex gap-3 flex-wrap text-[13px] font-semibold" role="group" aria-label={t.what}><Link href={t.href} className="text-brand underline">{t.act}</Link>{t.alt && <Link href={t.alt.href} className="text-brand underline">{t.alt.act}</Link>}</div>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : last.length > 0 && (
             <div className="grid gap-3">
               <Label>The last {last.length}, from the record</Label>
               <div className="grid md:grid-cols-3 gap-3">
@@ -119,12 +145,6 @@ export default async function Home() {
         </div>
       </PRoom>
 
-      {/* How a job travels, with how many are in each room now */}
-      <section className="grid gap-5">
-        <H>How a job travels</H>
-        <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
-      </section>
-
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
         <H sub={work && work.toMove.length > 0 ? `${work.toMove.length} of the ${active} on your list need your move. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
@@ -139,6 +159,12 @@ export default async function Home() {
           </div>
         )}
         {work && work.toMove.length > 6 && <Link className="underline text-[13.5px]" href="/work">and {work.toMove.length - 6} more on your work list</Link>}
+      </section>
+
+      {/* How a job travels, with how many are in each room now */}
+      <section className="grid gap-5">
+        <H>How a job travels</H>
+        <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
       </section>
 
       {/* Open right now: open jobs, the most looked at this week first */}

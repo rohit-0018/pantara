@@ -1,7 +1,9 @@
 "use client";
 // The first three answers on Join, asked in the order a person thinks them: company or individual, then the name that fits
 // that answer, then the address. An individual is asked for their own name, never a company's (2026-10-16).
-import { useState } from "react";
+// The handle is suggested from the name while the person has not typed one, and the page address under it follows what is
+// typed; both stay uncontrolled so ActForm can put them back after a refusal.
+import { useRef, useState } from "react";
 import { Field, Input } from "@/ui/prim";
 
 const KINDS = [
@@ -9,9 +11,20 @@ const KINDS = [
   { id: "individual", label: "Just me", says: "You work under your own name." },
 ] as const;
 
+/** The name as a handle the act accepts: lowercase letters, digits and single hyphens, 3 to 30 long. */
+export const handleFrom = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
+
 export function JoinWho() {
   const [kind, setKind] = useState<"company" | "individual">("company");
+  const [handle, setHandle] = useState("");
+  const suggested = useRef(""); // the last handle this form filled in; one the person typed is never overwritten
   const person = kind === "individual";
+  const onName = (name: string, form: HTMLFormElement | null) => {
+    const box = form?.elements.namedItem("handle");
+    if (!(box instanceof HTMLInputElement) || (box.value && box.value !== suggested.current)) return;
+    const h = handleFrom(name);
+    box.value = h; suggested.current = h; setHandle(h);
+  };
   return (
     <>
       <fieldset className="grid gap-2">
@@ -27,10 +40,11 @@ export function JoinWho() {
         {person && <span className="text-[12.5px] text-ink-3">You can make a company later and act as either.</span>}
       </fieldset>
       <Field label={person ? "Your name" : "Company name"} hint={person ? "As people who pay you know you." : undefined}>
-        <Input name="companyName" required maxLength={120} autoComplete={person ? "name" : "organization"} placeholder={person ? "Ada Okafor" : "Acme Audits Ltd"} />
+        <Input name="companyName" required maxLength={120} autoComplete={person ? "name" : "organization"} placeholder={person ? "e.g. Ada Okafor" : "e.g. Acme Audits Ltd"} onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
       </Field>
-      <Field label="Handle" hint={`Your page: pantara/record/${person ? "ada-okafor" : "acme-audits"}. Lowercase letters, digits, hyphens.`}>
-        <Input name="handle" required pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]" placeholder={person ? "ada-okafor" : "acme-audits"} />
+      <Field label="Handle" hint={`Your page: pantara/record/${handle || "your-handle"}. Lowercase letters, digits, hyphens.`}>
+        {/* the hyphen is escaped: browsers compile pattern with the v flag, where a bare "-" at the end of a class is an error */}
+        <Input name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder={person ? "e.g. ada-okafor" : "e.g. acme-audits"} onInput={(e) => setHandle(e.currentTarget.value)} />
       </Field>
     </>
   );

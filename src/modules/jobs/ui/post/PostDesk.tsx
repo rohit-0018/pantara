@@ -43,11 +43,13 @@ function Step({ n, title, sub, children }: { n: number; title: string; sub?: str
   );
 }
 
-const readLive = (f: HTMLFormElement, price: string): Live => {
+// the price is read from the form, which holds this keystroke; the `price` state in the change handler's closure is the render
+// before it (typing 1250 showed £125). Only a value set from code (the typical price) is passed in, before the box has it.
+const readLive = (f: HTMLFormElement, price?: string): Live => {
   const d = new FormData(f);
   const s = (k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : "");
   return {
-    title: s("title").trim(), fieldId: s("fieldId"), typeCode: s("jobTypeCode"), price, currency: s("currency") || "GBP", deadline: s("deadline"),
+    title: s("title").trim(), fieldId: s("fieldId"), typeCode: s("jobTypeCode"), price: price ?? s("price"), currency: s("currency") || "GBP", deadline: s("deadline"),
     criteria: d.getAll("criteria").map(String).map((c) => c.trim()).filter(Boolean), visibility: s("visibility") || "public", hold: s("hold") || "on_accept",
     kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"),
   };
@@ -75,7 +77,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
     hold: terms.hold ?? "on_accept", kinds: terms.kinds ?? ["fiat"], upfront: String(terms.upfrontPct ?? 0), societyId: values.societyId ?? "",
   });
   const wrap = useRef<HTMLDivElement>(null);
-  const read = useCallback((p: string) => { const f = wrap.current?.querySelector("form"); if (f) setLive(readLive(f, p)); }, []);
+  const read = useCallback((p?: string) => { const f = wrap.current?.querySelector("form"); if (f) setLive(readLive(f, p)); }, []);
   const choose = (p: string) => { setPrice(p); read(p); };
   const t = typicalFor(typical, live, fields, jobTypes);
   const field = fields.find((f) => f.id === live.fieldId);
@@ -83,7 +85,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
   const preview = <CardPreview live={live} field={field} typeName={jobTypes.find((x) => x.code === live.typeCode)?.name} code={code} society={societies.find((s) => s.id === (live.societyId || values.societyId || societies[0]?.id))?.name} />;
 
   return (
-    <div ref={wrap} onChange={() => read(price)} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">
+    <div ref={wrap} onChange={() => read()} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">
       <ActForm action={action} submit={submit} tone="brand" className="grid gap-4 min-w-0" after={secondary}>
         {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <Step n={1} title="What you need" sub="A title someone could quote against, and the field it belongs to.">
@@ -92,7 +94,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
           <div className="grid sm:grid-cols-2 gap-4"><FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} /></div>
         </Step>
         <Step n={2} title="What done means" sub={`Checks you can both make at handover: a number, a document, a passing run.${code ? "" : " They are fixed once somebody accepts it."}`}>
-          <Criteria initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read(price)} />
+          <Criteria initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read()} />
         </Step>
         <Step n={3} title="Price and deadline">
           <div className="grid sm:grid-cols-[minmax(0,1fr)_120px] xl:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] gap-4">
