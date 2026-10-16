@@ -51,8 +51,8 @@ export function MarketFilters({ sp, fields, rooms, societyId, member, total, qs,
     ...(roomName ? [[roomName, { society: undefined }] as [string, SP]] : []),
     ...(sp.min || sp.max ? [[sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`, { min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.due ? [[`due by ${sp.due}`, { due: undefined }] as [string, SP]] : []),
-    ...(sp.fits ? [["fits my record", { fits: undefined }] as [string, SP]] : []),
-    ...(sp.recut ? [["re-cut", { recut: undefined }] as [string, SP]] : []),
+    ...(sp.fits ? [["my fields", { fits: undefined }] as [string, SP]] : []),
+    ...(sp.recut ? [["posted again", { recut: undefined }] as [string, SP]] : []),
   ];
   const anyOn = on.length > 0 || !!sp.pay || (!!sp.state && sp.state !== "open") || !!sp.sort;
   const moreOn = !!(sp.min || sp.max || sp.due || societyId || (sp.sort && !["deadline", "newest", "price_desc"].includes(sp.sort)));

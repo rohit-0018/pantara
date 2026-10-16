@@ -55,7 +55,8 @@ export default async function Saved() {
           <Fig size={40} value={jobs.length} label={jobs.length === 1 ? "job saved" : "jobs saved"} />
           <Fig size={40} value={searches.length} label={searches.length === 1 ? "search watching" : "searches watching"} />
         </div>
-        <div><ButtonLink href="/market">Browse the market</ButtonLink></div>
+        {/* with nothing saved, the empty lists below hand over the next step; one filled button in view (design/21 rule 1) */}
+        {jobs.length > 0 && <div><ButtonLink href="/market">Browse the market</ButtonLink></div>}
       </PRoom>
       {!canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
 
@@ -87,7 +88,7 @@ export default async function Saved() {
                   <Link href={marketHref(p)} className="font-display font-[800] text-[18px] tracking-[-0.02em] hover:underline">{s.name}</Link>
                   <div className="flex gap-1.5 flex-wrap">{(describe(p, fieldName).length ? describe(p, fieldName) : ["every open job"]).map((d) => <Chip key={d} className="!min-h-7 !text-[12px]">{d}</Chip>)}</div>
                 </div>
-                <div className="grid text-right">
+                <div className="grid text-right ml-auto">
                   <span className="font-display font-[800] text-[22px] leading-none">{s.last_seen_count ?? 0}</span>
                   <span className="text-[12px] text-ink-3">matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at, actor.settings)}</>}</span>
                 </div>
