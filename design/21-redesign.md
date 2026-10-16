@@ -1,0 +1,50 @@
+# 21 · The friendliness pass (2026-10-17)
+
+Rohit, after using the host: "currently you have made it worse than actual pantara … make it user friendly and awesome".
+The client's prototype (https://pantara1.vercel.app, source in `legacy/`, screenshots in `.data/proto/*.png`) is the bar.
+This pass keeps every act, query, rule and test; it changes what a person sees and how few steps it takes.
+
+## What made ours worse (measured on the host, 2026-10-17)
+
+- **Duplicated controls.** Market cards carried two "More moves" buttons each.
+- **Filler text.** "typical price: too few settled jobs to say (0 so far)" sat on every card. Descriptions repeated the title. A sentence of explanation sat above every list.
+- **Forms where the prototype has chips.** The Market filter was a row of native inputs, a raw `mm/dd/yyyy` box and an Apply button.
+- **Everything at one volume.** Small grey text everywhere, so nothing leads. The prototype has one big figure, one bold title and one bright button per thing.
+- **Dead ends.** An empty list named what was missing but offered no button to fix it.
+
+## The rules (every screen)
+
+1. **The first screenful answers three questions.** What is this place? What is waiting on me? What is the one thing to do?
+   That one thing is the only filled brand button in view.
+2. **Say a thing once.** No sentence repeats a heading, a title or a label beside it. If a value is unknown, leave the line out.
+   Don't print "too few to say" on every card; say it once where the figure would be.
+3. **One primary action per card.** Everything else goes behind a single quiet control ("More", or a ⋯ menu that is a `<details>`).
+   A control never appears twice.
+4. **The prototype's grammar,** from `src/ui/proto.tsx`:
+   - rooms of one colour with 40px corners;
+   - big figures with small units;
+   - field colour as the card's left rule or header;
+   - state marks in the eight-state palette;
+   - `H` headings with a one-line claim.
+5. **Filters are chips.** Lenses and states are links that apply at once. Rarely used inputs (price range, deadline) sit in one collapsible "More filters" `<details>`. No Apply button for chip choices.
+6. **Empty states hand you the next step.** Each says, in one line, why it is empty and gives a button that fixes it (post a job, browse the market, complete your record…).
+7. **Plain words.** Words a member would say ("You owe", "Waiting on you", "Paid"), not system words ("hold pending", "rail"). Keep the glossary in `modules/assistant/guide.ts` true: if a screen's words change, change its guide entry.
+8. **Works at 390px with no sideways scroll.** It passes axe at WCAG 2 AA:
+   - no text at reduced opacity;
+   - white text only on a colour's deep shade, never on its solid;
+   - `role="group"` around link clusters.
+9. **No invented data.** Every figure comes from a query. Where the record is thin, say so once.
+
+## Who owns what
+
+| Owner | Screens and files |
+|---|---|
+| A | Market, saved, job cards (`src/ui/proto.tsx` JobCard only), `src/modules/jobs/ui/market/` |
+| B | My Work, Inbox and rooms, Wire, Notifications |
+| C | Money and invoices, Premium, Prices, Race |
+| D | Record and history, Network, Directory and shortlist, Societies, Projects, pair pages (`/with`) |
+| E | Post a job and edit, Studio, SEO, Settings, Join, Enter, Verify, Forgot, Welcome, Help |
+| Lead | Frame (Shell, rail, ScreenNote), Home, Assistant, Operator screens, the job page |
+
+Shared kit files (`src/ui/prim.tsx`, `src/ui/proto.tsx` apart from JobCard, `src/ui/Shell.tsx`, `RailNav.tsx`) belong to the lead.
+An owner who needs a new piece makes it in their own `ui/` folder.
