@@ -118,7 +118,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.goto("/market");
   await expect(pa.getByRole("link", { name: "Fits my record" })).toBeVisible(); // Figure 9 lenses
   await expect(pa.getByRole("link", { name: "Newly posted" })).toBeVisible();
-  await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field on every card
+  await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field: on each card that has one, else said once over the list
   await pa.goto("/market?q=Room-only");
   await expect(pa.getByText("Room-only indexing job")).toBeVisible(); // the poster, inside the room, finds it with the same words
   const b = await context(browser); const pb = await b.newPage();
