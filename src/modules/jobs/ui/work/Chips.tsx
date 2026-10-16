@@ -1,5 +1,5 @@
-// The page's one filter: a chip per band, counted by the same partition the bands are drawn from; the side switch; and the
-// narrower filters (state, field, counterparty, posted dates) the work list has always read, with the CSV export beside them.
+// The page's one filter: the side switch, a chip per band that has jobs in it (counted by the same partition the bands are drawn
+// from), and the rarely used narrower filters (state, field, counterparty, posted dates) folded into one "More filters".
 import Link from "next/link";
 import { Chip } from "@/ui/proto";
 import { Select, Input } from "@/ui/prim";
@@ -12,21 +12,15 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
   const keep = { ...sp, side: b.side };
   return (
     <div className="grid gap-2.5">
-      <nav aria-label="Bands" className="flex gap-2 flex-wrap">
-        <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.all.length}>Everything</Chip>
-        {BANDS.map((x) => (
-          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]}>
-            <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}
-          </Chip>
-        ))}
-      </nav>
       <div className="flex gap-2 flex-wrap items-center">
-        <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} count={b.heldCount}>You are doing</Chip>
-        <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedCount}>You are waiting on</Chip>
-        <Chip href="/jobs/new">Post a job</Chip>
+        <span role="group" aria-label="Side" className="inline-flex gap-1 p-1 rounded-full bg-surface">
+          <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} count={b.heldCount}>You are doing</Chip>
+          <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedCount}>You are waiting on</Chip>
+        </span>
+        {b.side === "issued" && <Chip href="/jobs/new">Post a job</Chip>}
         <Chip href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")}>Export CSV</Chip>
         <details className="basis-full md:basis-auto" open={narrowed}>
-          <summary className="cursor-pointer inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[13px] font-semibold text-ink-2">Narrow it</summary>
+          <summary className="cursor-pointer inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[13px] font-semibold text-ink-2">More filters</summary>
           <form method="get" className="mt-2 grid sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end">
             {b.side && <input type="hidden" name="side" value={b.side} />}
             {b.band && <input type="hidden" name="band" value={b.band} />}
@@ -35,11 +29,19 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
             <Input name="with" defaultValue={sp.with ?? ""} placeholder="Counterparty handle" aria-label="Counterparty" />
             <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="Posted from" />
             <Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="Posted to" />
-            <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
+            <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Show</button>
           </form>
         </details>
         {narrowed && <Link href={workHref({ side: sp.side, band: sp.band })} className="underline text-[12.5px]">Clear filters</Link>}
       </div>
+      <nav aria-label="Bands" className="flex gap-2 flex-wrap">
+        <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.all.length}>Everything</Chip>
+        {BANDS.filter((x) => b.counts[x.id] > 0 || b.band === x.id).map((x) => (
+          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]}>
+            <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}
+          </Chip>
+        ))}
+      </nav>
     </div>
   );
 }

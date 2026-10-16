@@ -32,7 +32,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
   const now = Date.now();
   return (
     <div className="grid gap-5 pt-2 items-start min-w-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="order-last lg:order-none min-w-0"><ConversationList all={all} rows={rows} kind={kind} archived={archived} hits={[]} openId={t.id} tz={tz} now={now} /></div>
+      <div className="order-last lg:order-none min-w-0"><ConversationList all={all} rows={rows} kind={kind} archived={archived} hits={[]} openId={t.id} tz={tz} now={now} me={actor.companyId} /></div>
       <ThreadPane t={t} me={actor.companyId} tz={tz} marks={marks} fields={fields} gate={gate} />
     </div>
   );

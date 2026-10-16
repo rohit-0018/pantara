@@ -6,8 +6,8 @@ import { postWithReplies } from "@/modules/feed/queries";
 import { wireExtras, servedAt } from "@/modules/feed/wire-queries";
 import { WirePost } from "@/modules/feed/ui/wire/WirePost";
 import { Band } from "@/ui/proto";
-import { Field, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { WhyNot } from "@/ui/WhyNot";
 import { replyAction } from "@/app/_actions/feed";
 
 export default async function Post({ params }: { params: Promise<{ id: string }> }) {
@@ -23,12 +23,13 @@ export default async function Post({ params }: { params: Promise<{ id: string }>
   return (
     <div className="grid gap-5 pt-2 max-w-[860px]">
       <Link href="/wire" className="text-[13px] font-semibold text-ink-2 hover:underline justify-self-start">← The Wire</Link>
+      {!canAct.ok && <WhyNot why={canAct.why} />}
       <section aria-label="Post" className="rounded-[40px] bg-surface overflow-hidden py-2">
-        <WirePost p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} served={served} full />
+        <WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} served={served} full headline />
       </section>
       <Band title="Replies" count={p.replies.length} hue="var(--color-d-sc)">
-        {p.replies.length > 0 && <div className="rounded-[20px] bg-surface overflow-hidden divide-y divide-line-2">{p.replies.map((r) => <WirePost key={r.id} p={r} actor={actor} served={served} full reply />)}</div>}
-        {actor.companyId && <div className="rounded-[20px] bg-surface p-5"><ActForm gate={canAct} action={replyAction} submit="Reply" tone="dark" className="grid gap-2"><input type="hidden" name="parentId" value={p.id} /><Field label="Your reply"><Textarea name="body" rows={2} required maxLength={2000} className="min-h-[80px]" /></Field></ActForm></div>}
+        {actor.companyId && canAct.ok && <div className="rounded-[20px] bg-surface p-4 md:p-5"><ActForm gate={canAct.ok ? canAct : { ok: false, why: "" }} action={replyAction} submit="Reply" tone="dark" className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-start [&>div]:mt-0 [&>div]:max-w-[240px]"><input type="hidden" name="parentId" value={p.id} /><label className="min-w-0"><span className="sr-only">Your reply</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Write a reply" className="w-full min-h-11 h-11 max-h-48 rounded-[22px] bg-sunk px-4 py-2.5 text-[14.5px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand resize-y" /></label></ActForm></div>}
+        {p.replies.length > 0 ? <div className="rounded-[20px] bg-surface overflow-hidden divide-y divide-line-2">{p.replies.map((r) => <WirePost quiet key={r.id} p={r} actor={actor} served={served} full reply />)}</div> : null}
       </Band>
     </div>
   );

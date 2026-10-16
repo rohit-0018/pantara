@@ -27,8 +27,8 @@ export function WaitingCards({ items, between, acceptGates, gate, tz, now }: { i
   return (
     <section id="waiting" className="grid gap-3 scroll-mt-20" aria-label="Waiting for an answer">
       <H level={3} right={<span className="font-mono text-[12px] text-ink-3">{items.length} waiting</span>}>Waiting for an answer</H>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {items.map((it, i) => <Card key={`${it.kind}-${it.id}`} it={it} wide={i === 0 && items.length > 2} between={it.from ? between.get(it.from.id) ?? 0 : 0} acceptGate={acceptGates.get(it.id)} gate={gate} tz={tz} now={now} />)}
+      <div className="grid gap-3 md:grid-cols-2">
+        {items.map((it, i) => <Card key={`${it.kind}-${it.id}`} it={it} wide={i === 0 && items.length % 2 === 1} between={it.from ? between.get(it.from.id) ?? 0 : 0} acceptGate={acceptGates.get(it.id)} gate={gate} tz={tz} now={now} />)}
       </div>
     </section>
   );
@@ -39,7 +39,7 @@ function Card({ it, wide, between, acceptGate, gate, tz, now }: { it: WaitingIte
   const h = HUE[hueKey]!;
   const c = content(it, gate, acceptGate, tz);
   return (
-    <article id={it.id} className={cx("rounded-[20px] p-5 grid gap-3 content-start min-w-0 target:ring-2 target:ring-brand", wide && "xl:col-span-2")} style={{ background: h.room, color: h.deep }}>
+    <article id={`${it.kind}-${it.id}`} className={cx("rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand", wide && "md:col-span-2")} style={{ background: h.room, color: h.deep }}>
       <div className="flex items-center justify-between gap-2.5">
         <span className="text-[11.5px] font-bold">{c.label}</span>
         <span className="flex items-center gap-2 text-[11.5px]">

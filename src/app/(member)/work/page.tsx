@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
@@ -31,20 +32,20 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   const why = gate();
   return (
     <div className="grid gap-8 pt-2">
-      <Hero b={b} actor={actor} switchHref={workHref(sp, { side: b.side === "held" ? "issued" : "held", band: undefined })} />
+      <Hero b={b} actor={actor} />
       <Chips b={b} sp={sp} fields={fields} />
       {nothing ? (
-        <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={{ label: "Open the market", href: "/market" }} />
+        <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }) } : { label: "Open the market", href: "/market" }} />
       ) : (
         <>
           <Projects rolls={b.projects} side={b.side} />
           {!why.ok && <WhyNot why={why.why} />}
           {b.groups.length === 0 ? (
-            <Empty title={b.side === "held" ? "Nothing you hold is in this band" : "Nothing you posted is in this band"}>Pick Everything to see the rest of this side.</Empty>
+            <Empty title={b.side === "held" ? "Nothing you hold is in this band" : "Nothing you posted is in this band"}><Link href={workHref(sp, { band: undefined })} className="underline font-semibold">See everything on this side</Link></Empty>
           ) : b.groups.map((g) => (
-            <Band key={g.id} id={g.id} title={g.label(b.side)} count={g.rows.length} sub={g.gloss} hue={g.hue}>
+            <Band key={g.id} id={g.id} title={g.label(b.side)} count={g.rows.length} sub={g.gloss ?? undefined} hue={g.hue}>
               <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">
-                {g.rows.map((r) => <WorkCard key={r.id} r={r} actor={actor} project={b.projectOf[r.id]} />)}
+                {g.rows.map((r) => <WorkCard key={r.id} r={r} actor={actor} project={b.projectOf[r.id]} now={b.now} />)}
               </div>
             </Band>
           ))}

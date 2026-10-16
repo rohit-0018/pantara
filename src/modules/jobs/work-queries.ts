@@ -14,10 +14,10 @@ const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DONE = new Set(["confirmed", "paid"]);
 
 /** The bands in the order the page draws them. Time bands rule in ink by weight; the two state bands keep their state's hue. */
-export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string; hue: string }[] = [
-  { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-ink)" },
-  { id: "week", label: () => "This week", gloss: "Due inside seven days.", hue: "var(--color-ink-2)" },
-  { id: "later", label: () => "Later", gloss: "Due after this week.", hue: "var(--color-ink-3)" },
+export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string | null; hue: string }[] = [
+  { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed; each one is costing you now.", hue: "var(--color-disputed)" },
+  { id: "week", label: () => "This week", gloss: null, hue: "var(--color-ink)" },
+  { id: "later", label: () => "Later", gloss: null, hue: "var(--color-ink-3)" },
   { id: "frozen", label: () => "Frozen", gloss: "The two sides disagree. Nothing moves until an operator decides.", hue: "var(--color-disputed)" },
   { id: "owed", label: () => "Ticked, not paid", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
   { id: "rest", label: (s) => (s === "held" ? "Everything else you hold" : "Everything else you posted"), gloss: "Settled, ended, or not on a deadline clock.", hue: "var(--color-ink-4)" },
@@ -123,15 +123,20 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   const band = isBand(opts.band) ? opts.band : null;
   const withBand = all.map((r) => ({ r, band: bandOf(r, now) }));
   const counts = Object.fromEntries(BANDS.map((b) => [b.id, withBand.filter((x) => x.band === b.id).length])) as Record<BandId, number>;
-  const groups = BANDS.filter((b) => !band || b.id === band).map((b) => ({ ...b, rows: withBand.filter((x) => x.band === b.id).map((x) => x.r) })).filter((g) => g.rows.length > 0);
-  // the job that bites first: on your side, the soonest you still have to deliver; on theirs, the soonest waiting on your tick
-  const firstToAct = side === "held" ? all.find((r) => r.state === "accepted") : all.find((r) => r.state === "delivered" && !r.iConfirmed);
+  // inside a band, the ones waiting on your move come first; the deadline order holds within each half
+  const groups = BANDS.filter((b) => !band || b.id === band).map((b) => {
+    const rows = withBand.filter((x) => x.band === b.id).map((x) => x.r);
+    return { ...b, rows: [...rows.filter((r) => r.move), ...rows.filter((r) => !r.move)] };
+  }).filter((g) => g.rows.length > 0);
+  // the job that bites first: the soonest deadline on this side that is waiting on your move
+  const firstToAct = all.find((r) => r.move && RUNNING.has(r.state));
   const nearest = firstToAct ?? all.find((r) => RUNNING.has(r.state)) ?? null;
   const { rolls, tagOf } = await projectsFor(all);
   return {
     side, band, now, all, counts, groups, nearest, firstToAct: firstToAct ?? null,
     heldCount: held.length, issuedCount: issued.length,
     overdue: counts.overdue,
+    yours: all.filter((r) => r.move).length,
     owed: byCurrency(all.filter((r) => r.state === "delivered" || r.state === "confirmed")),
     atRisk: byCurrency(all.filter((r) => r.overdue)),
     timeline: timeline(all, now, nearest?.code ?? null),

@@ -48,8 +48,8 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held")
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
-  const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
-  const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date }>();
+  const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at", "company_id"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
+  const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date; company_id: string }>();
   for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
   return rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null }));
 }

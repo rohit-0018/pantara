@@ -1,16 +1,16 @@
-// One job on My Work in the prototype's card: field rule, code, state, price, the project it sits in, who holds the next move,
-// the deadline bar, the counterparty, and every move the job allows (the same controls as the job page).
+// One job on My Work in the prototype's card: field rule, code and state, the title, the price large, the countdown, the project it
+// sits in, whose hand it is in, and the one move that is yours with the rest behind "More".
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmtDate } from "@/core/when";
-import { JobCard, Label } from "@/ui/proto";
-import { ButtonLink } from "@/ui/prim";
+import { FieldMark, StateMark, Money, Deplete, Label, cx } from "@/ui/proto";
 import type { WorkRow } from "../../queries";
 import type { ProjectTag } from "../../work-queries";
-import { JobControls } from "../JobControls";
+import { Moves } from "./Moves";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
+const DAY = 86400_000;
 
 /** Whose move it is, in the work list's own words: yours (or your company's, for a viewer who reads but does not act), or whom it waits on. */
 export function whoseMove(r: WorkRow, actor: Actor): string | null {
@@ -19,37 +19,57 @@ export function whoseMove(r: WorkRow, actor: Actor): string | null {
   return null;
 }
 
-export function WorkCard({ r, actor, project }: { r: WorkRow; actor: Actor; project?: ProjectTag }) {
+/** The countdown in days, the way a person says it: 3 days left, 1 day over, due today. */
+function countdown(deadline: Date | string, now: number): { n: number; unit: string; over: boolean } {
+  const d = Math.ceil((new Date(deadline).getTime() - now) / DAY);
+  if (d === 0) return { n: 0, unit: "due today", over: false };
+  return { n: Math.abs(d), unit: `${Math.abs(d) === 1 ? "day" : "days"} ${d > 0 ? "left" : "over"}`, over: d < 0 };
+}
+
+export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor; project?: ProjectTag; now: number }) {
   const tz = actor.settings;
   const counts = [r.offers > 0 && `${r.offers} offer${r.offers === 1 ? "" : "s"}`, r.questions > 0 && `${r.questions} question${r.questions === 1 ? "" : "s"}`, r.handOns > 0 && "a hand-on"].filter(Boolean);
   const move = whoseMove(r, actor);
-  const running = RUNNING.has(r.state);
-  const by = r.mine ? <>for {r.poster_name}</> : r.holder_name ? <>held by {r.holder_name}</> : <>nobody holds it yet</>;
-  const byHref = r.mine ? `/record/${r.poster_handle}` : r.holder_handle ? `/record/${r.holder_handle}` : undefined;
-  const fund = r.move?.startsWith("fund ") && allowed(actor, "company.act", null).ok;
+  const running = RUNNING.has(r.state) && !!r.deadline;
+  const c = running ? countdown(r.deadline!, now) : null;
+  const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "held by", name: r.holder_name, handle: r.holder_handle } : null;
+  const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   return (
-    <JobCard code={r.code} title={r.title} state={r.state} field={{ id: r.field_id, name: r.field_name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep } }}
-      price={r.price} currency={r.currency} href={`/jobs/${r.code}`}
-      deadline={running ? r.deadline : null} from={r.accepted_at ?? r.posted_at}
-      note={r.deadline ? `due ${fmtDate(r.deadline, tz)}` : "no deadline"} by={by} byHref={byHref}
-      action={<>{fund && <ButtonLink href="/money#fund" tone="brand" size="sm">Fund it</ButtonLink>}<JobControls job={r} actor={actor} compact iConfirmed={r.iConfirmed} quiet /></>}>
+    <article className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="flex items-center gap-2 min-w-0">
+          <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />
+          <span className="font-mono text-[11.5px] text-ink-3">{r.code}</span>
+        </span>
+        <StateMark state={r.state} size="sm" />
+      </div>
+      <Link href={`/jobs/${r.code}`} className="font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[18px] hover:underline [overflow-wrap:anywhere]">{r.title}</Link>
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <Money minor={r.price} currency={r.currency} size={20} />
+        {c ? (
+          <span className="flex items-baseline gap-1.5" style={{ color: c.over ? "var(--color-disputed-deep)" : "var(--color-ink)" }}>
+            {c.n > 0 && <span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{c.n}</span>}
+            <span className="text-[12.5px] font-semibold">{c.unit}</span>
+          </span>
+        ) : r.deadline ? <span className="text-[12px] text-ink-3">due {fmtDate(r.deadline, tz)}</span> : null}
+      </div>
+      {running && <Deplete from={r.accepted_at ?? r.posted_at} to={r.deadline} hue={c?.over ? undefined : r.hue_solid} />}
       {project && (
-        <div className="grid gap-1">
-          <Link href={`/projects/${project.code}`} className="flex items-center justify-between gap-2 rounded-full bg-sunk px-3 h-8 text-[12px] hover:bg-line min-w-0">
-            <span className="flex items-center gap-2 min-w-0"><span aria-hidden className="w-[3px] h-[11px] rounded-[2px] bg-ink shrink-0" /><span className="font-semibold tracking-[0.08em] text-[10.5px] text-ink-3">PROJECT</span><span className="font-semibold truncate">{project.title}</span></span>
-            <span className="font-mono text-[11px] text-ink-3 shrink-0">{project.done}/{project.total} →</span>
-          </Link>
-          {project.frees > 0 && <span className="text-[11.5px] text-ink-3 pl-1">Frees <b className="text-ink-2">{project.frees}</b> job{project.frees === 1 ? "" : "s"}</span>}
-        </div>
+        <Link href={`/projects/${project.code}`} className="flex items-center justify-between gap-2 rounded-full bg-sunk px-3 h-8 text-[12px] hover:bg-line min-w-0">
+          <span className="flex items-center gap-2 min-w-0"><span className="font-semibold tracking-[0.08em] text-[10.5px] text-ink-3">PROJECT</span><span className="font-semibold truncate">{project.title}</span></span>
+          <span className="font-mono text-[11px] text-ink-3 shrink-0">{project.done}/{project.total}{project.frees > 0 ? ` · frees ${project.frees}` : ""} →</span>
+        </Link>
       )}
-      {(move || r.fundingNote || counts.length > 0) && (
-        <div className="rounded-[14px] bg-sunk px-3.5 py-3 grid gap-1 text-[13px]">
-          <Label>Next hand</Label>
-          {move && <span className="font-semibold" data-move={r.move ? "mine" : "theirs"}>{move}</span>}
+      {(move || r.fundingNote || counts.length > 0 || other) && (
+        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", r.move ? "bg-brand-soft" : "bg-sunk")}>
+          {move && <Label tone={r.move ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
+          {move && <span className="font-semibold" data-move={r.move ? "mine" : "theirs"} style={r.move ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
           {r.fundingNote && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
           {counts.length > 0 && <Link className="text-[12px] underline text-ink-2" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
+          {other && <span className="text-[12px] text-ink-2 truncate">{other.label} <Link href={`/record/${other.handle}`} className="hover:underline font-semibold text-ink">{other.name}</Link></span>}
         </div>
       )}
-    </JobCard>
+      <Moves r={r} actor={actor} />
+    </article>
   );
 }

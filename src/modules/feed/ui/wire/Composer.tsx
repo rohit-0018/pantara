@@ -1,6 +1,7 @@
-// The composer at the head of the feed: say something, ask for something, or attach one of your open jobs for others to offer on.
+// The composer at the head of the feed, in the prototype's one line: say something, and Post. A field, a topic or one of your open
+// jobs for others to offer on fold under "Add a field, topic or job", so the line stays a line.
 import { ActForm } from "@/ui/ActForm";
-import { Field, Textarea, Select, Input } from "@/ui/prim";
+import { Field, Select, Input } from "@/ui/prim";
 import { postAction } from "@/app/_actions/feed";
 import { Monogram } from "./WirePost";
 
@@ -11,13 +12,20 @@ export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id:
   return (
     <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
       <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />
-      <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid gap-3 min-w-0 [&>div]:mt-0">
-        <Field label="Say something"><Textarea name="body" rows={2} required maxLength={2000} placeholder="Say something, ask for something, or offer to fill a job" className="min-h-[76px]" /></Field>
-        <div className="grid sm:grid-cols-3 gap-2">
-          <Field label="Field (optional)"><Select name="fieldId" defaultValue=""><option value="">None</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
-          <Field label="Topic (optional)"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
-          <Field label="Attach one of your open jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
-        </div>
+      <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start min-w-0 [&>div]:mt-0 [&>div]:col-start-2 [&>div]:row-start-1 [&>div]:max-w-[240px] [&>div]:items-start">
+        <label className="col-start-1 row-start-1 min-w-0">
+          <span className="sr-only">Say something</span>
+          <textarea name="body" rows={1} required maxLength={2000} placeholder="Say something, or offer to fill a job"
+            className="w-full min-h-11 h-[68px] sm:h-11 max-h-48 rounded-[22px] bg-sunk px-4 py-2.5 text-[14.5px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand resize-y" />
+        </label>
+        <details className="col-span-2 [&>summary::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2 hover:text-ink">+ Add a field, topic or job</summary>
+          <div className="grid sm:grid-cols-3 gap-2 mt-2">
+            <Field label="Field"><Select name="fieldId" defaultValue=""><option value="">None</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+            <Field label="Topic"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
+            <Field label="One of your open jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
+          </div>
+        </details>
       </ActForm>
     </div>
   );
