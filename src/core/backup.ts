@@ -78,6 +78,13 @@ export function redactSecrets(s: string): string {
   return s.replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^:\/\s]+:)[^@\s]+@/gi, "$1***@").replace(/(password|passwd|pwd)=([^\s&]+)/gi, "$1=***");
 }
 
+/** pg_restore exits 1 for any ignored error. A newer client's session SET that an older server does not know
+ *  (transaction_timeout: pg_dump 17 against Postgres 16, as on the host on 2026-10-15) changes no data; any other error does. */
+export function harmlessRestoreErrors(stderr: string): boolean {
+  const errors = stderr.split("\n").filter((l) => l.startsWith("pg_restore: error:"));
+  return errors.length > 0 && errors.every((l) => /unrecognized configuration parameter "transaction_timeout"/.test(l));
+}
+
 export type DrillResult = { at: string; ok: boolean; seconds: number; tables: Record<string, [number, number]>; note?: string };
 
 /** Restore a backup into a scratch database on the same server and compare row counts (never touches the source). */
@@ -106,7 +113,9 @@ export async function runRestoreDrill(file?: string | null): Promise<DrillResult
       await sql.raw(`drop database if exists "${drillName}" with (force)`).execute(adminDb);
       await sql.raw(`create database "${drillName}"`).execute(adminDb);
     } finally { await adminDb.destroy(); }
-    await run("pg_restore", ["--no-owner", "--no-acl", "-d", target.toString(), tmp], { maxBuffer: 64 * 1024 ** 2 });
+    await run("pg_restore", ["--no-owner", "--no-acl", "-d", target.toString(), tmp], { maxBuffer: 64 * 1024 ** 2 }).catch((e: { stderr?: string }) => {
+      if (!harmlessRestoreErrors(String(e.stderr ?? ""))) throw e; // a newer client's SET on an older server is skipped and the rest restores; the row counts below still decide
+    });
     await unlink(tmp).catch(() => {});
     const drill = connect(target.toString());
     try {

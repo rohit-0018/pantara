@@ -1,6 +1,6 @@
 "use client";
 // The rail's places as the prototype draws them (legacy/src/components/Nav.tsx): numbered tiles, the active one filled in the
-// place's own hue, a count badge where something waits. ⌘0 goes Home, ⌘1–⌘5 jump to the numbered places.
+// place's own hue, a count badge where something waits. ⌘0 goes Home, ⌘1–⌘6 jump to the numbered places.
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -16,6 +16,7 @@ const HUE: Record<string, { solid: string; ink: string }> = {
   "/work": { solid: "#ff4d2e", ink: "#1b1420" },
   "/inbox": { solid: "#8b47e0", ink: "#ffffff" },
   "/wire": { solid: "#e02b54", ink: "#ffffff" },
+  "/money": { solid: "#0a6e40", ink: "#ffffff" },
   "/directory": { solid: "#0fa8a0", ink: "#ffffff" },
   "/ops": { solid: "#160c27", ink: "#ffffff" },
   "/settings": { solid: "#5f7392", ink: "#ffffff" },
@@ -68,13 +69,13 @@ export function PlaceCrumb({ names }: { names: Record<string, string> }) {
   return <span className="font-semibold text-ink text-[14px] tracking-[-0.02em] whitespace-nowrap">{name}</span>;
 }
 
-/** The prompt pill at the top right: asks the assistant about the page you are on. */
+/** The prompt pill at the top right: asks the assistant about the page you are on, free. */
 export function AskPill() {
   const path = usePathname() ?? "/";
   if (path.startsWith("/assistant")) return null;
   return (
-    <Link href={`/assistant?about=${encodeURIComponent(path)}`} className="hidden md:inline-flex items-center gap-2 h-8 pl-3 pr-1.5 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk">
-      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" />Ask Pantara anything<span className="font-mono text-[10.5px] rounded-full bg-sunk px-1.5 py-0.5">help</span>
+    <Link href={`/assistant?about=${encodeURIComponent(path)}`} className="inline-flex items-center gap-2 h-8 pl-3 pr-3 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk">
+      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" />Ask about this page
     </Link>
   );
 }

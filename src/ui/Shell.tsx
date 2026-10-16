@@ -19,6 +19,7 @@ export const PLACES = [
   { n: "03", label: "My Work", href: "/work", icon: "work" },
   { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
+  { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
 ] as const;
 export const MORE = [
   { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "SEO", href: "/seo" },
@@ -67,20 +68,21 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, children }
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
-        <header className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-1 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><span className="hidden sm:inline">You are on</span><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
+        <header className="relative flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
-            ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
+            ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</span>
             : <span>{actor.operator ? "Operator · " : ""}not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
-          <div className="flex items-center gap-3"><AskHere className="hidden md:inline text-brand-deep hover:underline" /><AskPill /></div>
+          {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
+          <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}<LastSaid /><ScreenNote />{children}</main>
+        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}<LastSaid />{children}</main>
         <QuickFind />
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
-          {places.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+          {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details className="group relative">
             <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative" aria-label="More places">
