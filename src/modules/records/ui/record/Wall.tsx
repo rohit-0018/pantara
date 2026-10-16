@@ -1,0 +1,98 @@
+// The wall (legacy/src/components/Wall.tsx): every confirmed job, newest first unless pinned, each a row whose left rule is the
+// tick, with the field, who accepted it, the date and the price. The right column says where the work sits by field, how repeats
+// are discounted, what can be carried off as a credential, and which rooms the company is in.
+import Link from "next/link";
+import { fmtDate, type Fmt } from "@/core/when";
+import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction } from "@/app/_actions/records";
+import { ActForm } from "@/ui/ActForm";
+import { H, Label, Money, Columns, Chip, StateMark } from "@/ui/proto";
+import { EmptyState } from "@/ui/EmptyState";
+import { Pill } from "@/ui/prim";
+import type { RecordView } from "../../queries";
+import type { RecordExtras } from "../../record-queries";
+
+type Gate = () => { ok: true } | { ok: false; why: string };
+type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
+const SHOWN = 12;
+
+export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showScore }: {
+  r: RecordView; x: RecordExtras; tz: Fmt | string; gate: Gate; all: boolean; moreHref: string; fields: FieldHue[]; credentials: number | null; showScore: boolean;
+}) {
+  const self = r.viewerKind === "self";
+  const rows = all ? r.deliveries : r.deliveries.slice(0, SHOWN);
+  const hueOf = new Map(fields.map((f) => [f.name, f]));
+  const byField = new Map<string, number>();
+  for (const d of r.deliveries) byField.set(d.field_name, (byField.get(d.field_name) ?? 0) + 1);
+  const columns = [...byField.entries()].sort((a, z) => z[1] - a[1]).map(([name, n]) => ({ label: hueOf.get(name)?.id ?? name.slice(0, 2).toUpperCase(), value: n, hue: hueOf.get(name)?.hue_solid ?? "var(--color-mute)" }));
+  const d = r.score?.components.delivery;
+  const share = r.concentration > 0 ? (Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`) : null;
+  return (
+    <section className="grid gap-6 lg:grid-cols-[1fr_340px] items-start">
+      <div className="grid gap-3 min-w-0">
+        <H sub={<>Deliveries · {r.deliveriesTotal} confirmed{share && <> · {share}</>}. Every row was ticked by the company that posted the job.</>}>The wall</H>
+        {rows.length === 0 ? <EmptyState title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
+          <ul className="grid gap-2">
+            {rows.map((j) => (
+              <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-4 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ boxShadow: "inset 4px 0 0 var(--color-verified)" }}>
+                <div className="grid gap-1 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: hueOf.get(j.field_name)?.hue_solid ?? j.hue_deep }} />
+                    <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
+                  </div>
+                  <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
+                    <span className="font-mono font-semibold" style={{ color: j.hue_deep }}>{j.code}</span>
+                    <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
+                    {j.state === "paid" && <StateMark state="paid" size="sm" />}
+                    <span>accepted by <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>
+                    {j.signed_by && <span>· counter-signed by {j.signed_by}</span>}
+                    {j.pinned && <Pill>pinned</Pill>}
+                    {j.hidden && <Pill>hidden from public</Pill>}
+                  </div>
+                  {self && (
+                    <div className="flex gap-1.5 flex-wrap pl-[18px] pt-1">
+                      {j.pinned ? <ActForm gate={gate()} action={unpinJobAction} submit="Unpin" tone="line" follow={false}><input type="hidden" name="jobId" value={j.id} /></ActForm> : <ActForm gate={gate()} action={pinJobAction} submit="Pin · show first" tone="line" follow={false}><input type="hidden" name="jobId" value={j.id} /></ActForm>}
+                      {j.hidden ? <ActForm gate={gate()} action={unhideJobAction} submit="Show" tone="line" follow={false}><input type="hidden" name="jobId" value={j.id} /></ActForm> : <ActForm gate={gate()} action={hideJobAction} submit="Hide · off the public record (still counts)" tone="line" follow={false}><input type="hidden" name="jobId" value={j.id} /></ActForm>}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-3 justify-between md:justify-end pl-[18px] md:pl-0">
+                  {j.confirmed_at && <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDate(j.confirmed_at, tz)}</span>}
+                  <Money minor={j.price} currency={j.currency} size={17} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!all && r.deliveries.length > SHOWN && <Link href={moreHref} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {r.deliveries.length - SHOWN}</Link>}
+      </div>
+
+      <aside className="grid gap-3 content-start">
+        {columns.length > 0 && (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-3">
+            <Label>Where the work sits</Label>
+            <Columns items={columns} height={80} />
+          </div>
+        )}
+        {showScore && d && d.confirmed > 0 && (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-2">
+            <Label>The repeat discount</Label>
+            <p className="text-[13px] text-ink-2 leading-[1.5]">The k-th job for the same client counts for 1/k. {d.confirmed} confirmed {d.confirmed === 1 ? "job weighs" : "jobs weigh"} <b className="text-ink">{Math.round((d.alpha - 2) * 10) / 10}</b> once repeats are discounted, across {d.counterparties} different {d.counterparties === 1 ? "client" : "clients"}.</p>
+          </div>
+        )}
+        {self && credentials !== null && (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-2">
+            <div className="flex items-baseline justify-between gap-2"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">Portable credential</h3><span className="font-mono text-[12px] text-ink-3">{credentials} valid</span></div>
+            <p className="text-[13px] text-ink-2 leading-[1.5]">A signed page that proves the facts you tick, for anyone outside Pantara. What you do not tick is not on it.</p>
+            <Link className="text-[13px] font-semibold hover:underline" href="/settings#record">Make or revoke one →</Link>
+          </div>
+        )}
+        {x.rooms.length > 0 && (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-2.5">
+            <Label>Rooms</Label>
+            <div className="flex gap-1.5 flex-wrap">{x.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} hue={{ solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" }}>{s.name}</Chip>)}</div>
+          </div>
+        )}
+      </aside>
+    </section>
+  );
+}

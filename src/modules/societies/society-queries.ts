@@ -1,0 +1,93 @@
+// What the Societies screens draw beyond the base queries: each room's hue (taken from the field palette in a fixed order, so a
+// directory of rooms is not one colour), the first faces on its roster, what its members have confirmed, the open work inside it
+// (for its members only, SPEC §Societies · 11, U5), and the platform's own counts. Every figure is a row count, never typed.
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import { societies, societyBySlug } from "./queries";
+
+export type RoomHue = { solid: string; room: string; deep: string };
+const BRAND: RoomHue = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" };
+const LIVE = ["open", "accepted", "delivered"] as const;
+const SEATS = 6;
+
+function h32(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+async function palette(): Promise<RoomHue[]> {
+  const rows = await db().selectFrom("fields").select(["hue_solid as solid", "hue_room as room", "hue_deep as deep"]).orderBy("position").execute();
+  return rows;
+}
+const hueOf = (id: string, pal: RoomHue[]) => (pal.length ? pal[h32(id) % pal.length]! : BRAND);
+
+/** The first faces on each roster, oldest first: the same names the room's own page lists to anybody. */
+async function seats(ids: string[]) {
+  if (!ids.length) return new Map<string, { name: string; handle: string }[]>();
+  const ranked = db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id")
+    .select(["m.society_id", "c.name", "c.handle", sql<number>`row_number() over (partition by m.society_id order by m.joined_at)`.as("rn")])
+    .where("m.society_id", "in", ids).where("m.left_at", "is", null).as("r");
+  const rows = await db().selectFrom(ranked).selectAll().where("r.rn", "<=", SEATS).orderBy("r.society_id").orderBy("r.rn").execute();
+  const out = new Map<string, { name: string; handle: string }[]>();
+  for (const r of rows) out.set(r.society_id, [...(out.get(r.society_id) ?? []), { name: r.name, handle: r.handle }]);
+  return out;
+}
+
+/** Confirmed work held by each room's current members: the same count as "jobs its members completed" on the room's page. */
+async function confirmedBy(ids: string[]) {
+  if (!ids.length) return new Map<string, number>();
+  const rows = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.left_at", "is", null))
+    .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("j.state", "in", ["confirmed", "paid"]).groupBy("m.society_id").execute();
+  return new Map(rows.map((r) => [r.society_id, Number(r.n)]));
+}
+
+/** Work scoped to a room and still running, counted only for rooms the reader is in. */
+async function openWork(ids: string[]) {
+  if (!ids.length) return new Map<string, number>();
+  const rows = await db().selectFrom("jobs").select(["society_id", sql<number>`count(*)`.as("n")]).where("society_id", "in", ids).where("visibility", "=", "society").where("state", "in", [...LIVE]).groupBy("society_id").execute();
+  return new Map(rows.filter((r) => r.society_id).map((r) => [r.society_id!, Number(r.n)]));
+}
+
+export async function societyDirectory(viewer: Actor | null) {
+  const rows = await societies(viewer);
+  const ids = rows.map((r) => r.id);
+  const mineIds = rows.filter((r) => r.member).map((r) => r.id);
+  const [pal, faces, confirmed, work, behind] = await Promise.all([
+    palette(), seats(ids), confirmedBy(ids), openWork(mineIds),
+    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("visibility", "=", "society").where("society_id", "is not", null).executeTakeFirstOrThrow(),
+  ]);
+  const rooms = rows.map((s) => ({
+    ...s, hue: hueOf(s.id, pal), seats: faces.get(s.id) ?? [], confirmed: confirmed.get(s.id) ?? 0,
+    openWork: s.member ? work.get(s.id) ?? 0 : null, // members only: an outsider gets no count, not a zero
+  }));
+  const doors = rows.reduce<Record<string, number>>((t, s) => ({ ...t, [s.door_kind]: (t[s.door_kind] ?? 0) + 1 }), {});
+  return {
+    rooms,
+    figures: {
+      rooms: rows.length,
+      memberships: rows.reduce((t, s) => t + Number(s.member_count), 0),
+      behindDoor: Number(behind.n),
+      mine: mineIds.length,
+      canEnter: rows.filter((s) => !s.member && s.verdict?.clears).length,
+      inYourRooms: [...work.values()].reduce((t, n) => t + n, 0),
+    },
+    doors,
+  };
+}
+export type DirectoryRoom = Awaited<ReturnType<typeof societyDirectory>>["rooms"][number];
+
+/** One room's page: the base read, plus its hue, who runs it, and its open work with the field marks a job card draws. */
+export async function societyRoom(slug: string, viewer: Actor | null) {
+  const s = await societyBySlug(slug, viewer);
+  if (!s) return null;
+  const ids = s.jobs.map((j) => j.id);
+  const [pal, owner, marks] = await Promise.all([
+    palette(),
+    db().selectFrom("companies").select(["name", "handle"]).where("id", "=", s.owner_company_id).executeTakeFirst(),
+    ids.length ? db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "f.id as field_id", "f.hue_solid", "j.posted_at", "j.holder_company_id"]).where("j.id", "in", ids).execute() : Promise.resolve([]),
+  ]);
+  const markOf = new Map(marks.map((m) => [m.id, m]));
+  return {
+    ...s, hue: hueOf(s.id, pal), owner: owner ?? null,
+    jobs: s.jobs.map((j) => { const m = markOf.get(j.id); return { ...j, field_id: m?.field_id ?? "", hue_solid: m?.hue_solid ?? j.hue_deep, posted_at: m?.posted_at ?? null }; }),
+  };
+}
+export type SocietyRoom = NonNullable<Awaited<ReturnType<typeof societyRoom>>>;

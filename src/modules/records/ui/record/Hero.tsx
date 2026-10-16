@@ -1,0 +1,74 @@
+// The tinted hero of a record (legacy/src/app/record/[handle]/page.tsx, components/Standing.tsx): who it is, what is checked, the
+// facts in one line, and on the right the score as a dial with its likely range and the line it has travelled.
+import Link from "next/link";
+import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
+import { PRoom, Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
+import { ButtonLink, DemoMark } from "@/ui/prim";
+import type { RecordView } from "../../queries";
+
+/** The record's room is the teal of the prototype, read from the field tokens so it stays one palette. */
+export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-d-in-room)", deep: "var(--color-d-in-deep)" };
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+
+export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt | string; showScore: boolean; acts?: React.ReactNode; views?: React.ReactNode }) {
+  const c = r.company;
+  const self = r.viewerKind === "self";
+  const comp = r.score?.components;
+  const checks = comp ? [comp.identity?.entityPassed && "Entity checked", comp.identity?.identityPassed && "Person checked"].filter((x): x is string => !!x) : [];
+  const licences = r.licences.filter((l) => l.confirmed_at);
+  const trend = [...r.scoreHistory].reverse().map((h) => h.score);
+  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.size && `${c.size} people`].filter(Boolean) as string[];
+  return (
+    <PRoom tone="hue" hue={RECORD_HUE} className="grid gap-8 md:grid-cols-[1fr_300px] items-start">
+      <div className="grid gap-5 min-w-0">
+        <div className="flex items-start gap-4 min-w-0">
+          {c.logo_file_id
+            // eslint-disable-next-line @next/next/no-img-element -- served by our own /f route with visibility applied
+            ? <img src={`/f/${c.logo_file_id}`} alt="" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />
+            : <span aria-hidden className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] bg-surface grid place-items-center font-display font-[800] text-[24px] shrink-0">{initials(c.name)}</span>}
+          {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
+          {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />}
+          <div className="grid gap-1.5 min-w-0">
+            <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em] break-words">{c.name}{c.demo && <DemoMark />}</h1>
+            <div className="flex items-center gap-2 flex-wrap text-[13px]">
+              <span className="font-mono">@{c.handle}</span>
+              {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
+              {!c.in_directory && self && <Chip tone="quiet">not listed</Chip>}
+              {checks.map((k) => <Chip key={k} hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>{k}</Chip>)}
+              {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></Chip>)}
+            </div>
+          </div>
+        </div>
+        {c.headline && <p className="text-[16px] md:text-[17px] leading-[1.4] max-w-[60ch]">{c.headline}</p>}
+        {c.summary && <p className="text-[14px] leading-[1.5] max-w-[70ch]">{c.summary}</p>}
+        <div className="flex gap-x-3 gap-y-1 flex-wrap text-[13px]">
+          {facts.map((f, i) => <span key={i} className="pr-3" style={{ boxShadow: "inset -1px 0 0 rgba(0,0,0,.12)" }}>{f}</span>)}
+          <span>since {fmtMonth(c.created_at, undefined, true)}</span>
+          <span className="pl-3" style={{ boxShadow: "inset 1px 0 0 rgba(0,0,0,.12)" }}>{r.people} {r.people === 1 ? "person" : "people"}</span>
+        </div>
+        {self && (
+          <div className="grid gap-2 justify-items-start">
+            <div className="flex gap-2 flex-wrap"><ButtonLink href="/settings#record" tone="brand">Make a credential from this</ButtonLink><ButtonLink href="/settings#record" tone="quiet">Edit the record</ButtonLink></div>
+            <p className="text-[13px] font-semibold">Your history. You cannot write a word of it.</p>
+          </div>
+        )}
+        {acts}
+      </div>
+      <div className="grid gap-3 justify-items-center content-start">
+        {views}
+        {showScore && r.score ? (
+          <>
+            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band ? <span className="font-mono">likely range {comp.band.lo}–{comp.band.hi} until more work is confirmed</span> : undefined} />
+            {trend.length > 1
+              ? <Area points={trend} height={70} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />
+              : <p className="text-[12.5px] text-center">Too few changes to draw a line yet.</p>}
+            <p className="text-[12.5px] text-center leading-[1.45]"><b>The band is what is not yet known.</b> It closes as other companies confirm the work. <Link className="underline" href={`/record/${c.handle}/history`}>How it moved</Link></p>
+          </>
+        ) : showScore ? (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience} only.</p></div>
+        ) : null}
+      </div>
+    </PRoom>
+  );
+}

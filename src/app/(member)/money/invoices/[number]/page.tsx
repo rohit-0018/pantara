@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { fmtLong } from "@/core/when";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { invoiceByNumber } from "@/modules/money/queries";
-import { Room, Display, Meta, Mono, ButtonLink } from "@/ui/prim";
+import { PRoom, Label, Money, Chip } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
+import { stateWord } from "@/ui/labels";
+import { MONEY_HUE } from "@/modules/money/ui/money/tones";
 
 export async function generateMetadata({ params }: { params: Promise<{ number: string }> }): Promise<Metadata> {
   const { number } = await params;
@@ -19,27 +23,42 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   const inv = await invoiceByNumber(number, actor.companyId, actor.operator);
   if (!inv) notFound();
   const when = (d: Date | null) => d ? fmtLong(d, actor.settings) : "—";
+  const total = inv.amount + inv.vat_minor;
   return (
-    <div className="grid gap-5 pt-2 max-w-[760px]">
-      <Room>
-        <div className="flex justify-between gap-4 flex-wrap">
-          <div><Meta>{inv.kind === "fee" ? "Platform fee invoice" : "Invoice"}</Meta><Display className="mt-1"><Mono>{inv.number}</Mono></Display></div>
-          <div className="text-right text-[13px]"><div>Issued {when(inv.issued_at)}</div><div>Paid {when(inv.paid_at)}</div><div className="mt-1 uppercase text-[11px] tracking-wide font-semibold">{inv.state}</div></div>
+    <div className="grid gap-6 pt-2 max-w-[820px]">
+      <Link href="/money#invoices" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Money · the ledger</Link>
+      <PRoom tone="hue" hue={MONEY_HUE} className="grid gap-6">
+        <div className="flex justify-between gap-4 flex-wrap items-start">
+          <div className="grid gap-2 min-w-0">
+            <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : "Invoice"}</Label>
+            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all">{inv.number}</h1>
+          </div>
+          <Chip>{stateWord("invoice", inv.state)}</Chip>
         </div>
-        <div className="grid md:grid-cols-2 gap-6 mt-6 text-[13.5px]">
-          <div><Meta>From</Meta><div className="mt-1 font-semibold">{inv.from_name ?? "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>
-          <div><Meta>To</Meta><div className="mt-1 font-semibold">{inv.to_name}</div>{inv.to_location && <div className="text-ink-2">{inv.to_location}</div>}{inv.to_vat && <div className="text-ink-3">VAT {inv.to_vat}</div>}</div>
+        <div className="flex items-end gap-3 flex-wrap">
+          <Money minor={total} currency={inv.currency} size={64} weight={800} />
+          <span className="text-[14px] font-semibold pb-2">total · {inv.kind === "fee" ? `the fee on ${inv.code}` : inv.code}</span>
         </div>
-        <table className="w-full mt-6 text-[13.5px]">
-          <thead><tr className="text-left text-ink-3 border-b border-line"><th className="py-2">Line</th><th className="text-right">Amount</th></tr></thead>
+        <div className="grid grid-cols-2 gap-4 text-[13px]">
+          <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Issued</span><span>{when(inv.issued_at)}</span></div>
+          <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Paid</span><span>{when(inv.paid_at)}</span></div>
+        </div>
+      </PRoom>
+      <div className="grid md:grid-cols-2 gap-3 text-[13.5px]">
+        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>From</Label><div className="font-semibold text-[15px]">{inv.from_name ?? "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>
+        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>To</Label><div className="font-semibold text-[15px]">{inv.to_name}</div>{inv.to_location && <div className="text-ink-2">{inv.to_location}</div>}{inv.to_vat && <div className="text-ink-3">VAT {inv.to_vat}</div>}</div>
+      </div>
+      <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-5">
+        <table className="w-full text-[13.5px]">
+          <thead><tr className="text-left text-ink-3 border-b border-line"><th className="py-2 font-semibold">Line</th><th className="text-right font-semibold">Amount</th></tr></thead>
           <tbody>
-            <tr className="border-b border-line"><td className="py-2">{inv.kind === "fee" ? `Platform fee on ${inv.code} · ${inv.title}` : `${inv.code} · ${inv.title}${inv.confirmed_at ? ` · confirmed ${when(inv.confirmed_at)}` : ""}`}</td><td className="text-right">{fmt(inv.amount, inv.currency)}</td></tr>
-            {inv.vat_minor > 0n && <tr className="border-b border-line"><td className="py-2">VAT</td><td className="text-right">{fmt(inv.vat_minor, inv.currency)}</td></tr>}
-            <tr><td className="py-2 font-semibold">Total</td><td className="text-right font-semibold">{fmt(inv.amount + inv.vat_minor, inv.currency)}</td></tr>
+            <tr className="border-b border-line"><td className="py-3 pr-3">{inv.kind === "fee" ? <>Platform fee on <Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}</> : <><Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}{inv.confirmed_at ? ` · confirmed ${when(inv.confirmed_at)}` : ""}</>}</td><td className="text-right whitespace-nowrap">{fmt(inv.amount, inv.currency)}</td></tr>
+            {inv.vat_minor > 0n && <tr className="border-b border-line"><td className="py-3">VAT</td><td className="text-right whitespace-nowrap">{fmt(inv.vat_minor, inv.currency)}</td></tr>}
+            <tr><td className="py-3 font-semibold">Total</td><td className="text-right font-semibold whitespace-nowrap">{fmt(total, inv.currency)}</td></tr>
           </tbody>
         </table>
-        <div className="mt-6 flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line">Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled against held funds. Pantara is not a party to the work.</p></div>
-      </Room>
+        <div className="flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line">Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled against held funds. Pantara is not a party to the work.</p></div>
+      </div>
     </div>
   );
 }

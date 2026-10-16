@@ -1,0 +1,59 @@
+// Who is in the project: the owner, every invited or joined company with its part, the invitation the reader can answer here
+// (Join or Decline, QA row 31), and the owner's invite form. Beside it, everything that has happened, oldest first.
+import Link from "next/link";
+import { fmtDateTime, type Fmt } from "@/core/when";
+import { H } from "@/ui/proto";
+import { Field, Input } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { stateWord } from "@/ui/labels";
+import { inviteCompanyAction, respondProjectAction } from "@/app/_actions/projects";
+import type { ProjectView } from "../project-queries";
+
+type Gate = { ok: true } | { ok: false; why: string };
+
+export function Invitation({ p, gate }: { p: ProjectView; gate: () => Gate }) {
+  if (!p.invitation) return null;
+  return (
+    <div className="rounded-[20px] bg-brand-soft p-5 md:p-6 grid gap-3 text-[14px]">
+      <span><b>{p.company_name}</b> invites you into this project as <b>{p.invitation.part}</b>.</span>
+      <div className="flex gap-2 flex-wrap">
+        <ActForm gate={gate()} action={respondProjectAction} submit="Join" tone="brand" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="join" /></ActForm>
+        <ActForm gate={gate()} action={respondProjectAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="decline" /></ActForm>
+      </div>
+    </div>
+  );
+}
+
+export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
+  return (
+    <section className="grid gap-3.5">
+      <H>Companies in the project</H>
+      <div className="rounded-[20px] bg-surface p-5 grid gap-4">
+        <ul className="grid gap-2.5 text-[13.5px]">
+          <li className="flex items-center gap-2 flex-wrap"><b>{p.company_name}</b><span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">owner</span></li>
+          {p.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${m.handle}`}>{m.name}</Link><span className="text-ink-2">{m.part}</span><span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span></li>)}
+        </ul>
+        {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
+      </div>
+    </section>
+  );
+}
+
+export function Timeline({ p, tz }: { p: ProjectView; tz: Fmt }) {
+  const stateOf: Record<string, string> = { posted: "open", accepted: "accepted", delivered: "delivered", confirmed: "confirmed", settled: "paid" };
+  return (
+    <section className="grid gap-3.5">
+      <H>Timeline</H>
+      <div className="rounded-[20px] bg-surface p-5">
+        {p.timeline.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has happened yet.</p> : (
+          <ol className="grid gap-2 text-[13px]">{p.timeline.map((t, i) => (
+            <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center">
+              <span aria-hidden className="w-[3px] h-[14px] rounded-[2px]" style={{ background: `var(--color-${stateOf[t.what] === "paid" ? "verified-deep" : stateOf[t.what] === "confirmed" ? "verified" : stateOf[t.what] === "accepted" ? "held" : stateOf[t.what] ?? "mute"})` }} />
+              <span className="flex gap-2 flex-wrap items-baseline"><span className="font-mono">{t.code}</span><span>{t.what}</span><span className="text-[12px] text-ink-3">{fmtDateTime(t.at, tz)}</span></span>
+            </li>
+          ))}</ol>
+        )}
+      </div>
+    </section>
+  );
+}

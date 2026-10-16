@@ -3,12 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { fmt } from "@/core/money";
-import { edgesFor, reach, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
+import { reach, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
+import { networkEdges, capabilityOfNetwork, platformLines, layoutMap, concentration } from "@/modules/network/network-queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
-import { Room, Display, Lead, Card, Meta, Pill, Input, Select, Textarea, Field, ButtonLink } from "@/ui/prim";
+import { Door, NETWORK_HUE } from "@/modules/network/ui/Door";
+import { NetworkMap } from "@/modules/network/ui/NetworkMap";
+import { Capability, Distance, Spread } from "@/modules/network/ui/Readings";
+import { H, Label, Chip, Money } from "@/ui/proto";
+import { Input, Select, Textarea, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
@@ -20,6 +24,8 @@ const day = (v?: string) => { if (!v) return undefined; const d = new Date(v); r
 const dayEnd = (v?: string) => { const d = day(v); if (!d) return undefined; if (/^\d{4}-\d{2}-\d{2}$/.test(v!)) d.setUTCHours(23, 59, 59, 999); return d; };
 const minor = (v?: string) => { if (!v) return undefined; const n = Number(String(v).replace(/[,£$€\s]/g, "")); return Number.isFinite(n) && n >= 0 ? BigInt(Math.round(n * 100)) : undefined; };
 
+const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
+
 export default async function Network({ searchParams }: { searchParams: Promise<{ field?: string; from?: string; to?: string; min?: string; path?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
@@ -27,64 +33,125 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   if (!actor.companyId) redirect("/settings");
   const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
-  const [edges, within, holes, avail, fields, path] = await Promise.all([
-    edgesFor(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
+  const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
+    networkEdges(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
     reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
+    capabilityOfNetwork(actor.companyId), platformLines(),
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const tz = actor.settings;
   const byHop = [1, 2, 3].map((h) => within.filter((w) => w.hops === h).length);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const filtered = !!(sp.field || sp.from || sp.to || sp.min);
+  const solid = edges.filter((e) => e.kind === "solid");
+  const map = layoutMap({ id: actor.companyId, handle: actor.companyHandle ?? "", name: actor.companyName ?? "You" }, edges, within, (f) => (f && hue[f]?.hue_solid) || "var(--color-oink-3)");
+  const firstAt = solid.map((e) => e.first_at).filter((d): d is Date => !!d).sort((a, b) => +a - +b)[0];
+  const onLines = [...new Set(edges.flatMap((e) => e.fields ?? []))].filter((f) => hue[f]).map((f) => ({ name: hue[f]!.name, room: hue[f]!.hue_room, deep: hue[f]!.hue_deep }));
+  const nameOf = new Map(within.map((w) => [w.id, w.name]));
+  const intros = within.filter((w) => w.hops > 1).map((w) => ({ ...w, viaName: w.via ? nameOf.get(w.via) ?? "a counterparty" : null }));
+  const spread = concentration(edges, actor.settings.currency ?? "GBP");
+
   return (
-    <div className="grid gap-5 pt-2">
-      <Room>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div><Display>Network</Display><Lead className="mt-2">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</Lead></div>
-          <ButtonLink href="/network/export" tone="line">Export CSV</ButtonLink>
-        </div>
-        <div className="grid grid-cols-3 gap-4 mt-5 text-[13px]">{byHop.map((n, i) => <div key={i}><div className="font-display font-[800] text-[28px] tracking-[-0.03em]">{n}</div><div className="text-ink-3">{i === 0 ? "worked with you" : i === 1 ? "one introduction away" : "two introductions away"}</div></div>)}</div>
-        <form method="get" className="mt-4 grid md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
-          <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
-          <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="From" /><Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="To" />
-          <Input name="min" defaultValue={sp.min ?? ""} placeholder="Min job size" inputMode="decimal" aria-label="Minimum job size" />
-          <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
-        </form>
-      </Room>
+    <div className="grid gap-8 pt-2">
+      <Door
+        act={{ label: "Find a path to somebody", href: "#path" }}
+        figures={[
+          { figure: byHop[0]!, label: "companies you have worked with" },
+          { figure: platform.alone, label: "companies on the platform with no line yet" },
+          { figure: platform.lines, label: "lines drawn on the whole platform" },
+        ]}
+        ways={[
+          { href: "#map", name: "The map", figure: map.nodes.length - 1, label: "companies drawn" },
+          { href: "#reach", name: "Who you can reach", figure: byHop[1]!, label: "one introduction away" },
+          { href: "#gaps", name: "Where you know nobody", figure: holes.length, label: holes.length === 1 ? "open field" : "open fields", accent: "var(--color-delivered)" },
+          { href: "#available", name: "Free for work", figure: available.length, label: "say so now" },
+        ]}
+      />
+
+      <form method="get" className="grid gap-2 sm:grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))_auto_auto] items-end">
+        <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
+        <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="From" /><Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="To" />
+        <Input name="min" defaultValue={sp.min ?? ""} placeholder="Min job size" inputMode="decimal" aria-label="Minimum job size" />
+        <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
+        {filtered && <Link href="/network" className="underline text-[12.5px] self-center">Clear filters</Link>}
+      </form>
+
       {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} /> : (
-        <Room>
-          <Meta>Companies you have worked with · {edges.length}</Meta>
-          <div className="grid gap-2 mt-3">{edges.map((e) => (
-            <Card key={e.id} tone="sunk" className="py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
-              <div><span className={e.kind === "dotted" ? "border-b border-dashed border-ink" : "border-b-2 border-ink"}><Link className="font-semibold hover:underline" href={`/record/${e.handle}`}>{e.name}</Link></span>{e.score !== null && <> · score {e.score}</>}{e.kind === "solid" ? <> · {e.jobs} job{e.jobs === 1 ? "" : "s"} · {Object.entries(e.totals).map(([c, v]) => fmt(v, c)).join(" + ")} · {e.first_at && fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</> : " · vouch, dotted"}<div className="mt-1 flex gap-1 flex-wrap">{e.fields.map((f) => hue[f] && <Pill key={f} hue={{ room: hue[f].hue_room, deep: hue[f].hue_deep }}>{hue[f].name}</Pill>)}</div></div>
-              <PairLink handle={e.handle} />
-            </Card>
-          ))}</div>
-        </Room>
+        <>
+          <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines}
+            me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
+
+          <section className="grid gap-4">
+            <H sub={filtered ? "Narrowed by the filter above. A vouch stays when its own field and date match." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start">
+              {edges.map((e) => {
+                const h = e.fields[0] ? hue[e.fields[0]] : undefined;
+                return (
+                  <article key={e.id} className="rounded-[20px] bg-surface p-5 grid gap-2.5 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${h?.hue_solid ?? "var(--color-ink-4)"}` }}>
+                    <div className="flex items-start justify-between gap-3">
+                      <Link className={`font-display font-[800] text-[18px] tracking-[-0.03em] leading-tight hover:underline min-w-0 ${e.kind === "dotted" ? "border-b border-dashed border-ink" : ""}`} href={`/record/${e.handle}`}>{e.name}</Link>
+                      {e.score !== null && <span className="font-mono text-[12px] text-ink-2 shrink-0">score {e.score}</span>}
+                    </div>
+                    {e.kind === "solid" ? (
+                      <div className="flex gap-x-4 gap-y-1 flex-wrap items-baseline text-[12.5px] text-ink-2">
+                        <span><b className="text-ink">{e.jobs}</b> job{e.jobs === 1 ? "" : "s"}, {e.settled} ticked by both</span>
+                        {Object.entries(e.totals).map(([c, v]) => <Money key={c} minor={v} currency={c} size={14} />)}
+                        {e.first_at && <span>{fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</span>}
+                      </div>
+                    ) : <span className="text-[12.5px] text-ink-2">vouch, dotted{e.last_at ? ` · confirmed ${fmtDate(e.last_at, tz)}` : ""}</span>}
+                    <div className="flex gap-1.5 flex-wrap items-center">
+                      {e.fields.map((f) => hue[f] && <Chip key={f} hue={{ solid: hue[f].hue_solid, room: hue[f].hue_room, deep: hue[f].hue_deep }} className="min-h-7 px-3 text-[12px]">{hue[f].name}</Chip>)}
+                      <PairLink handle={e.handle} className="ml-auto text-[12.5px] underline" />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        </>
       )}
-      <div className="grid md:grid-cols-2 gap-4">
-        <Room>
-          <Meta>Reach</Meta>
-          {within.filter((w) => w.hops > 1).length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nobody beyond your first degree yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{within.filter((w) => w.hops > 1).slice(0, 40).map((w) => <li key={w.id}><Link className="underline" href={`/record/${w.handle}`}>{w.name}</Link> · {w.hops} hops{w.via && <> · via {within.find((x) => x.id === w.via)?.name ?? "a counterparty"}</>}</li>)}</ul>}
-          <form method="get" className="mt-3 flex gap-2 items-end"><Field label="Shortest path to (handle)"><Input name="path" defaultValue={sp.path ?? ""} /></Field><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
-          {sp.path && (path ? <p className="text-[13px] mt-2">{path.map((c) => c.name).join(" → ")}</p> : <p className="text-[13px] mt-2 text-ink-3">No path over real jobs within six hops.</p>)}
+
+      <section id="reach" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start scroll-mt-20">
+        <Distance byHop={byHop} intros={intros} />
+        <Capability rows={able} gaps={holes} />
+        <Spread c={spread} />
+      </section>
+
+      <section className="grid gap-3.5 md:grid-cols-2 items-start">
+        <div id="path" className={`${panel} scroll-mt-20`}>
+          <Label>Shortest path</Label>
+          <form method="get" className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="Shortest path to (handle)"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
+          {sp.path && (path ? (
+            <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
+              {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}<Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link></li>)}
+            </ol>
+          ) : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
           {path && path.length === 3 && (
-            <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="mt-3 grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
+            <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
           )}
-        </Room>
-        <Room>
-          <Meta>Available now</Meta>
-          {available.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{available.slice(0, 10).map((a) => <li key={a.id}><Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link>{a.note && <span className="text-ink-3"> · {a.note}</span>}{a.until && <span className="text-ink-3"> · until {fmtDate(a.until, tz)}</span>}</li>)}</ul>}
-          <Meta className="mt-5">Fields where you know nobody yet</Meta>
-          <div className="mt-2 flex gap-1.5 flex-wrap">{holes.map((h) => <Pill key={h.id} hue={{ room: h.hue_room, deep: h.hue_deep }}>{h.name}</Pill>)}{holes.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}</div>
-          <Meta className="mt-5">Availability · shown on the market</Meta>
-          <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="mt-2 grid gap-2">
-            <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> Available for work</label>
-            <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
-            <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>
-            <div className="flex gap-2 flex-wrap text-[12.5px]">{fields.map((f) => <label key={f.id} className="flex gap-1"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} />{f.name}</label>)}</div>
-          </ActForm>
-        </Room>
-      </div>
+        </div>
+
+        <div id="available" className={`${panel} scroll-mt-20`}>
+          <Label>Available now</Label>
+          {available.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : (
+            <ul className="grid gap-1.5">{available.slice(0, 10).map((a) => (
+              <li key={a.id} className="rounded-[14px] bg-sunk px-3.5 py-2.5 grid gap-0.5 text-[13px]">
+                <Link className="font-semibold hover:underline" href={`/record/${a.handle}`}>{a.name}</Link>
+                {(a.note || a.until) && <span className="text-[12px] text-ink-2">{a.note}{a.note && a.until && " · "}{a.until && `until ${fmtDate(a.until, tz)}`}</span>}
+              </li>
+            ))}</ul>
+          )}
+          <div className="grid gap-1 pt-2">
+            <Label>Availability · shown on the market</Label>
+            <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="grid gap-2">
+              <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> Available for work</label>
+              <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
+              <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>
+              <div className="flex gap-x-3 gap-y-1 flex-wrap text-[12.5px]">{fields.map((f) => <label key={f.id} className="flex gap-1"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} />{f.name}</label>)}</div>
+            </ActForm>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,15 +1,17 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Fragment } from "react";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { feed, followsOf } from "@/modules/feed/queries";
+import { wireExtras, lensCounts, dayRules, wireFlank } from "@/modules/feed/wire-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
-import { PostCard } from "@/modules/feed/ui/PostCard";
-import { Room, Display, Lead, Field, Textarea, Select, Input, Pill } from "@/ui/prim";
-import { ActForm } from "@/ui/ActForm";
+import { Masthead } from "@/modules/feed/ui/wire/Masthead";
+import { Composer } from "@/modules/feed/ui/wire/Composer";
+import { WirePost, DayRule } from "@/modules/feed/ui/wire/WirePost";
+import { Flank } from "@/modules/feed/ui/wire/Flank";
+import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
-import { postAction, followAction, unfollowAction } from "@/app/_actions/feed";
 
 export const metadata = { title: "Wire" };
 
@@ -18,34 +20,34 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/wire");
   const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : sp.field ? { kind: "field" as const, fieldId: sp.field.slice(0, 8) } : sp.lens === "following" ? { kind: "following" as const } : { kind: "all" as const };
-  const [rows, fields, follows, jobs] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : []]);
+  const [rows, fields, follows, jobs, counts, flank] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : [], lensCounts(actor), wireFlank(actor)]);
+  const extras = await wireExtras(rows);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
+  const days = dayRules(rows, actor.settings, counts.served);
+  const head = gate(); // said once, here; every form below gives way quietly
+  const total = lens.kind === "all" ? counts.everything : lens.kind === "following" ? counts.following : null;
   return (
-    <div className="grid gap-5 pt-2 max-w-[860px]">
-      <Room>
-        <Display>Wire</Display>
-        <Lead className="mt-2">The public feed. Every post carries its company&apos;s confirmed record next to its name.</Lead>
-        <nav className="mt-3 flex gap-2 flex-wrap text-[12.5px]"><Link href="/wire" className={`rounded-full px-3 py-1 ${lens.kind === "all" ? "bg-line" : "bg-sunk"}`}>everything</Link><Link href="/wire?lens=following" className={`rounded-full px-3 py-1 ${lens.kind === "following" ? "bg-line" : "bg-sunk"}`}>following</Link>{fields.map((f) => <Link key={f.id} href={`/wire?field=${f.id}`}><Pill hue={{ room: f.hue_room, deep: f.hue_deep }} className={lens.kind === "field" && lens.fieldId === f.id ? "ring-2 ring-ink" : ""}>{f.name}</Pill></Link>)}</nav>
-        {actor.companyId && (
-          <>
-            <ActForm gate={gate()} action={postAction} submit="Post" tone="brand" className="mt-4 grid gap-2">
-              <Field label="Say something"><Textarea name="body" rows={3} required maxLength={2000} /></Field>
-              <div className="grid md:grid-cols-3 gap-2">
-                <Field label="Field (optional)"><Select name="fieldId" defaultValue=""><option value="">—</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
-                <Field label="Topic (optional)"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
-                <Field label="Attach one of your open jobs"><Select name="jobId" defaultValue=""><option value="">—</option>{jobs.filter((j) => j.state === "open").map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
-              </div>
-            </ActForm>
-            <div className="mt-3 flex gap-2 flex-wrap items-center text-[12.5px]">
-              <span className="text-ink-3">Following:</span>{follows.length === 0 && <span className="text-ink-3">nothing yet</span>}
-              {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.startsWith("topic:") ? `#${t.slice(6)}` : `field ${t.slice(6)}`} ×`} tone="line" follow={false}><input type="hidden" name="topic" value={t} /></ActForm>)}
-              {(lens.kind === "topic" || lens.kind === "field") && <ActForm gate={gate()} action={followAction} submit={`Follow ${lens.kind === "topic" ? `#${lens.topic}` : lens.fieldId}`} tone="dark" follow={false}><input type="hidden" name="topic" value={lens.kind === "topic" ? `tag:${lens.topic}` : `field:${lens.fieldId}`} /></ActForm>}
-            </div>
-          </>
-        )}
-      </Room>
-      {rows.length === 0 ? <EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /> : <div className="grid gap-3">{rows.map((p) => <PostCard quiet key={p.id} p={p} actor={actor} />)}</div>}
+    <div className="grid gap-6 pt-2 max-w-[1180px]">
+      <Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor.companyId} gate={gate}
+        clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} />
+      {!head.ok && <WhyNot why={head.why} />}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
+          {actor.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={gate()} />}
+          {rows.length === 0 ? <div className="p-5"><EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /></div> : rows.map((p, i) => {
+            const rule = days.at.get(i);
+            return (
+              <Fragment key={p.id}>
+                {rule && <DayRule label={rule.label} n={rule.n} first={i === 0} />}
+                <div className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></div>
+              </Fragment>
+            );
+          })}
+          {rows.length > 0 && total !== null && <p className="px-4 md:px-6 pt-4 text-[12.5px] text-ink-3">Showing the newest {rows.length} of {total} in this lens.</p>}
+        </section>
+        <Flank f={flank} actor={actor} gate={gate} fields={fields} />
+      </div>
     </div>
   );
 }

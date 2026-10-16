@@ -1,4 +1,4 @@
-import { fmtMonth, DEFAULT_FMT } from "@/core/when";
+import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -6,14 +6,18 @@ import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
-import { recordFor } from "@/modules/records/queries";
-import { ScoreCard, Deliveries, DocumentsCard, VouchesCard, PeopleCard, ViewsFigure } from "@/modules/records/ui/RecordSections";
-import { Room, Display, Lead, Card, Meta, Pill, DemoMark, ButtonLink } from "@/ui/prim";
+import { recordFor, credentialsOf } from "@/modules/records/queries";
+import { recordExtras } from "@/modules/records/record-queries";
+import { Hero } from "@/modules/records/ui/record/Hero";
+import { WhoAccepted, Facts, OwnerDoors, Figures, Standing } from "@/modules/records/ui/record/Strips";
+import { Wall } from "@/modules/records/ui/record/Wall";
+import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
+import { Label } from "@/ui/proto";
+import { ButtonLink, Figure, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { reportCompanyAction } from "@/app/_actions/moderation";
-import { Field, Input } from "@/ui/prim";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { vouchesBy } from "@/modules/vouches/queries";
 import type { Metadata } from "next";
@@ -28,7 +32,9 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
 }
 
-export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ as?: string }> }) {
+type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
+
+export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
   const sp = await searchParams;
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) notFound();
@@ -44,50 +50,55 @@ export default async function Record({ params, searchParams }: { params: Promise
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
-  const given = visible(r.viewerKind, "vouches", r.map) ? await vouchesBy(c.id) : []; // the same rule as the vouches received; the offerer sees their open offers and may withdraw
-  const cards: Record<string, React.ReactNode> = {
-    about: (c.description || r.fields.length > 0 || r.social.length > 0) && (
-      <Card>
-        <Meta>About</Meta>
-        {c.description && <p className="text-[14px] text-ink-2 mt-2 max-w-[70ch] whitespace-pre-wrap">{c.description}</p>}
-        {r.fields.length > 0 && <div className="mt-3 flex gap-1.5 flex-wrap">{r.fields.map((f) => <Pill key={`${f.id}-${f.kind}`} hue={{ room: f.hue_room, deep: f.hue_deep }}>{f.name}{f.kind === "wanted" && " · wants"}</Pill>)}</div>}
-        {r.social.length > 0 && <div className="mt-3 flex gap-3 text-[13px]">{r.social.map((s) => <a key={s.id} className="underline" href={s.url} rel="noopener nofollow">{s.kind}</a>)}</div>}
-      </Card>
+  const shown = (s: string) => self || (r.sections.find((x) => x.section === s)?.shown ?? true);
+  const [given, x, fields, creds] = await Promise.all([
+    visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
+    recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
+    fieldCatalogue(),
+    self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
+  ]);
+  // eslint-disable-next-line react-hooks/purity -- a credential's validity at the moment the page was drawn
+  const now = Date.now();
+  const validCreds = creds ? creds.filter((k) => !k.revoked_at && (!k.expires_at || new Date(k.expires_at).getTime() > now)).length : null;
+  const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
+  const acts = !self && actor?.companyId && !previewAs ? (
+    <div className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-3 text-ink">
+      <div className="flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
+      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm>
+    </div>
+  ) : null;
+  const deliveriesShown = shown("deliveries");
+  const blocks: Record<string, React.ReactNode> = {
+    about: <About r={r} />,
+    deliveries: (
+      <div className="grid gap-8">
+        <WhoAccepted r={r} />
+        <Figures r={r} />
+        {self && <Projects x={x} />}
+        <Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={shown("score")} />
+      </div>
     ),
-    deliveries: <Deliveries r={r} tz={tz} gate={editOnce} />,
-    score: <ScoreCard r={r} tz={tz} />,
-    documents: <DocumentsCard r={r} tz={tz} />,
-    vouches: <VouchesCard r={r} given={given} gate={editOnce} />,
-    people: <PeopleCard r={r} />,
+    score: <Standing r={r} tz={tz} />,
+    documents: <Attached r={r} tz={tz} />,
+    vouches: <Vouches r={r} given={given} gate={editOnce} />,
+    people: <People r={r} />,
   };
   return (
-    <div className="grid gap-5 pt-2">
+    <div className="grid gap-10 pt-2 min-w-0">
       {(self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
-          <Meta>Seeing it as {previewAs ?? "yourself"}</Meta>
+          <Label>Seeing it as {previewAs ?? "yourself"}</Label>
           {(["public", "member", "counterparty"] as const).map((k) => <Link key={k} href={`/record/${c.handle}?as=${k}`} className={`rounded-full px-3 py-1 ${previewAs === k ? "bg-line" : "bg-sunk"}`}>{k}</Link>)}
           <Link href={`/record/${c.handle}`} className="rounded-full px-3 py-1 bg-sunk">yourself</Link>
-          <ButtonLink href="/settings#record" tone="line">Change what shows</ButtonLink>
+          <ButtonLink href="/settings#record" tone="line" size="sm">Change what shows</ButtonLink>
         </div>
       )}
-      <Room>
-        <div className="flex items-start gap-5">
-          {/* eslint-disable-next-line @next/next/no-img-element -- served by our own /f route with visibility applied */}
-          {c.logo_file_id && <img src={`/f/${c.logo_file_id}`} alt="" className="w-16 h-16 rounded-[16px] object-cover bg-sunk" />}
-          {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
-          {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" className="w-16 h-16 rounded-[16px] object-cover bg-sunk" />}
-          <div className="min-w-0">
-            <Meta>{c.kind === "individual" ? "Individual" : "Company"} · @{c.handle}{c.state !== "active" && <> · {c.state}</>}{!c.in_directory && self && " · not listed"}</Meta>
-            <Display className="mt-1">{c.name}{c.demo && <DemoMark />}</Display>
-            {c.headline && <Lead className="mt-2">{c.headline}</Lead>}
-            {c.summary && <p className="text-[14px] text-ink-2 mt-2 max-w-[70ch]">{c.summary}</p>}
-            <div className="mt-3 text-[12.5px] text-ink-3">{[c.trade, c.location, c.size && `${c.size} people`].filter(Boolean).join(" · ")}{(c.trade || c.location || c.size) && " · "}since {fmtMonth(c.created_at, undefined, true)} · {r.people} {r.people === 1 ? "person" : "people"}</div>
-          </div>
-          {self && <div className="ml-auto"><ViewsFigure r={r} /></div>}
-        </div>
-        {!self && actor?.companyId && !previewAs && <div className="mt-5 flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={await fieldCatalogue()} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /><ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm></div>}
-      </Room>
-      <div className="grid md:grid-cols-2 gap-4">{r.sections.filter((s) => s.shown || self).map((s) => cards[s.section] && <div key={s.section}>{cards[s.section]}</div>)}</div>
+      <Hero r={r} tz={tz} showScore={shown("score")} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
+      <Facts r={r} x={x} />
+      {self && actor?.companyId === c.id && <OwnerDoors x={x} />}
+      {r.sections.filter((s) => s.shown || self).map((s) => blocks[s.section] ? <div key={s.section}>{blocks[s.section]}</div> : null)}
+      {deliveriesShown && <Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} />}
+      <AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} />
     </div>
   );
 }

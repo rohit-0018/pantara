@@ -1,0 +1,90 @@
+// The map (prototype legacy/src/components/NetworkMap.tsx, "Reach" arrangement), drawn on the server: you at the centre, a solid
+// line to every company you have a job with, a dotted line for a vouch, and the companies those lines reach on the outer rings,
+// each placed by the company that connects it. The dark room is the only light; the line takes the field's hue. Beside it, the
+// inspector reads you, and the people on the map in the order they are drawn.
+import Link from "next/link";
+import { PRoom, Label } from "@/ui/proto";
+import type { MapNode } from "../network-queries";
+
+const RING_SAYS = ["you", "worked with directly", "one introduction away", "two introductions away"];
+
+export function NetworkMap({ nodes, undrawn, me, fields }: {
+  nodes: MapNode[]; undrawn: number;
+  me: { name: string; handle: string; companies: number; settled: number; reach: number; firstAt: string | null; dotted: number };
+  fields: { name: string; deep: string; room: string }[];
+}) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const firstRing = nodes.filter((n) => n.ring === 1);
+  const labelled = firstRing.length <= 16;
+  return (
+    <PRoom tone="dark" lit id="map" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] scroll-mt-20">
+      <div className="grid gap-3 min-w-0">
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <Label>The map</Label>
+          <span className="text-[12.5px]" style={{ color: "var(--color-oink-2)" }}>Drawing {nodes.length - 1} compan{nodes.length - 1 === 1 ? "y" : "ies"}{undrawn > 0 ? `; ${undrawn} more in your reach are left off so the map stays readable` : ""}.</span>
+        </div>
+        <svg viewBox="-370 -350 740 700" className="w-full h-auto max-h-[620px]" role="group" aria-label={`A map of ${firstRing.length} companies you have worked with and ${nodes.length - 1 - firstRing.length} more they reach`}>
+          {[1, 2, 3].map((r) => <circle key={r} r={[0, 150, 245, 320][r]} fill="none" stroke="var(--color-oline)" strokeWidth="1" />)}
+          {nodes.filter((n) => n.parent).map((n) => {
+            const p = byId.get(n.parent!)!;
+            return <line key={`l-${n.id}`} x1={p.x} y1={p.y} x2={n.x} y2={n.y} stroke={n.hue} strokeWidth={n.kind === "solid" ? Math.min(5, 1.5 + n.jobs * 0.5) : n.kind === "dotted" ? 1.5 : 1}
+              strokeDasharray={n.kind === "dotted" ? "4 5" : undefined} strokeOpacity={n.kind === "reach" ? 0.45 : 0.9} strokeLinecap="round" />;
+          })}
+          {nodes.map((n) => {
+            const r = n.kind === "me" ? 16 : n.ring === 1 ? Math.min(13, 6 + n.jobs) : n.ring === 2 ? 5 : 4;
+            const dot = <circle cx={n.x} cy={n.y} r={r} fill={n.kind === "me" ? "var(--color-brand)" : n.ring === 1 ? "var(--color-oink)" : "var(--color-oink-3)"} stroke={n.kind === "dotted" ? n.hue : "none"} strokeWidth="2" />;
+            if (n.kind === "me") return <g key={n.id}>{dot}</g>;
+            const label = labelled && n.ring === 1;
+            const right = n.x >= 0;
+            return (
+              <Link key={n.id} href={`/record/${n.handle}`} aria-label={`${n.name}, ${RING_SAYS[n.ring]}`}>
+                <title>{`${n.name} · ${RING_SAYS[n.ring]}`}</title>
+                {dot}
+                {label && <text x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill="var(--color-oink-2)">{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
+              </Link>
+            );
+          })}
+        </svg>
+        <div className="flex gap-x-5 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--color-oink-2)" }}>
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="w-6 h-[3px] rounded-full bg-oink" />a job between you, thicker with more</span>
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="w-6 border-t-2 border-dashed border-oink-2" />a vouch, until a job makes it solid</span>
+          <span className="inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-full bg-oink-3" />reached through them</span>
+        </div>
+      </div>
+
+      <aside className="grid gap-4 content-start min-w-0">
+        <div className="rounded-[20px] p-4 grid gap-3" style={{ background: "var(--color-brand-deep2)" }}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span aria-hidden className="w-8 h-8 rounded-[9px] bg-brand shrink-0" />
+            <div className="grid min-w-0"><span className="font-semibold text-[15px] truncate">You</span><span className="text-[12px] truncate" style={{ color: "var(--color-oink-2)" }}>{me.name} · @{me.handle}</span></div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[[me.companies, "companies with a line"], [me.settled, "jobs both sides ticked"], [me.reach, "one introduction away"], [me.dotted, "vouches, dotted"]].map(([v, l]) => (
+              <div key={String(l)} className="grid"><span className="font-display font-[800] text-[24px] leading-none">{v}</span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{l}</span></div>
+            ))}
+          </div>
+          {me.firstAt && <span className="text-[12px]" style={{ color: "var(--color-oink-2)" }}>First line drawn {me.firstAt}</span>}
+          {fields.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label tone="var(--color-oink-2)">Fields on the lines</Label>
+              <div className="flex gap-1.5 flex-wrap">{fields.map((f) => <span key={f.name} className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: f.room, color: f.deep }}>{f.name}</span>)}</div>
+            </div>
+          )}
+        </div>
+        <div className="grid gap-1.5">
+          <Label tone="var(--color-oink-2)">Everybody on the map · {nodes.length - 1}</Label>
+          <ul className="grid gap-0.5 max-h-[340px] overflow-y-auto pr-1">
+            {nodes.filter((n) => n.ring > 0).slice(0, 40).map((n) => (
+              <li key={n.id}>
+                <Link href={`/record/${n.handle}`} className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 hover:bg-brand-deep2">
+                  <span className="grid min-w-0"><span className="text-[13px] font-semibold truncate">{n.name}</span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{n.kind === "dotted" ? "vouched for, no job yet" : RING_SAYS[n.ring]}</span></span>
+                  {n.jobs > 0 && <span className="font-mono text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </PRoom>
+  );
+}

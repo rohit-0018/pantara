@@ -8,6 +8,7 @@ import { ScreenNote } from "./ScreenNote";
 import { signOutAction } from "@/app/_actions/auth";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE } from "@/modules/assistant/guide";
+import { QuickFind } from "@/modules/search/ui/QuickFind";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -64,19 +65,20 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
         </div>
       </aside>
       <div className="min-w-0">
-        <div className="flex items-center justify-between gap-3 px-4 md:px-6 pt-3 pb-1">
-          <div className="flex items-center gap-2 min-w-0 text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><span className="hidden sm:inline">You are on</span><PlaceCrumb names={PLACE_NAMES} /></div>
-          <AskPill />
-        </div>
-        <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
-          <nav className="hidden md:flex gap-3 flex-wrap">{more.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<AskHere className="text-brand-deep hover:text-ink" /></nav>
+        {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
+            rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
+        <header className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-1 text-[12.5px] text-ink-3">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><span className="hidden sm:inline">You are on</span><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
             : <span>{actor.operator ? "Operator · " : ""}not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
+          </div>
+          <div className="flex items-center gap-3"><AskHere className="hidden md:inline text-brand-deep hover:underline" /><AskPill /></div>
         </header>
         <main className="px-4 md:px-6 pb-24 md:pb-10"><LastSaid /><ScreenNote />{children}</main>
+        <QuickFind />
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
           {places.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}

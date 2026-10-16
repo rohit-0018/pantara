@@ -1,0 +1,60 @@
+// The directory's hero: where the rooms are, how many people hold a seat, how much work sits behind a door, and every room as a
+// door tile (filled with its open work when you are inside it, outlined with its door word when you are not).
+import Link from "next/link";
+import { PRoom, Label, Fig } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
+import type { societyDirectory } from "../society-queries";
+import { doorWord } from "./door";
+
+type Dir = Awaited<ReturnType<typeof societyDirectory>>;
+const HUE = { solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" };
+
+export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
+  const f = d.figures;
+  const ways = [
+    { href: "/societies#mine", name: "Your rooms", figure: f.mine, label: "you are a member" },
+    { href: "/societies#open", name: "Open to you", figure: f.canEnter, label: "doors you clear now" },
+    { href: "/societies#mine", name: "In your rooms", figure: f.inYourRooms, label: "open jobs scoped to them" },
+  ];
+  return (
+    <PRoom tone="hue" hue={HUE} className="grid gap-8 text-center">
+      <div className="grid gap-3 justify-items-center">
+        <Label tone={HUE.deep} className="tracking-[0.18em]">Societies</Label>
+        <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">Rooms that decide who gets in</h1>
+        <p className="text-[15px] max-w-[60ch]">Rooms with a door: a score bar, a field, an invitation, a vote, or open. Before you apply, the page says whether you clear it.</p>
+        {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}
+      </div>
+      <div className="flex justify-center gap-8 md:gap-14 flex-wrap">
+        <Fig value={f.rooms} label="rooms on the platform" size={34} />
+        <Fig value={f.memberships} label="memberships held" size={34} />
+        <Fig value={f.behindDoor} label="jobs behind a door" size={34} />
+      </div>
+      <div className="grid sm:grid-cols-3 gap-4 text-left">
+        {ways.map((w) => (
+          <Link key={w.name} href={w.href} className="grid gap-1 pl-3 hover:underline" style={{ boxShadow: `inset 3px 0 0 ${HUE.solid}` }}>
+            <span className="text-[14px] font-semibold">{w.name}</span>
+            <span className="font-display font-[800] text-[22px] leading-none">{w.figure}</span>
+            <span className="text-[12px]">{w.label}</span>
+          </Link>
+        ))}
+      </div>
+      {d.rooms.length > 0 && (
+        <div className="grid gap-3">
+          <Label tone={HUE.deep}>Where the {f.behindDoor} went</Label>
+          <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and those are the only ones that show you their open work.</p>
+          <div className="flex justify-center gap-3 flex-wrap">
+            {d.rooms.slice(0, 12).map((r) => (
+              <Link key={r.id} href={`/societies/${r.slug}`} className="grid gap-1.5 justify-items-center w-[84px] hover:underline">
+                <span className="w-[64px] h-[64px] rounded-[14px] grid place-items-center font-display font-[800] text-[20px]" style={r.member ? { background: r.hue.room, color: r.hue.deep, boxShadow: `inset 0 0 0 3px ${r.hue.solid}` } : { background: "var(--color-surface)", color: r.hue.deep, boxShadow: `inset 0 0 0 2px ${r.hue.solid}` }}>
+                  {r.member ? r.openWork : <span aria-hidden className="text-[16px]">⌂</span>}
+                </span>
+                <span className="text-[11px] font-semibold leading-tight line-clamp-2">{r.name}</span>
+                <span className="text-[10.5px] leading-tight">{r.member ? "open jobs inside" : doorWord(r.door_kind)}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </PRoom>
+  );
+}
