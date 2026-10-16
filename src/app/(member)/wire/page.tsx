@@ -28,7 +28,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   const head = gate(); // said once, here; every form below gives way quietly
   const total = lens.kind === "all" ? counts.everything : lens.kind === "following" ? counts.following : null;
   return (
-    <div className="grid gap-6 pt-2 max-w-[1180px]">
+    <div className="grid gap-6 pt-2">
       <Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor.companyId} gate={gate}
         clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} />
       {!head.ok && <WhyNot why={head.why} />}

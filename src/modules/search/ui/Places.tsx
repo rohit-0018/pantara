@@ -12,7 +12,7 @@ export function Places({ groups, onOpen }: { groups: PlaceGroup[]; onOpen?: () =
             <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] text-white" style={{ background: g.hue.deep }}>{g.name}</span>
             <span className="text-[13px] text-ink-2">{g.how}</span>
           </div>
-          <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {g.places.map((p) => (
               <Link key={p.path} href={p.path} onClick={onOpen} className="grid gap-1.5 content-start rounded-[20px] p-4 min-h-[96px] hover:brightness-[0.98]" style={{ background: g.hue.room, color: g.hue.deep }}>
                 <span className="flex items-center gap-2"><span aria-hidden className="w-[3px] h-[13px] rounded-[2px]" style={{ background: g.hue.solid }} /><span className="text-[14px] font-bold tracking-[-0.01em]">{p.name}</span><span className="ml-auto font-mono text-[11px]">{p.path}</span></span>

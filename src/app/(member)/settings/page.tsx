@@ -41,7 +41,7 @@ export default async function Settings() {
   let n = 0; const next = () => ++n;
 
   return (
-    <div className="grid gap-6 pt-2 max-w-[960px]">
+    <div className="grid gap-6 pt-2">
       <Hero name={me.name} email={me.email} verified={!!me.verified_at}
         company={company ? { name: company.name, handle: company.handle, role: actor.role } : null}
         facts={[

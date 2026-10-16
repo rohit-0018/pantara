@@ -31,7 +31,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   const places = sp.q ? filterPlaces(sp.q) : PLACE_GROUPS;
   const narrowed = !!(sp.field || sp.since || sp.state || sp.society);
   return (
-    <div className="grid gap-8 pt-2 max-w-[1180px]">
+    <div className="grid gap-8 pt-2">
       <header className="grid gap-4">
         <span className="inline-flex items-center gap-2.5">
           <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center bg-ink text-paper"><Icon name="all" size={14} /></span>
@@ -42,7 +42,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         <form method="get" className="grid gap-3">
           <div className="flex items-center gap-2 rounded-full bg-surface pl-5 pr-2 h-16 focus-within:ring-2 focus-within:ring-brand">
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-3 shrink-0"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
-            <input name="q" defaultValue={sp.q ?? ""} placeholder="A place, a company, a job, a word" maxLength={120} aria-label="Search" autoFocus className="flex-1 min-w-0 bg-transparent outline-none text-[18px] md:text-[20px] text-ink placeholder:text-ink-3" />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="A place, a company, a job, a word" maxLength={120} aria-label="Search" autoFocus style={{ outline: "none" }} /* the box around it carries the focus ring */ className="flex-1 min-w-0 bg-transparent outline-none text-[18px] md:text-[20px] text-ink placeholder:text-ink-3" />
             <button className="rounded-full bg-ink text-paper px-5 h-12 text-[14px] font-semibold shrink-0" type="submit">Search</button>
           </div>
           {kind && <input type="hidden" name="kind" value={kind} />}

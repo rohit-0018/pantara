@@ -67,7 +67,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, children }
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
-        <header className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-1 text-[12.5px] text-ink-3">
+        <header className="flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-1 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
           <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><span className="hidden sm:inline">You are on</span><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
@@ -77,7 +77,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, children }
           </div>
           <div className="flex items-center gap-3"><AskHere className="hidden md:inline text-brand-deep hover:underline" /><AskPill /></div>
         </header>
-        <main className="px-4 md:px-6 pb-24 md:pb-10"><LastSaid /><ScreenNote />{children}</main>
+        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}<LastSaid /><ScreenNote />{children}</main>
         <QuickFind />
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
           {places.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
