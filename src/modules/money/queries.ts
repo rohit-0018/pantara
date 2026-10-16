@@ -4,7 +4,9 @@ import { openSecret } from "@/core/secret";
 
 const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
   .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
-    "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", "payee.name as payee_name", "payee.handle as payee_handle"]);
+    "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", "payee.name as payee_name", "payee.handle as payee_handle", "h.fee_bps",
+    // whose tick is in: a delivered job waits on the missing one, not on the payer by default
+    sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
 export async function holdsOf(companyId: string) {
@@ -41,13 +43,19 @@ export async function dashboard(companyId: string) {
   const received = settled.filter((r) => !r.iAmPayer);
   const paidOut = settled.filter((r) => r.iAmPayer);
   const refunds = holds.filter((r) => r.state === "refunded");
+  // released by both ticks but not yet sent on: no longer held, so the lists show it as paid, "being sent" (paidIn/heldForYou keep it)
+  const beingSent = holds.filter((r) => r.releasePending);
+  const paidInHeld = paidIn.filter((r) => !r.releasePending);
+  const heldForYouNow = heldForYou.filter((r) => !r.releasePending);
   const payoutsRequested: Record<string, bigint> = {};
   for (const p of pendingPayouts) payoutsRequested[p.currency] = BigInt(p.bal);
   const [invoices, payouts, destinations] = await Promise.all([invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId)]);
   return {
     owed, owing, held, settled, holds,
-    toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested,
-    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.amount) },
+    toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested, beingSent, paidInHeld, heldForYouNow,
+    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.amount),
+      paidInHeld: sum(paidInHeld, (r) => r.amount), heldForYouNow: sum(heldForYouNow, (r) => r.amount),
+      sendingToYou: sum(beingSent.filter((r) => !r.iAmPayer), (r) => r.payeeMinor ?? r.amount), sendingFromYou: sum(beingSent.filter((r) => r.iAmPayer), (r) => r.amount) },
     totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.amount : (r.payeeMinor ?? 0n)) },
     available, invoices, payouts, destinations,
   };

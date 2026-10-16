@@ -101,16 +101,17 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : job.state === "open" && !job.viewerIsPoster ? { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" }
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Your side of it" }
     : job.state === "accepted" && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
-    : job.state === "accepted" && job.viewerIsHolder ? { href: "#act", label: "Deliver it" }
+    : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
     : { href: "#timeline", label: "What is happening to it" };
 
   // ── how it is paid: when, and in what ──
   const upfront = (job.price * BigInt(job.paymentTerms.upfrontPct)) / 100n;
   const rest = job.price - upfront;
-  const payLine = !holdsFunds ? `Not held through Pantara · ${fmt(job.price, job.currency)} paid as agreed`
-    : upfront > 0n ? `${fmt(upfront, job.currency)} up front · ${fmt(rest, job.currency)} after the work`
-    : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
+  // said as the money moves: a held job is paid into the hold at once (the hold is the whole price), not "after the work"
+  const both = party ? "you both" : "both sides";
+  const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
+    : `${upfront > 0n ? `${fmt(upfront, job.currency)} up front, as agreed · ` : ""}Paid into a hold when ${job.paymentTerms.hold === "on_post" ? "posted" : "accepted"} · released when ${both} tick it done`;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;
@@ -172,7 +173,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words">{job.title}</h1>
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
               {job.withdrawn_reason && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
-              <JobSituation job={job} hold={hold} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
+              <JobSituation job={job} hold={hold} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
               {cutFrom && <p className="text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
@@ -223,7 +224,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {upfront > 0n && <div className="flex justify-between gap-3 text-[13px]"><span><b>Up front</b> · {job.paymentTerms.upfrontPct}%, as agreed</span><Money minor={upfront} currency={job.currency} size={14} /></div>}
                 <div className="flex justify-between gap-3 text-[13px]"><span><b>{holdsFunds ? "On both ticks" : "As agreed"}</b> · {holdsFunds ? "against every criterion" : "paid outside Pantara"}</span><Money minor={rest} currency={job.currency} size={14} /></div>
               </div>
-              {seeMoney && <div className="grid gap-2"><Label>Where the money is</Label><MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} /></div>}
+              {seeMoney && <div className="grid gap-2"><Label>Where the money is</Label><MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} /></div>}
               {holdsFunds && seeMoney && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden">
                   {[{ k: "Held", v: heldNow, note: "held now" }, { k: "Released", v: releasedNow, note: "to the holder" }, { k: "Outstanding", v: outstanding, note: hold?.state === "pending" ? "not funded yet" : "promised, not held" }].map((x) => (

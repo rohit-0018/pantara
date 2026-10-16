@@ -42,7 +42,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
       ? ["What have I delivered?", "What am I owed?", "Why is my score what it is?", "What is waiting on me?", "How do I post a job?"]
       : ["How do I post a job?", "What is the market?", "How does money get held?", "What does the operator overview show?"];
   const box = (
-    <Field label="Your question" hint={guide ? `About ${guide.name}: free.${q ? ` About your record: ${q.credits} credit${q.credits === 1 ? "" : "s"}, ${q.balance} left this month.` : ""}` : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${q.credits}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
+    <Field label="Your question" hint={guide ? (q ? `Questions about this screen are free; questions about your record cost ${q.credits} credit${q.credits === 1 ? "" : "s"} (${q.balance} left this month).` : "Questions about this screen are free. Questions about a record need a company to act as.") : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${q.credits}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
       <Textarea name="question" required minLength={3} maxLength={2000} rows={3} placeholder="Say what you want, or ask it anything" className="bg-surface text-ink text-[15px]" />
     </Field>
   );

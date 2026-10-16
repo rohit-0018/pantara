@@ -36,7 +36,10 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
   let primary: React.ReactNode = null;
   const more: React.ReactNode[] = [];
   if (r.state === "accepted" && holder) {
-    primary = <ActForm action={A.deliverAction} submit="Mark delivered" tone="dark" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm>;
+    // unfunded: still allowed, but a quiet button that names the risk, not the card's filled one
+    primary = r.fundWait
+      ? <div className="grid gap-1"><ActForm action={A.deliverAction} submit="Mark delivered" tone="line" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm><span className="text-[12px] text-ink-2">At your own risk until it is funded.</span></div>
+      : <ActForm action={A.deliverAction} submit="Mark delivered" tone="dark" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm>;
     more.push(
       <ActForm key="back" action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
       <ActForm key="on" action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,

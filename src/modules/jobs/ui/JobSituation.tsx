@@ -5,8 +5,8 @@ import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
-type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean } | null;
-type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; confirmedBy: string[]; endedAt: Date | null };
+type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
+type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null };
 
 export function JobSituation({ job, hold, facts, tz, canAct = true }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; canAct?: boolean }) {
   const me = job.viewerIsPoster || job.viewerIsHolder;
@@ -22,16 +22,25 @@ export function JobSituation({ job, hold, facts, tz, canAct = true }: { job: Job
     case "accepted":
       if (hold?.state === "pending") {
         if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
-        else if (job.viewerIsHolder) text = <>Waiting on {job.poster_name} to fund {fmt(hold.amount, hold.currency)}. Deliver when done; you are told when the money is in.</>;
+        else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
         else text = `Held by ${holder}, waiting on ${job.poster_name} to fund it.`;
       } else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
       else text = <>Waiting on {holder} to deliver{job.deadline && <> by {fmtDate(job.deadline, tz)}</>}.</>;
       break;
-    case "delivered":
-      if (job.viewerIsPoster && !facts.iConfirmed) { move = true; text = <>Confirm it is done{hold && hold.state !== "pending" ? <>; that releases {net ?? price} to {holder}{net && net !== price ? " after the fee" : ""}</> : ""}. Dispute it instead if it is not.</>; }
-      else if (job.viewerIsHolder && !facts.iConfirmed) { move = true; text = "Confirm delivery on your side; the poster confirms on theirs."; }
-      else text = <>Waiting on {job.viewerIsPoster ? holder : job.poster_name} to confirm.</>;
+    case "delivered": {
+      // "releases" only when the other tick is already in: one tick alone moves nothing
+      const held = !!hold && hold.state === "held";
+      const otherIn = job.viewerIsPoster ? facts.holderTicked : facts.posterTicked;
+      const other = job.viewerIsPoster ? holder : job.poster_name;
+      // before release the net is not booked yet: the price, less the fee by name
+      const fee = net ? (net !== price ? " after the fee" : "") : hold?.fee_bps ? `, less the ${Number(hold.fee_bps) / 100}% fee` : "";
+      const then = otherIn ? (held ? <>; that releases {net ?? price} to {job.viewerIsPoster ? holder : "you"}{fee}</> : "; that closes it") : <>; then it waits on {other}&apos;s tick{held ? " before the money is released" : ""}</>;
+      if (job.viewerIsPoster && !facts.iConfirmed) { move = true; text = <>Confirm it is done{then}. Dispute it instead if it is not.</>; }
+      else if (job.viewerIsHolder && !facts.iConfirmed) { move = true; text = <>Confirm delivery on your side{then}.</>; }
+      else if (me) text = <>You ticked it. Waiting on {other} to confirm{held ? "; that releases the money" : ""}.</>;
+      else text = !facts.posterTicked && !facts.holderTicked ? "Delivered. Waiting on both sides to confirm." : <>Waiting on {facts.posterTicked ? holder : job.poster_name} to confirm.</>;
       break;
+    }
     case "confirmed":
       text = job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {holder}; you are told when it lands.</>;
       break;

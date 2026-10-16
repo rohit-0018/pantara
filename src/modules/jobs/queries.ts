@@ -206,7 +206,9 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
       : r.state === "disputed" ? "an operator to decide the dispute"
       : null;
     const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
-    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
+    // the holder may deliver before the money is in, but nothing tells them to: the card and the door wait on the funding
+    const fundWait = unfunded && mine && r.state === "accepted" ? `${r.poster_name} to ${fund}` : null;
+    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   });
   return {
     rows,

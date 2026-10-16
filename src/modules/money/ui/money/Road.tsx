@@ -7,7 +7,7 @@ import type { MoneyBoard } from "../../money-queries";
 import { TONE, plural } from "./tones";
 
 type By = Record<string, bigint>;
-type Line = { href: string; label: string; by: By; n?: number };
+type Line = { href: string; label: string; by: By; n?: number; exact?: boolean; only?: boolean };
 type Stop = { name: string; says: string; tone: { solid: string; deep: string }; lines: Line[] };
 
 const nonzero = (by: By) => Object.entries(by).filter(([, v]) => v !== 0n);
@@ -19,7 +19,7 @@ function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
     <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-sunk min-w-0">
       <span className="flex gap-x-2 gap-y-0.5 flex-wrap items-baseline">
         {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 26 : 16} weight={800} tone="var(--color-ink-3)" />
-          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 26 : 16) : 13} weight={800} />)}
+          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 26 : 16) : 13} weight={800} exact={l.exact} />)}
       </span>
       <span className="text-[12.5px] text-ink-2">{l.label}{l.n ? ` · ${plural(l.n, "job")}` : ""}</span>
     </a>
@@ -29,19 +29,29 @@ function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
 export function Road({ d }: { d: MoneyBoard }) {
   const lead = d.lead?.currency ?? "GBP";
   const banked: By = {};
-  for (const p of d.payouts) if (p.state === "settled") { banked[p.currency] = (banked[p.currency] ?? 0n) + p.amount; }
+  const asked: By = {}; const going: By = {};
+  for (const p of d.payouts) {
+    const to = p.state === "settled" ? banked : p.state === "requested" ? asked : p.state === "sent" ? going : null;
+    if (to) to[p.currency] = (to[p.currency] ?? 0n) + p.amount;
+  }
   const stops: Stop[] = [
     { name: "You owe", says: "Accepted, not paid in yet.", tone: TONE.toFund, lines: [{ href: "/money#fund", label: "to pay in", by: d.direction.toFund, n: d.toFund.length }] },
     { name: "Held", says: "Locked until both sides tick it done.", tone: TONE.paidIn, lines: [
-      { href: "/money#held-for-you", label: "owed to you", by: d.direction.heldForYou, n: d.heldForYou.length },
-      { href: "/money#paid-in", label: "you paid in, held", by: d.direction.paidIn, n: d.paidIn.length },
+      { href: "/money#held-for-you", label: "owed to you", by: d.direction.heldForYouNow, n: d.heldForYouNow.length },
+      { href: "/money#paid-in", label: "you paid in, held", by: d.direction.paidInHeld, n: d.paidInHeld.length },
     ] },
-    { name: "Paid", says: "Released by both ticks, less the fee.", tone: TONE.received, lines: [
+    // what reaches you is after the fee, what you paid is the whole price: the stop says which is which
+    { name: "Paid", says: "Released by both ticks. Paid to you is after the fee; paid by you is the whole price.", tone: TONE.received, lines: [
       { href: "/money#settled", label: "paid to you", by: d.direction.received, n: d.received.length },
       { href: "/money#settled", label: "paid by you", by: d.direction.paidOut, n: d.paidOut.length },
+      { href: "/money#settled", label: "released, on its way to you", by: d.direction.sendingToYou, n: d.beingSent.filter((r) => !r.iAmPayer).length, exact: true, only: true },
+      { href: "/money#settled", label: "released, being sent to the holder", by: d.direction.sendingFromYou, n: d.beingSent.filter((r) => r.iAmPayer).length, exact: true, only: true },
     ] },
+    // paid to you = ready to pay out + payouts asked for + sent to your bank, so each part is named
     { name: "In your bank", says: "Sent on to an account you named.", tone: TONE.available, lines: [
-      { href: "/money?tab=payouts#tabs", label: "ready to pay out", by: d.available },
+      { href: "/money?tab=payouts#tabs", label: "ready to pay out", by: d.available, exact: true },
+      { href: "/money?tab=payouts#tabs", label: "payout requested", by: asked, exact: true, only: true },
+      { href: "/money?tab=payouts#tabs", label: "payout on its way to your bank", by: going, exact: true, only: true },
       { href: "/money?tab=payouts#tabs", label: "sent to your bank", by: banked },
     ] },
   ];
@@ -55,7 +65,7 @@ export function Road({ d }: { d: MoneyBoard }) {
             <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight" style={{ color: s.tone.deep }}>{s.name}</span>
           </div>
           <p className="text-[12px] sm:text-[12.5px] text-ink-2 leading-[1.35]">{s.says}</p>
-          {s.lines.map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
+          {s.lines.filter((l) => !l.only || nonzero(l.by).length > 0).map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
           {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--color-d-cp-deep)" }}>→</span>}
         </li>
       ))}

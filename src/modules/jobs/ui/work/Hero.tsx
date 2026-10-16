@@ -77,7 +77,7 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
                 </span>
               )}
               <span className="text-[13px] text-ink-2 grid gap-0.5 min-w-0">
-                {!n.move && n.waitsOn && <span>Waiting on {n.waitsOn}</span>}
+                {n.fundWait ? <span>Waiting for {n.fundWait}</span> : !n.move && n.waitsOn && <span>Waiting on {n.waitsOn}</span>}
                 {n.deadline && <span className="text-ink-3">due {fmtDate(n.deadline, actor.settings)}</span>}
               </span>
               <Money minor={n.price} currency={n.currency} size={20} tone="var(--color-brand-ink)" />

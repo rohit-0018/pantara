@@ -15,11 +15,11 @@ type Gate = { ok: true } | { ok: false; why: string };
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
 export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Gate[]; canPayOut: boolean }) {
-  const toTick = d.paidIn.filter((h) => h.state === "held" && h.job_state === "delivered");
+  const toTick = d.paidIn.filter((h) => h.state === "held" && h.job_state === "delivered" && !(h.ticked_by ?? []).includes(h.payer_company_id)); // ticked already: it waits on the holder
   const ready = sums(d.available);
   const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
     : toTick.length ? <>{plural(toTick.length, "delivered job")} {toTick.length === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
-    : d.heldForYou.length ? <><b>{sums(d.direction.heldForYou)}</b> is held for you. It is yours when both sides tick the work.</>
+    : d.heldForYouNow.length ? <><b>{sums(d.direction.heldForYouNow)}</b> is held for you, before the fee. It is yours when both sides tick the work.</>
     : d.holds.length ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>
     : <>Every payment here travels the same road: paid in, held until both sides tick, paid, then sent to your bank.</>;
   const next = d.toFund.length ? null
@@ -48,9 +48,11 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
                 <div className="grid gap-0.5 min-w-0">
                   <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
                   <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
-                  {h.rail_ref && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> on the transfer; an operator confirms receipt.</span>}
+                  {/* each rail's own instruction; a card payment carries no reference to quote */}
+                  {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> to the address in the instructions; an operator confirms receipt.</span>}
                 </div>
-                <Money minor={h.amount} currency={h.currency} size={22} weight={800} className="col-start-2 md:col-start-auto" />
+                <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
                   <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone={i === 0 && !h.rail_ref ? "brand" : "dark"}
                     submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
