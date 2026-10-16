@@ -44,6 +44,16 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="grid gap-7 pt-2 min-w-0">
       <InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.length} requests={requests} unread={unread} rooms={rooms} archived={archived} />
+      {/* a conversation could only be started from a company's record; this is the inbox's own door to a new one (walkthrough 2026-10-17) */}
+      <details className="rounded-[20px] bg-surface px-5 py-3" open={!!sp.with && !writing}>
+        <summary className="cursor-pointer font-semibold text-[14px]">New message</summary>
+        <form method="get" action="/inbox" className="mt-3 flex gap-2 items-end flex-wrap">
+          <label className="grid gap-1 text-[12.5px] text-ink-2">To the company with the handle<input name="with" required defaultValue={sp.with ?? ""} placeholder="e.g. northwind" pattern="[a-z0-9\-]{2,40}" className="rounded-[10px] bg-surface border border-[#9b929f] px-3 py-2 text-[14px] text-ink w-[240px]" /></label>
+          <button type="submit" className="rounded-full bg-ink text-paper px-4 py-2 text-[13.5px] font-semibold">Write to them</button>
+          <a href="/directory" className="text-[12.5px] underline text-ink-2 pb-2">Find a company and its handle</a>
+        </form>
+        {sp.with && !target && <p className="mt-2 text-[13px] text-disputed-deep">No company has the handle {sp.with}. Find it on Companies; the handle is on its record, after the @.</p>}
+      </details>
       <div className="grid gap-5 items-start lg:grid-cols-[360px_minmax(0,1fr)]">
         <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} />
         {writing ? <WritePane company={writing} gate={gate()} />

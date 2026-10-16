@@ -42,7 +42,8 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
         )}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-0 md:divide-x" style={{ borderColor: "var(--room-line)" }}>
+      {/* from a tablet up: on a phone the five readings repeat the lens chips just below and pushed the list two screens down */}
+      <div className="hidden md:grid md:grid-cols-5 gap-2 md:gap-0 md:divide-x" style={{ borderColor: "var(--room-line)" }}>
         {readings.map((r) => {
           const inner = (
             <div className={cx("grid gap-1 px-4 py-3 h-full rounded-[20px] md:rounded-none", r.on && "md:rounded-[20px]")} style={{ background: r.on ? "var(--color-surface)" : undefined }}>
@@ -56,12 +57,12 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
       </div>
 
       {door.byField.length > 0 ? (
-        <div className="grid gap-2">
+        <div className="hidden md:grid gap-2">
           <StackBar height={12} parts={door.byField.map((f) => ({ label: f.id === activeField ? `${f.name} (shown)` : f.name, value: f.n, hue: f.hue.solid, href: fieldHref(f.id) }))} />
           <span className="text-[12.5px]">Width is what is open in each field; a name shows only that field.</span>
         </div>
       ) : (
-        <span className="text-[13px] text-center">Nothing is open yet, so there is no spread by field to draw.</span>
+        <span className="hidden md:block text-[13px] text-center">Nothing is open yet, so there is no spread by field to draw.</span>
       )}
     </PRoom>
   );
