@@ -64,7 +64,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   // plain words: how to do a task, and a cut through the Studio's act from the assistant
   await pb.getByLabel("Follow up").fill("how do I post a job?");
   await pb.getByRole("button", { name: /^Ask/ }).click();
-  await expect(pb.getByText(/Post now: on Post a job/).first()).toBeVisible();
+  await expect(pb.getByText(/Post it: on Post a job/).first()).toBeVisible(); // the guide names the button as the form labels it
   await pb.getByLabel("Follow up").fill("cut: a settlement layer taken to mainnet with an orderbook and a sequencer");
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb.getByText(/Cut into \d+ jobs/).first()).toBeVisible();
