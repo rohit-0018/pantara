@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { engine, metered } from "@/core/ports/engine";
-import { isHelpQuestion, isCutQuestion } from "@/core/engine/answer-rules";
+import { isHelpQuestion, isCutQuestion, answerByRules } from "@/core/engine/answer-rules";
 import { TOOLS, toolByName } from "../tools";
 
 const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
@@ -29,7 +29,9 @@ export const ask = defineAct({
     // the wrapper meters outside this transaction: a refusal below still keeps the engine_calls row and refunds the credits
     // a question about the screen is help, not the record: no credit_prices row for "help", so it costs nothing
     const kind = isHelpQuestion(input.question, screen) ? "help" : isCutQuestion(input.question) ? "cut" : "answer";
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: eng.name }, (signal) => eng.answer({
+    // a cut is a write the model is never allowed: the member's own phrasing goes straight to the Studio through the rules, whichever engine answers (QA row 34)
+    const answer = kind === "cut" ? answerByRules : eng.answer;
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: kind === "cut" ? "rules" : eng.name }, (signal) => answer({
       question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
       tools: TOOLS.filter((t) => !WRITES.has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })), // the model reads; writes (a draft, a cut) answer only to the member's own phrasing through the rules
       call: async (name, args) => { const t = toolByName(name); return t ? t.run(args, actor) : null; },

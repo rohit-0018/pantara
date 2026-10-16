@@ -1,8 +1,9 @@
-import { hostSettings, dbReachable } from "@/modules/admin/queries";
-import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input } from "@/ui/prim";
+import { hostSettings, dbReachable, platformText } from "@/modules/admin/queries";
+import { PLATFORM_TEXTS } from "@/modules/admin/acts/settings";
+import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { plans } from "@/modules/premium/queries";
-import { updatePlanAction } from "@/app/_actions/ops";
+import { updatePlanAction, setPlatformTextAction } from "@/app/_actions/ops";
 
 export const metadata = { title: "Host settings" };
 
@@ -10,6 +11,7 @@ export default async function HostSettings() {
   const reach = await dbReachable();
   const settings = hostSettings();
   const all = await plans();
+  const bank = await platformText("bank_details");
   const missing = settings.filter((s) => s.required && !s.present);
   return (
     <Room>
@@ -26,6 +28,14 @@ export default async function HostSettings() {
             <span><Pill>{s.present ? "set" : "missing"}</Pill>{s.required && <Pill className="ml-1">required</Pill>}</span>
           </div>
         ))}
+      </div>
+      <div className="mt-8">
+        <Meta>{PLATFORM_TEXTS.bank_details.label}</Meta>
+        <p className="text-[13px] text-ink-3 mt-1">{PLATFORM_TEXTS.bank_details.hint}</p>
+        <ActForm action={setPlatformTextAction} submit="Save bank details" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
+          <input type="hidden" name="key" value="bank_details" />
+          <Field label="Account details, as the payer should read them"><Textarea name="value" defaultValue={bank ?? ""} rows={3} maxLength={1000} placeholder="Pantara Ltd · sort code 12-34-56 · account 12345678 · IBAN GB00 …" /></Field>
+        </ActForm>
       </div>
       <div className="mt-8">
         <Meta>Plans · what each costs and allows</Meta>

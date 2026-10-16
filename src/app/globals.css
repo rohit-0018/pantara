@@ -278,9 +278,13 @@ p { text-wrap: pretty; margin: 0; }
   color: var(--room-ink-3, var(--color-ink-2));
 }
 
-input, textarea, select, button { font: inherit; letter-spacing: inherit; color: inherit; }
-input, textarea { background: transparent; border: 0; outline: 0; }
-button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+/* In @layer base: an unlayered reset outranks every Tailwind utility (utilities live in a layer), which left every
+   button without its background and padding and every input without its well. Base loses to utilities, as it should. */
+@layer base {
+  input, textarea, select, button { font: inherit; letter-spacing: inherit; color: inherit; }
+  input, textarea { background: transparent; border: 0; outline: 0; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+}
 
 :focus-visible {
   outline: 3px solid var(--color-brand);

@@ -61,7 +61,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
                     <input type="hidden" name={`row.${r.seq}.phase`} value={r.phase ?? ""} />
                   </div>
                   <div className="grid gap-2">
-                    <Select name={`row.${r.seq}.fieldId`} defaultValue={r.fieldId}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}</option>)}</Select>
+                    <Select name={`row.${r.seq}.fieldId`} defaultValue={r.fieldId}>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select>
                     <Select name={`row.${r.seq}.typeCode`} defaultValue={r.typeCode ?? ""}><option value="">any type</option>{types.filter((t) => t.field_id === r.fieldId).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</Select>
                   </div>
                   <div className="grid gap-1">

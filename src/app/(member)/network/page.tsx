@@ -15,6 +15,11 @@ import { askIntroductionAction, availabilityAction } from "@/app/_actions/networ
 
 export const metadata = { title: "Network" };
 
+// a filter that is not a date or a number is ignored, not a crash; "to" includes the whole of that day (QA row 32)
+const day = (v?: string) => { if (!v) return undefined; const d = new Date(v); return Number.isNaN(d.getTime()) ? undefined : d; };
+const dayEnd = (v?: string) => { const d = day(v); if (!d) return undefined; if (/^\d{4}-\d{2}-\d{2}$/.test(v!)) d.setUTCHours(23, 59, 59, 999); return d; };
+const minor = (v?: string) => { if (!v) return undefined; const n = Number(String(v).replace(/[,£$€\s]/g, "")); return Number.isFinite(n) && n >= 0 ? BigInt(Math.round(n * 100)) : undefined; };
+
 export default async function Network({ searchParams }: { searchParams: Promise<{ field?: string; from?: string; to?: string; min?: string; path?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
@@ -23,7 +28,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const [edges, within, holes, avail, fields, path] = await Promise.all([
-    edgesFor(actor.companyId, { field: sp.field, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined, minPrice: sp.min ? BigInt(Math.round(Number(sp.min) * 100)) : undefined }, actor),
+    edgesFor(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
     reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { env } from "@/core/env";
 import localFont from "next/font/local";
 import "./globals.css";
 import { viewer } from "@/core/session";
@@ -11,6 +12,7 @@ const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-arch
 const jbmono = localFont({ src: "./fonts/JetBrainsMono.woff2", variable: "--font-jbmono", display: "swap", weight: "100 800", fallback: ["ui-monospace", "monospace"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env().APP_URL), // absolute link-preview images on the host, not localhost (QA row 27)
   title: { default: "Pantara", template: "%s · Pantara" },
   description: "Ask for anything. Offer anything back. Money moves when you both say so.",
 };

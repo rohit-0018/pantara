@@ -54,7 +54,8 @@ function noCycles(rows: PlanRow[]) {
 }
 
 async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[] }> {
-  const types = await tx.selectFrom("job_types").select(["code", "field_id", "name", "active"]).execute();
+  // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
+  const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
   const temps = await tx.selectFrom("cut_templates").selectAll().orderBy("confidence", "desc").execute();
   return {
     registry: types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active })),
@@ -79,7 +80,7 @@ export const decompose = defineAct({
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
+    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: (["GBP", "EUR", "USD", "USDC"] as const).find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
     const est = await estimate(rows);
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
@@ -135,7 +136,9 @@ export const postPlan = defineAct({
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
-      const body = JobBody.parse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
+      const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
+      if (!parsed.success) throw new Refused(`Row ${r.seq}: ${parsed.error.issues[0]?.message ?? "the job would not post"}`, "bad-job"); // a refusal, not a fault (QA row 35)
+      const body = parsed.data;
       const out = await writeJob(tx, actor, body);
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });

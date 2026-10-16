@@ -74,6 +74,8 @@ export default async function Record({ params, searchParams }: { params: Promise
         <div className="flex items-start gap-5">
           {/* eslint-disable-next-line @next/next/no-img-element -- served by our own /f route with visibility applied */}
           {c.logo_file_id && <img src={`/f/${c.logo_file_id}`} alt="" className="w-16 h-16 rounded-[16px] object-cover bg-sunk" />}
+          {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
+          {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" className="w-16 h-16 rounded-[16px] object-cover bg-sunk" />}
           <div className="min-w-0">
             <Meta>{c.kind === "individual" ? "Individual" : "Company"} · @{c.handle}{c.state !== "active" && <> · {c.state}</>}{!c.in_directory && self && " · not listed"}</Meta>
             <Display className="mt-1">{c.name}{c.demo && <DemoMark />}</Display>

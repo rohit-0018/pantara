@@ -1,4 +1,5 @@
 // money.fundHold (payer) / money.confirmReceipt (operator, manual rail) — SCOPE p4 "Held funds"; design/08 §The lifecycle
+import { platformText } from "@/modules/admin/queries";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -57,7 +58,10 @@ export const fundHold = defineAct({
     if (r.status === "needs_operator") {
       if (r.ref && r.ref !== h.rail_ref) await tx.updateTable("holds").set({ rail_ref: r.ref }).where("id", "=", h.id).execute();
       await emit({ name: "hold.instructions_given", subjectType: "hold", subjectId: h.id, data: { rail: h.rail, ref: r.ref ?? null } });
-      return did(r.says, { href: "/money", shows: { reference: r.ref ?? null } });
+      // a bank transfer needs an account to pay into, not only a reference (QA row 37): the operator publishes it on /ops/settings
+      const bank = h.rail === "manual" ? await platformText("bank_details", tx) : null;
+      const says = h.rail === "manual" ? (bank ? `${r.says} Pay into: ${bank}.` : `${r.says} The account to pay into has not been published yet; ask support for it, quoting the reference.`) : r.says;
+      return did(says, { href: "/money", shows: { reference: r.ref ?? null, bank } });
     }
     await markHeld(tx, h.id, r.ref, emit);
     return did("Funded and held.", { href: "/money" });

@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino"],
+  // uploads travel as server-action form data; the default 1 MB cap crashed every document over it before the act's own 10 MB refusal (QA row 23)
+  experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

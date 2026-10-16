@@ -3,6 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { decompose, savePlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
+import { deadlineIn } from "@/modules/jobs/form";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -21,6 +22,6 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
 }
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));
-  return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: opt(d, "deadline") ?? null, hold: opt(d, "hold"), visibility: opt(d, "visibility") });
+  return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: await deadlineIn(d), hold: opt(d, "hold"), visibility: opt(d, "visibility") });
 }
 export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deletePlan({ planId: str(d, "planId") }); }

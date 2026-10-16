@@ -63,7 +63,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
             ))}
             <span className="text-ink-3 ml-3">State:</span>{["open", "accepted", "delivered", "confirmed", "paid", "disputed"].map((s) => <Link key={s} href={qs({ state: s, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{STATE_LABEL[s]}</Link>)}
             <span className="text-ink-3 ml-3">Pays in:</span>{[["", "any"], ["fiat", "bank/card"], ["usdc", "USDC"]].map(([v, l]) => <Link key={v} href={qs({ pay: v || undefined, cursor: undefined })} className={`rounded-full px-3 py-1 ${(sp.pay ?? "") === v ? "bg-line" : "bg-sunk"}`}>{l}</Link>)}
-            {filtered && <Link href="/market" className="underline ml-3">Clear</Link>}
+            {(filtered || sp.sort || sp.fits || sp.state || sp.pay) && <Link href="/market" className="underline ml-3">Clear</Link>}
           </div>
         </form>
       </Room>

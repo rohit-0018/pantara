@@ -59,7 +59,7 @@ export async function runBackup(): Promise<BackupResult> {
     log.info(result, "backup");
     return result;
   } catch (e) {
-    const result: BackupResult = { at: at.toISOString(), ok: false, bytes: 0, where: dir, note: String(e).slice(0, 500) };
+    const result: BackupResult = { at: at.toISOString(), ok: false, bytes: 0, where: dir, note: redactSecrets(String(e)).slice(0, 500) };
     await record("last_backup", result).catch(() => {});
     log.error(result, "backup failed");
     throw e;
@@ -71,6 +71,11 @@ export async function latestBackup(): Promise<string | null> {
   const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".dump.enc")).sort();
   const last = files.at(-1);
   return last ? join(dir, last) : null;
+}
+
+/** A note that may carry a connection string loses its password before it is stored or shown (QA 2026-10-16, row 21). */
+export function redactSecrets(s: string): string {
+  return s.replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^:\/\s]+:)[^@\s]+@/gi, "$1***@").replace(/(password|passwd|pwd)=([^\s&]+)/gi, "$1=***");
 }
 
 export type DrillResult = { at: string; ok: boolean; seconds: number; tables: Record<string, [number, number]>; note?: string };
@@ -85,7 +90,7 @@ export async function runRestoreDrill(file?: string | null): Promise<DrillResult
   const target = new URL(src.toString()); target.pathname = `/${drillName}`;
   const tables: Record<string, [number, number]> = {};
   const finish = async (ok: boolean, note?: string): Promise<DrillResult> => {
-    const result: DrillResult = { at: at.toISOString(), ok, seconds: Math.round((Date.now() - t0) / 100) / 10, tables, ...(note ? { note } : {}) };
+    const result: DrillResult = { at: at.toISOString(), ok, seconds: Math.round((Date.now() - t0) / 100) / 10, tables, ...(note ? { note: redactSecrets(note) } : {}) };
     await record("last_restore_drill", result).catch(() => {});
     (ok ? log.info : log.error).call(log, result, "restore drill");
     return result;

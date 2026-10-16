@@ -49,3 +49,10 @@ export async function exportStatus(personId: string) {
 export async function deletionStatus(personId: string) {
   return db().selectFrom("deletion_requests").select(["id", "state", "scheduled_for"]).where("person_id", "=", personId).where("state", "=", "scheduled").executeTakeFirst();
 }
+
+/** The last verification code queued for this address, for a test host that sends no mail (the verify page shows it). Production never asks. */
+export async function latestCodeFor(email: string): Promise<string | null> {
+  const row = await db().selectFrom("mail_outbox").select("data").where("to_email", "=", email).where("template", "=", "verify-code").orderBy("created_at", "desc").executeTakeFirst();
+  const code = (row?.data as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : null;
+}

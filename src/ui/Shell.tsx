@@ -36,11 +36,17 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       </div>
     );
   }
+  // Without a company the member places lead nowhere (they redirect to Settings), so the rail shows only what works:
+  // Home (the operator overview for an operator), the Market, the Companies, and the doors. The sentence in the bar says why.
+  const inCompany = !!actor.companyId;
+  const places = inCompany ? PLACES : ([{ n: "01", label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { n: "02", label: "Market", href: "/market", icon: "market" }, { n: "03", label: "Companies", href: "/directory", icon: "all" }] as const);
+  const more = inCompany ? [...MORE, ...(actor.operator ? [{ label: "Operator", href: "/ops" }] : [])] : (actor.operator ? [{ label: "Operator", href: "/ops" }, { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }] : [{ label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }]);
   return (
-    <div className="min-h-full md:grid md:grid-cols-[72px_1fr]">
-      <aside className="hidden md:flex flex-col items-center py-3 gap-1 bg-paper border-r border-line min-h-full sticky top-0 h-screen">
+    <div className="min-h-full md:pl-[72px]">
+      {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
+      <aside className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
         <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
-        {PLACES.map((p) => (
+        {places.map((p) => (
           <Link key={p.href} href={p.href} className="group flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink">
             <span className="text-[9.5px] font-mono">{p.n}</span>
             <Icon name={p.icon} />
@@ -60,14 +66,16 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
       </aside>
       <div className="min-w-0">
         <header className="flex items-center justify-between px-4 md:px-6 h-11 text-[12.5px] text-ink-3 gap-3">
-          <nav className="hidden md:flex gap-3 flex-wrap">{MORE.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<AskHere className="text-brand-deep hover:text-ink" /></nav>
-          <span>You are in <b className="text-ink font-semibold">{actor.companyName ?? "Pantara"}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
+          <nav className="hidden md:flex gap-3 flex-wrap">{more.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<span aria-hidden="true">·</span>{DOORS.map((m) => <Link key={m.href} href={m.href} className="hover:text-ink">{m.label}</Link>)}<AskHere className="text-brand-deep hover:text-ink" /></nav>
+          {actor.companyId
+            ? <span>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.companyHandle && <span className="font-mono ml-2">@{actor.companyHandle}</span>}{actor.role && <span className="ml-2">· {actor.role}</span>}</span>
+            : <span>{actor.operator ? "Operator · " : ""}not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
         </header>
         <main className="px-4 md:px-6 pb-24 md:pb-10"><LastSaid /><ScreenNote />{children}</main>
         <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
-          {PLACES.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+          {places.map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details className="group relative">
             <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative" aria-label="More places">
@@ -76,7 +84,7 @@ export function Shell({ actor, unread, termsDue = false, children }: { actor: Ac
             <div className="fixed bottom-14 inset-x-2 rounded-[18px] bg-paper border border-line p-3 grid grid-cols-2 gap-1 text-[13px] shadow-none max-h-[70vh] overflow-y-auto">
               <a href="/search" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Search</a>
               <a href="/notifications" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
-              {MORE.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
+              {more.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
               <a href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</a>
               {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
               <AskHere className="px-3 py-2 rounded-[12px] hover:bg-sunk text-brand-deep" />

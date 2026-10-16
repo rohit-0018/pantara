@@ -10,10 +10,11 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
   const members = await db().selectFrom("project_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.part", "m.state", "c.name", "c.handle"]).where("m.project_id", "=", p.id).execute();
   const isOwner = !!viewer?.companyId && viewer.companyId === p.company_id;
   const isMember = isOwner || members.some((m) => m.company_id === viewer?.companyId && m.state === "joined");
+  const invitation = members.find((m) => m.company_id === viewer?.companyId && m.state === "invited") ?? null; // an invited company reads the page and answers on it (QA row 31)
   const jobs = await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("fields as f", "f.id", "j.field_id").leftJoin("companies as h", "h.id", "j.holder_company_id")
     .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.holder_company_id", "j.visibility", "pj.position", "f.name as field_name", "f.hue_room", "f.hue_deep", "h.name as holder_name", "h.handle as holder_handle"])
     .where("pj.project_id", "=", p.id).orderBy("pj.position").execute();
-  const holds = viewer?.operator || isMember || jobs.some((j) => j.holder_company_id === viewer?.companyId);
+  const holds = viewer?.operator || isMember || !!invitation || jobs.some((j) => j.holder_company_id === viewer?.companyId);
   if (!holds) return null;
   const deps = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute();
   const byId = new Map(jobs.map((j) => [j.id, j]));
@@ -34,7 +35,7 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
     r.posted_at && { at: r.posted_at, code: r.code, what: "posted" }, r.accepted_at && { at: r.accepted_at, code: r.code, what: "accepted" },
     r.delivered_at && { at: r.delivered_at, code: r.code, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, code: r.code, what: "confirmed" }, r.paid_at && { at: r.paid_at, code: r.code, what: "settled" },
   ].filter((x): x is { at: Date; code: string; what: string } => !!x)).sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { ...p, jobs: rows, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
+  return { ...p, invitation, jobs: rows, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
 }
 
 export async function projectsOf(companyId: string) {

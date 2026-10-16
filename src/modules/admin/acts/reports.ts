@@ -36,6 +36,10 @@ export const decideReport = defineAct({
     await audit(tx, actor, "admin.decideReport", "report", r.id, input.reason, { decision: input.decision, kind: r.kind, subjectId: r.subject_id });
     const ev = await emit({ name: "report.decided", subjectType: "report", subjectId: r.id, data: { decision: input.decision, kind: r.kind } });
     await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: "/help", eventId: ev.id });
+    if (input.decision === "upheld" && r.kind === "company" && r.subject_company_id) {
+      // the decision the operator chose says "the company is restricted": so it is, with the reason on its record (QA row 29)
+      await tx.updateTable("companies").set({ state: "restricted", state_reason: input.reason }).where("id", "=", r.subject_company_id).where("state", "=", "active").execute();
+    }
     if (input.decision === "upheld" && r.subject_company_id) {
       await notifyCompany(tx, r.subject_company_id, { category: "system", kind: "report.upheld_against", title: r.kind === "post" ? "A post of yours was removed" : "A report about your company was upheld", body: `${input.reason} You can appeal it from Help (report ${shortRef("RP", r.id)}).`, href: `/help?appeal=${r.id}#appeal`, eventId: ev.id });
       return did(`${input.decision.charAt(0).toUpperCase()}${input.decision.slice(1)}. The reporter and the company it concerns are told why.`, { href: "/ops/reports" });

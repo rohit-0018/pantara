@@ -35,6 +35,11 @@ export const setMemberState = defineAct({
       // Acting sessions on this company stop at the next request; people keep their personal sign-in.
       await tx.updateTable("sessions").set({ company_id: null }).where("company_id", "=", co.id).where("revoked_at", "is", null).execute();
     }
+    if (co.state === "suspended" && (input.state === "active" || input.state === "restricted")) {
+      // restored: its people are back in it on their next request, without signing out and in (QA row 33)
+      await tx.updateTable("sessions").set({ company_id: co.id }).where("company_id", "is", null).where("revoked_at", "is", null)
+        .where("person_id", "in", tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null)).execute();
+    }
     await audit(tx, actor, "admin.setMemberState", "company", co.id, input.reason, { from: co.state, to: input.state });
     const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: input.state, reason: input.reason } });
     const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();

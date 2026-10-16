@@ -10,7 +10,7 @@ import { postedBy } from "@/modules/jobs/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Room, Display, Lead, Card, Meta, Mono, Pill, Figure, Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { addJobAction, removeJobAction, reorderAction, setDependencyAction, removeDependencyAction, inviteCompanyAction } from "@/app/_actions/projects";
+import { addJobAction, removeJobAction, reorderAction, setDependencyAction, removeDependencyAction, inviteCompanyAction, respondProjectAction } from "@/app/_actions/projects";
 import { stateWord } from "@/ui/labels";
 import { OrderList } from "@/ui/OrderList";
 
@@ -70,6 +70,15 @@ export default async function Project({ params }: { params: Promise<{ code: stri
       <div className="grid md:grid-cols-2 gap-4">
         <Room>
           <Meta>Companies in the project</Meta>
+          {p.invitation && (
+            <Card tone="soft" className="mt-2 text-[13.5px]">
+              <b>{p.company_name}</b> invites you into this project as <b>{p.invitation.part}</b>.
+              <div className="flex gap-2 mt-2 flex-wrap">
+                <ActForm gate={gate()} action={respondProjectAction} submit="Join" tone="brand" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="join" /></ActForm>
+                <ActForm gate={gate()} action={respondProjectAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="decline" /></ActForm>
+              </div>
+            </Card>
+          )}
           <ul className="mt-2 grid gap-1 text-[13.5px]"><li><b>{p.company_name}</b> · owner</li>{p.members.map((m) => <li key={m.company_id}><Link className="underline" href={`/record/${m.handle}`}>{m.name}</Link> · {m.part} <Pill>{stateWord("project_member", m.state)}</Pill></li>)}</ul>
           {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="mt-3 grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
         </Room>

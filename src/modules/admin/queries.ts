@@ -132,3 +132,10 @@ export async function activityDay() {
   ]);
   return { events, faults, mailSent, mailFailed, posted, accepted, confirmed, paid, faultRate: events ? faults / events : 0 };
 }
+
+/** A text an operator published (admin.setPlatformText), or null. Read inside or outside a transaction. */
+export async function platformText(key: "bank_details", tx?: Db): Promise<string | null> {
+  const row = await (tx ?? db()).selectFrom("settings_kv").select("value").where("scope", "=", "platform").where("key", "=", key).executeTakeFirst();
+  const v = row?.value;
+  return typeof v === "string" && v.trim() ? v : null;
+}

@@ -77,7 +77,7 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
   const payee = h.payee_company_id!;
   const year = now.getUTCFullYear();
   const work = `INV-${year}-${String(await nextSequence(tx, `invoices:${year}`)).padStart(5, "0")}`;
-  await tx.insertInto("invoices").values({ id: uuidv7(), number: work, kind: "work", job_id: h.job_id, hold_id: h.id, from_company_id: payee, to_company_id: h.payer_company_id, amount: BigInt(h.amount) - BigInt(h.payee_minor ?? 0) - BigInt(h.fee_minor ?? 0) + BigInt(h.payee_minor ?? 0) + BigInt(h.fee_minor ?? 0), fee_minor: 0, currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+  await tx.insertInto("invoices").values({ id: uuidv7(), number: work, kind: "work", job_id: h.job_id, hold_id: h.id, from_company_id: payee, to_company_id: h.payer_company_id, amount: BigInt(h.payee_minor ?? 0) + BigInt(h.fee_minor ?? 0) /* what the payee's side settled at: on a split, the released part, not the whole hold (QA row 26) */, fee_minor: 0, currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   if (BigInt(h.fee_minor ?? 0) > 0n) {
     const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
     await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();

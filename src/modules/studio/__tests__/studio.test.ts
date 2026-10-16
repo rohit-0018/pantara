@@ -88,7 +88,8 @@ describe("the Studio", () => {
     const { planId } = shows(await decompose({ objective: "A token, from emission schedule to launch and airdrop" }, { actor: me.actor }));
     const plan = (await planById(planId, me.co.id))!;
     const rows = plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: r.price, currency: r.currency, criteria: r.criteria, dependsOn: r.dependsOn }));
-    expect(await savePlan({ planId, rows: rows.map((r) => r.seq === 1 ? { ...r, dependsOn: [6] } : r) }, { actor: me.actor })).toMatchObject({ ok: false, code: "cycle" });
+    expect(rows.length).toBe(5); // the template's Compliance row is left out: that field is not open, so nothing could be posted there (QA row 36)
+    expect(await savePlan({ planId, rows: rows.map((r) => r.seq === 1 ? { ...r, dependsOn: [5] } : r) }, { actor: me.actor })).toMatchObject({ ok: false, code: "cycle" });
     expect(await savePlan({ planId, rows: [{ ...rows[0]!, fieldId: "GR" }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "bad-field" });
     const edited = [
       { ...rows[0]!, title: "Emission schedule, v2", price: "150000", criteria: ["Schedule published", "Unlocks dated"] },

@@ -35,7 +35,8 @@ function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: Abor
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.request(u, {
       method: "GET", signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)", accept: "text/html,*/*;q=0.5" },
-      lookup: (_host, _opts, cb) => cb(null, pin.address, pin.family), // the vetted address, whatever DNS says now
+      // the vetted address, whatever DNS says now; Node's happy-eyeballs path asks with { all: true } and wants an array (QA row 25)
+      lookup: ((_host: string, opts: { all?: boolean }, cb: (err: null, address: unknown, family?: number) => void) => (opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family))) as never,
     }, (res) => {
       const chunks: Buffer[] = []; let bytes = 0;
       res.on("data", (c: Buffer) => { if (bytes < 1_000_000) { chunks.push(c.subarray(0, 1_000_000 - bytes)); bytes += c.length; } else res.destroy(); });

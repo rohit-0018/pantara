@@ -72,7 +72,8 @@ describe("projects", () => {
     expect(await inviteCompany({ projectId: p.id, companyId: me.co.id, part: "x" }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
     expect((await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Security review" }, { actor: me.actor })).ok).toBe(true);
     expect((await invitationsFor(them.co.id))[0]).toMatchObject({ code: p.code, part: "Security review", state: "invited" });
-    expect(await projectByCode(p.code, them.actor)).toBeNull();
+    expect((await projectByCode(p.code, them.actor))?.invitation).toMatchObject({ part: "Security review", state: "invited" }); // the invited company reads the page and answers on it (QA 2026-10-16, row 31)
+    expect((await projectByCode(p.code, them.actor))?.isMember).toBe(false);
     expect((await respondToInvite({ projectId: p.id, decision: "join" }, { actor: them.actor })).ok).toBe(true);
     expect((await projectByCode(p.code, them.actor))?.isMember).toBe(true);
     expect(await respondToInvite({ projectId: p.id, decision: "decline" }, { actor: them.actor })).toMatchObject({ ok: false, code: "already-decided" });
