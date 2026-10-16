@@ -43,7 +43,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
           <ul className="grid">{d.toFund.map((h: HoldRow, i) => {
             const f = d.fields[h.job_id];
             return (
-              <li key={h.id} className="grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2 items-center py-3.5 border-b border-line-2 last:border-0">
+              <li key={h.id} className="grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,300px)] gap-x-3 gap-y-2 items-center py-3.5 border-b border-line-2 last:border-0">
                 {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
                 <div className="grid gap-0.5 min-w-0">
                   <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>

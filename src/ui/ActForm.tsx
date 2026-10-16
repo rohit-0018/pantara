@@ -49,7 +49,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
 
 export function Says({ outcome }: { outcome: Outcome | null }) {
   return (
-    <p aria-live="polite" className={`text-[13px] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
+    // capped: in an auto-sized grid column a long sentence would otherwise widen the column and squeeze its row to nothing
+    <p aria-live="polite" className={`text-[13px] max-w-[52ch] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
       {outcome ? outcome.says : ""}
       {outcome && !outcome.ok && outcome.href && <> <a className="underline" href={outcome.href}>Go there</a></>}
       {outcome && !outcome.ok && /^PT-[A-Z2-9]{6}$/.test(outcome.code) && <> <a className="underline" href={`/help?fault=${outcome.code}`}>Tell support, quoting {outcome.code}</a></>}

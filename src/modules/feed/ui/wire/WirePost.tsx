@@ -149,7 +149,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
 /** A post's words as its page's heading: the first sentence large, the rest under it, so nothing is said twice. */
 function Headline({ body }: { body: string | null }) {
-  if (body === null) return <h1 className="font-display font-[800] text-[22px] tracking-[-0.03em] text-ink-3">This post was removed</h1>;
+  if (body === null) return <h1 className="font-display font-[800] text-[22px] tracking-[-0.03em] text-ink-3">This post was removed.</h1>;
   const m = /^([\s\S]{1,200}?[.!?])(\s+[\s\S]*)?$/.exec(body.trim());
   const head = m ? m[1]! : body.trim();
   const rest = m ? (m[2] ?? "").trim() : "";
