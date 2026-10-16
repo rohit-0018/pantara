@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Icon, type IconName } from "./icons";
+import { guideFor } from "@/modules/assistant/guide";
 
 export type RailPlace = { n: string; label: string; href: string; icon: IconName };
 
@@ -60,8 +61,9 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
 /** "You are in <place>" in the top bar, read from the same guide the notes and the assistant use. */
 export function PlaceCrumb({ names }: { names: Record<string, string> }) {
   const path = usePathname() ?? "/";
+  // the guide's own matcher first: "/jobs/:code" and "/jobs/:code/edit" both shorten to "/jobs", so a prefix map alone names a job page "Edit a job"
   const key = Object.keys(names).filter((k) => (k === "/" ? path === "/" : path === k || path.startsWith(`${k}/`))).sort((a, b) => b.length - a.length)[0];
-  const name = key ? names[key] : null;
+  const name = guideFor(path)?.name ?? (key ? names[key] : null);
   if (!name) return null;
   return <span className="font-semibold text-ink text-[14px] tracking-[-0.02em] whitespace-nowrap">{name}</span>;
 }

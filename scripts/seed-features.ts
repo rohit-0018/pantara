@@ -126,7 +126,7 @@ await step("jobs-open", async () => {
   must(await JA.counterOffer({ jobId: open.jobId, price: "300000", note: "Three pages, not two, and we add the search box." }, { actor: tes }), "counter-offer"); // waits on the poster
   must(await JA.invite({ jobId: open.jobId, companyId: nw.companyId! }, { actor: me }), "invitation sent"); // Northwind can accept or decline
   const members = await postJob(me, { title: "Members only: wallet connect review", fieldId: "SC", price: 95_000, visibility: "members" });
-  const usdc = await postJob(me, { title: "Paid in USDC: indexer for the bridge events", fieldId: "PR", price: 150_000_000, hold: "on_accept", kinds: ["usdc"], currency: "USDC" });
+  const usdc = await postJob(me, { title: "Paid in USDC: indexer for the bridge events", fieldId: "PR", price: 150_000, hold: "on_accept", kinds: ["usdc"], currency: "USDC" });
   must(await JA.accept({ jobId: usdc.jobId }, { actor: nw }), "accept usdc");
   const h = await holdOf(usdc.jobId); must(await M.fundHold({ holdId: h.id }, { actor: me }), "fund usdc"); // the operator confirms the transfer on /ops/money
   const draft = must<{ draftId: string }>(await J.saveDraft({ body: { title: "Half-written: docs site for the SDK", description: "Not ready to post.", fieldId: "DS", price: "60000", currency: "GBP" } }, { actor: me }), "draft");

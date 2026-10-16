@@ -128,4 +128,12 @@ describe("invite links", () => {
     expect(status.failedMail.map((m) => [m.to_email, m.template, m.attempts])).toContainEqual(["nobody@example.test", "no-such-template", 5]);
     expect(status.failedMail[0]!.error).toContain("no mail template");
   });
+
+  it("a drill note stored before the redactor existed never shows a connection string's password on the platform page", async () => {
+    const raw = { at: new Date().toISOString(), ok: false, seconds: 1, tables: {}, note: "Error: pg_restore -d postgresql://pantara:s3cretPassw0rd@db-host/pantara_drill failed" };
+    await db().insertInto("settings_kv").values({ scope: "ops", key: "last_restore_drill", value: JSON.stringify(raw) }).onConflict((oc) => oc.columns(["scope", "key"]).doUpdateSet({ value: JSON.stringify(raw) })).execute();
+    const note = (await platformStatus()).drill?.note ?? "";
+    expect(note).toContain("postgresql://pantara:***@db-host");
+    expect(note).not.toContain("s3cretPassw0rd");
+  });
 });

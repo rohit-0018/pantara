@@ -1,6 +1,9 @@
 import { sql } from "kysely";
 import { db, type Db } from "@/core/db/client";
 import { settingsPresence } from "@/core/env";
+import { redactSecrets } from "@/core/backup";
+
+const redactNote = <T extends { note?: string } | null>(v: T): T => (v?.note ? { ...v, note: redactSecrets(v.note) } : v);
 
 /** Newest first; a quoted code finds its row (SPEC §Administration · 1). */
 export async function faults(opts: { code?: string; includeCleared?: boolean; limit?: number } = {}) {
@@ -99,12 +102,13 @@ export async function platformStatus() {
     db().selectFrom("settings_kv").select("value").where("scope", "=", "ops").where("key", "=", "last_backup").executeTakeFirst(),
   ]);
   const failedMail = await db().selectFrom("mail_outbox").select(["id", "to_email", "template", "error", "attempts", "created_at"]).where("state", "=", "failed").orderBy("created_at", "desc").limit(20).execute();
-  const failedJobs = await db().selectFrom("jobs_queue").select(["id", "kind", "error", "attempts", "failed_at"]).where("failed_at", "is not", null).orderBy("failed_at", "desc").limit(20).execute();
+  const failedJobs = (await db().selectFrom("jobs_queue").select(["id", "kind", "error", "attempts", "failed_at"]).where("failed_at", "is not", null).orderBy("failed_at", "desc").limit(20).execute()).map((j) => ({ ...j, error: j.error && redactSecrets(j.error) }));
   return {
     queue: queue.map((q) => ({ ...q, waiting: Number(q.waiting), failed: Number(q.failed), done: Number(q.done) })),
     schedules, outbox: outbox.map((o) => ({ state: o.state, n: Number(o.n) })), failedMail, failedJobs,
-    drill: (drill?.value ?? null) as null | { at: string; ok: boolean; seconds: number; tables: Record<string, [number, number]>; note?: string },
-    backup: (backup?.value ?? null) as null | { at: string; ok: boolean; bytes: number; where: string; note?: string },
+    // redacted again on the way out: a note stored before the redactor existed must not show a connection string's password
+    drill: redactNote((drill?.value ?? null) as null | { at: string; ok: boolean; seconds: number; tables: Record<string, [number, number]>; note?: string }),
+    backup: redactNote((backup?.value ?? null) as null | { at: string; ok: boolean; bytes: number; where: string; note?: string }),
   };
 }
 
@@ -138,4 +142,38 @@ export async function platformText(key: "bank_details", tx?: Db): Promise<string
   const row = await (tx ?? db()).selectFrom("settings_kv").select("value").where("scope", "=", "platform").where("key", "=", key).executeTakeFirst();
   const v = row?.value;
   return typeof v === "string" && v.trim() ? v : null;
+}
+
+/** The operator's board (/ops): where every hold sits on its way from the payer to the holder, how many jobs are in each state,
+ *  and the newest things that need a person. Counted from the tables on each load; amounts per currency, never converted. */
+export async function opsBoard() {
+  const bucket = sql<string>`case
+    when state = 'pending' and rail_ref is null then 'awaiting'
+    when state = 'pending' then 'claimed'
+    when state = 'held' then 'held'
+    when state = 'frozen' then 'frozen'
+    when state in ('released', 'split', 'refunded') and rail_release_ref is null then 'to_send'
+    when state in ('released', 'split') then 'sent'
+    when state = 'refunded' then 'returned'
+    else 'other' end`;
+  const [money, jobs, payouts, people, companies, latest, reports, appeals, plans] = await Promise.all([
+    db().selectFrom("holds").select([bucket.as("bucket"), "currency", sql<string>`sum(amount)`.as("minor"), sql<number>`count(*)`.as("n")]).groupBy([bucket, "currency"]).execute(),
+    db().selectFrom("jobs").select(["state", sql<number>`count(*)`.as("n")]).groupBy("state").execute(),
+    db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)`.as("minor"), sql<number>`count(*)`.as("n")]).where("state", "=", "requested").groupBy("currency").execute(),
+    db().selectFrom("persons").select(sql<number>`count(*)`.as("n")).executeTakeFirst(),
+    db().selectFrom("companies").select(sql<number>`count(*)`.as("n")).executeTakeFirst(),
+    db().selectFrom("faults").select(["code", "at", "route", "message", "seen_at"]).where("cleared_at", "is", null).orderBy("at", "desc").limit(5).execute(),
+    db().selectFrom("reports").select(sql<number>`count(*)`.as("n")).where("state", "in", ["open", "appealed", "in_review"]).executeTakeFirst(),
+    db().selectFrom("appeals").select(sql<number>`count(*)`.as("n")).where("state", "=", "open").executeTakeFirst(),
+    db().selectFrom("subscriptions").select(sql<number>`count(*)`.as("n")).where("state", "=", "pending").executeTakeFirst(),
+  ]);
+  const steps: Record<string, { n: number; byCurrency: { currency: string; minor: bigint }[] }> = {};
+  for (const r of money) { const s = (steps[r.bucket] ??= { n: 0, byCurrency: [] }); s.n += Number(r.n); s.byCurrency.push({ currency: r.currency, minor: BigInt(r.minor) }); }
+  return {
+    steps,
+    jobs: Object.fromEntries(jobs.map((j) => [j.state, Number(j.n)])) as Record<string, number>,
+    payouts: { n: payouts.reduce((a, p) => a + Number(p.n), 0), byCurrency: payouts.map((p) => ({ currency: p.currency, minor: BigInt(p.minor) })) },
+    people: Number(people?.n ?? 0), companies: Number(companies?.n ?? 0), latest,
+    reports: Number(reports?.n ?? 0), appeals: Number(appeals?.n ?? 0), plans: Number(plans?.n ?? 0),
+  };
 }

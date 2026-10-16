@@ -147,3 +147,41 @@ export function custodyGeneral(currency: string): string {
     ? "Held USDC sits at Pantara's treasury address until an operator releases or returns it, recording each transfer by its hash. No smart contract holds it."
     : "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned.";
 }
+
+export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null } | null;
+
+/** Where the money is: the five steps a held payment takes from the poster to the holder, the step it is on lit, and whose move it is.
+ *  Read from the hold row alone; the operator steps (confirm a transfer, send a release) are named because nothing moves without them. */
+export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice }: { hold: RoadHold; holds: boolean; jobState: string; poster: string; holder: string; invoice: string | null }) {
+  if (!holds) return <p className="text-[13px] text-ink-2">No money is held through Pantara on this job: the two sides settle it between them, and the record shows only the ticks.</p>;
+  const s = hold?.state ?? null;
+  const sent = !!hold?.rail_release_ref;
+  const amt = hold ? <Money minor={hold.amount} currency={hold.currency} size={13} /> : null;
+  // index of the step the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)
+  const at = !hold ? 0 : s === "pending" ? 1 : s === "held" || s === "frozen" ? 2 : (s === "released" || s === "split" || s === "refunded") && !sent ? 3 : 5;
+  const back = s === "refunded";
+  const of = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+  const steps: { name: string; done: string; now: string; who: string }[] = [
+    { name: "Promised", done: "The price was fixed when the job was posted.", now: jobState === "open" ? "Nobody has taken it yet, so nothing is asked of anyone." : "Waiting for the hold to be opened.", who: "Nobody yet" },
+    { name: "Paid in", done: "The money arrived and was confirmed.", now: hold?.rail_ref ? "The poster says it was sent. An operator checks it arrived, then it is held." : `${poster} sends the money. Until it arrives the holder works at their own risk.`, who: hold?.rail_ref ? "An operator" : poster },
+    { name: s === "frozen" ? "Frozen" : "Held", done: "Pantara held it until it was decided.", now: s === "frozen" ? "A dispute froze it. An operator decides: release, refund or split." : jobState === "delivered" ? `Held. ${holder} marked it delivered; ${of(poster)} tick releases it.` : `Held. It moves only when both sides tick that the work is done.`, who: s === "frozen" ? "An operator" : jobState === "delivered" ? poster : holder },
+    { name: back ? "Refunded" : "Released", done: back ? "Released back to the payer." : s === "split" ? "An operator split it after a dispute." : "Both ticks released it.", now: back ? "Owed back to the payer. An operator sends it and records the reference." : "Released by both ticks. An operator sends it and records the reference.", who: "An operator" },
+    { name: back ? "Back with the payer" : "Reached the holder", done: back ? "Returned to the payer, with its reference." : `It reached ${holder}${invoice ? `; invoice ${invoice}` : ""}.`, now: "", who: "" },
+  ];
+  return (
+    <ol className="grid sm:grid-cols-5 gap-[3px] rounded-[14px] overflow-hidden" aria-label="Where the money is">
+      {steps.map((st, i) => {
+        const done = i < at, now = i === at;
+        const hue = now ? (s === "frozen" ? stateHue("disputed") : stateHue(i === 1 ? "delivered" : i === 2 ? "accepted" : "open")) : done ? stateHue("confirmed") : null;
+        return (
+          <li key={st.name} className="grid gap-1 content-start px-3 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
+            <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px]">{st.name}</span></div>
+            <p className="text-[12px] leading-[1.35]">{done ? st.done : now ? st.now : "Not yet."}</p>
+            {now && st.who && <span className="text-[11.5px] font-bold">Whose move: {st.who}</span>}
+            {now && amt && i > 0 && <span className="text-[12px]">{amt}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

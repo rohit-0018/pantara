@@ -1,26 +1,115 @@
+// The operator's board (prototype grammar: a dark room with the one number that matters, the journey in coloured rooms, then
+// the queues). Money moves only where an operator confirms it, so the money strip says at each step whose move it is.
 import Link from "next/link";
-import { opsCounts, dbReachable } from "@/modules/admin/queries";
-import { Room, Display, Lead, Card, Meta } from "@/ui/prim";
+import { viewer } from "@/core/session";
+import { fmtDateTime } from "@/core/when";
+import { opsCounts, opsBoard, dbReachable } from "@/modules/admin/queries";
+import { PRoom, Label, H, Fig, Money, Journey, cx } from "@/ui/proto";
 
 export const metadata = { title: "Operator" };
 
+type Amounts = { currency: string; minor: bigint }[];
+
+/** The money's road, payer to holder. `you` marks the steps that wait on an operator. */
+const ROAD = [
+  { key: "awaiting", name: "Waiting for the payer", says: "Taken. The payer has not sent the money yet.", who: "The payer", you: false, hue: { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" } },
+  { key: "claimed", name: "Transfer to confirm", says: "The payer says they sent it. Check the account, then confirm receipt.", who: "You", you: true, hue: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" } },
+  { key: "held", name: "Held", says: "Pantara holds it. It moves only when both sides tick.", who: "The two parties", you: false, hue: { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" } },
+  { key: "frozen", name: "Frozen", says: "A dispute stopped it. You decide: release, refund or split.", who: "You", you: true, hue: { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" } },
+  { key: "to_send", name: "To send", says: "Released or refunded. Send it and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "#efeaff", deep: "#4a2fb8" } },
+  { key: "sent", name: "Reached the holder", says: "Sent, with its reference. Nothing more to do.", who: "Nobody", you: false, hue: { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40" } },
+] as const;
+
+function Amount({ list, size = 17 }: { list: Amounts | undefined; size?: number }) {
+  if (!list?.length) return <span className="text-[12.5px]">nothing</span>;
+  const [first, ...rest] = [...list].sort((a, b) => Number(b.minor - a.minor));
+  return <span className="inline-flex items-baseline gap-1.5 flex-wrap"><Money minor={first!.minor} currency={first!.currency} size={size} weight={800} />{rest.length > 0 && <span className="text-[11.5px]">and {rest.map((r) => r.currency).join(", ")}</span>}</span>;
+}
+
 export default async function OpsHome() {
   const reach = await dbReachable();
-  const c = reach.ok ? await opsCounts() : null;
-  const tiles: [string, number, string][] = c ? [
-    ["Open faults", c.openFaults, "/ops/faults"], ["Checks waiting", c.pendingChecks, "/ops/checks"], ["Open tickets", c.openTickets, "/ops/tickets"],
-    ["Mail not delivered", c.failedMail, "/ops/platform"], ["Background tasks waiting", c.dueJobs, "/ops/platform"], ["Background tasks failed", c.failedJobs, "/ops/platform"],
-  ] : [];
+  if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
+  const [c, b, me] = await Promise.all([opsCounts(), opsBoard(), viewer()]);
+  const step = (k: string) => b.steps[k];
+  const queues = [
+    { label: "Transfers to confirm", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer says the money was sent. Nothing is held until you confirm it." },
+    { label: "Money to send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Released holds and payouts members asked for. Send each one, then record the reference." },
+    { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },
+    { label: "Identity checks", n: c.pendingChecks, href: "/ops/checks", says: "A person or company sent proof. Pass or fail it. Some fields need a pass before anyone can hold a job." },
+    { label: "Reports and appeals", n: b.reports + b.appeals, href: "/ops/reports", says: "Members reported a job, post or company, or appealed a decision." },
+    { label: "Tickets", n: c.openTickets, href: "/ops/tickets", says: "Questions members sent to support. Your answer goes to their inbox and email." },
+    { label: "Plans to confirm", n: b.plans, href: "/ops/money", says: "A company paid for a plan by transfer. Confirm it and the plan starts." },
+    { label: "Faults", n: c.openFaults, href: "/ops/faults", says: "Errors the platform recorded. A member who saw one quotes its PT- code." },
+    { label: "Mail not delivered", n: c.failedMail, href: "/ops/platform", says: "Emails the mail service refused. They are retried, then stop." },
+    { label: "Background tasks failed", n: c.failedJobs, href: "/ops/platform", says: "Scheduled work that ran out of retries: reconciling, expiring, sending." },
+  ];
+  const yours = queues.filter((q) => q.label !== "Faults" && q.label !== "Mail not delivered" && q.label !== "Background tasks failed").reduce((a, q) => a + q.n, 0);
+  const live = (b.jobs.open ?? 0) + (b.jobs.accepted ?? 0) + (b.jobs.delivered ?? 0) + (b.jobs.disputed ?? 0);
   return (
-    <Room>
-      <Display>Operator</Display>
-      <Lead className="mt-2">What needs a person, counted from the database just now.</Lead>
-      {!reach.ok && <p className="mt-4 text-[14px] font-semibold text-ink">The database did not answer: {reach.error}. Nothing below is known.</p>}
-      <div className="grid md:grid-cols-3 gap-3 mt-5">
-        {tiles.map(([label, n, href]) => (
-          <Link key={label} href={href} className="block"><Card tone="sunk"><Meta>{label}</Meta><div className="font-display font-[800] text-[32px] tracking-[-0.03em] mt-1">{n}</div></Card></Link>
-        ))}
-      </div>
-    </Room>
+    <div className="grid gap-8">
+      <PRoom tone="dark" lit>
+        <Label>Operator · counted from the database just now</Label>
+        <h1 className="font-display font-[800] text-[40px] md:text-[64px] leading-[0.92] tracking-[-0.045em] mt-3 max-w-[16ch]">
+          {yours === 0 ? <>Nothing is waiting on you.</> : <><span className="text-brand">{yours} {yours === 1 ? "thing waits" : "things wait"}</span> on a person.</>}
+        </h1>
+        <p className="mt-4 text-[15px] max-w-[60ch]" style={{ color: "var(--room-ink-2)" }}>Jobs, ticks and records run by themselves. Money does not: it is held only after you confirm a transfer arrived, and it reaches anyone only after you send it and record the reference. {me?.email ? <>Signed in as {me.email}.</> : null}</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-8 pt-6" style={{ borderTop: "1px solid var(--room-line)" }}>
+          <Fig value={b.companies} label="companies and individuals" />
+          <Fig value={b.people} label="people signed up" />
+          <Fig value={live} label="jobs live right now" sub="open, held, delivered or disputed" />
+          <div className="grid gap-0.5"><span className="font-display leading-none"><Amount list={step("held")?.byCurrency} size={32} /></span><span className="text-[12.5px]" style={{ color: "var(--room-ink-2)" }}>held for members now</span></div>
+        </div>
+      </PRoom>
+
+      <section className="grid gap-4">
+        <H sub="Every hold on Pantara, by where its money is. The coloured steps marked Your move wait on an operator.">How the money travels</H>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
+          {ROAD.map((r, i) => { const s = step(r.key); const extra = r.key === "sent" ? step("returned") : undefined; const inner = (
+            <div className={cx("rounded-[20px] p-4 grid gap-1 h-full content-start", r.you && (s?.n ?? 0) > 0 && "ring-2")} style={{ background: r.hue.room, color: r.hue.deep, ["--tw-ring-color" as string]: r.hue.solid, ["--room-ink-3" as string]: r.hue.deep }}>
+              <div className="flex items-center justify-between gap-2"><span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold" style={{ background: r.hue.solid, color: "#fff" }}>{i + 1}</span>
+                {r.you ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: r.hue.deep, color: "#fff" }}>Your move</span> : <span className="text-[11.5px] font-semibold">{r.who}</span>}</div>
+              <div className="font-display font-[800] text-[17px] tracking-[-0.02em] mt-1">{r.name}</div>
+              <div className="text-[12.5px] leading-[1.35]">{r.says}</div>
+              <div className="mt-2 flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px]">{s?.n ?? 0}</span><span className="text-[11.5px]">{(s?.n ?? 0) === 1 ? "hold" : "holds"}</span></div>
+              <Amount list={s?.byCurrency} />
+              {extra && extra.n > 0 && <div className="text-[11.5px]">and {extra.n} returned to the payer</div>}
+            </div>);
+            return r.you ? <Link key={r.key} href="/ops/money" className="hover:opacity-95" aria-label={`${r.name}: ${s?.n ?? 0}, open Money`}>{inner}</Link> : <div key={r.key}>{inner}</div>; })}
+        </div>
+      </section>
+
+      <section className="grid gap-4">
+        <H sub="Every job on Pantara by state, the same strip members see on Home. Expired, handed back and withdrawn jobs are left out.">How a job travels</H>
+        <Journey counts={b.jobs} />
+      </section>
+
+      <section className="grid gap-4">
+        <H sub="Each queue, what it is for, and how many are in it. The coloured ones have something in them.">Waiting on you</H>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
+          {queues.map((q) => (
+            <Link key={q.label} href={q.href} className={cx("rounded-[20px] p-4 grid gap-1 content-start hover:opacity-95", q.n > 0 ? "bg-brand-soft" : "bg-sunk")}>
+              <div className="flex items-baseline justify-between gap-2"><span className="font-semibold text-[14px]">{q.label}</span><span className="font-display font-[800] text-[26px] leading-none">{q.n}</span></div>
+              <p className="text-[12.5px] text-ink-2 leading-[1.35]">{q.says}</p>
+              <span className="text-[12px] font-semibold mt-1 underline">{q.n > 0 ? "Open the queue" : "Nothing waiting"}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4">
+        <H sub="The five newest faults nobody has cleared. Open one to read it, mark it seen or clear it." right={<Link href="/ops/faults" className="rounded-full bg-sunk px-3 py-1 text-[12.5px] font-semibold">All faults</Link>}>Newest faults</H>
+        {b.latest.length === 0 ? <p className="rounded-[20px] bg-sunk p-5 text-[13.5px]">Nothing has broken. Faults appear here the moment a page, act or background task throws.</p> : (
+          <div className="rounded-[20px] bg-surface divide-y divide-line">
+            {b.latest.map((f) => (
+              <Link key={f.code} href={`/ops/faults?code=${f.code}`} className="grid md:grid-cols-[110px_1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-sunk">
+                <span className="font-mono text-[12.5px] font-semibold">{f.code}</span>
+                <span className="text-[13px] min-w-0 break-words">{f.message}<span className="text-ink-3"> · {f.route}</span></span>
+                <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDateTime(f.at, me?.settings)}{f.seen_at ? " · seen" : ""}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
