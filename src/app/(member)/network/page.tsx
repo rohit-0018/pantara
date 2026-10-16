@@ -13,7 +13,7 @@ import { Door, NETWORK_HUE } from "@/modules/network/ui/Door";
 import { NetworkMap } from "@/modules/network/ui/NetworkMap";
 import { Capability, Distance, Spread } from "@/modules/network/ui/Readings";
 import { H, Label, Chip, Money } from "@/ui/proto";
-import { Input, Select, Textarea, Field } from "@/ui/prim";
+import { Input, Textarea, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
@@ -51,6 +51,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const nameOf = new Map(within.map((w) => [w.id, w.name]));
   const intros = within.filter((w) => w.hops > 1).map((w) => ({ ...w, viaName: w.via ? nameOf.get(w.via) ?? "a counterparty" : null }));
   const spread = concentration(edges, actor.settings.currency ?? "GBP");
+  /** A field chip applies at once and keeps the other filters. */
+  const href = (k: "field", v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== k && key !== "path") q.set(key, val); if (v) q.set(k, v); const t = q.toString(); return t ? `/network?${t}` : "/network"; };
 
   return (
     <div className="grid gap-8 pt-2">
@@ -69,13 +71,23 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         ]}
       />
 
-      <form method="get" className="grid gap-2 sm:grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))_auto_auto] items-end">
-        <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
-        <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="From" /><Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="To" />
-        <Input name="min" defaultValue={sp.min ?? ""} placeholder="Min job size" inputMode="decimal" aria-label="Minimum job size" />
-        <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Filter</button>
-        {filtered && <Link href="/network" className="underline text-[12.5px] self-center">Clear filters</Link>}
-      </form>
+      <div className="grid gap-2">
+        <div className="flex gap-1.5 items-center overflow-x-auto md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
+          <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
+          {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
+        </div>
+        <details className="text-[13px]" open={!!(sp.from || sp.to || sp.min)}>
+          <summary className="cursor-pointer font-semibold w-fit">More filters{(sp.from || sp.to || sp.min) && " · on"}</summary>
+          <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
+            {sp.field && <input type="hidden" name="field" value={sp.field} />}
+            <Field label="From"><Input name="from" type="date" defaultValue={sp.from ?? ""} className="w-[170px]" /></Field>
+            <Field label="To"><Input name="to" type="date" defaultValue={sp.to ?? ""} className="w-[170px]" /></Field>
+            <Field label="Smallest job"><Input name="min" defaultValue={sp.min ?? ""} placeholder="e.g. 500" inputMode="decimal" className="w-[140px]" /></Field>
+            <button className="rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold hover:bg-sunk" type="submit">Apply</button>
+          </form>
+        </details>
+        {filtered && <Link href="/network" className="underline text-[12.5px] w-fit">Clear filters</Link>}
+      </div>
 
       {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} /> : (
         <>

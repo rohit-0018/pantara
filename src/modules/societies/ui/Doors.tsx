@@ -21,7 +21,7 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
       <div className="grid gap-3 justify-items-center">
         <Label tone={HUE.deep} className="tracking-[0.18em]">Societies</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">Rooms that decide who gets in</h1>
-        <p className="text-[15px] max-w-[60ch]">Rooms with a door: a score bar, a field, an invitation, a vote, or open. Before you apply, the page says whether you clear it.</p>
+        <p className="text-[15px] max-w-[60ch]">A society is a room of companies in the same line of work: they post jobs only members see, and talk inside. Its door decides who gets in, and every card says whether you clear it.</p>
         {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}
       </div>
       <div className="flex justify-center gap-8 md:gap-14 flex-wrap">
@@ -40,8 +40,8 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
       </div>
       {d.rooms.length > 0 && (
         <div className="grid gap-3">
-          <Label tone={HUE.deep}>Where the {f.behindDoor} went</Label>
-          <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and those are the only ones that show you their open work.</p>
+          <Label tone={HUE.deep}>{f.behindDoor > 0 ? `Where the ${f.behindDoor} went` : "Every room"}</Label>
+          <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and only those show you their open jobs.</p>
           <div className="flex justify-center gap-3 flex-wrap">
             {d.rooms.slice(0, 12).map((r) => (
               <Link key={r.id} href={`/societies/${r.slug}`} className="grid gap-1.5 justify-items-center w-[84px] hover:underline">

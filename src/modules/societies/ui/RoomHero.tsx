@@ -38,7 +38,7 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
           <Fig value={s.member_count} label="in the room" />
           <Fig value={s.produced.jobs} label="jobs its members completed" sub="confirmed work, not what they say" />
           <Fig value={s.produced.fields} label="fields covered" />
-          {s.produced.gbp ? <Fig value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume (GBP)" sub={fmt(s.produced.gbp, "GBP")} /> : <Fig value="—" label="confirmed volume (GBP)" sub="too few to say" />}
+          {s.produced.gbp ? <Fig value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume (GBP)" sub={fmt(s.produced.gbp, "GBP")} /> : null}
         </div>
       </div>
     </PRoom>
