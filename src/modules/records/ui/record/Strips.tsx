@@ -1,6 +1,6 @@
 // The strips under the hero (legacy/src/app/record/[handle]/page.tsx): who accepted the work as one bar per counterparty, the facts
-// in a row of small figures, the owner's two doors (put work up, what you will accept), the figures that matter, and how the score
-// is made of its four parts.
+// in a row of small figures, the owner's two doors (put work up, what you will accept), and the figures that matter. How the score is
+// made lives in Score.tsx.
 import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { span } from "@/modules/jobs/work-queries";
@@ -101,34 +101,5 @@ export function Figures({ r }: { r: RecordView }) {
       <div className={box}><Fig value={r.tallies.accepted} size={34} label="taken on, ever" /></div>
       <div className={box}><Fig value={r.tallies.failed} size={34} tone="var(--color-disputed-deep)" label="handed back after delivery or lost a dispute" /></div>
     </div>
-  );
-}
-
-/** How the score is made: four parts, each with its ceiling and what fed it. */
-export function Standing({ r, tz }: { r: RecordView; tz: Fmt | string }) {
-  if (!r.score) return null; // the hero already says who it is shown to
-  const c = r.score.components;
-  const last = r.scoreHistory[0];
-  const parts = [
-    { pts: c.identity?.points ?? 0, of: 20, name: "identity", why: `${c.identity?.emailProven ? "email proven" : "email unproven"}${c.identity?.identityPassed ? ", person checked" : ""}${c.identity?.entityPassed ? ", entity checked" : ""}` },
-    { pts: c.profile?.points ?? 0, of: 30, name: "profile", why: `${c.profile ? Object.values(c.profile.grounds).filter(Boolean).length : 0} of the 6 facts filled in` },
-    { pts: c.delivery?.points ?? 0, of: 50, name: "delivery", why: `${c.delivery?.confirmed ?? 0} confirmed job${(c.delivery?.confirmed ?? 0) === 1 ? "" : "s"}, ${c.delivery?.failures ?? 0} failed, with ${c.delivery?.counterparties ?? 0} compan${(c.delivery?.counterparties ?? 0) === 1 ? "y" : "ies"}` },
-    { pts: c.paying?.points ?? 0, of: 25, name: "paying", why: c.paying?.posted ? `${c.paying.onTime} of ${c.paying.posted} holds funded on time${c.paying.posted < 3 ? "; counts from the third job you post" : ""}` : "counts from the third job you post" },
-  ];
-  return (
-    <section className="grid gap-3">
-      <H sub="Facts you supply yourself count for at most 50 of the 100; the rest is confirmed work and paying on time.">How the score is made</H>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {parts.map((p) => (
-          <div key={p.name} className="rounded-[20px] bg-surface p-5 grid gap-2 content-start">
-            <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none">{p.pts}<span className="text-[15px] text-ink-3">/{p.of}</span></span>
-            <div className="h-1.5 rounded-full bg-sunk overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.round((p.pts / p.of) * 100)}%`, background: "var(--color-d-in)" }} /></div>
-            <span className="text-[12.5px] font-semibold">{p.name}</span>
-            <span className="text-[12px] text-ink-2 leading-[1.4]">{p.why}</span>
-          </div>
-        ))}
-      </div>
-      <p className="text-[12px] text-ink-3">Vouches never move it.{last && <> Last moved {fmtDate(last.at, tz)} to {last.score}.</>} <Link className="underline" href={`/record/${r.company.handle}/history`}>History</Link></p>
-    </section>
   );
 }

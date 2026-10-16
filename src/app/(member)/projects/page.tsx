@@ -5,7 +5,7 @@ import { allowed } from "@/core/authz";
 import { projectBoard } from "@/modules/projects/project-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { BlockCard } from "@/modules/projects/ui/BlockCard";
-import { Field, Input, Textarea, ButtonLink } from "@/ui/prim";
+import { Field, Input, ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Fig, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
@@ -27,7 +27,7 @@ export default async function Projects() {
         <div className="grid gap-3 max-w-[640px]">
           <Label tone="var(--color-oink-2)" className="tracking-[0.18em]">Projects</Label>
           <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Every project you are in</h1>
-          <p className="text-[15px] leading-[1.5] text-oink-2">Several jobs with an order between them. Each one shows whether it is blocked, open or done.</p>
+          <p className="text-[15px] leading-[1.5] text-oink-2">A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one.</p>
           <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make">Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>
         </div>
         <div className="flex gap-8 md:gap-12 flex-wrap">
@@ -58,13 +58,29 @@ export default async function Projects() {
         </>
       )}
       <section id="make" className="grid gap-3.5 scroll-mt-20">
-        <H sub="Pick the jobs in the order they run; you can set what waits on what on the project's page.">Make a project</H>
-        <div className="rounded-[20px] bg-surface p-6">
-          <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-3 max-w-[640px]">
-            <Field label="Title"><Input name="title" required maxLength={160} /></Field>
-            <Field label="Objective (optional)"><Textarea name="objective" rows={2} maxLength={4000} /></Field>
-            {free.length > 0 && <div><Label>Jobs to include, in order</Label><div className="grid gap-1.5 mt-2 text-[13px]">{free.map((j) => <label key={j.id} className="flex gap-2 items-center flex-wrap"><input type="checkbox" name="jobIds" value={j.id} /><span className="font-mono text-[12px] text-ink-2">{j.code}</span> {j.title} <StateMark state={j.state} size="sm" /></label>)}</div></div>}
-          </ActForm>
+        <H>Make a project</H>
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+          <div className="rounded-[20px] bg-surface p-5 md:p-6">
+            <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">
+              <div className="grid md:grid-cols-2 gap-4"><Field label="Title"><Input name="title" required maxLength={160} /></Field><Field label="Objective (optional)"><Input name="objective" maxLength={4000} /></Field></div>
+              {free.length > 0 ? (
+                <fieldset className="grid gap-2">
+                  <legend className="mb-2"><Label>Jobs to include, in order</Label></legend>
+                  <div className="grid sm:grid-cols-2 gap-1.5">{free.map((j) => (
+                    <label key={j.id} className="flex gap-2.5 items-start rounded-[14px] bg-sunk px-3 py-2.5 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand min-w-0">
+                      <input type="checkbox" name="jobIds" value={j.id} className="mt-0.5 shrink-0" />
+                      <span className="grid gap-1 min-w-0"><span className="font-semibold leading-[1.3]">{j.title}</span><span className="flex items-center gap-2"><span className="font-mono text-[11.5px] text-ink-2">{j.code}</span><StateMark state={j.state} size="sm" /></span></span>
+                    </label>
+                  ))}</div>
+                </fieldset>
+              ) : <p className="text-[13px] text-ink-2">You have no open or running job to put in it yet; you can add jobs on the project&apos;s page once you post them.</p>}
+            </ActForm>
+          </div>
+          <ol className="rounded-[20px] bg-sunk p-5 grid gap-3 text-[13px] leading-[1.45]">
+            {["Name it and tick the jobs, in the order they run.", "On its page, say which job waits on which.", "Invite the companies that take each part.", "It closes when every job in it is confirmed."].map((t, i) => (
+              <li key={t} className="grid grid-cols-[26px_1fr] gap-2 items-start"><span className="w-[26px] h-[26px] rounded-full bg-surface grid place-items-center font-display font-[800] text-[13px]">{i + 1}</span><span className="pt-0.5">{t}</span></li>
+            ))}
+          </ol>
         </div>
       </section>
     </div>

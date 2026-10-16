@@ -7,12 +7,15 @@ import { allowed, sayOnce } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { shortlistOf } from "@/modules/directory/queries";
 import { postedBy } from "@/modules/jobs/queries";
-import { Room, Display, Lead, Pill, Select } from "@/ui/prim";
+import { PRoom, Label } from "@/ui/proto";
+import { Pill, Select, ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 
 export const metadata = { title: "Shortlist" };
+
+const PARTS = [{ k: "identity", name: "who", of: 20 }, { k: "profile", name: "record", of: 30 }, { k: "delivery", name: "work", of: 50 }, { k: "paying", name: "paying", of: 25 }] as const;
 
 export default async function Shortlist() {
   const actor = await viewer();
@@ -24,32 +27,60 @@ export default async function Shortlist() {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
-    <div className="grid gap-5 pt-2">
-      <Room><Display>Shortlist</Display><Lead className="mt-2">Side by side, from the record. Invite any of them straight to a job you posted.</Lead></Room>
+    <div className="grid gap-6 pt-2 min-w-0">
+      <PRoom tone="hue" hue={{ solid: "var(--color-d-pr)", room: "var(--color-d-pr-room)", deep: "var(--color-d-pr-deep)" }} className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="grid gap-2 min-w-0">
+          <Label>{rows.length} set aside</Label>
+          <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Shortlist</h1>
+          <p className="text-[15px] leading-[1.45] max-w-[58ch]">Side by side, from the record. Invite any of them straight to a job you posted.</p>
+        </div>
+        <ButtonLink href="/directory" tone="quiet">Find more companies</ButtonLink>
+      </PRoom>
       {rows.length === 0 ? <EmptyState title="Nobody shortlisted yet" what="Press Shortlist on a company in the directory." next={{ label: "Find companies", href: "/directory" }} /> : (
-        <Room>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px] min-w-[720px]">
-              <thead><tr className="text-left text-ink-3"><th className="py-1 pr-3">Company</th><th className="pr-3">Score</th><th className="pr-3">Delivered</th><th className="pr-3">Volume</th><th className="pr-3">Last</th><th className="pr-3">Fields</th><th className="pr-3">Where</th><th className="pr-3">Note</th><th></th></tr></thead>
-              <tbody>{rows.map((c) => (
-                <tr key={c.id} className="border-t border-line align-top">
-                  <td className="py-2 pr-3"><Link className="font-semibold underline" href={`/record/${c.handle}`}>{c.name}</Link>{c.available && <Pill className="ml-1">available</Pill>}<div className="text-ink-3">{c.trade}</div></td>
-                  <td className="pr-3">{c.score === null ? <span className="text-ink-3">kept private</span> : <b>{c.score}</b>}<div className="text-ink-3 text-[11.5px]">identity {c.components?.identity?.points ?? 0} · profile {c.components?.profile?.points ?? 0} · delivered {c.components?.delivery?.points ?? 0} · paying {c.components?.paying?.points ?? 0}</div></td>
-                  <td className="pr-3">{c.deliveries}</td>
-                  <td className="pr-3">{fmt(c.volume, "GBP")}</td>
-                  <td className="pr-3">{c.last_delivered ? fmtDate(c.last_delivered, tz) : "—"}</td>
-                  <td className="pr-3">{c.fields.join(", ") || "—"}</td>
-                  <td className="pr-3">{c.location ?? "—"}{c.size && ` · ${c.size}`}</td>
-                  <td className="pr-3 text-ink-2">{c.note ?? ""}</td>
-                  <td className="grid gap-1">
-                    {open.length > 0 && <ActForm gate={gate()} action={inviteFromShortlistAction} submit="Invite" tone="line" className="flex gap-1 items-end" follow={false}><input type="hidden" name="companyId" value={c.id} /><Select name="jobId" className="py-1 text-[12px]">{open.map((j) => <option key={j.id} value={j.id}>{j.code}</option>)}</Select></ActForm>}
-                    <ActForm gate={gate()} action={unshortlistAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="companyId" value={c.id} /></ActForm>
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </Room>
+        <>
+          {open.length === 0 && (
+            <div className="rounded-[20px] bg-sunk px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-[14px]"><b>You have no open job to invite them to.</b> Post one, then come back.</p>
+              <ButtonLink href="/jobs/new">Post a job</ButtonLink>
+            </div>
+          )}
+          <ul className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {rows.map((c) => (
+              <li key={c.id} className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0">
+                <div className="grid gap-0.5 min-w-0">
+                  <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}>{c.name}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
+                  <span className="text-[12.5px] text-ink-2">{[c.trade, c.location, c.size && `${c.size === "1" ? "1 person" : `${c.size} people`}`].filter(Boolean).join(" · ")}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden text-center">
+                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.score === null ? "–" : c.score}</span><span className="text-[11.5px] text-ink-2">{c.score === null ? "score private" : "score"}</span></div>
+                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.deliveries}</span><span className="text-[11.5px] text-ink-2">delivered</span></div>
+                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{fmt(c.volume, "GBP")}</span><span className="text-[11.5px] text-ink-2">volume</span></div>
+                </div>
+                {c.components?.identity && (
+                  <div className="grid grid-cols-4 gap-2" aria-label="The score's four parts">
+                    {PARTS.map((p) => { const pts = c.components?.[p.k]?.points ?? 0; return (
+                      <div key={p.k} className="grid gap-1"><div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full bg-ink" style={{ width: `${Math.round((pts / p.of) * 100)}%` }} /></div><span className="text-[11px] text-ink-2 leading-tight"><b className="text-ink">{pts}</b>/{p.of} {p.name}</span></div>
+                    ); })}
+                  </div>
+                )}
+                <div className="text-[12.5px] text-ink-2 grid gap-0.5">
+                  {c.fields.length > 0 && <span>{c.fields.join(", ")}</span>}
+                  <span>{c.last_delivered ? <>Last confirmed {fmtDate(c.last_delivered, tz)}</> : "Nothing confirmed yet"}</span>
+                  {c.note && <span className="text-ink">“{c.note}”</span>}
+                </div>
+                <div className="mt-auto grid gap-2">
+                  {open.length > 0 && (
+                    <ActForm gate={gate()} action={inviteFromShortlistAction} submit="Invite" tone="dark" className="grid [&>div]:mt-2" follow={false}>
+                      <input type="hidden" name="companyId" value={c.id} />
+                      <label className="grid gap-1 text-[12px] text-ink-2">To which open job<Select name="jobId" className="py-2 text-[13px]">{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title.slice(0, 48)}</option>)}</Select></label>
+                    </ActForm>
+                  )}
+                  <ActForm gate={gate()} action={unshortlistAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0 [&_button]:px-3.5 [&_button]:py-1.5 [&_button]:text-[13px]"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

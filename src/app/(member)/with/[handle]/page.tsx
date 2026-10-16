@@ -7,8 +7,9 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { pair } from "@/modules/pairs/queries";
-import { STATE_LABEL } from "@/modules/jobs/schema";
-import { Room, Display, Lead, Card, Meta, Pill, Mono, Figure, Select, ButtonLink } from "@/ui/prim";
+import { Pill, Select, ButtonLink } from "@/ui/prim";
+import { PRoom, Label, Fig, H, StateMark } from "@/ui/proto";
+import { NETWORK_HUE } from "@/modules/network/ui/Door";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
@@ -35,41 +36,63 @@ export default async function With({ params, searchParams }: { params: Promise<{
   const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
   const warn = p.concentration.mine >= 0.6 || p.concentration.theirs >= 0.6;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const who = p.access === "parties" ? "the two of you" : p.access === "members" ? "any member" : "anyone";
   return (
-    <div className="grid gap-5 pt-2">
-      <Room>
-        <Meta>Shared page · belongs to neither</Meta>
-        <Display className="mt-1"><Link className="hover:underline" href={`/record/${p.me.handle}`}>{p.me.name}</Link> <span className="text-ink-3">&</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}>{p.other.name}</Link></Display>
-        <Lead className="mt-2">Every job between the two, open and finished, from the record. Who may open this page: {p.access === "parties" ? "the two of you" : p.access === "members" ? "any member" : "anyone"}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</Lead>
-        <div className="grid md:grid-cols-4 gap-4 mt-5">
-          <Figure value={p.counts.all} label="jobs between you" source={`${p.counts.done} of them confirmed`} />
-          <Figure value={p.counts.first ? `${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}` : "—"} label="period" thin={!p.counts.first} />
-          <Figure value={p.counts.largest ? fmt(p.counts.largest.price, p.counts.largest.currency) : "—"} label="largest" source={p.counts.largest?.code} thin={!p.counts.largest} />
-          <Figure value={p.counts.handedBack} label="handed back" />
+    <div className="grid gap-6 pt-2 min-w-0">
+      <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-6">
+        <div className="grid gap-2.5 min-w-0">
+          <Label>Your shared page · it belongs to neither</Label>
+          <h1 className="font-display font-[800] text-[30px] md:text-[46px] leading-[0.98] tracking-[-0.04em] break-words"><Link className="hover:underline" href={`/record/${p.me.handle}`}>{p.me.name}</Link> <span aria-hidden>&amp;</span><span className="sr-only">and</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}>{p.other.name}</Link></h1>
+          <p className="text-[15px] leading-[1.45] max-w-[64ch]">Every job between the two, open and finished, from the record. Who may open this page: {who}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</p>
         </div>
-        <p className="text-[13px] mt-4">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {p.me.name}&apos;s confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of theirs is with you.{warn && <b> The two trade mostly with each other and little else.</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+          <Fig value={p.counts.all} label="jobs between you" sub={`${p.counts.done} of them confirmed`} />
+          {p.counts.first && <Fig value={`${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}`} size={20} label="first to last" className="[&>span:first-child]:whitespace-normal" />}
+          {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} size={26} label="largest" sub={p.counts.largest.code} />}
+          <Fig value={p.counts.handedBack} label="handed back" />
+        </div>
+        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {p.me.name}&apos;s confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of theirs is with you.{warn && <b> The two trade mostly with each other and little else.</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
         {p.party && actor.companyId === p.me.id && (
-          <div className="mt-4 flex gap-3 flex-wrap items-end">
+          <div className="flex gap-2 flex-wrap items-start">
+            <ButtonLink href={`/jobs/new?invite=${p.other.id}`}>Post a job to them</ButtonLink>
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="quiet">Message them</ButtonLink>
-            <ButtonLink href={`/jobs/new?invite=${p.other.id}`} tone="quiet">Post a job to them</ButtonLink>
-            <ButtonLink href="/jobs/new" tone="quiet">Start a new job</ButtonLink>
-            <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.mine} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
+            <details className="rounded-[20px] bg-surface text-ink">
+              <summary className="cursor-pointer list-none px-5 py-2.5 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">Who may open this page</summary>
+              <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end flex-wrap px-4 pb-4 [&>div]:mt-0"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.mine} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
+            </details>
           </div>
         )}
-      </Room>
+      </PRoom>
       {p.waiting.length > 0 && (
-        <Room tone="soft"><Meta>Who waits on whom</Meta><ul className="mt-2 grid gap-1 text-[13.5px]">{p.waiting.map((w) => <li key={w.code}><Mono>{w.code}</Mono> · <Link className="underline" href={`/jobs/${w.code}`}>{w.title}</Link> · {STATE_LABEL[w.state]} · {w.waitsOnMe && w.waitsOnThem ? "waits on both" : w.waitsOnMe ? `waits on ${p.me.name}` : w.waitsOnThem ? `waits on ${p.other.name}` : "waits on nobody"}{w.what && <> · {w.what}</>}</li>)}</ul></Room>
+        <section className="grid gap-3">
+          <H sub="Open jobs between you, and whose move it is.">Who waits on whom</H>
+          <ul className="grid gap-2">{p.waiting.map((w) => {
+            const mine = w.waitsOnMe && actor.companyId === p.me.id;
+            return (
+              <li key={w.code} className="rounded-[20px] px-5 py-3.5 flex items-center gap-3 flex-wrap justify-between" style={mine ? { background: "var(--color-brand-soft)" } : { background: "var(--color-surface)" }}>
+                <div className="grid gap-1 min-w-0">
+                  <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${w.code}`}>{w.title}</Link>
+                  <span className="flex items-center gap-2 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono">{w.code}</span><StateMark state={w.state} size="sm" />{w.what && <span>{w.what}</span>}</span>
+                </div>
+                <span className="text-[13px] font-semibold">{w.waitsOnMe && w.waitsOnThem ? "Waits on both" : w.waitsOnMe ? (mine ? "Waiting on you" : `Waits on ${p.me.name}`) : w.waitsOnThem ? `Waits on ${p.other.name}` : "Waits on nobody"}</span>
+              </li>
+            );
+          })}</ul>
+        </section>
       )}
-      {p.jobs.length === 0 ? <EmptyState title="No jobs between you yet" what="Post one and offer it to them, or accept one of theirs." next={{ label: "Post a job", href: "/jobs/new" }} /> : (
-        <Room>
-          <Meta>Every job between you</Meta>
-          <div className="grid gap-2 mt-3">{p.jobs.map((j) => (
-            <Card key={j.id} tone="sunk" className="py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
-              <div><Mono>{j.code}</Mono> · <Link className="font-semibold hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link> · <Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill> <Pill>{STATE_LABEL[j.state]}</Pill><div className="text-[12.5px] text-ink-3 mt-0.5">{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</div></div>
-              <div className="font-semibold">{fmt(j.price, j.currency)}</div>
-            </Card>
-          ))}</div>
-        </Room>
+      {p.jobs.length === 0 ? <EmptyState title="No jobs between you yet" what="Post one and offer it to them, or accept one of theirs." next={{ label: "Post a job", href: `/jobs/new?invite=${p.other.id}` }} /> : (
+        <section className="grid gap-3">
+          <H>Every job between you</H>
+          <ul className="grid gap-2">{p.jobs.map((j) => (
+            <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-5 py-3.5 flex items-center justify-between gap-3 flex-wrap" style={{ boxShadow: `inset 4px 0 0 ${j.hue_deep}` }}>
+              <div className="grid gap-1 min-w-0">
+                <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link>
+                <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
+              </div>
+              <span className="font-display font-[800] text-[17px] tracking-[-0.02em] whitespace-nowrap">{fmt(j.price, j.currency)}</span>
+            </li>
+          ))}</ul>
+        </section>
       )}
     </div>
   );
