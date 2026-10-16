@@ -54,7 +54,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
 
   await signIn(pp, poster.email, poster.password);
   await pp.goto("/money");
-  await expect(pp.getByText("Waiting for your funding")).toBeVisible();
+  await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "Fund it" }).click();
   await expect(pp.getByText(/Quote PT-/)).toBeVisible();
 
@@ -64,8 +64,8 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await row.getByRole("button", { name: "Received" }).click();
   await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
   await pp.goto("/money");
-  await expect(pp.getByText("Paid in, waiting on confirmation or a dispute · 1")).toBeVisible();
-  await pp.getByRole("link", { name: /Paid in, waiting/ }).click(); // every figure opens the jobs behind it
+  await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
+  await pp.getByRole("link", { name: /you paid in, held/ }).click(); // every figure on the money road opens the jobs behind it
   await expect(pp).toHaveURL(/#paid-in$/);
   await h.close(); await p.close(); await o.close();
 });
@@ -99,9 +99,9 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
-  await expect(ph.getByText("Settled: received and paid out · 1")).toBeVisible();
+  await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
-  await expect(ph.getByRole("link", { name: "£1,170 Received from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await expect(ph.getByRole("link", { name: "£1,170 paid to you, from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
   await h.close(); await p.close(); await o.close();
 });
 

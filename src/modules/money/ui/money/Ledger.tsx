@@ -1,20 +1,27 @@
-// The ledger: every invoice the record issued, each a door to its page and its PDF (legacy/src/components/Ledger.tsx).
+// Invoices: every one the record issued, newest first, each a door to its page and its PDF (legacy/src/components/Ledger.tsx).
 import Link from "next/link";
-import { H, Money, Chip, Empty } from "@/ui/proto";
+import { Money, Chip } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
 import { stateWord } from "@/ui/labels";
 import type { MoneyBoard } from "../../money-queries";
 
 export function Ledger({ invoices }: { invoices: MoneyBoard["invoices"] }) {
   return (
-    <section id="invoices" className="grid gap-4 scroll-mt-20">
-      <H sub="An invoice for the work and one for the fee, issued when a job settles.">The ledger</H>
-      {invoices.length === 0 ? <Empty title="No invoices yet">Issued automatically when a job settles.</Empty> : (
-        <ul className="rounded-[20px] bg-surface px-5 py-2 grid">{invoices.map((i) => (
-          <li key={i.id} className="grid gap-x-4 gap-y-1 items-center py-3 border-b border-line-2 last:border-0 text-[13px] grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[150px_minmax(0,1fr)_auto_auto]">
+    <section id="invoices" aria-labelledby="invoices-h" className="grid gap-3 scroll-mt-20">
+      <h2 id="invoices-h" className="font-display font-[800] text-[22px] tracking-[-0.03em]">Invoices · {invoices.length}</h2>
+      {invoices.length === 0 ? (
+        <div className="rounded-[20px] bg-sunk px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
+          <span className="text-[13.5px] text-ink-2">No invoices yet. One is issued for the work, and one for the fee, when a job is paid.</span>
+          <ButtonLink href="/work" tone="line" size="sm">Open my work</ButtonLink>
+        </div>
+      ) : (
+        <ul className="rounded-[20px] bg-surface px-5 grid">{invoices.map((i) => (
+          <li key={i.id} className="grid gap-x-4 gap-y-1 items-center py-3 border-b border-line-2 last:border-0 text-[13px] grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[170px_minmax(0,1fr)_auto_auto_auto]">
             <Link className="font-mono text-[12.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${i.number}`}>{i.number}</Link>
-            <span className="text-ink-2 min-w-0 order-3 md:order-none col-span-2 md:col-span-1">{i.kind === "fee" ? "platform fee" : i.code} · {i.from_name ?? "Pantara"} → {i.to_name}</span>
-            <Money minor={i.amount} currency={i.currency} size={14} weight={800} className="justify-self-end" />
-            <span className="hidden md:inline"><Chip className="!min-h-6 !px-2.5 !text-[11.5px]">{stateWord("invoice", i.state)}</Chip></span>
+            <Money minor={i.amount} currency={i.currency} size={15} weight={800} className="justify-self-end md:order-3" />
+            <span className="text-ink-2 min-w-0 col-span-2 md:col-span-1 md:order-2">{i.kind === "fee" ? "Platform fee" : <Link className="hover:underline" href={`/jobs/${i.code}`}>{i.title}</Link>} · {i.from_name ?? "Pantara"} → {i.to_name}</span>
+            <span className="hidden md:inline md:order-4"><Chip className="!min-h-6 !px-2.5 !text-[11.5px]">{stateWord("invoice", i.state)}</Chip></span>
+            <a className="hidden md:inline md:order-5 text-[12.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${i.number}/pdf`} aria-label={`PDF of ${i.number}`}>PDF</a>
           </li>
         ))}</ul>
       )}

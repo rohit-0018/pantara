@@ -1,0 +1,68 @@
+// The door of Money. One line says what waits on you; if you owe, the jobs to pay for stand right here with their buttons (the first
+// is the page's one bright button); then the money's road. Everything else on Money is a list behind one of the road's figures.
+import Link from "next/link";
+import { fmt } from "@/core/money";
+import { PRoom, Label, FieldMark, Money } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
+import { ActForm } from "@/ui/ActForm";
+import { fundHoldAction } from "@/app/_actions/money";
+import type { MoneyBoard } from "../../money-queries";
+import type { HoldRow } from "../../queries";
+import { MONEY_HUE, plural } from "./tones";
+import { Road } from "./Road";
+
+type Gate = { ok: true } | { ok: false; why: string };
+const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
+
+export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Gate[]; canPayOut: boolean }) {
+  const toTick = d.paidIn.filter((h) => h.state === "held" && h.job_state === "delivered");
+  const ready = sums(d.available);
+  const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
+    : toTick.length ? <>{plural(toTick.length, "delivered job")} {toTick.length === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
+    : d.heldForYou.length ? <><b>{sums(d.direction.heldForYou)}</b> is held for you. It is yours when both sides tick the work.</>
+    : d.holds.length ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>
+    : <>Every payment here travels the same road: paid in, held until both sides tick, paid, then sent to your bank.</>;
+  const next = d.toFund.length ? null
+    : toTick[0] ? { label: `Confirm ${toTick[0].code} is done`, href: `/jobs/${toTick[0].code}` }
+    : canPayOut && ready ? { label: `Pay out ${ready}`, href: "/money?tab=payouts#tabs" }
+    : null;
+  return (
+    <PRoom tone="hue" hue={MONEY_HUE} className="grid gap-6">
+      <div className="grid gap-3">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="w-7 h-7 rounded-[8px] grid place-items-center font-display font-[800] text-[14px]" style={{ background: MONEY_HUE.solid, color: "var(--color-ink)" }}>£</span>
+          <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">Money</Label>
+        </div>
+        <h1 className="font-display font-[800] text-[34px] md:text-[48px] tracking-[-0.04em] leading-[0.95]">Your money</h1>
+        <p className="text-[16px] md:text-[18px] leading-[1.4] max-w-[60ch]">{said}</p>
+        {next && <ButtonLink href={next.href} className="justify-self-start mt-1">{next.label}</ButtonLink>}
+      </div>
+      {d.toFund.length > 0 && (
+        <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20">
+          <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.toFund.length}</h2>
+          <ul className="grid">{d.toFund.map((h: HoldRow, i) => {
+            const f = d.fields[h.job_id];
+            return (
+              <li key={h.id} className="grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2 items-center py-3.5 border-b border-line-2 last:border-0">
+                {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
+                <div className="grid gap-0.5 min-w-0">
+                  <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
+                  <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
+                  {h.rail_ref && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> on the transfer; an operator confirms receipt.</span>}
+                </div>
+                <Money minor={h.amount} currency={h.currency} size={22} weight={800} className="col-start-2 md:col-start-auto" />
+                <div className="col-start-2 md:col-start-auto">
+                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone={i === 0 && !h.rail_ref ? "brand" : "dark"}
+                    submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
+                    <input type="hidden" name="holdId" value={h.id} />
+                  </ActForm>
+                </div>
+              </li>
+            );
+          })}</ul>
+        </section>
+      )}
+      <Road d={d} />
+    </PRoom>
+  );
+}

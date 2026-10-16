@@ -12,7 +12,7 @@ export function PaidInWhat({ d }: { d: MoneyBoard }) {
   if (d.positions.length === 0) return null;
   return (
     <section className="grid gap-4">
-      <H sub={`${plural(d.positions.length, "currency", "currencies")} across your holds. Money in one is never added to money in another.`}>Paid in what</H>
+      <H sub={`${plural(d.positions.length, "currency", "currencies")} across your holds. Money in one is never added to money in another.`}>By currency</H>
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         {d.positions.map((p) => (
           <div key={p.currency} className="rounded-[20px] bg-surface p-4 grid gap-3">
