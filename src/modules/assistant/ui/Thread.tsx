@@ -1,16 +1,30 @@
 import { fmtDateTime, type Fmt } from "@/core/when";
 import Link from "next/link";
-import { Card, Pill } from "@/ui/prim";
 import type { thread } from "../queries";
 
+// A conversation as the prototype's Analyst draws it: your words in a dark bubble on the right, the answer on the left with
+// the rows it read under "Where that came from", each row a link to the thing it names.
 export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thread>>>; tz: Fmt | string }) {
   return (
-    <div className="grid gap-2">{t.turns.map((u) => (
-      <Card key={u.id} tone={u.role === "member" ? "paper" : "sunk"} className="py-3 text-[13.5px]">
-        <div className="text-[12px] text-ink-3">{u.role === "member" ? "You" : "Assistant"} · {fmtDateTime(u.created_at, tz)}{u.credits > 0 && <> · {u.credits} credit{u.credits === 1 ? "" : "s"}</>}</div>
-        <p className="mt-1 whitespace-pre-wrap">{u.body}</p>
-        {u.sources.length > 0 && <div className="mt-2 flex gap-1 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href}><Pill>{s.table} · {s.label}</Pill></Link>)}{u.sources.length > 12 && <span className="text-ink-3">+{u.sources.length - 12} more rows</span>}</div>}
-      </Card>
-    ))}</div>
+    <ol className="grid gap-4" aria-label="The conversation">{t.turns.map((u) => u.role === "member" ? (
+      <li key={u.id} className="grid justify-items-end gap-1">
+        <p className="max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14px] whitespace-pre-wrap">{u.body}</p>
+        <span className="text-[11.5px] text-ink-3">You · {fmtDateTime(u.created_at, tz)}</span>
+      </li>
+    ) : (
+      <li key={u.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 items-start">
+        <span aria-hidden className="w-8 h-8 rounded-[10px] bg-ink text-paper grid place-items-center font-display text-[13px]">P</span>
+        <div className="grid gap-2 min-w-0">
+          <div className="rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] whitespace-pre-wrap break-words">{u.body}</div>
+          {u.sources.length > 0 && (
+            <div className="grid gap-1.5">
+              <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Where that came from</span>
+              <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{s.table} · {s.label}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
+            </div>
+          )}
+          <span className="text-[11.5px] text-ink-3">Assistant · {fmtDateTime(u.created_at, tz)}{u.credits > 0 && <> · {u.credits} credit{u.credits === 1 ? "" : "s"}</>}</span>
+        </div>
+      </li>
+    ))}</ol>
   );
 }

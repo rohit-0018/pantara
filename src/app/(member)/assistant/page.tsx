@@ -56,8 +56,8 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
             <p className="text-[15px] text-oink-2 max-w-[52ch]">Ask for anything. It answers from work that was actually finished here, names the rows it read, and says so when the record is too thin.</p>
             <div className="[&_label>span:first-child]:text-oink-2 [&_label>span:last-child]:text-oink-2">
               {q
-                ? <ActForm gate={canAct} action={askAction} submit={`Ask · ${q.credits} credit${q.credits === 1 ? "" : "s"}, free about a screen`} tone="brand">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>
-                : <ActForm action={helpAction} submit="Ask · free" tone="brand">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>}
+                ? <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>
+                : <ActForm action={helpAction} submit="Ask" tone="brand">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>}
             </div>
             <Suggest items={suggestions} dark />
           </div>
