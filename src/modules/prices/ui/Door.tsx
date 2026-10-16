@@ -1,37 +1,46 @@
-// The Prices door (prototype legacy/src/app/consensus · Doorway, dark and lit): what everything actually costs, three counts that
-// each say what they count, the one act (carry a figure into a job), and the ways into the rooms below with their own figures.
-import Link from "next/link";
-import { PRoom, Label, Fig } from "@/ui/proto";
+// The Prices door (prototype legacy/src/app/consensus · Doorway, dark): one big figure first, the median of the field with the most
+// settled work in this view, or, while no field has three settled jobs, how many have settled and that it is too few to say, said
+// once here and nowhere else. Then the one act (carry the figure into a job) and the export.
+import { PRoom, Label, compact } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 
-export type Way = { href: string; name: string; figure: React.ReactNode; label: string; accent: string };
+type Lead = { fieldName: string; p50: bigint; currency: string; n: number } | null;
 
-export function Door({ figures, ways, exportHref, act }: { figures: { figure: number | string; label: string }[]; ways: Way[]; exportHref: string; act?: { label: string; href: string } }) {
+export function Door({ lead, settled, currency, open, figured, fields, exportHref, act }: {
+  lead: Lead; settled: number; currency: string; open: number; figured: number; fields: number; exportHref: string; act?: { label: string; href: string };
+}) {
+  const m = lead ? compact(lead.p50, lead.currency) : null;
   return (
-    <PRoom tone="dark" lit className="grid gap-8">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px] bg-brand grid place-items-center"><span className="w-2.5 h-2.5 rounded-[2px] border-2 border-ink" /></span><Label tone="var(--color-oink)" className="tracking-[0.18em]">Prices</Label></div>
-        <span className="font-mono text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>read from the record, live</span>
+    <PRoom tone="dark" lit className="grid gap-6">
+      <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px] bg-brand grid place-items-center"><span className="w-2.5 h-2.5 rounded-[2px] border-2 border-ink" /></span><Label tone="var(--color-oink)" className="tracking-[0.18em]">Prices</Label></div>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] items-end">
+        <div className="grid gap-2">
+          <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[32px] md:text-[44px]">What work settles at</h1>
+          <p className="text-[14.5px] max-w-[52ch]" style={{ color: "var(--color-oink-2)" }}>From jobs confirmed by both sides here, in {currency}. Nothing is estimated.</p>
+        </div>
+        <div className="grid gap-1 md:justify-items-end md:text-right">
+          {m && lead ? (
+            <>
+              <span className="font-display font-[800] leading-[0.85] tracking-[-0.05em] text-[64px] md:text-[96px] whitespace-nowrap"><span className="text-[0.5em]">{m.symbol}</span>{m.figure}<span className="text-[0.5em]">{m.unit}</span></span>
+              <span className="text-[14px]">median for <b>{lead.fieldName}</b>, from {lead.n} settled jobs</span>
+            </>
+          ) : (
+            <>
+              <span className="font-display font-[800] leading-[0.85] tracking-[-0.05em] text-[64px] md:text-[96px]">{settled}</span>
+              <span className="text-[14px]">{settled === 1 ? "job has" : "jobs have"} settled in this view: too few to say a price yet. A field needs three.</span>
+            </>
+          )}
+        </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] items-end">
-        <h1 className="font-display font-[800] leading-[0.92] tracking-[-0.04em] text-[40px] md:text-[60px]">What everything actually costs</h1>
-        <p className="text-[15px] md:text-[16px]" style={{ color: "var(--color-oink-2)" }}>What every field of work settles at: the middle, the spread, how fast jobs are taken. Every figure comes from real confirmed jobs and names its sample.</p>
+      <div className="flex gap-x-6 gap-y-2 flex-wrap items-center border-t border-oline pt-5 text-[13.5px]" style={{ color: "var(--color-oink-2)" }}>
+        {lead && <span><b className="text-oink font-display text-[18px]">{settled}</b> settled</span>}
+        <span><b className="text-oink font-display text-[18px]">{figured}</b> of {fields} fields with a price</span>
+        <span><b className="text-oink font-display text-[18px]">{open}</b> open on the market now</span>
+        <span className="flex gap-2 flex-wrap md:ml-auto">
+          {act && <ButtonLink href={act.href}>{act.label}</ButtonLink>}
+          <ButtonLink href={exportHref} tone="quiet">Export CSV</ButtonLink>
+        </span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-5 border-t border-oline">
-        {figures.map((f, i) => <div key={f.label} className={i > 0 ? "sm:border-l sm:border-oline sm:pl-5" : undefined}><Fig size={40} value={f.figure} label={f.label} /></div>)}
-      </div>
-      <div className="flex gap-2 flex-wrap">
-        {act && <ButtonLink href={act.href}>{act.label}</ButtonLink>}
-        <ButtonLink href={exportHref} tone="quiet">Export CSV</ButtonLink>
-      </div>
-      <nav aria-label="Rooms on this page" className="grid">
-        {ways.map((w) => (
-          <Link key={w.href} href={w.href} className="flex items-center justify-between gap-3 py-3.5 border-t border-oline hover:bg-brand-deep2 rounded-[12px] px-2 -mx-2">
-            <span className="flex items-center gap-3 min-w-0"><span aria-hidden className="w-[3px] h-[14px] rounded-[2px] shrink-0" style={{ background: w.accent }} /><span className="text-[14px] font-semibold truncate">{w.name}</span></span>
-            <span className="flex items-baseline gap-2 shrink-0"><span className="font-mono font-bold text-[15px]">{w.figure}</span><span className="text-[12px] hidden sm:inline" style={{ color: "var(--color-oink-2)" }}>{w.label}</span><span aria-hidden>→</span></span>
-          </Link>
-        ))}
-      </nav>
     </PRoom>
   );
 }
