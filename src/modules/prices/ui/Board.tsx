@@ -12,7 +12,7 @@ export function Board({ b, hrefFor }: { b: B; hrefFor: (field: string) => string
     <section id="board" className="rounded-[40px] bg-surface px-5 py-6 md:px-8 md:py-7 grid gap-4 scroll-mt-20">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div className="grid gap-1"><Label>The board</Label><h2 className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.035em] leading-none">Where the market is</h2></div>
-        <p className="text-[12.5px] text-ink-2 max-w-[440px]">Every settlement of the last {b.months.length} months in {b.currency}, by field and by month. A cell is the field&apos;s hue, deeper where more settled. <b className="text-ink">An empty cell is an answer:</b> nothing settled there at all.</p>
+        <p className="text-[12.5px] text-ink-2 max-w-[440px]">Jobs settled in {b.currency} each month for the last {b.months.length} months, by field. Deeper means more; a dot means none.</p>
       </div>
       {b.rows.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has settled in {b.currency} in the last {b.months.length} months, so the board is empty.</p> : (
         <div className="overflow-x-auto -mx-1 px-1" tabIndex={0} role="region" aria-label="The board, field by month">

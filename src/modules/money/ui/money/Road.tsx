@@ -1,0 +1,64 @@
+// The money's road, four stops left to right: what you owe (not yet paid in), what is held (both ways), what was paid (both ways),
+// and what reached your bank. Every figure is a door to the jobs, or the payouts, behind it. Currencies are never added together:
+// the lead currency is large and any other sits under it.
+import { fmt } from "@/core/money";
+import { Money } from "@/ui/proto";
+import type { MoneyBoard } from "../../money-queries";
+import { TONE, plural } from "./tones";
+
+type By = Record<string, bigint>;
+type Line = { href: string; label: string; by: By; n?: number };
+type Stop = { name: string; says: string; tone: { solid: string; deep: string }; lines: Line[] };
+
+const nonzero = (by: By) => Object.entries(by).filter(([, v]) => v !== 0n);
+
+function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
+  const e = nonzero(l.by);
+  const said = e.length ? `${e.map(([c, v]) => fmt(v, c)).join(" and ")} ${l.label}` : `Nothing ${l.label}`;
+  return (
+    <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-sunk min-w-0">
+      <span className="flex gap-x-2 gap-y-0.5 flex-wrap items-baseline">
+        {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 26 : 16} weight={800} tone="var(--color-ink-3)" />
+          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 26 : 16) : 13} weight={800} />)}
+      </span>
+      <span className="text-[12.5px] text-ink-2">{l.label}{l.n ? ` · ${plural(l.n, "job")}` : ""}</span>
+    </a>
+  );
+}
+
+export function Road({ d }: { d: MoneyBoard }) {
+  const lead = d.lead?.currency ?? "GBP";
+  const banked: By = {};
+  for (const p of d.payouts) if (p.state === "settled") { banked[p.currency] = (banked[p.currency] ?? 0n) + p.amount; }
+  const stops: Stop[] = [
+    { name: "You owe", says: "Accepted, not paid in yet.", tone: TONE.toFund, lines: [{ href: "/money#fund", label: "to pay in", by: d.direction.toFund, n: d.toFund.length }] },
+    { name: "Held", says: "Locked until both sides tick it done.", tone: TONE.paidIn, lines: [
+      { href: "/money#held-for-you", label: "owed to you", by: d.direction.heldForYou, n: d.heldForYou.length },
+      { href: "/money#paid-in", label: "you paid in, held", by: d.direction.paidIn, n: d.paidIn.length },
+    ] },
+    { name: "Paid", says: "Released by both ticks, less the fee.", tone: TONE.received, lines: [
+      { href: "/money#settled", label: "paid to you", by: d.direction.received, n: d.received.length },
+      { href: "/money#settled", label: "paid by you", by: d.direction.paidOut, n: d.paidOut.length },
+    ] },
+    { name: "In your bank", says: "Sent on to an account you named.", tone: TONE.available, lines: [
+      { href: "/money?tab=payouts#tabs", label: "ready to pay out", by: d.available },
+      { href: "/money?tab=payouts#tabs", label: "sent to your bank", by: banked },
+    ] },
+  ];
+  return (
+    <ol aria-label="Where your money is, from paying in to your bank" className="grid gap-2 sm:gap-2.5 grid-cols-2 xl:grid-cols-4">
+      {stops.map((s, i) => (
+        <li key={s.name} className="relative rounded-[20px] bg-surface p-3 sm:p-4 grid gap-2 content-start min-w-0 text-ink">
+          <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: s.tone.solid }} />
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-bold shrink-0" style={{ background: "var(--color-sunk)", color: s.tone.deep }}>{i + 1}</span>
+            <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight" style={{ color: s.tone.deep }}>{s.name}</span>
+          </div>
+          <p className="text-[12px] sm:text-[12.5px] text-ink-2 leading-[1.35]">{s.says}</p>
+          {s.lines.map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
+          {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--color-d-cp-deep)" }}>→</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}

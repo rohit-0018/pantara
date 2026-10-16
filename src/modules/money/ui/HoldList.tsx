@@ -1,53 +1,65 @@
-// The jobs behind one money figure (legacy/src/app/money/page.tsx, "the four positions, each with the rows behind it"): the heading
-// names the figure and its count, the figure stands at the right in its hue, and each hold is a card whose left rule is the job's field.
-import { fmtDate, type Fmt } from "@/core/when";
+// The jobs behind one money figure, one line each: the job (its door), who is on the other side, what the money waits on, and the
+// amount. A settled line names its invoice. The heading carries the count and the total, so nothing above the list repeats them.
 import Link from "next/link";
 import { fmt } from "@/core/money";
-import { FieldMark, StateMark, Money, Chip, Empty } from "@/ui/proto";
+import { fmtDate, type Fmt } from "@/core/when";
+import { FieldMark, Money } from "@/ui/proto";
+import { ButtonLink } from "@/ui/prim";
 import type { HoldRow } from "../queries";
 import type { FieldHue } from "../money-queries";
+import { waitingOn } from "./money/waiting";
 
-const LABEL: Record<string, string> = { pending: "Not funded", held: "Held", frozen: "Frozen by a dispute", released: "Released", split: "Split", refunded: "Refunded", cancelled: "Cancelled" };
 const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
 
-export function HoldList({ id, title, rows, tz, empty, fields = {}, sub, figure, tone, compact }: {
-  id: string; title: string; rows: HoldRow[]; tz: Fmt | string; empty: string;
-  fields?: Record<string, FieldHue>; sub?: string; figure?: Record<string, bigint>; tone?: { solid: string; deep: string }; compact?: boolean;
+export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone, pick, invoices = {} }: {
+  id: string; title: string; rows: HoldRow[]; tz: Fmt | string;
+  /** Why it is empty, and the one step that would fill it. */ empty: { say: string; next?: { label: string; href: string } };
+  fields?: Record<string, FieldHue>; figure?: Record<string, bigint>; tone: { solid: string; deep: string };
+  /** Which amount a line shows: the price, or what reaches the payee after the fee. */ pick?: (r: HoldRow) => bigint;
+  invoices?: Record<string, string>;
 }) {
   const figs = Object.entries(figure ?? {}).filter(([, v]) => v !== 0n);
   return (
-    <section id={id} className="grid gap-3 scroll-mt-20">
-      <div className="flex items-end justify-between gap-3 flex-wrap pl-3" style={{ boxShadow: `inset 3px 0 0 ${tone?.solid ?? "var(--color-brand)"}` }}>
-        <div className="grid gap-1 min-w-0">
-          <h2 className={compact ? "font-display font-[800] text-[18px] tracking-[-0.03em]" : "font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.035em] leading-[1.05]"}>{title} · {rows.length}</h2>
-          {sub && <p className="text-[13px] text-ink-2">{sub}</p>}
-        </div>
-        {figs.length > 0 && <span className="flex gap-3 items-baseline flex-wrap">{figs.map(([c, v]) => <Money key={c} minor={v} currency={c} size={compact ? 18 : 26} weight={800} tone={tone?.deep} />)}</span>}
+    <section id={id} className="grid gap-3 content-start scroll-mt-20 min-w-0">
+      <div className="flex items-end justify-between gap-3 flex-wrap pl-3 min-h-[32px]" style={{ boxShadow: `inset 3px 0 0 ${tone.solid}` }}>
+        <h2 className="font-display font-[800] text-[20px] md:text-[22px] tracking-[-0.03em] leading-[1.05]">{title} · {rows.length}</h2>
+        {figs.length > 0 && <span className="flex gap-3 items-baseline flex-wrap">{figs.map(([c, v]) => <Money key={c} minor={v} currency={c} size={22} weight={800} tone={tone.deep} />)}</span>}
       </div>
-      {rows.length === 0 ? <Empty title={empty} /> : (
-        <div className={compact ? "grid gap-2.5" : "grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 items-start"}>{rows.map((h) => {
-          const f = fields[h.job_id];
-          const hue = f?.hue ?? NO_FIELD;
-          const status = h.releasePending ? "Release pending" : h.refundPending ? "Refund pending" : LABEL[h.state] ?? h.state;
+      {rows.length === 0 ? (
+        <div className="rounded-[20px] bg-sunk px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
+          <span className="text-[13.5px] text-ink-2">{empty.say}</span>
+          {empty.next && <ButtonLink href={empty.next.href} tone="line" size="sm">{empty.next.label}</ButtonLink>}
+        </div>
+      ) : (
+        <ul className="rounded-[20px] bg-surface px-4 md:px-5 grid">{rows.map((h) => {
+          const f = fields[h.job_id]; const hue = f?.hue ?? NO_FIELD;
+          const w = waitingOn(h);
+          const amount = pick ? pick(h) : h.amount;
+          const inv = invoices[h.code];
           return (
-            <article key={`${id}-${h.id}`} className="rounded-[20px] bg-surface p-4 grid gap-2 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${hue.solid}` }}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  {f && <FieldMark id={f.id} hue={f.hue} size={22} />}
-                  <span className="font-mono text-[11.5px] text-ink-3">{h.code}</span>
-                  <StateMark state={h.job_state} size="sm" />
-                </div>
-                <Money minor={h.amount} currency={h.currency} size={16} weight={800} />
+            <li key={`${id}-${h.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-start py-3.5 border-b border-line-2 last:border-0">
+              {f ? <FieldMark id={f.id} hue={f.hue} size={26} /> : <span aria-hidden className="w-[26px] h-[26px] rounded-[7px]" style={{ background: hue.room }} />}
+              <div className="grid gap-1 min-w-0">
+                <Link className="font-semibold text-[14.5px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
+                <span className="text-[12.5px] text-ink-2 leading-[1.4]">
+                  <span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ?? "nobody yet"}</> : <>from {h.payer_name}</>}
+                  {h.released_at && !w && <> · paid {fmtDate(h.released_at, tz)}</>}
+                  {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}
+                </span>
+                {w && (
+                  <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
+                    style={w.mine ? { background: "var(--color-brand-soft)", color: "var(--color-brand-ink)" } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
+                    {w.mine ? "Waiting on you:" : "Waiting on"} {w.text}
+                  </span>
+                )}
               </div>
-              <Link className="font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.15] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
-              <div className="text-[12.5px] text-ink-2 leading-[1.4]">
-                {h.iAmPayer ? <>to {h.payee_name ?? "the holder"}</> : <>from {h.payer_name}</>}{h.deadline && <> · due {fmtDate(h.deadline, tz)}</>}{h.held_at && <> · held since {fmtDate(h.held_at, tz)}</>}
-                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && <> · {fmt(h.payeeMinor, h.currency)} to you after the fee</>}
-              </div>
-              <div><Chip className="!min-h-6 !px-2.5 !text-[11.5px]">{status}</Chip></div>
-            </article>
+              <span className="grid justify-items-end gap-0.5">
+                <Money minor={amount} currency={h.currency} size={17} weight={800} />
+                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the fee</span>}
+              </span>
+            </li>
           );
-        })}</div>
+        })}</ul>
       )}
     </section>
   );

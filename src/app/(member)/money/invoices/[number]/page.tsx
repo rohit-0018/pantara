@@ -26,7 +26,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   const total = inv.amount + inv.vat_minor;
   return (
     <div className="grid gap-6 pt-2 max-w-[820px]">
-      <Link href="/money#invoices" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Money · the ledger</Link>
+      <Link href="/money?tab=invoices#tabs" className="text-[13px] text-ink-2 hover:underline justify-self-start">← Money · invoices</Link>
       <PRoom tone="hue" hue={MONEY_HUE} className="grid gap-6">
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">

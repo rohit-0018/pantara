@@ -11,7 +11,7 @@ export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
   const list = r.boards[board.id];
   return (
     <section className="grid gap-4 min-w-0">
-      <H sub={board.gloss}>The field</H>
+      <H>{board.name}: the full board</H>
       {list.length === 0 ? <Empty title="Nobody yet">Nobody on the boards has anything on {board.name} yet.</Empty> : (
         <ol className="grid">
           {list.slice(0, SHOWN).map((e, i) => { const mine = e.id === r.myId; const face = e.face ? FACE_TONE[e.face] : null; const n = r.accepters[e.id] ?? 0; return (
