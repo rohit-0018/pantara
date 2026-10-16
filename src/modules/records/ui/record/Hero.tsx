@@ -17,7 +17,7 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
   const checks = comp ? [comp.identity?.entityPassed && "Entity checked", comp.identity?.identityPassed && "Person checked"].filter((x): x is string => !!x) : [];
   const licences = r.licences.filter((l) => l.confirmed_at);
   const trend = [...r.scoreHistory].reverse().map((h) => h.score);
-  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`].filter(Boolean) as string[];
+  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.kind !== "individual" && c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`].filter(Boolean) as string[];
   return (
     <PRoom tone="hue" hue={RECORD_HUE} className="grid gap-8 md:grid-cols-[1fr_300px] items-start">
       <div className="grid gap-5 min-w-0">
@@ -44,11 +44,11 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
         <div className="flex gap-x-3 gap-y-1 flex-wrap text-[13px]">
           {facts.map((f, i) => <span key={i} className="pr-3" style={{ boxShadow: "inset -1px 0 0 rgba(0,0,0,.12)" }}>{f}</span>)}
           <span>since {fmtMonth(c.created_at, undefined, true)}</span>
-          <span className="pl-3" style={{ boxShadow: "inset 1px 0 0 rgba(0,0,0,.12)" }}>{r.people} {r.people === 1 ? "person" : "people"}</span>
+          {!(c.kind === "individual" && r.people === 1) && <span className="pl-3" style={{ boxShadow: "inset 1px 0 0 rgba(0,0,0,.12)" }}>{r.people} {r.people === 1 ? "person" : "people"}</span>}
         </div>
         {self && (
           <div className="grid gap-2 justify-items-start">
-            <div className="flex gap-2 flex-wrap"><ButtonLink href="/settings#record" tone="brand">Make a credential from this</ButtonLink><ButtonLink href="/settings#record" tone="quiet">Edit the record</ButtonLink></div>
+            <div className="flex gap-2 flex-wrap"><ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink><ButtonLink href="/settings#record" tone="quiet">Make a credential from this</ButtonLink></div>
             <p className="text-[13px] font-semibold">Your history. You cannot write a word of it.</p>
           </div>
         )}
@@ -58,7 +58,7 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
         {views}
         {showScore && r.score ? (
           <>
-            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="font-mono">likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed</span> : undefined} />
+            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span className="font-mono">likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} />
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">How this score is made ↓</a>
           </>

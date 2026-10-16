@@ -3,7 +3,9 @@
 // same SQL rule the list uses (visibleTo), so no figure here counts a job the viewer could not open.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { visibleTo, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, type Viewer, type MarketParams } from "./queries";
+import { trustOf } from "@/core/trust";
+import type { Actor } from "@/core/session";
 
 const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]);
 const WEEK_MS = 7 * 86400_000;
@@ -74,14 +76,20 @@ export async function overdueHeld(companyId: string) {
 
 /** What a card adds to its row for this viewer: which of these jobs the company saved (so the card offers Unsave, not Save twice) and
  *  how many companies other than the poster have opened each. Only ids the list already returned are asked about, so visibility holds. */
-export async function cardFacts(jobIds: string[], companyId: string | null | undefined) {
-  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>() };
-  const [saved, looks] = await Promise.all([
+export async function cardFacts(jobIds: string[], actor: Actor | null) {
+  const companyId = actor?.companyId;
+  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), identityOnly: new Set<string>() };
+  const [saved, looks, trust] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
       .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
+    companyId ? trustOf(db(), actor.personId, companyId) : null,
   ]);
-  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])) };
+  // the open jobs whose Accept only the member's identity check holds back: the card sends them to the check instead
+  const gated = trust && !trust.identityPassed
+    ? await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select(["jobs.id", "jobs.company_id", "jobs.field_id", "f.requires_licence_kind"]).where("jobs.id", "in", jobIds).where("jobs.state", "=", "open").execute() : [];
+  const identityOnly = new Set(gated.filter((j) => { const v = acceptVerdict(actor!, j, trust!); return !v.ok && v.identityOnly; }).map((j) => j.id));
+  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), identityOnly };
 }
 
 /** The company's saved jobs with what a job card draws (field hue, poster, dates): the same rows as savedOf, newest saved first. */

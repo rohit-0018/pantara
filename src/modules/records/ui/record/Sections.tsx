@@ -108,12 +108,12 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
 export function People({ r }: { r: RecordView }) {
   return (
     <section className="grid gap-3">
-      <H sub={`${r.people} ${r.people === 1 ? "person" : "people"} on the company.`}>People</H>
+      <H sub={r.company.kind === "individual" && r.people === 1 ? "One person: the record is theirs." : `${r.people} ${r.people === 1 ? "person" : "people"} on the company.`}>People</H>
       <div className={card}>
         {r.profiles.length === 0 ? <p className="text-[13px] text-ink-2">{r.company.personal_profile_attached ? "No personal profiles written yet." : "Personal profiles are kept separate."}</p> : (
           <ul className="grid gap-3">{r.profiles.map((p) => (
             <li key={p.id} className="grid gap-0.5 pl-3" style={{ boxShadow: "inset 2px 0 0 var(--color-line)" }}>
-              <span className="text-[14px]"><b>{p.name ?? "A member"}</b> <span className="text-ink-2">· {p.role}{p.headline && <> · {p.headline}</>}</span></span>
+              <span className="text-[14px]"><b>{p.name ?? "A member"}</b> <span className="text-ink-2">{r.company.kind !== "individual" && <>· {p.role}</>}{p.headline && <> · {p.headline}</>}</span></span>
               {p.bio && <p className="text-[13.5px] text-ink-2 whitespace-pre-wrap">{p.bio}</p>}
             </li>
           ))}</ul>

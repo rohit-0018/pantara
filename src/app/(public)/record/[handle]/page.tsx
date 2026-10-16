@@ -6,7 +6,7 @@ import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
-import { recordFor, credentialsOf } from "@/modules/records/queries";
+import { recordFor, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { recordExtras } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
 import { WhoAccepted, Facts, OwnerDoors, Figures } from "@/modules/records/ui/record/Strips";
@@ -51,6 +51,8 @@ export default async function Record({ params, searchParams }: { params: Promise
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
+  const own = self && actor?.companyId === c.id && !previewAs;
+  const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
   const shown = (s: string) => self || (r.sections.find((x) => x.section === s)?.shown ?? true);
   const [given, x, fields, creds] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
@@ -95,7 +97,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Hero r={r} tz={tz} showScore={shown("score")} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
-      {shown("score") && <ScoreExplained r={r} tz={tz} own={self && actor?.companyId === c.id && !previewAs} />}
+      {shown("score") && <ScoreExplained r={r} tz={tz} own={own} live={live} />}
       <Facts r={r} x={x} />
       {self && actor?.companyId === c.id && <OwnerDoors x={x} />}
       {r.sections.filter((s) => s.shown || self).map((s) => blocks[s.section] ? <div key={s.section}>{blocks[s.section]}</div> : null)}

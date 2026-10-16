@@ -24,7 +24,7 @@ export function InboxHead({ oldest, oldestId, waiting, requests, unread, rooms, 
         <div className="flex gap-x-8 gap-y-3 flex-wrap">
           <Fig value={waiting} size={26} label={<span className="text-[11.5px] text-ink-3">waiting on you</span>} />
           <Fig value={unread} size={26} label={<span className="text-[11.5px] text-ink-3">unread</span>} />
-          <Fig value={rooms} size={26} label={<span className="text-[11.5px] text-ink-3">conversations that built themselves</span>} />
+          <Fig value={rooms} size={26} label={<span className="text-[11.5px] text-ink-3">{rooms === 1 ? "conversation that built itself" : "conversations that built themselves"}</span>} />
         </div>
         <p className="text-[11.5px] text-ink-3">{waiting} request{waiting === 1 ? "" : "s"} waiting on you · {unread} unread · {rooms} job {rooms === 1 ? "room" : "rooms"}, opened when a job was accepted</p>
       </div>

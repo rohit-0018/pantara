@@ -47,7 +47,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   // what the field typically pays, next to the job (SPEC §The market · 5): one figure per field and currency on this page
   const typical = new Map<string, Awaited<ReturnType<typeof typicalPrice>>>();
   for (const key of new Set([...page.rows, ...matched].map((j) => `${j.field_id}:${j.currency}`))) { const [f, c] = key.split(":"); typical.set(key, await typicalPrice(f!, null, c)); }
-  const facts = await cardFacts([...new Set([...page.rows, ...matched].map((j) => j.id))], actor?.companyId);
+  const facts = await cardFacts([...new Set([...page.rows, ...matched].map((j) => j.id))], actor);
   const solids = new Map(fields.map((f) => [f.id, f.hue_solid]));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
   const tz = actor?.settings ?? DEFAULT_FMT;

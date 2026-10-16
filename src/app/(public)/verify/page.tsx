@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { safePath } from "@/core/public-routes";
 import { viewer } from "@/core/session";
@@ -11,15 +12,22 @@ import { verifyAction, resendAction, correctEmailAction } from "@/app/_actions/a
 
 export const metadata = { title: "Confirm your email" };
 
-export default async function Verify({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
+export default async function Verify({ searchParams }: { searchParams: Promise<{ to?: string; sent?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
+  // a join with an address that already has an account opens no session; it must still read as a join (it never says the address exists)
+  if (!actor && sp.sent) return (
+    <EntryCard mark="code" title="Check your email" lead="A message is on its way to the address you gave. It says what to do next."
+      foot={<p>Already confirmed your address? <Link href={`/enter${sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : ""}`} className="font-semibold text-ink underline">Sign in</Link> · <Link href="/forgot" className="font-semibold text-ink underline">Forgotten your password?</Link></p>}>
+      <p className="text-[13.5px] text-ink-2">Nothing after a minute? Look in spam, then check the address and <Link href="/join" className="underline">join again</Link>.</p>
+    </EntryCard>
+  );
   if (!actor) redirect(`/enter?to=${encodeURIComponent(sp.to ? `/verify?to=${encodeURIComponent(safePath(sp.to))}` : "/verify")}`); // sign in, confirm, then where they were going
   if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
   // a test host sends no mail (console mailer): the code is shown here so testers can get in; production never reaches this branch
   const shownCode = env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production" ? await latestCodeFor(actor.email) : null;
   return (
-    <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink break-all">{actor.email}</b>. Type them here and you can post, accept and message. Reading needs nothing.</>}
+    <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{actor.email}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
       foot={<>
         <div className="flex items-center gap-2 flex-wrap justify-center">
           <span>Nothing arrived after a minute?</span>

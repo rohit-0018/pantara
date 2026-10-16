@@ -36,7 +36,7 @@ export async function actorFor(personId: string, companyId: string | null = null
   const c = companyId ? await db().selectFrom("companies").selectAll().where("id", "=", companyId).executeTakeFirstOrThrow() : null;
   return {
     personId, email: p.email, personName: p.name, verified: p.verified_at !== null, operator: p.is_operator,
-    sessionId: uuidv7(), companyId, companyHandle: c?.handle ?? null, companyName: c?.name ?? null, companyState: c?.state ?? null, companyStateReason: c?.state_reason ?? null,
+    sessionId: uuidv7(), companyId, companyHandle: c?.handle ?? null, companyName: c?.name ?? null, companyKind: c?.kind ?? null, companyState: c?.state ?? null, companyStateReason: c?.state_reason ?? null,
     role, settings: { timezone: p.timezone, currency: p.currency, dateFormat: p.date_format }, termsAcceptedVersionId: null,
   };
 }

@@ -10,15 +10,23 @@ import { KIND_LABEL } from "../schema";
 import { stateWord } from "@/ui/labels";
 
 const WHY: Record<keyof typeof KIND_LABEL, string> = {
-  person: "Needed before you accept work. A reviewer confirms you are who you say.",
+  person: "Needed before you take work. A reviewer confirms you are who you say.",
   entity: "Confirms the company exists and you may act for it.",
   investor: "Needed to take capital jobs. Confirms investor status for the company.",
+};
+const WHY_SOLO: Partial<Record<keyof typeof KIND_LABEL, string>> = { investor: "Needed to take capital jobs. Confirms your investor status." };
+/** What happens after Start, said where the check waits: who looks at it, how the member hears, and what it opens. */
+const NEXT: Record<keyof typeof KIND_LABEL, string> = {
+  person: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided; Accept opens on every job the moment it passes.",
+  entity: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided.",
+  investor: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided; capital jobs open the moment it passes.",
 };
 
 export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
   const checks = await checksFor(actor.personId, actor.companyId);
   const canCompany = allowed(actor, "company.edit", null);
-  const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || actor.companyId);
+  const solo = actor.companyKind === "individual"; // an individual has no company to check; their identity check is the whole of it
+  const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || (actor.companyId && !(solo && k === "entity")));
   return (
     <Room id="verification" as="section">
       <Meta>Verification</Meta>
@@ -34,7 +42,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="text-[13.5px]">
                   <div className="font-semibold">{KIND_LABEL[kind]}{latest && <Pill className="ml-2">{stateWord("check", latest.state)}</Pill>}</div>
-                  <div className="text-ink-3 text-[12px]">{WHY[kind]}</div>
+                  <div className="text-ink-3 text-[12px]">{(solo && WHY_SOLO[kind]) || WHY[kind]}</div>
                 </div>
                 {!open && (can.ok ? (
                   <ActForm action={startCheckAction} submit={latest ? "Start again" : "Start"} tone="line" follow={false} className="grid gap-2">
@@ -43,6 +51,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                   </ActForm>
                 ) : <span className="text-[12px] text-ink-3">{can.why}</span>)}
               </div>
+              {latest?.state === "started" && <p className="mt-3 rounded-[12px] bg-surface px-3 py-2 text-[13px] leading-[1.45]">{NEXT[kind]}</p>}
               {own.length > 0 && (
                 <ul className="mt-3 grid gap-1 text-[12.5px] text-ink-2">
                   {own.map((c) => (
