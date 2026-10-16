@@ -39,12 +39,12 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
         : <>
           <div className="grid gap-7 lg:grid-cols-2 items-start">
-            <HoldList id="held-for-you" title="Owed to you" rows={d.heldForYou} figure={d.direction.heldForYou} tone={TONE.heldForYou} fields={d.fields} tz={tz}
+            <HoldList id="held-for-you" title="Owed to you" rows={d.heldForYouNow} figure={d.direction.heldForYouNow} tone={TONE.heldForYou} fields={d.fields} tz={tz}
               empty={{ say: "Nothing is held for your work right now.", next: { label: "Find work", href: "/market" } }} />
-            <HoldList id="paid-in" title="You paid in, held" rows={d.paidIn} figure={d.direction.paidIn} tone={TONE.paidIn} fields={d.fields} tz={tz}
+            <HoldList id="paid-in" title="You paid in, held" rows={d.paidInHeld} figure={d.direction.paidInHeld} tone={TONE.paidIn} fields={d.fields} tz={tz}
               empty={{ say: "None of your money is held right now.", next: { label: "Post a job", href: "/jobs/new" } }} />
           </div>
-          <HoldList id="settled" title="Paid" rows={d.settled} tone={TONE.received} fields={d.fields} tz={tz} invoices={workInvoice} pick={(r) => (r.iAmPayer ? r.amount : r.payeeMinor ?? r.amount)}
+          <HoldList id="settled" title="Paid" rows={[...d.beingSent, ...d.settled]} tone={TONE.received} fields={d.fields} tz={tz} invoices={workInvoice} pick={(r) => (r.iAmPayer ? r.amount : r.payeeMinor ?? r.amount)}
             empty={{ say: "Nothing has been paid yet. Money is paid when both sides tick a job." }} />
           {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
         </>)}

@@ -12,7 +12,14 @@ export function waitingOn(h: HoldRow): Waiting | null {
   if (h.refundPending) return { text: "the refund to be sent", mine: false };
   if (h.state === "held") {
     if (h.job_state === "accepted") return h.iAmPayer ? { text: `${of(them)} delivery`, mine: false } : { text: "your delivery", mine: true };
-    if (h.job_state === "delivered") return h.iAmPayer ? { text: "your tick that it is done", mine: true } : { text: `${of(them)} tick`, mine: false };
+    if (h.job_state === "delivered") {
+      // the release waits on whichever tick is missing; it may be the viewer's own
+      const me = h.iAmPayer ? h.payer_company_id : h.payee_company_id;
+      const other = h.iAmPayer ? h.payee_company_id : h.payer_company_id;
+      const ticked = h.ticked_by ?? [];
+      if (!ticked.includes(me ?? "")) return { text: h.iAmPayer ? "your tick that it is done" : "your tick that it was delivered", mine: true };
+      if (!ticked.includes(other ?? "")) return { text: `${of(them)} tick`, mine: false };
+    }
     return { text: "the release", mine: false };
   }
   return null;

@@ -36,7 +36,7 @@ export default async function OpsMoney() {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
   const queues = [
-    { id: "receipts", title: "Transfers to confirm", hue: "#f0a020", n: q.receipts.length, says: "The payer says the money was sent. Check it arrived, then confirm: only then is it held." },
+    { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "The payer opened the payment instructions; nobody has said the money was sent. Look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
     { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length, says: "Frozen by a disagreement. Read the job and its room, then release, refund or split. Both sides see your reason." },
     { id: "releases", title: "Releases to send", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked. Send the money to the payee, then record the transfer reference." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
@@ -64,7 +64,7 @@ export default async function OpsMoney() {
       </PRoom>
 
       {q.receipts.length > 0 && <section id="receipts" className="grid gap-3 scroll-mt-6">{head("receipts")}{q.receipts.map((h) => (
-        <Item key={h.id} hue={sec("receipts").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo="find this reference in the account statement or on chain. Confirm only once the money is there.">
+        <Item key={h.id} hue={sec("receipts").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={<>the payer has the reference <Mono>{h.rail_ref}</Mono>. When money arrives with it, confirm.</>}>
           <ActForm action={confirmReceiptAction} submit="Confirm it arrived" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Bank reference or transaction hash"><Input name="reference" defaultValue={h.rail_ref ?? ""} required /></Field></ActForm>
         </Item>))}</section>}
 

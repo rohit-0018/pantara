@@ -54,8 +54,9 @@ export const TOOLS: Tool[] = [
     name: "waiting_on_me", description: "What waits on the asking company right now: jobs to move (deliver, confirm, answer, decide) and holds to fund.", input_schema: { type: "object", properties: {} },
     async run(_i, actor) {
       const [w, d] = await Promise.all([workList(actor.companyId!), dashboard(actor.companyId!)]);
-      const moves = w.toMove.map((j) => ({ code: j.code, id: j.id, say: `${j.code} "${j.title}": ${j.move}${j.overdue ? ", overdue" : ""}` }));
-      const funds = d.owing.map((h) => ({ code: h.code, id: h.id, say: `${h.code}: fund ${fmt(h.amount, h.currency)}` }));
+      // the same rule as My Work: delivering before the poster funds is never pushed; a fund already among the moves is not said twice
+      const moves = w.toMove.filter((j) => !j.fundWait).map((j) => ({ code: j.code, id: j.id, say: `${j.code} "${j.title}": ${j.move}${j.overdue ? ", overdue" : ""}` }));
+      const funds = d.toFund.filter((h) => !moves.some((m) => m.code === h.code)).map((h) => ({ code: h.code, id: h.id, say: `${h.code}: fund ${fmt(h.amount, h.currency)}` }));
       const n = moves.length + funds.length;
       if (!n) return { rows: 1, thin: false, sources: [{ table: "screens", id: "/work", label: "My Work", href: "/work" }], text: "Nothing waits on you right now." };
       return { rows: n, thin: false, sources: [...moves.map((m) => ({ table: "jobs", id: m.id, label: m.code, href: `/jobs/${m.code}` })), ...funds.map((f) => ({ table: "holds", id: f.id, label: f.code, href: "/money" }))], text: `${n} thing${n === 1 ? "" : "s"} wait${n === 1 ? "s" : ""} on you: ${[...moves, ...funds].map((x) => x.say).join("; ")}.` };
@@ -122,7 +123,21 @@ export const TOOLS: Tool[] = [
       const d = await dashboard(actor.companyId!);
       const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "nothing";
       const who = (rows: typeof d.owed, from: boolean) => rows.length ? ` (${rows.length} job${rows.length === 1 ? "" : "s"}: ${rows.slice(0, 4).map((h) => `${h.code} ${from ? "from" : "to"} ${from ? h.payer_name : h.payee_name ?? "the holder"}`).join(", ")}${rows.length > 4 ? ", …" : ""})` : "";
-      return { rows: d.holds.length, thin: d.holds.length === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.holds.length ? `Owed to you: ${sums(d.totals.owed)}${who(d.owed, true)}. You owe: ${sums(d.totals.owing)}${who(d.owing, false)}. Held: ${sums(d.totals.held)}. Settled: ${sums(d.totals.settled)} (${d.settled.length} job${d.settled.length === 1 ? "" : "s"}).` : "No money has moved through held funds yet." };
+      // in the Money page's own words and sets: money already held is never "owed", and what reaches you is after the fee
+      const by = (rows: typeof d.owed, pick: (h: (typeof d.owed)[number]) => bigint) => { const t: Record<string, bigint> = {}; for (const h of rows) t[h.currency] = (t[h.currency] ?? 0n) + pick(h); return t; };
+      const tick = d.paidInHeld.filter((h) => h.state === "held" && h.job_state === "delivered" && !(h.ticked_by ?? []).includes(h.payer_company_id));
+      const parts = [
+        `To fund: ${sums(d.direction.toFund)}${who(d.toFund, false)}`,
+        tick.length > 0 && `Waiting on your tick: ${sums(by(tick, (h) => h.amount))}${who(tick, false)}, already paid in and held`,
+        `You paid in, held: ${sums(d.direction.paidInHeld)}`,
+        `Owed to you: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true)}${d.heldForYouNow.length ? ", before the fee" : ""}`,
+        d.beingSent.length > 0 && `Released, being sent: ${sums(by(d.beingSent, (h) => (h.iAmPayer ? h.amount : h.payeeMinor ?? h.amount)))}`,
+        `Paid to you: ${sums(d.direction.received)}${d.received.length ? ", after the fee" : ""}`,
+        `Paid by you: ${sums(d.direction.paidOut)}`,
+        `Ready to pay out: ${sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v !== 0n)))}`,
+        Object.keys(d.payoutsRequested).length > 0 && `Payout requested, not yet in your bank: ${sums(d.payoutsRequested)}`,
+      ].filter(Boolean);
+      return { rows: d.holds.length, thin: d.holds.length === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.holds.length ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
     },
   },
   {

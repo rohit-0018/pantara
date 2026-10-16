@@ -22,6 +22,8 @@ export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string | nu
   { id: "owed", label: () => "Ticked, not paid", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
   { id: "rest", label: (s) => (s === "held" ? "Everything else you hold" : "Everything else you posted"), gloss: "Settled, ended, or not on a deadline clock.", hue: "var(--color-ink-4)" },
 ];
+/** A move the page pushes: delivering before the poster has funded is allowed, never urged (it is at the holder's own risk). */
+export const ready = (r: Pick<WorkRow, "move" | "fundWait">) => !!r.move && !r.fundWait;
 export const isBand = (v: string | undefined): v is BandId => !!v && BANDS.some((b) => b.id === v);
 
 /** First match wins: a disputed job is stopped, not late; a ticked job is owed, not late; then time. */
@@ -126,17 +128,17 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   // inside a band, the ones waiting on your move come first; the deadline order holds within each half
   const groups = BANDS.filter((b) => !band || b.id === band).map((b) => {
     const rows = withBand.filter((x) => x.band === b.id).map((x) => x.r);
-    return { ...b, rows: [...rows.filter((r) => r.move), ...rows.filter((r) => !r.move)] };
+    return { ...b, rows: [...rows.filter(ready), ...rows.filter((r) => !ready(r))] };
   }).filter((g) => g.rows.length > 0);
   // the job that bites first: the soonest deadline on this side that is waiting on your move
-  const firstToAct = all.find((r) => r.move && RUNNING.has(r.state));
+  const firstToAct = all.find((r) => ready(r) && RUNNING.has(r.state));
   const nearest = firstToAct ?? all.find((r) => RUNNING.has(r.state)) ?? null;
   const { rolls, tagOf } = await projectsFor(all);
   return {
     side, band, now, all, counts, groups, nearest, firstToAct: firstToAct ?? null,
     heldCount: held.length, issuedCount: issued.length,
     overdue: counts.overdue,
-    yours: all.filter((r) => r.move).length,
+    yours: all.filter(ready).length,
     owed: byCurrency(all.filter((r) => r.state === "delivered" || r.state === "confirmed")),
     atRisk: byCurrency(all.filter((r) => r.overdue)),
     timeline: timeline(all, now, nearest?.code ?? null),

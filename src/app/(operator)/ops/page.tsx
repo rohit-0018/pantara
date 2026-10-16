@@ -13,7 +13,7 @@ type Amounts = { currency: string; minor: bigint }[];
 /** The money's road, payer to holder. `you` marks the steps that wait on an operator. */
 const ROAD = [
   { key: "awaiting", name: "Waiting for the payer", says: "Taken. The payer has not sent the money yet.", who: "The payer", you: false, hue: { solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" } },
-  { key: "claimed", name: "Transfer to confirm", says: "The payer says they sent it. Check the account, then confirm receipt.", who: "You", you: true, hue: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" } },
+  { key: "claimed", name: "Transfer to look for", says: "The payer has the reference. When money arrives with it, confirm receipt.", who: "You", you: true, hue: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" } },
   { key: "held", name: "Held", says: "Pantara holds it. It moves only when both sides tick.", who: "The two parties", you: false, hue: { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" } },
   { key: "frozen", name: "Frozen", says: "A dispute stopped it. You decide: release, refund or split.", who: "You", you: true, hue: { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" } },
   { key: "to_send", name: "To send", says: "Released or refunded. Send it and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "#efeaff", deep: "#4a2fb8" } },
@@ -32,7 +32,7 @@ export default async function OpsHome() {
   const [c, b, me] = await Promise.all([opsCounts(), opsBoard(), viewer()]);
   const step = (k: string) => b.steps[k];
   const queues = [
-    { label: "Transfers to confirm", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer says the money was sent. Nothing is held until you confirm it." },
+    { label: "Transfers to look for", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer has the payment instructions. Nothing is held until money arrives and you confirm it." },
     { label: "Money to send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Released holds and payouts members asked for. Send each one, then record the reference." },
     { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },
     { label: "Identity checks", n: c.pendingChecks, href: "/ops/checks", says: "A person or company sent proof. Pass or fail it. Some fields need a pass before anyone can hold a job." },

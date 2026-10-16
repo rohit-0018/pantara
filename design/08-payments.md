@@ -94,6 +94,17 @@ the jobs behind it:
 - **Settled**: released holds, by period.
 Plus payment requests (holds awaiting your funding), payouts, invoices.
 
+What the screens say (money-clarity pass, 2026-10-17):
+- A hold released by both ticks but not yet sent on (`releasePending`) is no longer "held": the lists show it under Paid,
+  tagged "Being sent" (payer: "released; Pantara is sending it to <holder>"; payee: "on its way to you"). `paidIn` and
+  `heldForYou` keep their meaning; the lists read `paidInHeld`, `heldForYouNow` and `beingSent`.
+- A payee's figures are net of the fee and say so ("after the 2.5% fee on £X"; a held line "before the 2.5% fee"); In your
+  bank names a requested payout, so paid to you = ready to pay out + payout requested + sent to your bank.
+- A delivered job waits on the missing tick, never on the poster by default; "releases" is said only when the other tick is in.
+- An unfunded hold never pushes the holder to deliver: My Work and the job page read "Waiting for <poster> to fund"; Mark
+  delivered stays, as a quiet button, "at your own risk until it is funded".
+- The operator's queue of references handed out is "Transfers to look for": opening the instructions is not a claim to have paid.
+
 ## Invoices
 
 Issued automatically at `job.paid`: from payee to payer, number `INV-<year>-<seq>`, amount,

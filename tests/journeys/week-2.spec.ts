@@ -50,7 +50,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await ph.goto(`/jobs/${code}`);
   await ph.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(ph).toHaveURL(/\/work$/);
-  await expect(ph.getByText("your move: deliver")).toBeVisible();
+  await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery
 
   await signIn(pp, poster.email, poster.password);
   await pp.goto("/money");
@@ -62,7 +62,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await po.goto("/ops/money");
   const row = po.locator("article", { hasText: code }); // one queue item per hold
   await row.getByRole("button", { name: "Confirm it arrived" }).click();
-  await expect(po.getByText(/Nothing waiting in: .*Transfers to confirm/)).toBeVisible(); // the queue emptied
+  await expect(po.getByText(/Nothing waiting in: .*Transfers to look for/)).toBeVisible(); // the queue emptied
   await expect(po.locator("article", { hasText: code })).toHaveCount(0);
   await pp.goto("/money");
   await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();

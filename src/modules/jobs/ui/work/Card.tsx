@@ -14,6 +14,7 @@ const DAY = 86400_000;
 
 /** Whose move it is, in the work list's own words: yours (or your company's, for a viewer who reads but does not act), or whom it waits on. */
 export function whoseMove(r: WorkRow, actor: Actor): string | null {
+  if (r.fundWait) return `Waiting for ${r.fundWait}`;
   if (r.move) return `${allowed(actor, "company.act", null).ok ? "Your move" : "Your company's move"}: ${r.move}`;
   if (r.waitsOn) return `Waits on ${r.waitsOn}`;
   return null;
@@ -30,6 +31,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
   const tz = actor.settings;
   const counts = [r.offers > 0 && `${r.offers} offer${r.offers === 1 ? "" : "s"}`, r.questions > 0 && `${r.questions} question${r.questions === 1 ? "" : "s"}`, r.handOns > 0 && "a hand-on"].filter(Boolean);
   const move = whoseMove(r, actor);
+  const mineNow = !!r.move && !r.fundWait;
   const running = RUNNING.has(r.state) && !!r.deadline;
   const c = running ? countdown(r.deadline!, now) : null;
   const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "held by", name: r.holder_name, handle: r.holder_handle } : null;
@@ -61,10 +63,10 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
         </Link>
       )}
       {(move || r.fundingNote || counts.length > 0 || other) && (
-        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", r.move ? "bg-brand-soft" : "bg-sunk")}>
-          {move && <Label tone={r.move ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
-          {move && <span className="font-semibold" data-move={r.move ? "mine" : "theirs"} style={r.move ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
-          {r.fundingNote && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
+        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", mineNow ? "bg-brand-soft" : "bg-sunk")}>
+          {move && <Label tone={mineNow ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
+          {move && <span className="font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
+          {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
           {counts.length > 0 && <Link className="text-[12px] underline text-ink-2" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
           {other && <span className="text-[12px] text-ink-2 truncate">{other.label} <Link href={`/record/${other.handle}`} className="hover:underline font-semibold text-ink">{other.name}</Link></span>}
         </div>

@@ -33,7 +33,9 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
       ) : (
         <ul className="rounded-[20px] bg-surface px-4 md:px-5 grid">{rows.map((h) => {
           const f = fields[h.job_id]; const hue = f?.hue ?? NO_FIELD;
-          const w = waitingOn(h);
+          const w = h.releasePending ? null : waitingOn(h);
+          const pct = h.fee_bps ? `${Number(h.fee_bps) / 100}% ` : "";
+          const moved = ["released", "split", "refunded"].includes(h.state); // money somebody sends: every penny (lead's Money exact)
           const amount = pick ? pick(h) : h.amount;
           const inv = invoices[h.code];
           return (
@@ -43,9 +45,14 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 <Link className="font-semibold text-[14.5px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
                 <span className="text-[12.5px] text-ink-2 leading-[1.4]">
                   <span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ?? "nobody yet"}</> : <>from {h.payer_name}</>}
-                  {h.released_at && !w && <> · paid {fmtDate(h.released_at, tz)}</>}
+                  {h.released_at && !w && <> · {h.releasePending ? "released" : "paid"} {fmtDate(h.released_at, tz)}</>}
                   {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}
                 </span>
+                {h.releasePending && (
+                  <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
+                    Being sent · {h.iAmPayer ? `released; Pantara is sending it to ${h.payee_name ?? "the holder"}` : "on its way to you"}
+                  </span>
+                )}
                 {w && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
                     style={w.mine ? { background: "var(--color-brand-soft)", color: "var(--color-brand-ink)" } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
@@ -54,8 +61,11 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 )}
               </div>
               <span className="grid justify-items-end gap-0.5">
-                <Money minor={amount} currency={h.currency} size={17} weight={800} />
-                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the fee</span>}
+                <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />
+                {/* the payee's figures are net of the fee, the invoice gross: say which this one is */}
+                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the {pct}fee</span>}
+                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.payeeMinor && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">after the {pct}fee on {fmt(h.amount, h.currency)}</span>}
+                {!h.iAmPayer && h.payeeMinor === null && pct && (h.state === "held" || h.state === "frozen") && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">before the {pct}fee</span>}
               </span>
             </li>
           );
