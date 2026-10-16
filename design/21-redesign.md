@@ -48,3 +48,24 @@ This pass keeps every act, query, rule and test; it changes what a person sees a
 
 Shared kit files (`src/ui/prim.tsx`, `src/ui/proto.tsx` apart from JobCard, `src/ui/Shell.tsx`, `RailNav.tsx`) belong to the lead.
 An owner who needs a new piece makes it in their own `ui/` folder.
+
+## What changed (2026-10-17 night, all gated: unit tests + 29 journeys + axe at 1280 and 390, deployed)
+
+| Area | Before | After |
+|---|---|---|
+| Frame | two rows of chrome on every page; two doors to the assistant; Money behind "All" | one line (place · company · role); "What is this page?" opens the notes under the bar; one "Ask about this page"; Money is rail place 06 |
+| Fields | grey fill, invisible on grey cards | white with a 3:1 border everywhere (`inputClass`) |
+| Forms | a refused submit wiped every field (React's reset) | ActForm puts the values back after a refusal; passwords still clear; act replies wrap at 52ch so they never squeeze a grid row |
+| Market | two "More moves" per card; filler per card; native filter row + Apply | one action + one More; price → title → code; chips that apply at once; rare filters folded; typical price said once |
+| My Work | "0 overdue" hero; duplicated moves | the next move as the one button; bands; one primary per card |
+| Inbox, Wire, Notifications | lists of rows | messenger list + chat room; one-line composer; grouped by day with categories |
+| Money | 5,000px, net figure, waterfall | You owe (with Fund it) → the money's road (you owe → held → paid → in your bank) → lists; payouts, invoices and how-it-works in tabs |
+| Job page | — | "Where the money is": five steps (promised → paid in → held → released → reached) with whose move it is |
+| Record | score dial and system words | "How the score of N is made": one bar of the three sources, four part cards with what would raise each, the score.ts formula unchanged |
+| Companies | text filters | chips; cards with delivered and score; Shortlist as the action; "How companies and jobs meet" |
+| Post a job | one long form | four numbered steps with a live market card and the typical price |
+| Studio, Settings, entry screens | long pages | plan by phase; settings in tabs (the tab follows `#section`); centred entry cards; verify is one big code box |
+| Assistant | big box, long button | chat thread with "Where that came from"; one Ask button, the cost said once |
+| Operator | six grey tiles; a money queue with invisible fields | a board (what waits on a person, the money's road with Your move, the job strip, every queue in a line, newest faults); the money queue as amount · who → whom · to do · form |
+
+Also fixed on the way: the job crumb said "Edit a job"; the platform page showed a stored drill note with a database password (redacted on read now); the restore drill failed on pg_dump 17 vs Postgres 16; the USDC sample job was 1.5m, not 1,500; a foreign invoice link was shown to non-parties; the shortlist added currencies together; the assistant's matcher took one shared word for a match.
