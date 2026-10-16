@@ -71,3 +71,23 @@ export async function overdueHeld(companyId: string) {
   const now = Date.now();
   return rows.map((r) => ({ code: r.code, title: r.title, daysOver: Math.max(0, Math.floor((now - new Date(r.deadline!).getTime()) / 86400_000)) }));
 }
+
+/** What a card adds to its row for this viewer: which of these jobs the company saved (so the card offers Unsave, not Save twice) and
+ *  how many companies other than the poster have opened each. Only ids the list already returned are asked about, so visibility holds. */
+export async function cardFacts(jobIds: string[], companyId: string | null | undefined) {
+  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>() };
+  const [saved, looks] = await Promise.all([
+    companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
+    db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
+      .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
+  ]);
+  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])) };
+}
+
+/** The company's saved jobs with what a job card draws (field hue, poster, dates): the same rows as savedOf, newest saved first. */
+export async function savedCards(companyId: string) {
+  const rows = await db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.posted_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "s.at"])
+    .where("s.company_id", "=", companyId).orderBy("s.at", "desc").execute();
+  return rows.map((r) => ({ ...r, price: BigInt(r.price) }));
+}

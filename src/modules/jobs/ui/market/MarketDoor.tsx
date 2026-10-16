@@ -24,16 +24,16 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
           <Label>The Market</Label>
         </div>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">What are you looking for?</h1>
-        <p className="text-[15px] max-w-[560px]">Say what you want, or take what somebody else wants done.</p>
-        <p className="text-[13px] max-w-[560px] opacity-90">{signedIn ? "Every open job you may see. Accept one and it is yours to deliver by its deadline; or post your own." : "Name your price and your date. Anyone can read these; join to act."}</p>
+        <p className="text-[16px] max-w-[560px]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read these; join to take one."}</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"}>Describe what you need</ButtonLink>
-          {member && <><ButtonLink href="/jobs/new" tone="dark">Post a job</ButtonLink><ButtonLink href="/market/saved" tone="quiet">Saved</ButtonLink></>}
+          {/* one filled button in view (design/21 rule 1); the others are doors */}
+          {member && <><ButtonLink href="/jobs/new" tone="line" className="!border-current">Post a job</ButtonLink><ButtonLink href="/market/saved" tone="line" className="!border-current">Saved</ButtonLink></>}
         </div>
       </div>
 
-      <div className="flex justify-center gap-10 md:gap-16 flex-wrap text-center">
-        <Fig size={40} value={door.open} label={door.open === 1 ? "open job you can read" : "open jobs you can read"} sub={door.withheld > 0 ? `${door.withheld} more are not yours to read` : undefined} className="justify-items-center" />
+      <div className="grid grid-cols-2 gap-4 md:flex md:justify-center md:gap-16 text-center">
+        <Fig size={40} value={door.open} label={door.open === 1 ? "open job you can read" : "open jobs you can read"} className="justify-items-center" />
         {money ? (
           <Fig size={40} prefix={money.symbol} value={money.figure} unit={money.unit} label="committed and unclaimed" className="justify-items-center"
             sub={others.length ? `plus ${others.map((o) => { const c = compact(o.total, o.currency); return `${c.symbol}${c.figure}${c.unit}`; }).join(", ")}` : main!.currency !== "GBP" ? main!.currency : undefined} />
@@ -58,7 +58,7 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
       {door.byField.length > 0 ? (
         <div className="grid gap-2">
           <StackBar height={12} parts={door.byField.map((f) => ({ label: f.id === activeField ? `${f.name} (shown)` : f.name, value: f.n, hue: f.hue.solid, href: fieldHref(f.id) }))} />
-          <span className="text-[12px]">Width is what is open in each field. Each name opens that field.</span>
+          <span className="text-[12.5px]">Width is what is open in each field; a name shows only that field.</span>
         </div>
       ) : (
         <span className="text-[13px] text-center">Nothing is open yet, so there is no spread by field to draw.</span>

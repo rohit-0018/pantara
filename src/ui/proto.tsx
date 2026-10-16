@@ -229,28 +229,45 @@ export function Dial({ value, max = 100, size = 120, hue = "var(--color-verified
 /* ── Cards ────────────────────────────────────────────────────────────────── */
 
 /** A job card: the left rule is the field, the mark is the state, the price sits at the right, the deadline bar runs under it. */
-export function JobCard({ code, title, state, field, price, currency = "GBP", deadline, from, by, byHref, href, note, action, wide, className, children }: {
+export function JobCard({ code, title, state, field, price, currency = "GBP", deadline, from, by, byHref, href, note, action, wide, className, children, tags }: {
   code: string; title: string; state: string; field: { id: string; name?: string; hue: Hue }; price?: bigint | number | string | null; currency?: string; deadline?: string | Date | null; from?: string | Date | null;
   by?: React.ReactNode; byHref?: string; href: string; note?: React.ReactNode; action?: React.ReactNode; wide?: boolean; className?: string; children?: React.ReactNode;
+  /** small facts that sit on the code's line (a demo mark, how many looked) */ tags?: React.ReactNode;
 }) {
   const h = stateHue(state);
+  const who = by && (byHref ? <Link href={byHref} className="hover:underline truncate min-w-0 font-semibold" style={{ color: "var(--color-ink-2)" }}>{by}</Link> : <span className="truncate min-w-0">{by}</span>);
   return (
-    <article className={clsx("relative rounded-[20px] bg-surface p-5 grid gap-3 min-w-0", wide && "md:col-span-2", state === "paid" && "bg-sunk", className)} style={{ boxShadow: `inset 4px 0 0 ${field.hue.solid}` }}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} />
-          <span className="font-mono text-[11.5px]" style={{ color: "var(--color-ink-3)" }}>{code}</span>
-          <StateMark state={state} size="sm" />
-        </div>
-        {price !== undefined && price !== null && <Money minor={price} currency={currency} size={17} />}
+    // one card, three volumes: the price is the figure, the title is the claim, everything else is small (design/21 rule 4)
+    <article className={clsx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", wide && "md:col-span-2", state === "paid" && "bg-sunk", className)} style={{ boxShadow: `inset 5px 0 0 ${field.hue.solid}` }}>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="flex items-center gap-2 min-w-0">
+          <FieldMark id={field.id} hue={field.hue} size={22} />
+          {field.name && <span className="text-[12.5px] font-semibold truncate" style={{ color: field.hue.deep }}>{field.name}</span>}
+        </span>
+        <StateMark state={state} size="sm" className="shrink-0" />
       </div>
-      <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.05] text-[18px] hover:underline" style={{ color: "var(--color-ink)" }}>{title}</Link>
+      <div className="grid gap-1.5 min-w-0">
+        {price !== undefined && price !== null && <Money minor={price} currency={currency} size={28} weight={800} className="font-display leading-none" />}
+        <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[18px] hover:underline [overflow-wrap:anywhere]" style={{ color: "var(--color-ink)" }}>{title}</Link>
+        <span className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><span className="font-mono">{code}</span>{tags}</span>
+      </div>
       {children}
-      {deadline && <div className="grid gap-1"><Deplete from={from} to={deadline} hue={h.solid} /><div className="flex justify-between text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><Clock to={deadline} fallback={note ? String(note) : "due"} />{by && (byHref ? <Link href={byHref} className="hover:underline truncate">{by}</Link> : <span className="truncate">{by}</span>)}</div></div>}
-      {!deadline && (note || by) && <div className="flex justify-between gap-2 text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><span>{note}</span>{by && (byHref ? <Link href={byHref} className="hover:underline truncate">{by}</Link> : <span className="truncate">{by}</span>)}</div>}
-      {action && <div className="flex gap-2 flex-wrap pt-1">{action}</div>}
+      {deadline && <div className="grid gap-1.5"><Deplete from={from} to={deadline} hue={h.solid} /><div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><TimeLeft to={deadline} fallback={note ? String(note) : "due"} />{who}</div></div>}
+      {!deadline && (note || by) && <div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><span>{note}</span>{who}</div>}
+      {action && <div className="flex gap-2 flex-wrap items-start pt-1 empty:hidden">{action}</div>}
     </article>
   );
+}
+
+/** Time left in days while there are days; the ticking clock only in the last two, where seconds matter. */
+function TimeLeft({ to, fallback }: { to: string | Date; fallback: string }) {
+  // eslint-disable-next-line react-hooks/purity -- a snapshot of the moment the page was rendered, like the bar above it
+  const ms = new Date(to).getTime() - Date.now();
+  const days = Math.floor(Math.abs(ms) / 86400_000);
+  if (Number.isNaN(ms)) return <span>{fallback}</span>;
+  if (ms < 0 && days >= 1) return <span className="font-semibold" style={{ color: "var(--color-disputed-deep)" }}>{days} {days === 1 ? "day" : "days"} over</span>;
+  if (ms > 0 && days >= 2) return <span className="whitespace-nowrap">{days} days left</span>;
+  return <Clock to={to} fallback={fallback} />;
 }
 
 /** A band: a titled group of cards on the page, with its count and one line of what it is. */
