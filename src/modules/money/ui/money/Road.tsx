@@ -44,8 +44,8 @@ export function Road({ d }: { d: MoneyBoard }) {
     { name: "Paid", says: "Released by both ticks. Paid to you is after the fee; paid by you is the whole price.", tone: TONE.received, lines: [
       { href: "/money#settled", label: "paid to you", by: d.direction.received, n: d.received.length },
       { href: "/money#settled", label: "paid by you", by: d.direction.paidOut, n: d.paidOut.length },
-      { href: "/money#settled", label: "released, on its way to you", by: d.direction.sendingToYou, n: d.beingSent.filter((r) => !r.iAmPayer).length, exact: true, only: true },
-      { href: "/money#settled", label: "released, being sent to the holder", by: d.direction.sendingFromYou, n: d.beingSent.filter((r) => r.iAmPayer).length, exact: true, only: true },
+      { href: "/money#settled", label: "released to your balance, being confirmed", by: d.direction.sendingToYou, n: d.beingSent.filter((r) => !r.iAmPayer).length, exact: true, only: true },
+      { href: "/money#settled", label: "released to the holder, being confirmed", by: d.direction.sendingFromYou, n: d.beingSent.filter((r) => r.iAmPayer).length, exact: true, only: true },
     ] },
     // paid to you = ready to pay out + payouts asked for + sent to your bank, so each part is named
     { name: "In your bank", says: "Sent on to an account you named.", tone: TONE.available, lines: [

@@ -93,9 +93,9 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await po.goto("/ops/money");
   const row = po.locator("article", { hasText: code });
   await row.locator('input[name="reference"]').fill("TRF-JOURNEY-1");
-  await row.getByRole("button", { name: "Sent to payee" }).click();
-  await expect(po.getByText(/Nothing waiting in: .*Releases to send/)).toBeVisible();
-  await expect(po.getByText(`${code} recorded as paid out with reference TRF-JOURNEY-1.`)).toBeVisible(); // the row left; the sentence stayed
+  await row.getByRole("button", { name: "Confirm the release" }).click();
+  await expect(po.getByText(/Nothing waiting in: .*Releases to confirm/)).toBeVisible();
+  await expect(po.getByText(`${code} release confirmed with reference TRF-JOURNEY-1; it is in the holder's balance.`)).toBeVisible(); // the row left; the sentence stayed
 
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();

@@ -92,7 +92,7 @@ function settled(rows: Delivery[]) {
 export function Figures({ r }: { r: RecordView }) {
   const s = settled(r.deliveries);
   const people = new Set(r.deliveries.map((d) => d.poster_handle)).size;
-  const c = s.lead ? compact(s.lead.minor, s.lead.currency) : null;
+  const c = s.lead ? compact(s.lead.minor, s.lead.currency, false, true) : null;
   const box = "rounded-[20px] bg-surface p-5 md:p-6";
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

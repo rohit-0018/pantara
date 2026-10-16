@@ -14,3 +14,4 @@ describe("restore drill", () => {
     expect(redactSecrets("pg_restore -d postgresql://pantara:hunter2@host/db")).toBe("pg_restore -d postgresql://pantara:***@host/db");
   });
 });
+

@@ -106,7 +106,7 @@ export const recordRelease = defineAct({
     may(actor, "operator", null);
     const h = await finaliseRelease(tx, input.holdId, input.reference, actor.personId);
     await audit(tx, actor, "money.recordRelease", "hold", h.id, input.reference, { payeeMinor: h.payee_minor?.toString() });
-    return did(`${h.code} recorded as paid out with reference ${input.reference}.`, { href: "/ops/money" });
+    return did(`${h.code} release confirmed with reference ${input.reference}; it is in the holder's balance.`, { href: "/ops/money" });
   },
 });
 

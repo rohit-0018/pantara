@@ -50,7 +50,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 </span>
                 {h.releasePending && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
-                    Being sent · {h.iAmPayer ? `released; Pantara is sending it to ${h.payee_name ?? "the holder"}` : "on its way to you"}
+                    Released · {h.iAmPayer ? `released to ${h.payee_name ?? "the holder"}; Pantara is confirming it` : "in your balance; Pantara is confirming it"}
                   </span>
                 )}
                 {w && (

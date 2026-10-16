@@ -43,7 +43,7 @@ export async function dashboard(companyId: string) {
   const received = settled.filter((r) => !r.iAmPayer);
   const paidOut = settled.filter((r) => r.iAmPayer);
   const refunds = holds.filter((r) => r.state === "refunded");
-  // released by both ticks but not yet sent on: no longer held, so the lists show it as paid, "being sent" (paidIn/heldForYou keep it)
+  // released by both ticks, not yet confirmed by the operator: no longer held, so the lists show it as released, "being confirmed" (paidIn/heldForYou keep it)
   const beingSent = holds.filter((r) => r.releasePending);
   const paidInHeld = paidIn.filter((r) => !r.releasePending);
   const heldForYouNow = heldForYou.filter((r) => !r.releasePending);

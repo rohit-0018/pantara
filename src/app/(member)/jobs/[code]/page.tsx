@@ -26,6 +26,9 @@ import { ActForm } from "@/ui/ActForm";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
 
+/** "Halide Audits' tick", not "Halide Audits's". */
+const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+
 // an offer or an invitation is between the poster and one company; a third reader sees the job's road, not who bid on it
 const BETWEEN_TWO = new Set(["job.counter_offered", "job.counter_decided", "job.invited", "job.invitation_declined"]);
 const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
@@ -130,7 +133,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // ── who it waits on, said once ──
   const waitingOn = job.state === "open" ? "A company to accept it. Nobody has taken it, so there is no tick to wait for."
     : job.state === "accepted" ? (hold?.state === "pending" ? `${job.poster_name} to fund the hold` : `${holder} to deliver`)
-    : job.state === "delivered" ? (!holderTick && !posterTick ? "Both sides' ticks" : !holderTick ? `${holder}'s tick` : `${job.poster_name}'s tick`)
+    : job.state === "delivered" ? (!holderTick && !posterTick ? "Both sides' ticks" : !holderTick ? `${possessive(holder)} tick` : `${possessive(job.poster_name)} tick`)
     : job.state === "confirmed" && holdsFunds ? "The held money to reach the holder"
     : job.state === "disputed" ? "An operator to decide the dispute"
     : null;

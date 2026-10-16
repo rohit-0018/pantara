@@ -131,7 +131,7 @@ export const TOOLS: Tool[] = [
         tick.length > 0 && `Waiting on your tick: ${sums(by(tick, (h) => h.amount))}${who(tick, false)}, already paid in and held`,
         `You paid in, held: ${sums(d.direction.paidInHeld)}`,
         `Owed to you: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true)}${d.heldForYouNow.length ? ", before the fee" : ""}`,
-        d.beingSent.length > 0 && `Released, being sent: ${sums(by(d.beingSent, (h) => (h.iAmPayer ? h.amount : h.payeeMinor ?? h.amount)))}`,
+        d.beingSent.length > 0 && `Released, being confirmed: ${sums(by(d.beingSent, (h) => (h.iAmPayer ? h.amount : h.payeeMinor ?? h.amount)))}`,
         `Paid to you: ${sums(d.direction.received)}${d.received.length ? ", after the fee" : ""}`,
         `Paid by you: ${sums(d.direction.paidOut)}`,
         `Ready to pay out: ${sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v !== 0n)))}`,

@@ -15,7 +15,7 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
   door: Door; signedIn: boolean; member: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
 }) {
   const [main, ...others] = door.committed;
-  const money = main ? compact(main.total, main.currency) : null;
+  const money = main ? compact(main.total, main.currency, false, true) : null;
   return (
     <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-7">
       <div className="grid justify-items-center text-center gap-3">

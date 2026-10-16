@@ -1,6 +1,7 @@
 // The door of My Work: which one bites first. The most pressing count large (overdue, else waiting on you), what is owed and at
 // risk, the move on the job that bites first as the page's one bright button, the next job up, and the lane of every deadline.
 import Link from "next/link";
+import { daysTo } from "@/modules/jobs/job-queries";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { PRoom, Label, Fig, FieldMark, StateMark, Deplete, Money, compact } from "@/ui/proto";
@@ -14,14 +15,14 @@ const DAY = 86400_000;
 
 function MoneyFig({ m, label }: { m: WorkBoard["owed"]; label: string }) {
   if (!m.lead) return <Fig value="0" label={label} size={30} tone="var(--color-brand-ink)" />;
-  const c = compact(m.lead.minor, m.lead.currency);
+  const c = compact(m.lead.minor, m.lead.currency, false, true);
   return <Fig value={c.figure} prefix={c.symbol} unit={c.unit} label={label} size={30} tone="var(--color-brand-ink)" sub={m.others > 0 ? `plus jobs in ${m.others} other currenc${m.others === 1 ? "y" : "ies"}` : undefined} />;
 }
 
 export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
   const held = b.side === "held";
   const n = b.nearest;
-  const days = n?.deadline ? Math.ceil((new Date(n.deadline).getTime() - b.now) / DAY) : null;
+  const days = n?.deadline ? daysTo(new Date(n.deadline), new Date(b.now)) : null; // the one day count every card uses
   const first = b.firstToAct;
   const canAct = allowed(actor, "company.act", null).ok; // a viewer is sent to read the job, not to a move it cannot make
   const act = first?.move

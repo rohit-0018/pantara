@@ -13,7 +13,7 @@ type Gate = { ok: true } | { ok: false; why: string };
 
 export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   const h = s.hue;
-  const vol = compact(s.produced.gbp, "GBP");
+  const vol = compact(s.produced.gbp, "GBP", false, true);
   return (
     <PRoom tone="hue" hue={h} className="grid gap-7">
       <div className="flex justify-between gap-8 flex-wrap items-end">

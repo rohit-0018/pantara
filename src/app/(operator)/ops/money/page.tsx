@@ -38,7 +38,7 @@ export default async function OpsMoney() {
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "The payer opened the payment instructions; nobody has said the money was sent. Look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
     { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length, says: "Frozen by a disagreement. Read the job and its room, then release, refund or split. Both sides see your reason." },
-    { id: "releases", title: "Releases to send", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked. Send the money to the payee, then record the transfer reference." },
+    { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
     { id: "payouts", title: "Payouts asked for", hue: "#0a6e40", n: q.payouts.length, says: "A company asked to take its available balance out. Send it to the named account, then record it." },
     { id: "plans", title: "Plan payments to confirm", hue: "#2f6fed", n: plans.length, says: "A company paid for a plan by transfer. Confirm it and the plan starts." },
@@ -79,8 +79,8 @@ export default async function OpsMoney() {
         </Item>))}</section>}
 
       {q.releases.length > 0 && <section id="releases" className="grid gap-3 scroll-mt-6">{head("releases")}{q.releases.map((h) => (
-        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`send it to ${h.payee_name ?? "the payee"}, then record the transfer reference.`}>
-          <ActForm action={recordReleaseAction} submit="Sent to payee" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>
+        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`confirm it into ${h.payee_name ?? "the payee"}'s balance. Their bank gets it when they ask for a payout, not now.`}>
+          <ActForm action={recordReleaseAction} submit="Confirm the release" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
         </Item>))}</section>}
 
       {q.refunds.length > 0 && <section id="refunds" className="grid gap-3 scroll-mt-6">{head("refunds")}{q.refunds.map((h) => (

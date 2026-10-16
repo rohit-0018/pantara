@@ -78,7 +78,7 @@ export async function overdueHeld(companyId: string) {
  *  how many companies other than the poster have opened each. Only ids the list already returned are asked about, so visibility holds. */
 export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const companyId = actor?.companyId;
-  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), identityOnly: new Set<string>() };
+  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), identityOnly: new Set<string>(), blocked: new Set<string>() };
   const [saved, looks, trust] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
@@ -88,8 +88,11 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
   // the open jobs whose Accept only the member's identity check holds back: the card sends them to the check instead
   const gated = trust && !trust.identityPassed
     ? await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select(["jobs.id", "jobs.company_id", "jobs.field_id", "f.requires_licence_kind"]).where("jobs.id", "in", jobIds).where("jobs.state", "=", "open").execute() : [];
-  const identityOnly = new Set(gated.filter((j) => { const v = acceptVerdict(actor!, j, trust!); return !v.ok && v.identityOnly; }).map((j) => j.id));
-  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), identityOnly };
+  const verdicts = gated.map((j) => ({ id: j.id, v: acceptVerdict(actor!, j, trust!) }));
+  const identityOnly = new Set(verdicts.filter(({ v }) => !v.ok && v.identityOnly).map(({ id }) => id));
+  // any other refusal (a licence, a check and something else): the card sends the member to the job's reason instead of an Accept that refuses
+  const blocked = new Set(verdicts.filter(({ v }) => !v.ok && !v.identityOnly).map(({ id }) => id));
+  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), identityOnly, blocked };
 }
 
 /** The company's saved jobs with what a job card draws (field hue, poster, dates): the same rows as savedOf, newest saved first. */

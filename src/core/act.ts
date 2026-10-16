@@ -58,7 +58,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const parsed = def.input.safeParse(raw);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
-      return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : `${first.path.join(".") || "input"}: ${first.message}`) : "That input is not right.", code: "input" };
+      return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : plainIssue(first.path, first.message)) : "That input is not right.", code: "input" };
     }
     const input = parsed.data;
     // 2. actor
@@ -160,3 +160,22 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
 }
 
 export { Refused };
+
+// A schema message nobody wrote for people ("fieldId: String must contain at least 2 character(s)") said in words: the field by the
+// name its form gives it, the rule in a sentence (walkthrough 2026-10-17). A message written by hand ends with a stop and passes as it is.
+const NAMES: Record<string, string> = { fieldId: "Field", jobTypeCode: "Job type", companyId: "Company", jobId: "Job", holdId: "Hold", upfrontPct: "Up front, %", toCompanyId: "Their handle" };
+export function plainIssue(path: PropertyKey[], message: string): string {
+  const parts = path.map(String);
+  const crit = parts[0] === "criteria" && /^\d+$/.test(parts[1] ?? "") ? `Criterion ${Number(parts[1]) + 1}` : null;
+  const last = parts.filter((x) => !/^\d+$/.test(x)).pop() ?? "";
+  const name = crit ?? NAMES[last] ?? (last ? last.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()) : "That");
+  const min = /at least (\d+) character/.exec(message);
+  const rule = min ? (Number(min[1]) <= 2 ? "is needed" : `needs at least ${min[1]} characters`)
+    : /^Required$/i.test(message) ? "is needed"
+    : /at most (\d+) character/.test(message) ? `is too long (at most ${/at most (\d+)/.exec(message)![1]} characters)`
+    : /Invalid enum|Invalid option/i.test(message) ? "is not one of the choices"
+    : /Expected number|nan/i.test(message) ? "must be a number"
+    : /Invalid date/i.test(message) ? "is not a date"
+    : message.charAt(0).toLowerCase() + message.slice(1);
+  return `${name} ${rule}.`;
+}

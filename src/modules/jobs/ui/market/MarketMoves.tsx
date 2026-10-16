@@ -23,7 +23,7 @@ function More({ children }: { children: React.ReactNode }) {
 }
 
 /** `needsCheck`: Accept is held back only by the member's identity check; the card sends them to the check, not to a refusal. */
-export function MarketMoves({ job, actor, saved, needsCheck = false }: { job: ControlJob; actor: Actor | null; saved: boolean; needsCheck?: boolean }) {
+export function MarketMoves({ job, actor, saved, needsCheck = false, blocked = false }: { job: ControlJob; actor: Actor | null; saved: boolean; needsCheck?: boolean; /** Accept would refuse for another reason: the card links to it */ blocked?: boolean }) {
   if (!actor?.companyId) return null;
   if (!allowed(actor, "company.act", null).ok) return null; // a viewer reads; the page says why once
   const poster = actor.companyId === job.company_id;
@@ -34,13 +34,14 @@ export function MarketMoves({ job, actor, saved, needsCheck = false }: { job: Co
     <div className="flex gap-2 flex-wrap items-start w-full">
       {needsCheck
         ? <ButtonLink href="/settings#verification" tone="dark">Get verified to take work</ButtonLink>
+        : blocked ? <ButtonLink href={`/jobs/${job.code}#act`} tone="line">See why you cannot take it</ButtonLink>
         : <ActForm action={A.acceptAction} submit="Accept" tone="dark" className={BARE}>{hidden}</ActForm>}
       <More>
         {saved
           ? <ActForm action={A.unsaveJobAction} submit="Unsave" tone="line" follow={false} className={BARE}>{hidden}<p className="text-[12.5px] text-ink-2">Saved: it waits under Market → Saved.</p></ActForm>
           : <ActForm action={A.saveJobAction} submit="Save for later" tone="line" follow={false} className={BARE}>{hidden}</ActForm>}
         {/* other terms go through the same accept rule, so they wait for the check too */}
-        {!needsCheck && <ActForm action={A.counterOfferAction} submit="Propose different terms" tone="line" className={STACK}>
+        {!needsCheck && !blocked && <ActForm action={A.counterOfferAction} submit="Propose different terms" tone="line" className={STACK}>
           {hidden}
           <Field label="Your price"><Input name="price" inputMode="decimal" /></Field>
           <Field label="Your deadline"><Input name="deadline" type="datetime-local" /></Field>

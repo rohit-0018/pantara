@@ -16,8 +16,8 @@ const ROAD = [
   { key: "claimed", name: "Transfer to look for", says: "The payer has the reference. When money arrives with it, confirm receipt.", who: "You", you: true, hue: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" } },
   { key: "held", name: "Held", says: "Pantara holds it. It moves only when both sides tick.", who: "The two parties", you: false, hue: { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" } },
   { key: "frozen", name: "Frozen", says: "A dispute stopped it. You decide: release, refund or split.", who: "You", you: true, hue: { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" } },
-  { key: "to_send", name: "To send", says: "Released or refunded. Send it and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "#efeaff", deep: "#4a2fb8" } },
-  { key: "sent", name: "Reached the holder", says: "Sent, with its reference. Nothing more to do.", who: "Nobody", you: false, hue: { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40" } },
+  { key: "to_send", name: "To confirm or send", says: "Released: confirm it into the holder's balance (their payout sends it on). Refunded: send it back and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "#efeaff", deep: "#4a2fb8" } },
+  { key: "sent", name: "Reached the holder", says: "In the holder's balance, with its reference. A payout takes it to their bank.", who: "Nobody", you: false, hue: { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40" } },
 ] as const;
 
 function Amount({ list, size = 17 }: { list: Amounts | undefined; size?: number }) {
@@ -35,7 +35,7 @@ export default async function OpsHome() {
     // a payer funding by bank transfer is told to ask support for the account until this is set (walkthrough 2026-10-17)
     ...(bank ? [] : [{ label: "Bank details to publish", n: 1, href: "/ops/settings", says: "Payers choosing bank transfer see no account to pay into. Publish the account on Host settings." }]),
     { label: "Transfers to look for", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer has the payment instructions. Nothing is held until money arrives and you confirm it." },
-    { label: "Money to send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Released holds and payouts members asked for. Send each one, then record the reference." },
+    { label: "Money to confirm or send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Releases to confirm into balances; refunds and payouts to send to a bank, each with its reference." },
     { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },
     { label: "Identity checks", n: c.pendingChecks, href: "/ops/checks", says: "A person or company sent proof. Pass or fail it. Some fields need a pass before anyone can hold a job." },
     { label: "Reports and appeals", n: b.reports + b.appeals, href: "/ops/reports", says: "Members reported a job, post or company, or appealed a decision." },

@@ -77,7 +77,7 @@ export default async function Home() {
   const high = series.weeks.reduce((m, w) => (w.total > m ? w.total : m), 0n);
   const places = PLACES.map((g) => ({ ...g, items: g.paths.map((path) => ({ path, g: guideFor(path) })).filter((x) => x.g) }));
   const placeCount = places.reduce((t, g) => t + g.items.length, 0);
-  const settledFig = settled ? compact(settled.total, settled.currency) : null;
+  const settledFig = settled ? compact(settled.total, settled.currency, false, true) : null;
 
   return (
     <div className="grid gap-10 md:gap-14 pt-2 min-w-0">
