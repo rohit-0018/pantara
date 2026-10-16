@@ -60,9 +60,10 @@ test("the holder accepts from the market; it is on their work list at once; the 
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
-  const row = po.getByText(code).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
-  await row.getByRole("button", { name: "Received" }).click();
-  await expect(po.getByText("Receipts to confirm · 0")).toBeVisible();
+  const row = po.locator("article", { hasText: code }); // one queue item per hold
+  await row.getByRole("button", { name: "Confirm it arrived" }).click();
+  await expect(po.getByText(/Nothing waiting in: .*Transfers to confirm/)).toBeVisible(); // the queue emptied
+  await expect(po.locator("article", { hasText: code })).toHaveCount(0);
   await pp.goto("/money");
   await expect(pp.getByText("Paid in, waiting on confirmation or a dispute · 1")).toBeVisible();
   await pp.getByRole("link", { name: /Paid in, waiting/ }).click(); // every figure opens the jobs behind it
@@ -90,10 +91,10 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
-  const row = po.getByText(code).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  const row = po.locator("article", { hasText: code });
   await row.locator('input[name="reference"]').fill("TRF-JOURNEY-1");
   await row.getByRole("button", { name: "Sent to payee" }).click();
-  await expect(po.getByText("Releases to send · 0")).toBeVisible();
+  await expect(po.getByText(/Nothing waiting in: .*Releases to send/)).toBeVisible();
   await expect(po.getByText(`${code} recorded as paid out with reference TRF-JOURNEY-1.`)).toBeVisible(); // the row left; the sentence stayed
 
   await pp.goto(`/jobs/${code}`);

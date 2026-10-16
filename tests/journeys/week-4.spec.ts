@@ -93,10 +93,10 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await expect(pa.locator("span", { hasText: /^Pending payment$/ })).toBeVisible(); // the plan pill, not the panel's word list
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
-  const card = po.getByText(`${poster.company} → `).locator("xpath=ancestor::*[contains(@class,'py-3')][1]");
+  const card = po.locator("article", { hasText: `${poster.company} → ` });
   await card.getByLabel("Reference").fill("BANK-REF-1");
   await card.getByRole("button", { name: "Payment received" }).click();
-  await expect(po.getByText("Plan payments to confirm · 0")).toBeVisible();
+  await expect(po.getByText(/Nothing waiting in: .*Plan payments to confirm/)).toBeVisible();
   await pa.goto("/societies/new");
   await pa.getByLabel("Name").fill(`Room 3 of ${poster.handle}`);
   await pa.getByLabel("Address").fill(`${poster.handle}-r3`);
