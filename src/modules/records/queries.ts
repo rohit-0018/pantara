@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
 import { computeScore, type Components } from "./score";
-import { SECTIONS } from "./schema";
+import { sectionOrder } from "./schema";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
 
@@ -56,7 +56,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   const byPoster = new Map<string, number>();
   for (const d of deliveries) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
   const concentration = deliveries.length ? Math.max(...byPoster.values()) / deliveries.length : 0;
-  const order = sections.length ? sections : SECTIONS.map((s, i) => ({ section: s, position: i, shown: true }));
+  const order = sectionOrder(sections); // computed sections come back shown whatever is stored, for every path that reads the record
   return {
     company: {
       id: company.id, handle: company.handle, name: company.name, kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,

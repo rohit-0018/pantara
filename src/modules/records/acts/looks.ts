@@ -3,7 +3,8 @@ import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
-import { SetVisibilityInput, SetSectionsInput, SetHeadlineInput, JobIdInput, SetScoreAudienceInput, ToggleInput } from "../schema";
+import { audienceWords, fieldWords } from "@/core/visibility";
+import { SetVisibilityInput, SetSectionsInput, SetHeadlineInput, JobIdInput, SetScoreAudienceInput, ToggleInput, COMPUTED_SECTIONS } from "../schema";
 
 async function ownDelivery(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], companyId: string, jobId: string) {
   const j = await tx.selectFrom("jobs").select(["id", "code"]).where("id", "=", jobId).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
@@ -19,7 +20,7 @@ export const setVisibility = defineAct({
     may(actor, "company.edit", null);
     await tx.insertInto("record_visibility").values({ company_id: actor.companyId!, field: input.field, audience: input.audience }).onConflict((oc) => oc.columns(["company_id", "field"]).doUpdateSet({ audience: input.audience })).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { visibility: { [input.field]: input.audience } } });
-    return did(`${input.field}: ${input.audience === "nobody" ? "hidden from everyone but you" : `shown to ${input.audience}`}. Every page that renders your record obeys this.`, { href: "/settings#record" });
+    return did(`${fieldWords(input.field)}: ${input.audience === "nobody" ? "hidden from everyone but you" : `shown to ${audienceWords(input.audience)}`}. Every page that renders your record obeys this.`, { href: "/settings#record" });
   },
 });
 
@@ -30,8 +31,10 @@ export const setSections = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     await tx.deleteFrom("record_sections").where("company_id", "=", actor.companyId!).execute();
-    await tx.insertInto("record_sections").values(input.sections.map((s, i) => ({ company_id: actor.companyId!, section: s.section, position: i, shown: s.shown }))).execute();
-    await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { sections: input.sections } });
+    // a computed section is stored shown whatever the form sent: it is not the member's to hide (SPEC §How a record looks · 11, U6)
+    const sections = input.sections.map((s) => ({ section: s.section, shown: s.shown || COMPUTED_SECTIONS.includes(s.section) }));
+    await tx.insertInto("record_sections").values(sections.map((s, i) => ({ company_id: actor.companyId!, section: s.section, position: i, shown: s.shown }))).execute();
+    await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { sections } });
     return did("Section order saved.", { href: "/record" });
   },
 });
@@ -96,7 +99,7 @@ export const setScoreAudience = defineAct({
     may(actor, "company.edit", null);
     await tx.updateTable("companies").set({ score_audience: input.audience }).where("id", "=", actor.companyId!).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { scoreAudience: input.audience } });
-    return did(`Your score shows to ${input.audience}.`, { href: "/settings#record" });
+    return did(`Your score shows to ${audienceWords(input.audience)}.`, { href: "/settings#record" });
   },
 });
 export const toggleViewers = defineAct({

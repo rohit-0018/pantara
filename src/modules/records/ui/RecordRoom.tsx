@@ -1,9 +1,9 @@
 // Settings → Record: what shows, to whom, in which order; documents, licences, credentials (SPEC §How a record looks · 1–7, 10).
 import type { Actor } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { HIDEABLE_FIELDS } from "@/core/visibility";
+import { HIDEABLE_FIELDS, fieldWords } from "@/core/visibility";
 import { recordFor, credentialsOf, licencesToConfirm } from "../queries";
-import { SECTIONS } from "../schema";
+import { SECTIONS, COMPUTED_SECTIONS, SECTION_WORDS } from "../schema";
 import { Field, Input, Select, Textarea, Mono, Pill } from "@/ui/prim";
 import { PRoom, Label, H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
@@ -28,8 +28,8 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           <Label>Who sees each field</Label>
           <div className="grid gap-1.5 mt-2">{HIDEABLE_FIELDS.map((f) => (
             <ActForm gate={gate()} key={f} action={A.setVisibilityAction} submit="Set" keep tone="line" follow={false} className="grid grid-cols-[1fr_130px_auto] gap-2 items-center text-[13px]">
-              <input type="hidden" name="field" value={f} /><span>{f.replace("_", " ")}</span>
-              <Select name="audience" aria-label={`Who sees ${f.replace("_", " ")}`} defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
+              <input type="hidden" name="field" value={f} /><span>{fieldWords(f)}</span>
+              <Select name="audience" aria-label={`Who sees ${fieldWords(f).toLowerCase()}`} defaultValue={r.visibility[f] ?? "public"} className="py-1.5"><option value="public">everyone</option><option value="members">members</option><option value="counterparties">counterparties</option><option value="nobody">nobody</option></Select>
             </ActForm>
           ))}</div>
           <p className="text-[12px] text-ink-2 mt-2">The score, deliveries, concentration and &quot;since&quot; are computed and cannot be hidden.</p>
@@ -38,8 +38,11 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         <div className="rounded-[20px] bg-sunk p-5 min-w-0">
           <Label>Sections and order</Label>
           <ActForm gate={gate()} action={A.setSectionsAction} submit="Save order" tone="line" follow={false} className="mt-2 grid gap-2 text-[13px]">
-            <div><div className="text-[12.5px] text-ink-2 mb-1">Order, first to last</div><OrderList name="order" items={r.sections.map((s) => ({ id: s.section, label: s.section }))} /></div>
-            <div className="grid gap-1">{SECTIONS.map((s) => <label key={s} className="flex gap-2"><input type="checkbox" name="shown" value={s} defaultChecked={r.sections.find((x) => x.section === s)?.shown ?? true} />{s}</label>)}</div>
+            <div><div className="text-[12.5px] text-ink-2 mb-1">Order, first to last</div><OrderList name="order" items={r.sections.map((s) => ({ id: s.section, label: SECTION_WORDS[s.section] }))} /></div>
+            <div className="grid gap-1"><div className="text-[12.5px] text-ink-2">Shown on your record</div>{SECTIONS.map((s) => COMPUTED_SECTIONS.includes(s)
+              ? <label key={s} className="flex gap-2 text-ink-2"><input type="checkbox" checked disabled readOnly />{SECTION_WORDS[s]}, always shown</label>
+              : <label key={s} className="flex gap-2"><input type="checkbox" name="shown" value={s} defaultChecked={r.sections.find((x) => x.section === s)?.shown ?? true} />{SECTION_WORDS[s]}</label>)}</div>
+            <p className="text-[12px] text-ink-2">Your delivered work, its figures and concentration, and the score are computed by Pantara, so they cannot be hidden to flatter the record. You choose only who reads the score, under Who sees each field.</p>
           </ActForm>
           <ActForm gate={gate()} action={A.attachProfileAction} submit="Save" keep tone="line" follow={false} className="mt-3"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={r.company.personal_profile_attached} /> {r.company.kind === "individual" ? "Show your personal profile on your record" : "Show personal profiles alongside the company record"}</label></ActForm>
           <ActForm gate={gate()} action={A.toggleViewersAction} submit="Save" keep tone="line" follow={false} className="mt-2"><label className="flex gap-2 text-[13px]"><input type="checkbox" name="on" defaultChecked={!!r.views} /> Show me how many people opened my record, and from where</label></ActForm>

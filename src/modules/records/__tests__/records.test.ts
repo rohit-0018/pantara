@@ -82,10 +82,17 @@ describe("the resolver", () => {
     await toggleViewers({ on: true }, { actor: me.actor });
     expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
     await setHeadline({ headline: "We ship indexers", summary: "Three people, one trade." }, { actor: me.actor });
-    await setSections({ sections: [{ section: "score", shown: true }, { section: "deliveries", shown: true }, { section: "about", shown: false }] }, { actor: me.actor });
+    expect(await setSections({ sections: [{ section: "score", shown: true }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "input" }); // the score is not an orderable section
+    await setSections({ sections: [{ section: "deliveries", shown: false }, { section: "about", shown: false }] }, { actor: me.actor });
     const r = (await recordFor(me.co.handle, null))!;
     expect(r.company.headline).toBe("We ship indexers");
-    expect(r.sections.map((s) => [s.section, s.shown])).toEqual([["score", true], ["deliveries", true], ["about", false]]);
+    // the computed delivery history cannot be hidden: the act stores it shown, and the rest follow in their default order
+    expect(r.sections.map((s) => [s.section, s.shown])).toEqual([["deliveries", true], ["about", false], ["documents", true], ["vouches", true], ["people", true]]);
+    // a hide stored before this rule (or written by hand) is ignored on the read, and an old "score" row is dropped
+    await db().updateTable("record_sections").set({ shown: false }).where("company_id", "=", me.co.id).where("section", "=", "deliveries").execute();
+    await db().insertInto("record_sections").values({ company_id: me.co.id, section: "score", position: 9, shown: false }).execute();
+    expect((await recordFor(me.co.handle, null))!.sections.find((s) => s.section === "deliveries")?.shown).toBe(true);
+    expect((await recordFor(me.co.handle, null))!.sections.map((s) => s.section)).not.toContain("score");
     const a = await settle(other, me); const b = await settle(other, me);
     expect(await pinJob({ jobId: a.jobId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-yours" });
     expect((await pinJob({ jobId: b.jobId }, { actor: me.actor })).ok).toBe(true);
