@@ -11,6 +11,7 @@ import { uploadDocument, declareLicence, confirmLicence } from "../acts/document
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken } from "../queries";
+import { confirmerWords } from "../schema";
 import { computeScore } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
@@ -19,7 +20,7 @@ import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
-import { actorForToken } from "@/core/session";
+import { actorForToken, countryFrom } from "@/core/session";
 import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
@@ -81,11 +82,26 @@ describe("the resolver", () => {
     expect((await recordFor(me.co.handle, me.actor))!.views).toBeNull();
     await toggleViewers({ on: true }, { actor: me.actor });
     expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
+    // the country comes from the edge TRUST_PROXY names, two letters or nothing (walkthrough B9: only Vercel's header was read)
+    const hdr = (o: Record<string, string>) => new Headers(o);
+    expect(countryFrom(hdr({ "cf-ipcountry": "pt" }), "forwarded")).toBe("PT");
+    expect(countryFrom(hdr({ "cloudfront-viewer-country": "GB" }), "forwarded")).toBe("GB");
+    expect(countryFrom(hdr({ "cf-ipcountry": "XX" }), "forwarded")).toBeNull();
+    expect(countryFrom(hdr({ "cf-ipcountry": "PT" }), "off")).toBeNull();
+    expect(countryFrom(hdr({ "x-vercel-ip-country": "DE" }), "vercel")).toBeNull(); // not from Vercel without its marker
+    expect(countryFrom(hdr({ "x-vercel-ip-country": "DE", "x-vercel-id": "x" }), "vercel")).toBe("DE");
     await setHeadline({ headline: "We ship indexers", summary: "Three people, one trade." }, { actor: me.actor });
-    await setSections({ sections: [{ section: "score", shown: true }, { section: "deliveries", shown: true }, { section: "about", shown: false }] }, { actor: me.actor });
+    expect(await setSections({ sections: [{ section: "score", shown: true }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "input" }); // the score is not an orderable section
+    await setSections({ sections: [{ section: "deliveries", shown: false }, { section: "about", shown: false }] }, { actor: me.actor });
     const r = (await recordFor(me.co.handle, null))!;
     expect(r.company.headline).toBe("We ship indexers");
-    expect(r.sections.map((s) => [s.section, s.shown])).toEqual([["score", true], ["deliveries", true], ["about", false]]);
+    // the computed delivery history cannot be hidden: the act stores it shown, and the rest follow in their default order
+    expect(r.sections.map((s) => [s.section, s.shown])).toEqual([["deliveries", true], ["about", false], ["documents", true], ["vouches", true], ["people", true]]);
+    // a hide stored before this rule (or written by hand) is ignored on the read, and an old "score" row is dropped
+    await db().updateTable("record_sections").set({ shown: false }).where("company_id", "=", me.co.id).where("section", "=", "deliveries").execute();
+    await db().insertInto("record_sections").values({ company_id: me.co.id, section: "score", position: 9, shown: false }).execute();
+    expect((await recordFor(me.co.handle, null))!.sections.find((s) => s.section === "deliveries")?.shown).toBe(true);
+    expect((await recordFor(me.co.handle, null))!.sections.map((s) => s.section)).not.toContain("score");
     const a = await settle(other, me); const b = await settle(other, me);
     expect(await pinJob({ jobId: a.jobId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-yours" });
     expect((await pinJob({ jobId: b.jobId }, { actor: me.actor })).ok).toBe(true);
@@ -123,7 +139,18 @@ describe("documents, licences, credentials", () => {
     expect(r.licences[0]).toMatchObject({ kind: "sra", number: "123456" });
     expect(r.licences[0]!.confirmed_at).toBeInstanceOf(Date);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("licence.confirmed");
-    expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true });
+    // the confirmer is named with the company they acted for; with no person name on file the company stands in (walkthrough B3)
+    const outsiderCo = await db().selectFrom("companies").select("name").where("id", "=", outsider.co.id).executeTakeFirstOrThrow();
+    expect(r.licences[0]).toMatchObject({ confirmed_by_name: null, confirmed_by_company: outsiderCo.name });
+    expect(confirmerWords(r.licences[0]!.confirmed_by_name, r.licences[0]!.confirmed_by_company)).toBe(outsiderCo.name);
+    await db().updateTable("persons").set({ name: "Ada Okafor" }).where("id", "=", outsider.p.id).execute();
+    const named = (await recordFor(me.co.handle, null))!.licences[0]!;
+    expect(confirmerWords(named.confirmed_by_name, named.confirmed_by_company)).toBe(`Ada Okafor of ${outsiderCo.name}`);
+    // the owner's notice (and so the mail's subject) never carries the confirmer's email address
+    const notice = await db().selectFrom("notifications").select("title").where("person_id", "=", me.p.id).where("kind", "=", "licence.confirmed").executeTakeFirstOrThrow();
+    expect(notice.title).not.toContain(outsider.p.email);
+    expect(notice.title).toBe(`${outsiderCo.name} confirmed your SRA licence`);
+    expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true, says: expect.stringContaining("under 1 KB") }); // not "0 KB"
   });
 
   it("a credential is checkable with no account, reads the live record, and says when it is revoked or expired", async () => {
@@ -142,6 +169,11 @@ describe("documents, licences, credentials", () => {
     const e = shows(await makeCredential({ fields: ["score"] }, { actor: me.actor }));
     await db().updateTable("credentials").set({ expires_at: new Date(Date.now() - 1000) }).where("id", "=", e.credentialId).execute();
     expect((await credentialByToken(e.token))!.status).toBe("expired");
+    // "identity" is the person check of somebody on the account (company() passes one), with the company's own check beside it
+    const id = shows(await makeCredential({ fields: ["name", "identity"] }, { actor: me.actor }));
+    const idFacts = (await credentialByToken(id.token))!.facts;
+    expect(idFacts.identity?.personPassedAt).toBeInstanceOf(Date);
+    expect(idFacts.identity?.entityPassedAt).toBeNull();
   });
 });
 
@@ -195,7 +227,7 @@ describe("a new record", () => {
   it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
     // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming
     const handle = `nr${crypto.randomUUID().slice(-8)}`;
-    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
+    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     const { personId, companyId, sessionToken } = out.shows;
     expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);

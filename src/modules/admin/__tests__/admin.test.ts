@@ -121,9 +121,9 @@ describe("invite links", () => {
     if (!made.ok) throw new Error(made.says);
     const { id, code } = made.shows as { id: string; code: string };
     const suffix = id.slice(-8);
-    const j1 = await join({ email: `inv-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv-${suffix}`, companyName: "Invited Co", inviteCode: code, device }, { actor: null });
+    const j1 = await join({ email: `inv-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv-${suffix}`, companyName: "Invited Co", personName: "Test Person", inviteCode: code, device }, { actor: null });
     expect(j1.ok).toBe(true);
-    const j2 = await join({ email: `inv2-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv2-${suffix}`, companyName: "Late Co", inviteCode: code, device: { ...device, ip: "10.9.0.2" } }, { actor: null });
+    const j2 = await join({ email: `inv2-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv2-${suffix}`, companyName: "Late Co", personName: "Test Person", inviteCode: code, device: { ...device, ip: "10.9.0.2" } }, { actor: null });
     expect(j2).toMatchObject({ ok: false, code: "invite-full" });
     const links = await inviteLinks();
     const link = links.find((l) => l.id === id)!;
@@ -135,7 +135,7 @@ describe("invite links", () => {
     if (!two.ok) throw new Error(two.says);
     const twoShows = two.shows as { id: string; code: string };
     expect((await revokeInviteLink({ linkId: twoShows.id }, { actor: op })).ok).toBe(true);
-    const j3 = await join({ email: `inv3-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv3-${suffix}`, companyName: "Too Late", inviteCode: twoShows.code, device: { ...device, ip: "10.9.0.3" } }, { actor: null });
+    const j3 = await join({ email: `inv3-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv3-${suffix}`, companyName: "Too Late", personName: "Test Person", inviteCode: twoShows.code, device: { ...device, ip: "10.9.0.3" } }, { actor: null });
     expect(j3).toMatchObject({ ok: false, code: "invite" });
     if (!j3.ok) { expect(j3.says).toMatch(/withdrawn/); expect(j3.says).not.toMatch(/invite-only/); } // G.md D8: the reason, not invite-only on a host that is open
     const j4 = await join({ email: `inv4-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv4-${suffix}`, companyName: "Typo Co", inviteCode: "no-such-code", device: { ...device, ip: "10.9.0.4" } }, { actor: null });

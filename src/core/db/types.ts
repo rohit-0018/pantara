@@ -557,6 +557,7 @@ export interface LedgerEntries {
 export interface Licences {
   company_id: string;
   confirmed_at: Timestamp | null;
+  confirmed_by_company_id: string | null;
   confirmed_by_person_id: string | null;
   created_at: Generated<Timestamp>;
   document_id: string | null;

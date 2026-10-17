@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
 import { computeScore, type Components } from "./score";
-import { SECTIONS } from "./schema";
+import { sectionOrder } from "./schema";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
 
@@ -20,8 +20,10 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   }
   const kind = await viewerKindFor(db(), viewer, company.id, previewAs);
   const self = kind === "self" || kind === "operator";
-  // a restricted company is still a company its counterparties deal with: members read it (the state says so); the public does not
-  const listed = (company.state === "active" && (company.in_directory || kind !== "public")) || (company.state === "restricted" && kind !== "public");
+  // a restricted company is still a company its counterparties deal with: members read it (the state says so); the public does not.
+  // Leaving the directory takes a company out of the directory and search only; its record still opens by its address to whoever its
+  // field rules allow (SPEC §How a record looks · 7 is a listing choice, apart from what a record shows; walkthrough B19)
+  const listed = company.state === "active" || (company.state === "restricted" && kind !== "public");
   if (!self && !listed) return null;
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);
@@ -29,7 +31,9 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute(),
     db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst(),
     db().selectFrom("documents as d").innerJoin("files as fl", "fl.id", "d.file_id").select(["d.id", "d.kind", "d.title", "d.issued_by", "d.valid_until", "d.created_at", "d.file_id", "fl.mime", "fl.bytes"]).where("d.company_id", "=", company.id).orderBy("d.created_at", "desc").execute(),
-    db().selectFrom("licences as l").leftJoin("persons as p", "p.id", "l.confirmed_by_person_id").select(["l.id", "l.kind", "l.number", "l.confirmed_at", "l.document_id", "p.name as confirmed_by_name"]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
+    db().selectFrom("licences as l").leftJoin("persons as p", "p.id", "l.confirmed_by_person_id").select(["l.id", "l.kind", "l.number", "l.confirmed_at", "l.document_id", "p.name as confirmed_by_name",
+      // the company the confirmer acted for; a row from before that was kept reads the confirmer's first company
+      sql<string | null>`(select x.name from companies x where x.id = coalesce(l.confirmed_by_company_id, (select m.company_id from memberships m where m.person_id = l.confirmed_by_person_id order by m.removed_at is not null, m.created_at limit 1)))`.as("confirmed_by_company")]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
     db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
       .leftJoin("confirmations as c", (jn) => jn.onRef("c.job_id", "=", "j.id").onRef("c.by_company_id", "=", "j.company_id")).leftJoin("persons as signer", "signer.id", "c.by_person_id")
       .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signed_by"])
@@ -56,7 +60,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   const byPoster = new Map<string, number>();
   for (const d of deliveries) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
   const concentration = deliveries.length ? Math.max(...byPoster.values()) / deliveries.length : 0;
-  const order = sections.length ? sections : SECTIONS.map((s, i) => ({ section: s, position: i, shown: true }));
+  const order = sectionOrder(sections); // computed sections come back shown whatever is stored, for every path that reads the record
   return {
     company: {
       id: company.id, handle: company.handle, name: company.name, kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,
@@ -80,31 +84,45 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
 }
 
 export async function credentialByToken(token: string) {
-  const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.state", "co.kind"]).where("c.token", "=", token).executeTakeFirst();
+  const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.company_id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.score_components", "co.state", "co.kind"]).where("c.token", "=", token).executeTakeFirst();
   if (!c) return null;
   const fields = c.fields as string[];
-  const [deliveries, cfields, licences, identity] = await Promise.all([
-    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"]).executeTakeFirst().then(() => db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", (sql`(select company_id from credentials where id = ${c.id})`) as never).where("state", "in", ["confirmed", "paid"]).executeTakeFirst()),
-    db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("cf.kind", "=", "worked").execute(),
-    db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("confirmed_at", "is not", null).execute(),
-    db().selectFrom("identity_checks").select("checked_at").where("company_id", "=", sql`(select company_id from credentials where id = ${c.id})` as never).where("kind", "=", "entity").where("state", "=", "passed").executeTakeFirst(),
+  const [deliveries, cfields, licences, checks] = await Promise.all([
+    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
+    db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
+    db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
+    // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
+    // (walkthrough B5: it printed only the entity check, never the person's)
+    db().selectFrom("identity_checks as ic").select(["ic.kind", "ic.checked_at"]).where("ic.state", "=", "passed").where((eb) => eb.or([
+      eb.and([eb("ic.kind", "=", "entity"), eb("ic.company_id", "=", c.company_id)]),
+      eb.and([eb("ic.kind", "=", "person"), eb("ic.person_id", "in", eb.selectFrom("memberships").select("person_id").where("company_id", "=", c.company_id).where("removed_at", "is", null))]),
+    ])).orderBy("ic.checked_at").execute(),
   ]);
+  const passed = (k: string) => checks.find((x) => x.kind === k)?.checked_at ?? null;
   const status = c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : c.state !== "active" ? "company-inactive" : "valid";
+  const comp = c.score_components as Partial<Components> | null;
   return {
     status, handle: c.handle, name: c.name, kind: c.kind, issuedAt: c.created_at, expiresAt: c.expires_at, checkedAt: new Date(),
     facts: {
       ...(fields.includes("name") ? { name: c.name } : {}),
-      ...(fields.includes("score") ? { score: c.score } : {}),
+      // the part of the score that rests on what the company says about itself, so the page can say so rather than claim it is all confirmed
+      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.profile?.points ?? 0 } : {}),
       ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
       ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
-      ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind} ${l.number}`) } : {}),
-      ...(fields.includes("identity") ? { entityCheckPassed: !!identity } : {}),
+      ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}`) } : {}),
+      ...(fields.includes("identity") ? { identity: { personPassedAt: passed("person"), entityPassedAt: c.kind === "individual" ? undefined : passed("entity") } } : {}),
     },
   };
 }
+export type CheckedCredential = NonNullable<Awaited<ReturnType<typeof credentialByToken>>>;
 
 export async function credentialsOf(companyId: string) {
   return db().selectFrom("credentials").select(["id", "token", "fields", "created_at", "expires_at", "revoked_at"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
+}
+
+/** Whether this person may confirm a licence: the act needs their own passed identity check (acts/documents.ts confirmLicence). */
+export async function personCheckPassed(personId: string): Promise<boolean> {
+  return !!(await db().selectFrom("identity_checks").select("id").where("person_id", "=", personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst());
 }
 
 export async function licencesToConfirm(personId: string) {

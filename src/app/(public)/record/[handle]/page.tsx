@@ -2,7 +2,7 @@ import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
-import { viewer } from "@/core/session";
+import { viewer, countryFrom } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const r = await recordFor(handle.toLowerCase(), null, null);
   if (!r) return { title: "Record" };
   const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
-  return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
+  return { title: r.company.name /* the layout template adds " · Pantara" */, description: line, ...(r.company.in_directory ? {} : { robots: { index: false } }) /* out of the directory: out of search engines too */, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
 }
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
@@ -48,13 +48,12 @@ export default async function Record({ params, searchParams }: { params: Promise
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
-  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await headers()).get("x-vercel-ip-country"));
+  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, countryFrom(await headers()));
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
   const own = self && actor?.companyId === c.id && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
-  const shown = (s: string) => self || (r.sections.find((x) => x.section === s)?.shown ?? true);
   const [given, x, fields, creds] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
@@ -71,7 +70,6 @@ export default async function Record({ params, searchParams }: { params: Promise
       <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
     </div>
   ) : null;
-  const deliveriesShown = shown("deliveries");
   const blocks: Record<string, React.ReactNode> = {
     about: <About r={r} />,
     deliveries: (
@@ -79,10 +77,9 @@ export default async function Record({ params, searchParams }: { params: Promise
         <WhoAccepted r={r} />
         <Figures r={r} />
         {self && <Projects x={x} />}
-        <Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={shown("score")} />
+        <Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} />
       </div>
     ),
-    score: null, // the score, its four parts and what moved it sit under the hero (ScoreExplained); this toggle still hides them
     documents: <Attached r={r} tz={tz} />,
     vouches: <Vouches r={r} given={given} gate={editOnce} />,
     people: <People r={r} />,
@@ -97,12 +94,13 @@ export default async function Record({ params, searchParams }: { params: Promise
           <ButtonLink href="/settings#record" tone="line" size="sm">Change what shows</ButtonLink>
         </div>
       )}
-      <Hero r={r} tz={tz} showScore={shown("score")} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
-      {shown("score") && <ScoreExplained r={r} tz={tz} own={own} live={live} />}
+      <Hero r={r} tz={tz} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
+      {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}
+      <ScoreExplained r={r} tz={tz} own={own} live={live} />
       <Facts r={r} x={x} />
       {self && actor?.companyId === c.id && <OwnerDoors x={x} />}
       {r.sections.filter((s) => s.shown || self).map((s) => blocks[s.section] ? <div key={s.section}>{blocks[s.section]}</div> : null)}
-      {deliveriesShown && <Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} />}
+      <Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} />
       <AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} />
     </div>
   );

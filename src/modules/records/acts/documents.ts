@@ -6,7 +6,14 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { takeFile } from "@/core/files";
 import { notify } from "@/core/notify";
-import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput } from "../schema";
+import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
+
+/** "under 1 KB", "640 KB", "2.4 MB": a small file was reported as "0 KB" (walkthrough B2). */
+function sizeWords(bytes: number): string {
+  if (bytes < 1024) return "under 1 KB";
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 const WithFile = <T extends z.ZodRawShape>(s: z.ZodObject<T>) => s.extend({ file: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)) });
 
@@ -20,7 +27,7 @@ export const uploadDocument = defineAct({
     const id = uuidv7();
     await tx.insertInto("documents").values({ id, company_id: actor.companyId!, kind: input.kind, file_id: f.id, title: input.title, issued_by: input.issuedBy || null, valid_until: input.validUntil ?? null }).execute();
     await emit({ name: "document.uploaded", subjectType: "company", subjectId: actor.companyId!, data: { documentId: id, kind: input.kind, mime: f.mime, bytes: f.bytes } });
-    return did(`${input.title} is on your record (${f.mime.split("/")[1]}, ${(f.bytes / 1024).toFixed(0)} KB).`, { href: "/record", shows: { documentId: id, fileId: f.id } });
+    return did(`${input.title} is on your record (${f.mime.split("/")[1]}, ${sizeWords(f.bytes)}).`, { href: "/record", shows: { documentId: id, fileId: f.id } });
   },
 });
 
@@ -68,14 +75,16 @@ export const confirmLicence = defineAct({
     const trust = await tx.selectFrom("identity_checks").select("id").where("person_id", "=", actor.personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst();
     if (!trust) throw new Refused("Pass an identity check before confirming somebody's licence; the confirmation names you.", "unverified-confirmer");
     try {
-      await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
+      await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_by_company_id: actor.companyId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
     } catch (e) {
       if (String(e).includes("licences_self_confirm")) throw new Refused("You are on that company's account, so you cannot confirm its licence.", "self-confirm");
       throw e;
     }
     const ev = await emit({ name: "licence.confirmed", subjectType: "company", subjectId: l.company_id, data: { licenceId: l.id, kind: l.kind, byPersonId: actor.personId } });
     const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", l.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
-    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${actor.personName ?? actor.email} confirmed your ${l.kind}`, href: "/record", eventId: ev.id });
+    // named the way the record names them; never their email address, which would also land in the mail's subject (walkthrough B23)
+    const who = confirmerWords(actor.personName, actor.companyName) ?? "A verified member";
+    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${who} confirmed your ${l.kind.toUpperCase()} licence`, href: "/record", eventId: ev.id });
     return did(`Confirmed. ${l.name}'s record names you as the confirmer.`, { href: `/record` });
   },
 });

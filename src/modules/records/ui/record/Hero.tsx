@@ -3,6 +3,7 @@
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { PRoom, Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
 import { ButtonLink, DemoMark } from "@/ui/prim";
+import { audienceWords } from "@/core/visibility";
 import type { RecordView } from "../../queries";
 
 /** The record's room is the teal of the prototype, read from the field tokens so it stays one palette. */
@@ -10,7 +11,7 @@ export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt | string; showScore: boolean; acts?: React.ReactNode; views?: React.ReactNode }) {
+export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; acts?: React.ReactNode; views?: React.ReactNode }) {
   const c = r.company;
   const self = r.viewerKind === "self";
   const comp = r.score?.components;
@@ -56,15 +57,15 @@ export function Hero({ r, tz, showScore, acts, views }: { r: RecordView; tz: Fmt
       </div>
       <div className="grid gap-3 justify-items-center content-start">
         {views}
-        {showScore && r.score ? (
+        {r.score ? (
           <>
             <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span className="font-mono">likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} />
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">How this score is made ↓</a>
           </>
-        ) : showScore ? (
-          <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience} only.</p></div>
-        ) : null}
+        ) : (
+          <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {audienceWords(c.score_audience)} only.</p></div>
+        )}
       </div>
     </PRoom>
   );

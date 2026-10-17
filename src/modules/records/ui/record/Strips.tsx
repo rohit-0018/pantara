@@ -34,12 +34,14 @@ export function WhoAccepted({ r }: { r: RecordView }) {
 /** The facts strip; each number is a count of rows. The figures a stranger never read before stay with signed-in members. */
 export function Facts({ r, x }: { r: RecordView; x: RecordExtras }) {
   // eslint-disable-next-line react-hooks/purity -- the age of the record at the moment the page was drawn
-  const age = span(Date.now() - new Date(r.company.created_at).getTime());
+  const ms = Date.now() - new Date(r.company.created_at).getTime();
+  const age = ms < 3600_000 ? "<1h" : span(ms); // minutes old read "1h" (walkthrough B27)
+  const worked = r.fields.filter((f) => f.kind === "worked").length; // fields they want are not fields they have worked in
   const items: { n: React.ReactNode; label: string }[] = [
     { n: r.deliveriesTotal, label: "work confirmed" },
     ...(x.counts ? [{ n: x.counts.accepted, label: "they accepted from others" }, { n: x.counts.issued, label: "jobs issued" }, { n: x.counts.worked, label: "companies worked with" }] : []),
     ...(x.counts ? [{ n: x.rooms.length, label: x.rooms.length === 1 ? "room" : "rooms" }] : []),
-    ...(r.fields.length ? [{ n: r.fields.length, label: r.fields.length === 1 ? "field" : "fields" }] : []),
+    ...(worked ? [{ n: worked, label: worked === 1 ? "field worked in" : "fields worked in" }] : []),
     { n: age, label: "on Pantara" },
   ];
   return (

@@ -6,7 +6,25 @@ export const UploadImageInput = z.object({ kind: z.enum(["logo", "photo"]) });
 export const DeclareLicenceInput = z.object({ kind: z.string().trim().min(2).max(60), number: z.string().trim().min(2).max(120), documentId: z.string().uuid().optional().nullable() });
 export const LicenceIdInput = z.object({ licenceId: z.string().uuid() });
 export const SetVisibilityInput = z.object({ field: z.enum(HIDEABLE_FIELDS), audience: z.enum(["public", "members", "counterparties", "nobody"]) });
-export const SECTIONS = ["about", "deliveries", "score", "documents", "vouches", "people"] as const;
+/** The record's sections in the order a member may set. The score is not one of them: it always sits under the hero, so an order
+ *  position for it meant nothing (walkthrough B7). */
+export const SECTIONS = ["about", "deliveries", "documents", "vouches", "people"] as const;
+export type Section = (typeof SECTIONS)[number];
+/** Computed by Pantara, so never hidden selectively to flatter (SPEC §How a record looks · 11, U6): the delivery history with its
+ *  figures and concentration. A member may move it, never hide it; a stored "hidden" for it is ignored on every read. */
+export const COMPUTED_SECTIONS: readonly Section[] = ["deliveries"];
+export const SECTION_WORDS: Record<Section, string> = { about: "About", deliveries: "Delivered work", documents: "Attached documents", vouches: "Vouches", people: "People" };
+/** Stored order, read back: unknown sections dropped (an old "score" row), missing ones added shown, computed ones always shown. */
+export function sectionOrder(stored: { section: string; position: number; shown: boolean }[]): { section: Section; position: number; shown: boolean }[] {
+  const known = stored.filter((s): s is { section: Section; position: number; shown: boolean } => (SECTIONS as readonly string[]).includes(s.section));
+  const all = [...known, ...SECTIONS.filter((s) => !known.some((k) => k.section === s)).map((section) => ({ section, position: 99, shown: true }))];
+  return all.map((s, i) => ({ section: s.section, position: i, shown: s.shown || COMPUTED_SECTIONS.includes(s.section) }));
+}
+/** Who confirmed a licence, in words: "Ada Okafor of Heron Audit Ltd", or the company alone for a person who never gave a name. */
+export function confirmerWords(person: string | null | undefined, company: string | null | undefined): string | null {
+  const p = person?.trim(); const c = company?.trim();
+  return p && c && p !== c ? `${p} of ${c}` : p || c || null;
+}
 export const SetSectionsInput = z.object({ sections: z.array(z.object({ section: z.enum(SECTIONS), shown: z.boolean() })).min(1) });
 export const SetHeadlineInput = z.object({ headline: z.string().trim().max(160), summary: z.string().trim().max(600) });
 export const JobIdInput = z.object({ jobId: z.string().uuid() });

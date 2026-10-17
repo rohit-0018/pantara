@@ -1,6 +1,7 @@
 // The ONE list of routes that render with no session (SPEC §Security · U2, §Signed out · U1).
 // Read by src/proxy.ts, the root layout, and tests. Prefix entries end with "/".
 export const PUBLIC_ROUTES = [
+  "/", // Home sends a stranger to /welcome itself; gated here it showed a sign-in form instead of what Pantara is (SPEC §Signed out · 1)
   "/welcome",
   "/join",
   "/enter",
@@ -32,9 +33,15 @@ export function safePath(to: string | null | undefined, fallback = "/"): string 
   return to;
 }
 
+/** One job's page, never /jobs/new or an edit: the market is public, so a public job reads signed out and only acting is gated
+ *  (SPEC §Signed out · 2; the page itself 404s or gates anything not public). */
+export const PUBLIC_PATTERNS = [/^\/jobs\/J-[A-Z0-9]{2,8}$/i] as const;
+
 export function isPublic(pathname: string): boolean {
+  if (PUBLIC_PATTERNS.some((p) => p.test(pathname))) return true;
   for (const r of PUBLIC_ROUTES) {
-    if (r.endsWith("/")) { if (pathname === r.slice(0, -1) || pathname.startsWith(r)) return true; }
+    if (r === "/") { if (pathname === "/") return true; } // the root alone, never a prefix of every path
+    else if (r.endsWith("/")) { if (pathname === r.slice(0, -1) || pathname.startsWith(r)) return true; }
     else if (pathname === r) return true;
   }
   return false;

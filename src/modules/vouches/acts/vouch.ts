@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
-import { OfferInput, VouchIdInput, MONTHLY_CEILING } from "../schema";
+import { OfferInput, VouchIdInput, MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
 
 export const offer = defineAct({
   name: "vouches.offer",
@@ -18,8 +18,14 @@ export const offer = defineAct({
     if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now; its account is paused until an operator lifts that.", "bad-company");
     const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
     if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
-    const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "confirmed"]).executeTakeFirst();
+    // an ignored offer still reads as waiting to the offerer, so it blocks a second one with the same words (SPEC §Vouches · 4, 7)
+    const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "ignored", "confirmed"]).executeTakeFirst();
     if (live) throw new Refused(live.state === "confirmed" ? `You already vouch for ${to.name}.` : `Your vouch for ${to.name} is waiting for them.`, "already");
+    // offer, withdraw, offer again would put a fresh request and email in front of them each time; a withdrawn vouch rests for
+    // REOFFER_DAYS before the same pair can be offered again, so the recipient is asked at most once a month
+    const rested = new Date(Date.now() - REOFFER_DAYS * 86400_000);
+    const recent = await tx.selectFrom("vouches").select("ended_at").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "=", "withdrawn").where("ended_at", ">", rested).orderBy("ended_at", "desc").executeTakeFirst();
+    if (recent?.ended_at) throw new Refused(`You withdrew a vouch for ${to.name} recently. A new offer to them opens ${REOFFER_DAYS} days after that, on ${new Date(recent.ended_at.getTime() + REOFFER_DAYS * 86400_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.`, "resting");
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
     const n = await tx.selectFrom("vouches").select((eb) => eb.fn.countAll<number>().as("n")).where("from_company_id", "=", actor.companyId!).where("offered_at", ">=", monthStart).executeTakeFirstOrThrow();
     if (Number(n.n) >= MONTHLY_CEILING) throw new Refused(`${MONTHLY_CEILING} vouches a month is the ceiling; the next month opens on the 1st.`, "ceiling");
@@ -89,7 +95,8 @@ export const withdraw = defineAct({
     may(actor, "company.edit", null);
     const v = await lockVouch(tx, input.vouchId);
     if (v.from_company_id !== actor.companyId) throw new Refused("That is not your vouch.", "not-yours");
-    if (v.state !== "offered" && v.state !== "confirmed") throw new Refused(`That vouch is already ${v.state}.`, "ended");
+    // an ignored offer still shows as offered to its maker, so withdrawing it must work the same way (SPEC §Vouches · 4)
+    if (v.state !== "offered" && v.state !== "ignored" && v.state !== "confirmed") throw new Refused(`That vouch is already ${v.state}.`, "ended");
     await tx.updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", v.id).execute();
     await tx.updateTable("requests").set({ state: "expired" }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).where("state", "=", "open").execute();
     await emit({ name: "vouch.withdrawn", subjectType: "vouch", subjectId: v.id, data: { toCompanyId: v.to_company_id } });

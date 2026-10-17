@@ -19,8 +19,10 @@ const nextConfig: NextConfig = {
   agentRules: false,
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino"],
-  // uploads travel as server-action form data; the default 1 MB cap crashed every document over it before the act's own 10 MB refusal (QA row 23)
-  experimental: { serverActions: { bodySizeLimit: "12mb" } },
+  // uploads travel as server-action form data. Both caps sit well above the act's own 10 MB refusal (core/files.ts MAX_FILE_BYTES), so a file
+  // over it is refused in words: the server-action cap (default 1 MB, QA row 23) and the proxy's copy of the body (default 10 MB; with
+  // src/proxy.ts in front, an 11 MB upload was cut short and failed as "Unexpected end of form", walkthrough B2)
+  experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

@@ -13,6 +13,7 @@ export function member(prefix: string): Member {
 export async function join(page: Page, m: Member) {
   await page.goto("/join");
   await page.getByLabel("Company name").fill(m.company);
+  await page.getByLabel("Your name").fill(`${m.company} Person`);
   await page.getByLabel("Handle").fill(m.handle);
   await page.getByLabel("Email").fill(m.email);
   await page.getByLabel("Password").fill(m.password);

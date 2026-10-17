@@ -6,21 +6,13 @@ import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { signInAction } from "@/app/_actions/auth";
-import { guideFor } from "@/modules/assistant/guide";
 import { readParams } from "@/core/params";
+import { gateLead as lead } from "@/modules/accounts/gate-words";
 
 export const metadata = { title: "Sign in" };
 
 /** The place the member is really going: a nested /verify?to=… names its own destination. */
 const shown = (to: string): string => { const p = safePath(to); const m = /^\/verify\?to=([^&]+)$/.exec(p); return m ? safePath(decodeURIComponent(m[1]!)) : p; };
-
-/** The destination named as the place a member knows it by, never as a raw path. */
-const lead = (path: string): string => {
-  const g = guideFor(path);
-  if (g?.path === "/verify") return "Sign in to confirm your email.";
-  const named = !g ? "that page" : g.path.includes(":") ? `the ${g.name.toLowerCase()} ${decodeURIComponent(path.split("?")[0]!.split("/").filter(Boolean).at(-1) ?? "")}` : g.name; // a job or a record is named by its code
-  return `Sign in to open ${named}; you land there straight after.`;
-};
 
 export default async function Enter({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
   const sp = await readParams(searchParams);

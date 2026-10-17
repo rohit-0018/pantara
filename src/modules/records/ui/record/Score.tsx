@@ -187,7 +187,9 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
           <li key={i} className="rounded-[14px] bg-surface px-4 py-2.5 grid grid-cols-[48px_1fr] sm:grid-cols-[56px_1fr_auto] gap-x-3 gap-y-0.5 items-center">
             <span className="font-display font-[800] text-[18px] leading-none" style={{ color: x.delta > 0 ? "var(--color-verified-deep)" : x.delta < 0 ? "var(--color-disputed-deep)" : "var(--color-ink-2)" }}>{plus(x.delta)}</span>
             <span className="text-[13px] min-w-0">
-              <b>{x.cause_name ? causeWords(x.cause_name) : "recounted"}</b>{x.first && <span className="text-ink-2"> · the first count</span>}
+              {/* the first count holds everything on the record until then; the event only set it off, so the points are not credited to it (walkthrough B6) */}
+              {x.first ? <><b>The first count</b><span className="text-ink-2"> · everything on the record until then{x.cause_name && <>, worked out when this came in: {causeWords(x.cause_name)}</>}</span></>
+                : <b>{x.cause_name ? causeWords(x.cause_name) : "recounted"}</b>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}`).join(", ")}</span>}
               {r.viewerKind === "self" && (x.cause_data as { code?: string } | null)?.code && <span className="font-mono text-[12px] text-ink-2"> · {(x.cause_data as { code?: string }).code}</span>}
             </span>

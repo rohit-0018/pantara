@@ -212,6 +212,13 @@ describe("public routes", () => {
     expect(isPublic("/settings")).toBe(false);
     expect(isPublic("/ops/faults")).toBe(false);
     expect(isPublic("/welcomex")).toBe(false);
+    // the root is public (Home sends a stranger to /welcome), but only the root (walkthrough B13)
+    expect(isPublic("/")).toBe(true);
+    expect(isPublic("/inbox")).toBe(false);
+    // a job's page reads signed out like the market it belongs to; posting and editing stay gated
+    expect(isPublic("/jobs/J-CPAAAAQ")).toBe(true);
+    expect(isPublic("/jobs/new")).toBe(false);
+    expect(isPublic("/jobs/J-CPAAAAQ/edit")).toBe(false);
   });
 
   it("a return path is a path on this site or the fallback", () => {

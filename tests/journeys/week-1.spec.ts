@@ -18,7 +18,9 @@ test("empty database: every public route renders without a fault code; gated rou
     expect(res?.status(), p).toBe(200);
     if (!p.endsWith(".txt") && !p.endsWith(".xml")) await expect(page.locator("body"), p).not.toContainText("Something on this page failed");
   }
-  for (const p of ["/", "/settings", "/notifications", "/ops/faults"]) {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/welcome$/); // the root is the welcome for a stranger, not a sign-in form (walkthrough B13)
+  for (const p of ["/settings", "/notifications", "/ops/faults"]) {
     await page.goto(p);
     await expect(page).toHaveURL(new RegExp(`/enter\\?to=${encodeURIComponent(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
   }
@@ -30,6 +32,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   // @spec §Account · 1, 2; §Terms · 1
   await page.goto("/join");
   await page.getByLabel("Company name").fill(member.company);
+  await page.getByLabel("Your name").fill(`${member.company} Person`);
   await page.getByLabel("Handle").fill(member.handle);
   await page.getByLabel("Email").fill(member.email);
   await page.getByLabel("Password").fill(member.password);

@@ -21,7 +21,7 @@ export default async function Checks() {
           <div className="grid gap-2 mt-5">
             {pending.map((c) => (
               <Card key={c.id} tone="sunk" className="py-3 text-[13px]">
-                <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · via {c.provider}</div>
+                <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · {c.provider === "manual" ? "checked by hand" : <>via {c.provider}</>}</div>
                 {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
                 <div className="flex gap-2 mt-3 flex-wrap items-start">
                   <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>

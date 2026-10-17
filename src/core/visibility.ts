@@ -12,6 +12,11 @@ export const COMPUTED_FIELDS = ["deliveries", "concentration", "since", "people"
 export const HIDEABLE_FIELDS = ["trade", "location", "size", "description", "headline", "summary", "fields", "documents", "licences", "social", "personal_profile", "vouches", "logo", "photo"] as const;
 export type RecordField = (typeof HIDEABLE_FIELDS)[number] | (typeof COMPUTED_FIELDS)[number] | "score";
 
+/** An audience and a field in words, for replies and labels: never the stored code ("personal_profile", "public") (walkthrough B4, B7). */
+const AUDIENCE_WORDS: Record<Audience, string> = { public: "everyone", members: "members", counterparties: "counterparties", nobody: "nobody but you" };
+export function audienceWords(a: string): string { return AUDIENCE_WORDS[a as Audience] ?? a; }
+export function fieldWords(f: string): string { const w = f.replaceAll("_", " "); return w.charAt(0).toUpperCase() + w.slice(1); }
+
 const RANK: Record<ViewerKind, number> = { public: 0, member: 1, counterparty: 2, self: 3, operator: 3 };
 const NEEDS: Record<Audience, number> = { public: 0, members: 1, counterparties: 2, nobody: 4 };
 

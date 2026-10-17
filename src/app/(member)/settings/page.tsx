@@ -162,7 +162,7 @@ export default async function Settings() {
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
                 <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
                 <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
-                <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search</label>
+                <label className="flex items-start gap-2 text-[13px] md:col-span-2"><input type="checkbox" className="mt-1" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search. Unticked, you are not listed or found by search, here or on search engines; your record still opens to anyone you give its address, showing only what Record allows.</label>
               </ActForm>
               <Well>
                 <ActForm action={A.fieldsAction} submit="Save fields" keep tone="dark">
