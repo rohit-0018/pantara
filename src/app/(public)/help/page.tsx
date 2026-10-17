@@ -35,6 +35,17 @@ const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[
   ] },
 ];
 
+/** An appeal's outcome said as what it did, not "Decided · Upheld", which read as if the original decision stood. */
+const appealOutcome = (decision: string | null) => decision === "upheld" ? "Appeal upheld: the decision is reversed" : decision === "dismissed" ? "Appeal dismissed: the decision stands" : "Appeal decided";
+/** Where a report has got to, in one phrase; once appealed, the appeal's own outcome where this company made it. */
+function reportStatus(r: { state: string; decision: string | null }, appeal?: { state: string; decision: string | null }): string {
+  const decided = r.decision ? `${stateWord("decision", r.decision)}` : stateWord("report", "decided");
+  if (r.state === "decided") return decided;
+  if (r.state === "appealed") return `${decided} · appeal being looked at`;
+  if (r.state === "appeal_decided") return appeal ? appealOutcome(appeal.decision) : `${decided}, then appealed; the appeal is decided`;
+  return stateWord("report", r.state);
+}
+
 export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string; appeal?: string; q?: string }> }) {
   const sp = await searchParams;
   const actor = await viewer();
@@ -44,7 +55,10 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const words = q.split(/\s+/).filter((w) => w.length > 2);
   const topics = TOPICS.map((t) => ({ ...t, items: words.length ? t.items.filter(([h, a]) => words.some((w) => `${h} ${a}`.toLowerCase().includes(w))) : t.items })).filter((t) => t.items.length);
   const found = topics.reduce((n, t) => n + t.items.length, 0);
-  const against = cases.reports.some((r) => r.against);
+  // a report can be appealed once, while it stands decided; after that its line says where the appeal got to (walkthrough B11, B18)
+  const appealOf = new Map(cases.appeals.filter((a) => a.report_id).map((a) => [a.report_id!, a] as const));
+  const appealable = (r: (typeof cases.reports)[number]) => r.against && r.state === "decided" && !appealOf.has(r.id);
+  const against = cases.reports.some(appealable);
   const open = mine.filter((t) => t.state === "open").length; // answered ones are not waiting
   return (
     <div className="grid gap-6 pt-2 max-w-[1180px]">
@@ -130,15 +144,15 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
                   {r.decision_reason && <p className="text-ink-3 mt-0.5">Operator: {r.decision_reason}</p>}
                 </div>
                 <div className="flex md:flex-col items-start md:items-end gap-2">
-                  <Pill>{stateWord("report", r.state)}{r.decision && ` · ${stateWord("decision", r.decision)}`}</Pill>
-                  {r.against && <Link className="underline font-semibold" href={`/help?appeal=${r.id}#appeal`}>Appeal it</Link>}
+                  <Pill>{reportStatus(r, appealOf.get(r.id))}</Pill>
+                  {appealable(r) && <Link className="underline font-semibold" href={`/help?appeal=${r.id}#appeal`}>Appeal it</Link>}
                 </div>
               </div>
             ))}
             {cases.appeals.map((a) => (
               <div key={a.id} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5">
                 <div className="min-w-0"><div className="font-semibold">Appeal · {a.about}</div>{a.decision_reason && <p className="text-ink-3">Operator: {a.decision_reason}</p>}</div>
-                <div><Pill>{stateWord("appeal", a.state)}{a.decision && ` · ${stateWord("decision", a.decision)}`}</Pill></div>
+                <div><Pill>{a.state === "decided" ? appealOutcome(a.decision) : stateWord("appeal", a.state)}</Pill></div>
               </div>
             ))}
           </div>
