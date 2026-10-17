@@ -142,7 +142,7 @@ describe("documents, licences, credentials", () => {
     const notice = await db().selectFrom("notifications").select("title").where("person_id", "=", me.p.id).where("kind", "=", "licence.confirmed").executeTakeFirstOrThrow();
     expect(notice.title).not.toContain(outsider.p.email);
     expect(notice.title).toBe(`${outsiderCo.name} confirmed your SRA licence`);
-    expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true });
+    expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true, says: expect.stringContaining("under 1 KB") }); // not "0 KB"
   });
 
   it("a credential is checkable with no account, reads the live record, and says when it is revoked or expired", async () => {

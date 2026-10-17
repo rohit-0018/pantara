@@ -8,6 +8,13 @@ import { takeFile } from "@/core/files";
 import { notify } from "@/core/notify";
 import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
 
+/** "under 1 KB", "640 KB", "2.4 MB": a small file was reported as "0 KB" (walkthrough B2). */
+function sizeWords(bytes: number): string {
+  if (bytes < 1024) return "under 1 KB";
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 const WithFile = <T extends z.ZodRawShape>(s: z.ZodObject<T>) => s.extend({ file: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)) });
 
 export const uploadDocument = defineAct({
@@ -20,7 +27,7 @@ export const uploadDocument = defineAct({
     const id = uuidv7();
     await tx.insertInto("documents").values({ id, company_id: actor.companyId!, kind: input.kind, file_id: f.id, title: input.title, issued_by: input.issuedBy || null, valid_until: input.validUntil ?? null }).execute();
     await emit({ name: "document.uploaded", subjectType: "company", subjectId: actor.companyId!, data: { documentId: id, kind: input.kind, mime: f.mime, bytes: f.bytes } });
-    return did(`${input.title} is on your record (${f.mime.split("/")[1]}, ${(f.bytes / 1024).toFixed(0)} KB).`, { href: "/record", shows: { documentId: id, fileId: f.id } });
+    return did(`${input.title} is on your record (${f.mime.split("/")[1]}, ${sizeWords(f.bytes)}).`, { href: "/record", shows: { documentId: id, fileId: f.id } });
   },
 });
 
