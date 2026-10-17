@@ -92,7 +92,18 @@ export async function deviceFromRequest(): Promise<DeviceInfo> {
   const vercel = mode === "vercel" && !!h.get("x-vercel-id");
   const forwarded = mode === "forwarded" ? (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")) ?? null : null;
   const ip = vercel ? h.get("x-real-ip") ?? null : forwarded;
-  return { ua: h.get("user-agent") ?? "", ip, country: vercel ? h.get("x-vercel-ip-country") ?? null : null };
+  return { ua: h.get("user-agent") ?? "", ip, country: countryFrom(h) };
+}
+
+/** The viewer's country as two letters, from the edge in front of the app, and only when TRUST_PROXY says one is there: Vercel's header,
+ *  or behind a forwarding proxy Cloudflare's, CloudFront's or a plain X-Country-Code (Render adds none of its own, so a record read
+ *  "country unknown" for every view there, walkthrough B9). A country is all that is kept; never an address. */
+export function countryFrom(h: Pick<Headers, "get">, mode = env().TRUST_PROXY): string | null {
+  const raw = mode === "vercel" ? (h.get("x-vercel-id") ? h.get("x-vercel-ip-country") : null)
+    : mode === "forwarded" ? h.get("cf-ipcountry") ?? h.get("cloudfront-viewer-country") ?? h.get("x-country-code")
+    : null;
+  const c = raw?.trim().toUpperCase() ?? "";
+  return /^[A-Z]{2}$/.test(c) && c !== "XX" && c !== "T1" ? c : null; // XX: unknown, T1: Tor (Cloudflare)
 }
 
 /** Resolve the actor for a raw token. Touches last_seen_at at most once a minute. */

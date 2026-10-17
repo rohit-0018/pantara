@@ -2,7 +2,7 @@ import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
-import { viewer } from "@/core/session";
+import { viewer, countryFrom } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const r = await recordFor(handle.toLowerCase(), null, null);
   if (!r) return { title: "Record" };
   const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
-  return { title: `${r.company.name} · Pantara`, description: line, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
+  return { title: r.company.name /* the layout template adds " · Pantara" */, description: line, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
 }
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
@@ -47,7 +47,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
-  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await headers()).get("x-vercel-ip-country"));
+  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, countryFrom(await headers()));
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";

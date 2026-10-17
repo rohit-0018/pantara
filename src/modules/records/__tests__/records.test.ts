@@ -20,7 +20,7 @@ import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
-import { actorForToken } from "@/core/session";
+import { actorForToken, countryFrom } from "@/core/session";
 import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
@@ -82,6 +82,14 @@ describe("the resolver", () => {
     expect((await recordFor(me.co.handle, me.actor))!.views).toBeNull();
     await toggleViewers({ on: true }, { actor: me.actor });
     expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
+    // the country comes from the edge TRUST_PROXY names, two letters or nothing (walkthrough B9: only Vercel's header was read)
+    const hdr = (o: Record<string, string>) => new Headers(o);
+    expect(countryFrom(hdr({ "cf-ipcountry": "pt" }), "forwarded")).toBe("PT");
+    expect(countryFrom(hdr({ "cloudfront-viewer-country": "GB" }), "forwarded")).toBe("GB");
+    expect(countryFrom(hdr({ "cf-ipcountry": "XX" }), "forwarded")).toBeNull();
+    expect(countryFrom(hdr({ "cf-ipcountry": "PT" }), "off")).toBeNull();
+    expect(countryFrom(hdr({ "x-vercel-ip-country": "DE" }), "vercel")).toBeNull(); // not from Vercel without its marker
+    expect(countryFrom(hdr({ "x-vercel-ip-country": "DE", "x-vercel-id": "x" }), "vercel")).toBe("DE");
     await setHeadline({ headline: "We ship indexers", summary: "Three people, one trade." }, { actor: me.actor });
     expect(await setSections({ sections: [{ section: "score", shown: true }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "input" }); // the score is not an orderable section
     await setSections({ sections: [{ section: "deliveries", shown: false }, { section: "about", shown: false }] }, { actor: me.actor });
