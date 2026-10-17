@@ -22,6 +22,7 @@ function Fact({ value, label, small }: { value: React.ReactNode; label: React.Re
 export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Record<string, FieldHue>; shape: ReturnType<typeof shapeOf>; cost: string }) {
   const used = [...new Set(plan.rows.map((r) => r.fieldId))];
   const priced = plan.rows.filter((r) => plan.estimate.priced?.[r.seq] && !plan.estimate.priced[r.seq]!.thin).length;
+  const byField = plan.rows.filter((r) => plan.estimate.priced?.[r.seq] && !plan.estimate.priced[r.seq]!.thin && plan.estimate.priced[r.seq]!.basis === "field").length;
   const waiting = plan.rows.filter((r) => r.dependsOn.length);
   const weeks = plan.estimate.weeks;
   const yourselves = plan.rows.filter((r) => r.couldDoItself).length;
@@ -47,7 +48,7 @@ export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Re
         <ol className="mt-3 grid gap-2 md:grid-cols-2 max-w-[900px] list-decimal pl-5">
           <li>The sentence came out as {plan.rows.length} job{plan.rows.length === 1 ? "" : "s"} in {used.length} field{used.length === 1 ? "" : "s"}.</li>
           <li>{plan.path === "template" ? "It matched a trade that was written up, used as written." : "No written-up trade matched, so the model cut it in the same shape."}</li>
-          <li>{priced} of {plan.rows.length} rows are priced from the median of settled work of the same type; {plan.rows.length - priced ? `${plan.rows.length - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
+          <li>{priced} of {plan.rows.length} rows are priced from the median of settled work{byField ? `, ${byField} of them from their whole field because their own type had too few` : " of the same type"}; {plan.rows.length - priced ? `${plan.rows.length - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
           <li>{waiting.length} of {plan.rows.length} wait on another row being delivered first; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</li>
         </ol>
       </details>

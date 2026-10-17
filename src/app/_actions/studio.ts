@@ -4,6 +4,7 @@ import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { decompose, savePlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
 import { deadlineIn } from "@/modules/jobs/form";
+import { splitRow, mergeRows } from "@/modules/studio/reshape";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -18,6 +19,15 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
     const price = g("price"); const minor = price ? toMinor(price) : null;
     return { seq, title: g("title") ?? "", fieldId: g("fieldId") ?? "", typeCode: g("typeCode") ?? null, price: minor === null ? null : minor.toString(), currency: g("currency") ?? "GBP", scope: g("scope") ?? null, phase: (["ground", "build", "verify", "ship"] as const).find((x) => x === g("phase")) ?? null, criteria: (g("criteria") ?? "").split("\n").map((s) => s.trim()).filter(Boolean), dependsOn: (g("dependsOn") ?? "").split(/[,\s]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0) };
   }).filter((r) => r.title.trim());
+  // Split and Merge are the same save with the plan reshaped first, from what was typed (SPEC §The Studio · 4); savePlan checks the result
+  const reshape = str(d, "reshape") ?? "";
+  const split = /^split:(\d+)$/.exec(reshape);
+  if (split || reshape === "merge") {
+    const r = split ? splitRow(rows, Number(split[1])) : mergeRows(rows, Number(str(d, "mergeA")), Number(str(d, "mergeB")));
+    if (!r.ok) return { ok: false, refused: true, says: r.says, code: "reshape" };
+    const out = await savePlan({ planId: str(d, "planId"), rows: r.rows.map((x) => ({ ...x, price: x.price === null || x.price === undefined ? null : x.price.toString() })) });
+    return out.ok ? { ...out, says: `${r.says} ${out.says}` } : out;
+  }
   return savePlan({ planId: str(d, "planId"), rows });
 }
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {

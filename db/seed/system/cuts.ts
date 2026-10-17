@@ -66,8 +66,8 @@ export const CUT_TEMPLATES: CutTemplate[] = [
     label: "audit-and-ship", title: "An existing codebase reviewed and put into production", field: "SC", confidence: 0.64,
     matches: ["audit", "review", "ship", "production", "harden", "security", "release", "deploy", "contract", "contracts", "codebase", "invariant", "fuzz", "pentest"],
     rows: [
-      { seq: 1, typeCode: "SEC.AUDIT.DIFF", field: "SC", title: "Review of what changed since the last audit", phase: "verify", dependsOn: [],
-        scope: "A review of the diff between the last audited commit and now, not a review of the whole codebase.",
+      { seq: 1, typeCode: "SEC.AUDIT.DIFF", field: "SC", title: "Review of what changed since the baseline commit", phase: "verify", dependsOn: [],
+        scope: "A review of the diff between a baseline commit and now: the last audited commit, or the last release when the code has never been audited. Not a review of the whole codebase; the full review comes after.",
         criteria: ["The two commits named", "Every finding in the diff listed with severity", "Findings fixed or accepted in writing"] },
       { seq: 2, typeCode: "SEC.FUZZ", field: "SC", title: "Invariant suite over the paths the diff touched", phase: "verify", dependsOn: [1],
         scope: "Invariants for the code the diff touched, as a fuzz suite in the repo that CI runs.",
