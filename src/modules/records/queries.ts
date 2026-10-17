@@ -20,8 +20,10 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   }
   const kind = await viewerKindFor(db(), viewer, company.id, previewAs);
   const self = kind === "self" || kind === "operator";
-  // a restricted company is still a company its counterparties deal with: members read it (the state says so); the public does not
-  const listed = (company.state === "active" && (company.in_directory || kind !== "public")) || (company.state === "restricted" && kind !== "public");
+  // a restricted company is still a company its counterparties deal with: members read it (the state says so); the public does not.
+  // Leaving the directory takes a company out of the directory and search only; its record still opens by its address to whoever its
+  // field rules allow (SPEC §How a record looks · 7 is a listing choice, apart from what a record shows; walkthrough B19)
+  const listed = company.state === "active" || (company.state === "restricted" && kind !== "public");
   if (!self && !listed) return null;
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);

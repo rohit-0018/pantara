@@ -30,13 +30,13 @@ describe("signed out", () => {
     expect((await fieldCatalogue()).length).toBeGreaterThanOrEqual(0);
   });
 
-  it("a record is found by a stranger only when listed and active; a member always; an old handle redirects", async () => {
+  it("a record opens to a stranger when active, listed or not (leaving the directory only unlists it); a member always; an old handle redirects", async () => {
     // @spec §How a record looks · 1, 9, U4; §Security · U7
     const owner = await makePerson();
     const co = await makeCompany(owner.id);
     expect((await recordFor(co.handle, null))?.company.name).toBeDefined();
     await db().updateTable("companies").set({ in_directory: false }).where("id", "=", co.id).execute();
-    expect(await recordFor(co.handle, null)).toBeNull();
+    expect((await recordFor(co.handle, null))?.company.in_directory).toBe(false); // out of the directory and search, not off the web (walkthrough B19)
     const stranger = await actorFor((await makePerson()).id);
     expect((await recordFor(co.handle, stranger))?.viewerKind).toBe("member");
     const asOwner = await actorFor(owner.id, co.id, "owner");
