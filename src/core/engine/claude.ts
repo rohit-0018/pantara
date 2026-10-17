@@ -2,10 +2,11 @@
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
 import { z } from "zod";
 import { env } from "../env";
-import type { DecisionEngine, DecomposeRequest, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source } from "../ports/engine";
+import type { DecisionEngine, DecomposeRequest, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
 import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
+import { draftByRules, normaliseDraft } from "./draft";
 
 const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
 
@@ -64,7 +65,7 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   for (let turn = 0; turn < 6; turn++) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete." + (req.screen ? ` The member asked from the screen ${req.screen}; for a question about the page itself call screen_help with that path.` : ""), cache_control: { type: "ephemeral" } }] }),
+      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete. Write plain sentences; a short list is fine, but no tables and no headings." + (req.screen ? ` The member asked from the screen ${req.screen}; for a question about the page itself call screen_help with that path.` : ""), cache_control: { type: "ephemeral" } }] }),
     });
     if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
@@ -87,7 +88,53 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   return { outcome: "refused", reason: "I could not reach an answer from the record in time.", usage };
 }
 
+const DRAFT_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string", description: "What is delivered, as a noun phrase, under 160 characters" },
+    fieldId: { type: "string", description: "One field id from the list" },
+    typeCode: { type: "string", description: "One job type code of that field, or empty when none fits" },
+    description: { type: "string", description: "One to three sentences: what is in, what is out, what it is built against" },
+    criteria: { type: "array", items: { type: "string" } },
+    refusal: { type: "string", description: "Empty when a job is drafted; one sentence when the description is not one job any field describes" },
+  },
+  required: ["title", "fieldId", "typeCode", "description", "criteria", "refusal"],
+  additionalProperties: false,
+};
+
+/** One job from a description, as structured output (a forced tool call is a 400 on these models). Nothing outside the open fields and
+ *  their types survives; an answer that is not a usable draft falls to the rules, which refuse in words when they cannot draft either. */
+async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
+  const key = env().ANTHROPIC_API_KEY;
+  if (!key) return draftByRules(req);
+  const model = env().ENGINE_MODEL_CHEAP;
+  const fields = req.fields.map((f) => `${f.id} — ${f.name}${f.gloss ? ` (${f.gloss})` : ""}`).join("\n");
+  const types = req.types.map((t) => `${t.code} — ${t.field} — ${t.name}`).join("\n");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", signal: req.signal,
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model, max_tokens: 2000, output_config: { effort: "low", format: { type: "json_schema", schema: DRAFT_SCHEMA } },
+      system: [{ type: "text", text: `You draft one job posting for a work marketplace from a member's description. The member edits it before anything is posted.\ntitle: what is delivered, as a noun phrase with its qualifier, no verb at the front.\ndescription: one to three sentences of scope: what is in, what is out, what it is built against. Only what the description says or plainly implies; invent no requirement.\ncriteria: two to ${LIMITS.criteria} lines, each a check the poster can make at handover: a number, a document, a passing run, a signed thing.\nfieldId must be one of these open fields (id — name):\n${fields}\ntypeCode must be one of these codes for that field, or empty:\n${types}\nNever price anything; prices come from settled work. If the description is not one job of work these fields describe, return a one-sentence refusal and leave the rest empty; otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: req.brief.slice(0, 2000) }],
+    }),
+  });
+  if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+  const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
+  const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+  let json: Record<string, unknown> | null = null;
+  try { json = text ? (JSON.parse(text) as Record<string, unknown>) : null; } catch { json = null; }
+  const refusal = typeof json?.refusal === "string" ? json.refusal.trim() : "";
+  if (refusal) return { outcome: "refused", reason: refusal, usage };
+  const draft = normaliseDraft(json, req);
+  if (draft) return { outcome: "answered", by: "model", draft, usage };
+  const floor = draftByRules(req); // the model's answer was not a draft; the tokens are spent either way, and the record says so
+  return { ...floor, usage };
+}
+
 export const claudeEngine: DecisionEngine = {
+  draftJob: draftWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {
@@ -119,7 +166,7 @@ export const claudeEngine: DecisionEngine = {
     const parsed = json ? parseDecomposition(json, req.registry) : null;
     if (!parsed || parsed.rows.length === 0) {
       const base = refusal(req.objective, req.templates, fits(req.objective, req.templates), "the model could not name work the registry prices");
-      return { ...base, reason: parsed?.refusal ? `${parsed.refusal} ${base.reason}` : base.reason, usage };
+      return { ...base, reason: parsed?.refusal ?? base.reason, usage }; // the model's own sentence says why; the base would say it again
     }
     return { outcome: "answered", path: "model", from: parsed.title ? `${parsed.title} · ${model}` : model, confidence: 0.5, rows: parsed.rows, usage };
   },

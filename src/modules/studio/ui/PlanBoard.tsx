@@ -1,7 +1,8 @@
 // The plan, by phase (design/19: ground → build → verify → ship; a cut without phases is laid out by when each job can start).
 // Each job is a card in its field's hue with its price editable where it stands; everything else about the row (title, scope,
 // checks, field, type, what it waits on, its phase) is behind the card's own Edit. The form posts row.<seq>.<field> exactly as
-// the editor always has: a row whose title is emptied is taken out, and the "Add a job" card adds one.
+// the editor always has: a row whose title is emptied is taken out, and the "Add a job" card adds one. Split (on a card) and Merge
+// (below the board) send the same form with one more word, so they save what is typed too.
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -11,7 +12,8 @@ import { FieldMark, H, Money } from "@/ui/proto";
 import { Input, Select, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { savePlanAction } from "@/app/_actions/studio";
-import type { Estimate } from "../acts/plan";
+import { ReshapeButton } from "./Reshape";
+import type { Estimate, Priced } from "../acts/plan";
 import type { PlanRow } from "../schema";
 import { QUIET_HUE, type FieldHue, type shapeOf } from "../studio-queries";
 
@@ -47,6 +49,27 @@ function RowFields({ r, fields, types, posted }: { r: Row; fields: FieldOpt[]; t
   );
 }
 
+/** The jobs a row's price came from, named every time (SPEC §The Studio · U3): the codes link to the jobs themselves. */
+function Codes({ sample }: { sample: string[] }) {
+  if (!sample.length) return null;
+  return <>{sample.slice(0, 3).map((c, i) => <span key={c}>{i > 0 && ", "}<Link href={`/jobs/${c}`} className="underline font-mono">{c}</Link></span>)}{sample.length > 3 && ` and ${sample.length - 3} more`}</>;
+}
+
+/** Where a row's suggested price came from, in words: its own type, its field when the type is thin, or too few to say. */
+export function SampleLine({ priced, currency, fieldName }: { priced: Priced; currency: string; fieldName: string }) {
+  const jobs = (n: number) => `${n} settled job${n === 1 ? "" : "s"}`;
+  if (priced.thin) return (
+    <span className="text-[11.5px] text-ink-3">{priced.n === 0 ? `No settled job of this type or in ${fieldName} yet, so no price is suggested.` : <>{jobs(priced.n)} {priced.basis === "field" ? `in ${fieldName}` : "of this type"} (<Codes sample={priced.sample} />): too few to suggest a price.</>}</span>
+  );
+  const figure = priced.p50 ? fmt(BigInt(priced.p50), currency) : "";
+  return (
+    <span className="text-[11.5px] text-ink-3">
+      {priced.basis === "field" ? <>Priced from {jobs(priced.n)} in {fieldName}, not this exact type{priced.typeN ? ` (only ${priced.typeN} of it)` : ""}: median {figure}</> : <>Median of {jobs(priced.n)} of this type: {figure}</>}
+      {priced.sample.length > 0 && <> · <Codes sample={priced.sample} /></>}
+    </span>
+  );
+}
+
 function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate; hues: Record<string, FieldHue>; fields: FieldOpt[]; types: TypeOpt[]; editable: boolean }) {
   const f = hues[r.fieldId]; const h = f?.hue ?? QUIET_HUE;
   const priced = est.priced?.[r.seq];
@@ -58,7 +81,7 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
         <span className="font-mono text-[11.5px] text-ink-3">#{r.seq}</span>
         {posted && <span className="rounded-full bg-verified-room text-verified-deep px-2 h-5 inline-flex items-center text-[11px] font-semibold">posted</span>}
         {r.gap && <span className="rounded-full bg-sunk text-ink-2 px-2 h-5 inline-flex items-center text-[11px] font-semibold" title="No job type in the registry fits this row">gap</span>}
-        {r.couldDoItself && <span className="text-[11px] text-ink-3">you could do it</span>}
+        {!posted && <span className="text-[11px] text-ink-3">{r.couldDoItself ? "you could do it" : "needs a supplier"}</span>}
       </div>
       <div className="font-semibold text-[14.5px] leading-[1.3] break-words">{r.title}</div>
       {r.dependsOn.length > 0 && <div className="text-[11.5px] text-ink-3">after #{r.dependsOn.join(", #")}</div>}
@@ -68,13 +91,14 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
             <Input name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? (Number(r.price) / 100).toFixed(2) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-[130px]" />
             <span className="font-mono text-[11.5px] text-ink-3">{r.currency}</span>
           </div>
-          {priced && !priced.thin && <span className="text-[11.5px] text-ink-3">median of {priced.n} settled: {fmt(BigInt(priced.p50!), r.currency)}{priced.sample.length > 0 && <> · <Link href={`/jobs/${priced.sample[0]}`} className="underline">see one</Link></>}</span>}
+          {priced && <SampleLine priced={priced} currency={r.currency} fieldName={f?.name ?? r.fieldId} />}
         </div>
       ) : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={17} /> : <span className="text-[12.5px] text-ink-3">no price</span>}
       {editable ? (
         <details className="text-[13px] group">
           <summary className="cursor-pointer text-ink-2 w-fit">Edit<span className="group-open:hidden"> scope, checks and order</span></summary>
           <RowFields r={r} fields={fields} types={types} posted={posted} />
+          {!posted && <div className="pt-2.5 flex items-center gap-2 flex-wrap"><ReshapeButton value={`split:${r.seq}`} label={`Split row ${r.seq} in two`}>Split in two</ReshapeButton><span className="text-[11.5px] text-ink-3">the second half waits on the first and takes what waits on this</span></div>}
         </details>
       ) : r.scope && <p className="text-[12.5px] text-ink-2">{r.scope}</p>}
     </article>
@@ -88,6 +112,7 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
     ? [...shape.phases.map((p) => ({ key: p.phase, title: p.phase, words: PHASE_WORDS[p.phase as Phase], rows: p.rows })), ...(shape.unphased.length ? [{ key: "none", title: "No phase", rows: shape.unphased }] : [])]
     : shape.perStep.map((rows, i) => ({ key: `s${i}`, title: i === 0 ? "Can start now" : `After step ${i}`, rows }));
   const next = Math.max(0, ...plan.rows.map((r) => r.seq)) + 1;
+  const open = plan.rows.filter((r) => !r.postedJobId); // only rows not posted yet can be merged
   const thin = plan.rows.filter((r) => plan.estimate.priced?.[r.seq]?.thin).length; // said once here, not on every card (design/21 rule 2)
   const blank: Row = { seq: next, title: "", fieldId: fields[0]?.id ?? "PR", typeCode: null, price: null, currency: plan.rows[0]?.currency ?? "GBP", criteria: [], dependsOn: [], couldDoItself: false, gap: false, scope: null, phase: null };
   const board = (
@@ -109,11 +134,22 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
   return (
     <section className="grid gap-4">
       <H sub={editable ? "Set a price on each job where it stands; Edit opens the rest of the row. Save before you post." : "Posted: these rows are jobs now."}>{shape.phased ? "The plan, by phase" : "The plan, in order"}</H>
-      {editable && thin > 0 && <p className="text-[13px] text-ink-2 pl-3 max-w-[72ch]" style={{ boxShadow: "inset 3px 0 0 var(--color-open)" }}>{thin === plan.rows.length ? "No row has enough settled work of its type to suggest a price yet; price them as you would quote." : `${thin} of ${plan.rows.length} rows have too few settled jobs of their type to suggest a price; price ${thin === 1 ? "it" : "them"} as you would quote.`}</p>}
+      {editable && thin > 0 && <p className="text-[13px] text-ink-2 pl-3 max-w-[72ch]" style={{ boxShadow: "inset 3px 0 0 var(--color-open)" }}>{thin === plan.rows.length ? "No row has enough settled work of its type or in its field to suggest a price yet; price them as you would quote. Each row says how many settled jobs there were." : `${thin} of ${plan.rows.length} rows have too few settled jobs of their type or in their field to suggest a price; price ${thin === 1 ? "it" : "them"} as you would quote.`}</p>}
       {editable ? (
         <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="grid gap-4" follow={false}>
           <input type="hidden" name="planId" value={plan.id} />
           {board}
+          {open.length > 1 && (
+            <details className="rounded-[20px] bg-surface p-4 text-[13px] max-w-[520px]" style={{ boxShadow: "inset 4px 0 0 var(--color-line)" }}>
+              <summary className="cursor-pointer font-semibold">Merge two jobs into one</summary>
+              <p className="pt-2 text-[12.5px] text-ink-2">The lower number stays. It waits on what either waited on, takes what waited on either, and carries both prices, scopes and checks (up to five). What you typed above is kept.</p>
+              <div className="pt-2.5 flex items-end gap-2 flex-wrap">
+                <label><span className={lab}>Merge</span><Select name="mergeA" aria-label="First row to merge" defaultValue={open[0]!.seq} className={small}>{open.map((r) => <option key={r.seq} value={r.seq}>#{r.seq} {r.title.slice(0, 40)}</option>)}</Select></label>
+                <label><span className={lab}>with</span><Select name="mergeB" aria-label="Second row to merge" defaultValue={open[1]!.seq} className={small}>{open.map((r) => <option key={r.seq} value={r.seq}>#{r.seq} {r.title.slice(0, 40)}</option>)}</Select></label>
+                <ReshapeButton value="merge">Merge</ReshapeButton>
+              </div>
+            </details>
+          )}
           <details className="rounded-[20px] bg-surface p-4 text-[13px] max-w-[520px]" style={{ boxShadow: "inset 4px 0 0 var(--color-line)" }}>
             <summary className="cursor-pointer font-semibold">+ Add a job</summary>
             <div className="grid gap-2.5 pt-2">

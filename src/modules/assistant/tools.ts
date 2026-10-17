@@ -9,6 +9,8 @@ import { typicalPrice, stats } from "@/modules/prices/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { search } from "@/modules/search/queries";
 import type { Actor } from "@/core/session";
+import { engine, type AnswerResult } from "@/core/ports/engine";
+import { draftByRules } from "@/core/engine/draft";
 import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
 import { workList, jobByCode } from "@/modules/jobs/queries";
@@ -24,7 +26,33 @@ async function fieldByName(nameOrId: string) {
   return f ?? null;
 }
 
-const DEFAULT_CRITERIA = ["Delivered as described in the brief", "Reviewed by the poster with nothing left open", "Handed over with what the next person needs"];
+/** One job drafted from the member's description, by the engine's drafter (the model when configured, else the rules), and saved through
+ *  the posting form's own draft act; the answer links the draft open in the form (SPEC §The assistant · 7). Never posts. */
+export async function draftJobFor(brief: string, actor: Actor, signal?: AbortSignal): Promise<AnswerResult> {
+  const text = brief.trim().replace(/^[\s:,-]+/, "");
+  if (text.length < 6) return { outcome: "refused", reason: "Say what the job is, in a sentence, and I will draft it: \"draft a job: a security review of our staking contract\"." };
+  const [fields, types] = await Promise.all([
+    db().selectFrom("fields").select(["id", "name", "gloss"]).where("open", "=", true).orderBy("position").execute(),
+    db().selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id as field", "job_types.name"]).where("f.open", "=", true).where("job_types.active", "=", true).execute(),
+  ]);
+  if (!fields.length) return { outcome: "refused", reason: "No field is open for posting yet, so there is nothing to draft into." };
+  const eng = await engine();
+  const req = { brief: text, fields, types, signal };
+  const d = eng.draftJob ? await eng.draftJob(req) : draftByRules(req);
+  if (d.outcome !== "answered") return d;
+  const { draft } = d;
+  const out = await saveDraft({ body: { title: draft.title, description: draft.description, fieldId: draft.fieldId, ...(draft.typeCode ? { jobTypeCode: draft.typeCode } : {}), criteria: draft.criteria.map((c) => ({ text: c })) } }, { actor });
+  if (!out.ok) return { outcome: "refused", reason: out.says, usage: d.usage };
+  const id = (out.shows as { draftId: string }).draftId;
+  const field = fields.find((f) => f.id === draft.fieldId)!;
+  const type = types.find((t) => t.code === draft.typeCode);
+  return {
+    outcome: "answered", usage: d.usage,
+    sources: [{ table: "job_drafts", id, label: `the draft "${draft.title.slice(0, 60)}"`, href: `/jobs/new?draft=${id}` }],
+    text: `Drafted "${draft.title}" in ${field.name}${type ? `, as ${type.name}` : ""}, with ${draft.criteria.length} done criteria:\n${draft.criteria.map((c) => `- ${c}`).join("\n")}\n\nOpen the draft to edit it on the posting form and set the price before you post; nothing is on the market yet.${d.by === "rules" ? " The criteria come from the parts of your description; sharpen them into checks you can make at handover." : ""}`,
+  };
+}
+
 export const TOOLS: Tool[] = [
   {
     name: "screen_help", description: "What a screen of Pantara is for and what the member can do there. `screen` is a path like /money or a name like 'the money page'; `task` is something the member wants to do, like 'post a job', and names the screen that offers it.", input_schema: { type: "object", properties: { screen: { type: "string" }, task: { type: "string" } } },
@@ -94,19 +122,10 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "draft_job", description: "Draft a job posting from a short brief: title, field, three 'done' criteria, saved as a draft the member edits before posting. Never posts.", input_schema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"] },
+    name: "draft_job", description: "Draft a job posting from a description: title, field, job type, scope and its 'done' criteria, saved as a draft the member edits on the posting form. Never posts.", input_schema: { type: "object", properties: { brief: { type: "string" } }, required: ["brief"] },
     async run(i, actor) {
-      const brief = String(i.brief ?? "").trim().slice(0, 300);
-      if (brief.length < 6) return { rows: 0, thin: true, sources: [], text: "Say what the job is, in a few words, and I will draft it." };
-      const fields = await db().selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
-      const words = brief.toLowerCase();
-      const field = fields.find((f) => words.includes(f.name.toLowerCase()) || words.includes(f.id.toLowerCase())) ?? fields[0];
-      if (!field) return { rows: 0, thin: true, sources: [], text: "No field is open for posting yet, so there is nothing to draft into." };
-      const title = brief.charAt(0).toUpperCase() + brief.slice(1).replace(/[.?!]+$/, "").slice(0, 160);
-      const out = await saveDraft({ body: { title, description: brief, fieldId: field.id, criteria: DEFAULT_CRITERIA.map((text) => ({ text })) } }, { actor });
-      if (!out.ok) return { rows: 0, thin: true, sources: [], text: out.says };
-      const id = (out.shows as { draftId: string }).draftId;
-      return { rows: 1, thin: false, sources: [{ table: "job_drafts", id, label: "open the draft", href: `/jobs/new?draft=${id}` }], text: `Drafted "${title}" in ${field.name} with three done criteria: ${DEFAULT_CRITERIA.join("; ")}. Edit them on the posting form before you post; nothing is on the market yet.` };
+      const r = await draftJobFor(String(i.brief ?? ""), actor);
+      return r.outcome === "answered" ? { rows: 1, thin: false, sources: r.sources, text: r.text } : { rows: 0, thin: true, sources: [], text: r.reason };
     },
   },
   {

@@ -1,6 +1,14 @@
 import { fmtDateTime, type Fmt } from "@/core/when";
 import Link from "next/link";
 import type { thread } from "../queries";
+import { Prose } from "./Prose";
+
+/** What a source row is, in the page's words; a table's name is never shown. */
+const SOURCE_WORDS: Record<string, string> = {
+  jobs: "job", holds: "held funds", companies: "company", score_history: "score history", studio_plans: "Studio plan", job_drafts: "job draft",
+  screens: "screen", societies: "society", projects: "project", invoices: "invoice",
+};
+export const sourceWord = (table: string) => SOURCE_WORDS[table] ?? table.replace(/_/g, " ").replace(/s$/, "");
 
 // A conversation as the prototype's Analyst draws it: your words in a dark bubble on the right, the answer on the left with
 // the rows it read under "Where that came from", each row a link to the thing it names.
@@ -15,11 +23,11 @@ export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thre
       <li key={u.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 items-start">
         <span aria-hidden className="w-8 h-8 rounded-[10px] bg-ink text-paper grid place-items-center font-display text-[13px]">P</span>
         <div className="grid gap-2 min-w-0">
-          <div className="rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] whitespace-pre-wrap break-words">{u.body}</div>
+          <div className="rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
           {u.sources.length > 0 && (
             <div className="grid gap-1.5">
               <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Where that came from</span>
-              <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{s.table} · {s.label}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
+              <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
             </div>
           )}
           <span className="text-[11.5px] text-ink-3">Assistant · {fmtDateTime(u.created_at, tz)}{u.credits > 0 && <> · {u.credits} credit{u.credits === 1 ? "" : "s"}</>}</span>

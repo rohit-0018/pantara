@@ -10,5 +10,5 @@ export const CUT_HUE: Record<string, Hue> = {
 };
 export const cutHue = (state: string): Hue => CUT_HUE[state] ?? CUT_HUE.draft!;
 
-/** The plan's source line as the page has always said it: "6 of 9 terms" reads as lines matched. */
-export const fromLine = (label: string | null) => (label ?? "").replace(/ · (\d+) of (\d+) terms/, " · $1 of its $2 lines matched");
+/** The plan's source line in words: "audit-and-ship · 7 of 14 terms" says which written-up trade and how many of its match terms the sentence used. */
+export const fromLine = (label: string | null) => (label ?? "").replace(/ · (\d+) of (\d+) terms/, " · the sentence used $1 of its $2 match terms");

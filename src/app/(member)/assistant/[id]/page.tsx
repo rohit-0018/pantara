@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { thread, quote } from "@/modules/assistant/queries";
+import { thread, quote, creditWords } from "@/modules/assistant/queries";
 import { Turns } from "@/modules/assistant/ui/Thread";
 import Link from "next/link";
 import { guideFor } from "@/modules/assistant/guide";
@@ -33,7 +33,7 @@ export default async function AssistantThread({ params }: { params: Promise<{ id
       </div>
       <PRoom className="grid gap-6">
         <Turns t={t} tz={actor.settings} />
-        <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" className="border-t border-line pt-5" after={<span className="text-[12.5px] text-ink-3">{q.credits} credit{q.credits === 1 ? "" : "s"} about your record, free about a screen · {q.balance} left this month</span>}>
+        <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" className="border-t border-line pt-5" after={<span className="text-[12.5px] text-ink-3">{creditWords(q.credits)} about your record, {creditWords(q.draft)} to draft a job, {creditWords(q.cut)} for a cut, free about a screen · {q.balance} left this month</span>}>
           <input type="hidden" name="threadId" value={t.id} />
           <Field label="Follow up"><Textarea name="question" rows={2} className="min-h-[64px]" required maxLength={2000} placeholder="Ask the next thing" /></Field>
         </ActForm>

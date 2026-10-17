@@ -98,8 +98,24 @@ describe("the Studio", () => {
     ];
     const saved = await savePlan({ planId, rows: edited }, { actor: me.actor });
     expect(saved.ok).toBe(true);
+    if (saved.ok) expect(saved.says).toBe("Saved: 3 jobs, £2,800."); // money in words, never "GBP 280000"
+    const self = await savePlan({ planId, rows: edited.map((r) => (r.seq === 2 ? { ...r, dependsOn: [2] } : r)) }, { actor: me.actor });
+    expect(self).toMatchObject({ ok: false, code: "bad-dependency" });
+    if (!self.ok) expect(self.says).toContain("Row 2 waits on itself");
+    // a split, then a merge, saved through the same act: the dependencies the helpers wrote pass its checks
+    const { splitRow, mergeRows } = await import("../reshape");
+    const split = splitRow(edited, 1);
+    expect(split.ok).toBe(true);
+    if (split.ok) expect((await savePlan({ planId, rows: split.rows }, { actor: me.actor })).ok).toBe(true);
+    const halves = (await planById(planId, me.co.id))!;
+    expect(halves.rows.find((r) => r.seq === 10)).toMatchObject({ title: "Emission schedule, v2 (part 2)", dependsOn: [1], price: 75000n });
+    expect(halves.rows.find((r) => r.seq === 9)!.dependsOn).toEqual([10]);
+    const merged = mergeRows(halves.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: r.price, currency: r.currency, criteria: r.criteria, dependsOn: r.dependsOn })), 1, 10);
+    expect(merged.ok).toBe(true);
+    if (merged.ok) expect((await savePlan({ planId, rows: merged.rows }, { actor: me.actor })).ok).toBe(true);
     const again = (await planById(planId, me.co.id))!;
     expect(again.rows.map((r) => [r.seq, r.title, r.price])).toEqual([[1, "Emission schedule, v2", 150000n], [2, rows[1]!.title, 80000n], [9, "A new row", 50000n]]);
+    expect(again.rows.find((r) => r.seq === 9)!.dependsOn).toEqual([1]); // back on the merged row
     expect(again.estimate.cost).toEqual({ GBP: "280000" });
     expect(again.rows[0]!.criteria).toEqual(["Schedule published", "Unlocks dated"]);
   });
@@ -141,6 +157,34 @@ describe("the Studio", () => {
     expect(pr.jobs.find((j) => j.code === jobs[2]!.code)!.derived).toBe("blocked"); // seq 5, posted in the last call
     expect((await planById(planId, me.co.id))!.state).toBe("posted");
     expect(await postPlan({ planId }, { actor: me.actor })).toMatchObject({ ok: false, code: "posted" });
+  });
+
+  it("a row whose type has too few settled jobs is priced from its field's settled median, the figure /prices shows, and names its sample", async () => {
+    // @spec §The Studio · 3, U3; §Prices · U5
+    const me = await seeded();
+    const { post } = await import("@/modules/jobs/acts/post");
+    const { accept } = await import("@/modules/jobs/acts/accept");
+    const { deliver, confirm } = await import("@/modules/jobs/acts/move");
+    const { stats } = await import("@/modules/prices/queries");
+    const hp = await makePerson(); const hc = await makeCompany(hp.id);
+    for (const person of [hp.id, me.p.id]) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: person, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    const holder = await actorFor(hp.id, hc.id, "owner");
+    const codes: string[] = [];
+    for (const price of ["100000", "200000", "300000"]) { // settled Front End work, none of it typed
+      const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+      await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: me.actor });
+      codes.push(j.code);
+    }
+    const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
+    const out = await savePlan({ planId, rows: [{ seq: 1, title: "A staking dashboard", fieldId: "FE", typeCode: "FE.APP.SURFACE", price: null, currency: "GBP", criteria: ["Live"], dependsOn: [] }, { seq: 2, title: "Full review", fieldId: "SC", typeCode: "SEC.AUDIT.FULL", price: null, currency: "GBP", criteria: ["Report"], dependsOn: [1] }] }, { actor: me.actor });
+    expect(out.ok).toBe(true);
+    const plan = (await planById(planId, me.co.id))!;
+    const field = (await stats({ field: "FE" }))[0]!;
+    expect(plan.estimate.priced[1]).toMatchObject({ basis: "field", typeN: 0, n: 3, thin: false, p50: field.p50!.toString() });
+    expect([...plan.estimate.priced[1]!.sample].sort()).toEqual([...codes].sort());
+    expect(plan.rows[0]!.price).toBe(field.p50);
+    expect(plan.estimate.priced[2]).toMatchObject({ thin: true, n: 0, p50: null }); // nothing settled in Security & Audit: thin, and says 0
+    expect(plan.estimate.thinRows).toEqual([2]);
   });
 
   it("the engine is a port: a swapped adapter is what the act calls, and an error refunds the credits", async () => {

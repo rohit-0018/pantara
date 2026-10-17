@@ -26,6 +26,7 @@ import { ActForm } from "@/ui/ActForm";
 import { fiatWords, cardOn } from "@/core/rail-words";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
+import { stepNote, stepWords } from "@/modules/projects/queries";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -68,6 +69,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]);
+  const step = await stepNote(job.id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
   const comps = await settledByCodes(typical.sample.filter((c) => c !== job.code).slice(0, 6), actor);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const when = (d: Date | null) => d ? fmtDateTime(d, tz) : null;
@@ -399,6 +401,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           <Card tone="soft" id="act" className="grid gap-3 scroll-mt-24">
             <Label tone="var(--color-brand-ink)">Your options</Label>
+            {step && (job.state === "open" ? !job.viewerIsPoster : job.state === "accepted" && job.viewerIsHolder) && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, job.state !== "open")}</p>}
             <JobControls job={job} actor={actor} acceptGate={acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
             {canPost.ok && (
               <div className="grid gap-3">

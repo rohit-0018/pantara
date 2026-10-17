@@ -29,6 +29,11 @@ const SHAPES: { test: RegExp; tool: string; args: (m: RegExpMatchArray) => Recor
 
 /** Help about a screen is free; the act prices by this. */
 export const isHelpQuestion = (q: string, screen?: string | null) => NAMED_SCREEN.test(q) || HOW_TO.test(q) || (!!screen && HELP_SHAPE.test(q));
+const DRAFT = /\bdraft\b.*?\b(?:job|posting|listing)\b(?:\s*(?:for|to|about|on|:|-))?\s*(.*)$/is;
+/** Draft a job from a description: a write, so it answers only to the member's own phrasing and never to a model's tool call. */
+export const isDraftQuestion = (q: string) => DRAFT.test(q);
+/** The description inside "draft a job for …"; the whole question when it says nothing after the word job. */
+export const draftBrief = (q: string) => (DRAFT.exec(q)?.[1] ?? "").trim();
 /** A cut goes through the Studio's act, which meters itself; the ask adds nothing. */
 export const isCutQuestion = (q: string) => /\b(?:cut|decompose|break (?:down|up)|plan)\b.*?(?:[:\-]\s*.+|\s+.{12,}?\s+into (?:jobs?|pieces|work)\b)/i.test(q);
 

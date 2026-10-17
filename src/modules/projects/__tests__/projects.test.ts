@@ -79,4 +79,26 @@ describe("projects", () => {
     expect(await respondToInvite({ projectId: p.id, decision: "decline" }, { actor: them.actor })).toMatchObject({ ok: false, code: "already-decided" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", them.p.id).execute()).map((n) => n.kind)).toContain("project.invited");
   });
+  it("a step that waits on another says so to whoever could take it, before and after accepting; a company holding a step sees the project listed", async () => {
+    // @spec §Projects · 2 (see which jobs are blocked), 4, 9 (titles beside codes); QA D8
+    await fields();
+    const { stepNote, stepWords } = await import("../queries");
+    const { projectBoard } = await import("../project-queries");
+    const me = await company(); const taker = await company();
+    const a = await job(me.actor, "A entity"), b = await job(me.actor, "B instrument");
+    const p = shows(await create({ title: "The raise", jobIds: [a.jobId, b.jobId] }, { actor: me.actor }));
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
+    expect(await stepNote(a.jobId, taker.actor)).toBeNull(); // nothing comes first
+    const before = (await stepNote(b.jobId, taker.actor))!;
+    expect(before).toEqual({ step: 2, of: 2, waitsOn: [{ code: a.code, title: "A entity" }], unseen: 0 });
+    expect(stepWords(before)).toBe(`This is step 2 of 2 in a project, and it waits on ${a.code} "A entity", not confirmed yet. You can accept it now, but the work cannot start until that is confirmed; you are told when it is unblocked.`);
+    const took = await accept({ jobId: b.jobId }, { actor: taker.actor });
+    expect(took.ok).toBe(true);
+    if (took.ok) expect(took.says).toContain(`waits on ${a.code} "A entity", not confirmed yet. Hold it, but the work cannot start`);
+    // held, never invited: the project is still the taker's to see in the list
+    const board = await projectBoard(taker.co.id);
+    expect(board.theirs.map((x) => x.code)).toEqual([p.code]);
+    expect(board.figures.projects).toBe(1);
+    expect((await projectByCode(p.code, taker.actor))!.timeline.find((t) => t.code === b.code)).toMatchObject({ title: "B instrument", what: "accepted" });
+  });
 });

@@ -3,7 +3,7 @@
 // job card wears. State is still derived from jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { projectByCode, projectsOf, invitationsFor } from "./queries";
+import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 export type ChainLink = "done" | "running" | "open" | "blocked";
@@ -42,10 +42,12 @@ async function blocksOf(ids: string[], companyId: string): Promise<Map<string, O
   return out;
 }
 
-/** Every project the company runs or has joined, as blocks, and the invitations it still has to answer. */
+/** Every project the company runs, has joined or holds a step in, as blocks, and the invitations it still has to answer. */
 export async function projectBoard(companyId: string) {
-  const [owned, memberships] = await Promise.all([projectsOf(companyId), invitationsFor(companyId)]);
-  const joined = memberships.filter((m) => m.state === "joined");
+  const [owned, memberships, held] = await Promise.all([projectsOf(companyId), invitationsFor(companyId), heldIn(companyId)]);
+  const member = memberships.filter((m) => m.state === "joined");
+  // a step held without joining still puts the company in the project; a joined one is listed once
+  const joined: { id: string; code: string; title: string; owner_name: string; part?: string }[] = [...member, ...held.filter((h) => !member.some((m) => m.id === h.id))];
   const blocks = await blocksOf([...owned.map((p) => p.id), ...joined.map((p) => p.id)], companyId);
   const empty = { hue: "var(--color-brand)", segments: [], total: 0, done: 0, blocked: 0, mine: 0, cost: {} };
   const yours: Block[] = owned.map((p) => ({ id: p.id, code: p.code, title: p.title, ...(blocks.get(p.id) ?? empty) }));

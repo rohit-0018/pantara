@@ -8,6 +8,15 @@ type Pick = { seq: number; title: string; price: string | null; currency: string
 
 export function PickRows({ rows }: { rows: Pick[] }) {
   const [on, setOn] = useState(() => new Set(rows.filter((r) => !r.posted).map((r) => r.seq)));
+  // after a save the page sends new rows without remounting this list: a row it has not seen before arrives ticked, as every row did
+  // at first, a row that is gone is let go, and what the member unticked stays unticked
+  const [seen, setSeen] = useState(() => rows.map((r) => r.seq).join(","));
+  const now = rows.map((r) => r.seq).join(",");
+  if (now !== seen) {
+    const before = new Set(seen.split(",").filter(Boolean).map(Number));
+    setSeen(now);
+    setOn((s) => new Set([...rows.filter((r) => !r.posted && (s.has(r.seq) || !before.has(r.seq))).map((r) => r.seq)]));
+  }
   const chosen = rows.filter((r) => on.has(r.seq));
   const by = new Map<string, bigint>();
   for (const r of chosen) if (r.price) by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));

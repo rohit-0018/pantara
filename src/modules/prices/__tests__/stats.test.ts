@@ -28,7 +28,9 @@ describe("prices", () => {
     expect((await jobsBehind("PR")).length).toBe(3);
     const v = shows(await saveView({ name: "PR big", params: { field: "PR", sizeMin: "15000" } }, { actor: me }));
     expect((await viewsOf(a.id)).map((x) => [x.id, x.name])).toEqual([[v.viewId, "PR big"]]);
-    const al = shows(await setAlert({ fieldId: "PR", direction: "above", threshold: "15000" }, { actor: me }));
+    const set = await setAlert({ fieldId: "PR", direction: "above", threshold: "15000" }, { actor: me });
+    if (set.ok) expect(set.says).toMatch(/'s median price goes above £150\.$/); // in words with the amount, never "p50 … the threshold"
+    const al = shows(set);
     await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
     const fired = () => db().selectFrom("notifications").select("kind").where("person_id", "=", p.id).where("kind", "=", "price.alert").execute();
     expect((await fired()).length).toBe(1);

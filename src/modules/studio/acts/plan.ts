@@ -7,22 +7,50 @@ import { engine, metered, type CutTemplate, type Registry } from "@/core/ports/e
 import type { Tx } from "@/core/db/client";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
-import { typicalPrice } from "@/modules/prices/queries";
+import { typicalPrice, stats } from "@/modules/prices/queries";
+import { fmt } from "@/core/money";
+import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, type PlanRow } from "../schema";
 
-export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, { p50: string | null; n: number; thin: boolean; sample: string[] }> };
+/** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
+ *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
+export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; basis?: "type" | "field"; typeN?: number };
+export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
 export async function estimate(rows: PlanRow[]): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
   const priced: Estimate["priced"] = {};
   const weeksOf: Record<number, number | null> = {};
   const out: PlanRow[] = [];
+  const byField = new Map<string, Promise<{ p50: bigint | null; n: number; thin: boolean; sample: string[]; weeks: number | null }>>();
+  // the field's own figure, once per field and currency: the median /prices prints, and the field's measured duration
+  const fieldFigure = (fieldId: string, currency: string) => {
+    const key = `${fieldId}|${currency}`;
+    if (!byField.has(key)) byField.set(key, Promise.all([stats({ field: fieldId, currency }), typicalPrice(fieldId, null, currency)]).then(([[s], t]) => ({ p50: s?.p50 ?? null, n: s?.n ?? 0, thin: !s || s.thin, sample: s?.sample ?? [], weeks: t.weeks })));
+    return byField.get(key)!;
+  };
   for (const r of rows) {
-    const t = await typicalPrice(r.fieldId, r.typeCode ?? null, r.currency);
-    priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: t.thin, sample: t.sample };
-    weeksOf[r.seq] = t.weeks;
-    out.push({ ...r, price: r.price ?? t.p50 ?? null });
+    const t = r.typeCode ? await typicalPrice(r.fieldId, r.typeCode, r.currency) : null;
+    if (t && !t.thin) {
+      priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n };
+      weeksOf[r.seq] = t.weeks;
+      out.push({ ...r, price: r.price ?? t.p50 ?? null });
+      continue;
+    }
+    // too few of the exact type (or no type): the field's settled median, and the row says that is what it is
+    const f = await fieldFigure(r.fieldId, r.currency);
+    if (!f.thin) {
+      priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0 };
+      weeksOf[r.seq] = f.weeks;
+      out.push({ ...r, price: r.price ?? f.p50 ?? null });
+      continue;
+    }
+    // thin both ways: no figure, but the sample is still named, however small
+    const sample = t && t.n >= f.n ? t.sample : f.sample;
+    priced[r.seq] = { p50: null, n: Math.max(t?.n ?? 0, f.n), thin: true, sample, basis: t && t.n >= f.n ? "type" : "field", typeN: t?.n ?? 0 };
+    weeksOf[r.seq] = null;
+    out.push({ ...r, price: r.price ?? null });
   }
   const cost: Record<string, bigint> = {};
   for (const r of out) if (r.price) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
@@ -38,19 +66,6 @@ export async function estimate(rows: PlanRow[]): Promise<{ rows: PlanRow[]; esti
   };
   const weeks = out.length && Object.values(weeksOf).some((w) => w !== null) ? Math.max(...out.map((r) => chain(r.seq, new Set()))) : null;
   return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
-}
-
-function noCycles(rows: PlanRow[]) {
-  const deps = new Map(rows.map((r) => [r.seq, r.dependsOn]));
-  const state = new Map<number, 1 | 2>();
-  const visit = (s: number): boolean => {
-    if (state.get(s) === 2) return true;
-    if (state.get(s) === 1) return false;
-    state.set(s, 1);
-    for (const d of deps.get(s) ?? []) if (deps.has(d) && !visit(d)) return false;
-    state.set(s, 2); return true;
-  };
-  return rows.every((r) => visit(r.seq));
 }
 
 async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[] }> {
@@ -106,8 +121,11 @@ export const savePlan = defineAct({
     if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
     const seqs = new Set(input.rows.map((r) => r.seq));
     if (seqs.size !== input.rows.length) throw new Refused("Two rows share a number.", "dup-seq");
-    for (const r of input.rows) for (const d of r.dependsOn) if (!seqs.has(d) || d === r.seq) throw new Refused(`Row ${r.seq} waits on a row that is not there.`, "bad-dependency");
-    if (!noCycles(input.rows)) throw new Refused("Those dependencies make a loop.", "cycle");
+    for (const r of input.rows) for (const d of r.dependsOn) {
+      if (d === r.seq) throw new Refused(`Row ${r.seq} waits on itself; take its own number out of "Waits on".`, "bad-dependency");
+      if (!seqs.has(d)) throw new Refused(`Row ${r.seq} waits on row ${d}, which is not in the plan.`, "bad-dependency");
+    }
+    if (!acyclic(input.rows)) throw new Refused("Those dependencies make a loop.", "cycle");
     // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
     const postedBySeq = new Map((p.rows as { seq: number; title: string; postedJobId?: string | null }[]).map((r) => [r.seq, r]));
     for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.rows.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
@@ -117,7 +135,7 @@ export const savePlan = defineAct({
     const est = await estimate(rows);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
-    return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => `${c} ${v}`).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
+    return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => fmt(v, c)).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
   },
 });
 

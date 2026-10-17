@@ -2,6 +2,7 @@
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { normaliseCut } from "./cut";
+import { draftByRules } from "./draft";
 
 export type Refusal = Extract<DecomposeResult, { outcome: "refused" }>;
 
@@ -84,4 +85,5 @@ export const rulesEngine: DecisionEngine = {
     return refusal(req.objective, req.templates, fits(req.objective, req.templates));
   },
   answer: answerByRules,
+  async draftJob(req) { return draftByRules(req); },
 };
