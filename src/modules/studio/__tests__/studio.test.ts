@@ -29,7 +29,7 @@ describe("rules engine (the prototype's cutter, ported)", () => {
     // @spec §The Studio · 1, 2, 11, U5 (legacy cutter checker sentences)
     const audited = await rulesEngine.decompose({ objective: "Get my smart contracts audited and shipped to production", registry, templates });
     expect(audited.outcome).toBe("answered");
-    if (audited.outcome === "answered") { expect(audited.path).toBe("template"); expect(audited.from).toMatch(/^audit-and-ship/); expect(audited.rows.length).toBe(5); }
+    if (audited.outcome === "answered") { expect(audited.path).toBe("template"); expect(audited.from).toBe('"An existing codebase reviewed and put into production"'); expect(audited.from).not.toMatch(/audit-and-ship|terms/); expect(audited.rows.length).toBe(5); }
     const bridge = await rulesEngine.decompose({ objective: "a cross-chain bridge with an MEV-resistant sequencer", registry, templates });
     expect(bridge.outcome).toBe("answered");
     if (bridge.outcome === "answered") expect(bridge.rows.some((r) => r.gap)).toBe(true);

@@ -116,7 +116,7 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await page.locator('textarea[name="objective"]').fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("button", { name: /Cut it into jobs/ }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(/written-up trade: audit-and-ship/)).toBeVisible();
+  await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
   for (const seq of [1, 2, 3, 4, 5]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
   await expect(page.getByText("£4,500", { exact: true })).toBeVisible(); // the plan's total; the post panel says it again inside a longer line

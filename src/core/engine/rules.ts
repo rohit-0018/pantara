@@ -54,6 +54,9 @@ export function strays(objective: string, h: Hit, templates: CutTemplate[]): str
   return [...new Set(templates.filter((t) => t !== h.t).flatMap((t) => t.matches))].filter((m) => ofTheTrade(m) && !own.has(m) && (w.has(m) || w.has(stem(m))));
 }
 
+/** A written-up trade as the member reads it: its title, and who wrote it up when that was not the platform. */
+const tradeWords = (t: CutTemplate) => `"${t.title}"${t.source !== "platform" ? `, written up by @${t.source}` : ""}`;
+
 export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): DecomposeResult | null {
   const near = fits(req.objective, req.templates);
   // with a model behind it, a template must also hold the sentence: other trades named at half its own weight or more go to the model
@@ -61,7 +64,7 @@ export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): Dec
   if (!best) return null;
   const rows = normaliseCut(best.t.rows, req.registry);
   if (!rows.length) return null;
-  return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: best.t.source !== "platform" ? `${best.t.label} · ${best.n} of ${best.t.matches.length} terms · written up by @${best.t.source}` : `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`, rows };
+  return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: tradeWords(best.t), rows }; // the trade's title in words; its slug and match-term counts are not the member's business
 }
 
 /** A trade the member picked by name, its sentence unchanged: that template's cut, whatever the bar says about the words. */
@@ -70,7 +73,7 @@ export function cutFromNamedTemplate(req: DecomposeRequest, label: string): Deco
   if (!t || req.objective.trim() !== t.title.trim()) return null; // edited: the words decide, as for any sentence
   const rows = normaliseCut(t.rows, req.registry);
   if (!rows.length) return null;
-  return { outcome: "answered", path: "template", confidence: t.confidence, from: `${t.label} · picked as written up`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
+  return { outcome: "answered", path: "template", confidence: t.confidence, from: `${tradeWords(t)}, picked by name`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
 }
 
 export function refusal(objective: string, templates: CutTemplate[], near: Hit[], modelNote = "no model is configured"): Refusal {
