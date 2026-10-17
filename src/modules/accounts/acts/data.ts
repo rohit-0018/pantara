@@ -8,8 +8,10 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { queueMail } from "@/core/ports/mailer";
+import { closingPlan, closingBlocked } from "../closing";
 
 export const DELETION_GRACE_DAYS = 7;
+export const CLOSE_PHRASE = "delete my account";
 
 export const requestExport = defineAct({
   name: "accounts.requestExport",
@@ -29,7 +31,7 @@ export const requestExport = defineAct({
 
 export const requestDeletion = defineAct({
   name: "accounts.requestDeletion",
-  input: z.object({ password: z.string().min(1).max(200), confirm: z.literal("delete my account") }),
+  input: z.object({ password: z.string().min(1, "Enter your password.").max(200), confirm: z.literal(CLOSE_PHRASE, { errorMap: () => ({ message: `Type "${CLOSE_PHRASE}" exactly, in small letters, to close the account.` }) }) }),
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
@@ -37,19 +39,19 @@ export const requestDeletion = defineAct({
     const { verifyPassword } = await import("@/core/secret");
     if (!(await verifyPassword(input.password, p.password_hash))) throw new Refused("Your password is not right.", "wrong-password");
     if (p.state === "deletion_requested") throw new Refused("Your account is already closing.", "already");
-    const soleOwner = await tx.selectFrom("memberships as m").select("m.company_id")
-      .where("m.person_id", "=", actor.personId).where("m.role", "=", "owner").where("m.removed_at", "is", null)
-      .where((eb) => eb.not(eb.exists(eb.selectFrom("memberships as o").select("o.id").whereRef("o.company_id", "=", "m.company_id").where("o.role", "=", "owner").where("o.removed_at", "is", null).whereRef("o.person_id", "<>", "m.person_id"))))
-      .execute();
-    if (soleOwner.length) throw new Refused("You are the only owner of a company. Hand it over or close it first.", "sole-owner");
+    // a company the person alone is on closes with them; one with other people on it waits for a new owner; live work waits to finish
+    const plan = await closingPlan(tx, actor.personId);
+    const why = closingBlocked(plan);
+    if (why) throw new Refused(why, plan.handOver.length ? "sole-owner" : "live-work");
+    const closes = plan.closes.map((c) => c.kind === "individual" ? `your record @${c.handle}` : c.name);
     const when = new Date(Date.now() + DELETION_GRACE_DAYS * 86400_000);
     const id = uuidv7();
     await tx.insertInto("deletion_requests").values({ id, person_id: actor.personId, scheduled_for: when }).execute();
     await tx.updateTable("persons").set({ state: "deletion_requested" }).where("id", "=", actor.personId).execute();
     await enqueue("accounts.delete", { requestId: id, personId: actor.personId }, { tx, runAt: when });
-    await queueMail(tx, { to: p.email, template: "deletion-scheduled", data: { when: when.toISOString().slice(0, 10) } });
+    await queueMail(tx, { to: p.email, template: "deletion-scheduled", data: { when: when.toISOString().slice(0, 10), closes: closes.join(", ") } });
     await emit({ name: "deletion.requested", subjectType: "person", subjectId: actor.personId, data: { scheduledFor: when.toISOString() } });
-    return did(`Your account closes on ${fmtDate(when, actor.settings)}. Completed work stays on the record; everything personal is removed. Sign in before then to cancel.`, { href: "/settings#data" });
+    return did(`Your account closes on ${fmtDate(when, actor.settings)}. Completed work stays on the record; everything personal is removed${closes.length ? `, and ${closes.join(", ")} closes with it` : ""}. Sign in before then to cancel.`, { href: "/settings#data" });
   },
 });
 

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { safePath } from "@/core/public-routes";
 import { viewer } from "@/core/session";
 import { env } from "@/core/env";
-import { latestCodeFor } from "@/modules/accounts/queries";
+import { latestCodeFor, verifyTargetFor } from "@/modules/accounts/queries";
 import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
@@ -25,13 +25,16 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   if (!actor) redirect(`/enter?to=${encodeURIComponent(sp.to ? `/verify?to=${encodeURIComponent(safePath(sp.to))}` : "/verify")}`); // sign in, confirm, then where they were going
   if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
   // a test host sends no mail (console mailer): the code is shown here so testers can get in; production never reaches this branch
-  const shownCode = env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production" ? await latestCodeFor(actor.email) : null;
+  // the address the newest code went to: after a correction that is the corrected one, whether or not it could be used
+  const target = await verifyTargetFor(actor.personId, actor.email);
+  const shownCode = env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production" ? await latestCodeFor(target, actor.personId) : null;
   return (
-    <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{actor.email}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
+    <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{target}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
       foot={<>
         <div className="flex items-center gap-2 flex-wrap justify-center">
           <span>Nothing arrived after a minute?</span>
-          <ActForm action={resendAction} submit="Send a new code" tone="line" follow={false} className="[&>div]:mt-0 [&>div]:justify-center"><span /></ActForm>
+          {/* keyed by the address: a correction starts this form afresh, so it never goes on naming the old address (design/22 A2) */}
+          <ActForm key={target} action={resendAction} submit="Send a new code" tone="line" follow={false} className="[&>div]:mt-0 [&>div]:justify-center"><span /></ActForm>
         </div>
         <details className="w-full max-w-[340px] text-left">
           <summary className="cursor-pointer text-center">Typed the address wrong?</summary>

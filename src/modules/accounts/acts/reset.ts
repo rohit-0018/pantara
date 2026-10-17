@@ -23,7 +23,7 @@ export const requestReset = defineAct({
       await issueCode(tx, person.id, "reset", input.email, "reset-code");
       await emit({ name: "password.reset_requested", subjectType: "person", subjectId: person.id });
     }
-    return did(SAME_ANSWER, { href: "/reset" });
+    return did(SAME_ANSWER, { href: `/reset?email=${encodeURIComponent(input.email)}` }); // the address they typed, carried over; known or not
   },
 });
 

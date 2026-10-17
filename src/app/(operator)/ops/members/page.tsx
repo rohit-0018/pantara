@@ -16,7 +16,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
     <Room>
       <Display>Members</Display>
       <Lead className="mt-2">Every company account and its state. A state change always records a reason and tells the owners.</Lead>
-      <nav className="mt-3 flex gap-2 text-[12.5px]">{["", "active", "restricted", "suspended", "removed"].map((s) => <Link key={s} href={s ? `/ops/members?state=${s}` : "/ops/members"} className={`rounded-full px-3 py-1 ${sp.state === s || (!sp.state && !s) ? "bg-line" : "bg-sunk"}`}>{s || "all"}</Link>)}</nav>
+      <nav className="mt-3 flex gap-2 text-[12.5px]">{["", "active", "restricted", "suspended", "removed", "closed"].map((s) => <Link key={s} href={s ? `/ops/members?state=${s}` : "/ops/members"} className={`rounded-full px-3 py-1 ${sp.state === s || (!sp.state && !s) ? "bg-line" : "bg-sunk"}`}>{s || "all"}</Link>)}</nav>
       {rows.length === 0 ? <div className="mt-5"><EmptyState title="No companies" what="Nobody has joined yet, or none is in this state." /></div> : (
         <div className="grid gap-2 mt-5">
           {rows.map((c) => (

@@ -33,10 +33,39 @@ export type Actor = {
 
 export type DeviceInfo = { ua: string; ip: string | null; country: string | null };
 
-function label(ua: string): string {
-  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Unknown";
-  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "Browser";
+/** The device, coarse: browser and system, never the version or the model (design/07: nothing that identifies a person). */
+export function deviceLabel(ua: string): string {
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /CrOS/.test(ua) ? "ChromeOS" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Unknown";
+  const br = /Edg[A-Za-z]*\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\/|FxiOS\//.test(ua) ? "Firefox" : /Chrome\/|CriOS\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   return `${br} on ${os}`;
+}
+
+/** Where a session began, coarse enough to tell two devices apart and never enough to find a person (SPEC §Settings · 3, design/07):
+ *  an IPv4 address keeps its first two octets ("82.13.x.x"), an IPv6 one its /32 ("2a00:23c5::/32"); anything else is nothing. */
+export function coarseNetwork(ip: string | null | undefined): string | null {
+  if (!ip) return null;
+  const a = ip.trim().replace(/^\[|\](?::\d+)?$/g, "").replace(/^::ffff:(?=\d+\.)/i, "");
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}(?::\d+)?$/.exec(a);
+  if (v4) return Number(v4[1]) <= 255 && Number(v4[2]) <= 255 ? `${Number(v4[1])}.${Number(v4[2])}.x.x` : null;
+  if (!/^[0-9a-f:]+$/i.test(a) || !a.includes(":") || (a.match(/::/g) ?? []).length > 1) return null;
+  const [head = "", tail] = a.split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const groups = tail === undefined ? front : [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill("0"), ...back];
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) return null;
+  return `${groups.slice(0, 2).map((g) => g.toLowerCase().replace(/^0+(?=.)/, "")).join(":")}::/32`;
+}
+
+/** A CDN's two-letter country, or nothing: "XX" is Cloudflare's unknown and "T1" its Tor exit. */
+export function countryCode(raw: string | null | undefined): string | null {
+  const c = raw?.trim().toUpperCase() ?? "";
+  return /^[A-Z]{2}$/.test(c) && c !== "XX" ? c : null;
+}
+
+/** "United Kingdom" for "GB"; the code itself when the runtime has no name for it. */
+export function countryName(code: string | null | undefined): string | null {
+  if (!code) return null;
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
 }
 
 /** Open a session row for a person; returns the raw token for the cookie. */
@@ -46,7 +75,7 @@ export async function openSession(t: Tx, personId: string, companyId: string | n
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
   await t.insertInto("sessions").values({
     id, person_id: personId, company_id: companyId, token_hash: sha256(token),
-    device_label: label(device.ua), ua: device.ua.slice(0, 300), ip_hash: ipHash(device.ip), country: device.country,
+    device_label: deviceLabel(device.ua), ua: device.ua.slice(0, 300), ip_hash: ipHash(device.ip), network: coarseNetwork(device.ip), country: countryCode(device.country),
     expires_at: expires,
   }).execute();
   return { token, sessionId: id };
@@ -64,9 +93,15 @@ export async function revokeAllSessions(t: Tx, personId: string, reason: string,
   await q.execute();
 }
 
+/** A person removed from one company loses that company only (SPEC §People · U4): a device acting as it moves to the next company
+ *  they are still on, and is signed out only when nothing is left to act as. */
 export async function revokeCompanySessions(t: Tx, personId: string, companyId: string, reason: string) {
-  await t.updateTable("sessions").set({ company_id: null, revoked_at: new Date(), revoked_reason: reason })
-    .where("person_id", "=", personId).where("company_id", "=", companyId).where("revoked_at", "is", null).execute();
+  const next = await t.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("m.company_id")
+    .where("m.person_id", "=", personId).where("m.company_id", "<>", companyId).where("m.removed_at", "is", null).where("c.state", "in", ["active", "restricted"])
+    .orderBy("m.created_at").limit(1).executeTakeFirst();
+  const q = t.updateTable("sessions").where("person_id", "=", personId).where("company_id", "=", companyId).where("revoked_at", "is", null);
+  if (next) await q.set({ company_id: next.company_id }).execute();
+  else await q.set({ company_id: null, revoked_at: new Date(), revoked_reason: reason }).execute();
 }
 
 export function cookieOptions() {
@@ -85,14 +120,23 @@ export async function clearSessionCookie() {
   (await cookies()).set(SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
 }
 
+type HeaderBag = { get(name: string): string | null };
+
+/** The device and, only from the proxy TRUST_PROXY names, the client address and country; anywhere else those headers could be typed
+ *  by the caller, so they are not read at all. */
+export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwarded"): DeviceInfo {
+  const ua = h.get("user-agent") ?? "";
+  if (mode === "vercel" && h.get("x-vercel-id")) return { ua, ip: h.get("x-real-ip") ?? null, country: countryCode(h.get("x-vercel-ip-country")) };
+  if (mode === "forwarded") {
+    const ip = (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")) ?? null;
+    // whichever CDN sits in front names the country; Render itself sends none
+    return { ua, ip, country: countryCode(h.get("cf-ipcountry") ?? h.get("x-vercel-ip-country") ?? h.get("x-country-code")) };
+  }
+  return { ua, ip: null, country: null };
+}
+
 export async function deviceFromRequest(): Promise<DeviceInfo> {
-  const h = await headers();
-  // the client address is believed only from the proxy TRUST_PROXY names; anywhere else the header could be typed by the caller
-  const mode = env().TRUST_PROXY;
-  const vercel = mode === "vercel" && !!h.get("x-vercel-id");
-  const forwarded = mode === "forwarded" ? (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")) ?? null : null;
-  const ip = vercel ? h.get("x-real-ip") ?? null : forwarded;
-  return { ua: h.get("user-agent") ?? "", ip, country: vercel ? h.get("x-vercel-ip-country") ?? null : null };
+  return deviceFromHeaders(await headers(), env().TRUST_PROXY);
 }
 
 /** Resolve the actor for a raw token. Touches last_seen_at at most once a minute. */

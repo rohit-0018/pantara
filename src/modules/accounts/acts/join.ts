@@ -4,17 +4,18 @@ import { safePath } from "@/core/public-routes";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { uuidv7 } from "@/core/ids";
-import { hashPassword, isWeakPassword, sha256 } from "@/core/secret";
+import { hashPassword, isWeakPassword } from "@/core/secret";
 import { env } from "@/core/env";
 import { queueMail } from "@/core/ports/mailer";
 import { openSession, type DeviceInfo } from "@/core/session";
 import { JoinInput } from "../schema";
+import { claimableInvite } from "@/modules/companies/invites";
 import { issueCode } from "@/core/codes";
 import { z } from "zod";
 
 const RESERVED = new Set(["admin", "ops", "api", "pantara", "support", "help", "market", "jobs", "work", "record", "settings", "join", "enter", "verify", "forgot", "reset", "welcome", "directory", "money", "inbox", "wire", "network", "societies", "race", "premium", "assistant", "prices", "search", "studio", "projects", "with", "c", "f", "invite", "promises", "seo"]);
 
-type JoinShows = { pending: true } | { personId: string; companyId: string; handle: string; sessionToken: string };
+type JoinShows = { pending: true } | { personId: string; companyId: string | null; handle: string | null; sessionToken: string }; // no company of their own when joining from a colleague's invitation
 
 const Input = JoinInput.extend({ device: z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional() });
 
@@ -25,7 +26,7 @@ export const join = defineAct({
   rate: { gate: "join.ip", subject: (i) => i.device?.ip ?? null }, // without a trusted address there is nothing to key on; the email itself must be unique
   async run({ input, tx, emit }) {
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
-    if (RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");
+    if (input.handle && RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");
 
     const existing = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
     if (existing) {
@@ -34,9 +35,15 @@ export const join = defineAct({
       // no session is opened, so /verify would bounce to sign-in; ?sent shows the same "check your email" card signed out
       return did<JoinShows>("Check your email for a six-digit code.", { href: `/verify?sent=1${input.to ? `&to=${encodeURIComponent(safePath(input.to))}` : ""}`, shows: { pending: true } });
     }
-    const takenHandle = await tx.selectFrom("companies").select("id").where("handle", "=", input.handle).executeTakeFirst()
-      ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", input.handle).executeTakeFirst()
-      ?? await tx.selectFrom("reserved_handles").select("handle as id").where("handle", "=", input.handle).executeTakeFirst();
+    // a colleague's invitation puts the person on that company, not a new one of their own; a link that cannot be used says why
+    // rather than quietly becoming an ordinary join (design/22 A9)
+    const invite = input.memberInviteToken ? await claimableInvite(tx, input.memberInviteToken, input.email) : null;
+    const own = invite ? null : { name: input.companyName, handle: input.handle };
+    if (own && !own.name) throw new Refused("Say the name: the company's, or yours if you join as an individual.", "input");
+    if (own && !own.handle) throw new Refused("Pick a handle: it becomes your page's address.", "input");
+    const takenHandle = own?.handle ? await tx.selectFrom("companies").select("id").where("handle", "=", own.handle).executeTakeFirst()
+      ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", own.handle).executeTakeFirst()
+      ?? await tx.selectFrom("reserved_handles").select("handle as id").where("handle", "=", own.handle).executeTakeFirst() : null;
     if (takenHandle) throw new Refused("That handle is taken. Try another.", "handle-taken");
 
     let inviteLinkId: string | null = null;
@@ -54,34 +61,31 @@ export const join = defineAct({
       : await tx.selectFrom("terms_versions").select(["id"]).where("kind", "=", "terms").orderBy("published_at", "desc").limit(1).executeTakeFirst();
 
     const personId = uuidv7();
-    const companyId = uuidv7();
-    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password), ...(input.kind === "individual" ? { name: input.companyName } : {}) }).execute(); // an individual's name is theirs as well as the account's
-    await tx.insertInto("companies").values({ id: companyId, handle: input.handle, name: input.companyName, kind: input.kind }).execute();
-    await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner", created_by: personId }).execute();
+    const companyId = own ? uuidv7() : null;
+    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password), ...(own && input.kind === "individual" ? { name: own.name } : {}) }).execute(); // an individual's name is theirs as well as the account's
+    if (own && companyId) {
+      await tx.insertInto("companies").values({ id: companyId, handle: own.handle!, name: own.name!, kind: input.kind }).execute();
+      await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner", created_by: personId }).execute();
+    }
     if (terms) await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: personId, terms_version_id: terms.id }).execute();
     const policy = await tx.selectFrom("terms_versions").select("id").where("kind", "=", "data_policy").orderBy("published_at", "desc").limit(1).executeTakeFirst();
     if (policy) await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: personId, terms_version_id: policy.id }).execute(); // the data policy is accepted at the same moment, as its own row
     await tx.insertInto("consents").values({ person_id: personId, key: "analytics", allowed: input.consent.analytics }).execute();
     if (inviteLinkId) {
       await tx.updateTable("invite_links").set((eb) => ({ used: eb("used", "+", 1) })).where("id", "=", inviteLinkId).execute();
-      await tx.insertInto("invite_uses").values({ invite_link_id: inviteLinkId, company_id: companyId, person_id: personId }).execute();
+      await tx.insertInto("invite_uses").values({ invite_link_id: inviteLinkId, company_id: companyId ?? invite!.companyId, person_id: personId }).execute();
     }
-    if (input.memberInviteToken) {
-      const inv = await tx.selectFrom("member_invites").selectAll().where("token_hash", "=", sha256(input.memberInviteToken))
-        .where("accepted_at", "is", null).where("withdrawn_at", "is", null).where("expires_at", ">", new Date()).executeTakeFirst();
-      if (inv && inv.email.toLowerCase() === input.email) {
-        await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: inv.company_id, role: inv.role as "owner" | "manager" | "viewer", created_by: inv.invited_by }).execute();
-        await tx.updateTable("member_invites").set({ accepted_at: new Date() }).where("id", "=", inv.id).execute();
-      }
-    }
+    // the seat is held for this person and taken when their address is confirmed (accounts.verifyEmail), never before
+    if (invite) await tx.updateTable("member_invites").set({ claimed_by: personId }).where("id", "=", invite.id).execute();
     await issueCode(tx, personId, "verify", input.email, "verify-code");
     const device: DeviceInfo = input.device ?? { ua: "", ip: null, country: null };
     const { token, sessionId } = await openSession(tx, personId, companyId, device);
-    await emit({ name: "person.joined", subjectType: "person", subjectId: personId, data: { companyId, handle: input.handle, inviteLinkId } });
-    await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle: input.handle, personId, inviteLinkId } });
+    await emit({ name: "person.joined", subjectType: "person", subjectId: personId, data: { companyId, handle: own?.handle ?? null, inviteLinkId, memberInviteId: invite?.id ?? null } });
+    if (own && companyId) await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle: own.handle, personId, inviteLinkId } });
     await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80) } });
-    return did<JoinShows>(`@${input.handle} exists. A six-digit code is on its way to ${input.email}; enter it to start acting.`, {
-      href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows: { personId, companyId, handle: input.handle, sessionToken: token },
+    const says = invite ? `A six-digit code is on its way to ${input.email}; enter it and you are on ${invite.companyName} as ${invite.role}.` : `@${own!.handle} exists. A six-digit code is on its way to ${input.email}; enter it to start acting.`;
+    return did<JoinShows>(says, {
+      href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows: { personId, companyId, handle: own?.handle ?? null, sessionToken: token },
     });
   },
 });

@@ -23,7 +23,7 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
                   <input type="hidden" name="personId" value={m.person_id} />
                   <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5 bg-surface">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
                 </ActForm>}
-                {m.person_id !== actor.personId && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
+                {m.person_id !== actor.personId && m.role !== "owner" && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
                 {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
               </div>
             )}

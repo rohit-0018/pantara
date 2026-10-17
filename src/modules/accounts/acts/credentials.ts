@@ -13,6 +13,7 @@ import { revokeAllSessions } from "@/core/session";
 import { queueMail } from "@/core/ports/mailer";
 import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpConfirmInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
+import { qrSvg } from "@/core/qr";
 
 async function checkPassword(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string, password: string) {
   const p = await tx.selectFrom("persons").select(["password_hash", "email"]).where("id", "=", personId).executeTakeFirstOrThrow();
@@ -72,6 +73,39 @@ export const confirmEmailChange = defineAct({
   },
 });
 
+/** A pending change can be sent again or dropped, so a mistyped new address is never a dead end (design/22 A6). */
+export const resendEmailChange = defineAct({
+  name: "accounts.resendEmailChange",
+  input: z.object({}),
+  requires: "verified",
+  async run({ actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const p = await tx.selectFrom("persons").select("email_pending").where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    if (!p.email_pending) throw new Refused("There is no address change waiting.", "nothing-pending");
+    const v = await within("code.person", actor.personId);
+    if (!v.ok) throw new Refused(v.says, "rate-limited");
+    await issueCode(tx, actor.personId, "change_email", p.email_pending, "change-email-code");
+    await emit({ name: "email.change_resent", subjectType: "person", subjectId: actor.personId });
+    return did(`A new code is on its way to ${p.email_pending}.`, { href: "/settings#account" });
+  },
+});
+
+export const cancelEmailChange = defineAct({
+  name: "accounts.cancelEmailChange",
+  input: z.object({}),
+  requires: "verified",
+  async run({ actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const p = await tx.selectFrom("persons").select(["email", "email_pending"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    if (!p.email_pending) throw new Refused("There is no address change waiting.", "nothing-pending");
+    await tx.updateTable("persons").set({ email_pending: null }).where("id", "=", actor.personId).execute();
+    // the code already sent stops working too, so the abandoned address cannot finish the change later
+    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("person_id", "=", actor.personId).where("purpose", "=", "change_email").where("used_at", "is", null).execute();
+    await emit({ name: "email.change_cancelled", subjectType: "person", subjectId: actor.personId });
+    return did(`Change cancelled. Your address stays ${p.email}.`, { href: "/settings#account" });
+  },
+});
+
 export const enable2fa = defineAct({
   name: "accounts.enable2fa",
   input: z.object({}),
@@ -84,7 +118,7 @@ export const enable2fa = defineAct({
     await tx.updateTable("persons").set({ totp_secret_enc: encrypt(secret.base32) }).where("id", "=", actor.personId).execute();
     const uri = new TOTP({ issuer: "Pantara", label: actor.email, secret, digits: 6, period: 30 }).toString();
     await emit({ name: "2fa.setup_started", subjectType: "person", subjectId: actor.personId });
-    return did("Scan the code in your authenticator, then enter the six digits it shows.", { shows: { uri, secret: secret.base32 } });
+    return did("Scan the code in your authenticator, then enter the six digits it shows.", { shows: { qr: qrSvg(uri), secret: secret.base32 } });
   },
 });
 

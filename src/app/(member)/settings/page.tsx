@@ -1,6 +1,6 @@
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
-import { viewer } from "@/core/session";
+import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
 import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf } from "@/modules/accounts/queries";
@@ -17,6 +17,8 @@ import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
+import { closingPlan } from "@/modules/accounts/closing";
+import { db } from "@/core/db/client";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 
 export const metadata = { title: "Settings" };
@@ -32,6 +34,7 @@ export default async function Settings() {
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
+  const closing = await closingPlan(db(), actor.personId);
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
   const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);
@@ -84,7 +87,14 @@ export default async function Settings() {
         </Well>
         <Well label={<>Email · {me.email}{me.email_pending && <> · changing to {me.email_pending}</>}</>}>
           {me.email_pending ? (
-            <ActForm action={A.confirmEmailAction} submit="Confirm new address" tone="dark" className="grid gap-3 max-w-[320px]"><Field label="Code sent to the new address"><Input name="code" inputMode="numeric" maxLength={6} /></Field></ActForm>
+            <div className="grid gap-3">
+              <ActForm action={A.confirmEmailAction} submit="Confirm new address" tone="dark" className="grid gap-3 max-w-[320px]"><Field label="Code sent to the new address"><Input name="code" inputMode="numeric" maxLength={6} /></Field></ActForm>
+              {/* no code, or the new address typed wrong: send it again, or drop the change and start over (design/22 A6) */}
+              <div className="flex items-start gap-2 flex-wrap text-[13px]">
+                <ActForm action={A.resendEmailChangeAction} submit="Send the code again" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
+                <ActForm action={A.cancelEmailChangeAction} submit="Cancel the change" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
+              </div>
+            </div>
           ) : (
             <ActForm action={A.emailAction} submit="Change email" tone="quiet" className="grid md:grid-cols-2 gap-3">
               <Field label="New email"><Input name="email" type="email" /></Field>
@@ -110,8 +120,9 @@ export default async function Settings() {
           {[...sessions].sort((a, z) => Number(z.current) - Number(a.current) || +new Date(z.last_seen_at) - +new Date(a.last_seen_at)).map((s, i) => i >= 6 ? null : (
             <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <div className="text-[13.5px] min-w-0">
-                <div className="font-semibold">{s.device_label}{s.current && <Pill className="ml-2">this device</Pill>}</div>
-                <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)}{s.country && ` · ${s.country}`} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
+                {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
+                <div className="font-semibold">{[s.device_label || "A browser", s.network, countryName(s.country)].filter(Boolean).join(" · ")}{!s.network && !s.country && <span className="font-normal text-ink-3"> · place not recorded</span>}{s.current && <Pill className="ml-2">this device</Pill>}</div>
+                <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
               </div>
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>
             </div>
@@ -206,7 +217,7 @@ export default async function Settings() {
         </div>
       </SettingsRoom>
 
-      <DataRoom actor={actor} exp={exp} del={del} />
+      <DataRoom actor={actor} exp={exp} del={del} plan={closing} />
       </SettingsPanel>
       </SettingsTabs>
     </div>

@@ -2,7 +2,7 @@
 import { db } from "@/core/db/client";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
-  const rows = await db().selectFrom("sessions").select(["id", "device_label", "country", "created_at", "last_seen_at", "company_id"])
+  const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id"])
     .where("person_id", "=", personId).where("revoked_at", "is", null).where("expires_at", ">", new Date())
     .orderBy("last_seen_at", "desc").execute();
   return rows.map((r) => ({ ...r, current: r.id === currentSessionId }));
@@ -51,8 +51,14 @@ export async function deletionStatus(personId: string) {
 }
 
 /** The last verification code queued for this address, for a test host that sends no mail (the verify page shows it). Production never asks. */
-export async function latestCodeFor(email: string): Promise<string | null> {
+export async function latestCodeFor(email: string, personId: string): Promise<string | null> {
   const row = await db().selectFrom("mail_outbox").select("data").where("to_email", "=", email).where("template", "=", "verify-code").orderBy("created_at", "desc").executeTakeFirst();
-  const code = (row?.data as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : null;
+  const d = row?.data as { code?: unknown; personId?: unknown } | null;
+  return typeof d?.code === "string" && d.personId === personId ? d.code : null; // never another account's code for the same address
+}
+
+/** The address the person's newest confirmation code went to: their own, or the one they corrected it to on the verify page. */
+export async function verifyTargetFor(personId: string, email: string): Promise<string> {
+  const row = await db().selectFrom("email_codes").select("target_email").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  return row?.target_email ?? email;
 }

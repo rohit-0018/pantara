@@ -6,6 +6,8 @@ import { queueMail } from "@/core/ports/mailer";
 import { storage } from "@/core/ports/storage";
 import { sha256 } from "@/core/secret";
 import { revokeAllSessions } from "@/core/session";
+import { closingPlan, closingBlocked } from "./closing";
+import "./mail";
 
 const TABLES: { table: string; col: string }[] = [
   { table: "persons", col: "id" }, { table: "sessions", col: "person_id" }, { table: "terms_acceptances", col: "person_id" },
@@ -44,15 +46,41 @@ registerJob("accounts.delete", async (payload) => {
   const r = await db().selectFrom("deletion_requests").select(["state"]).where("id", "=", requestId).executeTakeFirst();
   if (!r || r.state !== "scheduled") return;
   await tx(async (t) => {
+    // read again a week on: somebody may have joined a company the person alone was on, or taken on work with it, since they asked
+    const plan = await closingPlan(t, personId);
+    const why = closingBlocked(plan);
+    if (why) {
+      await t.updateTable("deletion_requests").set({ state: "cancelled", done_at: new Date(), report: JSON.stringify({ stopped: why }) }).where("id", "=", requestId).execute();
+      await t.updateTable("persons").set({ state: "active" }).where("id", "=", personId).where("state", "=", "deletion_requested").execute();
+      const p = await t.selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow();
+      await queueMail(t, { to: p.email, template: "deletion-stopped", data: { why } });
+      return;
+    }
     await t.updateTable("deletion_requests").set({ state: "running" }).where("id", "=", requestId).execute();
     await revokeAllSessions(t, personId, "account deleted");
-    await t.updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", personId).where("removed_at", "is", null).execute();
+    const closing = plan.closes.map((c) => c.id);
+    if (closing.length) {
+      // kept as a row, so confirmed work stays on its counterparties' records; it no longer lists, is found or acts (state 'closed').
+      // The person's own seat on it stays too: a company never loses its last owner (memberships_keep_an_owner), and the person row
+      // it points at is emptied below.
+      await t.updateTable("companies").set({ state: "closed", state_reason: "Closed with its owner's account.", in_directory: false, updated_at: new Date() }).where("id", "in", closing).execute();
+      await t.updateTable("sessions").set({ company_id: null }).where("company_id", "in", closing).execute();
+      await t.updateTable("member_invites").set({ withdrawn_at: new Date() }).where("company_id", "in", closing).where("accepted_at", "is", null).where("withdrawn_at", "is", null).execute();
+      await t.deleteFrom("social_links").where("company_id", "in", closing).execute();
+    }
+    let seats = t.updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", personId).where("removed_at", "is", null);
+    if (closing.length) seats = seats.where("company_id", "not in", closing);
+    await seats.execute();
     await t.deleteFrom("social_links").where("person_id", "=", personId).execute();
     await t.deleteFrom("notifications").where("person_id", "=", personId).execute();
     await t.deleteFrom("recovery_codes").where("person_id", "=", personId).execute();
     await t.deleteFrom("email_codes").where("person_id", "=", personId).execute();
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
     await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
-    await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({ kept: ["events", "confirmed work on company records"], removed: ["email", "name", "bio", "password", "2fa", "sessions", "notifications", "social links"] }) }).where("id", "=", requestId).execute();
+    await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
+      kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
+      removed: ["email", "name", "bio", "password", "2fa", "sessions", "notifications", "social links"],
+      closed: closing, left: plan.leaves.map((c) => c.id),
+    }) }).where("id", "=", requestId).execute();
   });
 });
