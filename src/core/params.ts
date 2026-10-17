@@ -1,5 +1,6 @@
 // What a page reads from its address. Anybody can type a query string, so nothing in it reaches a query unread (G.md D2: `?q=%00`
 // on /market threw "invalid byte sequence for encoding UTF8: 0x00" and paged an operator, on demand, for any guest).
+import { wallToInstant } from "./when";
 
 /** Postgres text cannot hold a NUL byte and no control character means anything in an address, so they are dropped, as the act
  *  pipeline drops NUL from input (core/act.ts noNul). A repeated key (`?q=a&q=b`) arrives as an array: the first one counts. An
@@ -36,6 +37,19 @@ export function date(v: string | undefined): Date | undefined {
   if (!v) return undefined;
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+/** A calendar day typed into a filter ("2026-10-17"), as an instant in the member's zone: its first moment ("start"), or its last
+ *  ("end") so a "to" day takes in all of it (C.md C14: `to=2026-10-17` meant midnight at its start and dropped that day's jobs).
+ *  Anything that is not a plain day is read as `date()` reads it. */
+export function dayEdge(v: string | undefined, timeZone: string, edge: "start" | "end"): Date | undefined {
+  if (!v) return undefined;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim());
+  if (!m) return date(v);
+  if (edge === "start") return wallToInstant(`${m[1]}-${m[2]}-${m[3]}T00:00`, timeZone) ?? undefined;
+  const next = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1)); // the day after, so a month's end rolls over
+  const start = wallToInstant(`${next.toISOString().slice(0, 10)}T00:00`, timeZone);
+  return start ? new Date(start.getTime() - 1) : undefined;
 }
 
 /** A row id, or nothing: Postgres refuses anything else compared with a uuid column. */

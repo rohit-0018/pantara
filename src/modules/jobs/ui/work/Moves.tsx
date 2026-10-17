@@ -51,6 +51,18 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
   } else if (r.move) {
     primary = <Link href={moveHref(r)} className={door}>{moveLabel(r.move)}</Link>;
   }
+  // the poster's own moves on a job nobody holds, or one that ended: the same forms and acts as the job page's options (C.md C14:
+  // a poster's open job had no Withdraw, Edit, Re-post or Offer here, though the SPEC asks for every move a job allows)
+  if (poster && allowed(actor, "job.poster", { companyId: r.company_id }).ok) {
+    if (r.state === "open" && !r.holder_company_id) more.push(
+      <Link key="edit" href={`/jobs/${r.code}/edit`} className="inline-flex items-center justify-center min-h-10 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold justify-self-start hover:bg-line">Edit</Link>,
+      <ActForm key="offer" action={A.inviteAction} submit="Offer directly" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>,
+      <ActForm key="withdraw" action={A.withdrawAction} submit="Withdraw" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
+    );
+    if (["withdrawn", "handed_back", "expired"].includes(r.state)) more.push(
+      <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field></ActForm>,
+    );
+  }
   if (!primary && more.length === 0) return null;
   return (
     <div className="flex gap-2 flex-wrap items-start">

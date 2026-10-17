@@ -4,7 +4,7 @@ import { DEFAULT_FMT } from "@/core/when";
 import { typicalPrice } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { toMinor } from "@/core/money";
+import { toMinor, CURRENCIES } from "@/core/money";
 import { market } from "@/modules/jobs/queries";
 import { marketDoor, marketCount, overdueHeld, cardFacts } from "@/modules/jobs/market-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -18,28 +18,30 @@ import { MarketFilters } from "@/modules/jobs/ui/market/MarketFilters";
 import { MarketWall, MarketCard } from "@/modules/jobs/ui/market/MarketWall";
 import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import Link from "next/link";
-import { readParams, fieldCode, date } from "@/core/params";
+import { readParams, fieldCode, dayEdge } from "@/core/params";
 
 export const metadata = { title: "Market" };
 
-type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; society?: string };
+type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; society?: string };
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   const read = await readParams(searchParams);
-  const sp = { ...read, field: fieldCode(read.field) }; // an unknown shape of field code is no filter, not a fault
+  const sp = { ...read, field: fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined }; // an unknown shape of field code or currency is no filter, not a fault
   const actor = await viewer();
   const member = !!actor?.companyId;
   const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;
+  const priceMin = sp.min ? toMinor(sp.min) ?? undefined : undefined; const priceMax = sp.max ? toMinor(sp.max) ?? undefined : undefined;
+  // a price range is in one currency: the one chosen, else the member's own (Settings), else pounds; amounts never compare across currencies
+  const priceCur = sp.cur ?? (priceMin !== undefined || priceMax !== undefined ? actor?.settings.currency ?? "GBP" : undefined);
   const filters = {
-    q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay, societyId,
-    priceMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, priceMax: sp.max ? toMinor(sp.max) ?? undefined : undefined,
-    dueBefore: date(sp.due), fits: sp.fits === "1", recut: sp.recut === "1",
+    q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
+    dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", // "due by" a day takes in that whole day
   };
-  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
+  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
   const [fields, rooms, page, total, door, overdue, matched] = await Promise.all([
     fieldCatalogue(),
     actor?.companyId ? mySocieties(actor.companyId) : [],
-    market({ ...filters, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor }, actor),
+    market({ ...filters, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor, preferCurrency: actor?.settings.currency ?? "GBP" }, actor),
     marketCount(filters, actor),
     marketDoor(actor),
     actor?.companyId ? overdueHeld(actor.companyId) : [],
@@ -57,7 +59,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const shown = page.rows.length;
   // a thin typical price is said once, here, not on every card (design/21 rule 2)
   const thin = [...typical.values()].filter((t) => !t || t.thin).length; const priced = typical.size - thin;
-  const saveable = !!actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || (sp.state && sp.state !== "open"));
+  const saveable = !!actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || (sp.state && sp.state !== "open"));
 
   return (
     <div className="grid gap-8 pt-2 min-w-0">
@@ -84,8 +86,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       )}
 
       <section className="grid gap-5 min-w-0" aria-label="Every job">
-        <MarketFilters sp={sp} fields={fields} rooms={rooms} societyId={societyId} member={member} total={total} qs={qs}
-          right={saveable ? <SaveSearch sp={sp} gate={canAct} /> : undefined} />
+        <MarketFilters sp={sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} total={total} qs={qs}
+          right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
         {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
         {shown > 0 && thin > 0 && (
           <p className="text-[12.5px] text-ink-3 px-2">{priced === 0 ? "No field here has enough settled jobs for a typical price yet." : "A card with no typical price is in a field with too few settled jobs to say."}</p>
@@ -101,7 +103,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         {(page.nextCursor || sp.cursor || door.withheld > 0) && (
           <p className="text-[12.5px] text-ink-3 px-2">
             {(page.nextCursor || sp.cursor) && shown > 0 && <>{shown} on this page of {total}. </>}
-            {door.withheld > 0 && <>{door.withheld} more open {door.withheld === 1 ? "job sits" : "jobs sit"} {actor ? "inside societies you are not in" : "with members or inside societies"}; {door.withheld === 1 ? "its" : "their"} title and price are not shown or counted here.{!actor && <> <Link href="/join?to=/market" className="underline">Join</Link> to read the members&apos; ones.</>}</>}
+            {door.withheld > 0 && <>{door.withheld} more open {door.withheld === 1 ? "job sits" : "jobs sit"} {actor ? "inside societies you are not in, or offered directly to another company" : "with members, inside societies or offered directly to one company"}; {door.withheld === 1 ? "its" : "their"} title and price are not shown or counted here.{!actor && <> <Link href="/join?to=/market" className="underline">Join</Link> to read the members&apos; ones.</>}</>}
           </p>
         )}
       </section>

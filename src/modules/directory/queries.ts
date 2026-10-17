@@ -15,11 +15,19 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
     .leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'worked'), '{}')`.as("fields"), // SPEC §Finding a company · 2: what they have actually worked in
-      sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted")])
+      sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),
+      // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
+      // public jobs only, so a members', society's or direct job's title never reaches a page that anybody can read
+      sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and j.state in ('confirmed', 'paid') and j.visibility = 'public' and not j.direct order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(Math.min(params.limit ?? 60, 200));
   if (!params.demo) q = q.where("c.demo", "=", false);
   if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(params.q)}%`), eb("c.trade", "ilike", `%${likeTerm(params.q)}%`), eb("c.description", "ilike", `%${likeTerm(params.q)}%`), eb("c.headline", "ilike", `%${likeTerm(params.q)}%`)]));
-  if (params.field) q = q.where(sql<boolean>`exists (select 1 from company_fields f where f.company_id = c.id and f.field_id = ${params.field}) or exists (select 1 from jobs j where j.holder_company_id = c.id and j.field_id = ${params.field} and j.state in ('confirmed', 'paid'))`); // declared, or actually delivered in it (SPEC §Finding a company · 5)
+  // declared, or actually delivered in it (SPEC §Finding a company · 5). Built with eb.or so it is bracketed: a raw `a or b` after the
+  // listing, state and demo checks let any company that had delivered in the field skip all three (C.md C8).
+  if (params.field) { const field = params.field; q = q.where((eb) => eb.or([
+    eb.exists(eb.selectFrom("company_fields as f").select("f.company_id").whereRef("f.company_id", "=", "c.id").where("f.field_id", "=", field)),
+    eb.exists(eb.selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.field_id", "=", field).where("j.state", "in", ["confirmed", "paid"])),
+  ])); }
   if (params.location) q = q.where("c.location", "ilike", `%${likeTerm(params.location)}%`);
   if (params.size) q = q.where("c.size", "=", params.size);
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);

@@ -479,6 +479,7 @@ export interface Jobs {
   delivered_at: Timestamp | null;
   demo: Generated<boolean>;
   description: Generated<string>;
+  direct: Generated<boolean>;
   field_id: string;
   holder_company_id: string | null;
   id: string;

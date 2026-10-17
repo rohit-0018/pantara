@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clean, readParams, fieldCode, num, date, uuid } from "@/core/params";
+import { clean, readParams, fieldCode, num, date, uuid, dayEdge } from "@/core/params";
 
 describe("reading a page's address", () => {
   it("drops NUL and control characters, takes the first of a repeated key and treats empty as absent", async () => {
@@ -25,5 +25,16 @@ describe("reading a page's address", () => {
     expect(date("junk")).toBeUndefined();
     expect(uuid("0192f1a2-0000-7000-8000-000000000000")).toBe("0192f1a2-0000-7000-8000-000000000000");
     expect(uuid("junk")).toBeUndefined();
+  });
+
+  it("a typed day is its first or last moment in the member's zone, so a \"to\" day takes in all of it", () => {
+    // regression C.md C14: /work?from=2026-10-17&to=2026-10-17 found nothing posted that day
+    expect(dayEdge("2026-10-17", "Europe/London", "start")!.toISOString()).toBe("2026-10-16T23:00:00.000Z");
+    expect(dayEdge("2026-10-17", "Europe/London", "end")!.toISOString()).toBe("2026-10-17T22:59:59.999Z");
+    expect(dayEdge("2026-10-31", "Europe/London", "end")!.toISOString()).toBe("2026-10-31T23:59:59.999Z"); // the clocks went back on the 25th
+    expect(dayEdge("2026-02-28", "UTC", "end")!.toISOString()).toBe("2026-02-28T23:59:59.999Z");
+    expect(dayEdge("2026-10-17", "Asia/Kolkata", "start")!.toISOString()).toBe("2026-10-16T18:30:00.000Z");
+    expect(dayEdge(undefined, "UTC", "end")).toBeUndefined();
+    expect(dayEdge("junk", "UTC", "end")).toBeUndefined();
   });
 });

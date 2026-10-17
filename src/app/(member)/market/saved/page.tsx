@@ -16,23 +16,16 @@ import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
 import { unsaveJobAction, deleteSearchAction } from "@/app/_actions/jobs";
+import { marketHref } from "@/modules/jobs/search-href";
 
 export const metadata = { title: "Saved" };
 
 type Params = Record<string, string>;
-const pounds = (minor: string) => (Number(minor) / 100).toString();
-// a saved search keeps no currency, so its prices are said as plain amounts
-const money = (minor: string) => (Number(minor) / 100).toLocaleString("en-GB");
+// a price range is read in one currency: the one it was saved with, pounds for a search saved before it kept one (as the Market reads it)
+const money = (minor: string, cur: string | undefined) => `${cur ?? "GBP"} ${(Number(minor) / 100).toLocaleString("en-GB")}`;
 
 /** A saved search in words, one chip per filter. */
-const describe = (p: Params, fieldName: (id: string) => string) => [p.q && `“${p.q}”`, p.field && fieldName(p.field), p.state && p.state !== "open" && p.state, p.priceMin && `from ${money(p.priceMin)}`, p.priceMax && `up to ${money(p.priceMax)}`, p.paymentKind && `paid in ${p.paymentKind === "usdc" ? "USDC" : "bank or card"}`, p.dueBefore && `due by ${p.dueBefore}`].filter((x): x is string => !!x);
-
-/** The Market URL a saved search stands for, so it opens on its own results. */
-const marketHref = (p: Params) => {
-  const u = new URLSearchParams();
-  for (const [k, v] of [["q", p.q], ["field", p.field], ["state", p.state], ["pay", p.paymentKind], ["due", p.dueBefore], ["min", p.priceMin && pounds(p.priceMin)], ["max", p.priceMax && pounds(p.priceMax)]]) if (v) u.set(k!, v);
-  return `/market${u.size ? `?${u}` : ""}`;
-};
+const describe = (p: Params, fieldName: (id: string) => string) => [p.q && `“${p.q}”`, p.field && fieldName(p.field), p.state && p.state !== "open" && p.state, p.priceMin && `from ${money(p.priceMin, p.currency)}`, p.priceMax && `up to ${money(p.priceMax, p.currency)}`, !p.priceMin && !p.priceMax && p.currency && `in ${p.currency}`, p.paymentKind && `paid in ${p.paymentKind === "usdc" ? "USDC" : "bank or card"}`, p.dueBefore && `due by ${p.dueBefore}`].filter((x): x is string => !!x);
 
 export default async function Saved() {
   const actor = await viewer();

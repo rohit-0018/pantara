@@ -77,6 +77,6 @@ export async function availabilityOf(companyId: string) {
 export async function availableNow(fieldId?: string) {
   let q = db().selectFrom("availability as a").innerJoin("companies as c", "c.id", "a.company_id").select(["c.id", "c.handle", "c.name", "c.score", "a.note", "a.fields", "a.until"])
     .where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)])).where("c.state", "=", "active").where("c.in_directory", "=", true).orderBy("c.score", "desc").limit(100);
-  if (fieldId) q = q.where(sql<boolean>`a.fields is null or ${fieldId} = any(a.fields)`);
+  if (fieldId) q = q.where((eb) => eb.or([eb("a.fields", "is", null), sql<boolean>`${fieldId} = any(a.fields)`])); // bracketed by eb.or: a raw `or` here skipped the state and listing checks
   return q.execute();
 }

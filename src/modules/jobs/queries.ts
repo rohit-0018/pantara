@@ -1,5 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
-import { sql, type ExpressionBuilder } from "kysely";
+import { sql, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { trustOf, type Trust } from "@/core/trust";
@@ -7,17 +7,21 @@ import { allowed } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
+import { likeTerm } from "@/core/text";
 import type { PaymentTerms } from "./schema";
+import { pastDeadline, PAST_DEADLINE } from "./reach";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 
-/** What a viewer may see: public to anyone; members-only to the signed-in; a society's jobs to that room's members or the parties (SPEC §Societies · U5). */
+/** What a viewer may see: public to anyone; members-only to the signed-in; a society's jobs to that room's members or the parties (SPEC §Societies · U5).
+ *  A direct job (offered to one company instead of posted openly, SPEC §Posting · 5) is seen only by its parties and the companies it was
+ *  offered to, whatever its visibility says (C.md C6: a direct offer was members-only, so every member could see and take it). */
 export function visibleTo(viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => {
     if (viewer?.operator) return eb.lit(true);
-    if (!viewer?.personId) return eb("jobs.visibility", "=", "public");
+    if (!viewer?.personId) return eb.and([eb("jobs.visibility", "=", "public"), eb("jobs.direct", "=", false)]);
     const c = viewer.companyId;
-    return eb.or([
+    const scope = eb.or([
       eb("jobs.visibility", "=", "public"),
       eb("jobs.visibility", "=", "members"),
       ...(c ? [
@@ -25,38 +29,70 @@ export function visibleTo(viewer: Viewer) {
         eb.and([eb("jobs.visibility", "=", "society"), eb.exists(eb.selectFrom("society_members as sm").select("sm.society_id").whereRef("sm.society_id", "=", "jobs.society_id").where("sm.company_id", "=", c).where("sm.left_at", "is", null))]),
       ] : []),
     ]);
+    const offered = eb.or([
+      eb("jobs.direct", "=", false),
+      ...(c ? [
+        eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c),
+        eb.exists(eb.selectFrom("job_invitations as ji").select("ji.id").whereRef("ji.job_id", "=", "jobs.id").where("ji.company_id", "=", c).where("ji.state", "in", ["sent", "accepted"])),
+      ] : []),
+    ]);
+    return eb.and([scope, offered]);
   };
 }
 
 export type MarketParams = {
   q?: string; field?: string; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
+  /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
+  /** under a price sort, this currency's jobs come first; each currency is ordered on its own */ preferCurrency?: string;
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
   /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
   fits?: boolean; recut?: boolean;
 };
 
-const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]); // Figure 9 lists a Disputed row
+export const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]); // Figure 9 lists a Disputed row
+export const marketState = (s: string | undefined) => (s && MARKET_STATES.has(s) ? s : "open");
+
+/** The currency a price range is read in: the one chosen, else pounds. 80,000 minor units are £800 or $800, never both
+ *  (C.md C7: $800 sat between £700 and £1,100), so a range never runs across currencies. */
+export const priceCurrency = (p: Pick<MarketParams, "currency" | "priceMin" | "priceMax">) => p.currency ?? (p.priceMin !== undefined || p.priceMax !== undefined ? "GBP" : undefined);
+
+/** Open and not yet past its deadline: what can still be taken. The hourly expiry catches up later; the market does not wait for it. */
+export function takeable(now = new Date()) {
+  return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([eb("jobs.state", "=", "open"), eb.or([eb("jobs.deadline", "is", null), eb("jobs.deadline", ">", now)])]);
+}
+
+/** Every condition of the market's one query, shared by the list and its count so the heading and the list agree (SPEC §The market · U1). */
+export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limit" | "preferCurrency">, viewer: Viewer) {
+  return (eb: ExpressionBuilder<DB, "jobs">) => {
+    const state = marketState(params.state);
+    const cur = priceCurrency(params);
+    const c: Expression<SqlBool>[] = [visibleTo(viewer)(eb), state === "open" ? takeable()(eb) : eb("jobs.state", "=", state)];
+    if (params.field) c.push(eb("jobs.field_id", "=", params.field));
+    if (cur) c.push(eb("jobs.currency", "=", cur));
+    if (params.priceMin !== undefined) c.push(eb("jobs.price", ">=", params.priceMin.toString()));
+    if (params.priceMax !== undefined) c.push(eb("jobs.price", "<=", params.priceMax.toString()));
+    if (params.dueBefore) c.push(eb("jobs.deadline", "<=", params.dueBefore));
+    if (params.paymentKind) c.push(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
+    if (params.societyId) c.push(eb("jobs.society_id", "=", params.societyId));
+    if (params.q) c.push(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
+    if (params.fits && viewer?.companyId) c.push(sql<boolean>`(exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId})`);
+    if (params.recut) c.push(eb("jobs.reposted_from", "is not", null));
+    return eb.and(c);
+  };
+}
 
 /** ONE query serves the market: filters, search, sort, paging, visibility (SPEC §The market · 1–4, 8, U1, U2, U5). */
 export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
-  const state = params.state && MARKET_STATES.has(params.state) ? params.state : "open";
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
+    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
-    .where(visibleTo(viewer)).where("jobs.state", "=", state).where("poster.state", "=", "active");
-  if (params.field) q = q.where("jobs.field_id", "=", params.field);
-  if (params.priceMin !== undefined) q = q.where("jobs.price", ">=", params.priceMin.toString());
-  if (params.priceMax !== undefined) q = q.where("jobs.price", "<=", params.priceMax.toString());
-  if (params.dueBefore) q = q.where("jobs.deadline", "<=", params.dueBefore);
-  if (params.paymentKind) q = q.where(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
-  if (params.societyId) q = q.where("jobs.society_id", "=", params.societyId);
-  if (params.q) q = q.where(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
-  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId}`);
-  if (params.recut) q = q.where("jobs.reposted_from", "is not", null);
+    .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
-  if (sort === "price_asc") q = q.orderBy("jobs.price", "asc").orderBy("jobs.id", "asc");
-  else if (sort === "price_desc") q = q.orderBy("jobs.price", "desc").orderBy("jobs.id", "desc");
+  // a price sort ranks within a currency: the preferred one first, then the rest by code, each in price order
+  const byCurrency = () => { if (params.preferCurrency) q = q.orderBy(sql`jobs.currency = ${params.preferCurrency} desc`); q = q.orderBy("jobs.currency", "asc"); };
+  if (sort === "price_asc") { byCurrency(); q = q.orderBy("jobs.price", "asc").orderBy("jobs.id", "asc"); }
+  else if (sort === "price_desc") { byCurrency(); q = q.orderBy("jobs.price", "desc").orderBy("jobs.id", "desc"); }
   else if (sort === "deadline") q = q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.id", "asc");
   else if (sort === "oldest") q = q.orderBy("jobs.posted_at", "asc").orderBy("jobs.id", "asc");
   else q = q.orderBy("jobs.posted_at", "desc").orderBy("jobs.id", "desc");
@@ -168,6 +204,7 @@ export async function searchesOf(companyId: string) {
 }
 
 export type WorkRow = Awaited<ReturnType<typeof workList>>["rows"][number];
+/** `from` and `to` are instants, both inclusive: a page turns a typed day into its first and last moment in the member's zone (params.dayEdge). */
 export type WorkFilters = { state?: string; field?: string; counterparty?: string; from?: Date; to?: Date };
 
 /** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3). */
@@ -180,16 +217,24 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "currency as hold_currency"]).where("state", "=", "pending").as("hp"), (j) => j.onRef("hp.job_id", "=", "jobs.id"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
       "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency"])
-    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb("jobs.holder_company_id", "=", companyId)]))
+    // a handed-back job keeps its last holder in the row (records and the pair page count it from there), but it is no longer theirs:
+    // it leaves the holder's list and export and stays on the poster's (C.md C11 counted it under "You are doing")
+    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")])]))
     .where("jobs.state", "<>", "draft");
   if (filters.state) q = q.where("jobs.state", "=", filters.state);
   if (filters.field) q = q.where("jobs.field_id", "=", filters.field);
-  if (filters.counterparty) q = q.where((eb) => eb.or([eb("poster.handle", "=", filters.counterparty!), eb("holder.handle", "=", filters.counterparty!)]));
+  if (filters.counterparty) { // the other side by handle or by name, in part ("TC Poster" finds TC Poster Works); this company never matches itself
+    const like = `%${likeTerm(filters.counterparty.replace(/^@/, ""))}%`;
+    q = q.where((eb) => eb.or([
+      eb.and([eb("jobs.company_id", "<>", companyId), eb.or([eb("poster.handle", "ilike", like), eb("poster.name", "ilike", like)])]),
+      eb.and([eb("jobs.company_id", "=", companyId), eb.or([eb("holder.handle", "ilike", like), eb("holder.name", "ilike", like)])]),
+    ]));
+  }
   if (filters.from) q = q.where("jobs.posted_at", ">=", filters.from);
   if (filters.to) q = q.where("jobs.posted_at", "<=", filters.to);
   const now = new Date();
   const rows = (await q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").limit(500).execute()).map((r) => {
-    const mine = r.holder_company_id === companyId;
+    const mine = r.holder_company_id === companyId && r.state !== "handed_back";
     const confirmedBy = r.confirmed_by ?? [];
     const iConfirmed = confirmedBy.includes(companyId);
     // what is this company's move right now (SPEC §The work list · 3, U3)
@@ -236,7 +281,8 @@ export type AcceptGate = { ok: true } | { ok: false; why: string; /** the identi
 
 /** The accept rule on known trust; identityOnly when the same rule passes once the identity check does, so the screen can send
  *  the member to the check instead of drawing a button that refuses after the press. */
-export function acceptVerdict(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }, t: Trust): AcceptGate {
+export function acceptVerdict(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }, t: Trust): AcceptGate {
+  if (job.company_id !== actor.companyId && pastDeadline(job.deadline)) return { ok: false, why: PAST_DEADLINE }; // the act refuses it too, swept or not
   const subject = { companyId: job.company_id, fieldId: job.field_id, identityPassed: t.identityPassed, investorPassed: t.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? t.licences.includes(job.requires_licence_kind) : true };
   const v = allowed(actor, "job.accept", subject);
   if (v.ok || t.identityPassed) return v;
@@ -244,7 +290,7 @@ export function acceptVerdict(actor: Actor, job: { company_id: string; field_id:
 }
 
 /** The reasons Accept would refuse this member, judged before the button is drawn (SPEC §Every screen · 7): the same rule the act applies. */
-export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null }): Promise<AcceptGate> {
+export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }): Promise<AcceptGate> {
   return acceptVerdict(actor, job, await trustOf(db(), actor.personId, actor.companyId));
 }
 
@@ -282,7 +328,7 @@ export async function openNow(viewer: Viewer, limit = 6) {
   const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
     .leftJoin(db().selectFrom("job_looks").select(["job_id", sql<number>`count(distinct company_id)`.as("looks")]).where("day", ">=", sql<Date>`current_date - 7`).groupBy("job_id").as("lk"), (j) => j.onRef("lk.job_id", "=", "jobs.id"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "lk.looks"])
-    .where(visibleTo(viewer)).where("jobs.state", "=", "open").where("poster.state", "=", "active")
+    .where(visibleTo(viewer)).where(takeable()).where("poster.state", "=", "active")
     .orderBy(sql`coalesce(lk.looks, 0) desc`).orderBy("jobs.posted_at", "desc").limit(limit).execute();
   return rows.map((r) => ({ ...r, price: BigInt(r.price), looks: Number(r.looks ?? 0) }));
 }

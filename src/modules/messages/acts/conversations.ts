@@ -209,7 +209,7 @@ export const toJob = defineAct({
     const terms = (input.description || said?.body || "").trim();
     const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other?.name ?? "the other side"}.`;
     const body = JobBody.parse({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
-    const out = await writeJob(tx, actor, body);
+    const out = await writeJob(tx, actor, body, { direct: !!other }); // offered to the other side of the conversation, not posted openly (SPEC §Posting · 5)
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
     if (other) {
       await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();

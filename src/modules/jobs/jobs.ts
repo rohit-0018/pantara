@@ -4,6 +4,9 @@ import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
 import { notify } from "@/core/notify";
 import { market } from "./queries";
+import { marketHref, type SavedSearchParams } from "./search-href";
+import { dayEdge } from "@/core/params";
+import { DEFAULT_FMT } from "@/core/when";
 
 registerJob("jobs.expire", async () => {
   // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
@@ -26,14 +29,15 @@ registerJob("searches.evaluate", async () => {
   const searches = await db().selectFrom("saved_searches").selectAll().execute();
   const now = new Date();
   for (const s of searches) {
-    const p = s.params as { q?: string; field?: string; priceMin?: string; priceMax?: string; paymentKind?: string; state?: string; dueBefore?: string };
-    const { rows } = await market({ q: p.q, field: p.field, priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, paymentKind: p.paymentKind, state: p.state, dueBefore: p.dueBefore ? new Date(p.dueBefore) : undefined, limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
+    const p = s.params as SavedSearchParams;
+    // read the way the Market reads the same address: "due by" a day takes in that whole day, a price range is in one currency
+    const { rows } = await market({ q: p.q, field: p.field, priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
     const since = s.last_run_at ? new Date(s.last_run_at) : new Date(0);
     const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > since && r.holder_company_id === null);
     await tx(async (t) => {
       await t.updateTable("saved_searches").set({ last_run_at: now, last_seen_count: rows.length }).where("id", "=", s.id).execute();
       if (!fresh.length) return;
-      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new job${fresh.length === 1 ? "" : "s"} match "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: `/market?${new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])}` });
+      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new job${fresh.length === 1 ? "" : "s"} match "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: marketHref(p) });
     });
   }
 });
