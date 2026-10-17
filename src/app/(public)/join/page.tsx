@@ -9,12 +9,13 @@ import { ActForm } from "@/ui/ActForm";
 import { joinAction } from "@/app/_actions/auth";
 import { JoinWho } from "@/modules/accounts/ui/JoinWho";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Join" };
 
 export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string; to?: string }> }) {
   // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const already = await viewer();
   const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : "";
   if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining

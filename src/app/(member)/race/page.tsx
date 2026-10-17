@@ -6,11 +6,12 @@ import { Hero } from "@/modules/race/ui/Hero";
 import { Field } from "@/modules/race/ui/Field";
 import { Aside } from "@/modules/race/ui/Aside";
 import { EmptyState } from "@/ui/EmptyState";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "The Race" };
 
 export default async function Race({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   const r = await raceBoard(actor?.companyId ?? null);
   const board = BOARDS.find((b) => b.id === (isBoard(sp.b) ? sp.b : "height"))!; // an unknown board reads Height, never a crash

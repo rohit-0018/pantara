@@ -1,10 +1,12 @@
 // admin.setMemberState — SPEC §Administration · 5, U4 "transitions that record a reason", shown to them
-import { defineAct, did } from "@/core/act";
+import { defineAct, did, type ActContext } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { audit } from "@/core/audit";
 import { notify } from "@/core/notify";
 import { MemberStateInput } from "../schema";
+
+export type MemberState = "active" | "restricted" | "suspended" | "removed";
 
 const ALLOWED: Record<string, string[]> = {
   active: ["restricted", "suspended", "removed"],
@@ -20,32 +22,42 @@ const TOLD: Record<string, string> = {
   removed: "Your company was removed",
 };
 
+/** The one path a company changes state by: the row and its reason, its sessions, the audit row, the event and the owners told.
+ *  An upheld appeal lifts a restriction through here too, so the two can never drift apart (G.md D1). */
+export async function changeMemberState(
+  { actor, tx, emit }: Pick<ActContext<unknown>, "actor" | "tx" | "emit">,
+  companyId: string, state: MemberState, reason: string, data: Record<string, unknown> = {},
+): Promise<{ name: string; from: string }> {
+  const co = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", companyId).forUpdate().executeTakeFirst();
+  if (!co) throw new Refused("No such company.", "not-found");
+  if (co.state === state) throw new Refused(`${co.name} is already ${state}.`, "same-state");
+  if (!ALLOWED[co.state]?.includes(state)) throw new Refused(`${co.state} cannot become ${state}.`, "bad-transition");
+  await tx.updateTable("companies").set({ state, state_reason: reason }).where("id", "=", co.id).execute();
+  if (state === "suspended" || state === "removed") {
+    // Acting sessions on this company stop at the next request; people keep their personal sign-in.
+    await tx.updateTable("sessions").set({ company_id: null }).where("company_id", "=", co.id).where("revoked_at", "is", null).execute();
+  }
+  if (co.state === "suspended" && (state === "active" || state === "restricted")) {
+    // restored: its people are back in it on their next request, without signing out and in (QA row 33)
+    await tx.updateTable("sessions").set({ company_id: co.id }).where("company_id", "is", null).where("revoked_at", "is", null)
+      .where("person_id", "in", tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null)).execute();
+  }
+  await audit(tx, actor, "admin.setMemberState", "company", co.id, reason, { from: co.state, to: state, ...data });
+  const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: state, reason } });
+  const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+  for (const o of owners) {
+    await notify(tx, { personId: o.person_id, companyId: co.id, category: "security", kind: `company.${state}`, title: TOLD[state]!, body: reason, href: "/help", eventId: ev.id });
+  }
+  return { name: co.name, from: co.state };
+}
+
 export const setMemberState = defineAct({
   name: "admin.setMemberState",
   input: MemberStateInput,
   requires: "operator",
-  async run({ input, actor, tx, emit }) {
-    may(actor, "operator", null);
-    const co = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).forUpdate().executeTakeFirst();
-    if (!co) throw new Refused("No such company.", "not-found");
-    if (co.state === input.state) throw new Refused(`${co.name} is already ${input.state}.`, "same-state");
-    if (!ALLOWED[co.state]?.includes(input.state)) throw new Refused(`${co.state} cannot become ${input.state}.`, "bad-transition");
-    await tx.updateTable("companies").set({ state: input.state, state_reason: input.reason }).where("id", "=", co.id).execute();
-    if (input.state === "suspended" || input.state === "removed") {
-      // Acting sessions on this company stop at the next request; people keep their personal sign-in.
-      await tx.updateTable("sessions").set({ company_id: null }).where("company_id", "=", co.id).where("revoked_at", "is", null).execute();
-    }
-    if (co.state === "suspended" && (input.state === "active" || input.state === "restricted")) {
-      // restored: its people are back in it on their next request, without signing out and in (QA row 33)
-      await tx.updateTable("sessions").set({ company_id: co.id }).where("company_id", "is", null).where("revoked_at", "is", null)
-        .where("person_id", "in", tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null)).execute();
-    }
-    await audit(tx, actor, "admin.setMemberState", "company", co.id, input.reason, { from: co.state, to: input.state });
-    const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: input.state, reason: input.reason } });
-    const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const o of owners) {
-      await notify(tx, { personId: o.person_id, companyId: co.id, category: "security", kind: `company.${input.state}`, title: TOLD[input.state]!, body: input.reason, href: "/help", eventId: ev.id });
-    }
-    return did(`${co.name} is now ${input.state}. The owners were told why.`, { href: `/ops/members/${co.id}` });
+  async run(ctx) {
+    may(ctx.actor, "operator", null);
+    const { name } = await changeMemberState(ctx, ctx.input.companyId, ctx.input.state, ctx.input.reason);
+    return did(`${name} is now ${ctx.input.state}. The owners were told why.`, { href: `/ops/members/${ctx.input.companyId}` });
   },
 });

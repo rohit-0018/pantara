@@ -28,7 +28,7 @@ export default async function Projects() {
           <Label tone="var(--color-oink-2)" className="tracking-[0.18em]">Projects</Label>
           <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Every project you are in</h1>
           <p className="text-[15px] leading-[1.5] text-oink-2">A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one.</p>
-          <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make">Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>
+          {canAct.ok && <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make">Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>}{/* a viewer is not offered doors that refuse; the form below says why */}
         </div>
         <div className="flex gap-8 md:gap-12 flex-wrap">
           <Fig value={b.figures.projects} label={b.figures.projects === 1 ? "project you run or joined" : "projects you run or joined"} />

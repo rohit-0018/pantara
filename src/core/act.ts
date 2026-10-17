@@ -5,6 +5,7 @@ import { Refused, isRefused } from "./errors";
 import { recordFault } from "./faults";
 import { writeEvent, dispatchInTx, dispatchAfterCommit, type EventInput, type Emitted } from "./events";
 import { within, type Gate } from "./rate";
+import { stateReason } from "./authz";
 import { viewer as currentViewer, type Actor } from "./session";
 import { log } from "./log";
 import { db } from "./db/client";
@@ -163,7 +164,7 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
   if (!actor.verified) return { ok: false, refused: true, says: `Confirm your email address before acting (${name.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()} waits for it). A code is in your inbox.`, code: "unverified", href: "/verify" };
   if (requires === "company" && !actor.companyId) return { ok: false, refused: true, says: "Pick a company first.", code: "no-company", href: "/settings" };
   if (requires === "company" && (actor.companyState === "suspended" || actor.companyState === "removed")) {
-    return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${actor.companyStateReason ?? "no reason was recorded"}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };
+    return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${stateReason(actor)}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };
   }
   return null;
 }

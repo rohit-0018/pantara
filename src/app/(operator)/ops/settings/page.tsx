@@ -10,8 +10,9 @@ export const metadata = { title: "Host settings" };
 export default async function HostSettings() {
   const reach = await dbReachable();
   const settings = hostSettings();
-  const all = await plans();
-  const [bank, usdc] = await Promise.all([platformText("bank_details"), platformText("usdc_address")]);
+  // with the database away these would throw and hide the one line that says so
+  const all = reach.ok ? await plans() : [];
+  const [bank, usdc] = reach.ok ? await Promise.all([platformText("bank_details"), platformText("usdc_address")]) : [null, null];
   const missing = settings.filter((s) => s.required && !s.present);
   return (
     <Room>
@@ -29,7 +30,7 @@ export default async function HostSettings() {
           </div>
         ))}
       </div>
-      <div className="mt-8">
+      {reach.ok && <div className="mt-8">{/* never an empty form over details that could not be read: saving it would wipe them */}
         <Meta>{PLATFORM_TEXTS.bank_details.label}</Meta>
         <p className="text-[13px] text-ink-3 mt-1">{PLATFORM_TEXTS.bank_details.hint}</p>
         <ActForm action={setPlatformTextAction} submit="Save bank details" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
@@ -42,7 +43,7 @@ export default async function HostSettings() {
           <input type="hidden" name="key" value="usdc_address" />
           <Field label="Network and address, as the payer should read them"><Textarea name="value" defaultValue={usdc ?? ""} rows={2} maxLength={1000} placeholder="USDC on Base · 0x…" /></Field>
         </ActForm>
-      </div>
+      </div>}
       <div className="mt-8">
         <Meta>Plans · what each costs and allows</Meta>
         <p className="text-[13px] text-ink-3 mt-1">Prices are in pence. Companies on a plan feel a change on their next act; nothing is cached.</p>

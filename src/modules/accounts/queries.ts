@@ -23,7 +23,7 @@ export async function socialLinksOf(companyId: string | null, personId: string) 
 
 export async function companiesOf(personId: string) {
   return db().selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
-    .select(["companies.id", "companies.handle", "companies.name", "companies.state", "companies.kind", "memberships.role"])
+    .select(["companies.id", "companies.handle", "companies.name", "companies.state", "companies.state_reason", "companies.kind", "memberships.role"])
     .where("memberships.person_id", "=", personId).where("memberships.removed_at", "is", null).orderBy("memberships.created_at").execute();
 }
 

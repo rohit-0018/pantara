@@ -7,12 +7,13 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { ticketReplyAction, ticketCloseAction } from "@/app/_actions/ops";
 import { stateWord } from "@/ui/labels";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Tickets" };
 
 export default async function Tickets({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const state = sp.state === "answered" || sp.state === "closed" ? sp.state : sp.state === "all" ? undefined : "open";
   const rows = await ticketsForOps(state);
   return (

@@ -17,6 +17,7 @@ import { Input, Textarea, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
+import { readParams, fieldCode } from "@/core/params";
 
 export const metadata = { title: "Network" };
 
@@ -28,7 +29,8 @@ const minor = (v?: string) => { if (!v) return undefined; const n = Number(Strin
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
 
 export default async function Network({ searchParams }: { searchParams: Promise<{ field?: string; from?: string; to?: string; min?: string; path?: string }> }) {
-  const sp = await searchParams;
+  const read = await readParams(searchParams);
+  const sp = { ...read, field: fieldCode(read.field) };
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/network");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Network" />;

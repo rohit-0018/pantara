@@ -18,20 +18,22 @@ import { MarketFilters } from "@/modules/jobs/ui/market/MarketFilters";
 import { MarketWall, MarketCard } from "@/modules/jobs/ui/market/MarketWall";
 import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import Link from "next/link";
+import { readParams, fieldCode, date } from "@/core/params";
 
 export const metadata = { title: "Market" };
 
 type SP = { q?: string; field?: string; min?: string; max?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; society?: string };
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+  const read = await readParams(searchParams);
+  const sp = { ...read, field: fieldCode(read.field) }; // an unknown shape of field code is no filter, not a fault
   const actor = await viewer();
   const member = !!actor?.companyId;
   const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;
   const filters = {
     q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay, societyId,
     priceMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, priceMax: sp.max ? toMinor(sp.max) ?? undefined : undefined,
-    dueBefore: sp.due ? new Date(sp.due) : undefined, fits: sp.fits === "1", recut: sp.recut === "1",
+    dueBefore: date(sp.due), fits: sp.fits === "1", recut: sp.recut === "1",
   };
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
   const [fields, rooms, page, total, door, overdue, matched] = await Promise.all([
@@ -59,7 +61,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
   return (
     <div className="grid gap-8 pt-2 min-w-0">
-      <MarketDoor door={door} signedIn={!!actor} member={member} activeField={sp.field}
+      <MarketDoor door={door} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field}
         fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))}
         readings={[
           { name: "Matched to you", n: door.fits, sub: door.fits === null ? undefined : "in fields you have worked in", href: member ? qs({ fits: "1", cursor: undefined }) : actor ? undefined : "/join?to=/market", tone: "var(--color-verified)", on: sp.fits === "1" },

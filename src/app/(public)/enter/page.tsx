@@ -7,6 +7,7 @@ import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { signInAction } from "@/app/_actions/auth";
 import { guideFor } from "@/modules/assistant/guide";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Sign in" };
 
@@ -22,7 +23,7 @@ const lead = (path: string): string => {
 };
 
 export default async function Enter({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   if (await viewer()) redirect(safePath(sp.to));
   return (
     <EntryCard title="Sign in" lead={sp.to ? lead(shown(sp.to)) : "The address you joined with, and the password you set."}

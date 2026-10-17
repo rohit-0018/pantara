@@ -13,6 +13,7 @@ import { ActForm } from "@/ui/ActForm";
 import { PRoom, Label, H, Fig } from "@/ui/proto";
 import { Suggest } from "@/modules/assistant/ui/Suggest";
 import { askAction, helpAction } from "@/app/_actions/assistant";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Assistant" };
 
@@ -29,7 +30,7 @@ const WONT = [
 ] as const;
 
 export default async function Assistant({ searchParams }: { searchParams: Promise<{ about?: string }> }) {
-  const { about } = await searchParams;
+  const { about } = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=${encodeURIComponent(about ? `/assistant?about=${about}` : "/assistant")}`);
   const guide = about ? guideFor(about) : null;

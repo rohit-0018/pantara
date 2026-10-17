@@ -10,6 +10,7 @@ import { appealAction } from "@/app/_actions/moderation";
 import { myCases } from "@/modules/moderation/queries";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Help" };
 
@@ -36,7 +37,7 @@ const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[
 ];
 
 export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string; appeal?: string; q?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
   const cases = actor?.companyId ? await myCases(actor.companyId) : { reports: [], appeals: [] };
@@ -147,7 +148,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
 
       {actor?.companyId && (
         // open when there is something to appeal; otherwise one line, not an empty form
-        <details id="appeal" open={against || !!sp.appeal} className="group rounded-[20px] bg-surface px-5 py-4">
+        <details id="appeal" open={against || !!sp.appeal || actor.companyState === "restricted"} className="group rounded-[20px] bg-surface px-5 py-4">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3">
             <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision</span><span className="block text-[13px] text-ink-2">A restriction, a removed post or a dismissed report against your company can be appealed; you see where it has got to above.</span></span>
             <span aria-hidden className="text-ink-3 text-[20px] group-open:rotate-45 transition-transform">+</span>

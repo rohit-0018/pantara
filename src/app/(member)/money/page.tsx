@@ -13,11 +13,12 @@ import { WherePaid } from "@/modules/money/ui/money/WherePaid";
 import { Ledger } from "@/modules/money/ui/money/Ledger";
 import { Closing } from "@/modules/money/ui/money/Closing";
 import { TONE } from "@/modules/money/ui/money/tones";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Money" };
 
 export default async function Money_({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/money");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;

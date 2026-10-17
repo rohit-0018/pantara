@@ -16,6 +16,7 @@ import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { setAlertAction, removeAlertAction } from "@/app/_actions/prices";
+import { readParams, fieldCode, num } from "@/core/params";
 
 export const metadata = { title: "Prices" };
 
@@ -25,12 +26,13 @@ const METRIC: Record<string, string> = { p50: "median price", p25: "lower quarti
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
 
 export default async function Prices({ searchParams }: { searchParams: Promise<SP> }) {
-  let sp = await searchParams;
+  let sp = await readParams(searchParams);
   const actor = await viewer();
   const [fields, views, alerts] = await Promise.all([fieldCatalogue(), actor?.companyId ? viewsOf(actor.companyId) : [], actor?.companyId ? alertsOf(actor.companyId) : []]);
   const saved = sp.view ? views.find((v) => v.id === sp.view) : null;
   if (saved) sp = { ...(saved.params as SP), view: sp.view };
-  const params = { field: sp.field?.slice(0, 8), days: sp.days ? Number(sp.days) : undefined, sizeMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, sizeMax: sp.max ? toMinor(sp.max) ?? undefined : undefined, currency: sp.currency };
+  sp = { ...sp, field: fieldCode(sp.field) }; // an unknown shape of field code is no filter, not a fault
+  const params = { field: sp.field, days: num(sp.days), sizeMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, sizeMax: sp.max ? toMinor(sp.max) ?? undefined : undefined, currency: sp.currency };
   const [rows, behind, moves, door, board, prices] = await Promise.all([
     stats(params), sp.field ? jobsBehind(sp.field, params) : [], sp.field ? movement(sp.field, sp.currency ?? "GBP") : [],
     consensusDoor(params), priceBoard(params.currency ?? "GBP"), settledPrices(params),

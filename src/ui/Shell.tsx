@@ -29,8 +29,10 @@ export const MORE = [
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
 type Mine = { id: string; name: string; kind: string; role: string };
+/** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
+export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -77,6 +79,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
+            : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
@@ -84,7 +87,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}<LastSaid />{children}</main>
+        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}<LastSaid />{children}</main>
         <QuickFind />
         <nav className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
@@ -137,5 +140,20 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
         ))}
       </div>
     </details>
+  );
+}
+
+/** On every page while it lasts: what an operator decided about the company, their reason, and the one way forward. Before this the
+ *  member learnt it only by trying to post, or from an email; a suspended one was told "not in a company" (G.md D3, D4). */
+function StandingNote({ s }: { s: Standing }) {
+  const what = s.state === "restricted"
+    ? <>Posting and taking on work are off until an operator lifts it. <Link href="/help#appeal" className="underline font-semibold">Appeal it on Help</Link>.</>
+    : s.state === "suspended"
+      ? <>Nothing can be done as the company until an operator lifts it. Your own sign-in still works. <Link href="/help#reach" className="underline font-semibold">Write to support on Help to appeal</Link>.</>
+      : <>If you think this is wrong, <Link href="/help#reach" className="underline font-semibold">write to support on Help</Link>.</>;
+  return (
+    <aside aria-label="Your company's standing" className="mb-4 rounded-[16px] bg-brand-soft text-ink px-4 py-3 text-[13.5px] leading-[1.5]">
+      <b className="font-semibold">{s.name} {s.state === "removed" ? "was removed" : `is ${s.state}`}.</b> The reason given: {s.reason}. {what}
+    </aside>
   );
 }

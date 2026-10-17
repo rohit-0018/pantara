@@ -3,11 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { Meta } from "@/ui/prim";
+import { isDbDown } from "@/core/db/down";
+import { DbDown, dbDownCode } from "@/ui/DbDown";
 
 const PAGES = [["", "Overview"], ["faults", "Faults"], ["checks", "Checks"], ["tickets", "Tickets"], ["reports", "Reports"], ["money", "Money"], ["members", "Members"], ["invites", "Invites"], ["audit", "Audit"], ["settings", "Host"], ["platform", "Platform"]] as const;
 
 export default async function OpsLayout({ children }: { children: React.ReactNode }) {
-  const actor = await viewer();
+  // the root layout catches an outage first; this stands if that ever changes, so an operator page never shows the bare crash (G.md D6)
+  let actor;
+  try { actor = await viewer(); } catch (e) { if (!isDbDown(e)) throw e; return <DbDown code={await dbDownCode(e, "page:/ops")} />; }
   if (!actor?.operator) notFound();
   return (
     <div className="grid gap-5 pt-2">

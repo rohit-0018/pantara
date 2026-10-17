@@ -9,11 +9,12 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { read } from "@/modules/messages/acts/conversations";
 import { ConversationList } from "@/modules/messages/ui/inbox/ConversationList";
 import { ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
+import { readParams } from "@/core/params";
 
 export default async function Thread({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ archived?: string; kind?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/inbox/${id}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;

@@ -12,15 +12,19 @@ export async function faults(opts: { code?: string; includeCleared?: boolean; li
   let q = db().selectFrom("faults as f").leftJoin("persons as p", "p.id", "f.person_id").leftJoin("persons as by", "by.id", "f.cleared_by")
     .select(["f.id", "f.code", "f.at", "f.route", "f.message", "f.request_id", "f.seen_at", "f.cleared_at", "p.email as person_email", "by.email as cleared_by_email"])
     .orderBy("f.at", "desc").limit(1000);
-  if (opts.code) q = q.where("f.code", "=", opts.code);
-  else if (!opts.includeCleared) q = q.where("f.cleared_at", "is", null);
+  if (opts.code) {
+    // a quoted code finds the whole fault, its repeats included: Mark seen and Clear act on every repeat, so the row says how many
+    // there are instead of "1" (G.md D13). The row carries the quoted code so the operator sees the one they searched for.
+    const hit = await db().selectFrom("faults").select(["route", "message"]).where("code", "=", opts.code).executeTakeFirst();
+    q = hit ? q.where("f.message", "=", hit.message).where((e) => hit.route === null ? e("f.route", "is", null) : e("f.route", "=", hit.route)) : q.where("f.code", "=", opts.code);
+  } else if (!opts.includeCleared) q = q.where("f.cleared_at", "is", null);
   const groups = new Map<string, Awaited<ReturnType<typeof q.execute>>[number] & { codes: string[]; count: number; first: Date }>();
   for (const r of await q.execute()) {
     const key = `${r.route}\u0000${r.message}\u0000${r.cleared_at ? "cleared" : r.seen_at ? "seen" : "new"}`;
     const g = groups.get(key);
     if (g) { g.codes.push(r.code); g.count++; g.first = r.at; } else groups.set(key, { ...r, codes: [r.code], count: 1, first: r.at });
   }
-  const list = [...groups.values()].slice(0, opts.limit ?? 100);
+  const list = [...groups.values()].map((g) => (opts.code && g.codes.includes(opts.code) ? { ...g, code: opts.code } : g)).slice(0, opts.limit ?? 100);
   // a fault about a hold names the job it pays for, so the operator can open it instead of reading a uuid
   const holdIds = [...new Set(list.flatMap((g) => g.message.match(/hold ([0-9a-f-]{36})/)?.[1] ?? []))];
   const jobs = holdIds.length ? await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.id", "jobs.code", "jobs.title"]).where("holds.id", "in", holdIds).execute() : [];

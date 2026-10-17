@@ -14,16 +14,18 @@ import { workHref, type WorkParams } from "@/modules/jobs/ui/work/href";
 import { Band, Empty } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
+import { readParams, fieldCode, date } from "@/core/params";
 
 export const metadata = { title: "My Work" };
 
 export default async function Work({ searchParams }: { searchParams: Promise<WorkParams> }) {
-  const sp = await searchParams;
+  const read = await readParams(searchParams);
+  const sp = { ...read, field: fieldCode(read.field) };
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/work");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
   const [b, fields] = await Promise.all([
-    workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: sp.from ? new Date(sp.from) : undefined, to: sp.to ? new Date(sp.to) : undefined }, { side: sp.side, band: sp.band }),
+    workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: date(sp.from), to: date(sp.to) }, { side: sp.side, band: sp.band }),
     fieldCatalogue(),
   ]);
   const filtered = !!(sp.state || sp.field || sp.with || sp.from || sp.to);

@@ -3,7 +3,10 @@ import { env } from "@/core/env";
 import localFont from "next/font/local";
 import "./globals.css";
 import { viewer } from "@/core/session";
-import { Shell } from "@/ui/Shell";
+import { Shell, type Standing } from "@/ui/Shell";
+import { stateReason } from "@/core/authz";
+import { isDbDown } from "@/core/db/down";
+import { DbDown, dbDownCode } from "@/ui/DbDown";
 import { unreadCount } from "@/core/notify";
 import { termsStatus, companiesOf } from "@/modules/accounts/queries";
 import { workInHand } from "@/modules/jobs/rail-queries";
@@ -22,17 +25,35 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const html = (inner: React.ReactNode) => (
+    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+      <body>{inner}</body>
+    </html>
+  );
+  let frame: Awaited<ReturnType<typeof shellData>>;
+  try {
+    frame = await shellData();
+  } catch (e) {
+    // the session is read here first, so a database outage used to reach global-error with no words and no code (G.md D6)
+    if (!isDbDown(e)) throw e;
+    return html(<main className="px-4 md:px-6 pb-16"><DbDown code={await dbDownCode(e, "layout")} /></main>);
+  }
+  const { actor, unread, terms, companies, standing, work, inbox } = frame;
+  return html(<Shell actor={actor} unread={unread} termsDue={terms} companies={companies} standing={standing} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell>);
+}
+
+/** Everything the frame reads for the viewer, in one place so a database outage is caught once. */
+async function shellData() {
   const actor = await viewer();
   const unread = actor ? await unreadCount(actor.personId) : 0;
   // the rail's badges: work in hand and unread messages, for the company acted as
   const [work, inbox] = actor?.companyId ? await Promise.all([workInHand(actor.companyId), unreadMessages(actor.companyId)]) : [0, 0];
   const terms = actor ? (await termsStatus(actor.personId)).mustReaccept : false;
-  const companies = actor ? (await companiesOf(actor.personId)).filter((c) => c.state === "active" || c.state === "restricted") : []; // the bar's switcher
-  return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body>
-        <Shell actor={actor} unread={unread} termsDue={terms} companies={companies} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell>
-      </body>
-    </html>
-  );
+  const all = actor ? await companiesOf(actor.personId) : [];
+  const companies = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
+  // a restricted company is acted as and carries its reason; a suspended or removed one detaches the session, so it is found by membership
+  const off = actor && !actor.companyId && !actor.operator ? all.find((c) => c.state === "suspended" || c.state === "removed") : undefined;
+  const standing: Standing | null = actor?.companyId && actor.companyState === "restricted" ? { name: actor.companyName ?? "Your company", state: "restricted", reason: stateReason(actor) }
+    : off ? { name: off.name, state: off.state, reason: stateReason({ companyStateReason: off.state_reason }) } : null;
+  return { actor, unread, terms, companies, standing, work, inbox };
 }

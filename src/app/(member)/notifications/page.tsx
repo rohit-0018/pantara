@@ -8,11 +8,12 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { readAllAction } from "@/app/_actions/notifications";
 import { stateWord } from "@/ui/labels";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Notifications" };
 
 export default async function Notifications({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/notifications");
   const category = (CATEGORIES as readonly string[]).includes(sp.c ?? "") ? sp.c : undefined;

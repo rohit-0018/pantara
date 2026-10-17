@@ -6,6 +6,7 @@ import { Room, Display, Lead, Card, Mono, Input, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { faultSeenAction, faultClearAction } from "@/app/_actions/ops";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Faults" };
 
@@ -30,7 +31,7 @@ function words(f: { message: string; job: { code: string } | null }) {
 
 export default async function Faults({ searchParams }: { searchParams: Promise<{ code?: string; all?: string }> }) {
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const rows = await faults({ code: sp.code, includeCleared: sp.all === "1" });
   const fresh = rows.filter((f) => !f.seen_at && !f.cleared_at).length;
   return (

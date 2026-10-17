@@ -22,6 +22,7 @@ import { reportCompanyAction } from "@/app/_actions/moderation";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { vouchesBy } from "@/modules/vouches/queries";
 import type { Metadata } from "next";
+import { readParams } from "@/core/params";
 
 /** The link preview: a stranger's view of the record, title and one line (SPEC §Signed out · 5, U2). */
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
@@ -37,7 +38,7 @@ type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) notFound();
   const actor = await viewer();
   const editGate = allowed(actor, "company.edit", null);
@@ -67,7 +68,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const acts = !self && actor?.companyId && !previewAs ? (
     <div className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-3 text-ink">
       <div className="flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
-      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field></ActForm>
+      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
     </div>
   ) : null;
   const deliveriesShown = shown("deliveries");

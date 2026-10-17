@@ -9,11 +9,12 @@ import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { CodeBox } from "@/modules/accounts/ui/CodeBox";
 import { verifyAction, resendAction, correctEmailAction } from "@/app/_actions/auth";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Confirm your email" };
 
 export default async function Verify({ searchParams }: { searchParams: Promise<{ to?: string; sent?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   // a join with an address that already has an account opens no session; it must still read as a join (it never says the address exists)
   if (!actor && sp.sent) return (

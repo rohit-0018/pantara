@@ -44,7 +44,11 @@ export const join = defineAct({
       const link = input.inviteCode
         ? await tx.selectFrom("invite_links").selectAll().where("code", "=", input.inviteCode).forUpdate().executeTakeFirst()
         : null;
-      if (!link || link.revoked_at) throw new Refused("Pantara is invite-only right now and that link does not work. Ask whoever invited you for a fresh one.", "invite");
+      // say which of the three it is: a withdrawn link was told "invite-only right now" on a host that is not (G.md D8)
+      if (link?.revoked_at) throw new Refused("That invite link was withdrawn, so it no longer works. Ask whoever invited you for a fresh one.", "invite");
+      if (!link) throw new Refused(input.inviteCode
+        ? "That invite code does not match any link. Check it against the link you were sent, or ask whoever invited you for a fresh one."
+        : "Pantara is invite-only right now. Ask a member for an invite link.", "invite");
       if (link.used >= link.cap) throw new Refused("That invite link has been used as many times as it allows.", "invite-full");
       inviteLinkId = link.id;
     }
