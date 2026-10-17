@@ -76,7 +76,8 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
-            : <span>{actor.operator ? "Operator · " : ""}not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
+            : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
+            : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
@@ -85,21 +86,30 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         </header>
         <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}<LastSaid />{children}</main>
         <QuickFind />
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-paper border-t border-line flex justify-around py-1.5">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
-          <details className="group relative">
-            <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative" aria-label="More places">
-              <Icon name="more" />More{unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
+          <details className="group">
+            {/* the backdrop sits inside the summary, so a tap anywhere outside the sheet closes it, still with no script; the tab reads Close while open */}
+            <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative group-open:text-ink" aria-label="More places">
+              <span aria-hidden className="hidden group-open:block fixed inset-0 bottom-14 bg-[#1d1320]/45" />
+              <span className="relative flex flex-col items-center"><Icon name="more" /><span className="group-open:hidden">More</span><span className="hidden group-open:inline font-semibold">Close</span></span>
+              {unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center group-open:hidden">{unread}</span>}
             </summary>
-            <div className="fixed bottom-14 inset-x-2 rounded-[18px] bg-paper border border-line p-3 grid grid-cols-2 gap-1 text-[13px] shadow-none max-h-[70vh] overflow-y-auto">
-              <a href="/search" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Search</a>
-              <a href="/notifications" className="px-3 py-2 rounded-[12px] hover:bg-sunk">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
-              {more.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
-              <a href="/settings" className="px-3 py-2 rounded-[12px] hover:bg-sunk">You · settings</a>
-              {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-2 rounded-[12px] hover:bg-sunk">{m.label}</a>)}
-              <AskHere className="px-3 py-2 rounded-[12px] hover:bg-sunk text-brand-deep" />
-              <form action={signOutAction} className="contents"><button type="submit" className="text-left px-3 py-2 rounded-[12px] hover:bg-sunk">Log out</button></form>
+            <div className="fixed bottom-14 inset-x-0 rounded-t-[24px] bg-paper px-4 pt-3 pb-4 text-[14px] max-h-[75vh] overflow-y-auto">
+              <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
+              <div className="font-display font-[800] text-[18px] tracking-[-0.02em] mb-3">Everything else</div>
+              <div className="grid grid-cols-2 gap-2">
+                <a href="/search" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Search</a>
+                <a href="/notifications" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
+                {more.map((m) => <a key={m.href} href={m.href} className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">{m.label}</a>)}
+                <a href="/settings" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">You · settings</a>
+                {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">{m.label}</a>)}
+              </div>
+              <div className="mt-3 flex gap-2 flex-wrap">
+                <AskHere className="flex-1 text-center rounded-full bg-ink text-paper px-4 py-3 font-semibold" />
+                <form action={signOutAction}><button type="submit" className="rounded-full border border-line px-4 py-3">Log out</button></form>
+              </div>
             </div>
           </details>
         </nav>

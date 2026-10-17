@@ -91,12 +91,13 @@ describe("held funds on the manual rail", () => {
     expect(BigInt(released!.payee_minor!)).toBe(97500n);
     await balanced();
     await runOnce(10_000, "test"); // money.release: manual rail → waits for an operator
-    // an hour on with no reference, reconcile asks the rail again: one more release row for the hold per pass (the manual rail answers "operator" again)
+    // an hour on with no reference, reconcile leaves a manual hold alone: it waits in Releases to confirm, not on the rail
     const releaseRows = async () => (await db().selectFrom("jobs_queue").select("id").where("kind", "=", "money.release").where(sql<boolean>`payload->>'holdId' = ${hold!.id}`).execute()).length;
     const before = await releaseRows();
     await db().updateTable("holds").set({ released_at: new Date(Date.now() - 2 * 3600_000) }).where("id", "=", hold!.id).execute();
     await enqueue("rails.reconcile"); await runOnce(10_000, "test");
-    expect(await releaseRows()).toBe(before + 1);
+    expect(await releaseRows()).toBe(before);
+    expect(await db().selectFrom("faults").select("id").where("route", "=", "job:rails.reconcile").executeTakeFirst()).toBeUndefined();
     expect((await holdForJob(jobId))!.rail_release_ref).toBeNull(); // still the operator's to record
     expect((await holdForJob(jobId))!.releasePending).toBe(true);
     expect((await jobByCode(code, poster.actor))!.state).toBe("confirmed");

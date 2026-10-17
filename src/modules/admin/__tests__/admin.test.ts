@@ -26,6 +26,7 @@ describe("faults", () => {
     expect(code).toMatch(/^PT-[A-Z2-9]{6}$/);
     expect((await faults({ code })).map((f) => f.code)).toEqual([code]);
     expect((await faults()).map((f) => f.code)).toContain(again);
+    expect((await faults()).find((f) => f.code === again)).toMatchObject({ count: 2, codes: [again, code] }); // the repeat is one row with a count
     const alerts = await db().selectFrom("notifications").selectAll().where("person_id", "=", op.id).where("kind", "=", "fault.new").execute();
     expect(alerts.length).toBe(1);
     expect(alerts[0]!.href).toBe(`/ops/faults?code=${code}`);
@@ -37,7 +38,8 @@ describe("faults", () => {
     expect(row.seen_at).toBeInstanceOf(Date);
     expect(row.cleared_by).toBe(op.id);
     expect((await faults()).map((f) => f.code)).not.toContain(code);
-    expect((await faults({ includeCleared: true })).map((f) => f.code)).toContain(code);
+    expect((await faults({ includeCleared: true })).flatMap((f) => f.codes)).toContain(code);
+    expect((await db().selectFrom("faults").select("cleared_by").where("code", "=", again).executeTakeFirstOrThrow()).cleared_by).toBe(op.id); // clearing one clears its repeats
     expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.markFaultSeen", "admin.clearFault"]));
     expect(await clearFault({ code: "PT-ZZZZZZ" }, { actor: opActor })).toMatchObject({ ok: false, code: "not-found" });
   });

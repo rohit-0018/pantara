@@ -6,13 +6,25 @@ import { redactSecrets } from "@/core/backup";
 const redactNote = <T extends { note?: string } | null>(v: T): T => (v?.note ? { ...v, note: redactSecrets(v.note) } : v);
 
 /** Newest first; a quoted code finds its row (SPEC §Administration · 1). */
+/** Faults newest first, the same fault repeated folded into one row: `code` is its newest, `codes` every one, `count` how many,
+ *  `first` when it began. Twenty identical rows hid the one that mattered (Rohit's screenshot, 2026-10-17). */
 export async function faults(opts: { code?: string; includeCleared?: boolean; limit?: number } = {}) {
   let q = db().selectFrom("faults as f").leftJoin("persons as p", "p.id", "f.person_id").leftJoin("persons as by", "by.id", "f.cleared_by")
     .select(["f.id", "f.code", "f.at", "f.route", "f.message", "f.request_id", "f.seen_at", "f.cleared_at", "p.email as person_email", "by.email as cleared_by_email"])
-    .orderBy("f.at", "desc").limit(opts.limit ?? 100);
+    .orderBy("f.at", "desc").limit(1000);
   if (opts.code) q = q.where("f.code", "=", opts.code);
   else if (!opts.includeCleared) q = q.where("f.cleared_at", "is", null);
-  return q.execute();
+  const groups = new Map<string, Awaited<ReturnType<typeof q.execute>>[number] & { codes: string[]; count: number; first: Date }>();
+  for (const r of await q.execute()) {
+    const key = `${r.route}\u0000${r.message}\u0000${r.cleared_at ? "cleared" : r.seen_at ? "seen" : "new"}`;
+    const g = groups.get(key);
+    if (g) { g.codes.push(r.code); g.count++; g.first = r.at; } else groups.set(key, { ...r, codes: [r.code], count: 1, first: r.at });
+  }
+  const list = [...groups.values()].slice(0, opts.limit ?? 100);
+  // a fault about a hold names the job it pays for, so the operator can open it instead of reading a uuid
+  const holdIds = [...new Set(list.flatMap((g) => g.message.match(/hold ([0-9a-f-]{36})/)?.[1] ?? []))];
+  const jobs = holdIds.length ? await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.id", "jobs.code", "jobs.title"]).where("holds.id", "in", holdIds).execute() : [];
+  return list.map((g) => { const j = jobs.find((x) => g.message.includes(x.id)); return { ...g, job: j ? { code: j.code, title: j.title } : null }; });
 }
 
 export async function faultByCode(code: string) {
@@ -162,7 +174,7 @@ export async function opsBoard() {
     db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)`.as("minor"), sql<number>`count(*)`.as("n")]).where("state", "=", "requested").groupBy("currency").execute(),
     db().selectFrom("persons").select(sql<number>`count(*)`.as("n")).executeTakeFirst(),
     db().selectFrom("companies").select(sql<number>`count(*)`.as("n")).executeTakeFirst(),
-    db().selectFrom("faults").select(["code", "at", "route", "message", "seen_at"]).where("cleared_at", "is", null).orderBy("at", "desc").limit(5).execute(),
+    faults({ limit: 5 }), // repeats folded, as the faults page shows them
     db().selectFrom("reports").select(sql<number>`count(*)`.as("n")).where("state", "in", ["open", "appealed", "in_review"]).executeTakeFirst(),
     db().selectFrom("appeals").select(sql<number>`count(*)`.as("n")).where("state", "=", "open").executeTakeFirst(),
     db().selectFrom("subscriptions").select(sql<number>`count(*)`.as("n")).where("state", "=", "pending").executeTakeFirst(),

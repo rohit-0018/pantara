@@ -99,13 +99,13 @@ export default async function OpsHome() {
       </section>
 
       <section className="grid gap-4">
-        <H sub="The five newest faults nobody has cleared. Open one to read it, mark it seen or clear it." right={<Link href="/ops/faults" className="rounded-full bg-sunk px-3 py-1 text-[12.5px] font-semibold">All faults</Link>}>Newest faults</H>
+        <H sub="The five newest faults nobody has cleared, repeats counted once. Open one to read it, mark it seen or clear it." right={<Link href="/ops/faults" className="rounded-full bg-sunk px-3 py-1 text-[12.5px] font-semibold">All faults</Link>}>Newest faults</H>
         {b.latest.length === 0 ? <p className="rounded-[20px] bg-sunk p-5 text-[13.5px]">Nothing has broken. Faults appear here the moment a page, act or background task throws.</p> : (
           <div className="rounded-[20px] bg-surface divide-y divide-line">
             {b.latest.map((f) => (
               <Link key={f.code} href={`/ops/faults?code=${f.code}`} className="grid md:grid-cols-[110px_1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-sunk">
                 <span className="font-mono text-[12.5px] font-semibold">{f.code}</span>
-                <span className="text-[13px] min-w-0 break-words">{f.message}<span className="text-ink-3"> · {f.route}</span></span>
+                <span className="text-[13px] min-w-0 break-words">{f.message}<span className="text-ink-3"> · {f.route}{f.count > 1 ? ` · ${f.count} times` : ""}</span></span>
                 <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDateTime(f.at, me?.settings)}{f.seen_at ? " · seen" : ""}</span>
               </Link>
             ))}

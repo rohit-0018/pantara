@@ -85,14 +85,22 @@ registerJob("rails.process", async (payload) => { await processWebhook(String(pa
 
 registerJob("rails.reconcile", async () => {
   // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
-  const stuck = await db().selectFrom("holds").select(["id", "rail", "state"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null).where("released_at", "<", new Date(Date.now() - 3600_000)).execute();
+  // the manual and USDC rails always wait on a person: those holds sit in /ops/money (Releases to confirm, Refunds to send), so asking
+  // them again or raising a fault each hour only buried the real faults (Rohit's screenshot, 2026-10-17: the same two holds every hour)
+  const stuck = await db().selectFrom("holds").select(["id", "rail", "state"]).where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null)
+    .where("rail", "not in", ["manual", "usdc"]).where("released_at", "<", new Date(Date.now() - 3600_000)).execute();
   if (stuck.length) log.warn({ n: stuck.length, rails: [...new Set(stuck.map((s) => s.rail))] }, "holds awaiting the rail's confirmation");
   // and the rail is asked again: a queue row per stuck hold unless one is still waiting (a rail that can act retries; the manual rail says "operator" again, which costs nothing)
   for (const h of stuck) {
     const kind = h.state === "refunded" ? "money.refund" : "money.release";
     const rows = await db().selectFrom("jobs_queue").select(["id", "done_at", "failed_at"]).where("kind", "=", kind).where(sql<boolean>`payload->>'holdId' = ${h.id}`).execute();
     if (rows.some((r) => !r.done_at && !r.failed_at)) continue;
-    if (rows.length >= 24) { if (rows.length === 24) await recordFault({ route: "job:rails.reconcile", message: `hold ${h.id} (${h.rail}) has been asked ${rows.length} times without a reference; an operator must look` }); continue; } // a day of asking is enough
+    if (rows.length >= 24) {
+      // a day of asking is enough. Asking stops here, so the count stays at 24: the fault is raised once per hold, not every pass
+      const told = await db().selectFrom("faults").select("id").where("route", "=", "job:rails.reconcile").where("message", "like", `%${h.id}%`).executeTakeFirst();
+      if (!told) await recordFault({ route: "job:rails.reconcile", message: `hold ${h.id} (${h.rail}): the rail has not confirmed the ${kind === "money.refund" ? "refund" : "release"} after a day of asking; an operator must look` });
+      continue;
+    }
     await enqueue(kind, { holdId: h.id });
   }
 });
