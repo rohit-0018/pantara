@@ -13,10 +13,11 @@ export async function raceBoard(companyId: string | null) {
     boards(1000),
     companyId ? db().selectFrom("companies").select(["race_opt_in", "score"]).where("id", "=", companyId).executeTakeFirst() : null,
     db().selectFrom("companies as c").select(sql<number>`count(*)`.as("n")).where("c.race_opt_in", "=", true).where("c.state", "=", "active")
-      .where(({ not, exists, selectFrom }) => not(exists(selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.state", "in", ["confirmed", "paid"]))))
+      // the Race counts counter-signed work only; an operator-decided dispute is not (0024)
+      .where(({ not, exists, selectFrom }) => not(exists(selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false))))
       .executeTakeFirst(),
     // how many different companies confirmed each holder's work: a board only counts what somebody else ticked
-    db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(distinct company_id)`.as("n")]).where("state", "in", ["confirmed", "paid"]).where("holder_company_id", "is not", null).groupBy("holder_company_id").execute(),
+    db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(distinct company_id)`.as("n")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).where("holder_company_id", "is not", null).groupBy("holder_company_id").execute(),
   ]);
   const by = Object.fromEntries(accepters.map((r) => [r.holder_company_id!, Number(r.n)]));
   const rank = (list: { id: string }[]) => { const i = companyId ? list.findIndex((r) => r.id === companyId) : -1; return i < 0 ? null : i + 1; };

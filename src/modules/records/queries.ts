@@ -37,7 +37,9 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
       .leftJoin("confirmations as c", (jn) => jn.onRef("c.job_id", "=", "j.id").onRef("c.by_company_id", "=", "j.company_id")).leftJoin("persons as signer", "signer.id", "c.by_person_id")
       .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signed_by"])
-      .where("j.holder_company_id", "=", company.id).where("j.state", "in", ["confirmed", "paid"]).orderBy("j.confirmed_at", "desc").limit(200).execute(),
+      .where("j.holder_company_id", "=", company.id).where("j.state", "in", ["confirmed", "paid"])
+      .where("j.decided_by_operator", "=", false) // the wall is work the poster counter-signed; an operator-decided dispute is not (0024)
+      .orderBy("j.confirmed_at", "desc").limit(200).execute(),
     db().selectFrom("record_pins").select(["job_id", "position"]).where("company_id", "=", company.id).execute(),
     db().selectFrom("record_hidden_jobs").select("job_id").where("company_id", "=", company.id).execute(),
     db().selectFrom("record_sections").select(["section", "position", "shown"]).where("company_id", "=", company.id).orderBy("position").execute(),
@@ -88,7 +90,7 @@ export async function credentialByToken(token: string) {
   if (!c) return null;
   const fields = c.fields as string[];
   const [deliveries, cfields, licences, checks] = await Promise.all([
-    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
+    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(), // counter-signed deliveries only (0024)
     db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
     db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
     // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
@@ -134,7 +136,8 @@ export async function licencesToConfirm(personId: string) {
 /** The home card: the score, how much counter-signed work stands behind it, and what went wrong (the record's own failure tally). */
 export async function recordSummary(companyId: string) {
   const c = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirst();
-  const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
+  const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"])
+    .where("decided_by_operator", "=", false).executeTakeFirst(); // counter-signed work only; an operator-decided dispute is not (0024)
   const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
   return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
 }

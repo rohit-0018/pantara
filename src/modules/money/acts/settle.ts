@@ -122,6 +122,9 @@ export const recordRefund = defineAct({
   },
 });
 
+/** What a refund decision leaves in jobs.withdrawn_reason, which every viewer of the job reads. */
+export const DECIDED_LINE = "Closed by an operator's decision on a dispute.";
+
 export const decideDispute = defineAct({
   name: "money.decideDispute",
   input: DecideDisputeInput,
@@ -139,10 +142,13 @@ export const decideDispute = defineAct({
     }
     await tx.updateTable("holds").set({ decided_by: actor.personId, decision_reason: input.reason, state: "held" }).where("id", "=", h.id).execute();
     if (input.decision === "refund") {
-      await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: `Dispute decided: ${input.reason}` }).where("id", "=", h.job_id).execute();
+      // decided_by_operator: no reader may credit this as delivered work (0024). The reason is the two sides' and operators' business,
+      // so it stays in holds.decision_reason and the event; withdrawn_reason is printed to every viewer and gets a neutral line.
+      await tx.updateTable("jobs").set({ state: "handed_back", decided_by_operator: true, withdrawn_reason: DECIDED_LINE }).where("id", "=", h.job_id).execute();
       await refundIntent(tx, h.id, emit, `dispute: ${input.reason}`);
     } else {
-      await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: new Date() }).where("id", "=", h.job_id).execute();
+      // confirmed by the operator, not counter-signed by the poster: decided_by_operator keeps it off scores, records and prices (0024)
+      await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: new Date(), decided_by_operator: true }).where("id", "=", h.job_id).execute();
       await releaseIntent(tx, h.id, emit, input.decision === "split" ? input.payeeMinor : undefined);
     }
     await audit(tx, actor, "money.decideDispute", "hold", h.id, input.reason, { decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null });

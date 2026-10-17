@@ -149,7 +149,7 @@ export async function jobTypes() {
 export type TypicalRow = { fieldId: string; typeCode: string | null; currency: string; n: number; p25: string | null; p50: string | null; p75: string | null };
 export async function typicalPrices(): Promise<TypicalRow[]> {
   const rows = await db().selectFrom("jobs").select(["field_id", "job_type_code", "currency", sql<string[]>`array_agg(price::text order by price)`.as("prices"), sql<number>`grouping(job_type_code)`.as("whole")])
-    .where("state", "in", ["confirmed", "paid"]).where("demo", "=", false)
+    .where("state", "in", ["confirmed", "paid"]).where("demo", "=", false).where("decided_by_operator", "=", false) // prices.typicalPrice's rule (0024)
     .groupBy(sql`grouping sets ((field_id, currency), (field_id, job_type_code, currency))`).execute();
   return rows.flatMap((r) => {
     const vals = r.prices ?? []; const n = vals.length;
@@ -308,10 +308,10 @@ export async function pulse(viewer: Viewer) {
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
     db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
     db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
-    // a working relationship is confirmed when both sides ticked at least one job between them
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where("state", "in", ["confirmed", "paid"]).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where("state", "=", "paid").groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+    // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
@@ -338,7 +338,7 @@ export async function lastSettled(viewer: Viewer, limit = 6) {
   const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "holder.name as holder_name", "holder.handle as holder_handle",
       sql<number | null>`extract(epoch from (jobs.confirmed_at - jobs.delivered_at)) / 3600`.as("hours_to_tick")])
-    .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"])
+    .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false) // both ticked, not an operator's decision (0024)
     .orderBy(sql`coalesce(jobs.paid_at, jobs.confirmed_at) desc nulls last`).orderBy("jobs.id", "desc").limit(limit).execute();
   return rows.map((r) => ({ ...r, price: BigInt(r.price), hoursToTick: r.hours_to_tick === null ? null : Math.max(0, Math.round(Number(r.hours_to_tick))) }));
 }

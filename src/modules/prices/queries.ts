@@ -7,7 +7,9 @@ export type Typical = { currency: string; p25: bigint | null; p50: bigint | null
 /** Median of settled (confirmed or paid) prices for a field, or a job type inside it; thin under three (design/08, legacy making.ts). */
 export async function typicalPrice(fieldId: string, jobTypeCode?: string | null, currency = "GBP"): Promise<Typical> {
   let q = db().selectFrom("jobs").select(["code", "price", sql<number | null>`extract(epoch from (coalesce(confirmed_at, paid_at) - accepted_at)) / 604800`.as("weeks")])
-    .where("state", "in", ["confirmed", "paid"]).where("field_id", "=", fieldId).where("currency", "=", currency).where("demo", "=", false).orderBy("confirmed_at", "desc").limit(200);
+    .where("state", "in", ["confirmed", "paid"]).where("field_id", "=", fieldId).where("currency", "=", currency).where("demo", "=", false)
+    .where("decided_by_operator", "=", false) // a split's or forced release's figure is not a price both sides settled at (0024)
+    .orderBy("confirmed_at", "desc").limit(200);
   if (jobTypeCode) q = q.where("job_type_code", "=", jobTypeCode);
   const rows = await q.execute();
   const n = rows.length;
@@ -29,7 +31,8 @@ export async function stats(p: StatsParams = {}) {
       sql<string | null>`percentile_cont(0.25) within group (order by j.price)::bigint::text`.as("p25"), sql<string | null>`percentile_cont(0.5) within group (order by j.price)::bigint::text`.as("p50"), sql<string | null>`percentile_cont(0.75) within group (order by j.price)::bigint::text`.as("p75"),
       sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from (j.accepted_at - j.posted_at)) / 3600)`.as("hours_to_accept"),
       sql<string[]>`(array_agg(j.code order by j.confirmed_at desc))[1:8]`.as("sample")])
-    .where("j.state", "in", ["confirmed", "paid"]).where("j.currency", "=", currency).where("j.demo", "=", false).where("j.confirmed_at", ">=", since);
+    .where("j.state", "in", ["confirmed", "paid"]).where("j.currency", "=", currency).where("j.demo", "=", false).where("j.confirmed_at", ">=", since)
+    .where("j.decided_by_operator", "=", false); // not settled by both sides (0024)
   if (p.field) q = q.where("j.field_id", "=", p.field);
   if (p.sizeMin !== undefined) q = q.where("j.price", ">=", p.sizeMin.toString());
   if (p.sizeMax !== undefined) q = q.where("j.price", "<=", p.sizeMax.toString());
@@ -45,7 +48,9 @@ export async function jobsBehind(fieldId: string, p: StatsParams = {}) {
   const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
   let q = db().selectFrom("jobs as j").innerJoin("companies as h", "h.id", "j.holder_company_id").innerJoin("companies as c", "c.id", "j.company_id")
     .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.posted_at", "j.accepted_at", "h.name as holder_name", "h.handle as holder_handle", "c.name as poster_name"])
-    .where("j.state", "in", ["confirmed", "paid"]).where("j.field_id", "=", fieldId).where("j.currency", "=", p.currency ?? "GBP").where("j.demo", "=", false).where("j.confirmed_at", ">=", since).orderBy("j.confirmed_at", "desc").limit(100);
+    .where("j.state", "in", ["confirmed", "paid"]).where("j.field_id", "=", fieldId).where("j.currency", "=", p.currency ?? "GBP").where("j.demo", "=", false).where("j.confirmed_at", ">=", since)
+    .where("j.decided_by_operator", "=", false) // the same sample stats() counted (0024)
+    .orderBy("j.confirmed_at", "desc").limit(100);
   if (p.sizeMin !== undefined) q = q.where("j.price", ">=", p.sizeMin.toString());
   if (p.sizeMax !== undefined) q = q.where("j.price", "<=", p.sizeMax.toString());
   return (await q.execute()).map((j) => ({ ...j, price: BigInt(j.price) }));
@@ -72,6 +77,7 @@ export async function settledByWeek(weeks = 26, currency = "GBP") {
   const rows = await db().selectFrom("jobs")
     .select([sql<string>`(date_trunc('week', coalesce(confirmed_at, paid_at) at time zone 'UTC'))::date::text`.as("week"), sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")])
     .where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where("demo", "=", false).where(sql<boolean>`coalesce(confirmed_at, paid_at) >= ${since}`)
+    .where("decided_by_operator", "=", false) // not settled by both sides (0024)
     .groupBy(sql`1`).orderBy(sql`1`).execute();
   const got = new Map(rows.map((r) => [r.week, { total: BigInt(r.total ?? "0"), n: Number(r.n) }]));
   // the same Monday-based weeks Postgres cut, walked in UTC so the keys match

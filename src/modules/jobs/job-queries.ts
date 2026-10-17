@@ -11,7 +11,7 @@ export async function partiesOf(ids: { posterId: string; holderId: string | null
   const list = [ids.posterId, ...(ids.holderId ? [ids.holderId] : [])];
   const [companies, done] = await Promise.all([
     db().selectFrom("companies").select(["id", "score"]).where("id", "in", list).execute(),
-    db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", DONE)
+    db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", DONE).where("decided_by_operator", "=", false) // both ticked: not an operator's decision (0024)
       .where((eb) => eb.or([eb("company_id", "in", list), eb("holder_company_id", "in", list)])).execute(),
   ]);
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((c) => ({ id: c.id, score: c.score })))).map((c) => [c.id, c.score ?? null]));
@@ -30,7 +30,7 @@ export async function savedCount(jobId: string): Promise<number> {
 export async function settledByCodes(codes: string[], viewer: Viewer) {
   if (codes.length === 0) return [];
   const rows = await db().selectFrom("jobs").select(["jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state", "jobs.confirmed_at"])
-    .where("jobs.code", "in", codes).where("jobs.state", "in", DONE).where(visibleTo(viewer)).execute();
+    .where("jobs.code", "in", codes).where("jobs.state", "in", DONE).where("jobs.decided_by_operator", "=", false /* the prices sample's rule (0024) */).where(visibleTo(viewer)).execute();
   const order = new Map(codes.map((c, i) => [c, i]));
   return rows.map((r) => ({ ...r, price: BigInt(r.price) })).sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
 }

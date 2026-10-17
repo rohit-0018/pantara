@@ -35,7 +35,8 @@ async function seats(ids: string[]) {
 async function confirmedBy(ids: string[]) {
   if (!ids.length) return new Map<string, number>();
   const rows = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.left_at", "is", null))
-    .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("j.state", "in", ["confirmed", "paid"]).groupBy("m.society_id").execute();
+    // the same count as produced(): no operator-decided disputes (0024)
+    .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).groupBy("m.society_id").execute();
   return new Map(rows.map((r) => [r.society_id, Number(r.n)]));
 }
 

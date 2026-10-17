@@ -17,7 +17,7 @@ export async function hitDetails(hits: { companies: Hit[]; jobs: Hit[]; posts: H
     jobIds.length ? db().selectFrom("jobs").select(["id", "code", "state", "price", "currency", "field_id"]).where("id", "in", jobIds).execute() : [],
     companyIds.length ? db().selectFrom("companies as c")
       .select(["c.id", sql<string[]>`coalesce((select array_agg(cf.field_id order by cf.field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields"),
-        sql<number>`(select count(*) from jobs j where j.holder_company_id = c.id and j.state in ('confirmed', 'paid'))`.as("delivered")])
+        sql<number>`(select count(*) from jobs j where j.holder_company_id = c.id and j.state in ('confirmed', 'paid') and not j.decided_by_operator)`.as("delivered")])
       .where("c.id", "in", companyIds).execute().then((rows) => redactForViewer(db(), viewer, rows)) : [],
     postIds.length ? db().selectFrom("posts").select(["id", "field_id", "topic", "created_at"]).where("id", "in", postIds).execute() : [],
     db().selectFrom("fields").select(["id", "name", "hue_solid", "hue_room", "hue_deep"]).execute(),

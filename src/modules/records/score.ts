@@ -33,7 +33,8 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const profilePoints = Object.values(grounds).filter(Boolean).length * 5;
 
   // delivery: α = 2 + Σ 1/k per confirmed job (k = nth job with the same counterparty); β = 2 + failures
-  const done = await q.selectFrom("jobs").select(["company_id", "confirmed_at"]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).orderBy("confirmed_at").execute();
+  // an operator-decided dispute (release or split) is not a delivery the poster counter-signed, so it never raises α (0024)
+  const done = await q.selectFrom("jobs").select(["company_id", "confirmed_at"]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).orderBy("confirmed_at").execute();
   const perCounterparty = new Map<string, number>();
   let alpha = 2;
   for (const j of done) { const k = (perCounterparty.get(j.company_id) ?? 0) + 1; perCounterparty.set(j.company_id, k); alpha += 1 / k; }
@@ -49,7 +50,8 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const deliveryHigh = Math.round(50 * Math.max(0, (q95 - Q05_PRIOR) / (1 - Q05_PRIOR)));
 
   // paying: holds this company funded and that released within 3 days of confirmation, over confirmed jobs it posted; min 3
-  const posted = await q.selectFrom("jobs").leftJoin("holds", "holds.job_id", "jobs.id").select(["jobs.id", "jobs.confirmed_at", "holds.state as hold_state", "holds.released_at", "holds.held_at"]).where("jobs.company_id", "=", companyId).where("jobs.state", "in", ["confirmed", "paid"]).execute();
+  const posted = await q.selectFrom("jobs").leftJoin("holds", "holds.job_id", "jobs.id").select(["jobs.id", "jobs.confirmed_at", "holds.state as hold_state", "holds.released_at", "holds.held_at"]).where("jobs.company_id", "=", companyId).where("jobs.state", "in", ["confirmed", "paid"])
+    .where("jobs.decided_by_operator", "=", false).execute(); // money an operator ordered released is not the poster paying on time
   const onTime = posted.filter((p) => p.hold_state && ["released", "split"].includes(p.hold_state) && p.held_at && p.confirmed_at && p.released_at && new Date(p.released_at).getTime() - new Date(p.confirmed_at).getTime() <= 3 * 86400_000).length;
   const payingPoints = posted.length >= 3 ? Math.round(25 * onTime / posted.length) : 0;
 
