@@ -147,17 +147,63 @@ describe("the assistant", () => {
     } finally { setEngineForTests(null); }
   });
 
-  it("draft a job: the assistant writes a draft with done criteria and hands it to the member; nothing reaches the market", async () => {
-    // @spec §The assistant · 7, U3
+  it("draft a job: a draft with field, type and done criteria from the description is saved through the drafts act and handed over; metered; a description it cannot place is refused and refunded", async () => {
+    // @spec §The assistant · 7, 11, U3, U5
     await fields();
+    await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("credit_prices").values({ kind: "draft", credits: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const me = await company("Me");
-    const r = await ask({ question: "draft a job for a security review of our bridge contracts" }, { actor: me.actor });
-    expect(r.ok).toBe(true);
-    if (r.ok) { expect(r.says).toContain("Drafted"); expect(r.says).toContain("done criteria"); }
-    const drafts = await db().selectFrom("job_drafts").select("body").where("company_id", "=", me.co.id).execute();
+    expect(await quote(me.co.id)).toMatchObject({ draft: 1 }); // the price is shown before asking
+    const r = await ask({ question: "Draft a job for a security review of our bridge contracts, a fuzz suite and a written report" }, { actor: me.actor });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const drafts = await db().selectFrom("job_drafts").select(["id", "body"]).where("company_id", "=", me.co.id).execute();
     expect(drafts.length).toBe(1);
-    expect((drafts[0]!.body as { criteria: { text: string }[] }).criteria.length).toBe(3);
-    expect(await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirst()).toBeUndefined();
+    const body = drafts[0]!.body as { title: string; fieldId: string; description: string; criteria: { text: string }[] };
+    expect(body.fieldId).toBe("SC");
+    expect(body.title).toMatch(/^A security review of our bridge contracts/);
+    expect(body.criteria.map((c) => c.text)).toEqual(["Handed over: a security review of our bridge contracts", "Handed over: a fuzz suite", "Handed over: a written report", "Reviewed by the poster against this list with nothing left open"]); // drawn from the description, not three fixed lines
+    if (r.ok) {
+      expect(r.says).toContain("Drafted"); expect(r.says).toContain("4 done criteria");
+      expect((r.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/new?draft=${drafts[0]!.id}`); // opens in the job form
+    }
+    expect((await quote(me.co.id)).balance).toBe(359);
+    expect(await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirst()).toBeUndefined(); // nothing on the market
+    const cake = await ask({ question: "draft a job: bake a three-tier wedding cake" }, { actor: me.actor });
+    expect(cake).toMatchObject({ ok: false, code: "cannot-answer" });
+    if (!cake.ok) expect(cake.says).toContain("I cannot tell which field");
+    expect((await quote(me.co.id)).balance).toBe(359); // a refusal costs nothing
+    expect((await db().selectFrom("job_drafts").select("id").where("company_id", "=", me.co.id).execute()).length).toBe(1);
+    expect((await db().selectFrom("engine_calls").select(["kind", "outcome", "adapter"]).where("company_id", "=", me.co.id).orderBy("created_at").execute())).toEqual([{ kind: "draft", outcome: "answered", adapter: "rules" }, { kind: "draft", outcome: "refused", adapter: "rules" }]);
+    // an engine that drafts (the model, in production) is what the act calls; its type and criteria are what the form opens with
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer() { return { outcome: "refused", reason: "no" }; },
+      async draftJob() { return { outcome: "answered", by: "model", draft: { title: "Differential audit of the staking upgrade", fieldId: "SC", typeCode: "SEC.AUDIT.DIFF", description: "The diff since v1.2.", criteria: ["Both commits named", "Every finding with a severity"] }, usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; } });
+    try {
+      const m = await ask({ question: "Please draft a job posting: review the staking upgrade" }, { actor: me.actor });
+      expect(m.ok).toBe(true);
+      const last = await db().selectFrom("job_drafts").select("body").where("company_id", "=", me.co.id).orderBy("updated_at", "desc").orderBy("id", "desc").executeTakeFirstOrThrow(); // ids are time-ordered
+      expect(last.body).toMatchObject({ jobTypeCode: "SEC.AUDIT.DIFF", criteria: [{ text: "Both commits named" }, { text: "Every finding with a severity" }] });
+      if (m.ok) expect(m.says).not.toContain("come from the parts of your description");
+    } finally { setEngineForTests(null); }
+  });
+
+  it("a thin record is a refusal and costs nothing, even when the answer read a row or two", async () => {
+    // @spec §The assistant · 4, U6
+    await fields();
+    await db().insertInto("fields").values({ id: "RS", name: "Research & Data", hue_solid: "#cc2ba8", hue_room: "#fae1f4", hue_deep: "#7d1a67", position: 7 }).onConflict((oc) => oc.doNothing()).execute();
+    const me = await company("Me"); const other = await company("Other");
+    const j = shows(await post({ title: "Measure the mempool", description: "", fieldId: "RS", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: other.actor }));
+    await accept({ jobId: j.jobId }, { actor: me.actor }); await deliver({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: other.actor });
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; },
+      async answer(req) { const t = await req.call("market_prices", { field: "RS" }); return { outcome: "answered", text: `Research & Data has only ${t!.rows} settled job, too thin; I won't estimate.`, sources: t!.sources }; } });
+    try {
+      const before = (await quote(me.co.id)).balance;
+      const r = await ask({ question: "What does Research & Data pay?" }, { actor: me.actor });
+      expect(r).toMatchObject({ ok: false, code: "cannot-answer" });
+      if (!r.ok) expect(r.says).toContain("too thin");
+      expect((await quote(me.co.id)).balance).toBe(before);
+      expect((await db().selectFrom("engine_calls").select("outcome").where("company_id", "=", me.co.id).execute())).toEqual([{ outcome: "refused" }]);
+    } finally { setEngineForTests(null); }
   });
 
   it("compare: two fields by what settled work pays, and one field over two periods; thin windows say so", async () => {

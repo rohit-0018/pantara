@@ -4,8 +4,8 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { engine, metered } from "@/core/ports/engine";
-import { isHelpQuestion, isCutQuestion, answerByRules } from "@/core/engine/answer-rules";
-import { TOOLS, toolByName } from "../tools";
+import { isHelpQuestion, isCutQuestion, isDraftQuestion, draftBrief, answerByRules } from "@/core/engine/answer-rules";
+import { TOOLS, toolByName, draftJobFor, type ToolResult } from "../tools";
 
 const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
 import { AskInput } from "../schema";
@@ -28,16 +28,26 @@ export const ask = defineAct({
     const eng = await engine();
     // the wrapper meters outside this transaction: a refusal below still keeps the engine_calls row and refunds the credits
     // a question about the screen is help, not the record: no credit_prices row for "help", so it costs nothing
-    const kind = isHelpQuestion(input.question, screen) ? "help" : isCutQuestion(input.question) ? "cut" : "answer";
+    const kind = isHelpQuestion(input.question, screen) ? "help" : isCutQuestion(input.question) ? "cut" : isDraftQuestion(input.question) ? "draft" : "answer";
     // a cut is a write the model is never allowed: the member's own phrasing goes straight to the Studio through the rules, whichever engine answers (QA row 34)
-    const answer = kind === "cut" ? answerByRules : eng.answer;
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: kind === "cut" ? "rules" : eng.name }, (signal) => answer({
-      question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
-      tools: TOOLS.filter((t) => !WRITES.has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })), // the model reads; writes (a draft, a cut) answer only to the member's own phrasing through the rules
-      call: async (name, args) => { const t = toolByName(name); return t ? t.run(args, actor) : null; },
-    }));
-    // the wrapper's rule, enforced here too: an "answer" with nothing behind it is a refusal (SPEC §Assistant · U6)
-    const result = m.result.outcome === "answered" && m.result.sources.length === 0 ? { outcome: "refused" as const, reason: "The record is too thin to answer that." } : m.result;
+    // a draft is a write too: the member's description goes to the engine's drafter (the model's structured output, or the rules) and
+    // is saved through the posting form's draft act; no tool call of the model's can reach it (SPEC §The assistant · 7)
+    const answer: typeof eng.answer = kind === "cut" ? answerByRules : kind === "draft" ? (req) => draftJobFor(draftBrief(input.question), actor, req.signal) : eng.answer;
+    const read: (ToolResult | null)[] = [];
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: kind === "cut" ? "rules" : eng.name }, async (signal) => {
+      const r = await answer({
+        question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
+        tools: TOOLS.filter((t) => !WRITES.has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })), // the model reads; writes (a draft, a cut) answer only to the member's own phrasing
+        call: async (name, args) => { const t = toolByName(name); const out = t ? await t.run(args, actor) : null; read.push(out); return out; },
+      });
+      // decided inside the meter, so a refusal is refunded (SPEC §Assistant · 4, U6): an "answer" with nothing behind it, or one drawn only
+      // from records too thin to say anything ("too thin… I won't estimate" from one or two rows), is a refusal and costs nothing
+      if (r.outcome !== "answered") return r;
+      if (r.sources.length === 0) return { outcome: "refused" as const, reason: "The record is too thin to answer that.", usage: r.usage };
+      if (read.length > 0 && read.every((x) => !x || x.thin)) return { outcome: "refused" as const, reason: r.text || "The record is too thin to answer that.", usage: r.usage };
+      return r;
+    });
+    const result = m.result;
     if (result.outcome !== "answered") throw new Refused(result.outcome === "refused" ? result.reason : "No answer was reached, and nothing was made up. Try again or ask it differently.", "cannot-answer");
     if (!threadId) {
       threadId = uuidv7();
@@ -48,6 +58,6 @@ export const ask = defineAct({
       { id: uuidv7(), thread_id: threadId, role: "assistant", body: result.text, sources: JSON.stringify(result.sources), engine_call_id: m.callId, credits: m.credits },
     ]).execute();
     await emit({ name: "assistant.answered", subjectType: "assistant_thread", subjectId: threadId, data: { adapter: eng.name, sources: result.sources.length, credits: m.credits } });
-    return did(`${result.text}${m.credits ? ` (${m.credits} credit; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources: result.sources } });
+    return did(`${result.text}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources: result.sources } });
   },
 });

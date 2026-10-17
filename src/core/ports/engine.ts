@@ -27,10 +27,20 @@ export type AnswerResult =
   | { outcome: "answered"; text: string; sources: Source[]; usage?: Usage }
   | { outcome: "refused"; reason: string; usage?: Usage };
 
+/** One job drafted from a description (SPEC §The assistant · 7, design/09 draftJob): the open fields and their job types are the only
+ *  words it may answer in; it never prices. */
+export type DraftRequest = { brief: string; fields: { id: string; name: string; gloss?: string | null }[]; types: { code: string; field: string; name: string }[]; signal?: AbortSignal };
+export type JobDraft = { title: string; fieldId: string; typeCode?: string; description: string; criteria: string[] };
+export type DraftResult =
+  | { outcome: "answered"; draft: JobDraft; by: "model" | "rules"; usage?: Usage }
+  | { outcome: "refused"; reason: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
   decompose(req: DecomposeRequest): Promise<DecomposeResult>;
   answer(req: AnswerRequest): Promise<AnswerResult>;
+  /** An adapter without it drafts through the rules (core/engine/draft.ts). */
+  draftJob?(req: DraftRequest): Promise<DraftResult>;
 }
 
 let override: DecisionEngine | null = null;

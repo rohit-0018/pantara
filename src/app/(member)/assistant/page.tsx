@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { fmtDate } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { threads, quote } from "@/modules/assistant/queries";
+import { threads, quote, creditWords } from "@/modules/assistant/queries";
 import { guideFor } from "@/modules/assistant/guide";
 import { Field, Textarea, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -20,6 +20,7 @@ const CAN = [
   ["Read your record", "What you delivered, what you are owed, why your score is what it is, each figure with the rows behind it."],
   ["Read the market", "What a field pays, how fast it settles, who has delivered in it, from settled work only."],
   ["Explain a screen", "What a page is for, what you can do there and what its words mean. Free, and open to anybody signed in."],
+  ["Draft a job", "Say “draft a job: …” with what you need; it writes the title, field, scope and what done means, and opens it on the posting form for you to edit."],
   ["Cut an objective", "Start with “cut:” and it goes to the Studio: priced jobs, the Studio's credits."],
 ] as const;
 const WONT = [
@@ -42,7 +43,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
       ? ["What have I delivered?", "What am I owed?", "Why is my score what it is?", "What is waiting on me?", "How do I post a job?"]
       : ["How do I post a job?", "What is the market?", "How does money get held?", "What does the operator overview show?"];
   const box = (
-    <Field label="Your question" hint={guide ? (q ? `Questions about this screen are free; questions about your record cost ${q.credits} credit${q.credits === 1 ? "" : "s"} (${q.balance} left this month).` : "Questions about this screen are free. Questions about a record need a company to act as.") : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${q.credits}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
+    <Field label="Your question" hint={guide ? (q ? `Questions about this screen are free; questions about your record cost ${q.credits} credit${q.credits === 1 ? "" : "s"} (${q.balance} left this month).` : "Questions about this screen are free. Questions about a record need a company to act as.") : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${creditWords(q.credits)}, drafting a job ${creditWords(q.draft)}, a cut (cut: …) ${creditWords(q.cut)}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
       <Textarea name="question" required minLength={3} maxLength={2000} rows={3} placeholder="Say what you want, or ask it anything" className="bg-surface text-ink text-[15px]" />
     </Field>
   );
