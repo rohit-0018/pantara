@@ -13,6 +13,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // a tab left open across a deploy runs the old build; with an id per deploy Next sees the mismatch and loads the page afresh instead of
+  // failing on the new server ("This page did not load" right after a deploy, Rohit 2026-10-17). Render sets RENDER_GIT_COMMIT at build.
+  deploymentId: process.env.RENDER_GIT_COMMIT || undefined,
   agentRules: false,
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino"],
