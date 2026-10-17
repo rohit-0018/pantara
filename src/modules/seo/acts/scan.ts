@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
-import { planFor, underCap } from "@/core/plans";
+import { planFor, underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { metered } from "@/core/ports/engine";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
@@ -45,7 +45,8 @@ export const postProposed = defineAct({
     const chosen = input.seqs?.length ? all.filter((p) => input.seqs!.includes(p.seq)) : all;
     if (!chosen.length) throw new Refused("Tick at least one proposed job.", "none");
     if (input.price <= 0n) throw new Refused("Set a price for each job; the scan never invents one.", "unpriced");
-    await underCap(tx, actor.companyId!, "open_jobs", Number((await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow()).n), "open jobs at once");
+    // room for every pick, checked once before any is written (verify-CD COULD-5)
+    await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded("These picks post", chosen.length, "Tick fewer"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const p of chosen) {
       const body = JobBody.parse({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field ?? p.fieldId, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });

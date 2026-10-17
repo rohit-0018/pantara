@@ -10,6 +10,7 @@ import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import { fmt } from "@/core/money";
+import { underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, type PlanRow } from "../schema";
@@ -153,6 +154,9 @@ export const postPlan = defineAct({
     if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : "Pick at least one row.", "none");
     const unpriced = chosen.filter((r) => !r.price || r.price <= 0n);
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
+    // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the
+    // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
+    await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
       const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });

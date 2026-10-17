@@ -6,15 +6,14 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { tellCompany } from "./accept";
-import { underCap } from "@/core/plans";
+import { underCap, openJobsOf } from "@/core/plans";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
 
 type PostShows = { jobId: string; code: string };
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
-  const open = await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow();
-  await underCap(tx, actor.companyId!, "open_jobs", Number(open.n), "open jobs at once");
+  await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
