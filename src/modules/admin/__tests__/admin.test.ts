@@ -10,7 +10,9 @@ import { recordFault } from "@/core/faults";
 import { markFaultSeen, clearFault } from "../acts/faults";
 import { setMemberState } from "../acts/members";
 import { makeInviteLink, revokeInviteLink } from "../acts/invites";
-import { faults, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts, platformStatus } from "../queries";
+import { setPlatformText } from "../acts/settings";
+import { updateProfile } from "@/modules/accounts/acts/settings";
+import { faults, platformText, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts, platformStatus } from "../queries";
 import { updateCompany } from "@/modules/companies/acts/company";
 import { join } from "@/modules/accounts/acts/join";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -42,6 +44,21 @@ describe("faults", () => {
     expect((await db().selectFrom("faults").select("cleared_by").where("code", "=", again).executeTakeFirstOrThrow()).cleared_by).toBe(op.id); // clearing one clears its repeats
     expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.markFaultSeen", "admin.clearFault"]));
     expect(await clearFault({ code: "PT-ZZZZZZ" }, { actor: opActor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("an operator publishes the bank details payers are shown, and it is audited", async () => {
+    // regression: the audit took the key as a uuid and every save threw (fault PT-GF8K78 on the host, 2026-10-16)
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect(await setPlatformText({ key: "bank_details", value: "Pantara Ltd · 12-34-56 · 12345678" }, { actor: op })).toMatchObject({ ok: true });
+    expect(await platformText("bank_details")).toBe("Pantara Ltd · 12-34-56 · 12345678");
+    expect((await auditLog()).map((a) => a.action)).toContain("admin.setPlatformText");
+  });
+
+  it("a NUL byte pasted into a field is dropped, not a fault", async () => {
+    // regression: Postgres refused the byte and the save threw (fault PT-K6YUZM on the host, 2026-10-16)
+    const me = await makePerson();
+    expect(await updateProfile({ name: "Ada\u0000 Lane", headline: "x\u0000y" }, { actor: await actorFor(me.id) })).toMatchObject({ ok: true });
+    expect((await db().selectFrom("persons").select(["name", "headline"]).where("id", "=", me.id).executeTakeFirstOrThrow())).toEqual({ name: "Ada Lane", headline: "xy" });
   });
 
   it("a member cannot touch faults and is told 'Not found'", async () => {

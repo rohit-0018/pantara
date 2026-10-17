@@ -17,7 +17,9 @@ export const setPlatformText = defineAct({
     may(actor, "operator", null);
     await tx.insertInto("settings_kv").values({ scope: "platform", key: input.key, value: JSON.stringify(input.value) })
       .onConflict((oc) => oc.columns(["scope", "key"]).doUpdateSet({ value: JSON.stringify(input.value), updated_at: new Date() })).execute();
-    await audit(tx, actor, "admin.setPlatformText", "settings", input.key, input.value.slice(0, 200), {});
+    // the audit's subject is a uuid column; a platform text has no row id, so the platform itself (the nil uuid) is the subject and the key
+    // rides in data. Passing the key as the id threw on every save: bank details could never be published (fault PT-GF8K78, 2026-10-16)
+    await audit(tx, actor, "admin.setPlatformText", "settings", "00000000-0000-0000-0000-000000000000", input.value.slice(0, 200), { key: input.key });
     return did(input.value ? `${PLATFORM_TEXTS[input.key].label} saved; payers see it from now on.` : `${PLATFORM_TEXTS[input.key].label} cleared.`, { href: "/ops/settings" });
   },
 });

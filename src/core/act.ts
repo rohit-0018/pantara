@@ -47,6 +47,15 @@ export function did<S>(says: string, extra: { href?: string; shows?: S } = {}): 
   return { ok: true, says, ...extra };
 }
 
+/** Postgres text cannot hold a NUL byte; one pasted into a field threw instead of saving (fault PT-K6YUZM, 2026-10-16). It carries no
+ *  meaning in any field, so it is dropped from every string before an act reads its input. */
+function noNul(v: unknown): unknown {
+  if (typeof v === "string") return v.includes("\u0000") ? v.replaceAll("\u0000", "") : v;
+  if (Array.isArray(v)) return v.map(noNul);
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noNul(x)]));
+  return v;
+}
+
 const registry = new Map<string, Act<unknown, unknown>>();
 export function allActs(): Act<unknown, unknown>[] { return [...registry.values()]; }
 
@@ -55,7 +64,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const requestId = opts.requestId ?? uuidv7();
     const started = Date.now();
     // 1. input
-    const parsed = def.input.safeParse(raw);
+    const parsed = def.input.safeParse(noNul(raw));
     if (!parsed.success) {
       const first = parsed.error.issues[0];
       return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : plainIssue(first.path, first.message)) : "That input is not right.", code: "input" };
