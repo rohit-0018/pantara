@@ -9,7 +9,12 @@ import { ask, answer } from "../acts/questions";
 import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute, tickCriterion } from "../acts/move";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
-import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market } from "../queries";
+import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor } from "../queries";
+import { marketCount } from "../market-queries";
+import { repost, withdraw } from "../acts/post";
+import { marketHref } from "../search-href";
+import { dayEdge } from "@/core/params";
+import { instantToWall } from "@/core/when";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
@@ -286,10 +291,10 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await notices(me.p.id)).filter((k) => k === "search.matched").length).toBe(1);
 
     const stale = await posted(poster.actor, { title: `${tag} stale` });
-    await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", stale.jobId).execute();
     const invitee = await company(); const bidder = await company();
-    await invite({ jobId: stale.jobId, companyId: invitee.co.id }, { actor: poster.actor });
+    await invite({ jobId: stale.jobId, companyId: invitee.co.id }, { actor: poster.actor }); // both made while it could still be taken
     await counterOffer({ jobId: stale.jobId, price: "900" }, { actor: bidder.actor });
+    await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", stale.jobId).execute();
     await enqueue("jobs.expire"); await runOnce(10_000, "test");
     expect((await jobByCode(stale.code, poster.actor))!.state).toBe("expired");
     expect((await db().selectFrom("job_invitations").select("state").where("job_id", "=", stale.jobId).execute()).map((r) => r.state)).toEqual(["withdrawn"]); // nothing waits on an expired job
@@ -419,4 +424,160 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await workList(poster.co.id)).rows.find((r) => r.id === open.jobId)!.waitsOn).toBe("a company to accept");
   });
 
+});
+
+describe("C.md group C fixes (2026-10-17)", () => {
+  it("a job offered straight to one company is not on the market: nobody else sees, takes, bids on, asks about or saves it; the invitee does", async () => {
+    // @spec §Posting work · 5, U3; §The market · U1 (C.md C6)
+    await fields();
+    const poster = await company(); const chosen = await company(); const stranger = await company();
+    const tag = `dj${Date.now().toString(36)}`;
+    const { jobId, code } = shows(await post(body({ title: `${tag} for one company`, inviteCompanyId: chosen.co.id, visibility: "public" }), { actor: poster.actor }));
+    const onMarket = async (a: Actor | null) => (await market({ q: tag }, a)).rows.map((r) => r.code);
+    expect(await onMarket(stranger.actor)).toEqual([]);
+    expect(await marketCount({ q: tag }, stranger.actor)).toBe(0);
+    expect(await onMarket(null)).toEqual([]);
+    expect(await jobByCode(code, stranger.actor)).toBeNull();
+    expect(await accept({ jobId }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await counterOffer({ jobId, price: "90000" }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await ask({ jobId, body: "Is it still free?" }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await saveJob({ jobId }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
+    await look({ jobId }, { actor: stranger.actor });
+    expect(await lookingNow(jobId)).toBe(0); // not counted either
+    // the invitee and the poster see it; the invitee takes it with plain Accept, and the offer is answered
+    expect(await onMarket(chosen.actor)).toEqual([code]);
+    expect(await onMarket(poster.actor)).toEqual([code]);
+    expect((await jobByCode(code, chosen.actor))!.direct).toBe(true);
+    expect((await accept({ jobId }, { actor: chosen.actor })).ok).toBe(true);
+    expect(await db().selectFrom("job_invitations").select("state").where("job_id", "=", jobId).where("company_id", "=", chosen.co.id).executeTakeFirst()).toEqual({ state: "accepted" });
+    expect((await jobByCode(code, chosen.actor))!.holder_company_id).toBe(chosen.co.id);
+    // offered on to a second company after a decline: they see it, the first company that declined does not
+    const second = shows(await post(body({ title: `${tag} second`, inviteCompanyId: chosen.co.id }), { actor: poster.actor }));
+    const inv = (await db().selectFrom("job_invitations").select("id").where("job_id", "=", second.jobId).executeTakeFirstOrThrow()).id;
+    expect((await respondToInvitation({ invitationId: inv, decision: "decline" }, { actor: chosen.actor })).ok).toBe(true);
+    expect(await jobByCode(second.code, chosen.actor)).toBeNull();
+    expect((await invite({ jobId: second.jobId, companyId: stranger.co.id }, { actor: poster.actor })).ok).toBe(true);
+    expect((await jobByCode(second.code, stranger.actor))!.code).toBe(second.code);
+    // withdrawn and re-posted, it stays off the market
+    expect((await withdraw({ jobId: second.jobId, reason: "Scope moved" }, { actor: poster.actor })).ok).toBe(true);
+    const again = await repost({ jobId: second.jobId }, { actor: poster.actor });
+    expect(again.ok).toBe(true); if (again.ok) expect(again.says).toContain("not on the market");
+    const third = await company();
+    expect(await onMarket(third.actor)).toEqual([]);
+  });
+
+  it("an open job past its deadline cannot be taken, bid on or offered, even before the hourly expiry; the market no longer lists it", async () => {
+    // @spec §A job · 9, U1; §The market · 1 (C.md C17)
+    await fields();
+    const poster = await company(); const taker = await company(); const invitee = await company();
+    const tag = `pd${Date.now().toString(36)}`;
+    const { jobId, code } = await posted(poster.actor, { title: `${tag} late` });
+    const inv = shows(await invite({ jobId, companyId: invitee.co.id }, { actor: poster.actor }));
+    const offer = shows(await counterOffer({ jobId, price: "90000" }, { actor: taker.actor }));
+    await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 60_000) }).where("id", "=", jobId).execute();
+    const late = await accept({ jobId }, { actor: taker.actor });
+    expect(late).toMatchObject({ ok: false, code: "past-deadline" }); if (!late.ok) expect(late.says).toContain("deadline has passed");
+    expect(await respondToInvitation({ invitationId: inv.invitationId, decision: "accept" }, { actor: invitee.actor })).toMatchObject({ ok: false, code: "past-deadline" });
+    expect(await counterOffer({ jobId, price: "95000" }, { actor: taker.actor })).toMatchObject({ ok: false, code: "past-deadline" });
+    expect(await decideCounterOffer({ offerId: offer.offerId, decision: "accept" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "past-deadline" });
+    expect(await invite({ jobId, companyId: taker.co.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "past-deadline" });
+    const gate = await acceptGateFor(taker.actor, { company_id: poster.co.id, field_id: "PR", requires_licence_kind: null, deadline: new Date(Date.now() - 60_000) });
+    expect(gate.ok).toBe(false);
+    expect((await market({ q: tag }, taker.actor)).rows.map((r) => r.code)).toEqual([]);
+    expect(await marketCount({ q: tag }, taker.actor)).toBe(0);
+    expect((await jobByCode(code, poster.actor))!.state).toBe("open"); // still open until the sweep; only taking it is over
+    // an offer that brings a new, future deadline is the poster's to agree
+    const fresh = await posted(poster.actor, { title: `${tag} re-dated` });
+    const o2 = shows(await counterOffer({ jobId: fresh.jobId, deadline: new Date(Date.now() + 3 * 86400_000) }, { actor: taker.actor }));
+    await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 60_000) }).where("id", "=", fresh.jobId).execute();
+    expect((await decideCounterOffer({ offerId: o2.offerId, decision: "accept" }, { actor: poster.actor })).ok).toBe(true);
+  });
+
+  it("a saved search's notification opens the Market on every saved filter: words, field, price in major units, currency, payment and date", async () => {
+    // @spec §The market · 7, U4 (C.md C7)
+    expect(marketHref({ q: "pricewindow", priceMin: "10000", priceMax: "30050", paymentKind: "fiat", dueBefore: "2026-12-01", currency: "EUR", field: "PR" }))
+      .toBe("/market?q=pricewindow&field=PR&pay=fiat&due=2026-12-01&cur=EUR&min=100&max=300.50");
+    expect(marketHref({ priceMax: "30000" })).toBe("/market?cur=GBP&max=300"); // saved before searches kept a currency: read in pounds, as the evaluation reads it
+    expect(marketHref({})).toBe("/market");
+    await fields();
+    const poster = await company(); const me = await company();
+    const tag = `ss${Date.now().toString(36)}`;
+    shows(await saveSearch({ name: "Window", params: { q: tag, priceMin: "10000", priceMax: "30000", paymentKind: "fiat", currency: "GBP" } }, { actor: me.actor }));
+    await new Promise((r) => setTimeout(r, 20));
+    await posted(poster.actor, { title: `${tag} cheap`, price: "20000" });
+    await posted(poster.actor, { title: `${tag} dear`, price: "90000" });
+    await posted(poster.actor, { title: `${tag} dollars`, price: "20000", currency: "USD" });
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test");
+    const n = await db().selectFrom("notifications").select(["title", "href"]).where("person_id", "=", me.p.id).where("kind", "=", "search.matched").executeTakeFirstOrThrow();
+    expect(n.title).toContain("1 new job match");
+    expect(n.href).toBe(`/market?q=${tag}&pay=fiat&cur=GBP&min=100&max=300`);
+  });
+
+  it("a handed-back job leaves the holder's work list and export, stays on the poster's, and keeps who held it in history", async () => {
+    // @spec §A job · 6; §The work list · 1, 8 (C.md C11)
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId, code } = await posted(poster.actor);
+    await accept({ jobId }, { actor: holder.actor });
+    expect((await workList(holder.co.id)).rows.map((r) => r.code)).toContain(code);
+    expect((await handBack({ jobId, reason: "Cannot start this month" }, { actor: holder.actor })).ok).toBe(true);
+    expect((await workList(holder.co.id)).rows.map((r) => r.code)).not.toContain(code);
+    const mine = (await workList(poster.co.id)).rows.find((r) => r.code === code)!;
+    expect(mine).toMatchObject({ state: "handed_back", mine: false });
+    expect((await workList(poster.co.id)).ended.map((r) => r.code)).toContain(code);
+    const ev = (await historyOf(jobId)).find((e) => e.name === "job.handed_back")!;
+    expect(ev.actor_company).toBe(`Company ${holder.co.handle}`);
+    expect((ev.data as { holderCompanyId: string }).holderCompanyId).toBe(holder.co.id);
+  });
+
+  it("after a counter-offer is accepted, history says the offerer accepted the job and the poster decided the offer", async () => {
+    // @spec §A job · 2, 5, U6 (C.md C10)
+    await fields();
+    const poster = await company(); const offerer = await company();
+    const { jobId } = await posted(poster.actor);
+    const o = shows(await counterOffer({ jobId, price: "95000" }, { actor: offerer.actor }));
+    expect((await decideCounterOffer({ offerId: o.offerId, decision: "accept" }, { actor: poster.actor })).ok).toBe(true);
+    const h = await historyOf(jobId);
+    expect(h.find((e) => e.name === "job.counter_decided")!.actor_company).toBe(`Company ${poster.co.handle}`);
+    const accepted = h.find((e) => e.name === "job.accepted")!;
+    expect(accepted.actor_company).toBe(`Company ${offerer.co.handle}`);
+    expect(accepted.actor_email).toBe(offerer.p.email);
+    expect(await db().selectFrom("holds").select("state").where("job_id", "=", jobId).executeTakeFirst()).toEqual({ state: "pending" }); // the hold still opens on acceptance
+  });
+
+  it("the work list's dates take in the whole of the last day in the member's zone; the counterparty filter finds a handle or a name in part", async () => {
+    // @spec §The work list · 6 (C.md C14)
+    await fields();
+    const poster = await company(); const holder = await company();
+    await db().updateTable("companies").set({ name: "Halide Poster Works" }).where("id", "=", poster.co.id).execute();
+    const { jobId, code } = await posted(poster.actor);
+    await accept({ jobId }, { actor: holder.actor });
+    for (const tz of ["Europe/London", "Pacific/Auckland", "America/Los_Angeles"]) {
+      const today = instantToWall(new Date(), tz).slice(0, 10);
+      const rows = (await workList(poster.co.id, { from: dayEdge(today, tz, "start"), to: dayEdge(today, tz, "end") })).rows.map((r) => r.code);
+      expect(rows).toContain(code);
+    }
+    expect(dayEdge("2026-10-31", "Europe/London", "end")!.toISOString()).toBe("2026-10-31T23:59:59.999Z"); // after the clocks go back
+    expect(dayEdge("2026-07-01", "Europe/London", "start")!.toISOString()).toBe("2026-06-30T23:00:00.000Z");
+    expect(dayEdge("2026-12-31", "UTC", "end")!.toISOString()).toBe("2026-12-31T23:59:59.999Z");
+    expect((await workList(holder.co.id, { counterparty: "Halide Poster" })).rows.map((r) => r.code)).toEqual([code]);
+    expect((await workList(holder.co.id, { counterparty: `@${poster.co.handle}` })).rows.map((r) => r.code)).toEqual([code]);
+    expect((await workList(holder.co.id, { counterparty: "nobody-by-this-name" })).rows).toEqual([]);
+  });
+
+  it("a market price range and a price order never compare amounts across currencies", async () => {
+    // @spec §The market · 2, 4 (C.md C7)
+    await fields();
+    const poster = await company();
+    const tag = `cu${Date.now().toString(36)}`;
+    const gbp7 = await posted(poster.actor, { title: `${tag} a`, price: "70000" });
+    const usd8 = await posted(poster.actor, { title: `${tag} b`, price: "80000", currency: "USD" });
+    const gbp11 = await posted(poster.actor, { title: `${tag} c`, price: "110000" });
+    const codes = async (p: Parameters<typeof market>[0]) => (await market({ q: tag, ...p }, poster.actor)).rows.map((r) => r.code);
+    expect(await codes({ priceMin: 60000n, priceMax: 90000n, currency: "USD" })).toEqual([usd8.code]);
+    expect(await codes({ priceMin: 60000n, priceMax: 90000n })).toEqual([gbp7.code]); // no currency chosen: the range is in pounds
+    expect(await codes({ currency: "GBP", sort: "price_asc" })).toEqual([gbp7.code, gbp11.code]);
+    expect(await codes({ sort: "price_asc", preferCurrency: "GBP" })).toEqual([gbp7.code, gbp11.code, usd8.code]); // $800 never sits between £700 and £1,100
+    expect(await codes({ sort: "price_desc", preferCurrency: "USD" })).toEqual([usd8.code, gbp11.code, gbp7.code]);
+  });
 });

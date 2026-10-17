@@ -12,7 +12,7 @@ import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, 
 type PostShows = { jobId: string; code: string };
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
-export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string } = {}): Promise<PostShows> {
+export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
   const open = await tx.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirstOrThrow();
   await underCap(tx, actor.companyId!, "open_jobs", Number(open.n), "open jobs at once");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
@@ -33,7 +33,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
     price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(body.paymentTerms),
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null,
-    state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null,
+    state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
   }).execute();
   return { jobId: id, code };
 }
@@ -55,8 +55,10 @@ export const post = defineAct({
       const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
       if (!pr || pr.company_id !== actor.companyId) throw new Refused("That project is not yours.", "not-yours");
     }
-    const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input; // offered to one company: never on the open market
-    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId });
+    // offered to one company: never on the open market. `direct` keeps it to the companies it is offered to (C.md C6: members-only alone
+    // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
+    const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
+    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct });
     if (direct) {
       await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
       const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
@@ -170,9 +172,10 @@ export const repost = defineAct({
     if (already) throw new Refused(`It is already re-posted as ${already.code}.`, "already-reposted");
     const deadline = input.deadline ?? (job.deadline && job.deadline > new Date() ? job.deadline : null);
     const body = JobBody.parse({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
-    const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined });
-    await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code } });
-    return did(`Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
+    // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
+    const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
+    await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
+    return did(job.direct ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

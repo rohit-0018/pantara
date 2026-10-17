@@ -6,7 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/jobs";
 
-export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null };
+export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean };
 
 
 /** In a row, the less frequent moves fold under "More moves" rather than vanish: every move a job allows is reachable from the list (SPEC §The work list · 5). */
@@ -30,6 +30,8 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
         <>
           {invitationId ? (
             <>
+              {/* the invitee reads why the button says "offer": it was put to them by name (C.md C6, C12) */}
+              <p className="text-[13px] leading-[1.45] basis-full">{job.poster_name ?? "The poster"} offered this job to you directly{job.direct ? "; it is not on the market, and nobody else can take it" : ""}. Accept it and it is yours; decline and the poster can offer it to somebody else.</p>
               <ActForm gate={acceptGate} action={A.respondInvitationAction} submit="Accept the offer" tone="brand"><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="accept" /></ActForm>
               <ActForm action={A.respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="decline" /></ActForm>
             </>

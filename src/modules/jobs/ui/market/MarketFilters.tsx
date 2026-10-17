@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Input } from "@/ui/prim";
 import { Chip, StateMark, cx } from "@/ui/proto";
+import { CURRENCIES } from "@/core/money";
 
 type SP = Record<string, string | undefined>;
 type Opt = { id: string; name: string };
@@ -29,11 +30,11 @@ function Keep({ sp, except }: { sp: SP; except: string[] }) {
   return <>{Object.entries(sp).filter(([k, v]) => v && !except.includes(k) && k !== "cursor").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}</>;
 }
 
-export function MarketFilters({ sp, fields, rooms, societyId, member, total, qs, right }: {
-  sp: SP; fields: Opt[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right }: {
+  sp: SP; /** the currency a price range is read in */ priceCur: string; fields: Opt[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
 }) {
   const sort = sp.sort ?? "newest";
-  const lensOff = !sp.fits && !sp.recut && !sp.q && !sp.field && !sp.min && !sp.max && !sp.due && !sp.pay && !societyId && (sp.state ?? "open") === "open";
+  const lensOff = !sp.fits && !sp.recut && !sp.q && !sp.field && !sp.min && !sp.max && !sp.cur && !sp.due && !sp.pay && !societyId && (sp.state ?? "open") === "open";
   const lenses: [string, SP, boolean][] = [
     ["All open", {}, lensOff && sort === "newest"],
     ...(member ? [["Fits my record", { fits: "1" }, sp.fits === "1"] as [string, SP, boolean]] : []),
@@ -49,13 +50,14 @@ export function MarketFilters({ sp, fields, rooms, societyId, member, total, qs,
     ...(sp.q ? [[`“${sp.q}”`, { q: undefined }] as [string, SP]] : []),
     ...(fieldName ? [[fieldName, { field: undefined }] as [string, SP]] : []),
     ...(roomName ? [[roomName, { society: undefined }] as [string, SP]] : []),
-    ...(sp.min || sp.max ? [[sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`, { min: undefined, max: undefined }] as [string, SP]] : []),
+    ...(sp.min || sp.max ? [[`${priceCur} ${sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`}`, { min: undefined, max: undefined }] as [string, SP]] : []),
+    ...(sp.cur ? [[`in ${sp.cur}`, { cur: undefined, min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.due ? [[`due by ${sp.due}`, { due: undefined }] as [string, SP]] : []),
     ...(sp.fits ? [["my fields", { fits: undefined }] as [string, SP]] : []),
     ...(sp.recut ? [["posted again", { recut: undefined }] as [string, SP]] : []),
   ];
   const anyOn = on.length > 0 || !!sp.pay || (!!sp.state && sp.state !== "open") || !!sp.sort;
-  const moreOn = !!(sp.min || sp.max || sp.due || societyId || (sp.sort && !["deadline", "newest", "price_desc"].includes(sp.sort)));
+  const moreOn = !!(sp.min || sp.max || sp.cur || sp.due || societyId || (sp.sort && !["deadline", "newest", "price_desc"].includes(sp.sort)));
   const off = (extra: SP) => qs({ ...extra, cursor: undefined });
 
   return (
@@ -82,13 +84,19 @@ export function MarketFilters({ sp, fields, rooms, societyId, member, total, qs,
 
       <details className="group rounded-[20px] border border-line" open={moreOn || undefined}>
         <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 px-4 h-11 text-[13.5px] font-semibold">
-          <span>More filters <span className="font-normal text-ink-3">· price, deadline{rooms.length > 0 ? ", society" : ""}, order</span></span>
+          <span>More filters <span className="font-normal text-ink-3">· currency, price, deadline{rooms.length > 0 ? ", society" : ""}, order</span></span>
           <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
         </summary>
         <div className="grid gap-4 px-4 pb-4">
+          {/* amounts in different currencies never compare: a price range is read in one, and a price order ranks each currency on its own */}
+          <Row label="Currency">
+            <Chip href={off({ cur: undefined })} active={!sp.cur}>Any</Chip>
+            {CURRENCIES.map((c) => <Chip key={c} href={off({ cur: c })} active={sp.cur === c}>{c}</Chip>)}
+          </Row>
           <form method="get" action="/market" className="flex gap-2 items-end flex-wrap" aria-label="Price range">
-            <Keep sp={sp} except={["min", "max"]} />
-            <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] md:self-center">Price</span>
+            <Keep sp={sp} except={["min", "max", "cur"]} />
+            <input type="hidden" name="cur" value={priceCur} />
+            <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] md:self-center">Price, {priceCur}</span>
             <Input name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!w-[120px]" />
             <Input name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!w-[120px]" />
             <button type="submit" className="rounded-full bg-sunk hover:bg-line px-4 h-11 text-[13.5px] font-semibold">Set price</button>
@@ -106,6 +114,7 @@ export function MarketFilters({ sp, fields, rooms, societyId, member, total, qs,
           <Row label="Order">
             {SORTS.map(([v, l]) => <Chip key={v} href={off({ sort: v === "newest" ? undefined : v })} active={sort === v}>{l}</Chip>)}
           </Row>
+          {sort.startsWith("price") && !sp.cur && <p className="text-[12.5px] text-ink-3">By price within each currency, {priceCur} first; pick a currency to rank one alone.</p>}
         </div>
       </details>
 

@@ -3,17 +3,16 @@
 // same SQL rule the list uses (visibleTo), so no figure here counts a job the viewer could not open.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { visibleTo, acceptVerdict, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, marketWhere, takeable, type Viewer, type MarketParams } from "./queries";
 import { trustOf } from "@/core/trust";
 import type { Actor } from "@/core/session";
 
-const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]);
 const WEEK_MS = 7 * 86400_000;
 
 /** The door of the Market: open jobs the viewer may read, by field and by currency, and the five readings with their counts. */
 export async function marketDoor(viewer: Viewer) {
   const open = () => db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id")
-    .where(visibleTo(viewer)).where("jobs.state", "=", "open").where("poster.state", "=", "active");
+    .where(visibleTo(viewer)).where(takeable()).where("poster.state", "=", "active"); // past its deadline is not open, swept or not
   const now = new Date(); const soon = new Date(now.getTime() + WEEK_MS);
   const [byField, byCurrency, readings, everywhere] = await Promise.all([
     open().innerJoin("fields as f", "f.id", "jobs.field_id")
@@ -32,7 +31,7 @@ export async function marketDoor(viewer: Viewer) {
     ]).executeTakeFirst(),
     // every open job on the market, whoever may read it: the difference is what is withheld from this viewer (a number, never a title)
     db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n"))
-      .where("jobs.state", "=", "open").where("poster.state", "=", "active").executeTakeFirst(),
+      .where(takeable()).where("poster.state", "=", "active").executeTakeFirst(),
   ]);
   const openN = Number(readings?.open ?? 0);
   return {
@@ -49,19 +48,8 @@ export async function marketDoor(viewer: Viewer) {
 
 /** How many rows market() returns in all for these filters: the same conditions, counted, so the heading and the list agree. */
 export async function marketCount(params: Omit<MarketParams, "sort" | "cursor" | "limit">, viewer: Viewer): Promise<number> {
-  const state = params.state && MARKET_STATES.has(params.state) ? params.state : "open";
-  let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n"))
-    .where(visibleTo(viewer)).where("jobs.state", "=", state).where("poster.state", "=", "active");
-  if (params.field) q = q.where("jobs.field_id", "=", params.field);
-  if (params.priceMin !== undefined) q = q.where("jobs.price", ">=", params.priceMin.toString());
-  if (params.priceMax !== undefined) q = q.where("jobs.price", "<=", params.priceMax.toString());
-  if (params.dueBefore) q = q.where("jobs.deadline", "<=", params.dueBefore);
-  if (params.paymentKind) q = q.where(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
-  if (params.societyId) q = q.where("jobs.society_id", "=", params.societyId);
-  if (params.q) q = q.where(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
-  if (params.fits && viewer?.companyId) q = q.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId}`);
-  if (params.recut) q = q.where("jobs.reposted_from", "is not", null);
-  const r = await q.executeTakeFirst();
+  const r = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n"))
+    .where(marketWhere(params, viewer)).where("poster.state", "=", "active").executeTakeFirst();
   return Number(r?.n ?? 0);
 }
 

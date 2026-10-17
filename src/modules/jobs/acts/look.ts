@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { may } from "@/core/authz";
+import { canReach } from "../reach";
 
 export const look = defineAct({
   name: "jobs.look",
@@ -10,12 +11,9 @@ export const look = defineAct({
   requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    const job = await tx.selectFrom("jobs").select(["company_id", "holder_company_id", "state", "visibility", "society_id"]).where("id", "=", input.jobId).executeTakeFirst();
+    const job = await tx.selectFrom("jobs").select(["id", "company_id", "holder_company_id", "state", "visibility", "society_id", "direct"]).where("id", "=", input.jobId).executeTakeFirst();
     if (!job || job.company_id === actor.companyId || job.holder_company_id === actor.companyId || job.state !== "open") return did("Noted.");
-    if (job.visibility === "society") {
-      const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
-      if (!inRoom) return did("Noted."); // not theirs to see; nothing is counted
-    }
+    if (!(await canReach(tx, actor.companyId!, job))) return did("Noted."); // not theirs to see; nothing is counted
     await tx.insertInto("job_looks").values({ job_id: input.jobId, company_id: actor.companyId! }).onConflict((oc) => oc.doNothing()).execute();
     return did("Noted.");
   },
