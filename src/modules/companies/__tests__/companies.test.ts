@@ -77,8 +77,15 @@ describe("people inside a company", () => {
     expect(up.ok).toBe(true);
     const rm = await removeMember({ personId: colleague.id }, { actor: ownerActor });
     expect(rm.ok).toBe(true);
-    expect(await actorForToken(sessHere.token)).toBeNull();
+    // that company only (SPEC §People · U4): the device acting as it moves to their other company instead of being signed out
+    expect((await actorForToken(sessHere.token))?.companyId).toBe(other.id);
     expect((await actorForToken(sessThere.token))?.companyId).toBe(other.id);
+    // somebody with nothing else to act as is signed out
+    const loner = await makePerson();
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: loner.id, company_id: co.id, role: "viewer" }).execute();
+    const lonely = await tx((t) => openSession(t, loner.id, co.id, device));
+    expect((await removeMember({ personId: loner.id }, { actor: ownerActor })).ok).toBe(true);
+    expect(await actorForToken(lonely.token)).toBeNull();
     const log = await whoDid(co.id);
     expect(log.map((e) => e.name)).toEqual(expect.arrayContaining(["member.role_changed", "member.removed"]));
     expect(log.every((e) => e.actor_email === owner.email)).toBe(true);

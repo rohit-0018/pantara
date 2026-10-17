@@ -581,6 +581,7 @@ export interface MailOutbox {
 
 export interface MemberInvites {
   accepted_at: Timestamp | null;
+  claimed_by: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   email: string;
@@ -977,6 +978,7 @@ export interface Sessions {
   id: string;
   ip_hash: Generated<string>;
   last_seen_at: Generated<Timestamp>;
+  network: string | null;
   person_id: string;
   revoked_at: Timestamp | null;
   revoked_reason: string | null;

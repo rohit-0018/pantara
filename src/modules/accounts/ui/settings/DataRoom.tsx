@@ -6,11 +6,13 @@ import { Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/settings";
 import { SettingsRoom, Well } from "./SettingsRoom";
+import { closingBlocked, type ClosingPlan } from "../../closing";
 
 type Exp = { state: string; done_at: Date | string | null; file_id: string | null } | null | undefined;
 type Del = { scheduled_for: Date | string } | null | undefined;
 
-export function DataRoom({ actor, exp, del }: { actor: Actor; exp: Exp; del: Del }) {
+export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; del: Del; plan: ClosingPlan }) {
+  const blocked = closingBlocked(plan);
   return (
     <SettingsRoom id="data" title="Your data" sub="Take everything with you, or close the account.">
       <Well label="Export">
@@ -27,6 +29,14 @@ export function DataRoom({ actor, exp, del }: { actor: Actor; exp: Exp; del: Del
         ) : (
           <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="grid md:grid-cols-2 gap-3 max-w-[620px]">
             <p className="md:col-span-2 text-[13px]">What is removed: your email, name, profile, password, second factor, sessions, notifications and links. What is kept, under the terms: completed work on company records, the messages and posts you wrote (unsigned), support tickets, identity checks and their files, and the record of what you agreed to. Seven days&apos; grace.</p>
+            {/* what happens to each company the person is on, said before they commit (SPEC §Settings · 8) */}
+            {(plan.closes.length > 0 || plan.leaves.length > 0) && (
+              <ul className="md:col-span-2 text-[13px] grid gap-1 list-disc pl-5">
+                {plan.closes.map((c) => <li key={c.id}>{c.kind === "individual" ? <>Your record @{c.handle} closes with the account</> : <><b>{c.name}</b> closes with the account, since you are the only person on it</>}: it stops appearing in the directory, search and the market, cannot act and cannot be found. Work it completed stays on the records of the companies it worked with.</li>)}
+                {plan.leaves.map((c) => <li key={c.id}>You leave <b>{c.name}</b>; it carries on without you.</li>)}
+              </ul>
+            )}
+            {blocked && <p className="md:col-span-2 text-[13px] font-semibold">Not yet: {blocked}</p>}
             <Field label="Your password"><Input name="password" type="password" /></Field>
             <Field label={'Type "delete my account"'}><Input name="confirm" /></Field>
           </ActForm>

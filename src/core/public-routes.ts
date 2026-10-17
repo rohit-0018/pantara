@@ -48,3 +48,5 @@ export function isPublic(pathname: string): boolean {
 }
 
 export const SESSION_COOKIE = "pantara.session";
+/** The private page a request asked for, set by the proxy on requests that carry a session cookie. */
+export const PATH_HEADER = "x-pantara-path";

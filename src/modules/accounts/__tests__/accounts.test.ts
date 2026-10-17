@@ -8,7 +8,8 @@ import { requestReset, resetPassword } from "../acts/reset";
 import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
 import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
 import { socialLinksOf } from "../queries";
-import { changePassword, changeEmail, confirmEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
+import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { actorForToken } from "@/core/session";
 import { runOnce } from "@/core/jobs";
@@ -31,7 +32,7 @@ async function joined(handle = `co${uuidv7().slice(-6)}`) {
   const out = await join({ email, password: PW, handle, companyName: "Test Co", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
   if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
   const actor = (await actorForToken(out.shows.sessionToken))!;
-  return { email, handle, actor, token: out.shows.sessionToken, personId: out.shows.personId, companyId: out.shows.companyId };
+  return { email, handle, actor, token: out.shows.sessionToken, personId: out.shows.personId, companyId: out.shows.companyId! };
 }
 
 describe("accounts.join", () => {
@@ -39,6 +40,9 @@ describe("accounts.join", () => {
     // @spec §Account and access · 1, 2; §People · U1
     const { actor, personId, companyId, email } = await joined();
     expect(actor.personId).toBe(personId);
+    // where it began, coarse (SPEC §Settings · 3): the network's first two octets and the CDN's country, never the address
+    const sess = await db().selectFrom("sessions").select(["network", "country", "device_label", "ip_hash"]).where("id", "=", actor.sessionId).executeTakeFirstOrThrow();
+    expect(sess.network).toMatch(/^10\.1\.x\.x$/); expect(sess.country).toBe("GB"); expect(sess.device_label).toBe("Chrome on Linux");
     expect(actor.companyId).toBe(companyId);
     expect(actor.role).toBe("owner");
     expect(actor.verified).toBe(false);
@@ -157,6 +161,80 @@ describe("accounts.verifyEmail", () => {
     expect(p.email).toBe("fixed@example.test");
     expect((await outbox("fixed@example.test")).length).toBeGreaterThan(0);
   });
+
+  it("answers a correction to an address that has an account exactly as any other, and tells that account's owner instead (design/22 A2)", async () => {
+    // @spec §Account and access · 3, 4
+    const owner = await joined();
+    const { actor, personId, email } = await joined();
+    const free = await correctEmail({ email: "free-one@example.test" }, { actor });
+    const taken = await correctEmail({ email: owner.email }, { actor });
+    expect(free.ok && taken.ok).toBe(true);
+    if (free.ok && taken.ok) expect(taken.says.replace(owner.email, "X")).toBe(free.says.replace("free-one@example.test", "X"));
+    // nothing moved: this person keeps their own address, no code reached the owner's inbox, and the owner was told by mail
+    expect((await db().selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow()).email).toBe("free-one@example.test");
+    const owners = await outbox(owner.email);
+    expect(owners.filter((m) => m.template === "verify-code" && (m.data as { personId?: string }).personId === personId)).toEqual([]);
+    expect(owners.map((m) => m.template)).toContain("already-registered");
+    // sending again names the address the person last gave, as the page does, and still mails no code there
+    const resent = await resendCode({}, { actor });
+    expect(resent).toMatchObject({ ok: true, says: `A new code is on its way to ${owner.email}.` });
+    expect((await outbox(email)).length).toBeGreaterThan(0); // the first code went to the address they joined with
+  });
+});
+
+describe("joining from a colleague's invitation (design/22 A9)", () => {
+  async function invited(role: "manager" | "viewer" = "manager") {
+    const owner = await makePerson();
+    const co = await makeCompany(owner.id, { name: "Inviting Co" });
+    const ownerActor = await actorFor(owner.id, co.id, "owner");
+    const email = `inv-${uuidv7().slice(-8)}@example.test`;
+    const inv = shows(await inviteMember({ email, role }, { actor: ownerActor })) as { inviteId: string };
+    const mail = (await outbox(email)).find((m) => m.template === "member-invite")!;
+    return { co, ownerActor, email, inviteId: inv.inviteId, token: (mail.data as { token: string }).token };
+  }
+
+  it("makes no company of their own, and takes the seat only when the address is confirmed, acting as the inviting company", async () => {
+    // @spec §People · 1, 2, 3; §Account and access · 12
+    const { co, email, token } = await invited("manager");
+    const out = await join({ email, password: PW, memberInviteToken: token, device: { ...device, ip: freshIp() } }, { actor: null });
+    expect(out).toMatchObject({ ok: true, says: `A six-digit code is on its way to ${email}; enter it and you are on Inviting Co as manager.` });
+    if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
+    expect(out.shows.companyId).toBeNull();
+    const personId = out.shows.personId;
+    expect(await db().selectFrom("memberships").select("company_id").where("person_id", "=", personId).execute()).toEqual([]); // not before the code
+    const before = (await actorForToken(out.shows.sessionToken))!;
+    const ok = await verifyEmail({ code: (await lastCodeFor(personId, "verify"))! }, { actor: before });
+    expect(ok).toMatchObject({ ok: true, says: "Confirmed. You are on Inviting Co as manager.", href: "/" });
+    const after = (await actorForToken(out.shows.sessionToken))!;
+    expect(after.companyId).toBe(co.id); expect(after.role).toBe("manager");
+    expect(await db().selectFrom("memberships").select("company_id").where("person_id", "=", personId).execute()).toEqual([{ company_id: co.id }]);
+  });
+
+  it("says why a withdrawn, mistyped or someone else's invitation cannot be used, and makes nothing", async () => {
+    // @spec §People · 2 (withdraw before it is used)
+    const a = await invited();
+    const other = await join({ email: "someone-else@example.test", password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    expect(other).toMatchObject({ ok: false, code: "member-invite" });
+    if (!other.ok) expect(other.says).toContain("was sent to a different address");
+    expect(await withdrawInvite({ inviteId: a.inviteId }, { actor: a.ownerActor })).toMatchObject({ ok: true });
+    const gone = await join({ email: a.email, password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    expect(gone).toMatchObject({ ok: false, code: "member-invite" });
+    if (!gone.ok) expect(gone.says).toBe("Inviting Co withdrew this invitation, so it no longer works. Ask " + a.ownerActor.email + " for a new one if you still need it.");
+    const bogus = await join({ email: a.email, password: PW, memberInviteToken: "not-a-real-token-at-all", device: { ...device, ip: freshIp() } }, { actor: null });
+    expect(bogus).toMatchObject({ ok: false, code: "member-invite" });
+    expect(await db().selectFrom("persons").select("id").where("email", "in", [a.email, "someone-else@example.test"]).execute()).toEqual([]);
+  });
+
+  it("an invitation withdrawn between joining and confirming gives no seat, and says so", async () => {
+    const a = await invited();
+    const out = await join({ email: a.email, password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
+    await withdrawInvite({ inviteId: a.inviteId }, { actor: a.ownerActor });
+    const actor = (await actorForToken(out.shows.sessionToken))!;
+    const ok = await verifyEmail({ code: (await lastCodeFor(out.shows.personId, "verify"))! }, { actor });
+    expect(ok).toMatchObject({ ok: true, says: "Confirmed. The invitation to Inviting Co no longer works; ask for a new one." });
+    expect((await actorForToken(out.shows.sessionToken))!.companyId).toBeNull();
+  });
 });
 
 describe("accounts reset", () => {
@@ -254,6 +332,23 @@ describe("credentials", () => {
     expect((await outbox(a.email)).map((m) => m.template)).toContain("email-change-notice");
   });
 
+  it("a pending change can be sent again or cancelled, and a cancelled code no longer works (design/22 A6)", async () => {
+    // @spec §Account and access · 8
+    const a = await verifiedJoined();
+    expect(await cancelEmailChange({}, { actor: a.actor })).toMatchObject({ ok: false, code: "nothing-pending" });
+    expect((await changeEmail({ email: "typo@exmaple.test", password: PW }, { actor: a.actor })).ok).toBe(true);
+    const first = (await lastCodeFor(a.personId, "change_email"))!;
+    const again = await resendEmailChange({}, { actor: a.actor });
+    expect(again).toMatchObject({ ok: true, says: "A new code is on its way to typo@exmaple.test." });
+    const second = (await lastCodeFor(a.personId, "change_email"))!;
+    const out = await cancelEmailChange({}, { actor: a.actor });
+    expect(out).toMatchObject({ ok: true, says: `Change cancelled. Your address stays ${a.email}.` });
+    expect((await db().selectFrom("persons").select("email_pending").where("id", "=", a.personId).executeTakeFirstOrThrow()).email_pending).toBeNull();
+    expect((await confirmEmailChange({ code: second }, { actor: a.actor })).ok).toBe(false);
+    expect((await confirmEmailChange({ code: first }, { actor: a.actor })).ok).toBe(false);
+    expect((await actorForToken(a.token))!.email).toBe(a.email);
+  });
+
   it("turns on a second factor, requires it at sign-in, and recovery codes work once", async () => {
     // @spec §Settings · 2, U2
     const a = await joined();
@@ -263,6 +358,9 @@ describe("credentials", () => {
     expect(setup.ok).toBe(true);
     if (!setup.ok) throw new Error("setup failed");
     const secret = (setup.shows as { secret: string }).secret;
+    // a code to scan, drawn on the server, and the key kept as the fallback; the raw otpauth address is not handed out (design/22 A14)
+    const qr = (setup.shows as { qr: string }).qr;
+    expect(qr).toMatch(/^<svg [^>]*viewBox="0 0 \d+ \d+"/); expect(qr).not.toContain(secret); expect(setup.shows).not.toHaveProperty("uri");
     const totp = new TOTP({ secret, digits: 6, period: 30 });
     const conf = await confirm2fa({ code: totp.generate() }, { actor: verified });
     expect(conf.ok).toBe(true);
@@ -294,8 +392,8 @@ describe("credentials", () => {
 });
 
 describe("export and deletion", () => {
-  it("queues an export job and a deletion with a grace period; a sole owner is refused; cancel works", async () => {
-    // @spec §Account and access · 13, 14, U7
+  it("queues an export job and a deletion with a grace period; cancel works; the job closes a company the person alone was on", async () => {
+    // @spec §Account and access · 13, 14, U7; §Settings · 8
     const a = await joined();
     await verifyEmail({ code: (await lastCodeFor(a.personId, "verify"))! }, { actor: a.actor });
     const verified = (await actorForToken(a.token))!;
@@ -303,12 +401,14 @@ describe("export and deletion", () => {
     expect(ex.ok).toBe(true);
     const job = await db().selectFrom("jobs_queue").select("kind").where("kind", "=", "accounts.export").executeTakeFirst();
     expect(job).toBeTruthy();
-    const sole = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
-    expect(sole.ok).toBe(false); if (!sole.ok) expect(sole.code).toBe("sole-owner");
-    const other = await makePerson();
-    await db().insertInto("memberships").values({ id: uuidv7(), person_id: other.id, company_id: a.companyId, role: "owner" }).execute();
+    // a wrong phrase is refused in words, never zod's (design/22 A17)
+    const phrase = await requestDeletion({ password: PW, confirm: "Delete my account" }, { actor: verified });
+    expect(phrase).toMatchObject({ ok: false, code: "input" });
+    if (!phrase.ok) { expect(phrase.says).toBe('Type "delete my account" exactly, in small letters, to close the account.'); expect(phrase.says).not.toMatch(/literal|expected/i); }
+    // the only person on their own company can close: the company closes with them (it used to refuse every member who joined)
     const del = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
     expect(del.ok).toBe(true);
+    if (del.ok) expect(del.says).toContain("Test Co closes with it");
     expect((await outbox(a.email)).map((m) => m.template)).toContain("deletion-scheduled");
     const cancel = await cancelDeletion({}, { actor: verified });
     expect(cancel.ok).toBe(true);
@@ -319,7 +419,8 @@ describe("export and deletion", () => {
     const ex2 = await db().selectFrom("data_exports").select(["state", "file_id"]).where("person_id", "=", a.personId).orderBy("requested_at", "desc").executeTakeFirstOrThrow();
     expect(ex2.state).toBe("done"); expect(ex2.file_id).not.toBeNull();
     expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
-    // the deletion job completes once its grace period is over: sessions gone, the person tombstoned, the company kept
+    // the cancelled deletion did nothing; a new one runs once its grace period is over
+    expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
     const del2 = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
     expect(del2.ok).toBe(true);
     await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
@@ -327,7 +428,56 @@ describe("export and deletion", () => {
     const gone = await db().selectFrom("persons").select(["state", "email", "name"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
     expect(gone.state).toBe("deleted"); expect(gone.email).toMatch(/@deleted\.invalid$/); expect(gone.name).toBeNull();
     expect(await actorForToken(a.token)).toBeNull();
+    // the company is kept as a row (completed work stays on counterparties' records) but closed: not listed, cannot act
+    const co = await db().selectFrom("companies").select(["state", "in_directory"]).where("id", "=", a.companyId).executeTakeFirstOrThrow();
+    expect(co).toEqual({ state: "closed", in_directory: false });
+    const req = await db().selectFrom("deletion_requests").select(["state", "report"]).where("person_id", "=", a.personId).where("state", "=", "done").executeTakeFirstOrThrow();
+    expect((req.report as { closed: string[] }).closed).toEqual([a.companyId]);
+  });
+
+  it("refuses while other people are on a company the person alone owns, naming who could take it; a co-owner lets them leave", async () => {
+    // @spec §Account and access · 14; §People · 8 (never left with no owner)
+    const a = await verifiedJoined();
+    const colleague = await makePerson();
+    await db().updateTable("persons").set({ name: "Rae Colleague" }).where("id", "=", colleague.id).execute();
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: colleague.id, company_id: a.companyId, role: "viewer" }).execute();
+    const sole = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor });
+    expect(sole).toMatchObject({ ok: false, code: "sole-owner" });
+    if (!sole.ok) expect(sole.says).toContain("Hand it over to Rae Colleague");
+    await db().updateTable("memberships").set({ role: "owner" }).where("person_id", "=", colleague.id).where("company_id", "=", a.companyId).execute();
+    const del = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor });
+    expect(del.ok).toBe(true);
+    if (del.ok) expect(del.says).not.toContain("closes with it");
+    await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
+    await runOnce(10_000, "test");
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
+    const seat = await db().selectFrom("memberships").select("removed_at").where("person_id", "=", a.personId).where("company_id", "=", a.companyId).executeTakeFirstOrThrow();
+    expect(seat.removed_at).not.toBeNull();
+  });
+
+  it("refuses while work is live or money is held on the company that would close, listing the jobs; the job re-checks a week on", async () => {
+    // @spec §Account and access · 14 (open obligations)
+    const a = await verifiedJoined();
+    const other = await makePerson();
+    const payee = await makeCompany(other.id);
+    const jobId = uuidv7();
+    const code = `J-CL${jobId.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`;
+    await db().insertInto("jobs").values({ id: jobId, code, company_id: a.companyId, holder_company_id: payee.id, title: "Audit the vault", field_id: "PR", price: 1000, currency: "GBP", state: "confirmed", posted_at: new Date() }).execute();
+    const holdId = uuidv7();
+    await db().insertInto("holds").values({ id: holdId, job_id: jobId, payer_company_id: a.companyId, payee_company_id: payee.id, amount: 1000, currency: "GBP", rail: "manual", state: "held" }).execute();
+    const live = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor });
+    expect(live).toMatchObject({ ok: false, code: "live-work" });
+    if (!live.ok) expect(live.says).toContain(`${code} "Audit the vault" (money held)`);
+    // released: the account may close; money held again before the week is out stops the job, which says why
+    await db().updateTable("holds").set({ state: "released" }).where("id", "=", holdId).execute();
+    expect((await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor })).ok).toBe(true);
+    await db().updateTable("holds").set({ state: "held" }).where("id", "=", holdId).execute();
+    await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
+    await runOnce(10_000, "test");
+    const p = await db().selectFrom("persons").select("state").where("id", "=", a.personId).executeTakeFirstOrThrow();
+    expect(p.state).toBe("active");
+    expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
+    expect((await outbox(a.email)).map((m) => m.template)).toContain("deletion-stopped");
   });
 });
 

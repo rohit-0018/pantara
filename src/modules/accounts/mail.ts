@@ -61,5 +61,10 @@ registerTemplate("export-ready", (d) => ({
 
 registerTemplate("deletion-scheduled", (d) => ({
   subject: "Your Pantara account will close",
-  text: `Your account closes on ${d.when}. Completed work stays on the record under the terms you accepted; everything personal is removed.\n\nChanged your mind? Sign in before then and cancel at ${base()}/settings#data.`,
+  text: `Your account closes on ${d.when}. Completed work stays on the record under the terms you accepted; everything personal is removed.${d.closes ? ` ${d.closes} closes with it: it stops appearing and cannot act, and work it completed stays on the records of the companies it worked with.` : ""}\n\nChanged your mind? Sign in before then and cancel at ${base()}/settings#data.`,
+}));
+
+registerTemplate("deletion-stopped", (d) => ({
+  subject: "Your Pantara account did not close",
+  text: `Your account was due to close today, and it stayed open: ${d.why}\n\nWhen that is settled, close it again from ${base()}/settings#data.`,
 }));

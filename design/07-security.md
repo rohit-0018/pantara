@@ -16,10 +16,18 @@ below.
 - Session token: 32 random bytes, base64url; the DB stores `sha256(token)` only. Cookie
   `pantara.session`: `HttpOnly; Secure (outside dev); SameSite=Lax; Path=/`; 30-day
   expiry, sliding `last_seen_at`; absolute cap 90 days.
-- Every session row carries device label (parsed UA), `ip_hash` (sha256 with a daily
-  server salt; never the IP), country (from Vercel's header), created/last seen. The
-  settings page lists them; ending one deletes the row; the next request with that cookie
-  gets `/enter`.
+- Every session row carries device label (parsed UA, browser and system only), `ip_hash`
+  (sha256 with a daily server salt; never the IP), `network` (the address made coarse:
+  IPv4's first two octets as `82.13.x.x`, IPv6's /32), country (a CDN's two-letter header:
+  `x-vercel-ip-country`, `cf-ipcountry` or `x-country-code`), created/last seen. Address
+  and country are read only from the proxy `TRUST_PROXY` names (`vercel` or `forwarded`);
+  with `off` neither is read. There is no geo-IP database. The settings page lists them as
+  "Chrome on Linux · 82.13.x.x · United Kingdom"; ending one revokes the row; the next
+  request with that cookie gets `/enter` (a members-only page sends it there and back, not
+  to "Not found": the proxy passes the page's address, the member template redirects).
+- Correcting the address at the verify step answers the same whether or not the new
+  address has an account; when it has one, the person's address is unchanged, the code
+  goes nowhere, and that account's owner gets the "already registered" mail.
 - Password reset: code by email (hashed, 10 min, 5 attempts), sets the new hash, revokes
   every session including the one performing it, emails "every device was signed out".
 - Email change: code sent to the new address; `persons.email_pending` until verified;

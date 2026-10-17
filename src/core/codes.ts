@@ -10,8 +10,9 @@ export type Purpose = "verify" | "reset" | "change_email" | "signin_2fa";
 const TTL_MIN: Record<Purpose, number> = { verify: 10, reset: 10, change_email: 10, signin_2fa: 5 };
 const MAX_ATTEMPTS = 5;
 
-/** Issues a new code (invalidating older unused ones of the same purpose) and queues the mail. */
-export async function issueCode(t: Tx, personId: string, purpose: Purpose, toEmail: string, template: string): Promise<string> {
+/** Issues a new code (invalidating older unused ones of the same purpose) and queues the mail. With `withhold` the code is made and
+ *  mailed to nobody: the address belongs to someone else, and the person must not learn that from a missing step (design/22 A2). */
+export async function issueCode(t: Tx, personId: string, purpose: Purpose, toEmail: string, template: string, opts: { withhold?: boolean } = {}): Promise<string> {
   await t.updateTable("email_codes").set({ used_at: new Date() })
     .where("person_id", "=", personId).where("purpose", "=", purpose).where("used_at", "is", null).execute();
   const id = uuidv7();
@@ -20,7 +21,7 @@ export async function issueCode(t: Tx, personId: string, purpose: Purpose, toEma
     id, person_id: personId, purpose, code_hash: hashCode(code, id), target_email: toEmail,
     expires_at: new Date(Date.now() + TTL_MIN[purpose] * 60_000),
   }).execute();
-  await queueMail(t, { to: toEmail, template, data: { code, purpose, personId } });
+  if (!opts.withhold) await queueMail(t, { to: toEmail, template, data: { code, purpose, personId } });
   return id;
 }
 

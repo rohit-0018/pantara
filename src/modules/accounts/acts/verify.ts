@@ -7,7 +7,24 @@ import { within } from "@/core/rate";
 import { may } from "@/core/authz";
 import { VerifyInput, CorrectEmailInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
+import { queueMail } from "@/core/ports/mailer";
+import type { Tx } from "@/core/db/client";
+import { takeClaimedInvites } from "@/modules/companies/invites";
 import { z } from "zod";
+
+/** Sends the confirmation code to `target`. An address that already has another account gets no code (the person cannot confirm
+ *  it, as they could not anyway) and its owner gets the "already registered" mail; on screen both read the same (design/22 A2). */
+async function sendCode(tx: Tx, personId: string, target: string) {
+  const taken = await tx.selectFrom("persons").select("id").where("email", "=", target).where("id", "<>", personId).executeTakeFirst();
+  await issueCode(tx, personId, "verify", target, "verify-code", { withhold: !!taken });
+  if (taken) await queueMail(tx, { to: target, template: "already-registered", data: {} });
+}
+
+/** The address the newest code went to: the person's own, or one they corrected to that turned out to have an account. */
+async function lastTarget(tx: Tx, personId: string, email: string): Promise<string> {
+  const row = await tx.selectFrom("email_codes").select("target_email").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  return row?.target_email ?? email;
+}
 
 export const verifyEmail = defineAct({
   name: "accounts.verifyEmail",
@@ -17,10 +34,14 @@ export const verifyEmail = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     if (actor.verified) return did("Your address is already confirmed.", { href: "/" });
-    await spendCode(tx, actor.personId, "verify", input.code);
+    const { targetEmail } = await spendCode(tx, actor.personId, "verify", input.code);
+    if (targetEmail && targetEmail.toLowerCase() !== actor.email.toLowerCase()) throw new Refused("That code is not right.", "wrong-code");
     await tx.updateTable("persons").set({ verified_at: new Date() }).where("id", "=", actor.personId).execute();
     await emit({ name: "person.verified", subjectType: "person", subjectId: actor.personId });
-    return did("Confirmed. You can act now.", { href: safePath(input.to) });
+    // a colleague's invitation held a seat for this person: it is theirs now that the address is proved (SPEC §People · 2)
+    const seats = await takeClaimedInvites(tx, actor.personId, actor.email, actor.sessionId);
+    for (const j of seats.joined) await emit({ name: "member.joined", subjectType: "company", subjectId: j.companyId, data: { personId: actor.personId, role: j.role } });
+    return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: seats.joined.length ? "/" : safePath(input.to) });
   },
 });
 
@@ -33,9 +54,10 @@ export const resendCode = defineAct({
     if (actor.verified) return did("Your address is already confirmed.", { href: "/" });
     const v = await within("code.person", actor.personId);
     if (!v.ok) throw new Refused(v.says, "rate-limited");
-    await issueCode(tx, actor.personId, "verify", actor.email, "verify-code");
+    const target = await lastTarget(tx, actor.personId, actor.email);
+    await sendCode(tx, actor.personId, target);
     await emit({ name: "code.resent", subjectType: "person", subjectId: actor.personId });
-    return did(`A new code is on its way to ${actor.email}.`, { href: "/verify" });
+    return did(`A new code is on its way to ${target}.`, { href: "/verify" });
   },
 });
 
@@ -49,11 +71,12 @@ export const correctEmail = defineAct({
     if (actor.verified) throw new Refused("Your address is confirmed; change it from Settings instead.", "already-verified");
     const v = await within("code.person", actor.personId);
     if (!v.ok) throw new Refused(v.says, "rate-limited");
+    // the same answer whether or not the address has an account (sign-in, join and reset all keep that secret); when it has one,
+    // this person's own address stays as it was and the code goes nowhere, and the address's owner is told by email instead
     const taken = await tx.selectFrom("persons").select("id").where("email", "=", input.email).where("id", "<>", actor.personId).executeTakeFirst();
-    if (taken) throw new Refused("That address already has an account. Sign in with it instead.", "taken");
-    await tx.updateTable("persons").set({ email: input.email }).where("id", "=", actor.personId).execute();
-    await issueCode(tx, actor.personId, "verify", input.email, "verify-code");
-    await emit({ name: "email.corrected", subjectType: "person", subjectId: actor.personId, data: { to: input.email } });
+    if (!taken) await tx.updateTable("persons").set({ email: input.email }).where("id", "=", actor.personId).execute();
+    await sendCode(tx, actor.personId, input.email);
+    await emit({ name: "email.corrected", subjectType: "person", subjectId: actor.personId, data: { to: input.email } }); // nothing here says whether it had an account: the export hands this row back
     return did(`Updated. A code is on its way to ${input.email}.`, { href: "/verify" });
   },
 });

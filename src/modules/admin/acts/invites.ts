@@ -17,7 +17,7 @@ export const makeInviteLink = defineAct({
     await tx.insertInto("invite_links").values({ id, code, created_by: actor.personId, cap: input.cap, note: input.note || null }).execute();
     await audit(tx, actor, "admin.makeInviteLink", "invite_link", id, input.note || null, { cap: input.cap });
     await emit({ name: "invite_link.made", subjectType: "invite_link", subjectId: id, data: { cap: input.cap } });
-    return did(`Link made: /join?invite=${code} (${input.cap} uses).`, { href: "/ops/invites", shows: { id, code } });
+    return did(`Link made: /join?invite=${code} (${input.cap} ${input.cap === 1 ? "use" : "uses"}).`, { href: "/ops/invites", shows: { id, code } });
   },
 });
 

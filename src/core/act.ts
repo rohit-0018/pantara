@@ -166,6 +166,7 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
   if (requires === "company" && (actor.companyState === "suspended" || actor.companyState === "removed")) {
     return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is ${actor.companyState}: ${stateReason(actor)}. Reach support to appeal.`, code: "company-" + actor.companyState, href: "/help" };
   }
+  if (requires === "company" && actor.companyState === "closed") return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is closed; nothing can be done as it any more.`, code: "company-closed", href: "/settings" };
   return null;
 }
 
@@ -173,7 +174,7 @@ export { Refused };
 
 // A schema message nobody wrote for people ("fieldId: String must contain at least 2 character(s)") said in words: the field by the
 // name its form gives it, the rule in a sentence (walkthrough 2026-10-17). A message written by hand ends with a stop and passes as it is.
-const NAMES: Record<string, string> = { fieldId: "Field", jobTypeCode: "Job type", companyId: "Company", jobId: "Job", holdId: "Hold", upfrontPct: "Up front, %", toCompanyId: "Their handle" };
+const NAMES: Record<string, string> = { url: "Link", companyName: "Name", fieldId: "Field", jobTypeCode: "Job type", companyId: "Company", jobId: "Job", holdId: "Hold", upfrontPct: "Up front, %", toCompanyId: "Their handle" };
 export function plainIssue(path: PropertyKey[], message: string): string {
   const parts = path.map(String);
   const crit = parts[0] === "criteria" && /^\d+$/.test(parts[1] ?? "") ? `Criterion ${Number(parts[1]) + 1}` : null;
@@ -186,6 +187,9 @@ export function plainIssue(path: PropertyKey[], message: string): string {
     : /Invalid enum|Invalid option/i.test(message) ? "is not one of the choices"
     : /Expected number|nan/i.test(message) ? "must be a number"
     : /Invalid date/i.test(message) ? "is not a date"
+    : /Invalid literal value, expected "(.*)"/i.test(message) ? `must be typed exactly as "${/expected "(.*)"/.exec(message)![1]}"`
+    : /Invalid url/i.test(message) ? "is not a web address"
+    : /Invalid email/i.test(message) ? "is not an email address"
     : message.charAt(0).toLowerCase() + message.slice(1);
   return `${name} ${rule}.`;
 }

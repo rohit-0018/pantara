@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
-import { changePassword, changeEmail, confirmEmailChange, enable2fa, confirm2fa, disable2fa } from "@/modules/accounts/acts/credentials";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "@/modules/accounts/acts/credentials";
 import { endSession, endOtherSessions, switchCompany } from "@/modules/accounts/acts/sessions";
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership } from "@/modules/companies/acts/members";
@@ -27,6 +27,8 @@ export async function handleAction(_: Outcome | null, d: FormData): Promise<Outc
 export async function passwordAction(_: Outcome | null, d: FormData): Promise<Outcome> { return changePassword({ current: str(d, "current"), next: str(d, "next") }); }
 export async function emailAction(_: Outcome | null, d: FormData): Promise<Outcome> { return changeEmail({ email: str(d, "email"), password: str(d, "password") }); }
 export async function confirmEmailAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirmEmailChange({ code: str(d, "code") }); }
+export async function resendEmailChangeAction(_: Outcome | null, __: FormData): Promise<Outcome> { return resendEmailChange({}); }
+export async function cancelEmailChangeAction(_: Outcome | null, __: FormData): Promise<Outcome> { return cancelEmailChange({}); }
 export async function enable2faAction(): Promise<Outcome> { return enable2fa({}); }
 export async function confirm2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm2fa({ code: str(d, "code") }); }
 export async function disable2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { return disable2fa({ password: str(d, "password") }); }
