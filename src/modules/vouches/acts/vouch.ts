@@ -1,4 +1,5 @@
 // vouches.offer / confirm / ignore / withdraw — SPEC §Vouches · 1–7, 9, U1–U4
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -18,6 +19,8 @@ export const offer = defineAct({
     if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now; its account is paused until an operator lifts that.", "bad-company");
     const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
     if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
+    // two presses at once: the pair is locked, so the second reads the first's row and gets the same words (review 2026-10-17 C5)
+    await sql`select pg_advisory_xact_lock(hashtext(${`vouch:${actor.companyId}:${to.id}`}))`.execute(tx);
     // an ignored offer still reads as waiting to the offerer, so it blocks a second one with the same words (SPEC §Vouches · 4, 7)
     const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "ignored", "confirmed"]).executeTakeFirst();
     if (live) throw new Refused(live.state === "confirmed" ? `You already vouch for ${to.name}.` : `Your vouch for ${to.name} is waiting for them.`, "already");

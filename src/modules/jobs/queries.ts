@@ -159,7 +159,7 @@ export async function typicalPrices(): Promise<TypicalRow[]> {
   });
 }
 export async function postedBy(companyId: string, limit = 50) {
-  return db().selectFrom("jobs").select(["id", "code", "title", "state", "visibility", "price", "currency", "deadline", "posted_at"]).where("company_id", "=", companyId).orderBy("posted_at", "desc").limit(limit).execute();
+  return db().selectFrom("jobs").select(["id", "code", "title", "state", "visibility", "direct", "price", "currency", "deadline", "posted_at"]).where("company_id", "=", companyId).orderBy("posted_at", "desc").limit(limit).execute();
 }
 
 export async function questionsOf(jobId: string) {

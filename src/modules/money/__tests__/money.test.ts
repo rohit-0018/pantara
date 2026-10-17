@@ -223,6 +223,16 @@ describe("held funds on the manual rail", () => {
     await balanced();
   });
 
+  it("a hold not yet paid in follows a new price, never a new currency or new terms (review 2026-10-17 M2, S1)", async () => {
+    await fields();
+    const poster = await company();
+    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    expect(await edit({ jobId: out.jobId, currency: "USDC" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
+    expect(await edit({ jobId: out.jobId, paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
+    expect((await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).ok).toBe(true);
+    expect((await holdForJob(out.jobId))!).toMatchObject({ state: "pending", amount: 120000n, currency: "GBP" });
+  });
+
   it("payouts: a destination pays out only its own currency and only what is available; settling books the ledger", async () => {
     // review 13 C3, C4
     await fields();

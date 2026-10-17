@@ -15,18 +15,20 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   const net = hold?.payee_minor !== null && hold?.payee_minor !== undefined ? fmt(BigInt(hold.payee_minor), hold.currency) : null;
   let text: React.ReactNode = null;
   let move = false;
+  // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
-  if (d && hold) {
+  if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
+  else if (d && hold) {
     const back = BigInt(hold.amount) - (hold.payee_minor != null ? BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0) : 0n);
     const landed = !!hold.rail_release_ref;
     const why = d.reason.replace(/[.!?]+$/, "");
     text = d.decision === "refund"
       ? <>An operator decided the dispute: refunded. {fmt(hold.amount, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.</>
       : d.decision === "split"
-        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} {landed ? "went back" : "goes back"} to {job.viewerIsPoster ? "you" : job.poster_name}. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>
+        ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
         : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
   }
-  if (!(d && hold)) switch (job.state) {
+  if (!d) switch (job.state) {
     case "open":
       text = job.viewerIsPoster ? (canAct ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : "Waiting for a company to accept.") : me ? null : canAct && needsCheck ? <>Open. Taking work needs a passed identity check, which a person reviews: <Link className="underline" href="/settings#verification">get verified</Link>, then accept it.</> : canAct && blocked ? <>Open, but you cannot take it yet: <Link className="underline" href="#act">see why</Link>.</> : canAct ? "Open: accept it and it is yours to deliver by its deadline; or propose different terms." : "Open: an owner or a manager on your side may accept it or propose different terms.";
       break;

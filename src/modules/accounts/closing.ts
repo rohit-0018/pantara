@@ -1,7 +1,9 @@
 // What closing an account does to each company the person is on (SPEC §Account · 14, §Settings · 8). One reading, used by the close
 // panel before anything is pressed, by the act that schedules the close, and again by the job that runs it a week later, so all three
 // say the same thing about the same rows.
+import { sql } from "kysely";
 import { db, type Db, type Tx } from "@/core/db/client";
+import { fmt } from "@/core/money";
 
 type Co = { id: string; name: string; handle: string; kind: string };
 export type ClosingPlan = {
@@ -12,7 +14,9 @@ export type ClosingPlan = {
   /** somebody else owns it too: the person simply leaves it */
   leaves: Co[];
   /** live work on a company that would close: a job still being done, or money still held on it */
-  live: { code: string; title: string; held: boolean }[];
+  live: { code: string; title: string; held: boolean; open?: boolean }[];
+  /** money still the company's: a balance not paid out, a release not yet confirmed into it, a payout on its way */
+  money: string[];
 };
 
 const LIVE = ["accepted", "delivered", "disputed"];
@@ -25,7 +29,7 @@ export async function closingPlan(q: Db | Tx, personId: string): Promise<Closing
   const others = ids.length ? await q.selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id")
     .select(["m.company_id", "m.role", "p.name", "p.email"])
     .where("m.company_id", "in", ids).where("m.removed_at", "is", null).where("m.person_id", "<>", personId).where("p.state", "<>", "deleted").orderBy("m.created_at").execute() : [];
-  const plan: ClosingPlan = { closes: [], handOver: [], leaves: [], live: [] };
+  const plan: ClosingPlan = { closes: [], handOver: [], leaves: [], live: [], money: [] };
   for (const m of mine) {
     const co = { id: m.id, name: m.name, handle: m.handle, kind: m.kind };
     const rest = others.filter((o) => o.company_id === m.id);
@@ -48,6 +52,18 @@ export async function closingPlan(q: Db | Tx, personId: string): Promise<Closing
       seen.add(j.id);
       plan.live.push({ code: j.code, title: j.title, held: held.has(j.id) });
     }
+    // an open job of a closing company could still be taken by somebody who can then never be confirmed (review 2026-10-17 M3)
+    const open = await q.selectFrom("jobs").select(["id", "code", "title"]).where("state", "=", "open").where("company_id", "in", closing).orderBy("posted_at").execute();
+    for (const j of open) if (!seen.has(j.id)) { seen.add(j.id); plan.live.push({ code: j.code, title: j.title, held: false, open: true }); }
+    // money that is still the company's would be stranded once it can no longer ask for a payout
+    for (const c of plan.closes) {
+      const bal = await sql<{ currency: string; bal: string }>`select currency, sum(amount)::text as bal from ledger_entries where company_id = ${c.id} group by currency`.execute(q);
+      for (const b of bal.rows) if (BigInt(b.bal) > 0n) plan.money.push(`${fmt(BigInt(b.bal), b.currency)} is still in ${c.name}'s Pantara balance: ask for a payout first.`);
+      const unconfirmed = await q.selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").select(["j.code"]).where("h.payee_company_id", "=", c.id).where("h.state", "in", ["released", "split"]).where("h.rail_release_ref", "is", null).execute();
+      if (unconfirmed.length) plan.money.push(`A release to ${c.name} is still being confirmed (${unconfirmed.map((u) => u.code).join(", ")}): wait for it, then pay it out.`);
+      const payouts = await q.selectFrom("payouts").select("id").where("company_id", "=", c.id).where("state", "in", ["requested", "sent"]).execute();
+      if (payouts.length) plan.money.push(`${payouts.length === 1 ? "A payout" : `${payouts.length} payouts`} to ${c.name} ${payouts.length === 1 ? "is" : "are"} still on the way: close once ${payouts.length === 1 ? "it has" : "they have"} landed.`);
+    }
   }
   return plan;
 }
@@ -61,9 +77,10 @@ export function closingBlocked(plan: ClosingPlan): string | null {
     why.push(`You are the only owner of ${c.name}. Hand it over to ${list(c.others)} first (Company and people → Hand ownership over), or remove the others if the company should close with you.`);
   }
   if (plan.live.length) {
-    const jobs = plan.live.map((j) => `${j.code} "${j.title}"${j.held ? " (money held)" : ""}`);
-    why.push(`${plan.live.length === 1 ? "This job is" : "These jobs are"} still live: ${jobs.join(", ")}. Close the account once ${plan.live.length === 1 ? "it is" : "each is"} confirmed and settled, handed back or refunded.`);
+    const jobs = plan.live.map((j) => `${j.code} "${j.title}"${j.held ? " (money held)" : j.open ? " (open: withdraw it)" : ""}`);
+    why.push(`${plan.live.length === 1 ? "This job is" : "These jobs are"} still live: ${jobs.join(", ")}. Close the account once ${plan.live.length === 1 ? "it is" : "each is"} confirmed and settled, handed back, refunded or withdrawn.`);
   }
+  why.push(...plan.money);
   return why.length ? why.join(" ") : null;
 }
 

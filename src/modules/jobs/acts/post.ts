@@ -116,9 +116,11 @@ export const edit = defineAct({
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
     if (changed.price || changed.currency || changed.paymentTerms) {
-      // money already paid in fixes the price it was paid against (design/22 E1)
-      const funded = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).executeTakeFirst();
-      if (funded) throw new Refused("The money for this job is already held at its price, so the price, currency and payment terms stay as they are. Withdraw and re-post to change them; the held money is returned.", "funded");
+      // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
+      // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)
+      const hold = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "in", ["pending", "held", "frozen"]).executeTakeFirst();
+      if (hold && hold.state !== "pending") throw new Refused("The money for this job is already held at its price, so the price, currency and payment terms stay as they are. Withdraw and re-post to change them; the held money is returned.", "funded");
+      if (hold && (changed.currency || changed.paymentTerms)) throw new Refused("This job already asks you to pay into a hold, so its currency and payment terms stay as they are; the price can still change. Withdraw and re-post to change them.", "hold-terms");
     }
     if (merged.visibility === "society" && merged.societyId !== job.society_id) {
       // a job moves rooms only into one the poster is in; its current room stays allowed even after the poster left it

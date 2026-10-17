@@ -7,8 +7,8 @@ import { Monogram } from "./WirePost";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string }[]; gate: Gate }) {
-  const open = jobs.filter((j) => j.state === "open" && j.visibility === "public"); // the jobs feed.post accepts: own, open and public
+export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string; direct?: boolean }[]; gate: Gate }) {
+  const open = jobs.filter((j) => j.state === "open" && j.visibility === "public" && !j.direct); // the jobs feed.post accepts: own, open, public and not offered to one company
   return (
     <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
       <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />

@@ -34,6 +34,8 @@ const envSchema = z.object({
   CRON_SECRET: z.string().min(8).default("local-cron-secret"),
   /** Which proxy may name the client address: vercel (x-vercel-id marks the request), forwarded (X-Forwarded-For, first entry: Render and most proxies), off (none, local) */
   TRUST_PROXY: z.enum(["off", "vercel", "forwarded"]).default("off"),
+  /** behind TRUST_PROXY=forwarded: the country header the edge in front sets (e.g. cf-ipcountry behind Cloudflare); unset, no country is read */
+  COUNTRY_HEADER: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error"]).default("info"),
   SENTRY_DSN: z.string().optional(),
 });

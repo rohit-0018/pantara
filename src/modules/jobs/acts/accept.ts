@@ -22,6 +22,9 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
+  // a poster who can no longer act could never fund, confirm or pay it (review 2026-10-17 M3)
+  const poster = await tx.selectFrom("companies").select("state").where("id", "=", job.company_id).executeTakeFirst();
+  if (!poster || !["active", "restricted"].includes(poster.state)) throw new Refused("The company that posted this job can no longer act on Pantara, so it cannot be taken.", "poster-inactive");
   const trust = await trustOf(tx, actor.personId, actor.companyId);
   may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
   const now = new Date();

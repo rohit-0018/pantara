@@ -1,4 +1,5 @@
 // premium.subscribe / cancel; admin.activateSubscription — SCOPE §08.1 "plans users can see and purchase". The plan column moves only here.
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -74,7 +75,9 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000) }).where("id", "=", s.id).execute();
   await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
   await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
-  // an upgrade mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice
+  // an upgrade mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice;
+  // the same lock metered() takes, so a model call at the same moment cannot write a second month's grant (review 2026-10-17 S5)
+  await sql`select pg_advisory_xact_lock(hashtext(${s.company_id}))`.execute(tx);
   await creditBalance(tx, s.company_id); // writes this month's grant on the old plan if none yet
   const month = now.toISOString().slice(0, 7);
   const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", s.plan_code).executeTakeFirstOrThrow();

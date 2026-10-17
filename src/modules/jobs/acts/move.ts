@@ -18,6 +18,7 @@ export const handBack = defineAct({
     if (job.state !== "accepted") throw new Refused(job.state === "delivered" ? "It is delivered; it can no longer be handed back. Talk to the poster in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be handed back.`, "not-held");
     // before any delivery this is not a failure for the score (SPEC §A job · 6); the row ends here and a re-post copies it
     await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
+    await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", job.holder_company_id!).execute(); // a holder who leaves takes its ticks with it (review C4)
     const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: true } });
     await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.handed_back", title: `${actor.companyName ?? "The holder"} handed ${job.code} back`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Handed back with your reason. The poster can re-post it.", { href: "/work" });
@@ -74,6 +75,7 @@ export const decideHandOn = defineAct({
       await tx.updateTable("conversation_members").set({ left_at: now }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
       await tx.insertInto("conversation_members").values({ conversation_id: room.id, company_id: h.to_company_id }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ left_at: null, archived: false })).execute();
     }
+    await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", h.from_company_id).execute(); // the new holder ticks for itself (review C4)
     const ev = await emit({ name: "job.handed_on", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, fromCompanyId: h.from_company_id, toCompanyId: h.to_company_id, reason: h.reason } });
     await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: "/work", eventId: ev.id });
     await tellCompany(tx, h.from_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} is no longer yours`, href: `/jobs/${job.code}`, eventId: ev.id });
@@ -148,8 +150,11 @@ export const confirm = defineAct({
     await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.confirmed", subjectType: "job", subjectId: job.id, data: { code: job.code, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id, price: job.price.toString(), currency: job.currency } });
     await tellCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: "It is on both records now.", href: `/jobs/${job.code}`, eventId: ev.id });
-    const held = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).executeTakeFirst();
-    return did(held?.state === "released" ? "Both sides confirmed. It is on both records, and the held money is released to the holder." : held ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released: settle it with the poster." : "Both sides confirmed. It is on both records.", { href: `/jobs/${job.code}` });
+    const held = await tx.selectFrom("holds").select(["state", "rail"]).where("job_id", "=", job.id).executeTakeFirst();
+    const says = held?.state === "released" ? `Both sides confirmed. It is on both records, and the held money is released ${held.rail === "stripe" ? "to the holder" : "to the holder's Pantara balance; an operator confirms it"}.`
+      : held?.state === "pending" ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released: settle it with the poster."
+      : "Both sides confirmed. It is on both records.";
+    return did(says, { href: `/jobs/${job.code}` });
   },
 });
 

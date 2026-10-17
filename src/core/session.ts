@@ -124,13 +124,15 @@ type HeaderBag = { get(name: string): string | null };
 
 /** The device and, only from the proxy TRUST_PROXY names, the client address and country; anywhere else those headers could be typed
  *  by the caller, so they are not read at all. */
-export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwarded"): DeviceInfo {
+export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwarded", countryHeader = env().COUNTRY_HEADER): DeviceInfo {
   const ua = h.get("user-agent") ?? "";
   if (mode === "vercel" && h.get("x-vercel-id")) return { ua, ip: h.get("x-real-ip") ?? null, country: countryFrom(h, mode) };
   if (mode === "forwarded") {
-    const ip = (h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")) ?? null;
+    // the hop our proxy appended is the rightmost; anything left of it was typed by the caller (review 2026-10-17 S6)
+    const hops = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    const ip = hops.at(-1) || h.get("x-real-ip") || null;
     // whichever CDN sits in front names the country; Render itself sends none
-    return { ua, ip, country: countryFrom(h, mode) };
+    return { ua, ip, country: countryFrom(h, mode, countryHeader) };
   }
   return { ua, ip: null, country: null };
 }
@@ -142,9 +144,9 @@ export async function deviceFromRequest(): Promise<DeviceInfo> {
 /** The viewer's country as two letters, from the edge in front of the app, and only when TRUST_PROXY says one is there: Vercel's header,
  *  or behind a forwarding proxy Cloudflare's, CloudFront's or a plain X-Country-Code (Render adds none of its own, so a record read
  *  "country unknown" for every view there, walkthrough B9). A country is all that is kept; never an address. */
-export function countryFrom(h: Pick<Headers, "get">, mode = env().TRUST_PROXY): string | null {
+export function countryFrom(h: Pick<Headers, "get">, mode = env().TRUST_PROXY, header = env().COUNTRY_HEADER): string | null {
   const raw = mode === "vercel" ? (h.get("x-vercel-id") ? h.get("x-vercel-ip-country") : null)
-    : mode === "forwarded" ? h.get("cf-ipcountry") ?? h.get("cloudfront-viewer-country") ?? h.get("x-country-code")
+    : mode === "forwarded" ? (header ? h.get(header) : null) // only the header the host's own edge sets; any other could be typed
     : null;
   const c = raw?.trim().toUpperCase() ?? "";
   return /^[A-Z]{2}$/.test(c) && c !== "XX" && c !== "T1" ? c : null; // XX: unknown, T1: Tor (Cloudflare)

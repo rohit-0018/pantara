@@ -84,10 +84,11 @@ describe("the resolver", () => {
     expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
     // the country comes from the edge TRUST_PROXY names, two letters or nothing (walkthrough B9: only Vercel's header was read)
     const hdr = (o: Record<string, string>) => new Headers(o);
-    expect(countryFrom(hdr({ "cf-ipcountry": "pt" }), "forwarded")).toBe("PT");
-    expect(countryFrom(hdr({ "cloudfront-viewer-country": "GB" }), "forwarded")).toBe("GB");
-    expect(countryFrom(hdr({ "cf-ipcountry": "XX" }), "forwarded")).toBeNull();
-    expect(countryFrom(hdr({ "cf-ipcountry": "PT" }), "off")).toBeNull();
+    expect(countryFrom(hdr({ "cf-ipcountry": "pt" }), "forwarded", "cf-ipcountry")).toBe("PT");
+    expect(countryFrom(hdr({ "cloudfront-viewer-country": "GB" }), "forwarded", "cloudfront-viewer-country")).toBe("GB");
+    expect(countryFrom(hdr({ "cf-ipcountry": "PT" }), "forwarded", undefined)).toBeNull(); // no edge named on the host: a typed header is not believed
+    expect(countryFrom(hdr({ "cf-ipcountry": "XX" }), "forwarded", "cf-ipcountry")).toBeNull();
+    expect(countryFrom(hdr({ "cf-ipcountry": "PT" }), "off", "cf-ipcountry")).toBeNull();
     expect(countryFrom(hdr({ "x-vercel-ip-country": "DE" }), "vercel")).toBeNull(); // not from Vercel without its marker
     expect(countryFrom(hdr({ "x-vercel-ip-country": "DE", "x-vercel-id": "x" }), "vercel")).toBe("DE");
     await setHeadline({ headline: "We ship indexers", summary: "Three people, one trade." }, { actor: me.actor });

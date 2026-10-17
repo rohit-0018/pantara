@@ -11,6 +11,7 @@ import { socialLinksOf } from "../queries";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
+import { accept } from "@/modules/jobs/acts/accept";
 import { actorForToken } from "@/core/session";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
@@ -453,6 +454,29 @@ describe("export and deletion", () => {
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
     const seat = await db().selectFrom("memberships").select("removed_at").where("person_id", "=", a.personId).where("company_id", "=", a.companyId).executeTakeFirstOrThrow();
     expect(seat.removed_at).not.toBeNull();
+  });
+
+  it("an open job or money still in the balance blocks a close; a closed poster's job cannot be taken (review 2026-10-17 M3)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const a = await verifiedJoined();
+    const jobId = uuidv7();
+    const code = `J-OP${jobId.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`;
+    await db().insertInto("jobs").values({ id: jobId, code, company_id: a.companyId, title: "Open brief", field_id: "PR", price: 1000, currency: "GBP", state: "open", posted_at: new Date() }).execute();
+    const open = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor });
+    expect(open).toMatchObject({ ok: false });
+    if (!open.ok) expect(open.says).toContain("(open: withdraw it)");
+    await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", jobId).execute();
+    await db().insertInto("ledger_entries").values([{ id: uuidv7(), at: new Date(), account: `company:${a.companyId}`, company_id: a.companyId, amount: 95000, currency: "GBP", kind: "release", ref: `t:${jobId}` }, { id: uuidv7(), at: new Date(), account: "custody:manual", company_id: null, amount: -95000, currency: "GBP", kind: "release", ref: `t:${jobId}` }]).execute();
+    const money = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor });
+    expect(money).toMatchObject({ ok: false });
+    if (!money.ok) expect(money.says).toContain("ask for a payout first");
+    // a poster that can no longer act: its job is refused to a would-be holder
+    const b = await verifiedJoined();
+    await db().insertInto("identity_checks").values({ id: uuidv7(), person_id: b.personId, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    const j2 = uuidv7();
+    await db().insertInto("jobs").values({ id: j2, code: `J-CC${j2.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.companyId, title: "Left behind", field_id: "PR", price: 1000, currency: "GBP", state: "open", visibility: "public", posted_at: new Date() }).execute();
+    await db().updateTable("companies").set({ state: "closed" }).where("id", "=", a.companyId).execute();
+    expect(await accept({ jobId: j2 }, { actor: (await actorForToken(b.token))! })).toMatchObject({ ok: false, code: "poster-inactive" });
   });
 
   it("refuses while work is live or money is held on the company that would close, listing the jobs; the job re-checks a week on", async () => {

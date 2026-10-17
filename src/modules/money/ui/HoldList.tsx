@@ -46,7 +46,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 <span className="text-[12.5px] text-ink-2 leading-[1.4]">
                   <span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ?? "nobody yet"}</> : <>from {h.payer_name}</>}
                   {h.released_at && !w && <> · {h.state === "refunded" ? (h.refundPending ? "being returned" : "returned") : h.releasePending ? "released" : "paid"} {fmtDate(h.released_at, tz)}</>}
-                  {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} back to you</>}
+                  {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} credited to your Pantara balance</>}
                   {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}
                 </span>
                 {h.releasePending && (

@@ -27,8 +27,9 @@ describe("where a session began (SPEC §Settings · 3, design/22 A5)", () => {
   });
 
   it("reads the forwarded address and a CDN country only from the proxy TRUST_PROXY names", () => {
-    const h = bag({ "user-agent": CHROME_LINUX, "x-forwarded-for": "82.13.44.201, 10.0.0.1", "cf-ipcountry": "GB", "x-vercel-ip-country": "FR" });
-    expect(deviceFromHeaders(h, "forwarded")).toEqual({ ua: CHROME_LINUX, ip: "82.13.44.201", country: "GB" });
+    const h = bag({ "user-agent": CHROME_LINUX, "x-forwarded-for": "10.0.0.1, 82.13.44.201", "cf-ipcountry": "GB", "x-vercel-ip-country": "FR" });
+    expect(deviceFromHeaders(h, "forwarded", "cf-ipcountry")).toEqual({ ua: CHROME_LINUX, ip: "82.13.44.201", country: "GB" }); // the hop our proxy appended; the rest was typed
+    expect(deviceFromHeaders(h, "forwarded", undefined)).toEqual({ ua: CHROME_LINUX, ip: "82.13.44.201", country: null }); // no edge named: no country
     expect(deviceFromHeaders(h, "off")).toEqual({ ua: CHROME_LINUX, ip: null, country: null });
     expect(deviceFromHeaders(h, "vercel")).toEqual({ ua: CHROME_LINUX, ip: null, country: null }); // no x-vercel-id: not Vercel's proxy
     expect(deviceFromHeaders(bag({ "x-vercel-id": "x", "x-real-ip": "1.2.3.4", "x-vercel-ip-country": "FR" }), "vercel")).toEqual({ ua: "", ip: "1.2.3.4", country: "FR" });

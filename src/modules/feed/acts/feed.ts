@@ -26,8 +26,8 @@ export const post = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     if (input.jobId) {
-      const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility"]).where("id", "=", input.jobId).executeTakeFirst();
-      if (!j || j.company_id !== actor.companyId || j.visibility !== "public" || j.state !== "open") throw new Refused("Only your own open, public job can be posted to the feed.", "bad-job");
+      const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility", "direct"]).where("id", "=", input.jobId).executeTakeFirst();
+      if (!j || j.company_id !== actor.companyId || j.visibility !== "public" || j.direct || j.state !== "open") throw new Refused("Only your own open, public job can be posted to the feed.", "bad-job");
     }
     if (input.fieldId) { const f = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst(); if (!f) throw new Refused("That field is not on Pantara. Pick one from the list.", "bad-field"); }
     const id = uuidv7();
