@@ -66,6 +66,12 @@ for (const w of [
   await db().updateTable("persons").set({ password_hash: WALK_PW }).where("id", "=", pid).execute();
   const cid = await company(w.handle, w.co, "company", w.extra);
   await member(pid, cid, "owner"); await checked(pid, cid); await fields(cid, w.fields);
+  // an audit firm takes Security & Audit work only with a licence somebody outside it confirmed (the field's door); Halide's owner confirms it
+  if (w.handle === "kestrel-audits") {
+    const has = await db().selectFrom("licences").select("id").where("company_id", "=", cid).where("kind", "=", "audit-firm").executeTakeFirst();
+    const halide = await db().selectFrom("persons as p").innerJoin("memberships as m", "m.person_id", "p.id").select(["p.id", "m.company_id"]).where("p.email", "=", "demo-halide@demo.pantara.invalid").executeTakeFirst();
+    if (!has && halide) await db().insertInto("licences").values({ id: uuidv7(), company_id: cid, kind: "audit-firm", number: "AF-2026-0417", confirmed_by_person_id: halide.id, confirmed_by_company_id: halide.company_id, confirmed_at: new Date() }).execute();
+  }
 }
 
 // the demo companies' owners on the same password: sign in as the other side of a job
