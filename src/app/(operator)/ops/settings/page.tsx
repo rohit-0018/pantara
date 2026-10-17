@@ -10,8 +10,9 @@ export const metadata = { title: "Host settings" };
 export default async function HostSettings() {
   const reach = await dbReachable();
   const settings = hostSettings();
-  const all = await plans();
-  const bank = await platformText("bank_details");
+  // with the database away these two would throw and hide the one line that says so
+  const all = reach.ok ? await plans() : [];
+  const bank = reach.ok ? await platformText("bank_details") : null;
   const missing = settings.filter((s) => s.required && !s.present);
   return (
     <Room>
@@ -29,14 +30,14 @@ export default async function HostSettings() {
           </div>
         ))}
       </div>
-      <div className="mt-8">
+      {reach.ok && <div className="mt-8">{/* never an empty form over details that could not be read: saving it would wipe them */}
         <Meta>{PLATFORM_TEXTS.bank_details.label}</Meta>
         <p className="text-[13px] text-ink-3 mt-1">{PLATFORM_TEXTS.bank_details.hint}</p>
         <ActForm action={setPlatformTextAction} submit="Save bank details" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
           <input type="hidden" name="key" value="bank_details" />
           <Field label="Account details, as the payer should read them"><Textarea name="value" defaultValue={bank ?? ""} rows={3} maxLength={1000} placeholder="Pantara Ltd · sort code 12-34-56 · account 12345678 · IBAN GB00 …" /></Field>
         </ActForm>
-      </div>
+      </div>}
       <div className="mt-8">
         <Meta>Plans · what each costs and allows</Meta>
         <p className="text-[13px] text-ink-3 mt-1">Prices are in pence. Companies on a plan feel a change on their next act; nothing is cached.</p>

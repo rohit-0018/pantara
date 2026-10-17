@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
+import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
@@ -52,11 +53,13 @@ export default async function Home() {
   const fresh = !!work && work.rows.length === 0 && (!record || record.confirmed === 0);
   const steps = fresh && actor.companyId ? await firstSteps(actor.personId, actor.companyId) : null;
   const solo = actor.companyKind === "individual";
+  // a viewer or a restricted company is not offered doors that refuse on the far side; the banner above every page says why (G.md D4, D11)
+  const canPost = allowed(actor, "job.post", null);
   const todo = steps ? [
     { done: actor.verified, what: "Confirm your email", why: "Posting and messaging open with the code.", href: "/verify", act: "Enter the code" },
     { done: steps.identity === "passed", what: "Get your identity checked", why: steps.identity === "started" ? "Under review: a person at Pantara checks it and you hear by email." : "Taking work needs it. A person reviews it.", href: "/settings#verification", act: steps.identity === "started" ? "See where it is" : "Start the check" },
     { done: steps.description && steps.location && steps.fields, what: solo ? "Fill in your record" : "Fill in the company's record", why: `Still to add: ${[!steps.description && "a description of a sentence or two", !steps.location && "where you are", !steps.fields && "your fields"].filter(Boolean).join(", ")}. Each adds 5 to the score.`, href: "/settings#company", act: "Fill it in" },
-    { done: false, what: "Post or take a first job", why: "Your record starts with the first job both sides tick.", href: "/jobs/new", act: "Post a job", alt: { href: "/market", act: "Find work" } },
+    { done: false, what: "Post or take a first job", why: "Your record starts with the first job both sides tick.", href: canPost.ok ? "/jobs/new" : "/market", act: canPost.ok ? "Post a job" : "Find work", alt: canPost.ok ? { href: "/market", act: "Find work" } : undefined },
   ] : null;
   const settled = p.settled.find((s) => s.currency === actor.settings.currency) ?? p.settled[0] ?? null;
   const otherSettled = p.settled.filter((s) => s !== settled).reduce((t, s) => t + s.n, 0);
@@ -91,8 +94,9 @@ export default async function Home() {
             <p className="text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]">You name the price. You name the deadline. Nobody else does.</p>
             <div className="flex gap-3 flex-wrap">
               <ButtonLink href="/market">Browse the market</ButtonLink>
-              <ButtonLink href="/studio" tone="quiet">Describe what you need</ButtonLink>
+              {canPost.ok && <ButtonLink href="/studio" tone="quiet">Describe what you need</ButtonLink>}
             </div>
+            {!canPost.ok && actor.companyId && actor.companyState !== "restricted" && <p className="text-[13px] text-oink-2">{canPost.why}</p>}
             {work && (
               <Link href="/work" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border border-oline px-4 py-2 text-[13px] text-oink-2 hover:text-oink max-w-full">
                 <b className="text-oink">{actor.companyName ?? "Your company"}</b>

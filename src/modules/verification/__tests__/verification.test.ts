@@ -35,7 +35,7 @@ describe("verification", () => {
     expect((await outbox(me.email)).map((m) => m.template)).toContain("notification");
 
     expect(await startCheck({ kind: "person" }, { actor })).toMatchObject({ ok: false, code: "already-passed" });
-    expect(await recordResult({ checkId: row.id, result: "failed" }, { actor: opActor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect(await recordResult({ checkId: row.id, result: "failed", notes: "Too late now" }, { actor: opActor })).toMatchObject({ ok: false, code: "already-decided" });
   });
 
   it("a failed check can be started again and the reason is kept", async () => {
@@ -44,7 +44,12 @@ describe("verification", () => {
     const a = await startCheck({ kind: "person" }, { actor });
     if (!a.ok) throw new Error(a.says);
     const op = await actorFor((await makePerson({ operator: true })).id);
+    // G.md D10: a fail needs the reason the member is shown; without one nothing is recorded
+    expect(await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed" }, { actor: op })).toMatchObject({ ok: false, code: "input", says: expect.stringMatching(/why it did not pass/) });
+    expect(await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "  " }, { actor: op })).toMatchObject({ ok: false, code: "input" });
+    expect((await checksFor(me.id, null))[0]).toMatchObject({ state: "started" });
     await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "Document expired" }, { actor: op });
+    expect((await db().selectFrom("notifications").select("body").where("person_id", "=", me.id).where("kind", "=", "identity.failed").executeTakeFirstOrThrow()).body).toBe("Document expired");
     const rows = await checksFor(me.id, null);
     expect(rows[0]).toMatchObject({ state: "failed", notes: "Document expired" });
     expect((await startCheck({ kind: "person" }, { actor })).ok).toBe(true);

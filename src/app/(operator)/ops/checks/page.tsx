@@ -25,7 +25,7 @@ export default async function Checks() {
                 {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
                 <div className="flex gap-2 mt-3 flex-wrap items-start">
                   <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>
-                  <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why (shown to them)"><Textarea name="notes" rows={2} maxLength={1000} /></Field></ActForm>
+                  <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why it did not pass (shown to them)"><Textarea name="notes" rows={2} minLength={3} maxLength={1000} required /></Field></ActForm>
                 </div>
               </Card>
             ))}

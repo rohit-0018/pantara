@@ -19,8 +19,8 @@ export default async function Societies() {
   const grid = "grid gap-3.5 grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start";
   return (
     <div className="grid gap-11 pt-2">
-      <Doors d={d} canStart={!!actor?.companyId} />
-      {d.rooms.length === 0 ? <EmptyState title="No societies yet" what="Start the first: say what it is for and set its door." next={actor?.companyId ? { label: "Start a society", href: "/societies/new" } : { label: "Join Pantara", href: "/join" }} /> : (
+      <Doors d={d} canStart={canAct.ok} />
+      {d.rooms.length === 0 ? <EmptyState title="No societies yet" what="Start the first: say what it is for and set its door." next={canAct.ok ? { label: "Start a society", href: "/societies/new" } : actor?.companyId ? undefined : { label: "Join Pantara", href: "/join" }} /> : (
         <>
           <section id="mine" className="grid gap-3.5 scroll-mt-20">
             <H>Your rooms</H>

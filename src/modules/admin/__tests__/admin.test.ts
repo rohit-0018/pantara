@@ -27,6 +27,7 @@ describe("faults", () => {
     const again = await recordFault({ route: "page", message: "boom at /x" });
     expect(code).toMatch(/^PT-[A-Z2-9]{6}$/);
     expect((await faults({ code })).map((f) => f.code)).toEqual([code]);
+    expect((await faults({ code })).map((f) => f.count)).toEqual([2]); // G.md D13: the searched fault shows the repeats seen and clear will act on
     expect((await faults()).map((f) => f.code)).toContain(again);
     expect((await faults()).find((f) => f.code === again)).toMatchObject({ count: 2, codes: [again, code] }); // the repeat is one row with a count
     const alerts = await db().selectFrom("notifications").selectAll().where("person_id", "=", op.id).where("kind", "=", "fault.new").execute();
@@ -136,6 +137,10 @@ describe("invite links", () => {
     expect((await revokeInviteLink({ linkId: twoShows.id }, { actor: op })).ok).toBe(true);
     const j3 = await join({ email: `inv3-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv3-${suffix}`, companyName: "Too Late", inviteCode: twoShows.code, device: { ...device, ip: "10.9.0.3" } }, { actor: null });
     expect(j3).toMatchObject({ ok: false, code: "invite" });
+    if (!j3.ok) { expect(j3.says).toMatch(/withdrawn/); expect(j3.says).not.toMatch(/invite-only/); } // G.md D8: the reason, not invite-only on a host that is open
+    const j4 = await join({ email: `inv4-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv4-${suffix}`, companyName: "Typo Co", inviteCode: "no-such-code", device: { ...device, ip: "10.9.0.4" } }, { actor: null });
+    expect(j4).toMatchObject({ ok: false, code: "invite" });
+    if (!j4.ok) expect(j4.says).toMatch(/does not match/);
     expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.makeInviteLink", "admin.revokeInviteLink"]));
   });
 

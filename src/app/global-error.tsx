@@ -1,5 +1,5 @@
 "use client";
-// The page under the root layout failed (the layout itself reads the session, so a database fault lands here).
+// The root layout itself failed. A database outage no longer lands here: the layout catches it and says so (ui/DbDown.tsx).
 // Plain HTML on purpose: nothing from the app can be trusted to render. The fault is recorded by the server log.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
