@@ -142,6 +142,9 @@ describe("invite links", () => {
     expect(j4).toMatchObject({ ok: false, code: "invite" });
     if (!j4.ok) expect(j4.says).toMatch(/does not match/);
     expect((await auditLog()).map((a) => a.action)).toEqual(expect.arrayContaining(["admin.makeInviteLink", "admin.revokeInviteLink"]));
+    // the audit row is immutable for whatever role the app connects as (SPEC §Administration · U5; 0023)
+    await expect(db().updateTable("admin_actions").set({ reason: "rewritten" }).where("action", "=", "admin.makeInviteLink").execute()).rejects.toThrow(/never edited or deleted/);
+    await expect(db().deleteFrom("admin_actions").where("action", "=", "admin.makeInviteLink").execute()).rejects.toThrow(/never edited or deleted/);
   });
 
   it("a mail that fails five times is a failed row the operator sees on the platform page", async () => {

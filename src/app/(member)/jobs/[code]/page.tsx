@@ -94,7 +94,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const closedTicks = (job.state === "confirmed" || job.state === "paid") && !decided; // a decided dispute met nothing by ticks
   const live = ["open", "accepted", "delivered"].includes(job.state);
   const holder = job.holder_name ?? "the holder";
-  const visibleTo = job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society";
+  // a direct offer is seen by the two sides and the companies it was offered to, whatever its stored visibility (design/22 C6)
+  const visibleTo = job.direct ? "the poster and the companies it was offered to" : job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society";
   const days = job.deadline ? daysTo(job.deadline) : null;
 
   // ── what is left before it pays, at the door: every criterion, the delivery, the two ticks, the release ──
@@ -198,7 +199,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {job.withdrawn_reason && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
               <JobSituation job={job} hold={seeMoney ? hold : null} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />
               {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
-              {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
+              {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · {job.state === "handed_back" ? "it stays open for what was said; they no longer hold the job" : "it opened on acceptance, with both parties"}</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {job.state === "handed_back" ? "handed back by" : "held by"} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
               {primary && <div className="pt-1"><Link href={primary.href} className="inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold">{primary.label}</Link></div>}
             </div>

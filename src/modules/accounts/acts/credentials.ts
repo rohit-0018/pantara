@@ -45,11 +45,13 @@ export const changeEmail = defineAct({
     await checkPassword(tx, actor.personId, input.password);
     if (input.email === actor.email) throw new Refused("That is already your address.", "same");
     const taken = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
-    if (taken) throw new Refused("That address already has an account.", "taken");
     const v = await within("code.person", actor.personId);
     if (!v.ok) throw new Refused(v.says, "rate-limited");
     await tx.updateTable("persons").set({ email_pending: input.email }).where("id", "=", actor.personId).execute();
-    await issueCode(tx, actor.personId, "change_email", input.email, "change-email-code");
+    // an address that already has an account gets the same answer as any other, so this screen cannot test who is a member; its owner is
+    // told by mail instead and no code is sent to it (the same rule as Join and the verify-step correction; design/22 A10)
+    if (taken) await queueMail(tx, { to: input.email, template: "already-registered", data: {} });
+    await issueCode(tx, actor.personId, "change_email", input.email, "change-email-code", { withhold: !!taken });
     await emit({ name: "email.change_requested", subjectType: "person", subjectId: actor.personId });
     return did(`A code is on its way to ${input.email}. Your address changes when you enter it.`, { href: "/settings#account" });
   },
@@ -66,6 +68,8 @@ export const confirmEmailChange = defineAct({
     const p = await tx.selectFrom("persons").select(["email", "email_pending"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
     const next = targetEmail ?? p.email_pending;
     if (!next) throw new Refused("There is no address change waiting.", "nothing-pending");
+    const owner = await tx.selectFrom("persons").select("id").where("email", "=", next).where("id", "<>", actor.personId).executeTakeFirst();
+    if (owner) throw new Refused("That address cannot be used for this account. Pick another.", "taken"); // taken since the code went out
     await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
     await queueMail(tx, { to: p.email, template: "email-change-notice", data: { newEmail: next } });
     await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });

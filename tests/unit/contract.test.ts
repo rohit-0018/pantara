@@ -92,7 +92,7 @@ describe("act files", () => {
 
   it("every notification href points at a route that exists", () => {
     // @spec §Notifications · 6, U5
-    const routes = walk(join(SRC, "app")).filter((f) => /\/(page|route)\.tsx?$/.test(f)).map((f) => f.replace(SRC + "/app", "").replace(/\/\((public|member|operator)\)/g, "").replace(/\/(page|route)\.tsx?$/, "") || "/");
+    const routes = walk(join(SRC, "app")).filter((f) => /\/(page|route)\.tsx?$/.test(f)).map((f) => f.replace(SRC + "/app", "").replace(/\/\([a-z-]+\)/g, "") /* every route group, (list) too */.replace(/\/(page|route)\.tsx?$/, "") || "/");
     const matches = (href: string) => {
       const path = href.replace(/[?#].*$/, "");
       return routes.some((r) => { const re = new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+").replace(/\//g, "\\/") + "$"); return re.test(path); });
