@@ -86,3 +86,19 @@ Known and left:
 - The holder ticks twice: Mark delivered, then the tick. That is per SPEC (two ticks close a job).
 
 Local lesson: `npm run journeys` rebuilds `.next`. Restart a `next start` server after every journey run, or its CSS chunks return 500.
+
+## Morning round (2026-10-17, from Rohit's Faults screenshot)
+
+The Faults list showed the same two lines every hour. Cause, and what the folded list then exposed:
+
+| Fault on the host | Cause | Fix |
+|---|---|---|
+| "hold … (manual) has been asked 24 times", every hour | the hourly payment check stopped asking at 24, so the count stayed 24 and `=== 24` fired each pass; and it asked the manual rail at all, which always waits on a person | manual and USDC holds are left to /ops/money (Releases to confirm, Refunds to send); a rail that never confirms is faulted once per hold (34b52a8) |
+| `admin.setPlatformText`: invalid input syntax for type uuid, 4 times | the audit row took the key `bank_details` as its uuid subject, so bank details could never be saved | the platform (nil uuid) is the subject, the key is in data; unit test (05f9120) |
+| `accounts.updateProfile`: invalid byte 0x00 | Postgres text cannot hold NUL | every act drops NUL from string input; unit test (05f9120) |
+| React #441 on /network (BigInt NaN) and /settings (body over 1 MB) | server render errors seen through the client | already fixed in 297ecbe (16 Oct 21:35); the faults predate it; /network?min=abc etc. checked on the host |
+| `studio.postPlan` raw zod JSON | a refusal thrown as an error | already a refusal (QA row 35); the faults predate it |
+
+The Faults page itself: the same fault repeated is one row with a count and a first → last time; Mark seen and Clear act on the fault and its repeats; a fault about a hold says "the money held for job J-…" and links the job; the find bar no longer squeezes. The operator's bar says "Operator", not "not in a company". On a phone, More opens a sheet with a backdrop (tap outside closes it), a heading, bigger rows, and the tab reads Close.
+
+Local note: in the journeys run the restore drill reports "jobs_queue has more rows restored than live"; it restores the newest backup file on disk, which comes from a larger local database. The host drill passes.
