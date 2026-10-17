@@ -24,7 +24,7 @@ function Meter({ label, used, cap, over, sub }: { label: string; used: number; c
   );
 }
 
-export function Hero({ all, me, live, canCancel, holders }: { all: PlanRow[]; me: Mine; live: Sub | undefined; canCancel: boolean; holders: Holders }) {
+export function Hero({ all, me, live, canCancel, holders, bank = null }: { all: PlanRow[]; me: Mine; live: Sub | undefined; canCancel: boolean; holders: Holders; /** the account a plan transfer is paid into */ bank?: string | null }) {
   const mine = all.find((p) => p.code === me.plan.code);
   const keys: CapKey[] = ["open_jobs", "projects", "rooms"];
   const full = keys.filter((k) => me.usage[k] >= me.plan.caps[k]);
@@ -44,7 +44,7 @@ export function Hero({ all, me, live, canCancel, holders }: { all: PlanRow[]; me
       {live && (
         <div className="rounded-[20px] bg-surface text-ink p-4 md:p-5 grid gap-2">
           <div className="flex items-center gap-2 flex-wrap text-[14px]"><Pill>{stateWord("plan", live.state)}</Pill><b>{live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1)}</b>{pendingPlan && <span className="text-ink-2">· {price(pendingPlan)}</span>}</div>
-          {live.state === "pending" && <p className="text-[13.5px] text-ink-2">{live.rail === "stripe" ? "Pay by card from the link you were sent" : <>Pay by bank transfer quoting <Mono className="text-ink font-semibold">{live.rail_ref ?? ""}</Mono></>}. It starts when {live.rail === "stripe" ? "the payment clears" : "an operator confirms it arrived"}.</p>}
+          {live.state === "pending" && <p className="text-[13.5px] text-ink-2">{live.rail === "stripe" ? "Pay by card from the link you were sent" : <>Pay by bank transfer quoting <Mono className="text-ink font-semibold">{live.rail_ref ?? ""}</Mono>{bank ? <> into {bank}</> : <>; the account to pay into has not been published yet, so ask support for it</>}</>}. It starts when {live.rail === "stripe" ? "the payment clears" : "an operator confirms it arrived"}.</p>}
           {live.state !== "pending" && live.rail_ref && <p className="text-[12.5px] text-ink-2">Reference <Mono>{live.rail_ref}</Mono></p>}
           {canCancel && <ActForm action={cancelPlanAction} submit={live.state === "pending" ? "Withdraw the request" : "Cancel the plan"} tone="line" className="[&>div]:mt-1"><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}
         </div>

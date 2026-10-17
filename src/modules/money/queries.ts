@@ -57,7 +57,7 @@ export async function dashboard(companyId: string) {
     toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested, beingSent, paidInHeld, heldForYouNow,
     direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.paidMinor),
       paidInHeld: sum(paidInHeld, (r) => r.amount), heldForYouNow: sum(heldForYouNow, (r) => r.amount),
-      sendingToYou: sum(beingSent.filter((r) => !r.iAmPayer), (r) => r.payeeMinor ?? r.amount), sendingFromYou: sum(beingSent.filter((r) => r.iAmPayer), (r) => r.amount) },
+      sendingToYou: sum(beingSent.filter((r) => !r.iAmPayer), (r) => r.payeeMinor ?? r.amount), sendingFromYou: sum(beingSent.filter((r) => r.iAmPayer), (r) => r.paidMinor) }, // a split sends only the share; the rest is the payer's again
     totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.paidMinor : (r.payeeMinor ?? 0n)) },
     available, invoices, payouts, destinations,
   };

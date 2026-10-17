@@ -84,8 +84,8 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", s.company_id).where("reason", "like", `grant:${month}%`).executeTakeFirstOrThrow();
   const topUp = plan.credits_monthly - Number(grants.n);
   if (topUp > 0) {
-    const last = await tx.selectFrom("credit_ledger").select("balance_after").where("company_id", "=", s.company_id).orderBy("at", "desc").limit(1).executeTakeFirst();
-    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: topUp, balance_after: (last?.balance_after ?? 0) + topUp, reason: `grant:${month}:${s.plan_code}` }).execute();
+    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${s.company_id}`.execute(tx); // the ledger's sum, never the newest row's
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: topUp, balance_after: (sum.rows[0]?.bal ?? 0) + topUp, reason: `grant:${month}:${s.plan_code}` }).execute();
   }
   if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });

@@ -118,8 +118,10 @@ export const edit = defineAct({
     if (changed.price || changed.currency || changed.paymentTerms) {
       // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
       // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)
-      const hold = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "in", ["pending", "held", "frozen"]).executeTakeFirst();
+      const hold = await tx.selectFrom("holds").select(["state", "rail_ref"]).where("job_id", "=", job.id).where("state", "in", ["pending", "held", "frozen"]).executeTakeFirst();
       if (hold && hold.state !== "pending") throw new Refused("The money for this job is already held at its price, so the price, currency and payment terms stay as they are. Withdraw and re-post to change them; the held money is returned.", "funded");
+      // once the payer holds a reference for the old amount, money may already be on its way: a new price would void it quietly (verify N2)
+      if (hold?.rail_ref && changed.price) throw new Refused("You already have payment instructions for this job at its price, and money may be on its way, so the price stays as it is. Withdraw and re-post to change it.", "instructions-given");
       if (hold && (changed.currency || changed.paymentTerms)) throw new Refused("This job already asks you to pay into a hold, so its currency and payment terms stay as they are; the price can still change. Withdraw and re-post to change them.", "hold-terms");
     }
     if (merged.visibility === "society" && merged.societyId !== job.society_id) {

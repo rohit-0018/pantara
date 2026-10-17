@@ -51,7 +51,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 </span>
                 {h.releasePending && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
-                    Released · {h.iAmPayer ? `released to ${h.payee_name ?? "the holder"}; Pantara is confirming it` : "in your balance; Pantara is confirming it"}
+                    {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara is confirming it`) : "in your balance; Pantara is confirming it"}
                   </span>
                 )}
                 {w && (
@@ -65,7 +65,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />
                 {/* the payee's figures are net of the fee, the invoice gross: say which this one is */}
                 {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the {pct}fee</span>}
-                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.payeeMinor && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">after the {pct}fee on {fmt(h.amount, h.currency)}</span>}
+                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.payeeMinor && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">after the {pct}fee on {fmt(h.state === "split" ? h.paidMinor : h.amount, h.currency)}{h.state === "split" ? ", your share of the split" : ""}</span>}
                 {!h.iAmPayer && h.payeeMinor === null && pct && (h.state === "held" || h.state === "frozen") && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">before the {pct}fee</span>}
               </span>
             </li>

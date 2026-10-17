@@ -1,5 +1,6 @@
 // The operator's money queue (design/08; design/21): the queues that wait on a person first, each item as amount, who to whom and
 // the one thing to do, with its form under it. Empty queues fold into one line instead of a block that says None.
+import { cardOn } from "@/core/rail-words";
 import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
 import Link from "next/link";
@@ -56,7 +57,7 @@ export default async function OpsMoney() {
       <PRoom>
         <Label>Operator · money</Label>
         <h1 className="font-display font-[800] text-[36px] md:text-[52px] leading-[0.95] tracking-[-0.04em] mt-2">{total === 0 ? "No money waits on you." : <>{total} money {total === 1 ? "task waits" : "tasks wait"} on you.</>}</h1>
-        <p className="mt-3 text-[14px] text-ink-2 max-w-[70ch]">Card payments move on their own. Bank transfers and USDC move only when you record them here, and every entry you record is audited.</p>
+        <p className="mt-3 text-[14px] text-ink-2 max-w-[70ch]">{cardOn() ? "Card payments move on their own. " : ""}Bank transfers and USDC move only when you record them here, and every entry you record is audited.</p>
         <nav aria-label="Queues" className="mt-5 flex gap-2 flex-wrap">
           {queues.filter((x) => x.n > 0).map((x) => <a key={x.id} href={`#${x.id}`} className="rounded-full bg-sunk px-3 py-1.5 text-[13px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: x.hue }} />{x.title}<span className="font-mono">{x.n}</span></a>)}
         </nav>

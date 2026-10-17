@@ -144,7 +144,8 @@ export const confirm = defineAct({
     const other = actor.companyId === job.company_id ? job.holder_company_id! : job.company_id;
     if (Number(both.n) < 2) {
       await tellCompany(tx, other, { category: "jobs", kind: "job.confirmed_by", title: `${actor.companyName ?? "The other side"} confirmed ${job.code}`, body: "Your confirmation settles it.", href: `/jobs/${job.code}` });
-      return did("Confirmed on your side. It settles when the other side confirms too.", { href: `/jobs/${job.code}` });
+      const h = await tx.selectFrom("holds").select(["state", "rail"]).where("job_id", "=", job.id).executeTakeFirst();
+      return did(h && h.state === "held" && h.rail !== "stripe" ? "Confirmed on your side. When the other side confirms, the held money is released and an operator confirms it into the holder's Pantara balance." : "Confirmed on your side. It settles when the other side confirms too.", { href: `/jobs/${job.code}` });
     }
     const now = new Date();
     await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", job.id).execute();

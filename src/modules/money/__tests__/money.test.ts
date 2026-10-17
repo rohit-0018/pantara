@@ -231,6 +231,8 @@ describe("held funds on the manual rail", () => {
     expect(await edit({ jobId: out.jobId, paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
     expect((await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).ok).toBe(true);
     expect((await holdForJob(out.jobId))!).toMatchObject({ state: "pending", amount: 120000n, currency: "GBP" });
+    await fundHold({ holdId: (await holdForJob(out.jobId))!.id }, { actor: poster.actor }); // the payer now holds a reference for £1,200
+    expect(await edit({ jobId: out.jobId, price: "90000" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "instructions-given" });
   });
 
   it("payouts: a destination pays out only its own currency and only what is available; settling books the ledger", async () => {

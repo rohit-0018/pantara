@@ -33,7 +33,7 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
         <div className="rounded-[24px] p-6 grid gap-2 content-start" style={{ background: MONEY_HUE.room, color: MONEY_HUE.deep }}>
           <h2 id="payouts-h" className="font-display font-[800] text-[22px] tracking-[-0.03em]">Ready to pay out</h2>
           <div className="flex gap-4 flex-wrap items-baseline">{avail.length ? avail.map(([c, v]) => <Money key={c} minor={v} currency={c} size={44} weight={800} />) : <Money minor={0n} currency={d.lead?.currency ?? "GBP"} size={44} weight={800} />}</div>
-          <p className="text-[13.5px] leading-[1.45]">What was paid to you{asked ? <>, less {asked} you have already asked for</> : ""}. Each account pays out in its own currency.</p>
+          <p className="text-[13.5px] leading-[1.45]">What is yours in Pantara: paid to you, and any share of a split credited back{asked ? <>, less {asked} you have already asked for</> : ""}. Each account pays out in its own currency.</p>
         </div>
         <div className={card}>
           <Label>Send it to your bank</Label>

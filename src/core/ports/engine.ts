@@ -60,9 +60,10 @@ export async function creditBalance(tx: Tx, companyId: string): Promise<number> 
   const granted = await tx.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", `grant:${month}`).executeTakeFirst();
   if (!granted) {
     const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_monthly").where("companies.id", "=", companyId).executeTakeFirst();
-    const last = await tx.selectFrom("credit_ledger").select("balance_after").where("company_id", "=", companyId).orderBy("at", "desc").limit(1).executeTakeFirst();
+    // the running balance is the sum of the ledger, never the newest row's: two rows can share a timestamp (verify N4)
+    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
     const grant = plan?.credits_monthly ?? 0;
-    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: grant, balance_after: (last?.balance_after ?? 0) + grant, reason: `grant:${month}` }).execute();
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: grant, balance_after: (sum.rows[0]?.bal ?? 0) + grant, reason: `grant:${month}` }).execute();
   }
   const r = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
   return r.rows[0]?.bal ?? 0;

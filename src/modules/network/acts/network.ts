@@ -26,7 +26,7 @@ export const askIntroduction = defineAct({
     const target = await tx.selectFrom("companies").select("name").where("id", "=", input.toCompanyId).executeTakeFirstOrThrow();
     const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", input.viaCompanyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
     for (const p of people) await notify(tx, { personId: p.person_id, companyId: input.viaCompanyId, category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company"} asks you for an introduction to ${target.name}`, body: input.body, href: `/inbox/requests#${id}`, eventId: ev.id });
-    return did("Asked. It arrives in their inbox as one request; if they agree, a room with the three of you opens.", { href: "/inbox/requests", shows: { requestId: id } });
+    return did("Asked. It arrives in their inbox as one request; if they pass it on and the company you want to reach says yes, a room with the three of you opens.", { href: "/inbox/requests", shows: { requestId: id } });
   },
 });
 

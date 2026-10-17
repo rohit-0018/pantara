@@ -50,7 +50,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
                   <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
                   {/* each rail's own instruction; a card payment carries no reference to quote */}
                   {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
-                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> to the address in the instructions; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> to the address under Show instructions again; an operator confirms receipt.</span>}
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">

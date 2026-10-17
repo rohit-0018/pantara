@@ -2,6 +2,7 @@
 // the queues). Money moves only where an operator confirms it, so the money strip says at each step whose move it is.
 import Link from "next/link";
 import { viewer } from "@/core/session";
+import { env } from "@/core/env";
 import { fmtDateTime } from "@/core/when";
 import { opsCounts, opsBoard, dbReachable, platformText } from "@/modules/admin/queries";
 import { PRoom, Label, H, Fig, Money, Journey, cx } from "@/ui/proto";
@@ -29,11 +30,12 @@ function Amount({ list, size = 17 }: { list: Amounts | undefined; size?: number 
 export default async function OpsHome() {
   const reach = await dbReachable();
   if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
-  const [c, b, me, bank] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details")]);
+  const [c, b, me, bank, usdc] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address")]);
   const step = (k: string) => b.steps[k];
   const queues = [
     // a payer funding by bank transfer is told to ask support for the account until this is set (walkthrough 2026-10-17)
     ...(bank ? [] : [{ label: "Bank details to publish", n: 1, href: "/ops/settings", says: "Payers choosing bank transfer see no account to pay into. Publish the account on Host settings." }]),
+    ...(usdc || env().USDC_TREASURY_ADDRESS ? [] : [{ label: "USDC address to publish", n: 1, href: "/ops/settings", says: "Payers funding a USDC job see no address to send to. Publish it on Host settings." }]),
     { label: "Transfers to look for", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer has the payment instructions. Nothing is held until money arrives and you confirm it." },
     { label: "Money to confirm or send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Releases to confirm into balances; refunds and payouts to send to a bank, each with its reference." },
     { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },
