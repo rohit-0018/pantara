@@ -441,6 +441,8 @@ export interface JobDrafts {
 export interface JobInvitations {
   company_id: string;
   created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
   id: string;
   invited_by: string;
   job_id: string;
@@ -1043,6 +1045,8 @@ export interface SocietyApplications {
 export interface SocietyInvites {
   company_id: string;
   created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
   id: string;
   invited_by: string;
   society_id: string;

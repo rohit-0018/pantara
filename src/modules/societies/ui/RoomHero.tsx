@@ -7,6 +7,7 @@ import { ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
+import { noun } from "@/ui/words";
 import { DoorMark, Seat, doorSpec, doorWord } from "./door";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -36,8 +37,8 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-5">
           <Fig value={s.member_count} label="in the room" />
-          <Fig value={s.produced.jobs} label="jobs its members completed" sub="confirmed work, not what they say" />
-          <Fig value={s.produced.fields} label="fields covered" />
+          <Fig value={s.produced.jobs} label={`${noun(s.produced.jobs, "job")} its members completed`} sub="confirmed work, not what they say" />
+          <Fig value={s.produced.fields} label={`${noun(s.produced.fields, "field")} covered`} />
           {s.produced.gbp ? <Fig value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume (GBP)" sub={fmt(s.produced.gbp, "GBP")} /> : null}
         </div>
       </div>

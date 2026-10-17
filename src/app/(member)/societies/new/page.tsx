@@ -44,7 +44,7 @@ export default async function NewSociety() {
                 <Field label="Door"><Select name="kind" defaultValue="open"><option value="open">open</option><option value="score_min">score bar</option><option value="field">confirmed work in a field</option><option value="invite">invitation</option><option value="vote">vote of members</option></Select></Field>
                 <Field label="Score bar (if score)"><Input name="min" type="number" min={0} max={100} defaultValue={50} /></Field>
                 <Field label="Field (if field)"><Select name="fieldId">{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
-                <Field label="Votes needed (if vote)"><Input name="threshold" type="number" min={1} max={50} defaultValue={3} /></Field>
+                <Field label="Votes needed (if vote)" hint="The room starts with one member, you: more votes than members cannot be reached until others join. Raise it from Running the room as it grows."><Input name="threshold" type="number" min={1} max={50} defaultValue={1} /></Field>
               </div>
             </ActForm>
           </div>

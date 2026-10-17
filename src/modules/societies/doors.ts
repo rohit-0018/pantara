@@ -25,8 +25,8 @@ const evaluators: Record<string, Evaluator> = {
     return { clears: !!inv, auto: false, says: inv ? "You are invited; the runners decide." : "This room is by invitation.", wouldPass: inv ? "" : "Ask a runner of the room for an invitation." };
   },
   async vote(_q, _c, _s, p) {
-    const needs = Number(p.threshold ?? 3);
-    return { clears: true, auto: false, says: `Members vote; ${needs} votes for admit you.`, wouldPass: "" };
+    const needs = Number(p.threshold ?? 1);
+    return { clears: true, auto: false, says: needs === 1 ? "Members vote; one vote in favour admits you." : `Members vote; ${needs} votes in favour admit you.`, wouldPass: "" };
   },
 };
 

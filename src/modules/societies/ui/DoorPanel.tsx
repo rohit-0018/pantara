@@ -14,7 +14,7 @@ export function DoorPanel({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   return (
     <section className="rounded-[20px] p-6 grid gap-3.5" style={clears ? { background: "var(--color-verified-room)", color: "var(--color-verified-deep)" } : { background: "var(--color-surface)" }}>
       <Label tone={clears ? "var(--color-verified-deep)" : undefined}>The door</Label>
-      {s.myApplication?.state === "waiting" ? <span className="text-[15px] font-semibold">your application is in the queue</span> : s.myApplication?.state === "refused" ? <span className="text-[15px]">Refused: {s.myApplication.reason ?? "no reason written"}.</span> : null}
+      {s.myApplication?.state === "waiting" ? <span className="text-[15px] font-semibold">your application is in the queue</span> : s.myApplication?.state === "refused" ? <span className="text-[15px]">Refused: {(s.myApplication.reason ?? "no reason written").replace(/[.!?\s]+$/, "")}.</span> : null}
       {v && <span className="text-[15px] leading-[1.5]">{v.says}</span>}
       {g && (
         <div className="grid gap-1.5 max-w-[460px]">
