@@ -8,6 +8,11 @@ export function roleAtLeast(actor: Actor, role: Role): boolean {
   return actor.role !== null && RANK[actor.role] >= RANK[role];
 }
 
+/** A company's state reason, ready to sit mid-sentence: the operator's own full stop is dropped so it never reads ".." (G.md D12). */
+export function stateReason(actor: Pick<Actor, "companyStateReason">): string {
+  return (actor.companyStateReason ?? "").trim().replace(/[.!?\s]+$/, "") || "no reason was recorded";
+}
+
 export type Rule<S> = (ctx: { actor: Actor; subject: S }) => true | string;
 
 /** A rule returns true, or the sentence that explains the refusal. */
@@ -34,7 +39,7 @@ export const rules = {
   // ── jobs (SPEC §Posting · 1, §A job · 9, U1) ──
   "job.post": (({ actor }) => {
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can post work.";
-    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Posting is off until an operator lifts it; appeal from Help.`;
+    if (actor.companyState === "restricted") return `Your company is restricted: ${stateReason(actor)}. Posting is off until an operator lifts it; appeal from Help.`;
     return true;
   }) as Rule<unknown>,
   "job.poster": (({ actor, subject }) => {
@@ -55,7 +60,7 @@ export const rules = {
   "job.accept": (({ actor, subject }) => {
     if (subject.companyId === actor.companyId) return "You posted this job; you cannot hold it too.";
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can accept work.";
-    if (actor.companyState === "restricted") return `Your company is restricted: ${actor.companyStateReason ?? "no reason recorded"}. Accepting is off until that is lifted.`;
+    if (actor.companyState === "restricted") return `Your company is restricted: ${stateReason(actor)}. Accepting is off until that is lifted.`;
     if (!subject.identityPassed) return "Pass an identity check before accepting work (Settings → Verification).";
     if (subject.fieldId === "CP" && !subject.investorPassed) return "Capital jobs need a passed investor check for your company (Settings → Verification).";
     if (subject.requiresLicence && !subject.hasLicence) return `This field needs a confirmed ${subject.requiresLicence} licence on your record.`;

@@ -6,6 +6,7 @@ import { audit } from "@/core/audit";
 import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { fileReport } from "@/core/reports";
+import { changeMemberState } from "@/modules/admin/acts/members";
 import { AppealInput, ReportCompanyInput, DecideAppealInput } from "../schema";
 
 export const reportCompany = defineAct({
@@ -20,7 +21,7 @@ export const reportCompany = defineAct({
     if (!c) throw new Refused("No such company.", "not-found");
     const id = await fileReport(tx, actor, "company", c.id, input.reason, input.evidence ? { evidence: input.evidence } : null, c.id);
     await emit({ name: "report.filed", subjectType: "report", subjectId: id, data: { kind: "company", companyId: c.id } });
-    return did("Reported with your reason and evidence. Follow it from Help; you are told when it is decided.", { href: "/help", shows: { reportId: id } });
+    return did(`Reported with your reason${input.evidence ? " and evidence" : ""}. Follow it from Help; you are told when it is decided.`, { href: "/help", shows: { reportId: id } });
   },
 });
 
@@ -54,14 +55,31 @@ export const decideAppeal = defineAct({
     if (!a) throw new Refused("No such appeal.", "not-found");
     if (a.state === "decided") throw new Refused("Already decided.", "already-decided");
     await tx.updateTable("appeals").set({ state: "decided", decision: input.decision, decision_reason: input.reason, decided_at: new Date(), owner_person_id: actor.personId }).where("id", "=", a.id).execute();
+    // "upheld · the decision is reversed": whatever the decision did is undone. A removed post comes back; a restriction an upheld
+    // company report put on is lifted. An appeal tied to no report is about the company's own state (Help: "a restriction … can be
+    // appealed"), so upholding it lifts a restriction or a suspension. The lift goes through the operator's own state change, so the
+    // reason is recorded, the owners are told and it is audited exactly as if done by hand (G.md D1).
+    let lifts: string[] = []; // the company states this appeal reverses
     if (a.report_id) {
       await tx.updateTable("reports").set({ state: "appeal_decided" }).where("id", "=", a.report_id).execute();
-      // an upheld appeal reverses a post removal
-      if (input.decision === "upheld") { const r = await tx.selectFrom("reports").select(["kind", "subject_id"]).where("id", "=", a.report_id).executeTakeFirstOrThrow(); if (r.kind === "post") await tx.updateTable("posts").set({ deleted_at: null }).where("id", "=", r.subject_id).execute(); }
+      if (input.decision === "upheld") {
+        const r = await tx.selectFrom("reports").select(["kind", "subject_id"]).where("id", "=", a.report_id).executeTakeFirstOrThrow();
+        if (r.kind === "post") await tx.updateTable("posts").set({ deleted_at: null }).where("id", "=", r.subject_id).execute();
+        if (r.kind === "company") lifts = ["restricted"]; // a report only ever restricts; a suspension since then is a separate decision
+      }
+    } else if (input.decision === "upheld") {
+      lifts = ["restricted", "suspended"];
+    }
+    let lifted: string | null = null;
+    if (lifts.length > 0) {
+      const co = await tx.selectFrom("companies").select("state").where("id", "=", a.company_id).executeTakeFirst();
+      if (co && lifts.includes(co.state)) {
+        lifted = (await changeMemberState({ actor, tx, emit }, a.company_id, "active", input.reason, { appealId: a.id })).name;
+      }
     }
     await audit(tx, actor, "admin.decideAppeal", "appeal", a.id, input.reason, { decision: input.decision, reportId: a.report_id });
     const ev = await emit({ name: "appeal.decided", subjectType: "appeal", subjectId: a.id, data: { decision: input.decision } });
     await notify(tx, { personId: a.by_person_id, companyId: a.company_id, category: "system", kind: "appeal.decided", title: `Your appeal was ${input.decision}`, body: input.reason, href: "/help", eventId: ev.id });
-    return did(`Appeal ${input.decision}; they are told why.`, { href: "/ops/reports" });
+    return did(lifted ? `Appeal upheld; ${lifted} is active again and they are told why.` : `Appeal ${input.decision}; they are told why.`, { href: "/ops/reports" });
   },
 });

@@ -3,6 +3,8 @@ import { db } from "@/core/db/client";
 import { reportCompany, appeal, decideAppeal } from "../acts/appeals";
 import { myCases } from "../queries";
 import { decideReport } from "@/modules/admin/acts/reports";
+import { setMemberState } from "@/modules/admin/acts/members";
+import { allowed } from "@/core/authz";
 import { post } from "@/modules/feed/acts/feed";
 import { report as reportPost } from "@/modules/feed/acts/feed";
 import { postWithReplies } from "@/modules/feed/queries";
@@ -42,5 +44,53 @@ describe("reports and appeals", () => {
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ state: "decided", decision: "upheld" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("appeal.decided");
     expect((await db().selectFrom("admin_actions").select("action").execute()).map((x) => x.action)).toEqual(expect.arrayContaining(["admin.decideReport", "admin.decideAppeal"]));
+  });
+
+  it("upholding an appeal against a company restriction lifts it, records why, tells the owners and audits the change", async () => {
+    // regression G.md D1: the appeal flipped to upheld and the company stayed restricted with the old reason
+    const a = await company("Reporter"); const b = await company("Target");
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const r = shows(await reportCompany({ companyId: b.co.id, reason: "They never delivered the work we paid for." }, { actor: a.actor }));
+    expect((await decideReport({ reportId: r.reportId, decision: "upheld", reason: "Invoices with no delivery behind them, pending appeal." }, { actor: op })).ok).toBe(true);
+    const restricted = await actorFor(b.p.id, b.co.id, "owner");
+    expect(restricted.companyState).toBe("restricted");
+    const refusal = allowed(restricted, "job.post", null);
+    expect(refusal.ok).toBe(false);
+    if (!refusal.ok) { expect(refusal.why).toContain("pending appeal. Posting is off"); expect(refusal.why).not.toContain(".."); } // G.md D12: one full stop
+
+    const ap = shows(await appeal({ reportId: r.reportId, about: "The restriction", body: "Every invoice matches a delivered and confirmed job." }, { actor: restricted }));
+    const out = await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "The deliveries are on record." }, { actor: op });
+    expect(out).toMatchObject({ ok: true, says: expect.stringContaining("Target is active again") });
+    expect(await db().selectFrom("companies").select(["state", "state_reason"]).where("id", "=", b.co.id).executeTakeFirstOrThrow()).toEqual({ state: "active", state_reason: "The deliveries are on record." });
+    expect(allowed(await actorFor(b.p.id, b.co.id, "owner"), "job.post", null).ok).toBe(true);
+    const kinds = (await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["appeal.decided", "company.active"]));
+    const lift = await db().selectFrom("admin_actions").select(["action", "reason", "data"]).where("subject_id", "=", b.co.id).where("action", "=", "admin.setMemberState").executeTakeFirstOrThrow();
+    expect(lift).toMatchObject({ reason: "The deliveries are on record.", data: { from: "restricted", to: "active", appealId: ap.appealId } });
+  });
+
+  it("an appeal tied to no report lifts an operator's restriction when upheld; a dismissed one leaves it", async () => {
+    const b = await company("Held");
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    await setMemberState({ companyId: b.co.id, state: "restricted", reason: "Chargebacks under review." }, { actor: op });
+    const me = await actorFor(b.p.id, b.co.id, "owner");
+    const first = shows(await appeal({ about: "Our restriction", body: "The chargebacks were the bank's error, letter attached." }, { actor: me }));
+    expect((await decideAppeal({ appealId: first.appealId, decision: "dismissed", reason: "The letter does not cover them all." }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("companies").select("state").where("id", "=", b.co.id).executeTakeFirstOrThrow()).state).toBe("restricted");
+    const second = shows(await appeal({ about: "Our restriction", body: "Here is the second letter covering the rest of them." }, { actor: me }));
+    expect((await decideAppeal({ appealId: second.appealId, decision: "upheld", reason: "Both letters cover every chargeback." }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("companies").select("state").where("id", "=", b.co.id).executeTakeFirstOrThrow()).state).toBe("active");
+  });
+
+  it("a report says it carries evidence only when it does, and keeps the evidence for the operator", async () => {
+    // regression G.md D12: "Reported with your reason and evidence" from a form with no evidence field
+    const a = await company("Says"); const b = await company("About");
+    const bare = await reportCompany({ companyId: b.co.id, reason: "They asked to be paid off the platform." }, { actor: a.actor });
+    expect(bare).toMatchObject({ ok: true });
+    if (bare.ok) expect(bare.says).not.toMatch(/evidence/);
+    const withProof = await reportCompany({ companyId: b.co.id, reason: "They asked to be paid off the platform.", evidence: "https://example.test/screenshot.png" }, { actor: a.actor });
+    expect(withProof).toMatchObject({ ok: true, says: expect.stringContaining("and evidence") });
+    const row = await db().selectFrom("reports").select("evidence").where("id", "=", shows(withProof).reportId).executeTakeFirstOrThrow();
+    expect(row.evidence).toEqual({ evidence: "https://example.test/screenshot.png" });
   });
 });
