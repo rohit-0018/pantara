@@ -3,7 +3,7 @@ import { CURRENCIES } from "@/core/money";
 
 const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
 
-export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000) });
+export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000), /** a written-up trade picked as it stands: cut from it, the same every time */ template: z.string().trim().max(80).optional() });
 export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   title: z.string().trim().min(3).max(160),

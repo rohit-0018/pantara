@@ -1,7 +1,7 @@
 // design/19: one door for every cut. Pure: no database, no network.
 import { describe, it, expect } from "vitest";
 import { normaliseCut } from "../cut";
-import { fits, clears, cutFromTemplates } from "../rules";
+import { fits, clears, cutFromTemplates, cutFromNamedTemplate } from "../rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { JOB_TYPES } from "../../../../db/seed/system/fields";
 import type { Registry, CutTemplate } from "../../ports/engine";
@@ -44,6 +44,16 @@ describe("normaliseCut", () => {
     }
     expect(normaliseCut("nonsense", registry)).toEqual([]);
     expect(normaliseCut(Array.from({ length: 40 }, (_, i) => ({ seq: i + 1, typeCode: "SEC.FUZZ", title: `Suite ${i}`, dependsOn: [] })), registry).length).toBe(24);
+  });
+});
+
+describe("a trade picked by name", () => {
+  it("cuts from that template while its sentence is unchanged, and lets the words decide once edited", () => {
+    const t = templates.find((x) => x.label === "token-launch")!;
+    const picked = cutFromNamedTemplate({ objective: t.title, registry, templates }, t.label);
+    expect(picked).toMatchObject({ outcome: "answered", path: "template" });
+    expect(cutFromNamedTemplate({ objective: `${t.title} on Solana`, registry, templates }, t.label)).toBeNull();
+    expect(cutFromNamedTemplate({ objective: t.title, registry, templates }, "no-such-trade")).toBeNull();
   });
 });
 

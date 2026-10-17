@@ -3,7 +3,8 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { engine, metered, type CutTemplate, type Registry } from "@/core/ports/engine";
+import { engine, metered, type CutTemplate, type Registry, type DecomposeResult } from "@/core/ports/engine";
+import { cutFromNamedTemplate } from "@/core/engine/rules";
 import type { Tx } from "@/core/db/client";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
@@ -88,7 +89,7 @@ export const decompose = defineAct({
     const { registry, templates } = await registryAndTemplates(tx);
     const eng = await engine();
     // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, (signal) => eng.decompose({ objective: input.objective, registry, templates, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates }, input.template) : null) ?? eng.decompose({ objective: input.objective, registry, templates, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
     const id = uuidv7();
     if (m.result.outcome !== "answered") {
       const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "The engine failed; nothing was invented in its place. Try again in a minute.";

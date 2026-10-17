@@ -64,6 +64,15 @@ export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): Dec
   return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: best.t.source !== "platform" ? `${best.t.label} · ${best.n} of ${best.t.matches.length} terms · written up by @${best.t.source}` : `${best.t.label} · ${best.n} of ${best.t.matches.length} terms`, rows };
 }
 
+/** A trade the member picked by name, its sentence unchanged: that template's cut, whatever the bar says about the words. */
+export function cutFromNamedTemplate(req: DecomposeRequest, label: string): DecomposeResult | null {
+  const t = req.templates.find((x) => x.label === label);
+  if (!t || req.objective.trim() !== t.title.trim()) return null; // edited: the words decide, as for any sentence
+  const rows = normaliseCut(t.rows, req.registry);
+  if (!rows.length) return null;
+  return { outcome: "answered", path: "template", confidence: t.confidence, from: `${t.label} · picked as written up`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
+}
+
 export function refusal(objective: string, templates: CutTemplate[], near: Hit[], modelNote = "no model is configured"): Refusal {
   if (!templates.length) return { outcome: "refused", reason: `I cannot cut that. There are no trades written up at all, and ${modelNote}, so anything I returned would be invented.`, wouldPass: "Somebody has to write the first trade up: a template is something an operator writes once." };
   const closest = near[0];

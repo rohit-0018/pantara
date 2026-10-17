@@ -9,7 +9,7 @@ import { splitRow, mergeRows } from "@/modules/studio/reshape";
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
-export async function decomposeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decompose({ objective: str(d, "objective") }); }
+export async function decomposeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decompose({ objective: str(d, "objective"), template: str(d, "template") || undefined }); }
 
 /** The editor posts rows as row.<seq>.<field>; a row with an empty title is dropped (that is how "delete" works). */
 export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
