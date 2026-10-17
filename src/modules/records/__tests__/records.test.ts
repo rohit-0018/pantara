@@ -161,6 +161,11 @@ describe("documents, licences, credentials", () => {
     const e = shows(await makeCredential({ fields: ["score"] }, { actor: me.actor }));
     await db().updateTable("credentials").set({ expires_at: new Date(Date.now() - 1000) }).where("id", "=", e.credentialId).execute();
     expect((await credentialByToken(e.token))!.status).toBe("expired");
+    // "identity" is the person check of somebody on the account (company() passes one), with the company's own check beside it
+    const id = shows(await makeCredential({ fields: ["name", "identity"] }, { actor: me.actor }));
+    const idFacts = (await credentialByToken(id.token))!.facts;
+    expect(idFacts.identity?.personPassedAt).toBeInstanceOf(Date);
+    expect(idFacts.identity?.entityPassedAt).toBeNull();
   });
 });
 
