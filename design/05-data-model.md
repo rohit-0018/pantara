@@ -97,7 +97,7 @@ deletion_requests(id uuid pk, person_id uuid fk, state text, requested_at, sched
 documents(id uuid pk, company_id uuid fk, kind text check in ('licence','certificate','insurance','other'),
        file_id uuid fk, title text, issued_by text null, valid_until date null, created_at, demo bool)
 licences(id uuid pk, company_id uuid fk, kind text, number text, document_id uuid null,
-       confirmed_by_person_id uuid null, confirmed_at timestamptz null, created_at)
+       confirmed_by_person_id uuid null, confirmed_by_company_id uuid null fk (0017: the company the confirmer acted for), confirmed_at timestamptz null, created_at)
   check (confirmed_by_person_id is null or confirmed_at is not null)
   trigger: refuse confirm when confirmed_by_person_id has an active membership in company_id   (SPEC §Company record · U2)
 record_visibility(company_id uuid fk, field text, audience text check in ('public','members','counterparties','nobody'), pk(company_id, field))
@@ -116,7 +116,9 @@ credentials(id uuid pk, company_id uuid fk, token text unique, fields jsonb, cre
 vouches(id uuid pk, from_company_id uuid fk, to_company_id uuid fk, field_id text fk, year int,
        state text check in ('offered','confirmed','ignored','withdrawn','superseded'),
        offered_at, confirmed_at null, confirmed_by_person_id uuid null, ended_at null, created_at)
-  unique (least(from,to), greatest(from,to))  -- one per pair, via expression index
+  unique (from_company_id, to_company_id) where state in ('offered','ignored','confirmed')  -- one live vouch per ordered pair; ignored
+       counts, because to its maker an ignored offer still reads as offered (0017; SPEC §Vouches · 4, 7)
+  re-offer rest: a vouch withdrawn by its maker blocks a new offer to the same company for 30 days (REOFFER_DAYS)
   check (from_company_id <> to_company_id)
   trigger: confirmed_by_person_id must hold a membership in to_company_id and NOT in from_company_id   (SPEC §Vouches · U2)
   monthly ceiling: act counts offered rows per from_company_id in the calendar month
