@@ -85,7 +85,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
     await pa.getByLabel("What it is for").fill("A room opened to test the cap.");
     await pa.getByRole("button", { name: "Open it" }).click();
     if (n < 3) await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r${n}$`));
-    else await expect(pa.getByText(/Standard allows 2 rooms.*A bigger plan lifts the cap/)).toBeVisible();
+    else await expect(pa.getByText(/Standard allows 2 rooms.*move to a bigger plan \(Premium\)/)).toBeVisible();
   }
   await pa.goto("/premium");
   await expect(pa.getByText("Standard", { exact: true }).first()).toBeVisible();
