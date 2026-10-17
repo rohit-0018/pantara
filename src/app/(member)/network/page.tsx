@@ -97,7 +97,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
 
           <section className="grid gap-4">
-            <H sub={filtered ? "Narrowed by the filter above. A vouch stays when its own field and date match." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
+            <H sub={filtered ? "Narrowed by the filter above: a company whose jobs fall outside it drops out. A vouch with no job behind it stays when its own field and date match." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start">
               {edges.map((e) => {
                 const h = e.fields[0] ? hue[e.fields[0]] : undefined;
@@ -109,7 +109,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                     </div>
                     {e.kind === "solid" ? (
                       <div className="flex gap-x-4 gap-y-1 flex-wrap items-baseline text-[12.5px] text-ink-2">
-                        <span><b className="text-ink">{e.jobs}</b> job{e.jobs === 1 ? "" : "s"}, {e.settled} ticked by both</span>
+                        <span title="Jobs that draw the line: accepted, delivered or confirmed. Your shared page also counts the ones handed back."><b className="text-ink">{e.jobs}</b> job{e.jobs === 1 ? "" : "s"} on the line, {e.settled} ticked by both</span>
                         {Object.entries(e.totals).map(([c, v]) => <Money key={c} minor={v} currency={c} size={14} />)}
                         {e.first_at && <span>{fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</span>}
                       </div>
@@ -140,7 +140,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
               {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}<Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link></li>)}
             </ol>
-          ) : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
+          ) : !target ? <p className="text-[13px] text-ink-3">No company has the handle {sp.path}. The handle is on its record, after the @.</p>
+            : target.company.id === actor.companyId ? <p className="text-[13px] text-ink-3">That is your own handle.</p>
+            : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
           {path && path.length === 3 && (
             <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
           )}

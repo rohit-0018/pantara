@@ -4,7 +4,7 @@ import { search } from "../queries";
 import { market } from "@/modules/jobs/queries";
 import { companies as directory } from "@/modules/directory/queries";
 import { post } from "@/modules/jobs/acts/post";
-import { create as createSociety, apply } from "@/modules/societies/acts/society";
+import { create as createSociety, apply, post as roomPost } from "@/modules/societies/acts/society";
 import { open as openConversation } from "@/modules/messages/acts/conversations";
 import { post as wirePost } from "@/modules/feed/acts/feed";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -48,6 +48,11 @@ describe("search", () => {
     expect((await search(tag, b.actor)).messages.map((m) => m.href)).toEqual([`/inbox/${conversationId}`]);
     expect((await search("x", null)).total).toBe(0);
     expect((await search(tag, null, { kinds: ["jobs"] })).companies).toEqual([]);
+    // a hit on a room's message opens that room, not the directory (walkthrough 22 F, S-8)
+    await roomPost({ societyId: room.societyId, body: `${tag} anyone free next week` }, { actor: a.actor });
+    expect((await search(`${tag} anyone free`, b.actor)).messages.map((m) => m.href)).toEqual([`/societies/${tag}-room#room`]);
+    // an unreadable date narrows nothing rather than failing the page (fault PT-N6WWHA)
+    expect((await search(tag, b.actor, { since: new Date("garbage") })).messages.length).toBeGreaterThan(0);
   });
 
   it("a word that appears only in a field the viewer may not see is no hit; a visible match still stems like Postgres does", async () => {

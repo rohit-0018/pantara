@@ -36,9 +36,10 @@ export const setPref = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     if (input.category === "security" && (!input.product || input.email === "off")) throw new Refused("Security notices cannot be turned off; they are how you learn about a new device or a password change.", "security-always");
+    if (input.category === "security" && input.email !== "each") throw new Refused("Security notices are emailed as each one happens, never batched into a digest: a new device or a password change cannot wait an hour.", "security-always");
     await tx.insertInto("notification_prefs").values({ person_id: actor.personId, category: input.category, product: input.product, email: input.email })
       .onConflict((oc) => oc.columns(["person_id", "category"]).doUpdateSet({ product: input.product, email: input.email })).execute();
     await emit({ name: "notification_pref.changed", subjectType: "person", subjectId: actor.personId, data: input });
-    return did(`${CATEGORY_LABEL[input.category]}: ${input.product ? "in the product" : "not in the product"}, email ${input.email}.`, { href: "/settings#notifications" });
+    return did(`${CATEGORY_LABEL[input.category]}: ${input.product ? "in the product" : "not in the product"}, ${({ each: "an email for each", digest: "an hourly digest by email", off: "no email" } as const)[input.email]}.`, { href: "/settings#notifications" });
   },
 });

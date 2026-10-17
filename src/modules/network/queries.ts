@@ -19,7 +19,12 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: A
   const solid = (await q.groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy(sql`count(*) desc`).execute()).map((e) => { const totals: Record<string, bigint> = {}; for (const part of (e.sums ?? "").split(",").filter(Boolean)) { const [c, v] = part.split(":"); totals[c!] = (totals[c!] ?? 0n) + BigInt(v!); } return { ...e, jobs: Number(e.jobs), settled: Number(e.settled), total: BigInt(e.total), totals, kind: "solid" as const }; });
   const vouches = await db().selectFrom("vouches as v").innerJoin("companies as c", (jn) => jn.on(sql.ref("c.id"), "=", sql`case when v.from_company_id = ${companyId} then v.to_company_id else v.from_company_id end`))
     .select(["c.id", "c.handle", "c.name", "c.score"]).where("v.state", "=", "confirmed").where((eb) => eb.or([eb("v.from_company_id", "=", companyId), eb("v.to_company_id", "=", companyId)])).execute();
-  const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id)).map((v) => ({ ...v, jobs: 0, settled: 0, totals: {} as Record<string, bigint>, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
+  // a filter narrows lines, never changes their kind: a company you have jobs with outside the filter drops out of a narrowed map
+  // rather than coming back as a vouch "with no job yet" (walkthrough 22 F, S-7)
+  const filtered = !!(f.field || f.from || f.to || f.minPrice !== undefined);
+  const lined = filtered ? new Set((await db().selectFrom("jobs").select(sql<string>`case when company_id = ${companyId} then holder_company_id else company_id end`.as("other"))
+    .where("state", "in", ["accepted", "delivered", "confirmed", "paid"]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).execute()).map((r) => r.other)) : new Set<string>();
+  const dotted = vouches.filter((v) => !solid.some((s) => s.id === v.id) && !lined.has(v.id)).map((v) => ({ ...v, jobs: 0, settled: 0, totals: {} as Record<string, bigint>, first_at: null as Date | null, last_at: null as Date | null, total: 0n, fields: [] as string[], currencies: [] as string[], kind: "dotted" as const }));
   return redactForViewer(db(), viewer, [...solid, ...dotted]);
 }
 
