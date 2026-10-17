@@ -26,6 +26,9 @@ export const join = defineAct({
   async run({ input, tx, emit }) {
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     if (RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");
+    // an individual's name is the account's name; a company's person is asked for their own, so what they confirm or sign names them
+    const personName = input.kind === "individual" ? input.companyName : input.personName?.trim() || null;
+    if (!personName) throw new Refused("Say your own name as well as the company's: a licence you confirm or work you sign names you.", "name");
 
     const existing = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
     if (existing) {
@@ -55,7 +58,7 @@ export const join = defineAct({
 
     const personId = uuidv7();
     const companyId = uuidv7();
-    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password), ...(input.kind === "individual" ? { name: input.companyName } : {}) }).execute(); // an individual's name is theirs as well as the account's
+    await tx.insertInto("persons").values({ id: personId, email: input.email, password_hash: await hashPassword(input.password), name: personName }).execute();
     await tx.insertInto("companies").values({ id: companyId, handle: input.handle, name: input.companyName, kind: input.kind }).execute();
     await tx.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner", created_by: personId }).execute();
     if (terms) await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: personId, terms_version_id: terms.id }).execute();

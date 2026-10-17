@@ -3,7 +3,8 @@ import type { Actor } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { HIDEABLE_FIELDS, fieldWords } from "@/core/visibility";
 import { recordFor, credentialsOf, licencesToConfirm } from "../queries";
-import { SECTIONS, COMPUTED_SECTIONS, SECTION_WORDS } from "../schema";
+import { SECTIONS, COMPUTED_SECTIONS, SECTION_WORDS, confirmerWords } from "../schema";
+import { fmtDate } from "@/core/when";
 import { Field, Input, Select, Textarea, Mono, Pill } from "@/ui/prim";
 import { PRoom, Label, H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
@@ -59,7 +60,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload logo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="logo" /><Field label="Logo (PNG, JPEG, WebP)"><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="text-[13px]" /></Field></ActForm>
           <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload photo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="photo" /><Field label="Photo (PNG, JPEG, WebP): a person or a place, shown beside the logo"><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="text-[13px]" /></Field></ActForm>
           <ActForm gate={gate()} action={A.declareLicenceAction} submit="Declare licence" tone="line" follow={false} className="mt-3 grid grid-cols-2 gap-2"><Field label="Kind (sra, fca, audit-firm…)"><Input name="kind" required /></Field><Field label="Number"><Input name="number" required /></Field></ActForm>
-          {r.licences.length > 0 && <ul className="mt-2 text-[12.5px] grid gap-1">{r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? "confirmed" : "waiting for somebody outside the company to confirm"}</li>)}</ul>}
+          {r.licences.length > 0 && <ul className="mt-2 text-[12.5px] grid gap-1">{r.licences.map((l) => <li key={l.id}>{l.kind} <Mono>{l.number}</Mono> · {l.confirmed_at ? `confirmed by ${confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on ${fmtDate(l.confirmed_at, actor.settings)}` : "waiting for somebody outside the company to confirm"}</li>)}</ul>}
         </div>
         <div className="rounded-[20px] bg-sunk p-5 min-w-0">
           <Label>Credential links</Label>

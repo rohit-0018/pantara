@@ -11,6 +11,7 @@ import { uploadDocument, declareLicence, confirmLicence } from "../acts/document
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken } from "../queries";
+import { confirmerWords } from "../schema";
 import { computeScore } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
@@ -130,6 +131,17 @@ describe("documents, licences, credentials", () => {
     expect(r.licences[0]).toMatchObject({ kind: "sra", number: "123456" });
     expect(r.licences[0]!.confirmed_at).toBeInstanceOf(Date);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("licence.confirmed");
+    // the confirmer is named with the company they acted for; with no person name on file the company stands in (walkthrough B3)
+    const outsiderCo = await db().selectFrom("companies").select("name").where("id", "=", outsider.co.id).executeTakeFirstOrThrow();
+    expect(r.licences[0]).toMatchObject({ confirmed_by_name: null, confirmed_by_company: outsiderCo.name });
+    expect(confirmerWords(r.licences[0]!.confirmed_by_name, r.licences[0]!.confirmed_by_company)).toBe(outsiderCo.name);
+    await db().updateTable("persons").set({ name: "Ada Okafor" }).where("id", "=", outsider.p.id).execute();
+    const named = (await recordFor(me.co.handle, null))!.licences[0]!;
+    expect(confirmerWords(named.confirmed_by_name, named.confirmed_by_company)).toBe(`Ada Okafor of ${outsiderCo.name}`);
+    // the owner's notice (and so the mail's subject) never carries the confirmer's email address
+    const notice = await db().selectFrom("notifications").select("title").where("person_id", "=", me.p.id).where("kind", "=", "licence.confirmed").executeTakeFirstOrThrow();
+    expect(notice.title).not.toContain(outsider.p.email);
+    expect(notice.title).toBe(`${outsiderCo.name} confirmed your SRA licence`);
     expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true });
   });
 
@@ -202,7 +214,7 @@ describe("a new record", () => {
   it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
     // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming
     const handle = `nr${crypto.randomUUID().slice(-8)}`;
-    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
+    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     const { personId, companyId, sessionToken } = out.shows;
     expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);

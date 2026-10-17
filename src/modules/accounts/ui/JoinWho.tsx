@@ -42,6 +42,11 @@ export function JoinWho() {
       <Field label={person ? "Your name" : "Company name"} hint={person ? "As people who pay you know you." : undefined}>
         <Input name="companyName" required maxLength={120} autoComplete={person ? "name" : "organization"} placeholder={person ? "e.g. Ada Okafor" : "e.g. Northwind Audits Ltd"} onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
       </Field>
+      {!person && (
+        <Field label="Your name" hint="A licence you confirm or work you sign names you, not only the company.">
+          <Input name="personName" required maxLength={120} autoComplete="name" placeholder="e.g. Ada Okafor" />
+        </Field>
+      )}
       <Field label="Handle" hint={`Your page: pantara/record/${handle || "your-handle"}. Lowercase letters, digits, hyphens.`}>
         {/* the hyphen is escaped: browsers compile pattern with the v flag, where a bare "-" at the end of a class is an error */}
         <Input name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder={person ? "e.g. ada-okafor" : "e.g. northwind-audits"} onInput={(e) => setHandle(e.currentTarget.value)} />

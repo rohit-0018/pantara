@@ -30,6 +30,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   // @spec §Account · 1, 2; §Terms · 1
   await page.goto("/join");
   await page.getByLabel("Company name").fill(member.company);
+  await page.getByLabel("Your name").fill(`${member.company} Person`);
   await page.getByLabel("Handle").fill(member.handle);
   await page.getByLabel("Email").fill(member.email);
   await page.getByLabel("Password").fill(member.password);

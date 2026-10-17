@@ -7,6 +7,7 @@ import { ActForm } from "@/ui/ActForm";
 import { H, Label, Chip } from "@/ui/proto";
 import { Pill } from "@/ui/prim";
 import { stateWord } from "@/ui/labels";
+import { confirmerWords } from "../../schema";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 
@@ -63,7 +64,7 @@ export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
         <ul className="grid gap-2">
           {r.licences.map((l) => (
             <li key={l.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {l.confirmed_by_name ?? "a verified member"} on {fmtDate(l.confirmed_at, tz)}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
+              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
               <Pill hue={l.confirmed_at ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : undefined}>licence</Pill>
             </li>
           ))}
