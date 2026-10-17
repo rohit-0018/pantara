@@ -100,7 +100,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
   // ── what is left before it pays, at the door: every criterion, the delivery, the two ticks, the release ──
   const holderName = () => job.holder_name ?? "the holder";
-  const listLeft = ["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && holdsFunds);
+  // a decided dispute has nothing left to tick: what remains is the operator's confirmation, said in the money road (verify C/D)
+  const listLeft = !decided && (["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && holdsFunds));
   // each criterion carries a tick from each side; it is met when both have ticked it (a confirmation ticks every one on its side)
   const tickOf = (i: number, companyId: string | null) => ticks.find((t) => t.criterion === i && t.by_company_id === companyId) ?? null;
   const crit = job.criteria.map((c, i) => ({ text: c.text, holder: tickOf(i, job.holder_company_id), poster: tickOf(i, job.company_id) }));
@@ -184,7 +185,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <PRoom tone="hue" hue={sh} id="job">
         <div className="grid gap-6 min-w-0">
           <div className="flex gap-2.5 flex-wrap items-center">
-            {ON_ROAD.has(job.state) ? <StateStrip state={job.state} holdsFunds={holdsFunds} className="" /> : <StateMark state={job.state} />}
+            {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={job.state} holdsFunds={holdsFunds} className="" /> : <StateMark state={job.state} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
             {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
@@ -196,11 +197,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <Mono className="font-semibold" >{job.code}</Mono>
               <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words">{job.title}</h1>
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
-              {job.withdrawn_reason && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
-              <JobSituation job={job} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />
+              {job.withdrawn_reason && !decided && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
+              <JobSituation job={job} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />
               {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · {job.state === "handed_back" ? "it stays open for what was said; they no longer hold the job" : "it opened on acceptance, with both parties"}</p>}
-              <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {job.state === "handed_back" ? "handed back by" : "held by"} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
+              <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {decided ? "taken by" : job.state === "handed_back" ? "handed back by" : "held by"} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
               {primary && <div className="pt-1"><Link href={primary.href} className="inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold">{primary.label}</Link></div>}
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
@@ -386,7 +387,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <Card className="grid gap-4">
             <Label>Who is on it</Label>
             <Party label="Posted by" name={job.poster_name} handle={job.poster_handle} score={parties.poster.score} confirmed={parties.poster.confirmed} />
-            {job.holder_name && job.holder_handle && parties.holder ? <Party label={job.state === "handed_back" ? "Handed back by" : "Held by"} name={job.holder_name} handle={job.holder_handle} score={parties.holder.score} confirmed={parties.holder.confirmed} />
+            {job.holder_name && job.holder_handle && parties.holder ? <Party label={decided ? "Taken by" : job.state === "handed_back" ? "Handed back by" : "Held by"} name={job.holder_name} handle={job.holder_handle} score={parties.holder.score} confirmed={parties.holder.confirmed} />
               : <div className="grid gap-1"><Label>Held by</Label><span className="text-[13px] text-ink-3">Nobody has taken it</span></div>}
             {waitingOn ? <div className="grid gap-1"><Label>Waiting on</Label><span className="text-[13px] text-ink-3">{waitingOn}</span></div>
               : decided ? <div className="grid gap-1"><Label>Closed by</Label><span className="text-[13px]">An operator&apos;s decision on the dispute</span></div>

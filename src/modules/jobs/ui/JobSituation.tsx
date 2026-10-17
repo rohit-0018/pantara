@@ -8,7 +8,7 @@ type Job = { code: string; state: string; price: bigint; currency: string; deadl
 type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null };
 
-export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck = false, blocked = false, signedIn = true }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; /** a stranger reading a public job is told what signing in gives */ signedIn?: boolean; canAct?: boolean; /** Accept waits only on the viewer's identity check */ needsCheck?: boolean; /** Accept is closed to the viewer for another reason, said under Your options */ blocked?: boolean }) {
+export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck = false, blocked = false, signedIn = true, waitsOnStep = false }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; /** a stranger reading a public job is told what signing in gives */ signedIn?: boolean; /** a project step still waiting on an earlier one: not deliverable yet */ waitsOnStep?: boolean; canAct?: boolean; /** Accept waits only on the viewer's identity check */ needsCheck?: boolean; /** Accept is closed to the viewer for another reason, said under Your options */ blocked?: boolean }) {
   const me = job.viewerIsPoster || job.viewerIsHolder;
   const holder = job.holder_name ?? "the holder";
   const price = fmt(job.price, job.currency);
@@ -37,7 +37,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
         else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
         else text = `Held by ${holder}, waiting on ${job.poster_name} to fund it.`;
-      } else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
+      } else if (job.viewerIsHolder && waitsOnStep) text = "Yours, but it waits on an earlier step of the project; the note below says which. You are told when it is unblocked.";
+      else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
       else text = <>Waiting on {holder} to deliver{job.deadline && <> by {fmtDate(job.deadline, tz)}</>}.</>;
       break;
     case "delivered": {
