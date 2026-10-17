@@ -4,8 +4,24 @@ import { db } from "@/core/db/client";
 
 export async function requestsFor(companyId: string) {
   return db().selectFrom("requests as r").innerJoin("companies as f", "f.id", "r.from_company_id")
-    .select(["r.id", "r.kind", "r.subject_type", "r.subject_id", "r.body", "r.state", "r.created_at", "f.name as from_name", "f.handle as from_handle"])
+    // what the request is about, in words: the job an offer is for, the company an introduction is to, the company introducing
+    .leftJoin("jobs as j", (jn) => jn.onRef("j.id", "=", "r.subject_id").on("r.subject_type", "=", "job"))
+    .leftJoin("companies as t", (jn) => jn.onRef("t.id", "=", "r.via_company_id").on("r.kind", "=", "introduction"))
+    .select(["r.id", "r.kind", "r.subject_type", "r.subject_id", "r.body", "r.state", "r.created_at", "f.name as from_name", "f.handle as from_handle", "j.code as job_code", "j.title as job_title", "t.name as via_name", "t.handle as via_handle"])
     .where("r.to_company_id", "=", companyId).orderBy("r.created_at", "desc").limit(100).execute();
+}
+
+/** Invitations to take a job that is still open, for the company invited (SPEC §Messages · 4: an invitation is a request). */
+export async function jobInvitationsFor(companyId: string) {
+  return db().selectFrom("job_invitations as i").innerJoin("jobs as j", "j.id", "i.job_id").innerJoin("companies as p", "p.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
+    .select(["i.id", "i.created_at", "j.id as job_id", "j.code", "j.title", sql<string>`j.price::text`.as("price"), "j.currency", "j.company_id", "j.field_id", "f.requires_licence_kind", "p.name as from_name", "p.handle as from_handle"])
+    .where("i.company_id", "=", companyId).where("i.state", "=", "sent").where("j.state", "=", "open").orderBy("i.created_at", "desc").execute();
+}
+
+/** The other company in a two-company thread, by name, for a page that points back to it. */
+export async function otherInThread(conversationId: string, companyId: string) {
+  return db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["co.name", "co.handle"])
+    .where("m.conversation_id", "=", conversationId).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).executeTakeFirst();
 }
 
 export async function openRequestCount(companyId: string): Promise<number> {
@@ -77,9 +93,10 @@ export async function thread(conversationId: string, companyId: string) {
 
 /** Searchable by their owner only (SPEC §Messages · 10, U7). */
 export async function searchMessages(q: string, companyId: string) {
-  return db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
+  // the same rule as the global search: a company that left or was removed from a room no longer reads it (SPEC §Societies · U4, §Search · U2)
+  return db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId).on("me.left_at", "is", null))
     .innerJoin("companies as co", "co.id", "m.company_id").select(["m.id", "m.conversation_id", "m.body", "m.created_at", "co.name as company_name"])
-    .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").orderBy("m.created_at", "desc").limit(50).execute();
+    .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(50).execute();
 }
 
 /** Messages held under this company's contact rule right now: the setting is enforced, and the page can say by how much (SPEC §Settings · 4). */

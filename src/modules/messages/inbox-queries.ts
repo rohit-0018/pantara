@@ -3,14 +3,14 @@
 // Reads only; every act behind these cards is the act its own module already owns.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { requestsFor, vouchDetails, heldForMe } from "./queries";
+import { requestsFor, vouchDetails, heldForMe, jobInvitationsFor } from "./queries";
 import { societyInvitesFor } from "@/modules/societies/queries";
 
 export type Party = { id: string; name: string; handle: string };
 type JobRef = { id: string; code: string; title: string };
 
 export type WaitingItem =
-  | { kind: "request"; id: string; at: Date; from: Party; requestKind: string; body: string | null; subjectId: string; vouch: { field_name: string; year: number } | null; job: JobRef | null }
+  | { kind: "request"; id: string; at: Date; from: Party; requestKind: string; subjectType: string; body: string | null; subjectId: string; vouch: { field_name: string; year: number } | null; job: JobRef | null; via: { name: string; handle: string } | null }
   | { kind: "society_invite"; id: string; at: Date; from: null; society: { name: string; slug: string; purpose: string }; invitedBy: string | null }
   | { kind: "invitation"; id: string; at: Date; from: Party; job: JobRef & { price: string; currency: string; company_id: string; field_id: string; requires_licence_kind: string | null } }
   | { kind: "hand_on"; id: string; at: Date; from: Party; to: Party; reason: string; job: JobRef }
@@ -23,10 +23,7 @@ export async function waitingOn(companyId: string): Promise<WaitingItem[]> {
   const [requests, societyInvites, invitations, handOns, counters, deliveries, applications] = await Promise.all([
     requestsFor(companyId).then((rows) => rows.filter((r) => r.state === "open")),
     societyInvitesFor(companyId),
-    // invitations to take a job that is still open
-    db().selectFrom("job_invitations as i").innerJoin("jobs as j", "j.id", "i.job_id").innerJoin("companies as p", "p.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
-      .select(["i.id", "i.created_at", "j.id as job_id", "j.code", "j.title", sql<string>`j.price::text`.as("price"), "j.currency", "j.company_id", "j.field_id", "f.requires_licence_kind", "p.name as from_name", "p.handle as from_handle"])
-      .where("i.company_id", "=", companyId).where("i.state", "=", "sent").where("j.state", "=", "open").execute(),
+    jobInvitationsFor(companyId), // invitations to take a job that is still open
     // a holder asks to hand one of this company's jobs on: the poster agrees or refuses
     db().selectFrom("hand_ons as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as fr", "fr.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
       .select(["h.id", "h.created_at", "h.reason", "j.id as job_id", "j.code", "j.title", "fr.id as from_id", "fr.name as from_name", "fr.handle as from_handle", "t.id as to_id", "t.name as to_name", "t.handle as to_handle"])
@@ -54,7 +51,7 @@ export async function waitingOn(companyId: string): Promise<WaitingItem[]> {
   const idOf = new Map(fromRows.map((r) => [r.handle, r.id]));
 
   const items: WaitingItem[] = [
-    ...requests.map((r): WaitingItem => ({ kind: "request", id: r.id, at: new Date(r.created_at), from: { id: idOf.get(r.from_handle) ?? "", name: r.from_name, handle: r.from_handle }, requestKind: r.kind, body: r.body, subjectId: r.subject_id, vouch: r.kind === "vouch" ? vouches.get(r.subject_id) ?? null : null, job: jobs.find((j) => j.id === r.subject_id) ?? null })),
+    ...requests.map((r): WaitingItem => ({ kind: "request", id: r.id, at: new Date(r.created_at), from: { id: idOf.get(r.from_handle) ?? "", name: r.from_name, handle: r.from_handle }, requestKind: r.kind, subjectType: r.subject_type, body: r.body, subjectId: r.subject_id, via: r.via_name && r.via_handle ? { name: r.via_name, handle: r.via_handle } : null, vouch: r.kind === "vouch" ? vouches.get(r.subject_id) ?? null : null, job: jobs.find((j) => j.id === r.subject_id) ?? null })),
     ...societyInvites.map((i): WaitingItem => ({ kind: "society_invite", id: i.id, at: new Date(i.created_at), from: null, society: { name: i.name, slug: i.slug, purpose: i.purpose }, invitedBy: i.invited_by })),
     ...invitations.map((i): WaitingItem => ({ kind: "invitation", id: i.id, at: new Date(i.created_at), from: { id: i.company_id, name: i.from_name, handle: i.from_handle }, job: { id: i.job_id, code: i.code, title: i.title, price: i.price, currency: i.currency, company_id: i.company_id, field_id: i.field_id, requires_licence_kind: i.requires_licence_kind } })),
     ...handOns.map((h): WaitingItem => ({ kind: "hand_on", id: h.id, at: new Date(h.created_at), from: { id: h.from_id, name: h.from_name, handle: h.from_handle }, to: { id: h.to_id, name: h.to_name, handle: h.to_handle }, reason: h.reason, job: { id: h.job_id, code: h.code, title: h.title } })),

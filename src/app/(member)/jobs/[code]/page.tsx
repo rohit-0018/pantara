@@ -16,7 +16,7 @@ import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { Card, Section, WhatIsLeft, Timeline, Party, TickRow, JobRow, ProjectRoll, MoneyRoad, custodySentence, custodyGeneral, type Step } from "@/modules/jobs/ui/job/parts";
 import { holdForJob, invoiceForJob } from "@/modules/money/queries";
-import { canOpen } from "@/modules/messages/queries";
+import { canOpen, otherInThread } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { STATE_LABEL } from "@/modules/jobs/schema";
@@ -77,6 +77,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const cutEvent = history.find((e) => (e.data as { fromConversation?: string } | null)?.fromConversation);
   const cutId = cutEvent ? (cutEvent.data as { fromConversation: string }).fromConversation : null;
   const cutFrom = cutId && actor?.companyId && (await canOpen(cutId, actor.companyId)) ? cutId : null;
+  const cutWith = cutFrom && actor?.companyId ? await otherInThread(cutFrom, actor.companyId) : null; // the thread is named by who it is with
 
   const sh = stateHue(job.state);
   const field = fields.find((f) => f.id === job.field_id);
@@ -193,7 +194,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
               {job.withdrawn_reason && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
               <JobSituation job={job} hold={hold} tz={tz} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended }} />
-              {cutFrom && <p className="text-[13px]">Cut from a message · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
+              {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · it opened on acceptance, with both parties</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · held by <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
               {primary && <div className="pt-1"><Link href={primary.href} className="inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold">{primary.label}</Link></div>}

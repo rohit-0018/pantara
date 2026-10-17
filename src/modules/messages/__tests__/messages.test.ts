@@ -4,7 +4,7 @@ import { fileForViewer } from "@/core/files";
 import "../events";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
 import { myCases } from "@/modules/moderation/queries";
-import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor } from "../queries";
+import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
@@ -15,7 +15,7 @@ import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
-  const p = await makePerson(); const co = await makeCompany(p.id);
+  const p = await makePerson(); const made = await makeCompany(p.id); const co = { ...made, name: `Company ${made.handle}` }; // makeCompany's own naming
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
@@ -100,14 +100,71 @@ describe("messages", () => {
     const job = (await jobByCode(shows(out).code, b.actor))!;
     expect(job).toMatchObject({ state: "open", price: 90000n, visibility: "members" });
     expect(job.criteria).toEqual([{ text: "Subgraph deployed" }]);
+    // the terms come across in words (the last thing said), the thread is named by its two companies, never by its id (walkthrough 22 F, S-4)
+    expect(job.description).toContain("Can you index our bridge for 900?");
+    expect(job.description).toContain(`between ${a.co.name} and ${b.co.name}`);
+    expect(job.description).not.toContain(conversationId);
+    const terms = shows(await toJob({ conversationId, title: "Index the bridge again", description: "900 for the bridge, two weeks.", fieldId: "PR", price: "90000" }, { actor: a.actor }));
+    expect((await jobByCode(terms.code, b.actor))!.description).toMatch(/^900 for the bridge, two weeks\./);
     expect(await db().selectFrom("job_invitations").select("state").where("job_id", "=", job.id).where("company_id", "=", b.co.id).executeTakeFirst()).toEqual({ state: "sent" });
-    expect((await thread(conversationId, b.co.id))!.messages.at(-1)!.body).toContain(job.code);
-    await db().insertInto("requests").values({ id: crypto.randomUUID(), kind: "introduction", from_company_id: a.co.id, to_company_id: b.co.id, via_company_id: a.co.id, subject_type: "company", subject_id: a.co.id, body: "Please introduce us to Halide" }).execute();
-    const r = (await requestsFor(b.co.id))[0]!;
-    expect(await respondToRequest({ requestId: r.id, decision: "accept" }, { actor: a.actor })).toMatchObject({ ok: false, code: "not-found" });
-    expect((await respondToRequest({ requestId: r.id, decision: "accept" }, { actor: b.actor })).ok).toBe(true);
-    expect((await requestsFor(b.co.id))[0]!.state).toBe("accepted");
-    expect(await respondToRequest({ requestId: r.id, decision: "decline" }, { actor: b.actor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect((await thread(conversationId, b.co.id))!.messages.at(-1)!.body).toContain(`/jobs/${terms.code}`); // the line the thread draws as a link
+    // a job invitation is a request on the requests page, and its answer records who and when (S-2, C-6)
+    expect((await jobInvitationsFor(b.co.id)).map((i) => i.code).sort()).toEqual([job.code, terms.code].sort());
+    const inv = await db().selectFrom("job_invitations").select("id").where("job_id", "=", terms.jobId).where("company_id", "=", b.co.id).executeTakeFirstOrThrow();
+    expect((await respondToInvitation({ invitationId: inv.id, decision: "decline" }, { actor: b.actor })).ok).toBe(true);
+    expect(await db().selectFrom("job_invitations").select(["state", "decided_by"]).where("id", "=", inv.id).executeTakeFirst()).toEqual({ state: "declined", decided_by: b.p.id });
+    expect((await jobInvitationsFor(b.co.id)).map((i) => i.code)).toEqual([job.code]);
+    // an offer names its job on the request (S-3)
+    await db().insertInto("requests").values({ id: crypto.randomUUID(), kind: "offer", from_company_id: b.co.id, to_company_id: a.co.id, subject_type: "job", subject_id: job.id, body: "We can." }).execute();
+    expect((await requestsFor(a.co.id)).find((x) => x.kind === "offer")).toMatchObject({ job_code: job.code, job_title: "Index the bridge" });
+  });
+
+  it("an introduction is agreed by the middle party, then accepted by the company introduced, before the three share a room; nobody's contact rule holds a message there", async () => {
+    // @spec §The network · 5, U4; §Messages · 4, 6, 7 (walkthrough 22 F, S-6)
+    const asker = await company(); const middle = await company(); const target = await company();
+    await updateSettings({ contactRule: "worked_with" }, { actor: target.actor });
+    const r1 = crypto.randomUUID();
+    await db().insertInto("requests").values({ id: r1, kind: "introduction", from_company_id: asker.co.id, to_company_id: middle.co.id, via_company_id: target.co.id, subject_type: "company", subject_id: target.co.id, body: "We would like to meet them." }).execute();
+    expect((await requestsFor(middle.co.id))[0]).toMatchObject({ kind: "introduction", via_name: target.co.name }); // the card names who they are to be introduced to
+    expect(await respondToRequest({ requestId: r1, decision: "accept" }, { actor: asker.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const agreed = await respondToRequest({ requestId: r1, decision: "accept" }, { actor: middle.actor });
+    expect(agreed.ok).toBe(true); if (agreed.ok) expect(agreed.says).toContain(`${target.co.name} is asked now`);
+    expect(await respondToRequest({ requestId: r1, decision: "decline" }, { actor: middle.actor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect((await conversationsFor(target.co.id)).length).toBe(0); // not in a room yet: asked first
+    const r2 = (await requestsFor(target.co.id))[0]!;
+    expect(r2).toMatchObject({ kind: "introduction", subject_type: "request", state: "open", from_name: asker.co.name, via_name: middle.co.name });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", target.p.id).execute()).map((n) => n.kind)).toContain("request.introduction");
+    const opened = await respondToRequest({ requestId: r2.id, decision: "accept" }, { actor: target.actor });
+    expect(opened.ok).toBe(true);
+    const room = (await conversationsFor(target.co.id))[0]!;
+    expect(room.others.map((o) => o.name).sort()).toEqual([asker.co.name, middle.co.name].sort());
+    // the target's "worked with" rule does not hold the asker's message from the room they accepted, nor from the middle party
+    expect((await send({ conversationId: room.id, body: "Thanks for having us." }, { actor: asker.actor })).says).toBe("Sent.");
+    expect(await unreadMessages(middle.co.id)).toBeGreaterThan(0);
+    expect((await thread(room.id, target.co.id))!.messages.at(-1)).toMatchObject({ state: "delivered", body: "Thanks for having us." });
+    // a direct message between two of them is their own thread, not the introduction room
+    const dm = shows(await open({ toCompanyId: middle.co.id, body: "Just us." }, { actor: asker.actor }));
+    expect(dm.conversationId).not.toBe(room.id);
+  });
+
+  it("a new message brings an archived thread back, unread and notified; loading a thread does not read it, the read act does", async () => {
+    // @spec §Messages · 2, 11, U3 (walkthrough 22 F, M-1, C-12)
+    const a = await company(); const b = await company();
+    const c = shows(await open({ toCompanyId: b.co.id, body: "Hello." }, { actor: a.actor }));
+    expect((await read({ conversationId: c.conversationId }, { actor: b.actor })).ok).toBe(true);
+    const archived = await archive({ conversationId: c.conversationId, on: true }, { actor: b.actor });
+    expect(archived.ok).toBe(true); if (archived.ok) expect(archived.says).toContain("comes back to your inbox");
+    expect((await conversationsFor(b.co.id)).length).toBe(0);
+    const before = (await db().selectFrom("notifications").select("id").where("person_id", "=", b.p.id).where("kind", "=", "message.received").execute()).length;
+    expect((await send({ conversationId: c.conversationId, body: "Are you still there?" }, { actor: a.actor })).ok).toBe(true);
+    expect((await conversationsFor(b.co.id)).map((x) => [x.id, x.unread])).toEqual([[c.conversationId, 1]]);
+    expect((await conversationsFor(b.co.id, { archived: true })).length).toBe(0);
+    expect(await unreadMessages(b.co.id)).toBe(1);
+    expect((await db().selectFrom("notifications").select("id").where("person_id", "=", b.p.id).where("kind", "=", "message.received").execute()).length).toBe(before + 1);
+    await thread(c.conversationId, b.co.id); // the page loading the thread
+    expect(await unreadMessages(b.co.id)).toBe(1);
+    await read({ conversationId: c.conversationId }, { actor: b.actor }); // the act the shown thread fires
+    expect(await unreadMessages(b.co.id)).toBe(0);
   });
 
   it("accepting a wire offer invites the offerer, who takes the job through the ordinary gate; a room with no message sorts by when it opened", async () => {

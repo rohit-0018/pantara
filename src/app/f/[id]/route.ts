@@ -13,11 +13,13 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (file.scan_result === "infected") return new NextResponse("Not available", { status: 410 });
   const body = await storage().get(file.storage_key);
   const inline = file.mime.startsWith("image/");
+  // saved with its extension, so the download opens in the right program (walkthrough 22 F, C-1)
+  const ext = ({ "application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "text/csv": ".csv" } as Record<string, string>)[file.mime] ?? "";
   return new NextResponse(new Uint8Array(body), {
     headers: {
       "content-type": file.mime,
       "content-length": String(body.length),
-      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${file.kind}-${file.id.slice(-8)}"`,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${file.kind}-${file.id.slice(-8)}${ext}"`,
       "x-content-type-options": "nosniff",
       "cache-control": "private, no-store",
     },

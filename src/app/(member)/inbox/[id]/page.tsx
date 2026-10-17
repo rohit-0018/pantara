@@ -6,9 +6,9 @@ import { allowed, sayOnce } from "@/core/authz";
 import { thread, conversationsFor } from "@/modules/messages/queries";
 import { threadMarks } from "@/modules/messages/inbox-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
-import { read } from "@/modules/messages/acts/conversations";
 import { ConversationList } from "@/modules/messages/ui/inbox/ConversationList";
 import { ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
+import { MarkRead } from "@/modules/messages/ui/inbox/MarkRead";
 import { readParams } from "@/core/params";
 
 export default async function Thread({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ archived?: string; kind?: string }> }) {
@@ -20,8 +20,6 @@ export default async function Thread({ params, searchParams }: { params: Promise
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
   const t = await thread(id, actor.companyId);
   if (!t) notFound();
-  // reading is an act, not a side effect of loading a list: this page is the room itself (SPEC §Messages · U3)
-  await read({ conversationId: id }, { actor });
   const archived = sp.archived === "1";
   const kind = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? sp.kind : "";
   const [fields, marks, all] = await Promise.all([fieldCatalogue(), threadMarks(id, actor.companyId), conversationsFor(actor.companyId, { archived })]);
@@ -35,6 +33,8 @@ export default async function Thread({ params, searchParams }: { params: Promise
     <div className="grid gap-5 pt-2 items-start min-w-0 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div className="order-last lg:order-none min-w-0"><ConversationList all={all} rows={rows} kind={kind} archived={archived} hits={[]} openId={t.id} tz={tz} now={now} me={actor.companyId} /></div>
       <ThreadPane t={t} me={actor.companyId} tz={tz} marks={marks} fields={fields} gate={gate} />
+      {/* reading is an act fired once the thread is shown, not a side effect of rendering it (SPEC §Messages · U3) */}
+      <MarkRead conversationId={t.id} unread={all.find((c) => c.id === t.id)?.unread ?? 0} />
     </div>
   );
 }

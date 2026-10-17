@@ -5,18 +5,30 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { societyInvitesFor } from "@/modules/societies/queries";
-import { requestsFor, vouchDetails } from "@/modules/messages/queries";
+import { requestsFor, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
+import { acceptGateFor } from "@/modules/jobs/queries";
 import { Pill, ButtonLink } from "@/ui/prim";
-import { PRoom } from "@/ui/proto";
+import { PRoom, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
 import { respondRequestAction } from "@/app/_actions/messages";
+import { respondInvitationAction } from "@/app/_actions/jobs";
+import { declineSocietyInviteAction } from "@/app/_actions/societies";
 import { stateWord } from "@/ui/labels";
 
 export const metadata = { title: "Requests" };
 
 const KIND: Record<string, string> = { vouch: "offers to vouch for you", introduction: "asks for an introduction", offer: "offers to take a job of yours", invitation: "invites you", hand_on: "asks to hand a job on", counter_offer: "proposes different terms" };
+type Row = Awaited<ReturnType<typeof requestsFor>>[number];
+/** The sentence after the sender's name, naming what the request is about: the job an offer is for, the company an introduction is to. */
+function about(r: Row): React.ReactNode {
+  if (r.kind === "offer" && r.job_code) return <>offers to take <Link className="font-semibold hover:underline" href={`/jobs/${r.job_code}`}>{r.job_code}</Link>, {r.job_title}</>;
+  if (r.kind === "introduction" && r.subject_type === "request") return <>is introduced to you by {r.via_name && r.via_handle ? <Link className="font-semibold hover:underline" href={`/record/${r.via_handle}`}>{r.via_name}</Link> : "a company you worked with"}. Accepting opens a room with the three of you</>;
+  if (r.kind === "introduction") return <>asks you to introduce them to {r.via_name && r.via_handle ? <Link className="font-semibold hover:underline" href={`/record/${r.via_handle}`}>{r.via_name}</Link> : "a company you worked with"}. If you agree, they are asked next</>;
+  return KIND[r.kind] ?? r.kind;
+}
+const aboutText = (r: Row) => r.kind === "offer" && r.job_code ? `offers to take ${r.job_code}, ${r.job_title}` : r.kind === "introduction" && r.subject_type === "request" ? `is introduced to you by ${r.via_name ?? "a company you worked with"}` : r.kind === "introduction" ? `asks for an introduction to ${r.via_name ?? "a company"}` : KIND[r.kind] ?? r.kind;
 
 const LABEL: Record<string, string> = { vouch: "Offers to vouch for you", introduction: "Asks for an introduction", offer: "Offer to fill your job", invitation: "Invitation", hand_on: "Asks to hand a job on", counter_offer: "Proposes different terms" };
 const TINT: Record<string, string> = { vouch: "d-cp", introduction: "d-fe", offer: "d-le", invitation: "d-pr", hand_on: "held", counter_offer: "d-rs", society: "d-gr" };
@@ -26,7 +38,8 @@ export default async function Requests() {
   if (!actor) redirect("/enter?to=/inbox/requests");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const societyInvites = await societyInvitesFor(actor.companyId);
+  const [societyInvites, invitations] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId)]);
+  const acceptGates = new Map(await Promise.all(invitations.map(async (i) => [i.id, await acceptGateFor(actor, i)] as const)));
   const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));
   const open = rows.filter((r) => r.state === "open");
   const tz = actor.settings;
@@ -34,7 +47,7 @@ export default async function Requests() {
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const tint = (k: string) => ({ background: `var(--color-${TINT[k] ?? "open"}-room)`, color: `var(--color-${TINT[k] ?? "open"}-deep)` });
   const row = "flex gap-2 flex-wrap items-center [&_form>div]:mt-0";
-  const waiting = open.length + societyInvites.length;
+  const waiting = open.length + societyInvites.length + invitations.length;
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
@@ -42,26 +55,33 @@ export default async function Requests() {
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Requests</h1>
         <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Nobody is told about a decline unless the request says so.</p>
       </PRoom>
-      {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions and invitations arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
+      {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers and invitations arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (
               <article key={r.id} id={r.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint(r.kind)}>
                 <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">{LABEL[r.kind] ?? r.kind}</span><time className="font-mono" dateTime={new Date(r.created_at).toISOString()}>{fmtDateTime(r.created_at, tz)}</time></div>
-                <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${r.from_handle}`}>{r.from_name}</Link> {KIND[r.kind] ?? r.kind}{v && <> · {v.field_name} · {v.year}</>}</p>
+                <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${r.from_handle}`}>{r.from_name}</Link> {about(r)}{v && <> · {v.field_name} · {v.year}</>}.</p>
                 {r.body && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{r.body}</p>}
-                {r.kind !== "vouch" && <div className={row}><ActForm gate={gate()} action={respondRequestAction} submit={r.kind === "introduction" ? "Agree and open a room" : "Accept"} tone="dark" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondRequestAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
+                {r.kind !== "vouch" && <div className={row}><ActForm gate={gate()} action={respondRequestAction} submit={r.kind === "introduction" ? (r.subject_type === "request" ? "Accept and open the room" : "Agree to introduce them") : "Accept"} tone="dark" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondRequestAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="requestId" value={r.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
                 {r.kind === "vouch" && <div className={row}><ActForm gate={gate()} action={confirmVouchAction} submit="Confirm" tone="dark" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm><ActForm gate={gate()} action={ignoreVouchAction} submit="Ignore" tone="line" follow={false}><input type="hidden" name="vouchId" value={r.subject_id} /></ActForm></div>}
               </article>
             );
           })}
+          {invitations.map((i) => (
+            <article key={i.id} id={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Invited to take a job</span><time className="font-mono" dateTime={new Date(i.created_at).toISOString()}>{fmtDateTime(i.created_at, tz)}</time></div>
+              <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${i.from_handle}`}>{i.from_name}</Link> invites you to take <Link className="font-semibold hover:underline" href={`/jobs/${i.code}`}>{i.code}</Link>, {i.title}, at <Money minor={i.price} currency={i.currency} size={14} tone="currentColor" />. It is yours the moment you accept.</p>
+              <div className={row}><ActForm gate={acceptGates.get(i.id) ?? gate()} action={respondInvitationAction} submit="Accept the offer" tone="dark"><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm><ButtonLink href={`/jobs/${i.code}`} tone="quiet">Look first</ButtonLink></div>
+            </article>
+          ))}
           {societyInvites.map((i) => (
             <article key={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={tint("society")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Society invitation</span><span className="font-mono">{fmtDate(i.created_at, tz)}</span></div>
               <p className="text-[14px] text-ink leading-snug"><b>{i.name}</b> · invited by {i.invited_by ?? "a runner"}</p>
               <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2">{i.purpose.slice(0, 160)}</p>
-              <div className={row}><ButtonLink href={`/societies/${i.slug}`} tone="dark">Open and apply</ButtonLink></div>
+              <div className={row}><ButtonLink href={`/societies/${i.slug}`} tone="dark">Open and apply</ButtonLink><ActForm gate={gate()} action={declineSocietyInviteAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
             </article>
           ))}
         </section>
@@ -69,7 +89,7 @@ export default async function Requests() {
       {rows.length > open.length && (
         <section aria-label="Answered" className="grid gap-2">
           <h2 className="text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1">Answered</h2>
-          <ul className="rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><span className="text-ink-2 min-w-0 truncate"><b className="text-ink">{r.from_name}</b> {KIND[r.kind] ?? r.kind}</span><Pill>{stateWord("request", r.state)}</Pill></li>)}</ul>
+          <ul className="rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><span className="text-ink-2 min-w-0 truncate"><b className="text-ink">{r.from_name}</b> {aboutText(r)}</span><Pill>{stateWord("request", r.state)}</Pill></li>)}</ul>
         </section>
       )}
     </div>
