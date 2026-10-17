@@ -99,6 +99,6 @@ describe("projects", () => {
     const board = await projectBoard(taker.co.id);
     expect(board.theirs.map((x) => x.code)).toEqual([p.code]);
     expect(board.figures.projects).toBe(1);
-    expect((await projectByCode(p.code, taker.actor))!.timeline.find((t) => t.code === b.code)).toMatchObject({ title: "B instrument", what: "accepted" });
+    expect((await projectByCode(p.code, taker.actor))!.timeline.find((t) => t.code === b.code && t.what === "accepted")).toMatchObject({ title: "B instrument" });
   });
 });
