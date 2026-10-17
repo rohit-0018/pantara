@@ -60,6 +60,7 @@ export const RespondInvitationInput = z.object({ invitationId: z.string().uuid()
 export const ReasonInput = z.object({ jobId: z.string().uuid(), reason: z.string().trim().min(3, "Say why; it is recorded.").max(1000) });
 export const ProposeHandOnInput = z.object({ jobId: z.string().uuid(), toCompanyId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });
 export const DecideHandOnInput = z.object({ handOnId: z.string().uuid(), decision: z.enum(["agree", "refuse"]) });
+export const TickCriterionInput = z.object({ jobId: z.string().uuid(), criterion: z.coerce.number().int().min(0).max(49), on: z.boolean() });
 export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
 export const SaveSearchInput = z.object({ name: z.string().trim().min(1).max(80), params: z.object({ state: z.string().max(20).optional(), dueBefore: z.string().max(30).optional(), q: z.string().max(120).optional(), field: z.string().max(8).optional(), priceMin: z.string().regex(/^\d+$/).optional(), priceMax: z.string().regex(/^\d+$/).optional(), paymentKind: z.string().max(10).optional() }) });
 export const SearchIdInput = z.object({ searchId: z.string().uuid() });

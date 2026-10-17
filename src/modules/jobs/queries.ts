@@ -147,6 +147,11 @@ export async function handOnsOf(jobId: string) {
   return db().selectFrom("hand_ons as h").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
     .select(["h.id", "h.state", "h.reason", "h.created_at", "h.to_company_id", "f.name as from_name", "t.name as to_name"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc").execute();
 }
+/** Each side's tick on each criterion, with who ticked it. */
+export async function criterionTicksOf(jobId: string) {
+  return db().selectFrom("criterion_ticks as t").innerJoin("persons as p", "p.id", "t.by_person_id").select(["t.criterion", "t.by_company_id", "t.at", "p.name as person"]).where("t.job_id", "=", jobId).orderBy("t.criterion").execute();
+}
+
 export async function confirmationsOf(jobId: string) {
   return db().selectFrom("confirmations as c").innerJoin("companies", "companies.id", "c.by_company_id").select(["c.by_company_id", "c.at", "c.note", "companies.name"]).where("c.job_id", "=", jobId).execute();
 }

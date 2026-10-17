@@ -6,10 +6,10 @@ import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post, edit } from "../acts/post";
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "../acts/accept";
 import { ask, answer } from "../acts/questions";
-import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute } from "../acts/move";
+import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute, tickCriterion } from "../acts/move";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
-import { jobByCode, historyOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market } from "../queries";
+import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market } from "../queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
@@ -193,6 +193,32 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     const ev = (await historyOf(jobId)).find((e) => e.name === "job.handed_back")!;
     expect((ev.data as { beforeDelivery: boolean }).beforeDelivery).toBe(true);
     expect(await notices(poster.p.id)).toContain("job.handed_back");
+  });
+
+  it("each side ticks each criterion: the holder as it goes, the poster after delivery; confirming ticks the rest and fixes them; a stranger cannot tick", async () => {
+    // SCOPE journey 07 "Both sides tick against the criteria"; design/22 C15
+    await fields();
+    const poster = await company();
+    const { jobId } = await posted(poster.actor, { criteria: [{ text: "Subgraph deployed" }, { text: "Dashboard public" }] });
+    const holder = await company();
+    await accept({ jobId }, { actor: holder.actor });
+    expect((await tickCriterion({ jobId, criterion: 0, on: true }, { actor: holder.actor })).ok).toBe(true);
+    expect(await tickCriterion({ jobId, criterion: 0, on: true }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-tickable" });
+    expect(await tickCriterion({ jobId, criterion: 2, on: true }, { actor: holder.actor })).toMatchObject({ ok: false, code: "no-criterion" });
+    const stranger = await company();
+    expect(await tickCriterion({ jobId, criterion: 0, on: true }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    await expect(db().insertInto("criterion_ticks").values({ job_id: jobId, criterion: 0, by_company_id: stranger.co.id, by_person_id: stranger.p.id }).execute()).rejects.toThrow(/only the poster or the holder/);
+    await deliver({ jobId }, { actor: holder.actor });
+    expect((await tickCriterion({ jobId, criterion: 1, on: true }, { actor: poster.actor })).ok).toBe(true);
+    expect((await tickCriterion({ jobId, criterion: 1, on: false }, { actor: poster.actor })).ok).toBe(true);
+    expect((await criterionTicksOf(jobId)).map((t) => [t.criterion, t.by_company_id])).toEqual([[0, holder.co.id]]);
+    expect((await confirm({ jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect(await tickCriterion({ jobId, criterion: 1, on: false }, { actor: holder.actor })).toMatchObject({ ok: false, code: "confirmed" });
+    const ticks = await criterionTicksOf(jobId);
+    expect(ticks.filter((t) => t.by_company_id === holder.co.id).map((t) => t.criterion)).toEqual([0, 1]);
+    expect(ticks.some((t) => t.by_company_id === poster.co.id)).toBe(false);
+    expect((await confirm({ jobId }, { actor: poster.actor })).ok).toBe(true);
+    expect((await criterionTicksOf(jobId)).length).toBe(4);
   });
 
   it("deliver, then each side confirms; the state flips only when both rows exist; the database refuses a stranger's confirmation; dispute freezes", async () => {

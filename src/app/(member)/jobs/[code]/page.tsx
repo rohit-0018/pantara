@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, isSaved, lookingNow, acceptGateFor, situationFacts } from "@/modules/jobs/queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, acceptGateFor, situationFacts } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo } from "@/modules/jobs/job-queries";
 import { allFields } from "@/modules/companies/queries";
 import { JobSituation } from "@/modules/jobs/ui/JobSituation";
@@ -23,7 +23,7 @@ import { STATE_LABEL } from "@/modules/jobs/schema";
 import { Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { PRoom, Label, H, Fig, Money, StateMark, Chip, Deplete, Clock, StackBar, stateHue } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { withdrawAction, repostAction, saveTemplateAction, inviteAction } from "@/app/_actions/jobs";
+import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -31,7 +31,7 @@ const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}
 
 // an offer or an invitation is between the poster and one company; a third reader sees the job's road, not who bid on it
 const BETWEEN_TWO = new Set(["job.counter_offered", "job.counter_decided", "job.invited", "job.invitation_declined"]);
-const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
+const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.criterion_ticked": "Criterion ticked", "job.criterion_unticked": "Criterion unticked", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 const ON_ROAD = new Set(["open", "accepted", "delivered", "confirmed", "paid"]);
 const KIND: Record<string, string> = { fiat: "bank, card or neobank", usdc: "USDC", other: "something agreed" };
 
@@ -53,7 +53,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const actor = await viewer();
   const job = await jobByCode(code, actor);
   if (!job) notFound();
-  const [history, invitation, confirmations, saved, hold] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id)]);
+  const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
   const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
   const [facts, invoice] = await Promise.all([situationFacts(job.id), job.state === "paid" ? invoiceForJob(job.id) : null]);
@@ -89,9 +89,16 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const days = job.deadline ? daysTo(job.deadline) : null;
 
   // ── what is left before it pays, at the door: every criterion, the delivery, the two ticks, the release ──
+  const holderName = () => job.holder_name ?? "the holder";
   const listLeft = ["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && holdsFunds);
+  // each criterion carries a tick from each side; it is met when both have ticked it (a confirmation ticks every one on its side)
+  const tickOf = (i: number, companyId: string | null) => ticks.find((t) => t.criterion === i && t.by_company_id === companyId) ?? null;
+  const crit = job.criteria.map((c, i) => ({ text: c.text, holder: tickOf(i, job.holder_company_id), poster: tickOf(i, job.company_id) }));
+  const met = crit.filter((c) => (c.holder && c.poster) || closedTicks).length;
+  const mySide = job.viewerIsHolder ? "holder" : job.viewerIsPoster ? "poster" : null;
+  const canTick = !!mySide && !iConfirmed && !!actor && allowed(actor, "company.act", null).ok && (job.state === "delivered" || (mySide === "holder" && job.state === "accepted"));
   const left = [
-    ...job.criteria.map((c, i) => ({ key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`, done: closedTicks })),
+    ...crit.map((c, i) => ({ key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`, done: closedTicks || (!!c.holder && !!c.poster), who: !c.holder && !c.poster ? undefined : !c.holder ? holderName() : job.poster_name })),
     { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, who: job.holder_name ?? "nobody yet" },
     { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, who: job.holder_name ?? "nobody yet" },
     { key: "p", label: "The poster ticks that it is done", done: !!posterTick, who: job.poster_name },
@@ -208,12 +215,32 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <H level={2}>What counts as done</H>
             <Card className="grid gap-4">
               <div className="flex items-center gap-4 flex-wrap">
-                <span className="inline-flex items-baseline gap-2"><Fig value={closedTicks ? job.criteria.length : 0} size={32} tone="var(--color-verified-deep)" /><span className="text-[15px] text-ink-3">of {job.criteria.length} met</span></span>
-                {job.criteria.length > 0 && <StackBar className="flex-1 min-w-[140px]" legend={false} total={job.criteria.length} parts={[{ label: "met", value: closedTicks ? job.criteria.length : 0, hue: "var(--color-verified)" }, { label: "open", value: closedTicks ? 0 : job.criteria.length, hue: "var(--color-sunk)" }]} />}
+                <span className="inline-flex items-baseline gap-2"><Fig value={met} size={32} tone="var(--color-verified-deep)" /><span className="text-[15px] text-ink-3">of {job.criteria.length} met by both sides</span></span>
+                {job.criteria.length > 0 && <StackBar className="flex-1 min-w-[140px]" legend={false} total={job.criteria.length} parts={[{ label: "met", value: met, hue: "var(--color-verified)" }, { label: "open", value: job.criteria.length - met, hue: "var(--color-sunk)" }]} />}
               </div>
               {job.criteria.length === 0 ? <p className="text-[13px] text-ink-3">No criteria were written. Both sides confirm against the description.</p>
-                : <p className="text-[13px] text-ink-2 leading-[1.5]">{listLeft ? "Listed at the top, in order. " : ""}They are met together: both sides confirm against every one at once, and the record keeps no tick per criterion.</p>}
-              {!listLeft && job.criteria.length > 0 && <ol className="grid gap-1.5 text-[13.5px] list-decimal pl-5">{job.criteria.map((c, i) => <li key={i}>{c.text}</li>)}</ol>}
+                : <p className="text-[13px] text-ink-2 leading-[1.5]">Each side ticks each criterion; it is met when both have. Confirming ticks every one left on your side. Ticks alone move no money: it moves when both sides confirm.</p>}
+              {job.criteria.length > 0 && (
+                <ol className="grid gap-2" aria-label="Criteria and each side's tick">
+                  {crit.map((c, i) => {
+                    const mine = mySide === "holder" ? c.holder : mySide === "poster" ? c.poster : null;
+                    const mark = (t: typeof c.holder, who: string) => <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap" style={{ color: t || closedTicks ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}><span aria-hidden>{t || closedTicks ? "✓" : "○"}</span>{who}{t ? <span className="font-normal text-ink-3">· {t.person}, {day(t.at)}</span> : closedTicks ? null : <span className="font-normal">· not yet</span>}</span>;
+                    return (
+                      <li key={i} className="grid gap-1.5 rounded-[12px] bg-sunk px-3.5 py-3">
+                        <div className="flex gap-2 items-baseline"><span className="font-mono text-[12px] text-ink-3 shrink-0">{i + 1}</span><span className="text-[13.5px] leading-[1.45] min-w-0">{c.text}</span></div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-5">
+                          {mark(c.holder, holder)}{mark(c.poster, job.poster_name)}
+                          {canTick && (
+                            <ActForm action={tickCriterionAction} submit={mine ? "Untick" : "Tick on my side"} tone={mine ? "quiet" : "line"} follow={false} className="ml-auto">
+                              <input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="criterion" value={i} /><input type="hidden" name="on" value={mine ? "0" : "1"} />
+                            </ActForm>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
             </Card>
           </Section>
 

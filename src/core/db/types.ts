@@ -127,6 +127,14 @@ export interface Confirmations {
   note: string | null;
 }
 
+export interface CriterionTicks {
+  at: Generated<Timestamp>;
+  by_company_id: string;
+  by_person_id: string;
+  criterion: number;
+  job_id: string;
+}
+
 export interface Consents {
   allowed: boolean;
   at: Generated<Timestamp>;
@@ -1168,6 +1176,7 @@ export interface DB {
   credentials: Credentials;
   credit_ledger: CreditLedger;
   credit_prices: CreditPrices;
+  criterion_ticks: CriterionTicks;
   cut_templates: CutTemplates;
   data_exports: DataExports;
   deletion_requests: DeletionRequests;

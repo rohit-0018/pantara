@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { whyCannotHold } from "../hold-gate";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput, STATE_LABEL } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL } from "../schema";
 import { tellCompany } from "./accept";
 
 export const handBack = defineAct({
@@ -98,6 +98,30 @@ export const deliver = defineAct({
   },
 });
 
+/** One side ticks (or unticks) one criterion before it confirms. The holder may tick as the work goes once the job is taken; the poster
+ *  checks after delivery. A confirmation fixes that side's ticks. Ticks alone never move money. */
+export const tickCriterion = defineAct({
+  name: "jobs.tickCriterion",
+  input: TickCriterionInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.party", { companyId: job.company_id, holderCompanyId: job.holder_company_id });
+    const holder = actor.companyId === job.holder_company_id;
+    const criteria = (job.criteria as { text: string }[]) ?? [];
+    if (input.criterion >= criteria.length) throw new Refused("That job has no such criterion.", "no-criterion");
+    if (!(job.state === "delivered" || (holder && job.state === "accepted"))) throw new Refused(holder ? `Criteria are ticked while the job is taken or delivered; this one is ${STATE_LABEL[job.state] ?? job.state}.` : `The poster ticks criteria once the work is delivered; this job is ${STATE_LABEL[job.state] ?? job.state}.`, "not-tickable");
+    const confirmed = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
+    if (confirmed) throw new Refused("You confirmed it already, which ticked every criterion on your side; the ticks stand with the confirmation.", "confirmed");
+    const n = input.criterion + 1;
+    if (input.on) await tx.insertInto("criterion_ticks").values({ job_id: job.id, criterion: input.criterion, by_company_id: actor.companyId!, by_person_id: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
+    else await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("criterion", "=", input.criterion).where("by_company_id", "=", actor.companyId!).execute();
+    await emit({ name: input.on ? "job.criterion_ticked" : "job.criterion_unticked", subjectType: "job", subjectId: job.id, data: { code: job.code, criterion: n, byCompanyId: actor.companyId } });
+    return did(input.on ? `Criterion ${n} ticked on your side. Nothing moves until both sides confirm.` : `Criterion ${n} unticked on your side.`, { href: `/jobs/${job.code}` });
+  },
+});
+
 export const confirm = defineAct({
   name: "jobs.confirm",
   input: NoteInput,
@@ -109,6 +133,9 @@ export const confirm = defineAct({
     if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
     const mine = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
     if (mine) return did("You already confirmed it; waiting on the other side.", { href: `/jobs/${job.code}` });
+    // confirming is ticking every criterion on this side: the ones not ticked one by one are ticked now, with this person and time
+    const criteria = (job.criteria as unknown[]) ?? [];
+    if (criteria.length) await tx.insertInto("criterion_ticks").values(criteria.map((_, i) => ({ job_id: job.id, criterion: i, by_company_id: actor.companyId!, by_person_id: actor.personId }))).onConflict((oc) => oc.doNothing()).execute();
     await tx.insertInto("confirmations").values({ job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, note: input.note ?? null }).execute();
     await emit({ name: "job.confirmed_by", subjectType: "job", subjectId: job.id, data: { code: job.code, byCompanyId: actor.companyId } });
     const both = await tx.selectFrom("confirmations").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "=", job.id).executeTakeFirstOrThrow();

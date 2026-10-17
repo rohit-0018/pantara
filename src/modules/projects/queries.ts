@@ -30,7 +30,8 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
     if (r.state !== "open" && r.state !== "withdrawn" && r.state !== "expired" && r.state !== "handed_back") committed[r.currency] = (committed[r.currency] ?? 0n) + r.price;
     if (!DONE.has(r.state)) remaining[r.currency] = (remaining[r.currency] ?? 0n) + r.price;
   }
-  const state = rows.length === 0 ? "forming" : rows.every((r) => r.derived === "done") ? "done" : rows.some((r) => r.derived === "blocked") ? "blocked" : rows.some((r) => r.derived === "running") ? "running" : "forming";
+  // the project is named by what can move: a chain always has later steps waiting, so "blocked" is only when nothing is held or open
+  const state = rows.length === 0 ? "forming" : rows.every((r) => r.derived === "done") ? "done" : rows.some((r) => r.derived === "running") ? "running" : rows.some((r) => r.derived === "open") ? "open" : rows.some((r) => r.derived === "blocked") ? "blocked" : "forming";
   const timeline = rows.flatMap((r) => [
     r.posted_at && { at: r.posted_at, code: r.code, what: "posted" }, r.accepted_at && { at: r.accepted_at, code: r.code, what: "accepted" },
     r.delivered_at && { at: r.delivered_at, code: r.code, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, code: r.code, what: "confirmed" }, r.paid_at && { at: r.paid_at, code: r.code, what: "settled" },

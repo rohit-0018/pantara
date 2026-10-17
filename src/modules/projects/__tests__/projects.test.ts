@@ -36,7 +36,7 @@ describe("projects", () => {
     expect(await setDependency({ projectId: p.id, jobId: a.jobId, dependsOnJobId: a.jobId }, { actor: me.actor })).toMatchObject({ ok: false, code: "self" });
     let v = (await projectByCode(p.code, me.actor))!;
     expect(v.jobs.map((j) => [j.code, j.derived])).toEqual([[a.code, "open"], [b.code, "blocked"], [c.code, "blocked"]]);
-    expect(v.state).toBe("blocked");
+    expect(v.state).toBe("open"); // a chain always has later steps waiting: the project is named by what can move (design/22)
     expect(v.totals).toEqual({ cost: { GBP: 6000n }, committed: {}, remaining: { GBP: 6000n } });
     expect(await db().selectFrom("projects").select("state_cache").where("id", "=", p.id).executeTakeFirst()).toEqual({ state_cache: null });
     expect((await reorder({ projectId: p.id, jobIds: [c.jobId, b.jobId, a.jobId] }, { actor: me.actor })).ok).toBe(true);
