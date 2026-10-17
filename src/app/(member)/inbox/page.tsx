@@ -16,11 +16,12 @@ import { WritePane } from "@/modules/messages/ui/inbox/ThreadPane";
 import { WaitingCards } from "@/modules/messages/ui/inbox/WaitingCards";
 import { Closing } from "@/modules/messages/ui/inbox/Closing";
 import { since } from "@/modules/messages/ui/inbox/since";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Inbox" };
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<{ with?: string; q?: string; archived?: string; kind?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;

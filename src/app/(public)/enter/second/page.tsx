@@ -6,11 +6,12 @@ import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { signInSecondAction } from "@/app/_actions/auth";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Second factor" };
 
 export default async function Second({ searchParams }: { searchParams: Promise<{ ticket?: string; to?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   if (await viewer()) redirect(safePath(sp.to)); // the second step done: straight to where they were going
   return (
     <EntryCard mark="code" title="One more step" lead="The six digits your authenticator shows now." foot={<p>Lost the authenticator? Use a recovery code above, or <Link href="/help" className="font-semibold text-ink underline">reach a person</Link>.</p>}>

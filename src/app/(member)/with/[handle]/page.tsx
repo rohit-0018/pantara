@@ -13,9 +13,10 @@ import { NETWORK_HUE } from "@/modules/network/ui/Door";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
+import { readParams } from "@/core/params";
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }): Promise<Metadata> {
-  const { handle } = await params; const sp = await searchParams;
+  const { handle } = await params; const sp = await readParams(searchParams);
   const actor = await viewer();
   const meId = sp.of ? await (await import("@/modules/companies/queries")).companyByHandle(sp.of.toLowerCase()).then((c) => c?.company.id ?? null) : actor?.companyId ?? null;
   const p = actor && meId ? await pair(meId, handle.toLowerCase(), actor) : null;
@@ -23,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 }
 export default async function With({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }) {
   const { handle } = await params;
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/with/${handle}`);
   // the page belongs to neither: a member sees "me and them"; `?of=` reads another pair when it has been opened

@@ -12,14 +12,15 @@ import { WirePost, DayRule } from "@/modules/feed/ui/wire/WirePost";
 import { Flank } from "@/modules/feed/ui/wire/Flank";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
+import { readParams, fieldCode } from "@/core/params";
 
 export const metadata = { title: "Wire" };
 
 export default async function Wire({ searchParams }: { searchParams: Promise<{ lens?: string; topic?: string; field?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/wire");
-  const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : sp.field ? { kind: "field" as const, fieldId: sp.field.slice(0, 8) } : sp.lens === "following" ? { kind: "following" as const } : { kind: "all" as const };
+  const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : fieldCode(sp.field) ? { kind: "field" as const, fieldId: fieldCode(sp.field)! } : sp.lens === "following" ? { kind: "following" as const } : { kind: "all" as const };
   const [rows, fields, follows, jobs, counts, flank] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : [], lensCounts(actor), wireFlank(actor)]);
   const extras = await wireExtras(rows);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

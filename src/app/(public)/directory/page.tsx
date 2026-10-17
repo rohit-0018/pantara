@@ -9,6 +9,7 @@ import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
 import { PRoom, Chip, Label } from "@/ui/proto";
 import { Input, Select, ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { readParams, fieldCode, num } from "@/core/params";
 
 export const metadata = { title: "Companies" };
 
@@ -22,10 +23,11 @@ const MEET = [
 const HUB = { solid: "var(--color-d-pr)", room: "var(--color-d-pr-room)", deep: "var(--color-d-pr-deep)" };
 
 export default async function Directory({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+  const read = await readParams(searchParams);
+  const sp = { ...read, field: fieldCode(read.field) }; // an unknown shape of field code is no filter, not a fault
   const actor = await viewer();
   const [rows, fields, listed, posted] = await Promise.all([
-    companies({ q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: sp.score ? Number(sp.score) : undefined, available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: sp.recent ? Number(sp.recent) : undefined, sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
+    companies({ q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
     actor?.companyId ? shortlistOf(actor.companyId, actor) : [],
     actor?.companyId ? postedBy(actor.companyId) : [],

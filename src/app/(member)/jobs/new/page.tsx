@@ -13,18 +13,19 @@ import { Display, Lead, Button } from "@/ui/prim";
 import { PRoom } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { postAction } from "@/app/_actions/jobs";
+import { readParams, uuid } from "@/core/params";
 
 export const metadata = { title: "Post a job" };
 
 export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string; society?: string; invite?: string }> }) {
-  const sp = await searchParams;
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/jobs/new");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Posting a job" />;
   const can = allowed(actor, "job.post", null);
   const quiet = can.ok ? can : { ok: false as const, why: "" }; // the page says why once, above the form
   const [fields, types, drafts, templates, rooms, typical] = await Promise.all([allFields(), jobTypes(), draftsOf(actor.companyId), templatesOf(actor.companyId), mySocieties(actor.companyId), typicalPrices()]);
-  const draft = sp.draft ? await draftById(sp.draft, actor.companyId) : null;
+  const draft = uuid(sp.draft) ? await draftById(sp.draft!, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
   const values = safeValues(draft?.body ?? template?.body ?? {}) as FormValues;
   if (sp.price && !values.price) values.price = sp.price;

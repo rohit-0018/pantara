@@ -12,6 +12,7 @@ import { Label, Chip } from "@/ui/proto";
 import { Icon } from "@/ui/icons";
 import { Input, Select } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { readParams, fieldCode, date, uuid } from "@/core/params";
 
 export const metadata = { title: "Search" };
 
@@ -22,11 +23,12 @@ type SP = { q?: string; kind?: string; field?: string; since?: string; state?: s
 const href = (sp: SP, over: Partial<SP>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...over })) if (v) u.set(k, v); const s = u.toString(); return s ? `/search?${s}` : "/search"; };
 
 export default async function Search({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+  const read = await readParams(searchParams);
+  const sp = { ...read, field: fieldCode(read.field), society: uuid(read.society) };
   const actor = await viewer();
   const [fields, rooms] = await Promise.all([fieldCatalogue(), actor?.companyId ? mySocieties(actor.companyId) : []]);
   const kind = (KINDS as readonly string[]).includes(sp.kind ?? "") ? (sp.kind as (typeof KINDS)[number]) : undefined;
-  const r = sp.q ? await search(sp.q, actor, { kinds: kind ? [kind] : undefined, field: sp.field, since: sp.since ? new Date(sp.since) : undefined, state: sp.state, societyId: sp.society }) : null;
+  const r = sp.q ? await search(sp.q, actor, { kinds: kind ? [kind] : undefined, field: sp.field, since: date(sp.since), state: sp.state, societyId: sp.society }) : null;
   const d = r && r.total > 0 ? await hitDetails(r, actor) : null;
   const places = sp.q ? filterPlaces(sp.q) : PLACE_GROUPS;
   const narrowed = !!(sp.field || sp.since || sp.state || sp.society);

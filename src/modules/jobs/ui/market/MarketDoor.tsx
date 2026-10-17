@@ -11,8 +11,8 @@ export const MARKET_HUE: Hue = { solid: "var(--color-d-pr)", room: "var(--color-
 type Door = Awaited<ReturnType<typeof marketDoor>>;
 type Reading = { name: string; n: number | null; sub?: string; href?: string; tone: string; on?: boolean };
 
-export function MarketDoor({ door, signedIn, member, readings, fieldHref, activeField }: {
-  door: Door; signedIn: boolean; member: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
+export function MarketDoor({ door, signedIn, member, canPost = true, readings, fieldHref, activeField }: {
+  door: Door; signedIn: boolean; member: boolean; /** false for a viewer or a restricted company: the doors to posting would only refuse */ canPost?: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
 }) {
   const [main, ...others] = door.committed;
   const money = main ? compact(main.total, main.currency, false, true) : null;
@@ -26,9 +26,9 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">What are you looking for?</h1>
         <p className="text-[16px] max-w-[560px]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read these; join to take one."}</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
-          <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"}>Describe what you need</ButtonLink>
+          {(!member || canPost) && <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"}>Describe what you need</ButtonLink>}
           {/* one filled button in view (design/21 rule 1); the others are doors */}
-          {member && <><ButtonLink href="/jobs/new" tone="line" className="!border-current">Post a job</ButtonLink><ButtonLink href="/market/saved" tone="line" className="!border-current">Saved</ButtonLink></>}
+          {member && <>{canPost && <ButtonLink href="/jobs/new" tone="line" className="!border-current">Post a job</ButtonLink>}<ButtonLink href="/market/saved" tone="line" className="!border-current">Saved</ButtonLink></>}
         </div>
       </div>
 
