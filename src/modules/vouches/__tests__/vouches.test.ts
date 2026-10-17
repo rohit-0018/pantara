@@ -42,8 +42,37 @@ describe("vouches", () => {
     const w = shows(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
     expect((await ignore({ vouchId: w.vouchId }, { actor: c.actor })).ok).toBe(true);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).not.toContain("vouch.ignored");
-    expect((await vouchesBy(a.co.id)).map((x) => x.state)).toEqual([]); // ignored never surfaces to the offerer
+    expect((await vouchesBy(a.co.id)).map((x) => [x.id, x.state])).toEqual([[w.vouchId, "offered"]]); // to the offerer an ignored offer looks exactly as before
     expect((await db().selectFrom("requests").select("state").where("subject_id", "=", w.vouchId).executeTakeFirst())?.state).toBe("declined");
+  });
+
+  it("an ignored offer still blocks a second one with the waiting words, and no second request or email reaches the recipient", async () => {
+    // @spec §Vouches · 4, 7, U4
+    await fields();
+    const a = await company(); const c = await company();
+    const w = shows(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    const waiting = await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor });
+    expect((await ignore({ vouchId: w.vouchId }, { actor: c.actor })).ok).toBe(true);
+    const again = await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2025 }, { actor: a.actor });
+    expect(again).toMatchObject({ ok: false, code: "already" });
+    expect(again.says).toBe(waiting.says); // the same sentence as before the ignore: nothing gives it away
+    expect((await db().selectFrom("requests").select("id").where("to_company_id", "=", c.co.id).execute()).length).toBe(1);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", c.p.id).where("kind", "=", "vouch.offered").execute()).length).toBe(1);
+    // withdrawing the ignored offer works like withdrawing an open one
+    expect((await withdraw({ vouchId: w.vouchId }, { actor: a.actor })).ok).toBe(true);
+    expect(await vouchesBy(a.co.id)).toEqual([]);
+  });
+
+  it("offer → withdraw → offer again rests 30 days, so the recipient is not asked again and again", async () => {
+    // @spec §Vouches · 7
+    await fields();
+    const a = await company(); const b = await company();
+    const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect((await withdraw({ vouchId: v.vouchId }, { actor: a.actor })).ok).toBe(true);
+    expect(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).toMatchObject({ ok: false, code: "resting" });
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).where("kind", "=", "vouch.offered").execute()).length).toBe(1);
+    await db().updateTable("vouches").set({ ended_at: new Date(Date.now() - 31 * 86400_000) }).where("id", "=", v.vouchId).execute();
+    expect((await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).ok).toBe(true);
   });
 
   it("ceiling per month; the database refuses a confirmer from the wrong side; a real job supersedes; the score never reads vouches", async () => {
