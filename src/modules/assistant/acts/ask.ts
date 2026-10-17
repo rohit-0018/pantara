@@ -10,6 +10,21 @@ import { TOOLS, toolByName, draftJobFor, type ToolResult } from "../tools";
 const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
 import { AskInput } from "../schema";
 
+/** "Answered: <the answer's first sentence, markdown stripped>", short enough for the status line; the whole answer is in the thread. */
+export function statusLine(text: string): string {
+  const heading = (l: string) => /^\s*#+\s/.test(l) || /^\s*\*\*[^*]+\*\*:?\s*$/.test(l); // a heading says what follows, not the answer
+  const strip = (l: string) => l.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").replace(/^\s*(?:#+|[-*•]|\d+\.)\s+/, "").trim();
+  const raw = text.split("\n").filter((l) => l.trim());
+  const lines = raw.map(strip).filter(Boolean);
+  const body = raw.filter((l) => !heading(l)).map(strip).filter(Boolean);
+  const lead = body[0] ?? lines[0] ?? "";
+  let first = (lead.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? lead).trim();
+  if (!first) return "Answered; see the thread.";
+  if (first.length > 140) first = `${first.slice(0, 139).replace(/\s+\S*$/, "")}…`;
+  else if (!/[.!?…]$/.test(first)) first = `${first.replace(/:$/, "")}.`;
+  return `Answered: ${first}${first === lines.join(" ") ? "" : " The rest is in the thread."}`;
+}
+
 export const ask = defineAct({
   name: "assistant.ask",
   input: AskInput,
@@ -58,6 +73,7 @@ export const ask = defineAct({
       { id: uuidv7(), thread_id: threadId, role: "assistant", body: result.text, sources: JSON.stringify(result.sources), engine_call_id: m.callId, credits: m.credits },
     ]).execute();
     await emit({ name: "assistant.answered", subjectType: "assistant_thread", subjectId: threadId, data: { adapter: eng.name, sources: result.sources.length, credits: m.credits } });
-    return did(`${result.text}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources: result.sources } });
+    // the status line is plain text (ActForm prints it as is): one short line, the answer's markdown rendered only in the thread (verify-CD D-SHOULD-7)
+    return did(`${statusLine(result.text)}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources: result.sources, text: result.text } });
   },
 });
