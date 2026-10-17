@@ -6,6 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { fileReport } from "@/core/reports";
 import type { Tx } from "@/core/db/client";
+import { pastDeadline, PAST_DEADLINE } from "@/modules/jobs/reach";
 import { PostInput, ReplyInput, QuoteInput, PostIdInput, EditInput, OfferInput, TopicInput, ReportInput } from "../schema";
 
 async function live(tx: Tx, id: string) {
@@ -26,8 +27,9 @@ export const post = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     if (input.jobId) {
-      const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility", "direct"]).where("id", "=", input.jobId).executeTakeFirst();
+      const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility", "direct", "deadline"]).where("id", "=", input.jobId).executeTakeFirst();
       if (!j || j.company_id !== actor.companyId || j.visibility !== "public" || j.direct || j.state !== "open") throw new Refused("Only your own open, public job can be posted to the feed.", "bad-job");
+      if (pastDeadline(j.deadline)) throw new Refused(`That job cannot be offered on: ${PAST_DEADLINE.charAt(0).toLowerCase()}${PAST_DEADLINE.slice(1)}`, "past-deadline"); // verify-CD COULD-4
     }
     if (input.fieldId) { const f = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst(); if (!f) throw new Refused("That field is not on Pantara. Pick one from the list.", "bad-field"); }
     const id = uuidv7();

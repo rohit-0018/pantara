@@ -11,7 +11,8 @@ import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { withdraw, edit } from "@/modules/jobs/acts/post";
 import { fundHold, confirmReceipt } from "../acts/fund";
-import { recordRelease, recordRefund, decideDispute } from "../acts/settle";
+import { recordRelease, recordRefund, decideDispute, DECIDED_LINE } from "../acts/settle";
+import { typicalPrice, stats, jobsBehind } from "@/modules/prices/queries";
 import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
@@ -193,6 +194,45 @@ describe("held funds on the manual rail", () => {
     await recordRelease({ holdId: hold.id, reference: "TRF-S" }, { actor: op });
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).execute()).map((n) => n.kind)).toContain("dispute.decided");
+    await balanced();
+  });
+
+  it("an operator's decision is marked on the job: a split is not a settled price, and a refund prints no reason to the public (verify-CD MUST-1, MUST-2)", async () => {
+    // design/08 §Disputes; 0024_decided_jobs
+    await db().insertInto("fields").values({ id: "DZ", name: "Decided Zone", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 99 }).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company(); const holder = await company();
+    const op = await operator();
+    const disputed = async () => {
+      const { jobId, code } = await postAndAccept(poster.actor, holder.actor, { fieldId: "DZ" });
+      const hold = (await holdForJob(jobId))!;
+      await fundHold({ holdId: hold.id }, { actor: poster.actor });
+      await confirmReceipt({ holdId: hold.id, reference: `R-${code}` }, { actor: op });
+      await deliver({ jobId }, { actor: holder.actor });
+      await dispute({ jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+      return { jobId, code, hold };
+    };
+    const split = await disputed();
+    expect((await decideDispute({ holdId: split.hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op })).ok).toBe(true);
+    await recordRelease({ holdId: split.hold.id, reference: "TRF-DZ" }, { actor: op });
+    const sj = await db().selectFrom("jobs").select(["state", "decided_by_operator"]).where("id", "=", split.jobId).executeTakeFirstOrThrow();
+    expect(sj).toEqual({ state: "paid", decided_by_operator: true });
+    const t = await typicalPrice("DZ");
+    expect(t.n).toBe(0);
+    expect(t.sample).not.toContain(split.code);
+    expect((await stats({ field: "DZ" })).flatMap((r) => r.sample)).not.toContain(split.code);
+    expect((await jobsBehind("DZ")).map((j) => j.code)).not.toContain(split.code);
+
+    const refund = await disputed();
+    expect((await decideDispute({ holdId: refund.hold.id, decision: "refund", reason: "SECRETREASON nothing delivered" }, { actor: op })).ok).toBe(true);
+    const rj = await db().selectFrom("jobs").select(["state", "decided_by_operator", "withdrawn_reason"]).where("id", "=", refund.jobId).executeTakeFirstOrThrow();
+    expect(rj).toEqual({ state: "handed_back", decided_by_operator: true, withdrawn_reason: DECIDED_LINE });
+    expect(rj.withdrawn_reason).not.toMatch(/SECRETREASON/);
+    expect((await holdForJob(refund.jobId))!.decision_reason).toMatch(/SECRETREASON/); // the two sides and operators still read it
+    // a job both sides confirmed is not marked
+    const plain = await postAndAccept(poster.actor, holder.actor, { fieldId: "DZ", paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } });
+    await deliver({ jobId: plain.jobId }, { actor: holder.actor });
+    await confirm({ jobId: plain.jobId }, { actor: holder.actor }); await confirm({ jobId: plain.jobId }, { actor: poster.actor });
+    expect((await db().selectFrom("jobs").select("decided_by_operator").where("id", "=", plain.jobId).executeTakeFirstOrThrow()).decided_by_operator).toBe(false);
     await balanced();
   });
 

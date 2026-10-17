@@ -17,7 +17,8 @@ const evaluators: Record<string, Evaluator> = {
   async field(q, companyId, _s, p) {
     const fieldId = String(p.fieldId ?? "");
     const f = await q.selectFrom("fields").select("name").where("id", "=", fieldId).executeTakeFirst();
-    const done = await q.selectFrom("jobs").select("id").where("holder_company_id", "=", companyId).where("field_id", "=", fieldId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
+    // a door opens on counter-signed work, not on an operator-decided dispute (0024)
+    const done = await q.selectFrom("jobs").select("id").where("holder_company_id", "=", companyId).where("field_id", "=", fieldId).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst();
     return { clears: !!done, auto: true, says: done ? `You have delivered confirmed work in ${f?.name ?? fieldId}.` : `The door needs confirmed work in ${f?.name ?? fieldId}.`, wouldPass: done ? "" : `Deliver one job in ${f?.name ?? fieldId} and have it confirmed.` };
   },
   async invite(q, companyId, societyId) {

@@ -476,6 +476,7 @@ export interface Jobs {
   criteria: Generated<Json>;
   currency: string;
   deadline: Timestamp | null;
+  decided_by_operator: Generated<boolean>;
   delivered_at: Timestamp | null;
   demo: Generated<boolean>;
   description: Generated<string>;

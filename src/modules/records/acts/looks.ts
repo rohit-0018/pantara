@@ -7,7 +7,8 @@ import { audienceWords, fieldWords } from "@/core/visibility";
 import { SetVisibilityInput, SetSectionsInput, SetHeadlineInput, JobIdInput, SetScoreAudienceInput, ToggleInput, COMPUTED_SECTIONS } from "../schema";
 
 async function ownDelivery(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], companyId: string, jobId: string) {
-  const j = await tx.selectFrom("jobs").select(["id", "code"]).where("id", "=", jobId).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).executeTakeFirst();
+  const j = await tx.selectFrom("jobs").select(["id", "code"]).where("id", "=", jobId).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"])
+    .where("decided_by_operator", "=", false).executeTakeFirst(); // an operator-decided dispute is not on the wall to pin or hide (0024)
   if (!j) throw new Refused("Only a job you delivered and that was confirmed is on your record.", "not-yours");
   return j;
 }

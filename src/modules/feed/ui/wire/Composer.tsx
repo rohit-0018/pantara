@@ -4,11 +4,13 @@ import { ActForm } from "@/ui/ActForm";
 import { Field, Select, Input } from "@/ui/prim";
 import { postAction } from "@/app/_actions/feed";
 import { Monogram } from "./WirePost";
+import { pastDeadline } from "@/modules/jobs/reach";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string; direct?: boolean }[]; gate: Gate }) {
-  const open = jobs.filter((j) => j.state === "open" && j.visibility === "public" && !j.direct); // the jobs feed.post accepts: own, open, public and not offered to one company
+export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string; direct?: boolean; deadline?: Date | null }[]; gate: Gate }) {
+  // the jobs feed.post accepts: own, open and not past its deadline (nobody can take it then), public and not offered to one company
+  const open = jobs.filter((j) => j.state === "open" && !pastDeadline(j.deadline) && j.visibility === "public" && !j.direct);
   return (
     <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
       <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />

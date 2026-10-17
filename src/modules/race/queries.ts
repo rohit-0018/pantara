@@ -7,7 +7,8 @@ export const faceFor = (confirmed: number) => FACES.find(([n]) => confirmed >= n
 
 export async function boards(limit = 20) {
   const rows = await db().selectFrom("companies as c")
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("height"), sql<number>`count(distinct field_id)`.as("breadth"), sql<string>`coalesce(sum(price) filter (where state = 'paid' and currency = 'GBP'), 0)::text`.as("flow_gbp"), sql<number>`count(distinct project_id) filter (where project_id is not null)`.as("chain")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("s"), (j) => j.onRef("s.holder_company_id", "=", "c.id"))
+    // boards count counter-signed work only; an operator-decided dispute is not (0024)
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("height"), sql<number>`count(distinct field_id)`.as("breadth"), sql<string>`coalesce(sum(price) filter (where state = 'paid' and currency = 'GBP'), 0)::text`.as("flow_gbp"), sql<number>`count(distinct project_id) filter (where project_id is not null)`.as("chain")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("s"), (j) => j.onRef("s.holder_company_id", "=", "c.id"))
     .select(["c.id", "c.handle", "c.name", "c.score", "c.demo", "s.height", "s.breadth", "s.flow_gbp", "s.chain"])
     .where("c.race_opt_in", "=", true).where("c.state", "=", "active").where(sql<boolean>`coalesce(s.height, 0) > 0`).execute();
   const all = rows.map((r) => ({ ...r, height: Number(r.height ?? 0), breadth: Number(r.breadth ?? 0), flow: BigInt(r.flow_gbp ?? "0"), chain: Number(r.chain ?? 0), face: faceFor(Number(r.height ?? 0)) }));

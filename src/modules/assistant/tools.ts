@@ -103,8 +103,10 @@ export const TOOLS: Tool[] = [
         open: j.viewerIsPoster ? "wait for applications, answer questions, decide offers, or invite a company" : "apply, counter-offer or ask a question",
         accepted: hold?.state === "pending" ? (j.viewerIsPoster ? "fund the hold on Money; the holder works meanwhile" : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",
         delivered: j.viewerIsPoster ? "confirm it is done, or dispute" : "wait for the poster's tick",
-        confirmed: "both ticked; the money is being released", paid: "settled; the invoices are on Money",
-        disputed: "frozen until an operator decides", handed_back: "the holder gave it up; the refund is pending", withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
+        // an operator-decided dispute reaches confirmed/paid/handed_back without both ticking or the holder giving it up (0024)
+        confirmed: j.decided_by_operator ? "an operator decided the dispute; the money is being released" : "both ticked; the money is being released",
+        paid: j.decided_by_operator ? "closed by an operator's decision on the dispute; the invoices are on Money" : "settled; the invoices are on Money",
+        disputed: "frozen until an operator decides", handed_back: j.decided_by_operator ? "an operator decided the dispute for a refund" : "the holder gave it up; the refund is pending", withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
       };
       const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}` : "";
       return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[j.state] ?? j.state}: ${who}, ${holder}${money}. Next: ${next[j.state] ?? "nothing"}.` };
@@ -131,7 +133,9 @@ export const TOOLS: Tool[] = [
   {
     name: "my_deliveries", description: "Confirmed jobs the asking company delivered (held and confirmed by the counterparty).", input_schema: { type: "object", properties: {} },
     async run(_i, actor) {
-      const rows = await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "c.name as poster", "f.name as field"]).where("j.holder_company_id", "=", actor.companyId!).where("j.state", "in", ["confirmed", "paid"]).orderBy("j.confirmed_at", "desc").limit(50).execute();
+      const rows = await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "c.name as poster", "f.name as field"]).where("j.holder_company_id", "=", actor.companyId!).where("j.state", "in", ["confirmed", "paid"])
+        .where("j.decided_by_operator", "=", false) // confirmed by the counterparty only, not by an operator's decision (0024)
+        .orderBy("j.confirmed_at", "desc").limit(50).execute();
       const by: Record<string, bigint> = {}; for (const r of rows) by[r.currency] = (by[r.currency] ?? 0n) + BigInt(r.price);
       return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "jobs", id: r.id, label: `${r.code} ${r.title}`, href: `/jobs/${r.code}` })), text: rows.length ? `${rows.length} confirmed deliver${rows.length === 1 ? "y" : "ies"} worth ${Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ")}: ${rows.slice(0, 8).map((r) => `${r.code} "${r.title}" for ${r.poster} (${r.field}, ${fmt(r.price, r.currency)})`).join("; ")}.` : "No confirmed deliveries." };
     },
@@ -183,7 +187,8 @@ export const TOOLS: Tool[] = [
       const h = String(i.handle ?? "").replace(/^@/, "").toLowerCase();
       const c = await db().selectFrom("companies").select(["id", "handle", "name", "score", "trade", "location"]).where("handle", "=", h).where("in_directory", "=", true).where("state", "=", "active").executeTakeFirst();
       if (!c) return { rows: 0, thin: true, sources: [], text: `No listed company @${h}.` };
-      const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"]).executeTakeFirstOrThrow();
+      const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"])
+        .where("decided_by_operator", "=", false).executeTakeFirstOrThrow(); // the record's count: no operator-decided disputes (0024)
       return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: c.name, href: `/record/${c.handle}` }], text: `${c.name} (@${c.handle}): score ${c.score}, ${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
     },
   },
@@ -206,7 +211,7 @@ export const TOOLS: Tool[] = [
     async run(i, actor) {
       const f = await fieldByName(String(i.field ?? "")); if (!f) return { rows: 0, thin: true, sources: [], text: `No field called "${i.field}".` };
       const probe = await db().selectFrom("jobs").select("id").where("field_id", "=", f.id).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirst();
-      const rows = probe ? await suppliersFor(probe.id, 10, actor) : (await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.holder_company_id").select(["c.id", "c.handle", "c.name", "c.score", (eb) => eb.fn.countAll<number>().as("n")]).where("j.field_id", "=", f.id).where("j.state", "in", ["confirmed", "paid"]).where("j.holder_company_id", "<>", actor.companyId!).where("c.state", "=", "active").groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy((eb) => eb.fn.countAll(), "desc").limit(10).execute()).map((r) => ({ ...r, n: Number(r.n) }));
+      const rows = probe ? await suppliersFor(probe.id, 10, actor) : (await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.holder_company_id").select(["c.id", "c.handle", "c.name", "c.score", (eb) => eb.fn.countAll<number>().as("n")]).where("j.field_id", "=", f.id).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false /* 0024 */).where("j.holder_company_id", "<>", actor.companyId!).where("c.state", "=", "active").groupBy(["c.id", "c.handle", "c.name", "c.score"]).orderBy((eb) => eb.fn.countAll(), "desc").limit(10).execute()).map((r) => ({ ...r, n: Number(r.n) }));
       return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "companies", id: r.id, label: r.name, href: `/record/${r.handle}` })), text: rows.length ? `${f.name}: ${rows.map((r) => `${r.name} (${r.n} delivered, score ${r.score})`).join("; ")}.` : `Nobody has delivered confirmed work in ${f.name} yet.` };
     },
   },

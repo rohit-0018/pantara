@@ -25,7 +25,7 @@ describe("premium", () => {
     for (let i = 0; i < 10; i++) expect((await post(body(), { actor: me.actor })).ok).toBe(true);
     const capped = await post(body(), { actor: me.actor });
     expect(capped).toMatchObject({ ok: false, code: "cap" });
-    if (!capped.ok) expect(capped.says).toContain("Standard allows 10 open jobs");
+    if (!capped.ok) { expect(capped.says).toContain("Standard allows 10 open jobs"); expect(capped.says).not.toContain("/premium"); } // the page links Premium; the sentence carries no path
     expect(await subscribe({ plan: "standard" }, { actor: me.actor })).toMatchObject({ ok: false, code: "same-plan" });
     const sub = await subscribe({ plan: "operator" }, { actor: me.actor });
     expect(sub.ok).toBe(true);

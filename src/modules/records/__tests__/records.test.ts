@@ -10,13 +10,16 @@ import "../events";
 import { uploadDocument, declareLicence, confirmLicence } from "../acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
-import { recordFor, credentialByToken } from "../queries";
+import { recordFor, credentialByToken, recordSummary } from "../queries";
 import { confirmerWords } from "../schema";
 import { computeScore } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
-import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { deliver, confirm, dispute } from "@/modules/jobs/acts/move";
+import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
+import { decideDispute, recordRelease } from "@/modules/money/acts/settle";
+import { holdForJob } from "@/modules/money/queries";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
@@ -221,6 +224,37 @@ describe("the score", () => {
     const src = readFileSync(join(process.cwd(), "src/modules/records/score.ts"), "utf8");
     expect(/vouch/i.test(src.replace(/\/\/.*$/gm, ""))).toBe(false);
     expect(await tx((t) => recomputeScore(t, me.co.id, null))).toBe(s.score);
+  });
+});
+
+describe("an operator-decided dispute", () => {
+  it("a split decision raises no score, is not on the wall as counter-signed, and is not counted as a delivery (verify-CD MUST-2)", async () => {
+    // design/08 §Disputes; 0024_decided_jobs
+    await fields();
+    const poster = await company(); const holder = await company();
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const before = await computeScore(db(), holder.co.id);
+    const j = shows(await post({ title: "Disputed work", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const hold = (await holdForJob(j.jobId))!;
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R-REC" }, { actor: op });
+    await deliver({ jobId: j.jobId }, { actor: holder.actor });
+    await dispute({ jobId: j.jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    expect((await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op })).ok).toBe(true);
+    await recordRelease({ holdId: hold.id, reference: "TRF-REC" }, { actor: op });
+    const after = await computeScore(db(), holder.co.id);
+    expect(after.components.delivery).toMatchObject({ confirmed: 0, counterparties: 0, failures: 0 });
+    expect(after.components.delivery.alpha).toBe(before.components.delivery.alpha);
+    expect(after.score).toBe(before.score);
+    expect((await computeScore(db(), poster.co.id)).components.paying.posted).toBe(0); // nor does it count as the poster paying
+    for (const viewer of [null, poster.actor, holder.actor]) {
+      const r = (await recordFor(holder.co.handle, viewer))!;
+      expect(r.deliveries.map((d) => d.code)).not.toContain(j.code);
+      expect(r.tallies.delivered).toBe(0);
+    }
+    expect((await recordSummary(holder.co.id)).confirmed).toBe(0);
+    expect(await pinJob({ jobId: j.jobId }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-yours" });
   });
 });
 

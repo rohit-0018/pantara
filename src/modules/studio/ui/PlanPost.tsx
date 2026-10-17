@@ -1,6 +1,7 @@
 // Post (legacy/src/app/make "Post the block"): the rows ticked become jobs; two or more become a project with the dependencies
 // above, a single row posts on its own. The same fields the act has always read: title, deadline, when funds are held, who
 // sees the jobs, which rows go.
+import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { PRoom, H } from "@/ui/proto";
@@ -16,7 +17,9 @@ export function PlanPost({ plan, actor }: { plan: { id: string; objective: strin
   return (
     <PRoom tone="soft" className="grid gap-5">
       <H level={3} sub="Ticked rows go on the market as they were last saved. Two or more become a project, each waiting on the rows before it.">Post all or some</H>
-      <ActForm gate={canAct} action={postPlanAction} submit="Post" tone="brand" className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
+      <ActForm gate={canAct} action={postPlanAction} submit="Post" tone="brand"
+        after={<Link href="/premium" className="text-[12.5px] font-semibold text-ink-2 underline">Open-job caps by plan</Link>} /* the cap refusal names Premium; the link lives here, not in the sentence */
+        className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
         <input type="hidden" name="planId" value={plan.id} />
         <PickRows rows={plan.rows.map((r) => ({ seq: r.seq, title: r.title, price: r.price === null || r.price === undefined ? null : r.price.toString(), currency: r.currency, posted: !!r.postedJobId }))} />
         <div className="grid gap-3">

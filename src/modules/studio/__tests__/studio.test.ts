@@ -29,7 +29,7 @@ describe("rules engine (the prototype's cutter, ported)", () => {
     // @spec §The Studio · 1, 2, 11, U5 (legacy cutter checker sentences)
     const audited = await rulesEngine.decompose({ objective: "Get my smart contracts audited and shipped to production", registry, templates });
     expect(audited.outcome).toBe("answered");
-    if (audited.outcome === "answered") { expect(audited.path).toBe("template"); expect(audited.from).toMatch(/^audit-and-ship/); expect(audited.rows.length).toBe(5); }
+    if (audited.outcome === "answered") { expect(audited.path).toBe("template"); expect(audited.from).toBe('"An existing codebase reviewed and put into production"'); expect(audited.from).not.toMatch(/audit-and-ship|terms/); expect(audited.rows.length).toBe(5); }
     const bridge = await rulesEngine.decompose({ objective: "a cross-chain bridge with an MEV-resistant sequencer", registry, templates });
     expect(bridge.outcome).toBe("answered");
     if (bridge.outcome === "answered") expect(bridge.rows.some((r) => r.gap)).toBe(true);
@@ -118,6 +118,26 @@ describe("the Studio", () => {
     expect(again.rows.find((r) => r.seq === 9)!.dependsOn).toEqual([1]); // back on the merged row
     expect(again.estimate.cost).toEqual({ GBP: "280000" });
     expect(again.rows[0]!.criteria).toEqual(["Schedule published", "Unlocks dated"]);
+  });
+
+  it("the open-jobs cap is checked once for the whole plan before any job is written, and says what the plan needs and what fits (verify-CD COULD-5)", async () => {
+    // design/06 §20; SCOPE §08.1
+    const me = await seeded();
+    const tiny = `tiny${uuidv7().slice(-8)}`;
+    await db().insertInto("plans").values({ code: tiny, name: "Tiny", features: JSON.stringify({ fee_bps: 250 }), monthly_minor: 0, currency: "GBP", credits_monthly: 360, caps: JSON.stringify({ open_jobs: 4 }) }).execute();
+    await db().updateTable("companies").set({ plan: tiny }).where("id", "=", me.co.id).execute();
+    for (let i = 0; i < 2; i++) { const id = uuidv7(); await db().insertInto("jobs").values({ id, code: `J-SC${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: me.co.id, title: "Already open", field_id: "SC", price: 1000, currency: "GBP", state: "open", posted_at: new Date() }).execute(); }
+    const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
+    const plan = (await planById(planId, me.co.id))!;
+    await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
+    const capped = await postPlan({ planId }, { actor: me.actor });
+    expect(capped).toMatchObject({ ok: false, code: "cap" });
+    if (!capped.ok) {
+      expect(capped.says).toBe(`This plan posts ${plan.rows.length} jobs; Tiny allows 4 open at once and you have 2 open, so 2 fit. Post fewer rows, close some, or move to a bigger plan (Premium).`);
+      expect(capped.says).not.toContain("/premium");
+    }
+    expect(Number((await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", me.co.id).where("state", "=", "open").executeTakeFirstOrThrow()).n)).toBe(2); // nothing written
+    expect((await postPlan({ planId, seqs: [1, 2] }, { actor: me.actor })).ok).toBe(true); // the two that fit post
   });
 
   it("posting goes through the one job writer: jobs land on the market with criteria, a project carries the dependencies, the plan is marked posted; unpriced rows refuse", async () => {

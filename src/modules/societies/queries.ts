@@ -44,7 +44,8 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
 /** What the room has actually produced: confirmed work by its members (SPEC · 13, U7). */
 async function produced_(societyId: string) {
   const r = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.society_id", "=", societyId).on("m.left_at", "is", null))
-    .select([sql<number>`count(*)`.as("jobs"), sql<number>`count(distinct j.holder_company_id)`.as("companies"), sql<number>`count(distinct j.field_id)`.as("fields"), sql<string>`coalesce(sum(j.price) filter (where j.currency = 'GBP'), 0)::text`.as("gbp")]).where("j.state", "in", ["confirmed", "paid"]).executeTakeFirstOrThrow();
+    // what the room produced is counter-signed work, not operator-decided disputes (0024)
+    .select([sql<number>`count(*)`.as("jobs"), sql<number>`count(distinct j.holder_company_id)`.as("companies"), sql<number>`count(distinct j.field_id)`.as("fields"), sql<string>`coalesce(sum(j.price) filter (where j.currency = 'GBP'), 0)::text`.as("gbp")]).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).executeTakeFirstOrThrow();
   return { jobs: Number(r.jobs), companies: Number(r.companies), fields: Number(r.fields), gbp: BigInt(r.gbp) };
 }
 export const produced = produced_;

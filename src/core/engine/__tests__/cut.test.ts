@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { normaliseCut } from "../cut";
 import { fits, clears, cutFromTemplates, cutFromNamedTemplate } from "../rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
+import { fromLine } from "@/modules/studio/ui/hue";
 import { JOB_TYPES } from "../../../../db/seed/system/fields";
 import type { Registry, CutTemplate } from "../../ports/engine";
 
@@ -51,7 +52,7 @@ describe("a trade picked by name", () => {
   it("cuts from that template while its sentence is unchanged, and lets the words decide once edited", () => {
     const t = templates.find((x) => x.label === "token-launch")!;
     const picked = cutFromNamedTemplate({ objective: t.title, registry, templates }, t.label);
-    expect(picked).toMatchObject({ outcome: "answered", path: "template" });
+    expect(picked).toMatchObject({ outcome: "answered", path: "template", from: `"${t.title}", picked by name` }); // the title in words, never the slug (verify-CD D-COULD-3)
     expect(cutFromNamedTemplate({ objective: `${t.title} on Solana`, registry, templates }, t.label)).toBeNull();
     expect(cutFromNamedTemplate({ objective: t.title, registry, templates }, "no-such-trade")).toBeNull();
   });
@@ -73,5 +74,21 @@ describe("the template bar", () => {
     expect(cutFromTemplates({ objective: twoTrades, registry, templates }, "floor")).not.toBeNull(); // no model: the near fit still beats a refusal
     const plain = fits("I want to review my marriage and ship my divorce to production", templates);
     expect(plain.every((h) => !clears(h, "floor"))).toBe(true);
+  });
+});
+
+describe("the plan's source line", () => {
+  it("never prints a slug or match-term counts, for new plans or ones stored the old way (verify-CD D-COULD-3)", () => {
+    expect(fromLine('"An existing codebase reviewed and put into production"')).toBe('"An existing codebase reviewed and put into production"');
+    expect(fromLine("audit-and-ship · 7 of 14 terms")).toBe('"audit and ship"');
+    expect(fromLine("app-surface · picked as written up")).toBe('"app surface", picked by name');
+    expect(fromLine(null)).toBe("");
+  });
+
+  it("the audit template's first row fits a first audit: it reviews from a baseline commit, not from a past audit (verify-CD D-COULD-7)", () => {
+    const rows = CUT_TEMPLATES.find((c) => c.label === "audit-and-ship")!.rows;
+    expect(rows[0]!.title).toBe("Review of what changed since the baseline commit");
+    expect(rows[0]!.scope).toMatch(/never audited before/);
+    for (const r of rows) expect(`${r.title} ${r.scope}`).not.toMatch(/since the last audit|previous audit/i);
   });
 });

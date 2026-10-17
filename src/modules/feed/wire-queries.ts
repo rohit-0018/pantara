@@ -70,7 +70,8 @@ export async function wireFlank(viewer: Actor) {
   const myFields = cid ? (await db().selectFrom("company_fields").select("field_id").where("company_id", "=", cid).execute()).map((f) => f.field_id) : [];
   // worth following: companies in your fields, most confirmed deliveries first; a company that hides its fields from you is not suggested on them
   let wq = db().selectFrom("companies as c")
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where("state", "in", ["confirmed", "paid"]).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
+    // the delivered badge counts counter-signed work only, never an operator-decided dispute (0024)
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .select(["c.id", "c.name", "c.handle", "c.score", sql<number>`coalesce(d.delivered, 0)`.as("delivered"), sql<string[]>`coalesce((select array_agg(cf.field_id order by cf.field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false);
   if (cid) wq = wq.where("c.id", "<>", cid);
@@ -91,7 +92,8 @@ export async function wireFlank(viewer: Actor) {
   // the market: jobs settled in the last thirty days that you may see, newest first
   const settled = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.field_id", "f.hue_room", "f.hue_deep", sql<Date>`coalesce(jobs.paid_at, jobs.confirmed_at)`.as("at")])
-    .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"]).where(sql<boolean>`coalesce(jobs.paid_at, jobs.confirmed_at) >= now() - interval '30 days'`)
+    // settled by both sides: an operator-decided dispute is not market news (0024)
+    .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false).where(sql<boolean>`coalesce(jobs.paid_at, jobs.confirmed_at) >= now() - interval '30 days'`)
     .orderBy("at", "desc").limit(4).execute();
 
   // and the jobs named most on the Wire, over three windows
