@@ -118,6 +118,11 @@ export async function credentialsOf(companyId: string) {
   return db().selectFrom("credentials").select(["id", "token", "fields", "created_at", "expires_at", "revoked_at"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
 }
 
+/** Whether this person may confirm a licence: the act needs their own passed identity check (acts/documents.ts confirmLicence). */
+export async function personCheckPassed(personId: string): Promise<boolean> {
+  return !!(await db().selectFrom("identity_checks").select("id").where("person_id", "=", personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst());
+}
+
 export async function licencesToConfirm(personId: string) {
   // licences declared by other companies that this verified person could confirm
   return db().selectFrom("licences as l").innerJoin("companies as c", "c.id", "l.company_id").select(["l.id", "l.kind", "l.number", "c.name", "c.handle"]).where("l.confirmed_at", "is", null)

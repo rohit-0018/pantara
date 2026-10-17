@@ -3,7 +3,7 @@ import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { look } from "@/modules/jobs/acts/look";
 import { typicalPrice } from "@/modules/prices/queries";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
@@ -52,7 +52,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) notFound();
   const actor = await viewer();
   const job = await jobByCode(code, actor);
-  if (!job) notFound();
+  if (!job) {
+    if (!actor) redirect(`/enter?to=${encodeURIComponent(`/jobs/${code}`)}`); // a members-only job, or none: a stranger meets the sign-in gate, not a dead end
+    notFound();
+  }
   const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
   const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
@@ -362,7 +365,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
-                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.actor_company ?? e.actor_name ?? e.actor_email ?? "system"}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
+                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.actor_company ?? e.actor_name ?? (actor ? e.actor_email : null) ?? "Pantara"}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
                 ))}
               </ul>
             </Card>

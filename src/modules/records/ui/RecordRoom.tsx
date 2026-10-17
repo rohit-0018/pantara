@@ -2,7 +2,7 @@
 import type { Actor } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { HIDEABLE_FIELDS, fieldWords } from "@/core/visibility";
-import { recordFor, credentialsOf, licencesToConfirm } from "../queries";
+import { recordFor, credentialsOf, licencesToConfirm, personCheckPassed } from "../queries";
 import { SECTIONS, COMPUTED_SECTIONS, SECTION_WORDS, confirmerWords } from "../schema";
 import { fmtDate } from "@/core/when";
 import { Field, Input, Select, Textarea, Mono, Pill } from "@/ui/prim";
@@ -15,7 +15,9 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
   if (!actor.companyHandle || !actor.companyId) return null;
   const canAct = allowed(actor, "company.act", null); // a viewer reads the record room; the forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
-  const [r, creds, toConfirm] = await Promise.all([recordFor(actor.companyHandle, actor), credentialsOf(actor.companyId), actor.verified ? licencesToConfirm(actor.personId) : []]);
+  const [r, creds, toConfirm, checked] = await Promise.all([recordFor(actor.companyHandle, actor), credentialsOf(actor.companyId), actor.verified ? licencesToConfirm(actor.personId) : [], personCheckPassed(actor.personId)]);
+  // confirming names the person, so the act wants their passed identity check; without one the button gives way to the reason, once
+  const confirmGate = sayOnce(checked ? { ok: true } : { ok: false, why: "Pass an identity check before confirming somebody's licence; the confirmation names you (Settings → Verification)." });
   if (!r) return null;
   return (
     <PRoom id="record" className="grid gap-6">
@@ -71,7 +73,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             <Field label="Expires in days (optional)"><Input name="expiresInDays" type="number" min={1} max={365} /></Field>
           </ActForm>
           {creds.length > 0 && <ul className="mt-2 grid gap-1 text-[12.5px]">{creds.map((c) => <li key={c.id} className="flex items-center gap-2 flex-wrap"><a className="underline" href={`/c/${c.token}`}><Mono>/c/{c.token}</Mono></a> <a className="underline" href={`/c/${c.token}/file`} download>file</a> <Pill>{c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : "valid"}</Pill>{!c.revoked_at && <ActForm gate={gate()} action={A.revokeCredentialAction} submit="Revoke" tone="line" follow={false}><input type="hidden" name="credentialId" value={c.id} /></ActForm>}</li>)}</ul>}
-          {toConfirm.length > 0 && <div className="mt-4"><Label>Licences you could confirm</Label><ul className="mt-2 grid gap-1 text-[12.5px]">{toConfirm.slice(0, 5).map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap">{l.name} · {l.kind} <Mono>{l.number}</Mono><ActForm gate={gate()} action={A.confirmLicenceAction} submit="I confirm this" tone="line" follow={false}><input type="hidden" name="licenceId" value={l.id} /></ActForm></li>)}</ul></div>}
+          {toConfirm.length > 0 && <div className="mt-4"><Label>Licences you could confirm</Label><ul className="mt-2 grid gap-1 text-[12.5px]">{toConfirm.slice(0, 5).map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap">{l.name} · {l.kind} <Mono>{l.number}</Mono><ActForm gate={checked ? gate() : confirmGate()} action={A.confirmLicenceAction} submit="I confirm this" tone="line" follow={false}><input type="hidden" name="licenceId" value={l.id} /></ActForm></li>)}</ul></div>}
         </div>
       </div>
       <p className="text-[12.5px] text-ink-2">Upload instead of typing: documents are checked by their bytes, capped at 10 MB, and served without exposing where they are stored.</p>

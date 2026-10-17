@@ -24,7 +24,7 @@ export function MarketDoor({ door, signedIn, member, readings, fieldHref, active
           <Label>The Market</Label>
         </div>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">What are you looking for?</h1>
-        <p className="text-[16px] max-w-[560px]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read these; join to take one."}</p>
+        <p className="text-[16px] max-w-[560px]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read the public ones; join to take one."}</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"}>Describe what you need</ButtonLink>
           {/* one filled button in view (design/21 rule 1); the others are doors */}

@@ -18,7 +18,9 @@ test("empty database: every public route renders without a fault code; gated rou
     expect(res?.status(), p).toBe(200);
     if (!p.endsWith(".txt") && !p.endsWith(".xml")) await expect(page.locator("body"), p).not.toContainText("Something on this page failed");
   }
-  for (const p of ["/", "/settings", "/notifications", "/ops/faults"]) {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/welcome$/); // the root is the welcome for a stranger, not a sign-in form (walkthrough B13)
+  for (const p of ["/settings", "/notifications", "/ops/faults"]) {
     await page.goto(p);
     await expect(page).toHaveURL(new RegExp(`/enter\\?to=${encodeURIComponent(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
   }
