@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, post } from "@/modules/societies/acts/society";
+import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, declineInvite, post } from "@/modules/societies/acts/society";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -16,6 +16,7 @@ export async function removeSocietyMemberAction(_: Outcome | null, d: FormData):
 export async function transferRunningAction(_: Outcome | null, d: FormData): Promise<Outcome> { return transferRunning({ societyId: str(d, "societyId"), companyId: str(d, "companyId") }); }
 export async function leaveAction(_: Outcome | null, d: FormData): Promise<Outcome> { return leave({ societyId: str(d, "societyId") }); }
 export async function inviteToSocietyAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const companyId = await companyIdOf(str(d, "companyId")); return companyId ? inviteCompany({ societyId: str(d, "societyId"), companyId }) : NO_COMPANY; } }
+export async function declineSocietyInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return declineInvite({ inviteId: str(d, "inviteId") }); }
 export async function roomPostAction(_: Outcome | null, d: FormData): Promise<Outcome> { return post({ societyId: str(d, "societyId"), body: str(d, "body") }); }
 
 const NO_COMPANY: Outcome = { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company" };

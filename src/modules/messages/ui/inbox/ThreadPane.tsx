@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cx, Label, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
-import { Field, Input, Select } from "@/ui/prim";
+import { Field, Input, Select, Textarea } from "@/ui/prim";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { sendAction, muteAction, archiveAction, toJobAction, reportConversationAction, openAction } from "@/app/_actions/messages";
 import type { thread } from "../../queries";
@@ -16,9 +16,25 @@ type Gate = () => { ok: true } | { ok: false; why: string };
 
 const pane = "rounded-[40px] bg-surface min-w-0";
 
+/** An attachment said in words: what kind of file, and about how big ("PDF · under 1 KB", "PNG image · 2.4 MB"). */
+const KIND_OF: Record<string, string> = { "application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image", "image/webp": "WebP image" };
+export function fileWords(mime: string | null, bytes: number | string | bigint | null): string {
+  const n = Number(bytes ?? 0);
+  const size = n < 1024 ? "under 1 KB" : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(mime && KIND_OF[mime]) ?? "File"} · ${size}`;
+}
+
+/** A message body with every job address in it as a link: "Posted as job J-… : /jobs/J-…" opens the job (walkthrough 22 F, S-4). */
+function Body({ text }: { text: string }) {
+  const parts = text.split(/(\/jobs\/J-[A-Z0-9]+)/g);
+  return <>{parts.map((p, i) => (i % 2 ? <Link key={i} className="underline font-semibold" href={p}>{p.slice(6)}</Link> : p))}</>;
+}
+
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string }[]; gate: Gate }) {
+  // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
+  const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim())?.body ?? "";
   const others = t.members.filter((m) => m.company_id !== me);
   const title = t.title ?? others.map((o) => o.name).join(", ");
   const lastMine = [...t.messages].reverse().find((m) => m.company_id === me && m.state !== "held");
@@ -77,8 +93,8 @@ export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: 
                       {m.state === "held" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)" }}>held · {m.held_reason}</span>}
                       {m.state === "released" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sunk text-ink-2">released</span>}
                     </span>
-                    {m.body && <div className={cx("px-4 py-3 text-[14.5px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]", mine ? "bg-ink text-paper rounded-[20px_20px_6px_20px]" : "bg-sunk text-ink rounded-[20px_20px_20px_6px]", m.state === "held" && "outline-dashed outline-2 outline-ink-3")}>{m.body}</div>}
-                    {m.file_id && <a className="inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold hover:bg-line" href={`/f/${m.file_id}`}>Attachment · {m.mime} · {(Number(m.bytes ?? 0) / 1024).toFixed(0)} KB</a>}
+                    {m.body && <div className={cx("px-4 py-3 text-[14.5px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]", mine ? "bg-ink text-paper rounded-[20px_20px_6px_20px]" : "bg-sunk text-ink rounded-[20px_20px_20px_6px]", m.state === "held" && "outline-dashed outline-2 outline-ink-3")}><Body text={m.body} /></div>}
+                    {m.file_id && <a className="inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold hover:bg-line" href={`/f/${m.file_id}`}>Attachment · {fileWords(m.mime, m.bytes)}</a>}
                     {lastMine?.id === m.id && delivered && <span className="text-[11px] text-ink-3">{seen ? "Read" : "Delivered"} · {clockOf(seen ? marks.othersReadTo! : delivered, tz)}</span>}
                   </div>
                 </div>
@@ -101,6 +117,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: 
               <Field label="Currency"><Select name="currency" defaultValue="GBP">{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
               <Field label="What done means"><Input name="criteria" placeholder="One criterion" /></Field>
+              <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>
             </ActForm>
           </div>
         </details>

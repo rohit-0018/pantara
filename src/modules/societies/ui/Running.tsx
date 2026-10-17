@@ -7,6 +7,7 @@ import { Field, Input, Select } from "@/ui/prim";
 import { H, Label } from "@/ui/proto";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
+import { plural } from "@/ui/words";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -31,7 +32,7 @@ export function Running({ s, gate, fields, tz }: { s: SocietyRoom; gate: Gate; f
                 <span><Link className="font-semibold underline" href={`/record/${q.handle}`}>{q.name}</Link>{q.score !== null && <> · score {q.score}</>} · {fmtDate(q.created_at, tz)}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>
                 <div className="flex gap-2 flex-wrap items-end">
                   <ActForm gate={gate} action={A.decideApplicationAction} submit="Admit" tone="dark" follow={false}><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="admit" /></ActForm>
-                  <ActForm gate={gate} action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" aria-label="Reason" placeholder="why" className="py-1 w-36 bg-surface" /></ActForm>
+                  <ActForm gate={gate} action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" required maxLength={1000} aria-label="Why they are refused" placeholder="why, they are told" className="py-1 w-44 bg-surface" /></ActForm>
                 </div>
               </div>
             ))}
@@ -45,7 +46,7 @@ export function Running({ s, gate, fields, tz }: { s: SocietyRoom; gate: Gate; f
 export function Vote({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   return (
     <section className="grid gap-3.5">
-      <H sub={`${s.threshold} votes admit a company.`}>Vote</H>
+      <H sub={`${plural(s.threshold, "vote")} in favour ${s.threshold === 1 ? "admits" : "admit"} a company.`}>Vote</H>
       <div className="rounded-[20px] bg-surface p-5 grid gap-2">{s.queue.map((q) => (
         <div key={q.id} className="rounded-[14px] bg-sunk p-3 text-[13px] flex items-center justify-between gap-2 flex-wrap">
           <span>{q.name} · {q.yes} of {s.threshold}</span>

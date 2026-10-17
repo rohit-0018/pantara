@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, post as roomPost } from "../acts/society";
+import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, declineInvite, post as roomPost } from "../acts/society";
 import { societies, societyBySlug } from "../queries";
 import { evaluateDoor } from "../doors";
 import { post } from "@/modules/jobs/acts/post";
@@ -10,7 +10,8 @@ import { market, jobByCode } from "@/modules/jobs/queries";
 import { ask } from "@/modules/jobs/acts/questions";
 import { saveJob } from "@/modules/jobs/acts/saved";
 import { send } from "@/modules/messages/acts/conversations";
-import { thread, conversationsFor } from "@/modules/messages/queries";
+import { thread, conversationsFor, searchMessages } from "@/modules/messages/queries";
+import { search } from "@/modules/search/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co", score = 0) {
@@ -52,11 +53,18 @@ describe("societies", () => {
     const queued = shows(await apply({ societyId: room.societyId }, { actor: guest.actor })) as { applicationId: string };
     expect((await societyBySlug("serious-builders", owner.actor))!.queue.map((q) => q.name)).toEqual(["Guest"]);
     expect(await decideApplication({ applicationId: queued.applicationId, decision: "refuse", reason: "Not this quarter" }, { actor: guest.actor })).toMatchObject({ ok: false, code: "not-runner" });
+    expect(await decideApplication({ applicationId: queued.applicationId, decision: "refuse" }, { actor: owner.actor })).toMatchObject({ ok: false, code: "input" }); // a refusal says why (S-9)
     expect((await decideApplication({ applicationId: queued.applicationId, decision: "refuse", reason: "Not this quarter" }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("serious-builders", guest.actor))!.myApplication).toMatchObject({ state: "refused", reason: "Not this quarter" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", guest.p.id).execute()).map((n) => n.kind)).toContain("society.refused");
+    // the refusal spends the invitation, as the notice says: applying again takes a fresh one (walkthrough 22 F, S-9)
+    expect(await db().selectFrom("society_invites").select("state").where("society_id", "=", room.societyId).where("company_id", "=", guest.co.id).executeTakeFirst()).toEqual({ state: "withdrawn" });
+    expect(await apply({ societyId: room.societyId }, { actor: guest.actor })).toMatchObject({ ok: false, code: "door" });
 
     await setDoor({ societyId: room.societyId, door: { kind: "vote", threshold: 2 } }, { actor: owner.actor });
+    expect((await societyBySlug("serious-builders", guest.actor))!.myApplication).toBeNull(); // the door changed: the old refusal no longer stands on the page
+    expect((await evaluateDoor(db(), "vote", guest.co.id, room.societyId, { threshold: 2 })).says).toBe("Members vote; 2 votes in favour admit you.");
+    expect((await evaluateDoor(db(), "vote", guest.co.id, room.societyId, { threshold: 1 })).says).toBe("Members vote; one vote in favour admits you.");
     const voter = await company("Voter");
     const app = shows(await apply({ societyId: room.societyId }, { actor: voter.actor })) as { applicationId: string };
     expect(await vote({ applicationId: app.applicationId, vote: true }, { actor: voter.actor })).toMatchObject({ ok: false, code: "not-member" });
@@ -77,7 +85,9 @@ describe("societies", () => {
     expect((await roomPost({ societyId: room.societyId, body: "Welcome, everyone." }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("indexers", member.actor))!.room.map((m) => m.body)).toEqual(["Welcome, everyone."]);
     expect((await societyBySlug("indexers", outsider.actor))!.room).toEqual([]);
-    const scoped = shows(await post({ title: "Room-only job", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor }));
+    const scopedOut = await post({ title: "Room-only job", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor });
+    const scoped = shows(scopedOut);
+    if (scopedOut.ok) expect(scopedOut.says).toContain("to the room"); // not "on the market" (S-1)
     expect(await post({ title: "Not mine", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
     expect((await market({ q: "Room-only" }, outsider.actor)).rows.length).toBe(0);
     expect((await market({ q: "Room-only" }, null)).rows.length).toBe(0);
@@ -89,6 +99,7 @@ describe("societies", () => {
     await deliver({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: owner.actor });
     expect((await societyBySlug("indexers", null))!.produced).toMatchObject({ jobs: 1, companies: 1, gbp: 700n });
     expect((await transferRunning({ societyId: room.societyId, companyId: member.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", member.p.id).execute()).map((n) => n.kind)).toContain("society.owner"); // the new owner is told (C-9)
     expect((await societyBySlug("indexers", owner.actor))!.me).toBe("admin");
     expect((await leave({ societyId: room.societyId }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("indexers", null))!.member_count).toBe(1);
@@ -120,6 +131,26 @@ describe("societies", () => {
     // removed by a runner: out again, same as leaving
     expect((await removeMember({ societyId: room.societyId, companyId: member.co.id, reason: "Off topic." }, { actor: owner.actor })).ok).toBe(true);
     expect(await thread(conv, member.co.id)).toBeNull();
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", member.p.id).execute()).map((n) => n.kind)).toContain("society.removed"); // told, with the reason (C-9)
+    // a removed company no longer finds the room's messages, in the Inbox or the global search (walkthrough 22 F, M-2)
+    expect((await searchMessages("Hello room", owner.co.id)).length).toBe(1);
+    expect(await searchMessages("Hello room", member.co.id)).toEqual([]);
+    expect((await search("Hello room", member.actor)).messages).toEqual([]);
     expect(await send({ conversationId: conv, body: "Hello?" }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("a society invitation can be declined, with who and when written; it stops waiting and a runner can invite again", async () => {
+    // @spec §Messages · 4; §Societies · 3 (walkthrough 22 F, S-2)
+    const owner = await company("Owner"); const guest = await company("Guest"); const other = await company("Other");
+    const room = shows(await create({ slug: "invite-only", name: "Invite only", purpose: "A room you enter by invitation only.", door: { kind: "invite" } }, { actor: owner.actor }));
+    await inviteCompany({ societyId: room.societyId, companyId: guest.co.id }, { actor: owner.actor });
+    const inv = await db().selectFrom("society_invites").select("id").where("society_id", "=", room.societyId).where("company_id", "=", guest.co.id).executeTakeFirstOrThrow();
+    expect(await declineInvite({ inviteId: inv.id }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await declineInvite({ inviteId: inv.id }, { actor: guest.actor })).ok).toBe(true);
+    expect(await db().selectFrom("society_invites").select(["state", "decided_by"]).where("id", "=", inv.id).executeTakeFirst()).toEqual({ state: "declined", decided_by: guest.p.id });
+    expect(await declineInvite({ inviteId: inv.id }, { actor: guest.actor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect(await apply({ societyId: room.societyId }, { actor: guest.actor })).toMatchObject({ ok: false, code: "door" });
+    await inviteCompany({ societyId: room.societyId, companyId: guest.co.id }, { actor: owner.actor });
+    expect((await apply({ societyId: room.societyId }, { actor: guest.actor })).ok).toBe(true);
   });
 });

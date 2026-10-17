@@ -5,6 +5,7 @@ import { ActForm } from "@/ui/ActForm";
 import { DemoMark } from "@/ui/prim";
 import { applyAction } from "@/app/_actions/societies";
 import type { DirectoryRoom } from "../society-queries";
+import { noun } from "@/ui/words";
 import { DoorMark, Seat, doorSpec, doorWord } from "./door";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -34,7 +35,7 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
           <span className="text-[11.5px]">run by {s.owner_name}</span>
         </div>
         <div className="flex gap-5">
-          {[{ v: Number(s.member_count), l: "members" }, { v: s.openWork, l: s.openWork === null ? "open work, members only" : "open work inside" }, { v: s.confirmed, l: "confirmed by members" }].map((x) => (
+          {[{ v: Number(s.member_count), l: noun(Number(s.member_count), "member") }, { v: s.openWork, l: s.openWork === null ? "open work, members only" : "open work inside" }, { v: s.confirmed, l: "confirmed by members" }].map((x) => (
             <span key={x.l} className="grid gap-0.5"><span className="font-display font-[800] text-[20px] tracking-[-0.035em] leading-none">{x.v ?? "—"}</span><span className="text-[10.5px]">{x.l}</span></span>
           ))}
         </div>

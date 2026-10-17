@@ -16,6 +16,8 @@ async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
 export async function openAction(_: Outcome | null, d: FormData): Promise<Outcome> { return open({ toCompanyId: str(d, "toCompanyId"), body: str(d, "body") }); }
 export async function sendAction(_: Outcome | null, d: FormData): Promise<Outcome> { return send({ conversationId: str(d, "conversationId"), body: str(d, "body") ?? "", file: await fileOf(d, "file") }); }
 export async function readAction(_: Outcome | null, d: FormData): Promise<Outcome> { return read({ conversationId: str(d, "conversationId") }); }
+/** The thread on screen marks itself read through the act (ui/inbox/MarkRead). */
+export async function markReadAction(conversationId: string): Promise<Outcome> { return read({ conversationId }); }
 export async function muteAction(_: Outcome | null, d: FormData): Promise<Outcome> { return mute({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
 export async function archiveAction(_: Outcome | null, d: FormData): Promise<Outcome> { return archive({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
 export async function reportConversationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return report({ conversationId: str(d, "conversationId"), reason: str(d, "reason") }); }
@@ -23,5 +25,5 @@ export async function respondRequestAction(_: Outcome | null, d: FormData): Prom
 export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   const minor = toMinor(str(d, "price") ?? "");
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
-  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
+  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), description: opt(d, "description"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
 }

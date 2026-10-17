@@ -13,6 +13,7 @@ import { NETWORK_HUE } from "@/modules/network/ui/Door";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
+import { possessive } from "@/ui/words";
 import { readParams } from "@/core/params";
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }): Promise<Metadata> {
@@ -47,12 +48,12 @@ export default async function With({ params, searchParams }: { params: Promise<{
           <p className="text-[15px] leading-[1.45] max-w-[64ch]">Every job between the two, open and finished, from the record. Who may open this page: {who}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-          <Fig value={p.counts.all} label="jobs between you" sub={`${p.counts.done} of them confirmed`} />
+          <Fig value={p.counts.all} label={p.counts.all === 1 ? "job between you" : "jobs between you"} sub={`${p.counts.done} confirmed${p.counts.handedBack ? `, ${p.counts.handedBack} handed back` : ""}; the network counts only those on the line`} />
           {p.counts.first && <Fig value={`${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}`} size={20} label="first to last" className="[&>span:first-child]:whitespace-normal" />}
           {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} size={26} label="largest" sub={p.counts.largest.code} />}
           <Fig value={p.counts.handedBack} label="handed back" />
         </div>
-        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {p.me.name}&apos;s confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of theirs is with you.{warn && <b> The two trade mostly with each other and little else.</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
+        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {possessive(p.me.name)} confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of theirs is with you.{warn && <b> The two trade mostly with each other and little else.</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
         {p.party && actor.companyId === p.me.id && (
           <div className="flex gap-2 flex-wrap items-start">
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`}>Post a job to them</ButtonLink>

@@ -42,7 +42,10 @@ describe("the network", () => {
     expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0], ["W", "dotted", 0, 0]]);
     expect(edges[0]!.total).toBe(6000n);
     expect(edges[0]!.totals).toEqual({ GBP: 6000n }); // per currency, never summed across them
-    expect((await edgesFor(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "V", "W"]); // the filter is on jobs; V and W stay dotted by their vouches
+    // a filter narrows lines, never their kind: V has a job (below the bar), so it drops out rather than reading as a vouch with no job
+    // yet; W only ever vouched, so its dotted line stays (walkthrough 22 F, S-7)
+    const narrowed = await edgesFor(me.co.id, { minPrice: 2000n });
+    expect(narrowed.map((e) => [e.name, e.kind])).toEqual([["A", "solid"], ["W", "dotted"]]);
     const r = await reach(me.co.id);
     expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["V", 1], ["B", 2], ["C", 3]]); // the accepted job with V is a line too; D is four hops away: out of bounds; W (vouch only) is not reached
     expect(await shortestPath(me.co.id, d.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }]);

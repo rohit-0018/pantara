@@ -49,6 +49,12 @@ async function writeMessage(tx: Tx, actor: Actor, conversation: { id: string; ki
   return id;
 }
 
+/** A delivered message brings the thread back out of the archive for whoever had put it there; it is unread to them as any message is. */
+export async function unarchive(tx: Tx, conversationId: string, companyIds: string[]) {
+  if (!companyIds.length) return;
+  await tx.updateTable("conversation_members").set({ archived: false }).where("conversation_id", "=", conversationId).where("company_id", "in", companyIds).where("archived", "=", true).execute();
+}
+
 export const open = defineAct({
   name: "messages.open",
   input: OpenInput,
@@ -61,7 +67,9 @@ export const open = defineAct({
     if (!to || to.state !== "active") throw new Refused("That company cannot be written to right now; its account is paused until an operator lifts that.", "bad-company");
     const existing = await tx.selectFrom("conversations as c").select("c.id").where("c.kind", "=", "direct")
       .where((eb) => eb.exists(eb.selectFrom("conversation_members as a").select("a.conversation_id").whereRef("a.conversation_id", "=", "c.id").where("a.company_id", "=", actor.companyId!)))
-      .where((eb) => eb.exists(eb.selectFrom("conversation_members as b").select("b.conversation_id").whereRef("b.conversation_id", "=", "c.id").where("b.company_id", "=", to.id))).executeTakeFirst();
+      .where((eb) => eb.exists(eb.selectFrom("conversation_members as b").select("b.conversation_id").whereRef("b.conversation_id", "=", "c.id").where("b.company_id", "=", to.id)))
+      // the pair's own thread, not an introduction room they share with a third company
+      .where((eb) => eb.not(eb.exists(eb.selectFrom("conversation_members as x").select("x.conversation_id").whereRef("x.conversation_id", "=", "c.id").where("x.company_id", "not in", [actor.companyId!, to.id])))).executeTakeFirst();
     const allowed = await mayWrite(tx, actor.companyId!, to.id);
     let conversationId = existing?.id;
     if (!conversationId) {
@@ -76,6 +84,7 @@ export const open = defineAct({
       return did(allowed.rule === "nobody" ? `${to.name} takes messages from nobody right now. Yours is held and reaches them if they open up.` : `${to.name} takes messages only from companies they have worked with. Yours is held and reaches them if they open up, or once you work together.`, { href: `/inbox/${conversationId}`, shows: { conversationId, held: true } });
     }
     const ev = await emit({ name: "message.sent", subjectType: "conversation", subjectId: conversationId, data: { messageId: msgId } });
+    await unarchive(tx, conversationId, [to.id]);
     await tellCompany(tx, to.id, { kind: "message.received", title: `${actor.companyName ?? "A company"} wrote to you`, body: input.body.slice(0, 160), href: `/inbox/${conversationId}`, eventId: ev.id });
     return did("Sent.", { href: `/inbox/${conversationId}`, shows: { conversationId, held: false } });
   },
@@ -92,16 +101,19 @@ export const send = defineAct({
     may(actor, "company.act", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
     if (!input.body && !input.file) throw new Refused("Write something or attach a file.", "empty");
-    const others = (await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("archived", "=", false).execute()).map((m) => m.company_id);
+    // everybody still in the room hears of it, archived or not: archiving hides a thread until somebody writes (SPEC §Messages · 11)
+    const others = (await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("left_at", "is", null).execute()).map((m) => m.company_id);
     let held: null | Rule = null;
-    if (c.kind === "direct") { // the rule is theirs whether or not they archived the thread
-      const other = await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).executeTakeFirst();
-      if (other) { const a = await mayWrite(tx, actor.companyId!, other.company_id); if (!a.ok) held = a.rule; }
+    // the contact rule guards a thread between two companies; an introduction room is entered by each one's own yes (the middle party
+    // agreed, the target accepted), so nobody's rule holds a message there from the others (walkthrough 22 F, S-6)
+    if (c.kind === "direct" && others.length === 1) { // the rule is theirs whether or not they archived the thread
+      const a = await mayWrite(tx, actor.companyId!, others[0]!); if (!a.ok) held = a.rule;
     }
     const fileId = input.file ? (await takeFile(tx, input.file, { kind: "attachment", ownerCompanyId: actor.companyId })).id : null;
     const msgId = await writeMessage(tx, actor, c, input.body, fileId, held);
     if (held) { await emit({ name: "message.held", subjectType: "conversation", subjectId: c.id, data: { messageId: msgId, rule: held } }); return did("Held: they are not taking messages from you right now. It reaches them if they open up.", { href: `/inbox/${c.id}` }); }
     const ev = await emit({ name: "message.sent", subjectType: "conversation", subjectId: c.id, data: { messageId: msgId, fileId } });
+    await unarchive(tx, c.id, others);
     for (const other of others) {
       const muted = await tx.selectFrom("conversation_members").select("muted").where("conversation_id", "=", c.id).where("company_id", "=", other).executeTakeFirst();
       if (!muted?.muted) await tellCompany(tx, other, { kind: "message.received", title: `${actor.companyName ?? "A company"}: ${c.title ?? "new message"}`, body: input.body.slice(0, 160) || "Sent a file.", href: `/inbox/${c.id}`, eventId: ev.id });
@@ -138,7 +150,7 @@ export const archive = defineAct({
     may(actor, "company.act", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
     await tx.updateTable("conversation_members").set({ archived: input.on }).where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).execute();
-    return did(input.on ? "Archived." : "Back in your inbox.", { href: "/inbox" });
+    return did(input.on ? "Archived. It comes back to your inbox, unread, when somebody writes." : "Back in your inbox.", { href: "/inbox" });
   },
 });
 
@@ -154,15 +166,28 @@ export const respondToRequest = defineAct({
     if (r.kind === "vouch") throw new Refused("Vouches are confirmed or ignored from the request itself.", "use-vouch-acts");
     await tx.updateTable("requests").set({ state: input.decision === "accept" ? "accepted" : "declined", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", r.id).execute();
     const ev = await emit({ name: "request.decided", subjectType: "request", subjectId: r.id, data: { kind: r.kind, decision: input.decision, subjectType: r.subject_type, subjectId: r.subject_id, fromCompanyId: r.from_company_id } });
+    if (r.kind === "introduction" && input.decision === "accept" && r.subject_type === "company") {
+      // the middle party agreed (SPEC §The network · 5). The company to be introduced is asked in turn: nobody is put in a room they did
+      // not choose, and the room then holds three companies who each said yes (walkthrough 22 F, S-6)
+      const target = r.via_company_id ?? r.subject_id;
+      const t = await tx.selectFrom("companies").select("name").where("id", "=", target).executeTakeFirstOrThrow();
+      const asker = await tx.selectFrom("companies").select("name").where("id", "=", r.from_company_id).executeTakeFirstOrThrow();
+      const id = uuidv7();
+      await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: r.from_company_id, to_company_id: target, via_company_id: actor.companyId!, subject_type: "request", subject_id: r.id, body: r.body }).execute();
+      const made = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: actor.companyId, to: target, agreedRequest: r.id } });
+      await tellCompany(tx, target, { kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: r.body, href: `/inbox/requests#${id}`, eventId: made.id });
+      await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: "/inbox/requests", eventId: ev.id });
+      return did(`Agreed. ${t.name} is asked now; a room with the three of you opens when they accept.`, { href: "/inbox/requests" });
+    }
     if (r.kind === "introduction" && input.decision === "accept") {
-      // the middle party agreed: open a room with all three (SPEC §The network · 5)
+      // the company being introduced accepted: open the room with all three (the asker, the middle party who agreed, and them)
+      const middle = r.via_company_id;
       const id = uuidv7();
       await tx.insertInto("conversations").values({ id, kind: "direct", title: "Introduction" }).execute();
-      const third = r.via_company_id ?? r.from_company_id;
-      await tx.insertInto("conversation_members").values([...new Set([actor.companyId!, r.from_company_id, third])].map((company_id) => ({ conversation_id: id, company_id }))).execute();
-      await writeMessage(tx, actor, { id, kind: "direct" }, r.body ? `Introduction agreed: ${r.body}` : "Introduction agreed.", null, null);
-      await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you`, href: `/inbox/${id}`, eventId: ev.id });
-      return did("Agreed. A room with all three of you is open.", { href: `/inbox/${id}` });
+      await tx.insertInto("conversation_members").values([...new Set([actor.companyId!, r.from_company_id, ...(middle ? [middle] : [])])].map((company_id) => ({ conversation_id: id, company_id }))).execute();
+      await writeMessage(tx, actor, { id, kind: "direct" }, r.body ? `Introduction accepted: ${r.body}` : "Introduction accepted.", null, null);
+      for (const co of [r.from_company_id, middle]) if (co && co !== actor.companyId) await tellCompany(tx, co, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted the introduction`, body: "A room with the three of you is open.", href: `/inbox/${id}`, eventId: ev.id });
+      return did("Accepted. A room with the three of you is open.", { href: `/inbox/${id}` });
     }
     if (r.kind === "offer" && input.decision === "accept") return did("Accepted. They are invited to take the job and it is theirs the moment they accept it.", { href: "/inbox/requests" }); // jobs/events.ts writes the invitation and tells them
     if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: "/inbox/requests", eventId: ev.id });
@@ -178,8 +203,12 @@ export const toJob = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
-    const other = await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).executeTakeFirst();
-    const body = JobBody.parse({ title: input.title, description: `Agreed in conversation ${c.id}.`, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
+    const other = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).executeTakeFirst();
+    // the terms come across in words: what the form carried from the thread, or else the last thing said in it (never the thread's id)
+    const said = input.description ? null : await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    const terms = (input.description || said?.body || "").trim();
+    const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other?.name ?? "the other side"}.`;
+    const body = JobBody.parse({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
     const out = await writeJob(tx, actor, body);
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
     if (other) {

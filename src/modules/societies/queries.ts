@@ -23,7 +23,11 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
   const runner = me?.role === "owner" || me?.role === "admin";
   const members = await db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.role", "m.joined_at", "c.name", "c.handle", "c.score"]).where("m.society_id", "=", s.id).where("m.left_at", "is", null).orderBy("m.joined_at").execute();
   const verdict = viewer?.companyId && !me ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
-  const myApplication = viewer?.companyId ? await db().selectFrom("society_applications").select(["id", "state", "reason"]).where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).orderBy("created_at", "desc").executeTakeFirst() : null;
+  const lastApplication = viewer?.companyId ? await db().selectFrom("society_applications").select(["id", "state", "reason", "decided_at"]).where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).orderBy("created_at", "desc").executeTakeFirst() : null;
+  // a refusal stands until something it was judged on changes: the door was reset since, or a runner invited them again (walkthrough 22 F, S-9)
+  const refusalStale = lastApplication?.state === "refused" && viewer?.companyId ? !!(await db().selectFrom("events").select("id").where("name", "=", "society.door_changed").where("subject_id", "=", s.id).where("at", ">", lastApplication.decided_at ?? new Date(0)).executeTakeFirst())
+    || !!(await db().selectFrom("society_invites").select("id").where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).where("state", "=", "sent").executeTakeFirst()) : false;
+  const myApplication = lastApplication && !refusalStale ? lastApplication : null;
   const queue = runner || s.door_kind === "vote" && me ? await db().selectFrom("society_applications as a").innerJoin("companies as c", "c.id", "a.company_id")
     .leftJoin(db().selectFrom("society_votes").select(["application_id", sql<number>`count(*) filter (where vote)`.as("yes"), sql<number>`count(*)`.as("n")]).groupBy("application_id").as("v"), (j) => j.onRef("v.application_id", "=", "a.id"))
     .select(["a.id", "a.company_id", "a.created_at", "c.name", "c.handle", "c.score", "v.yes", "v.n"]).where("a.society_id", "=", s.id).where("a.state", "=", "waiting").orderBy("a.created_at").execute() : [];
@@ -34,7 +38,7 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
   const produced = await produced_(s.id);
   // each company's score follows its own audience, the same rule as its record (SPEC §How a record looks · 5)
   const scored = async <T extends { company_id: string; score: number | null }>(rows: T[]) => { const r = await redactForViewer(db(), viewer, rows.map((x) => ({ id: x.company_id, score: x.score }))); return rows.map((x, i) => ({ ...x, score: r[i]!.score })); };
-  return { ...s, me: me?.role ?? null, runner, members: await scored(members), verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 3) };
+  return { ...s, me: me?.role ?? null, runner, members: await scored(members), verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 1) };
 }
 
 /** What the room has actually produced: confirmed work by its members (SPEC · 13, U7). */

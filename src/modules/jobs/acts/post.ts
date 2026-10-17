@@ -64,7 +64,7 @@ export const post = defineAct({
     }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.paymentTerms.hold } });
-    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
+    return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
 

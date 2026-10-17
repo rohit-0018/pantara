@@ -5,6 +5,7 @@ import { PRoom, Label, Fig } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import type { societyDirectory } from "../society-queries";
 import { doorWord } from "./door";
+import { noun } from "@/ui/words";
 
 type Dir = Awaited<ReturnType<typeof societyDirectory>>;
 const HUE = { solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" };
@@ -25,9 +26,9 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
         {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}
       </div>
       <div className="flex justify-center gap-8 md:gap-14 flex-wrap">
-        <Fig value={f.rooms} label="rooms on the platform" size={34} />
-        <Fig value={f.memberships} label="memberships held" size={34} />
-        <Fig value={f.behindDoor} label="jobs behind a door" size={34} />
+        <Fig value={f.rooms} label={noun(f.rooms, "room") + " on the platform"} size={34} />
+        <Fig value={f.memberships} label={noun(f.memberships, "membership") + " held"} size={34} />
+        <Fig value={f.behindDoor} label={noun(f.behindDoor, "job") + " behind a door"} size={34} />
       </div>
       <div className="grid sm:grid-cols-3 gap-4 text-left">
         {ways.map((w) => (
@@ -40,7 +41,7 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
       </div>
       {d.rooms.length > 0 && (
         <div className="grid gap-3">
-          <Label tone={HUE.deep}>{f.behindDoor > 0 ? `Where the ${f.behindDoor} went` : "Every room"}</Label>
+          <Label tone={HUE.deep}>{f.behindDoor > 0 ? (f.behindDoor === 1 ? "Where the one job went" : `Where the ${f.behindDoor} jobs went`) : "Every room"}</Label>
           <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and only those show you their open jobs.</p>
           <div className="flex justify-center gap-3 flex-wrap">
             {d.rooms.slice(0, 12).map((r) => (

@@ -40,7 +40,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   // eslint-disable-next-line react-hooks/purity -- the ages are a snapshot of the moment the page was rendered
   const now = Date.now();
   const oldest = waiting.length ? since(waiting[0]!.at, now) : null;
-  const requests = waiting.filter((w) => w.kind === "request" || w.kind === "society_invite").length;
+  const requests = waiting.filter((w) => w.kind === "request" || w.kind === "society_invite" || w.kind === "invitation").length; // what /inbox/requests lists
   const writing = target && target.company.id !== me ? target.company : null;
   return (
     <div className="grid gap-7 pt-2 min-w-0">

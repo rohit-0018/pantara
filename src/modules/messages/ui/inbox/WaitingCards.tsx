@@ -8,7 +8,8 @@ import { ActForm, type FormAction } from "@/ui/ActForm";
 import { respondRequestAction } from "@/app/_actions/messages";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
 import { respondInvitationAction, decideHandOnAction, decideCounterOfferAction, confirmAction } from "@/app/_actions/jobs";
-import { decideApplicationAction } from "@/app/_actions/societies";
+import { decideApplicationAction, declineSocietyInviteAction } from "@/app/_actions/societies";
+import { Input } from "@/ui/prim";
 import type { WaitingItem } from "../../inbox-queries";
 import { since } from "./since";
 
@@ -79,9 +80,11 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Act action={confirmVouchAction} submit="Confirm" tone="dark" gate={gate()} fields={{ vouchId: it.subjectId }} />
         <Act action={ignoreVouchAction} submit="Ignore" tone="line" gate={gate()} fields={{ vouchId: it.subjectId }} />
         <Door href={whoHref}>Look first</Door></> };
-      const accept = it.requestKind === "introduction" ? "Agree and open a room" : "Accept";
+      const second = it.requestKind === "introduction" && it.subjectType === "request"; // the middle party agreed; this company is the one introduced
+      const accept = it.requestKind === "introduction" ? (second ? "Accept and open the room" : "Agree to introduce them") : "Accept";
       const say = it.requestKind === "offer" ? <>Offers to take {it.job ? <><b>{it.job.code}</b>, {it.job.title}</> : "a job of yours"}. Accepting invites them; it is theirs the moment they accept.</>
-        : it.requestKind === "introduction" ? <>Asks you to introduce them. Agreeing opens a room with all three of you.</>
+        : second ? <>{it.via ? <Link className="underline" href={`/record/${it.via.handle}`}>{it.via.name}</Link> : "A company you worked with"} would like to introduce {it.from.name} to you. Accepting opens a room with the three of you; declining tells nobody.</>
+        : it.requestKind === "introduction" ? <>Asks you to introduce them to {it.via ? <Link className="underline" href={`/record/${it.via.handle}`}>{it.via.name}</Link> : "a company you worked with"}. If you agree, {it.via?.name ?? "they"} {it.via ? "is" : "are"} asked next, and a room with the three of you opens when they accept.</>
         : <>{REQUEST_LABEL[it.requestKind] ?? it.requestKind}.</>;
       return { label: REQUEST_LABEL[it.requestKind] ?? it.requestKind, who, whoHref, say, quote: it.body, code: it.job?.code, acts: <>
         <Act action={respondRequestAction} submit={accept} tone="dark" gate={gate()} fields={{ requestId: it.id, decision: "accept" }} />
@@ -89,7 +92,9 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Door href={it.job ? `/jobs/${it.job.code}` : whoHref}>Look first</Door></> };
     }
     case "society_invite":
-      return { label: "Invitation", who: it.society.name, whoHref: `/societies/${it.society.slug}`, say: <>Invited by {it.invitedBy ?? "a runner"} to {it.society.name}. The door is open to you; you still apply to walk in.</>, quote: it.society.purpose.slice(0, 160), acts: <Door href={`/societies/${it.society.slug}`}>Open and apply</Door> };
+      return { label: "Invitation", who: it.society.name, whoHref: `/societies/${it.society.slug}`, say: <>Invited by {it.invitedBy ?? "a runner"} to {it.society.name}. The door is open to you; you still apply to walk in.</>, quote: it.society.purpose.slice(0, 160), acts: <>
+        <Door href={`/societies/${it.society.slug}`}>Open and apply</Door>
+        <Act action={declineSocietyInviteAction} submit="Decline" tone="line" gate={gate()} fields={{ inviteId: it.id }} /></> };
     case "invitation":
       return { label: "Invited to take a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Invites you to take <b>{it.job.code}</b>, {it.job.title}, at <Money minor={it.job.price} currency={it.job.currency} size={13} tone="currentColor" />. It is yours the moment you accept.</>, acts: <>
         <Act action={respondInvitationAction} submit="Accept the offer" tone="dark" gate={acceptGate ?? gate()} fields={{ invitationId: it.id, decision: "accept" }} follow />
@@ -114,7 +119,7 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
     case "application":
       return { label: "Application to a room you run", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Applied to {it.society.name}. You run it, so this one is yours to decide.</>, quote: it.reason, acts: <>
         <Act action={decideApplicationAction} submit="Admit" tone="dark" gate={gate()} fields={{ applicationId: it.id, decision: "admit" }} />
-        <Act action={decideApplicationAction} submit="Refuse" tone="line" gate={gate()} fields={{ applicationId: it.id, decision: "refuse" }} />
+        <ActForm gate={gate()} action={decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end flex-wrap"><input type="hidden" name="applicationId" value={it.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" required maxLength={1000} aria-label="Why they are refused" placeholder="why, they are told" className="py-1 w-44 bg-surface" /></ActForm>
         <Door href={`/societies/${it.society.slug}`}>See the room</Door></> };
   }
 }

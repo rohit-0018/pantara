@@ -7,8 +7,8 @@ import { Monogram } from "./WirePost";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string }[]; gate: Gate }) {
-  const open = jobs.filter((j) => j.state === "open");
+export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string }[]; gate: Gate }) {
+  const open = jobs.filter((j) => j.state === "open" && j.visibility === "public"); // the jobs feed.post accepts: own, open and public
   return (
     <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
       <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />
@@ -23,7 +23,7 @@ export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id:
           <div className="grid sm:grid-cols-3 gap-2 mt-2">
             <Field label="Field"><Select name="fieldId" defaultValue=""><option value="">None</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
             <Field label="Topic"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
-            <Field label="One of your open jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
+            <Field label="One of your open, public jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
           </div>
         </details>
       </ActForm>
