@@ -35,7 +35,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         <div className="flex items-center gap-2 flex-wrap justify-center">
           <span>Nothing arrived after a minute?</span>
           {/* keyed by the address: a correction starts this form afresh, so it never goes on naming the old address (design/22 A2) */}
-          <ActForm key={target} action={resendAction} submit="Send a new code" tone="line" follow={false} className="[&>div]:mt-0 [&>div]:justify-center"><span /></ActForm>
+          <ActForm key={target} sayOnLeave={false} action={resendAction} submit="Send a new code" tone="line" follow={false} className="[&>div]:mt-0 [&>div]:justify-center"><span /></ActForm>
         </div>
         <details className="w-full max-w-[340px] text-left">
           <summary className="cursor-pointer text-center">Typed the address wrong?</summary>

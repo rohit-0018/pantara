@@ -9,11 +9,12 @@ import { SAID_EVENT } from "./LastSaid";
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
   /** A settings form: after a save it goes on showing what was saved rather than the values it was drawn with. */ keep?: boolean;
+  /** Off when the form is replaced because its sentence went stale (a corrected address): its last word must not outlive it. */ sayOnLeave?: boolean;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -40,8 +41,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   useEffect(() => () => {
     const s = latest.current;
     const stays = !follow || !s?.href || s.href.split(/[?#]/)[0] === window.location.pathname; // an href to this same page is a refresh, not a departure
-    if (s?.ok && stays) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says }));
-  }, [follow]);
+    if (s?.ok && stays && sayOnLeave) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says }));
+  }, [follow, sayOnLeave]);
   useEffect(() => {
     if (!state) return;
     onDone?.(state);

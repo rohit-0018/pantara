@@ -69,6 +69,9 @@ export default async function Record({ params, searchParams }: { params: Promise
       <div className="flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
       <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
     </div>
+  ) : !actor && !previewAs ? (
+    // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
+    <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to vouch for {c.name}, write to them, offer them work or report them.</p>
   ) : null;
   const blocks: Record<string, React.ReactNode> = {
     about: <About r={r} />,

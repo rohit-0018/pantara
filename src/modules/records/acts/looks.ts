@@ -35,7 +35,7 @@ export const setSections = defineAct({
     const sections = input.sections.map((s) => ({ section: s.section, shown: s.shown || COMPUTED_SECTIONS.includes(s.section) }));
     await tx.insertInto("record_sections").values(sections.map((s, i) => ({ company_id: actor.companyId!, section: s.section, position: i, shown: s.shown }))).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { sections } });
-    return did("Section order saved.", { href: "/record" });
+    return did("Sections saved: what shows, and in what order.", { href: "/record" });
   },
 });
 

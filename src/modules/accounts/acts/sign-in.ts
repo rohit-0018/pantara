@@ -19,7 +19,8 @@ export type SignInShows = { needs: "2fa"; ticket: string } | { sessionToken: str
 const Device = z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional();
 
 async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], emit: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"], personId: string, device: DeviceInfo, to: string | undefined) {
-  const membership = await tx.selectFrom("memberships").select("company_id").where("person_id", "=", personId).where("removed_at", "is", null).orderBy("created_at").executeTakeFirst();
+  // only a company that may act is signed in as; a suspended or closed one is left off the session, so the frame says why (verify G-D3)
+  const membership = await tx.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("m.company_id").where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("c.state", "in", ["active", "restricted"]).orderBy("m.created_at").executeTakeFirst();
   const { token, sessionId } = await openSession(tx, personId, membership?.company_id ?? null, device);
   const known = await tx.selectFrom("sessions").select("id").where("person_id", "=", personId).where("ua", "=", device.ua.slice(0, 300)).where("id", "<>", sessionId).executeTakeFirst();
   if (!known) {

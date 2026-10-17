@@ -4,11 +4,11 @@ import Link from "next/link";
 import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
-type Job = { state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
+type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
 type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null };
 
-export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck = false, blocked = false }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; canAct?: boolean; /** Accept waits only on the viewer's identity check */ needsCheck?: boolean; /** Accept is closed to the viewer for another reason, said under Your options */ blocked?: boolean }) {
+export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck = false, blocked = false, signedIn = true }: { job: Job; hold: Hold; facts: Facts; tz: Fmt; /** a stranger reading a public job is told what signing in gives */ signedIn?: boolean; canAct?: boolean; /** Accept waits only on the viewer's identity check */ needsCheck?: boolean; /** Accept is closed to the viewer for another reason, said under Your options */ blocked?: boolean }) {
   const me = job.viewerIsPoster || job.viewerIsHolder;
   const holder = job.holder_name ?? "the holder";
   const price = fmt(job.price, job.currency);
@@ -30,7 +30,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   }
   if (!d) switch (job.state) {
     case "open":
-      text = job.viewerIsPoster ? (canAct ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : "Waiting for a company to accept.") : me ? null : canAct && needsCheck ? <>Open. Taking work needs a passed identity check, which a person reviews: <Link className="underline" href="/settings#verification">get verified</Link>, then accept it.</> : canAct && blocked ? <>Open, but you cannot take it yet: <Link className="underline" href="#act">see why</Link>.</> : canAct ? "Open: accept it and it is yours to deliver by its deadline; or propose different terms." : "Open: an owner or a manager on your side may accept it or propose different terms.";
+      text = job.viewerIsPoster ? (canAct ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : "Waiting for a company to accept.") : me ? null : canAct && needsCheck ? <>Open. Taking work needs a passed identity check, which a person reviews: <Link className="underline" href="/settings#verification">get verified</Link>, then accept it.</> : canAct && blocked ? <>Open, but you cannot take it yet: <Link className="underline" href="#act">see why</Link>.</> : !signedIn ? <>Open. <Link className="underline" href={`/enter?to=${encodeURIComponent(`/jobs/${job.code}`)}`}>Sign in</Link> or <Link className="underline" href={`/join?to=${encodeURIComponent(`/jobs/${job.code}`)}`}>join</Link> to accept it or propose different terms.</> : canAct ? "Open: accept it and it is yours to deliver by its deadline; or propose different terms." : "Open: an owner or a manager on your side may accept it or propose different terms.";
       break;
     case "accepted":
       if (hold?.state === "pending") {

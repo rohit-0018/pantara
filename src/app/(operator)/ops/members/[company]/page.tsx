@@ -24,7 +24,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ compa
         <Lead className="mt-2">State: <Pill>{stateWord("company", c.state)}</Pill>{c.state_reason && <> · {c.state_reason}</>}</Lead>
         <ActForm action={memberStateAction} submit="Change state" tone="dark" className="mt-4 grid md:grid-cols-[180px_1fr] gap-3">
           <input type="hidden" name="companyId" value={c.id} />
-          <Field label="New state"><Select name="state" defaultValue={c.state}>{[["active", "active · full use"], ["restricted", "restricted · cannot post or accept; can read and message"], ["suspended", "suspended · cannot sign in"], ["removed", "removed · account closed by an operator"]].map(([s, label]) => <option key={s} value={s}>{label}</option>)}</Select></Field>
+          <Field label="New state"><Select name="state" defaultValue={c.state}>{[["active", "active · full use"], ["restricted", "restricted · cannot post or accept; can read and message"], ["suspended", "suspended · cannot act; people still sign in to read why and appeal"], ["removed", "removed · account closed by an operator"]].map(([s, label]) => <option key={s} value={s}>{label}</option>)}</Select></Field>
           <Field label="Reason (shown to the owners)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field>
         </ActForm>
       </Room>

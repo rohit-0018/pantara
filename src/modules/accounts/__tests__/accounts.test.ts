@@ -116,6 +116,14 @@ describe("accounts.signIn", () => {
     expect((await outbox(email)).map((m) => m.template)).toContain("new-device");
   });
 
+  it("a sign-in never acts as a suspended company: the session holds none, so the frame says why (verify G-D3)", async () => {
+    const { email, companyId } = await joined();
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", companyId).execute();
+    const out = await signIn({ email, password: PW, device }, { actor: null });
+    expect(out.ok).toBe(true);
+    if (out.ok && out.shows && "sessionToken" in out.shows) expect((await actorForToken(out.shows.sessionToken))!.companyId).toBeNull();
+  });
+
   it("rate-limits after ten failures and says when to try again", async () => {
     // @spec §Account and access · 5, §Security · U4
     const email = `rl${uuidv7().slice(-6)}@example.test`;

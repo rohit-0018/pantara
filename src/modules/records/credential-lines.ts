@@ -22,4 +22,4 @@ export function credentialLines(c: CheckedCredential): CredentialLine[] {
   return out;
 }
 
-export const CREDENTIAL_FOOT = "Pantara works out every figure from the record; nobody types one in. Deliveries, licences and checks are confirmed by other people; the fields, and the share of the score noted above, rest on what the company says about itself.";
+export const CREDENTIAL_FOOT = "Pantara works out every figure from the record; nobody types one in. Deliveries, licences and checks are confirmed by other people; the fields, and any part of the score drawn from them, rest on what the company says about itself.";

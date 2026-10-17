@@ -39,11 +39,11 @@ const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[
 /** An appeal's outcome said as what it did, not "Decided · Upheld", which read as if the original decision stood. */
 const appealOutcome = (decision: string | null) => decision === "upheld" ? "Appeal upheld: the decision is reversed" : decision === "dismissed" ? "Appeal dismissed: the decision stands" : "Appeal decided";
 /** Where a report has got to, in one phrase; once appealed, the appeal's own outcome where this company made it. */
-function reportStatus(r: { state: string; decision: string | null }, appeal?: { state: string; decision: string | null }): string {
+function reportStatus(r: { state: string; decision: string | null; appeal_decision?: string | null }, appeal?: { state: string; decision: string | null }): string {
   const decided = r.decision ? `${stateWord("decision", r.decision)}` : stateWord("report", "decided");
   if (r.state === "decided") return decided;
   if (r.state === "appealed") return `${decided} · appeal being looked at`;
-  if (r.state === "appeal_decided") return appeal ? appealOutcome(appeal.decision) : `${decided}, then appealed; the appeal is decided`;
+  if (r.state === "appeal_decided") return appeal ? appealOutcome(appeal.decision) : r.appeal_decision ? `${decided}, then appealed: ${appealOutcome(r.appeal_decision).replace(/^Appeal /, "").toLowerCase()}` : `${decided}, then appealed; the appeal is decided`;
   return stateWord("report", r.state);
 }
 
