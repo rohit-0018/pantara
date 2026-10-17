@@ -46,7 +46,7 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   await pb.goto("/settings#record");
   await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
   await pb.locator('form:has(input[name="field"][value="location"])').getByRole("button", { name: "Set" }).click();
-  await expect(pb.getByText(/location: shown to counterparties/)).toBeVisible();
+  await expect(pb.getByText(/Location: shown to counterparties/)).toBeVisible(); // field names in words (design/22 B17)
   await pb.goto("/settings#company"); // the company profile is its own tab
   await pb.locator('input[name="location"]').fill("Lisbon");
   await pb.getByRole("button", { name: "Save company" }).click();

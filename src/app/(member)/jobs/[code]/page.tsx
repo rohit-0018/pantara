@@ -107,7 +107,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const mySide = job.viewerIsHolder ? "holder" : job.viewerIsPoster ? "poster" : null;
   const canTick = !!mySide && !iConfirmed && !!actor && allowed(actor, "company.act", null).ok && (job.state === "delivered" || (mySide === "holder" && job.state === "accepted"));
   const left = [
-    ...crit.map((c, i) => ({ key: `c${i}`, label: `Criterion ${i + 1} · ${c.text}`, done: closedTicks || (!!c.holder && !!c.poster), who: !c.holder && !c.poster ? undefined : !c.holder ? holderName() : job.poster_name })),
+    // one line for the criteria here; each one, with each side's tick, is listed once under What counts as done
+    ...(crit.length ? [{ key: "c", label: <><a className="underline" href="#done">Criteria met by both sides</a> · {met} of {crit.length}</>, done: met === crit.length, who: crit.some((c) => !c.holder) ? holderName() : crit.some((c) => !c.poster) ? job.poster_name : undefined }] : []),
     { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, who: job.holder_name ?? "nobody yet" },
     { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, who: job.holder_name ?? "nobody yet" },
     { key: "p", label: "The poster ticks that it is done", done: !!posterTick, who: job.poster_name },
@@ -223,7 +224,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-8 items-start min-w-0">
         <div className="grid gap-10 min-w-0">
           <Section>
-            <H level={2}>What counts as done</H>
+            <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2}>What counts as done</H>
             <Card className="grid gap-4">
               <div className="flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-baseline gap-2"><Fig value={met} size={32} tone="var(--color-verified-deep)" /><span className="text-[15px] text-ink-3">of {job.criteria.length} met by both sides</span></span>

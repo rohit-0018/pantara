@@ -59,7 +59,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb).toHaveURL(/\/assistant\/[0-9a-f-]{36}$/);
   await expect(pb.getByText(/^Money: What you must fund/).first()).toBeVisible();
-  await expect(pb.getByText("screens · Money")).toBeVisible();
+  await expect(pb.getByText("screen · Money")).toBeVisible(); // source chips read in words (design/22 D)
   await expect(pb.getByText("about Money")).toBeVisible();
   // plain words: how to do a task, and a cut through the Studio's act from the assistant
   await pb.getByLabel("Follow up").fill("how do I post a job?");
@@ -68,7 +68,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await pb.getByLabel("Follow up").fill("cut: a settlement layer taken to mainnet with an orderbook and a sequencer");
   await pb.getByRole("button", { name: /^Ask/ }).click();
   await expect(pb.getByText(/Cut into \d+ jobs/).first()).toBeVisible();
-  await pb.getByRole("link", { name: "studio_plans · open the plan" }).click();
+  await pb.getByRole("link", { name: "Studio plan · open the plan" }).click();
   await expect(pb).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await b.close();
 });
@@ -218,6 +218,6 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   await ap.getByRole("button", { name: "Decide" }).click();
   await expect(ap.getByText(/decided · upheld/i)).toBeVisible();
   await pa.goto("/help");
-  await expect(pa.getByText(/decided · upheld/i).first()).toBeVisible();
+  await expect(pa.getByText(/Appeal upheld: the decision is reversed/).first()).toBeVisible(); // Help says what the appeal did (design/22 B18)
   await a.close(); await b.close(); await o.close();
 });
