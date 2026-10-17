@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { fmtDate } from "@/core/when";
-import { env } from "@/core/env";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { ticketsOf } from "@/modules/support/queries";
@@ -89,7 +88,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         </div>
         <Room tone="soft" id="reach" className="lg:sticky lg:top-4 !px-6 !py-7">
           <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em]">Reach a person</h2>
-          <p className="text-[13.5px] text-ink-2 mt-1">A reference comes straight back and the answer goes to your address. Or write to <a className="underline" href={`mailto:${env().SUPPORT_EMAIL}`}>{env().SUPPORT_EMAIL}</a>.</p>
+          <p className="text-[13.5px] text-ink-2 mt-1">A reference comes straight back and the answer goes to your address.</p>
           <ActForm action={openTicketAction} submit="Send" tone="dark" className="mt-4 grid gap-3" follow={false}>
             <Field label="Your email"><Input name="email" type="email" required defaultValue={actor?.email ?? ""} className="bg-surface" /></Field>
             <Field label="What is it about"><Input name="subject" required maxLength={160} className="bg-surface" /></Field>

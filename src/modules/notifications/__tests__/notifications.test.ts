@@ -12,7 +12,7 @@ describe("notifications", () => {
     // @spec §Notifications · 1, 2, U1, U2
     const me = await makePerson();
     const actor = await actorFor(me.id);
-    const id = await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "job.accepted", title: "Acme accepted your job", href: "/jobs/J-1" }));
+    const id = await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "job.accepted", title: "Kestrel accepted your job", href: "/jobs/J-1" }));
     expect((await inbox(me.id)).map((n) => n.id)).toEqual([id]);
     expect((await outbox(me.email)).map((m) => m.template)).toContain("notification");
     const other = await actorFor((await makePerson()).id);

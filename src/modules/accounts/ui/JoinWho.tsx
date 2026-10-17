@@ -40,11 +40,11 @@ export function JoinWho() {
         {person && <span className="text-[12.5px] text-ink-3">You can make a company later and act as either.</span>}
       </fieldset>
       <Field label={person ? "Your name" : "Company name"} hint={person ? "As people who pay you know you." : undefined}>
-        <Input name="companyName" required maxLength={120} autoComplete={person ? "name" : "organization"} placeholder={person ? "e.g. Ada Okafor" : "e.g. Acme Audits Ltd"} onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
+        <Input name="companyName" required maxLength={120} autoComplete={person ? "name" : "organization"} placeholder={person ? "e.g. Ada Okafor" : "e.g. Northwind Audits Ltd"} onInput={(e) => onName(e.currentTarget.value, e.currentTarget.form)} />
       </Field>
       <Field label="Handle" hint={`Your page: pantara/record/${handle || "your-handle"}. Lowercase letters, digits, hyphens.`}>
         {/* the hyphen is escaped: browsers compile pattern with the v flag, where a bare "-" at the end of a class is an error */}
-        <Input name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder={person ? "e.g. ada-okafor" : "e.g. acme-audits"} onInput={(e) => setHandle(e.currentTarget.value)} />
+        <Input name="handle" required pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder={person ? "e.g. ada-okafor" : "e.g. northwind-audits"} onInput={(e) => setHandle(e.currentTarget.value)} />
       </Field>
     </>
   );

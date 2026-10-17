@@ -108,7 +108,7 @@ A change is not done without a test (`GUIDELINES.md` §5). Say what you verified
 
 ## Deploy
 
-The host is Render (Dotstrix account); `render.yaml` is the blueprint. One web service runs
+The host is Render; `render.yaml` is the blueprint. One web service runs
 the app with a persistent disk at `/var/data` for files and backups; one cron job calls
 `/api/internal/jobs/run` every minute with the bearer, which ticks the schedules and drains
 due background work; one Render Postgres 16 holds the data. Stripe (card rail), Resend

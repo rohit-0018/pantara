@@ -102,17 +102,17 @@ describe("company record basics", () => {
   it("updates company fields, sets worked/wanted fields, and a handle change leaves a redirect", async () => {
     // @spec §Company record · 4; §How a record looks · 4, U4
     const { ownerActor, co } = await setup();
-    const u = await updateCompany({ name: "Acme Ltd", trade: "Audits", location: "London", size: "2-10", description: "We audit." }, { actor: ownerActor });
+    const u = await updateCompany({ name: "Kestrel Ltd", trade: "Audits", location: "London", size: "2-10", description: "We audit." }, { actor: ownerActor });
     expect(u.ok).toBe(true);
     const f = await setFields({ worked: ["PR"], wanted: ["PR", "FE"] }, { actor: ownerActor });
     expect(f.ok).toBe(true);
     const bad = await setFields({ worked: ["ZZ"], wanted: [] }, { actor: ownerActor });
     expect(bad.ok).toBe(false);
-    const h = await changeHandle({ handle: "acme-ltd" }, { actor: ownerActor });
+    const h = await changeHandle({ handle: "kestrel-ltd" }, { actor: ownerActor });
     expect(h.ok).toBe(true);
     const viaOld = await companyByHandle(co.handle);
     expect(viaOld?.redirectedFrom).toBe(co.handle);
-    expect(viaOld?.company.handle).toBe("acme-ltd");
+    expect(viaOld?.company.handle).toBe("kestrel-ltd");
     const reserved = await changeHandle({ handle: "admin" }, { actor: ownerActor });
     expect(reserved.ok).toBe(false);
   });

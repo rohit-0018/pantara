@@ -208,7 +208,7 @@ describe("public routes", () => {
     // @spec §Security · U2
     expect(PUBLIC_ROUTES.length).toBeGreaterThan(5);
     expect(isPublic("/welcome")).toBe(true);
-    expect(isPublic("/record/acme")).toBe(true);
+    expect(isPublic("/record/kestrel")).toBe(true);
     expect(isPublic("/settings")).toBe(false);
     expect(isPublic("/ops/faults")).toBe(false);
     expect(isPublic("/welcomex")).toBe(false);
