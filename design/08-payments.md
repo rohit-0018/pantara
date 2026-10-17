@@ -108,7 +108,7 @@ What the screens say (money-clarity pass, 2026-10-17):
 ## Invoices
 
 Issued automatically at `job.paid`: from payee to payer, number `INV-<year>-<seq>`, amount,
-fee line (platform fee invoiced by Pantara to the payer as a separate `INV-F-…` where the
+fee line (platform fee invoiced by Pantara to the payee, who bears it out of the price, as a separate `INV-F-…` where the
 fee is charged), currency, PDF rendered by a job (`@react-pdf/renderer` or HTML→PDF via
 Playwright in the worker) to a file, downloadable from `/money/invoices/[number]`, listed
 on both companies' Money pages. VAT handling is a field on the company (`vat_number`,

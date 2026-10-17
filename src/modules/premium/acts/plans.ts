@@ -11,6 +11,8 @@ import { rail } from "@/core/ports/rail";
 import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { notify } from "@/core/notify";
+import { platformText } from "@/modules/admin/queries";
+import { creditBalance } from "@/core/ports/engine";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
 export const subscribe = defineAct({
@@ -36,7 +38,12 @@ export const subscribe = defineAct({
     await tx.insertInto("subscriptions").values({ id, company_id: actor.companyId!, plan_code: plan.code, state: "pending", rail: which, rail_ref: r.status === "redirect" || r.status === "needs_operator" ? r.ref ?? null : r.status === "done" ? r.ref : null }).execute();
     await emit({ name: "plan.requested", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: id, plan: plan.code, rail: which } });
     if (r.status === "redirect") return did(`Taking you to pay ${fmt(plan.monthly_minor, plan.currency)} a month for ${plan.name}.`, { href: r.href });
-    if (r.status === "needs_operator") return did(`${plan.name} is ${fmt(plan.monthly_minor, plan.currency)} a month. ${r.says} It starts when the payment is confirmed; nothing moves on your account until then.`, { href: "/premium", shows: { subscriptionId: id, reference: r.ref ?? null } });
+    if (r.status === "needs_operator") {
+      // a bank transfer needs the account to pay into, as for a hold (design/22 E9)
+      const bank = which === "manual" ? await platformText("bank_details", tx) : null;
+      const where = which === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.") : "";
+      return did(`${plan.name} is ${fmt(plan.monthly_minor, plan.currency)} a month. ${r.says}${where} The plan starts when the payment is confirmed; nothing changes on your account until then.`, { href: "/premium", shows: { subscriptionId: id, reference: r.ref ?? null, bank } });
+    }
     return did("Paid.", { href: "/premium" });
   },
 });
@@ -67,6 +74,16 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000) }).where("id", "=", s.id).execute();
   await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
   await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
+  // an upgrade mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice
+  await creditBalance(tx, s.company_id); // writes this month's grant on the old plan if none yet
+  const month = now.toISOString().slice(0, 7);
+  const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", s.plan_code).executeTakeFirstOrThrow();
+  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", s.company_id).where("reason", "like", `grant:${month}%`).executeTakeFirstOrThrow();
+  const topUp = plan.credits_monthly - Number(grants.n);
+  if (topUp > 0) {
+    const last = await tx.selectFrom("credit_ledger").select("balance_after").where("company_id", "=", s.company_id).orderBy("at", "desc").limit(1).executeTakeFirst();
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: topUp, balance_after: (last?.balance_after ?? 0) + topUp, reason: `grant:${month}:${s.plan_code}` }).execute();
+  }
   if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
   const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();

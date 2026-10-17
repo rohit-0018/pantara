@@ -19,7 +19,7 @@ type TypeOpt = { code: string; field_id: string; name: string };
 
 const HOLD_SAYS: Record<string, string> = {
   on_accept: "You pay the price into a hold when somebody accepts. It goes to them when you both tick the job done.",
-  on_post: "You pay into the hold before the job goes on the market, so whoever looks at it sees the money is there.",
+  on_post: "You pay into the hold as soon as it is posted. The job is on the market at once; its page says whether the money has arrived yet.",
   none: "Nothing is held here: you pay the holder yourself, outside Pantara.",
 };
 const SEE_SAYS: Record<string, string> = {
@@ -65,7 +65,8 @@ function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: T
   return { row: whole ?? null, of: field.name };
 }
 
-export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code }: {
+export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, fiatLabel = "bank transfer, from any bank or neobank" }: {
+  /** the host's fiat rail in words (core/rail-words): card only where it is taken */ fiatLabel?: string;
   action: FormAction; submit: string; values: FormValues; fields: FieldOpt[]; jobTypes: TypeOpt[]; societies: { id: string; name: string }[];
   hidden?: Record<string, string>; secondary?: React.ReactNode; typical: TypicalRow[]; code?: string;
 }) {
@@ -121,7 +122,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
               <div className="flex gap-2 flex-wrap">
                 {(["fiat", "usdc", "other"] as const).map((k) => (
                   <label key={k} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
-                    <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="accent-brand" />{k === "fiat" ? "Bank, card or neobank" : k === "usdc" ? "USDC" : "Agreed otherwise"}
+                    <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="accent-brand" />{k === "fiat" ? fiatLabel.charAt(0).toUpperCase() + fiatLabel.slice(1) : k === "usdc" ? "USDC" : "Agreed otherwise"}
                   </label>
                 ))}
               </div>

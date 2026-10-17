@@ -1,6 +1,7 @@
 // Money reacts to what jobs do, inside the same transaction (design/08 §The lifecycle; GUIDELINES §1 cross-module behaviour).
 import { onEvent, emitEvent, type Emitted } from "@/core/events";
 import { env } from "@/core/env";
+import { fiatWords } from "@/core/rail-words";
 import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import type { Tx } from "@/core/db/client";
@@ -16,13 +17,17 @@ async function ensureHold(e: Emitted, tx: Tx) {
   const terms = job.payment_terms as { hold?: string };
   const wanted = terms.hold ?? "on_accept";
   if (wanted === "none") return;
-  if (e.name === "job.posted" && wanted !== "on_post") return;
   const existing = await tx.selectFrom("holds").select(["id", "state"]).where("job_id", "=", job.id).executeTakeFirst();
+  // before acceptance a hold exists only when the terms say "from posting"; an edit re-prices a hold not yet funded
+  if ((e.name === "job.posted" || e.name === "job.edited") && wanted !== "on_post" && !existing) return;
   if (existing) {
     if (existing.state === "pending") {
       const before = await tx.selectFrom("holds").select("amount").where("id", "=", existing.id).executeTakeFirstOrThrow();
       // a new amount voids any checkout or reference issued for the old one
       await tx.updateTable("holds").set({ amount: BigInt(job.price), payee_company_id: job.holder_company_id, ...(BigInt(before.amount) !== BigInt(job.price) ? { rail_ref: null } : {}) }).where("id", "=", existing.id).execute();
+    } else if (existing.state === "held" && job.holder_company_id) {
+      // funded from posting, before anybody took it: the hold learns its payee at acceptance (design/22 E1)
+      await tx.updateTable("holds").set({ payee_company_id: job.holder_company_id }).where("id", "=", existing.id).execute();
     }
     return;
   }
@@ -32,11 +37,17 @@ async function ensureHold(e: Emitted, tx: Tx) {
   const railName = job.currency === "USDC" ? "usdc" : env().RAIL_FIAT; // a USDC job is funded in USDC; everything else on the fiat rail
   await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: railName }).execute();
   await emitEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: job.price.toString(), currency: job.currency, rail: railName, when: wanted } });
-  await tellCompany(tx, job.company_id, { kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: "Fund it on Money (bank transfer, card or USDC, as the job allows). The hold is released to the holder when both sides confirm the work.", href: "/money#fund" });
+  await tellCompany(tx, job.company_id, { kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: `Fund it on Money (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: "/money#fund" });
 }
 
 onEvent("job.posted", ensureHold);
 onEvent("job.accepted", ensureHold);
+onEvent("job.edited", ensureHold);
+// a job handed on keeps its hold; the payee follows the new holder
+onEvent("job.handed_on", async (e, tx) => {
+  const job = await tx.selectFrom("jobs").select("holder_company_id").where("id", "=", e.subjectId).executeTakeFirstOrThrow();
+  if (job.holder_company_id) await tx.updateTable("holds").set({ payee_company_id: job.holder_company_id }).where("job_id", "=", e.subjectId).where("state", "in", ["pending", "held"]).execute();
+});
 
 onEvent("job.confirmed", async (e, tx) => {
   const hold = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).executeTakeFirst();

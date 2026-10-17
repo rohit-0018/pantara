@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { db } from "@/core/db/client";
+import { db, tx } from "@/core/db/client";
+import { creditBalance, creditsAvailable } from "@/core/ports/engine";
 import { subscribe, cancel, activateSubscription, updatePlan } from "../acts/plans";
 import { premiumOf, pendingSubscriptions } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
@@ -33,7 +34,9 @@ describe("premium", () => {
     expect((await pendingSubscriptions()).map((s) => s.id)).toContain(subscriptionId);
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect(await activateSubscription({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(360); // this month's Standard grant, already written
     expect((await activateSubscription({ subscriptionId, reference: "BANK-1" }, { actor: op })).ok).toBe(true);
+    expect(await creditsAvailable(db(), me.co.id)).toBe(2000); // the upgrade tops the month up to the new plan's grant (design/22 E9)
     const after = await premiumOf(me.co.id);
     expect(after.plan.code).toBe("operator");
     expect((await post(body(), { actor: await actorFor(me.p.id, me.co.id, "owner") })).ok).toBe(true); // the cap lifted on the next act, no cache

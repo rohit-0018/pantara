@@ -113,6 +113,11 @@ export const edit = defineAct({
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
+    if (changed.price || changed.currency || changed.paymentTerms) {
+      // money already paid in fixes the price it was paid against (design/22 E1)
+      const funded = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).executeTakeFirst();
+      if (funded) throw new Refused("The money for this job is already held at its price, so the price, currency and payment terms stay as they are. Withdraw and re-post to change them; the held money is returned.", "funded");
+    }
     if (merged.visibility === "society" && merged.societyId !== job.society_id) {
       // a job moves rooms only into one the poster is in; its current room stays allowed even after the poster left it
       const inRoom = merged.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", merged.societyId).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;

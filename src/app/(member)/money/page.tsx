@@ -44,7 +44,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
             <HoldList id="paid-in" title="You paid in, held" rows={d.paidInHeld} figure={d.direction.paidInHeld} tone={TONE.paidIn} fields={d.fields} tz={tz}
               empty={{ say: "None of your money is held right now.", next: { label: "Post a job", href: "/jobs/new" } }} />
           </div>
-          <HoldList id="settled" title="Paid" rows={[...d.beingSent, ...d.settled]} tone={TONE.received} fields={d.fields} tz={tz} invoices={workInvoice} pick={(r) => (r.iAmPayer ? r.amount : r.payeeMinor ?? r.amount)}
+          <HoldList id="settled" title="Paid" rows={[...d.beingSent, ...d.settled]} tone={TONE.received} fields={d.fields} tz={tz} invoices={workInvoice} pick={(r) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount)}
             empty={{ say: "Nothing has been paid yet. Money is paid when both sides tick a job." }} />
           {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
         </>)}

@@ -18,7 +18,7 @@ export type Position = { currency: string; owed: bigint; owing: bigint; held: bi
 export async function moneyBoard(companyId: string) {
   const d = await dashboard(companyId);
   const received = sum(d.received, (r) => r.payeeMinor ?? 0n);
-  const paidOut = sum(d.paidOut, (r) => r.amount);
+  const paidOut = sum(d.paidOut, (r) => r.paidMinor);
   const refundPendingRows = d.refunds.filter((r) => r.refundPending && r.iAmPayer); // money on its way back to you
   const refundPending = sum(refundPendingRows, (r) => r.amount);
 
@@ -39,7 +39,7 @@ export async function moneyBoard(companyId: string) {
       { key: "paidIn", value: sumOne(d.paidIn, c, (r) => r.amount), n: d.paidIn.filter((r) => r.currency === c).length },
       { key: "heldForYou", value: sumOne(d.heldForYou, c, (r) => r.payeeMinor ?? r.amount), n: d.heldForYou.filter((r) => r.currency === c).length },
       { key: "received", value: sumOne(d.received, c, (r) => r.payeeMinor ?? 0n), n: d.received.filter((r) => r.currency === c).length },
-      { key: "paidOut", value: sumOne(d.paidOut, c, (r) => r.amount), n: d.paidOut.filter((r) => r.currency === c).length },
+      { key: "paidOut", value: sumOne(d.paidOut, c, (r) => r.paidMinor), n: d.paidOut.filter((r) => r.currency === c).length },
     ] as const,
   })).filter((w) => w.parts.some((p) => p.value > 0n));
 

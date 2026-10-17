@@ -150,7 +150,7 @@ export async function activityDay() {
 }
 
 /** A text an operator published (admin.setPlatformText), or null. Read inside or outside a transaction. */
-export async function platformText(key: "bank_details", tx?: Db): Promise<string | null> {
+export async function platformText(key: "bank_details" | "usdc_address", tx?: Db): Promise<string | null> {
   const row = await (tx ?? db()).selectFrom("settings_kv").select("value").where("scope", "=", "platform").where("key", "=", key).executeTakeFirst();
   const v = row?.value;
   return typeof v === "string" && v.trim() ? v : null;

@@ -11,7 +11,7 @@ const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
 export async function holdsOf(companyId: string) {
   const rows = await holdRow().where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").limit(500).execute();
-  return rows.map((r) => ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref }));
+  return rows.map((r) => ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref }));
 }
 
 export async function holdForJob(jobId: string) {
@@ -36,6 +36,8 @@ export async function dashboard(companyId: string) {
   const available: Record<string, bigint> = {};
   for (const b of balances) available[b.currency] = BigInt(b.bal);
   for (const p of pendingPayouts) available[p.currency] = (available[p.currency] ?? 0n) - BigInt(p.bal);
+  // a release the operator has not confirmed yet is in the balance's ledger but not payable: the same rule as money.requestPayout
+  for (const h of holds) if (!h.iAmPayer && h.releasePending && h.payeeMinor) available[h.currency] = (available[h.currency] ?? 0n) - h.payeeMinor;
   // by direction, so that no figure adds money going out to money coming in (clarity review, 2026-10-15)
   const toFund = holds.filter((r) => r.iAmPayer && r.state === "pending");
   const paidIn = holds.filter((r) => r.iAmPayer && (r.state === "held" || r.state === "frozen" || r.releasePending));
@@ -53,10 +55,10 @@ export async function dashboard(companyId: string) {
   return {
     owed, owing, held, settled, holds,
     toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested, beingSent, paidInHeld, heldForYouNow,
-    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.amount),
+    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.paidMinor),
       paidInHeld: sum(paidInHeld, (r) => r.amount), heldForYouNow: sum(heldForYouNow, (r) => r.amount),
       sendingToYou: sum(beingSent.filter((r) => !r.iAmPayer), (r) => r.payeeMinor ?? r.amount), sendingFromYou: sum(beingSent.filter((r) => r.iAmPayer), (r) => r.amount) },
-    totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.amount : (r.payeeMinor ?? 0n)) },
+    totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.paidMinor : (r.payeeMinor ?? 0n)) },
     available, invoices, payouts, destinations,
   };
 }

@@ -19,8 +19,9 @@ export const addPayoutDestination = defineAct({
     may(actor, "company.manage_members", null);
     const id = uuidv7();
     const masked = input.details.length > 4 ? `…${input.details.slice(-4)}` : "…";
-    await tx.insertInto("payout_destinations").values({ id, company_id: actor.companyId!, rail: input.rail, label: input.label, masked, rail_ref: encrypt(input.details), currency: input.currency }).execute();
-    await emit({ name: "payout_destination.added", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: id, rail: input.rail, currency: input.currency, masked } });
+    const railName = input.currency === "USDC" ? "usdc" : input.rail; // a wallet is not a bank account: the operator and the ledger must see USDC
+    await tx.insertInto("payout_destinations").values({ id, company_id: actor.companyId!, rail: railName, label: input.label, masked, rail_ref: encrypt(input.details), currency: input.currency }).execute();
+    await emit({ name: "payout_destination.added", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: id, rail: railName, currency: input.currency, masked } });
     return did(`${input.label} (${masked}) added for ${input.currency} payouts.`, { href: "/money", shows: { destinationId: id } });
   },
 });
@@ -40,7 +41,9 @@ export const removePayoutDestination = defineAct({
 export async function availableBalance(tx: Parameters<typeof book>[0], companyId: string, currency: string): Promise<bigint> {
   const r = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from ledger_entries where company_id = ${companyId} and currency = ${currency}`.execute(tx);
   const pending = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from payouts where company_id = ${companyId} and currency = ${currency} and state in ('requested', 'sent')`.execute(tx);
-  return BigInt(r.rows[0]?.bal ?? "0") - BigInt(pending.rows[0]?.bal ?? "0");
+  // released by both ticks but not yet confirmed into the balance (manual/USDC): shown as "being confirmed", not yet payable (design/22 E8)
+  const unconfirmed = await sql<{ bal: string }>`select coalesce(sum(payee_minor), 0)::text as bal from holds where payee_company_id = ${companyId} and currency = ${currency} and state in ('released', 'split') and rail_release_ref is null`.execute(tx);
+  return BigInt(r.rows[0]?.bal ?? "0") - BigInt(pending.rows[0]?.bal ?? "0") - BigInt(unconfirmed.rows[0]?.bal ?? "0");
 }
 
 export const requestPayout = defineAct({

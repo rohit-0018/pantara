@@ -148,7 +148,8 @@ export const confirm = defineAct({
     await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: now }).where("id", "=", job.id).execute();
     const ev = await emit({ name: "job.confirmed", subjectType: "job", subjectId: job.id, data: { code: job.code, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id, price: job.price.toString(), currency: job.currency } });
     await tellCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: "It is on both records now.", href: `/jobs/${job.code}`, eventId: ev.id });
-    return did("Both sides confirmed. It is on both records; held funds release next.", { href: `/jobs/${job.code}` });
+    const held = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).executeTakeFirst();
+    return did(held?.state === "released" ? "Both sides confirmed. It is on both records, and the held money is released to the holder." : held ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released: settle it with the poster." : "Both sides confirmed. It is on both records.", { href: `/jobs/${job.code}` });
   },
 });
 

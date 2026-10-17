@@ -9,7 +9,7 @@ import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
-import { withdraw } from "@/modules/jobs/acts/post";
+import { withdraw, edit } from "@/modules/jobs/acts/post";
 import { fundHold, confirmReceipt } from "../acts/fund";
 import { recordRelease, recordRefund, decideDispute } from "../acts/settle";
 import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
@@ -193,6 +193,33 @@ describe("held funds on the manual rail", () => {
     await recordRelease({ holdId: hold.id, reference: "TRF-S" }, { actor: op });
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).execute()).map((n) => n.kind)).toContain("dispute.decided");
+    await balanced();
+  });
+
+  it("funded from posting: the hold learns its payee at acceptance, the price is fixed while held, a split counts only what left the payer, and nothing is payable before the operator confirms the release", async () => {
+    // design/22 E1, E6, E8 (tester round, 2026-10-17)
+    await fields();
+    const poster = await company(); const holder = await company();
+    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const hold = (await holdForJob(out.jobId))!;
+    const op = await operator();
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R-POST" }, { actor: op });
+    expect(await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "funded" });
+    expect((await accept({ jobId: out.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await holdForJob(out.jobId))!.payee_company_id).toBe(holder.co.id);
+    expect((await dashboard(holder.co.id)).heldForYou.map((h) => h.id)).toEqual([hold.id]);
+    await deliver({ jobId: out.jobId }, { actor: holder.actor });
+    await dispute({ jobId: out.jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op });
+    const gbp = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
+    expect(await requestPayout({ destinationId: gbp, amount: "100" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" }); // released, not yet confirmed
+    expect((await dashboard(holder.co.id)).available.GBP ?? 0n).toBe(0n);
+    await recordRelease({ holdId: hold.id, reference: "TRF-POST" }, { actor: op });
+    expect((await dashboard(poster.co.id)).direction.paidOut).toEqual({ GBP: 60000n }); // £600 of the £1,000 left the payer; £400 came back
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 60000n - feeFor(60000n, 250) });
+    const usdc = shows(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: "0xabc0000000000000000000000000000000000def" }, { actor: holder.actor })).destinationId;
+    expect((await db().selectFrom("payout_destinations").select("rail").where("id", "=", usdc).executeTakeFirstOrThrow()).rail).toBe("usdc");
     await balanced();
   });
 

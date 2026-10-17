@@ -60,6 +60,8 @@ function read(): Env {
   } else if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
     throw new Error("STRIPE_SECRET_KEY is a live key outside production");
   }
+  // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
+  if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
   return env;
 }
 

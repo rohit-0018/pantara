@@ -35,7 +35,7 @@ export function Road({ d }: { d: MoneyBoard }) {
     if (to) to[p.currency] = (to[p.currency] ?? 0n) + p.amount;
   }
   const stops: Stop[] = [
-    { name: "You owe", says: "Accepted, not paid in yet.", tone: TONE.toFund, lines: [{ href: "/money#fund", label: "to pay in", by: d.direction.toFund, n: d.toFund.length }] },
+    { name: "You owe", says: "Asked of you, not paid in yet.", tone: TONE.toFund, lines: [{ href: "/money#fund", label: "to pay in", by: d.direction.toFund, n: d.toFund.length }] },
     { name: "Held", says: "Locked until both sides tick it done.", tone: TONE.paidIn, lines: [
       { href: "/money#held-for-you", label: "owed to you", by: d.direction.heldForYouNow, n: d.heldForYouNow.length },
       { href: "/money#paid-in", label: "you paid in, held", by: d.direction.paidInHeld, n: d.paidInHeld.length },

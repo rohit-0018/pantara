@@ -132,23 +132,23 @@ export function ProjectRoll({ code, title, jobs, at, total, done }: { code: stri
 }
 
 /** Where the held money sits, true to the rail that carries it (design/08: custody is the rail's; the ledger mirrors it). */
-export function custodySentence(rail: string | null, currency: string): string {
+export function custodySentence(rail: string | null, currency: string, card = false): string {
   if (rail === "stripe") return "Paid by card, the held money sits with the payment provider, not in a Pantara account. Pantara's ledger mirrors it, and the release or the refund is asked of the provider.";
   if (rail === "manual") return "Paid by bank transfer, the money sits with Pantara until it is released or returned. An operator confirms each transfer and records its reference.";
   if (rail === "usdc") return "Paid in USDC to Pantara's treasury address. An operator confirms each transfer by its hash and records the release or the return the same way. No smart contract holds it.";
   return currency === "USDC"
     ? "Nothing is held yet. Funded in USDC, it goes to Pantara's treasury address and an operator confirms it by its hash. No smart contract holds it."
-    : "Nothing is held yet. Funded by card, it sits with the payment provider; by bank transfer, with Pantara, until it is released or returned.";
+    : card ? "Nothing is held yet. Funded by card, it sits with the payment provider; by bank transfer, with Pantara, until it is released or returned." : "Nothing is held yet. Funded by bank transfer, it sits with Pantara until it is released or returned.";
 }
 
 /** The same, for a reader who is neither side: which rail carries it is theirs to know, so the sentence covers both. */
-export function custodyGeneral(currency: string): string {
+export function custodyGeneral(currency: string, card = false): string {
   return currency === "USDC"
     ? "Held USDC sits at Pantara's treasury address until an operator releases or returns it, recording each transfer by its hash. No smart contract holds it."
-    : "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned.";
+    : card ? "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned." : "Held money sits with Pantara, paid in by bank transfer, until it is released or returned.";
 }
 
-export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null } | null;
+export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null } | null;
 
 /** Where the money is: the five steps a held payment takes from the poster to the holder, the step it is on lit, and whose move it is.
  *  Read from the hold row alone; the operator steps (confirm a transfer, send a release) are named because nothing moves without them. */
@@ -184,7 +184,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
             <p className="text-[12px] leading-[1.35]">{done ? st.done : now ? st.now : "Not yet."}</p>
             {now && st.who && <span className="text-[11.5px] font-bold">Whose move: {st.who}</span>}
             {now && amt && i > 0 && (i === 3 && hold?.payee_minor != null && !back
-              ? <span className="text-[12px]"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {amt}</span>
+              ? <span className="text-[12px]"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
               : <span className="text-[12px]">{amt}</span>)}
           </li>
         );

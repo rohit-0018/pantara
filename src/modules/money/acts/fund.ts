@@ -60,8 +60,10 @@ export const fundHold = defineAct({
       await emit({ name: "hold.instructions_given", subjectType: "hold", subjectId: h.id, data: { rail: h.rail, ref: r.ref ?? null } });
       // a bank transfer needs an account to pay into, not only a reference (QA row 37): the operator publishes it on /ops/settings
       const bank = h.rail === "manual" ? await platformText("bank_details", tx) : null;
-      const says = h.rail === "manual" ? (bank ? `${r.says} Pay into: ${bank}.` : `${r.says} The account to pay into has not been published yet; ask support for it, quoting the reference.`) : r.says;
-      return did(says, { href: "/money", shows: { reference: r.ref ?? null, bank } });
+      const usdc = h.rail === "usdc" ? env().USDC_TREASURY_ADDRESS || await platformText("usdc_address", tx) : null;
+      const where = h.rail === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.")
+        : h.rail === "usdc" ? (usdc ? ` Send to: ${usdc}.` : " The address to send to has not been published yet; ask support for it, quoting the memo.") : "";
+      return did(`${r.says}${where} Once confirmed, the money shows as held.`, { href: "/money", shows: { reference: r.ref ?? null, bank, usdc } });
     }
     await markHeld(tx, h.id, r.ref, emit);
     return did("Funded and held.", { href: "/money" });

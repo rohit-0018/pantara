@@ -22,7 +22,7 @@ export const manualRail: PaymentRail = {
   name: "manual",
   async createHold(h) {
     const ref = h.railRef ?? `PT-${h.jobCode}-${h.id.slice(-4).toUpperCase()}`;
-    return { status: "needs_operator", ref, says: `Pay by bank transfer quoting ${ref}. An operator confirms receipt and the hold shows as held.` };
+    return { status: "needs_operator", ref, says: `Pay by bank transfer quoting ${ref}. An operator confirms when it arrives.` };
   },
   async release() { return { status: "needs_operator", says: "An operator transfers the money and records the reference." }; },
   async refund() { return { status: "needs_operator", says: "An operator returns the money and records the reference." }; },
@@ -35,8 +35,7 @@ export const usdcRail: PaymentRail = {
   name: "usdc",
   async createHold(h) {
     const ref = h.railRef ?? `PT-${h.jobCode}-${h.id.slice(-4).toUpperCase()}`;
-    const addr = env().USDC_TREASURY_ADDRESS;
-    return { status: "needs_operator", ref, says: addr ? `Send ${(Number(h.amount) / 100).toFixed(2)} USDC to ${addr} with memo ${ref}. An operator confirms the transfer by its hash and the hold shows as held.` : `Pay in USDC quoting ${ref}; an operator gives you the address and confirms the transfer by its hash.` };
+    return { status: "needs_operator", ref, says: `Send ${(Number(h.amount) / 100).toFixed(2)} USDC with memo ${ref}. An operator confirms the transfer by its hash when it arrives.` };
   },
   async release() { return { status: "needs_operator", says: "An operator sends the USDC and records the transaction hash." }; },
   async refund() { return { status: "needs_operator", says: "An operator returns the USDC and records the transaction hash." }; },
