@@ -56,10 +56,22 @@ await member(multi, multiCo, "owner"); await checked(multi, multiCo); await fiel
 const devco = await db().selectFrom("companies").select("id").where("handle", "=", "devco").executeTakeFirst();
 if (devco) await member(multi, devco.id, "manager");
 
+// the two sides of the money walk (design/22): a poster who funds and a holder who delivers, both identity-checked, on their own password
+const WALK_PW = await hashPassword("Brick-Flow-2026!");
+for (const w of [
+  { email: "poster@pantara.test", name: "Amara Lindqvist", handle: "harbor-mint", co: "Harbor Mint Labs", extra: { trade: "Stablecoin issuer", location: "London", size: "11-50", description: "Issues a GBP-backed stablecoin; buys audits, contracts and legal work." }, fields: ["TK", "LE"] },
+  { email: "builder@pantara.test", name: "Tomás Reyes", handle: "kestrel-audits", co: "Kestrel Audits", extra: { trade: "Smart contract security", location: "Lisbon", size: "2-10", description: "Audits Solidity and Move contracts; invariant suites, fuzzing, written reports." }, fields: ["SC", "PR"] },
+]) {
+  const pid = await person(w.email, w.name, true);
+  await db().updateTable("persons").set({ password_hash: WALK_PW }).where("id", "=", pid).execute();
+  const cid = await company(w.handle, w.co, "company", w.extra);
+  await member(pid, cid, "owner"); await checked(pid, cid); await fields(cid, w.fields);
+}
+
 // the demo companies' owners on the same password: sign in as the other side of a job
 const demo = await db().selectFrom("persons").select(["id", "email"]).where("email", "like", "%@demo.pantara.invalid").execute();
 for (const d of demo) await db().updateTable("persons").set({ password_hash: PW }).where("id", "=", d.id).execute();
 
-console.log(`seed:testers ok: dev-solo (individual), dev-new (unconfirmed), dev-multi (two companies), ${demo.length} demo owners; password ${PASSWORD}`);
+console.log(`seed:testers ok: dev-solo (individual), dev-new (unconfirmed), dev-multi (two companies), ${demo.length} demo owners; password ${PASSWORD}; poster@ and builder@pantara.test on their own password`);
 console.log(demo.map((d) => d.email).join("\n"));
 process.exit(0);
