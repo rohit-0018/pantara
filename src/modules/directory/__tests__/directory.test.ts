@@ -47,6 +47,27 @@ describe("the directory", () => {
     expect([...scores].sort((x, y) => y - x)).toEqual(scores);
   });
 
+  it("a field filter never brings back a demo, opted-out or suspended company, whether it declared the field or delivered in it", async () => {
+    // @spec §Finding a company · 2, U1 (C.md C8: an unbracketed `or` let them skip the listing, state and demo checks)
+    await fields();
+    const tag = `fld${Date.now().toString(36)}`;
+    const poster = await company(`${tag} Poster`); const listed = await company(`${tag} Listed`);
+    const demo = await company(`${tag} Demo`); const out = await company(`${tag} Out`); const susp = await company(`${tag} Suspended`);
+    for (const x of [listed, demo, out, susp]) { await setFields({ worked: ["FE"], wanted: [] }, { actor: x.actor }); await settle(poster, x, "FE"); }
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", out.co.id).execute();
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", susp.co.id).execute();
+    // drop the declared field too, so the "delivered in it" half of the filter is tested on its own
+    await db().deleteFrom("company_fields").where("company_id", "in", [demo.co.id, out.co.id, susp.co.id]).execute();
+    const names = async (p: Parameters<typeof companies>[0]) => (await companies({ q: tag, ...p }, poster.co.id, poster.actor)).map((r) => r.name);
+    expect(await names({ field: "FE" })).toEqual([`${tag} Listed`]);
+    expect((await companies({ q: tag, field: "FE" }, null))[0]!.delivered_titles).toEqual(["Work"]); // what they delivered, not only how many (a public job's title)
+    await setFields({ worked: ["FE"], wanted: [] }, { actor: demo.actor }); // the declared half
+    expect(await names({ field: "FE" })).toEqual([`${tag} Listed`]);
+    expect(await names({ field: "FE", demo: true })).toEqual(expect.arrayContaining([`${tag} Listed`, `${tag} Demo`])); // shown only when asked for
+    expect(await names({ field: "FE", demo: true })).not.toContain(`${tag} Out`);
+  });
+
   it("shortlists are per company and compare from the record; suppliers come from delivered work in the field, or nobody", async () => {
     // @spec §Finding a company · 8, 9, 10, U3, U4
     await fields();

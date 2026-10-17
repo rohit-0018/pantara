@@ -37,6 +37,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
             : <><span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[26px] leading-none text-ink tracking-[-0.03em] mr-1">{c.score}</b>score</span><span className="text-[11.5px] text-ink-2">of 100, <Link className="underline" href={`/record/${c.handle}#score`}>how it is made</Link></span></>}
         </div>
       </div>
+      {c.delivered_titles.length > 0 && <p className="text-[12.5px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink">Delivered lately:</b> {c.delivered_titles.join(" · ")}</p>}
       {(c.fields.length > 0 || c.wanted.length > 0) && (
         <div className="flex gap-1.5 flex-wrap">
           {c.fields.map((id) => hue[id] && <Chip key={id} hue={{ solid: hue[id].hue_solid, room: hue[id].hue_room, deep: hue[id].hue_deep }} className="min-h-7 px-3 text-[12px]">{hue[id].name}</Chip>)}
