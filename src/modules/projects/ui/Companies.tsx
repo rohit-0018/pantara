@@ -49,7 +49,7 @@ export function Timeline({ p, tz }: { p: ProjectView; tz: Fmt }) {
           <ol className="grid gap-2 text-[13px]">{p.timeline.map((t, i) => (
             <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center">
               <span aria-hidden className="w-[3px] h-[14px] rounded-[2px]" style={{ background: `var(--color-${stateOf[t.what] === "paid" ? "verified-deep" : stateOf[t.what] === "confirmed" ? "verified" : stateOf[t.what] === "accepted" ? "held" : stateOf[t.what] ?? "mute"})` }} />
-              <span className="flex gap-2 flex-wrap items-baseline"><span className="font-mono">{t.code}</span><span>{t.what}</span><span className="text-[12px] text-ink-3">{fmtDateTime(t.at, tz)}</span></span>
+              <span className="flex gap-2 flex-wrap items-baseline"><span className="font-mono">{t.code}</span>{t.title && <span className="text-ink-2">{t.title}</span>}<span>{t.what}</span><span className="text-[12px] text-ink-3">{fmtDateTime(t.at, tz)}</span></span>
             </li>
           ))}</ol>
         )}

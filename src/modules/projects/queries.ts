@@ -1,6 +1,8 @@
 // A project's state is derived from its jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
+import type { Tx } from "@/core/db/client";
+import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 
@@ -33,9 +35,9 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
   // the project is named by what can move: a chain always has later steps waiting, so "blocked" is only when nothing is held or open
   const state = rows.length === 0 ? "forming" : rows.every((r) => r.derived === "done") ? "done" : rows.some((r) => r.derived === "running") ? "running" : rows.some((r) => r.derived === "open") ? "open" : rows.some((r) => r.derived === "blocked") ? "blocked" : "forming";
   const timeline = rows.flatMap((r) => [
-    r.posted_at && { at: r.posted_at, code: r.code, what: "posted" }, r.accepted_at && { at: r.accepted_at, code: r.code, what: "accepted" },
-    r.delivered_at && { at: r.delivered_at, code: r.code, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, code: r.code, what: "confirmed" }, r.paid_at && { at: r.paid_at, code: r.code, what: "settled" },
-  ].filter((x): x is { at: Date; code: string; what: string } => !!x)).sort((a, b) => a.at.getTime() - b.at.getTime());
+    r.posted_at && { at: r.posted_at, what: "posted" }, r.accepted_at && { at: r.accepted_at, what: "accepted" },
+    r.delivered_at && { at: r.delivered_at, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, what: "confirmed" }, r.paid_at && { at: r.paid_at, what: "settled" },
+  ].filter((x): x is { at: Date; what: string } => !!x).map((x) => ({ ...x, code: r.code, title: r.title }))).sort((a, b) => a.at.getTime() - b.at.getTime());
   return { ...p, invitation, jobs: rows, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
 }
 
@@ -47,4 +49,39 @@ export async function projectsOf(companyId: string) {
 export async function invitationsFor(companyId: string) {
   return db().selectFrom("project_members as m").innerJoin("projects as p", "p.id", "m.project_id").innerJoin("companies as c", "c.id", "p.company_id")
     .select(["p.id", "p.code", "p.title", "m.part", "m.state", "c.name as owner_name"]).where("m.company_id", "=", companyId).orderBy("m.created_at", "desc").execute();
+}
+
+/** Projects another company runs where this company holds a step, joined or not: a holder is in the project by the work it took
+ *  (SPEC §Projects · 2, 4; QA D8 — two held steps and "0 projects"). */
+export async function heldIn(companyId: string) {
+  return db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("companies as c", "c.id", "p.company_id")
+    .select(["p.id", "p.code", "p.title", "c.name as owner_name"]).distinct()
+    .where("j.holder_company_id", "=", companyId).where("p.company_id", "<>", companyId).execute();
+}
+
+/** For whoever can see a job: whether it is a step of a project and what it waits on that is not confirmed yet, so a company about to
+ *  accept it knows before it does (SPEC §Projects · 2 "see which jobs are blocked"; QA D8). Jobs it waits on that this viewer may not
+ *  see are counted, not named. Null when the job stands alone or nothing holds it back. */
+export async function stepNote(jobId: string, viewer: Viewer, q: Tx | ReturnType<typeof db> = db()) {
+  const link = await q.selectFrom("project_jobs").select(["project_id", "position"]).where("job_id", "=", jobId).executeTakeFirst();
+  if (!link) return null;
+  const [steps, waits] = await Promise.all([
+    q.selectFrom("project_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("project_id", "=", link.project_id).executeTakeFirstOrThrow(),
+    q.selectFrom("project_dependencies as d").innerJoin("jobs", "jobs.id", "d.depends_on_job_id").select(["jobs.id", "jobs.code", "jobs.title", "jobs.state"])
+      .where("d.project_id", "=", link.project_id).where("d.job_id", "=", jobId).where("jobs.state", "not in", [...DONE]).execute(),
+  ]);
+  if (!waits.length) return null;
+  const seen = await q.selectFrom("jobs").select("id").where("id", "in", waits.map((w) => w.id)).where(visibleTo(viewer)).execute();
+  const named = waits.filter((w) => seen.some((x) => x.id === w.id)).map((w) => ({ code: w.code, title: w.title }));
+  const position = await q.selectFrom("project_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("project_id", "=", link.project_id).where("position", "<=", link.position).executeTakeFirstOrThrow();
+  return { step: Number(position.n), of: Number(steps.n), waitsOn: named, unseen: waits.length - named.length };
+}
+
+/** The sentence a blocked step carries: on the job page before Accept, and in what Accept says after. */
+export function stepWords(n: NonNullable<Awaited<ReturnType<typeof stepNote>>>, held = false): string {
+  const names = n.waitsOn.map((w) => `${w.code} "${w.title}"`);
+  if (n.unseen) names.push(`${n.unseen} job${n.unseen === 1 ? "" : "s"} you cannot see`);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]!;
+  const until = `the work cannot start until ${names.length === 1 ? "that is" : "those are"} confirmed; you are told when it is unblocked`;
+  return `This is step ${n.step} of ${n.of} in a project, and it waits on ${list}, not confirmed yet. ${held ? `Hold it, but ${until}.` : `You can accept it now, but ${until}.`}`;
 }

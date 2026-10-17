@@ -6,6 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { trustOf } from "@/core/trust";
 import { whyCannotHold } from "../hold-gate";
+import { stepNote, stepWords } from "@/modules/projects/queries";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
@@ -48,7 +49,8 @@ export const accept = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const job = await takeJob(tx, actor, input.jobId, emit, input.note ? { note: input.note } : {});
-    return did(`${job.code} is yours. It is on your work list now.`, { href: `/work`, shows: { code: job.code } });
+    const step = await stepNote(job.id, actor, tx); // a blocked step is said again once it is taken, not only on the page before (QA D8)
+    return did(`${job.code} is yours. It is on your work list now.${step ? ` ${stepWords(step, true)}` : ""}`, { href: `/work`, shows: { code: job.code } });
   },
 });
 

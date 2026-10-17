@@ -52,7 +52,7 @@ export default async function Projects() {
           {b.yours.length > 0 && <Band title="Yours" count={b.yours.length} sub="Projects you run.">
             <div className={grid}>{b.yours.map((p) => <BlockCard key={p.id} b={p} />)}</div>
           </Band>}
-          {b.theirs.length > 0 && <Band title="You are in" count={b.theirs.length} sub="Projects another company runs, where you took a part.">
+          {b.theirs.length > 0 && <Band title="You are in" count={b.theirs.length} sub="Projects another company runs, where you took a part or hold a step.">
             <div className={grid}>{b.theirs.map((p) => <BlockCard key={p.id} b={p} />)}</div>
           </Band>}
         </>
