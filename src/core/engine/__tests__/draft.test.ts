@@ -28,4 +28,12 @@ describe("drafting one job from a description", () => {
     expect(normaliseDraft({ title: "Audit", fieldId: "SC", criteria: ["only one"] }, r)).toBeNull();
     expect(normaliseDraft("nonsense", r)).toBeNull();
   });
+
+  it("a draft speaks as the poster who publishes it, never of \"the member\" (verify-CD COULD-6)", () => {
+    const d = normaliseDraft({ title: "A full security review of the member's staking contract", fieldId: "SC", description: "Out of scope: upgrades, unless the member adds them. The member's team re-checks fixes.", criteria: ["Fixes from the member's team re-checked", "A signed report"] }, req(""))!;
+    expect(d.title).toBe("A full security review of our staking contract");
+    expect(d.description).toBe("Out of scope: upgrades, unless the poster adds them. Our team re-checks fixes.");
+    expect(d.criteria[0]).toBe("Fixes from our team re-checked");
+    expect(JSON.stringify(d)).not.toMatch(/the member/i);
+  });
 });

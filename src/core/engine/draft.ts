@@ -9,18 +9,21 @@ const stem = (w: string) => w.replace(/(ing|ed)$/, "").replace(/s$/, ""); // "br
 const words = (s: string) => new Set((s.toLowerCase().match(/[a-z][a-z0-9]+/g) ?? []).filter((w) => !STOP.has(w)).map(stem));
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The poster publishes the draft as their own words: a drafter that slipped into "the member's contract" is put back in the poster's
+ *  voice ("our contract"), and "the member" becomes "the poster", which reads in any sentence (verify-CD COULD-6). */
+export const posterVoice = (s: string) => s.replace(/\bthe member's\b/gi, (m) => (m[0] === "T" ? "Our" : "our")).replace(/\bthe member\b/gi, (m) => (m[0] === "T" ? "The poster" : "the poster"));
 
 /** Pure: whatever came back → a draft in the registry's terms, or null. A field must be open, a type must belong to it, two to five checks. */
 export function normaliseDraft(input: unknown, req: Pick<DraftRequest, "fields" | "types">): JobDraft | null {
   if (!input || typeof input !== "object") return null;
   const o = input as Record<string, unknown>;
   const field = req.fields.find((f) => f.id === clean(o.fieldId, 8).toUpperCase());
-  const title = clean(o.title, LIMITS.title).replace(/[.?!]+$/, "");
+  const title = posterVoice(clean(o.title, LIMITS.title)).replace(/[.?!]+$/, "");
   if (!field || title.length < 3) return null;
   const type = req.types.find((t) => t.code === clean(o.typeCode, 40) && t.field === field.id);
-  const criteria = Array.isArray(o.criteria) ? [...new Set(o.criteria.map((c) => clean(c, LIMITS.criterion)).filter((c) => c.length >= 3))].slice(0, LIMITS.criteria) : [];
+  const criteria = Array.isArray(o.criteria) ? [...new Set(o.criteria.map((c) => posterVoice(clean(c, LIMITS.criterion))).filter((c) => c.length >= 3))].slice(0, LIMITS.criteria) : [];
   if (criteria.length < 2) return null; // a job with one check or none is not drafted, whoever drafted it
-  return { title: cap(title), fieldId: field.id, ...(type ? { typeCode: type.code } : {}), description: clean(o.description, 4000), criteria };
+  return { title: cap(title), fieldId: field.id, ...(type ? { typeCode: type.code } : {}), description: posterVoice(clean(o.description, 4000)), criteria };
 }
 
 /** The floor: the field whose name, description and job types share the most words with the brief, and checks drawn from the brief's
