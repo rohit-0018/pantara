@@ -196,7 +196,7 @@ describe("joining from a colleague's invitation (design/22 A9)", () => {
   it("makes no company of their own, and takes the seat only when the address is confirmed, acting as the inviting company", async () => {
     // @spec §People · 1, 2, 3; §Account and access · 12
     const { co, email, token } = await invited("manager");
-    const out = await join({ email, password: PW, memberInviteToken: token, device: { ...device, ip: freshIp() } }, { actor: null });
+    const out = await join({ email, password: PW, personName: "Invited Person", memberInviteToken: token, device: { ...device, ip: freshIp() } }, { actor: null });
     expect(out).toMatchObject({ ok: true, says: `A six-digit code is on its way to ${email}; enter it and you are on Inviting Co as manager.` });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
     expect(out.shows.companyId).toBeNull();
@@ -213,21 +213,21 @@ describe("joining from a colleague's invitation (design/22 A9)", () => {
   it("says why a withdrawn, mistyped or someone else's invitation cannot be used, and makes nothing", async () => {
     // @spec §People · 2 (withdraw before it is used)
     const a = await invited();
-    const other = await join({ email: "someone-else@example.test", password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    const other = await join({ email: "someone-else@example.test", password: PW, personName: "Invited Person", memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
     expect(other).toMatchObject({ ok: false, code: "member-invite" });
     if (!other.ok) expect(other.says).toContain("was sent to a different address");
     expect(await withdrawInvite({ inviteId: a.inviteId }, { actor: a.ownerActor })).toMatchObject({ ok: true });
-    const gone = await join({ email: a.email, password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    const gone = await join({ email: a.email, password: PW, personName: "Invited Person", memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
     expect(gone).toMatchObject({ ok: false, code: "member-invite" });
     if (!gone.ok) expect(gone.says).toBe("Inviting Co withdrew this invitation, so it no longer works. Ask " + a.ownerActor.email + " for a new one if you still need it.");
-    const bogus = await join({ email: a.email, password: PW, memberInviteToken: "not-a-real-token-at-all", device: { ...device, ip: freshIp() } }, { actor: null });
+    const bogus = await join({ email: a.email, password: PW, personName: "Invited Person", memberInviteToken: "not-a-real-token-at-all", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(bogus).toMatchObject({ ok: false, code: "member-invite" });
     expect(await db().selectFrom("persons").select("id").where("email", "in", [a.email, "someone-else@example.test"]).execute()).toEqual([]);
   });
 
   it("an invitation withdrawn between joining and confirming gives no seat, and says so", async () => {
     const a = await invited();
-    const out = await join({ email: a.email, password: PW, memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
+    const out = await join({ email: a.email, password: PW, personName: "Invited Person", memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
     await withdrawInvite({ inviteId: a.inviteId }, { actor: a.ownerActor });
     const actor = (await actorForToken(out.shows.sessionToken))!;
@@ -457,6 +457,7 @@ describe("export and deletion", () => {
 
   it("refuses while work is live or money is held on the company that would close, listing the jobs; the job re-checks a week on", async () => {
     // @spec §Account and access · 14 (open obligations)
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const a = await verifiedJoined();
     const other = await makePerson();
     const payee = await makeCompany(other.id);

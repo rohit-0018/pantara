@@ -17,8 +17,7 @@ import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
-import { closingPlan } from "@/modules/accounts/closing";
-import { db } from "@/core/db/client";
+import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 
 export const metadata = { title: "Settings" };
@@ -34,7 +33,7 @@ export default async function Settings() {
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
-  const closing = await closingPlan(db(), actor.personId);
+  const closing = await closingPlanFor(actor.personId);
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
   const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);

@@ -9,7 +9,7 @@ import { VerifyInput, CorrectEmailInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 import { queueMail } from "@/core/ports/mailer";
 import type { Tx } from "@/core/db/client";
-import { takeClaimedInvites } from "@/modules/companies/invites";
+import { takeClaimedInvites } from "@/modules/companies/acts/invite-seats";
 import { z } from "zod";
 
 /** Sends the confirmation code to `target`. An address that already has another account gets no code (the person cannot confirm

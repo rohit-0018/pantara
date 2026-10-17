@@ -1,7 +1,7 @@
 // What closing an account does to each company the person is on (SPEC §Account · 14, §Settings · 8). One reading, used by the close
 // panel before anything is pressed, by the act that schedules the close, and again by the job that runs it a week later, so all three
 // say the same thing about the same rows.
-import type { Db, Tx } from "@/core/db/client";
+import { db, type Db, type Tx } from "@/core/db/client";
 
 type Co = { id: string; name: string; handle: string; kind: string };
 export type ClosingPlan = {
@@ -66,3 +66,6 @@ export function closingBlocked(plan: ClosingPlan): string | null {
   }
   return why.length ? why.join(" ") : null;
 }
+
+/** The same plan for a page: read outside any transaction. */
+export const closingPlanFor = (personId: string) => closingPlan(db(), personId);
