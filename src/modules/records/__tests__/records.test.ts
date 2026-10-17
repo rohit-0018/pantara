@@ -7,6 +7,7 @@ import { visible, viewerKindFor } from "@/core/visibility";
 import { noteRecordView } from "@/core/views";
 import { sniffMime } from "@/core/files";
 import "../events";
+import "@/modules/money/events"; // the hold a job creates on acceptance
 import { uploadDocument, declareLicence, confirmLicence } from "../acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
@@ -235,7 +236,7 @@ describe("an operator-decided dispute", () => {
     const op = await actorFor((await makePerson({ operator: true })).id);
     const before = await computeScore(db(), holder.co.id);
     const j = shows(await post({ title: "Disputed work", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     const hold = (await holdForJob(j.jobId))!;
     await fundHold({ holdId: hold.id }, { actor: poster.actor });
     await confirmReceipt({ holdId: hold.id, reference: "R-REC" }, { actor: op });
