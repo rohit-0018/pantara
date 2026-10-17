@@ -45,9 +45,18 @@ export function clears(h: Hit, bar: Bar): boolean {
   return bar === "floor" ? h.n >= FLOOR : h.coverage >= 0.25 || h.trade >= 3;
 }
 
+/** Terms of the trade the objective names that belong to other templates and not to this one: a sentence that asks for an audit and a
+ *  stablecoin's mainnet is two trades, and one template would drop half of it. */
+export function strays(objective: string, h: Hit, templates: CutTemplate[]): string[] {
+  const w = words(objective);
+  const own = new Set(h.t.matches);
+  return [...new Set(templates.filter((t) => t !== h.t).flatMap((t) => t.matches))].filter((m) => ofTheTrade(m) && !own.has(m) && (w.has(m) || w.has(stem(m))));
+}
+
 export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): DecomposeResult | null {
   const near = fits(req.objective, req.templates);
-  const best = near.find((h) => clears(h, bar));
+  // with a model behind it, a template must also hold the sentence: other trades named at half its own weight or more go to the model
+  const best = near.find((h) => clears(h, bar) && (bar === "floor" || strays(req.objective, h, req.templates).length * 2 < h.trade));
   if (!best) return null;
   const rows = normaliseCut(best.t.rows, req.registry);
   if (!rows.length) return null;

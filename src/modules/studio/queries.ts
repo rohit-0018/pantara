@@ -1,4 +1,5 @@
 import { db } from "@/core/db/client";
+import { creditsAvailable } from "@/core/ports/engine";
 import type { PlanRow } from "./schema";
 import type { Estimate } from "./acts/plan";
 
@@ -15,7 +16,7 @@ export async function plansOf(companyId: string) {
 }
 
 export async function creditsOf(companyId: string) {
-  const r = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("bal")).where("company_id", "=", companyId).executeTakeFirst();
-  const price = await db().selectFrom("credit_prices").select("credits").where("kind", "=", "decompose").executeTakeFirst();
-  return { balance: Number(r?.bal ?? 0), decompose: price?.credits ?? 0 };
+  // the month's grant counts before the first metered call writes it: a new company has its plan's credits, not 0
+  const [balance, price] = await Promise.all([creditsAvailable(db(), companyId), db().selectFrom("credit_prices").select("credits").where("kind", "=", "decompose").executeTakeFirst()]);
+  return { balance, decompose: price?.credits ?? 0 };
 }

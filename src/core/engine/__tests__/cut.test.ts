@@ -58,6 +58,9 @@ describe("the template bar", () => {
     const audited = fits("Harden and audit our settlement contracts, add an invariant fuzz suite, then deploy to production", templates)[0]!;
     expect(audited.t.label).toBe("audit-and-ship");
     expect(clears(audited, "strong")).toBe(true);
+    const twoTrades = "Launch a GBP stablecoin on mainnet: audit the mint contracts with an invariant suite, a legal opinion and a reserve dashboard.";
+    expect(cutFromTemplates({ objective: twoTrades, registry, templates }, "strong")).toBeNull(); // audit + a stablecoin's mainnet: the model cuts it whole
+    expect(cutFromTemplates({ objective: twoTrades, registry, templates }, "floor")).not.toBeNull(); // no model: the near fit still beats a refusal
     const plain = fits("I want to review my marriage and ship my divorce to production", templates);
     expect(plain.every((h) => !clears(h, "floor"))).toBe(true);
   });
