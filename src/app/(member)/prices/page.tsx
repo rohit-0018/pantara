@@ -55,7 +55,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
         lead={best && best.p50 !== null ? { fieldName: best.fieldName, p50: best.p50, currency: best.currency, n: best.n } : null}
         settled={figured.reduce((t, r) => t + r.n, 0) /* this view: field, period and size, the same rows the figures read */} currency={currency} open={door.open} figured={door.figured} fields={door.fields}
         exportHref={`/prices/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][])}`}
-        act={actor?.companyId ? { label: "Price a job from this", href: best ? `/jobs/new?price=${(Number(best.p50) / 100).toFixed(2)}&field=${best.fieldId}` : "/jobs/new" } : undefined}
+        act={actor?.companyId ? (best && best.p50 !== null ? { label: "Price a job from this", href: `/jobs/new?price=${(Number(best.p50) / 100).toFixed(2)}&field=${best.fieldId}` } : { label: fieldName ? `Post a job in ${fieldName}` : "Post a job", href: sp.field ? `/jobs/new?field=${sp.field}` : "/jobs/new" }) : undefined /* no figure, nothing to carry: the button says so */}
       />
       <Conditions sp={sp} fields={fields} withData={withData} views={views} member={!!actor?.companyId} gate={gate} currency={sp.currency ?? actor?.settings.currency ?? "GBP"} />
       {answered.some((a) => a.rows.some((r) => !r.thin)) && (
@@ -105,7 +105,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
             {actor?.companyId && (
               <ActForm gate={gate()} action={setAlertAction} submit="Tell me" tone="line" follow={false} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <input type="hidden" name="fieldId" value={sp.field} /><input type="hidden" name="currency" value={sp.currency ?? "GBP"} />
-                <Field label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median</option><option value="p25">p25</option><option value="p75">p75</option></Select></Field>
+                <Field label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median price</option><option value="p25">lower-quartile price</option><option value="p75">upper-quartile price</option></Select></Field>
                 <Field label="goes"><Select name="direction"><option value="above">above</option><option value="below">below</option></Select></Field>
                 <Field label="Threshold"><Input name="threshold" inputMode="decimal" required /></Field>
               </ActForm>

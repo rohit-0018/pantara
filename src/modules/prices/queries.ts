@@ -53,7 +53,10 @@ export async function jobsBehind(fieldId: string, p: StatsParams = {}) {
 
 /** Movement: the last 30 daily snapshots for a field (written by prices.snapshot on settlement). */
 export async function movement(fieldId: string, currency = "GBP") {
-  return (await db().selectFrom("price_stats_daily").selectAll().where("field_id", "=", fieldId).where("currency", "=", currency).orderBy("day", "desc").limit(30).execute()).map((r) => ({ ...r, p50: r.p50 === null ? null : BigInt(r.p50) })).reverse();
+  // a date column arrives as midnight on the host's clock; on a host east of London that instant is the day before there (17 Oct read
+  // as 16 Oct). The calendar day is kept at noon UTC, which is the same day in every zone a member can pick within ±11 hours
+  const day = (d: Date | string) => { const x = new Date(d); return typeof d === "string" ? new Date(`${d.slice(0, 10)}T12:00:00Z`) : new Date(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate(), 12)); };
+  return (await db().selectFrom("price_stats_daily").selectAll().where("field_id", "=", fieldId).where("currency", "=", currency).orderBy("day", "desc").limit(30).execute()).map((r) => ({ ...r, day: day(r.day), p50: r.p50 === null ? null : BigInt(r.p50) })).reverse();
 }
 
 export async function viewsOf(companyId: string) {

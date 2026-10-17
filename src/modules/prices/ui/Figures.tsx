@@ -28,7 +28,7 @@ export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFo
                 <span className="text-[12.5px] text-ink-2">spread (middle half)</span>
               </div>
               <div className="grid gap-0.5">
-                <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">{r.hoursToAccept !== null ? <>{r.hoursToAccept}<span className="text-[13px] text-ink-3"> h</span></> : "—"}</span>
+                <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">{r.hoursToAccept !== null ? <>{r.hoursToAccept < 1 ? "under 1" : r.hoursToAccept >= 48 ? Math.round(r.hoursToAccept / 24) : r.hoursToAccept}<span className="text-[13px] text-ink-3">{r.hoursToAccept >= 48 ? " days" : " h"}</span></> : "—"}</span>
                 <span className="text-[12.5px] text-ink-2">until somebody takes it</span>
                 {r.hoursToAccept !== null && <span className="text-[11.5px] text-ink-3">median</span>}
               </div>

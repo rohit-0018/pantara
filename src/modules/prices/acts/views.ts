@@ -1,4 +1,5 @@
 // prices.saveView / deleteView / setAlert / removeAlert — SPEC §Prices · 6, 7, U3, U4
+import { fmt } from "@/core/money";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -31,7 +32,8 @@ export const setAlert = defineAct({
     const id = uuidv7();
     await tx.insertInto("price_alerts").values({ id, company_id: actor.companyId!, person_id: actor.personId, field_id: input.fieldId, metric: input.metric, direction: input.direction, threshold: input.threshold, currency: input.currency }).execute();
     await emit({ name: "price_alert.set", subjectType: "company", subjectId: actor.companyId!, data: { alertId: id, fieldId: input.fieldId, direction: input.direction, threshold: input.threshold.toString() } });
-    return did(`You are told when ${f.name}'s ${input.metric} goes ${input.direction} the threshold.`, { href: "/prices", shows: { alertId: id } });
+    const what = { p50: "median price", p25: "lower-quartile price", p75: "upper-quartile price" }[input.metric]; // never "p50" on a screen
+    return did(`You are told when ${f.name}'s ${what} goes ${input.direction} ${fmt(input.threshold, input.currency)}.`, { href: "/prices", shows: { alertId: id } });
   },
 });
 export const removeAlert = defineAct({
