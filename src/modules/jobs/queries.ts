@@ -66,7 +66,10 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
   return (eb: ExpressionBuilder<DB, "jobs">) => {
     const state = marketState(params.state);
     const cur = priceCurrency(params);
-    const c: Expression<SqlBool>[] = [visibleTo(viewer)(eb), state === "open" ? takeable()(eb) : eb("jobs.state", "=", state)];
+    const c: Expression<SqlBool>[] = [visibleTo(viewer)(eb), state === "open" ? takeable()(eb) : eb("jobs.state", "=", state),
+      // a direct job is not on the market for anybody, the invitee and the poster included: the invitee reaches it from Requests or its
+      // link, the poster from Work; its page says "not on the market", and the list must agree (verify-CD COULD-3)
+      eb("jobs.direct", "=", false)];
     if (params.field) c.push(eb("jobs.field_id", "=", params.field));
     if (cur) c.push(eb("jobs.currency", "=", cur));
     if (params.priceMin !== undefined) c.push(eb("jobs.price", ">=", params.priceMin.toString()));

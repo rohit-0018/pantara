@@ -444,9 +444,10 @@ describe("C.md group C fixes (2026-10-17)", () => {
     expect(await saveJob({ jobId }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
     await look({ jobId }, { actor: stranger.actor });
     expect(await lookingNow(jobId)).toBe(0); // not counted either
-    // the invitee and the poster see it; the invitee takes it with plain Accept, and the offer is answered
-    expect(await onMarket(chosen.actor)).toEqual([code]);
-    expect(await onMarket(poster.actor)).toEqual([code]);
+    // the invitee and the poster see it on its page, never on the market (verify-CD COULD-3); the invitee takes it with plain Accept, and the offer is answered
+    expect(await onMarket(chosen.actor)).toEqual([]);
+    expect(await marketCount({ q: tag }, chosen.actor)).toBe(0);
+    expect(await onMarket(poster.actor)).toEqual([]);
     expect((await jobByCode(code, chosen.actor))!.direct).toBe(true);
     expect((await accept({ jobId }, { actor: chosen.actor })).ok).toBe(true);
     expect(await db().selectFrom("job_invitations").select("state").where("job_id", "=", jobId).where("company_id", "=", chosen.co.id).executeTakeFirst()).toEqual({ state: "accepted" });
