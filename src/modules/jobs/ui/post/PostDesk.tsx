@@ -65,7 +65,8 @@ function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: T
   return { row: whole ?? null, of: field.name };
 }
 
-export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, fiatLabel = "bank transfer, from any bank or neobank" }: {
+export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, offer = false, fiatLabel = "bank transfer, from any bank or neobank" }: {
+  /** draw "Offer it to one company instead": a handle there sends it to that company alone (26 C-11; SPEC L149) */ offer?: boolean;
   /** the host's fiat rail in words (core/rail-words): card only where it is taken */ fiatLabel?: string;
   action: FormAction; submit: string; values: FormValues; fields: FieldOpt[]; jobTypes: TypeOpt[]; societies: { id: string; name: string }[];
   hidden?: Record<string, string>; secondary?: React.ReactNode; typical: TypicalRow[]; code?: string;
@@ -115,6 +116,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="grid gap-4 content-start">
               <Field label="Who can see it" hint={SEE_SAYS[live.visibility]}><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
+              {offer && <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market."><Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} /></Field>}
               {societies.length > 0 && live.visibility === "society" && <Field label="Which society"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
             </div>
             <Field label="Funds are held" hint={HOLD_SAYS[live.hold]}><Select name="hold" defaultValue={terms.hold ?? "on_accept"}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>

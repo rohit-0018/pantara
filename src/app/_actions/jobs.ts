@@ -12,7 +12,11 @@ export async function postAction(_: Outcome | null, d: FormData): Promise<Outcom
   if (d.get("intent") === "draft") return saveDraftAction(_, d); // the draft button sits inside the job form, so it carries every field
   const body = bodyFrom(d);
   if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals, like 1250 or 1250.50", code: "input", field: "price" };
-  return post({ ...body, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });
+  // "Offer it to one company instead": a handle typed in the form names the one company it goes to, never the open market (26 C-11; SPEC L149)
+  const named = opt(d, "inviteCompany");
+  const inviteCompanyId = named ? await companyIdOf(named) : body.inviteCompanyId;
+  if (named && !inviteCompanyId) return { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company", field: "inviteCompany" };
+  return post({ ...body, inviteCompanyId: inviteCompanyId ?? undefined, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });
 }
 export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
