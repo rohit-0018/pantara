@@ -2,6 +2,7 @@
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
+import type { Role } from "@/core/session";
 import { audit } from "@/core/audit";
 import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
@@ -28,19 +29,28 @@ export const reportCompany = defineAct({
 export const appeal = defineAct({
   name: "moderation.appeal",
   input: AppealInput,
-  requires: "company",
+  // a suspended company's sessions are detached from it and the "company" gate refuses it, yet appealing is its one way back
+  // (SPEC §A company record · 11, gap P1-8). So this act alone runs as "verified" and names its company: the one acted as, or a
+  // suspended one the person is an owner or manager on. The company gate's other refusals (removed, closed) are kept here.
+  requires: "verified",
   rate: { gate: "support.ticket", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    const companyId = input.companyId ?? actor.companyId;
+    if (!companyId) throw new Refused("Pick a company first.", "no-company");
+    const m = await tx.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.role", "c.state", "c.name"]).where("m.person_id", "=", actor.personId).where("m.company_id", "=", companyId).where("m.removed_at", "is", null).executeTakeFirst();
+    if (!m) throw new Refused("You are not on that company.", "not-yours");
+    if (companyId !== actor.companyId && m.state !== "suspended") throw new Refused("Switch to that company to appeal for it.", "not-acting");
+    if (m.state === "removed" || m.state === "closed") throw new Refused(`${m.name} is ${m.state}; reach support from this page.`, `company-${m.state}`);
+    may({ ...actor, companyId, role: m.role as Role }, "company.edit", null);
     if (input.reportId) {
       const r = await tx.selectFrom("reports").select(["id", "state", "kind", "subject_id", "subject_company_id"]).where("id", "=", input.reportId).executeTakeFirst();
-      if (!r || r.subject_company_id !== actor.companyId) throw new Refused("No such report.", "not-found"); // only the company it was decided against may appeal
+      if (!r || r.subject_company_id !== companyId) throw new Refused("No such report.", "not-found"); // only the company it was decided against may appeal
       if (r.state !== "decided") throw new Refused("Only a decided report can be appealed.", "not-decided");
       await tx.updateTable("reports").set({ state: "appealed" }).where("id", "=", r.id).execute();
     }
     const id = uuidv7();
-    await tx.insertInto("appeals").values({ id, report_id: input.reportId ?? null, company_id: actor.companyId!, by_person_id: actor.personId, about: input.about, body: input.body }).execute();
-    await emit({ name: "appeal.filed", subjectType: "appeal", subjectId: id, data: { reportId: input.reportId ?? null } });
+    await tx.insertInto("appeals").values({ id, report_id: input.reportId ?? null, company_id: companyId, by_person_id: actor.personId, about: input.about, body: input.body }).execute();
+    await emit({ name: "appeal.filed", subjectType: "appeal", subjectId: id, data: { reportId: input.reportId ?? null, companyId } });
     return did("Your appeal is in the queue; you see where it has got to from Help.", { href: "/help", shows: { appealId: id } });
   },
 });

@@ -8,6 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { openTicketAction } from "@/app/_actions/support";
 import { appealAction } from "@/app/_actions/moderation";
 import { myCases } from "@/modules/moderation/queries";
+import { companiesOf } from "@/modules/accounts/queries";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
 import { readParams } from "@/core/params";
@@ -51,7 +52,10 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const sp = await readParams(searchParams);
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
-  const cases = actor?.companyId ? await myCases(actor.companyId) : { reports: [], appeals: [] };
+  // a suspended company detaches its sessions, so it is found by membership; its owners and managers appeal for it here (gap P1-8)
+  const off = actor && !actor.companyId ? (await companiesOf(actor.personId)).find((c) => c.state === "suspended" && c.role !== "viewer") : undefined;
+  const caseCo = actor?.companyId ?? off?.id ?? null;
+  const cases = caseCo ? await myCases(caseCo) : { reports: [], appeals: [] };
   const q = (sp.q ?? "").trim().toLowerCase();
   const words = q.split(/\s+/).filter((w) => w.length > 2);
   const topics = TOPICS.map((t) => ({ ...t, items: words.length ? t.items.filter(([h, a]) => words.some((w) => `${h} ${a}`.toLowerCase().includes(w))) : t.items })).filter((t) => t.items.length);
@@ -133,7 +137,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         </section>
       )}
 
-      {actor?.companyId && (cases.reports.length > 0 || cases.appeals.length > 0) && (
+      {caseCo && (cases.reports.length > 0 || cases.appeals.length > 0) && (
         <section className="grid gap-3">
           <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Reports and appeals</h2>
           <div className="rounded-[20px] bg-surface divide-y divide-line text-[13.5px]">
@@ -160,14 +164,15 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         </section>
       )}
 
-      {actor?.companyId && (
+      {actor && caseCo && (
         // open when there is something to appeal; otherwise one line, not an empty form
-        <details id="appeal" open={against || !!sp.appeal || actor.companyState === "restricted"} className="group rounded-[20px] bg-surface px-5 py-4">
+        <details id="appeal" open={against || !!sp.appeal || actor.companyState === "restricted" || !!off} className="group rounded-[20px] bg-surface px-5 py-4">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3">
-            <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision</span><span className="block text-[13px] text-ink-2">A restriction, a removed post or a dismissed report against your company can be appealed; you see where it has got to above.</span></span>
+            <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision</span><span className="block text-[13px] text-ink-2">{off ? `${off.name} is suspended. Appeal it here; an upheld appeal lifts the suspension, and you see where it has got to above.` : "A restriction, a suspension, a removed post or a dismissed report against your company can be appealed; you see where it has got to above."}</span></span>
             <span aria-hidden className="text-ink-3 text-[20px] group-open:rotate-45 transition-transform">+</span>
           </summary>
-          <ActForm gate={allowed(actor, "company.edit", null)} action={appealAction} submit="Appeal" tone="line" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
+          <ActForm gate={off ? { ok: true } : allowed(actor, "company.edit", null)} action={appealAction} submit="Appeal" tone="line" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
+            {off && <input type="hidden" name="companyId" value={off.id} />}
             <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={sp.appeal ? "A decided report against us" : ""} /></Field>
             {sp.appeal ? <div><input type="hidden" name="reportId" value={sp.appeal} /><p className="text-[13.5px] mt-6">About report <Mono>{shortRef("RP", sp.appeal)}</Mono>; an upheld appeal reverses that decision.</p></div> : <Field label="Report it is about, if any" hint="Press Appeal it beside the decision above to fill this in."><Input name="reportId" /></Field>}
             <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>

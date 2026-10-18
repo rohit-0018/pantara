@@ -93,4 +93,23 @@ describe("reports and appeals", () => {
     const row = await db().selectFrom("reports").select("evidence").where("id", "=", shows(withProof).reportId).executeTakeFirstOrThrow();
     expect(row.evidence).toEqual({ evidence: "https://example.test/screenshot.png" });
   });
+
+  it("a suspended company appeals its suspension from its detached session, and an upheld appeal lifts it", async () => {
+    // @spec §A company record · 11 (gap P1-8): the company gate refused every act and pointed at a support ticket
+    const b = await company("Suspended"); const other = await company("Bystander");
+    const viewer = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: viewer.id, company_id: b.co.id, role: "viewer" }).execute();
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect((await setMemberState({ companyId: b.co.id, state: "suspended", reason: "Identity documents under review." }, { actor: op })).ok).toBe(true);
+    const detached = await actorFor(b.p.id); // a suspension takes the company off the person's sessions
+    const body = "The documents were renewed last week; the new ones are attached.";
+    expect(await appeal({ about: "Our suspension", body }, { actor: detached })).toMatchObject({ ok: false, code: "no-company" });
+    expect(await appeal({ companyId: other.co.id, about: "Their suspension", body }, { actor: detached })).toMatchObject({ ok: false, code: "not-yours" });
+    expect(await appeal({ companyId: b.co.id, about: "Our suspension", body }, { actor: await actorFor(viewer.id) })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await appeal({ companyId: other.co.id, about: "Not suspended", body }, { actor: await actorFor(other.p.id) })).toMatchObject({ ok: false, code: "not-acting" }); // an active company appeals as itself
+    const ap = shows(await appeal({ companyId: b.co.id, about: "Our suspension", body }, { actor: detached }));
+    expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ id: ap.appealId, state: "open" });
+    expect((await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "The renewed documents check out." }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("companies").select("state").where("id", "=", b.co.id).executeTakeFirstOrThrow()).state).toBe("active");
+  });
 });
