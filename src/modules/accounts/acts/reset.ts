@@ -5,7 +5,7 @@ import { Refused } from "@/core/errors";
 import { within } from "@/core/rate";
 import { hashPassword, isWeakPassword } from "@/core/secret";
 import { revokeAllSessions } from "@/core/session";
-import { queueMail } from "@/core/ports/mailer";
+import { notify } from "@/core/notify";
 import { RequestResetInput, ResetInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 
@@ -39,8 +39,9 @@ export const resetPassword = defineAct({
     await spendCode(tx, person.id, "reset", input.code);
     await tx.updateTable("persons").set({ password_hash: await hashPassword(input.password), verified_at: person.verified_at ?? new Date() }).where("id", "=", person.id).execute();
     await revokeAllSessions(tx, person.id, "password reset");
-    await queueMail(tx, { to: input.email, template: "password-reset-done", data: {} });
-    await emit({ name: "password.reset", subjectType: "person", subjectId: person.id });
+    const ev = await emit({ name: "password.reset", subjectType: "person", subjectId: person.id });
+    await notify(tx, { personId: person.id, category: "security", kind: "security.password_reset", title: "Your Pantara password was reset", body: "Every device was signed out. If that was not you, reset it again and reach support.", href: "/settings#security", eventId: ev.id,
+      mail: { to: input.email, template: "password-reset-done", data: {} } }); // through the one path, keeping its own mail (gap P4-7)
     return did("Password reset. Every device was signed out; sign in again.", { href: "/enter" });
   },
 });

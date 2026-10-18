@@ -114,6 +114,10 @@ describe("accounts.signIn", () => {
     expect(out.ok).toBe(true);
     if (out.ok && out.shows && "sessionToken" in out.shows) expect(await actorForToken(out.shows.sessionToken)).not.toBeNull();
     expect((await outbox(email)).map((m) => m.template)).toContain("new-device");
+    // it also stands on the notifications page, through the one path, and the mail is not doubled (gap P4-7)
+    const pid = (await db().selectFrom("persons").select("id").where("email", "=", email).executeTakeFirstOrThrow()).id;
+    expect(await db().selectFrom("notifications").select(["kind", "category", "href", "in_product"]).where("person_id", "=", pid).where("kind", "=", "security.new_device").execute()).toEqual([{ kind: "security.new_device", category: "security", href: "/settings#sessions", in_product: true }]);
+    expect((await outbox(email)).filter((m) => m.template === "new-device" || m.template === "notification").length).toBe(1);
   });
 
   it("a sign-in never acts as a suspended company: the session holds none, so the frame says why (verify G-D3)", async () => {
@@ -257,6 +261,8 @@ describe("accounts reset", () => {
     const out = await resetPassword({ email, code, password: "a-brand-new-password-2" }, { actor: null });
     expect(out.ok).toBe(true);
     expect(await actorForToken(token)).toBeNull();
+    expect((await outbox(email)).map((m) => m.template)).toContain("password-reset-done");
+    expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", personId).execute()).map((n) => n.kind)).toContain("security.password_reset"); // gap P4-7
     const again = await signIn({ email, password: "a-brand-new-password-2" }, { actor: null });
     expect(again.ok).toBe(true);
   });
@@ -338,7 +344,9 @@ describe("credentials", () => {
     const done = await confirmEmailChange({ code: c2 }, { actor: verified });
     expect(done.ok).toBe(true);
     expect((await actorForToken(a.token))!.email).toBe("new@example.test");
-    expect((await outbox(a.email)).map((m) => m.template)).toContain("email-change-notice");
+    expect((await outbox(a.email)).map((m) => m.template)).toContain("email-change-notice"); // to the old address
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", a.personId).where("kind", "=", "security.email_changed").executeTakeFirstOrThrow()).href).toBe("/settings#account"); // gap P4-7
+    expect((await outbox("new@example.test")).map((m) => m.template)).not.toContain("notification");
   });
 
   it("a pending change can be sent again or cancelled, and a cancelled code no longer works (design/22 A6)", async () => {

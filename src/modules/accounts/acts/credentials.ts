@@ -11,6 +11,7 @@ import { within } from "@/core/rate";
 import { hashPassword, verifyPassword, isWeakPassword, encrypt, decrypt, sha256 } from "@/core/secret";
 import { revokeAllSessions } from "@/core/session";
 import { queueMail } from "@/core/ports/mailer";
+import { notify } from "@/core/notify";
 import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpConfirmInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 import { qrSvg } from "@/core/qr";
@@ -71,8 +72,10 @@ export const confirmEmailChange = defineAct({
     const owner = await tx.selectFrom("persons").select("id").where("email", "=", next).where("id", "<>", actor.personId).executeTakeFirst();
     if (owner) throw new Refused("That address cannot be used for this account. Pick another.", "taken"); // taken since the code went out
     await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
-    await queueMail(tx, { to: p.email, template: "email-change-notice", data: { newEmail: next } });
-    await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
+    const ev = await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
+    // the notice stands on the notifications page; its mail still goes to the old address, which is the one that must hear (gap P4-7)
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.email_changed", title: "Your Pantara address was changed", body: `The account now uses ${next}. If that was not you, reset your password right away.`, href: "/settings#account", eventId: ev.id,
+      mail: { to: p.email, template: "email-change-notice", data: { newEmail: next } } });
     return did(`Your address is now ${next}.`, { href: "/settings#account" });
   },
 });
