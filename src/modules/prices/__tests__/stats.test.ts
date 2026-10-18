@@ -111,4 +111,24 @@ describe("prices", () => {
     await enqueue("alerts.evaluate"); await runOnce(20_000, "t");
     expect((await fired()).length).toBe(n);
   });
+
+  it("a removed member's price alert stops firing; it fires again when they are taken back on (27 S-10)", async () => {
+    // @spec §Prices · 7, U4 × §People inside a company (the P2-6 rule)
+    await db().insertInto("fields").values({ id: "PX", name: "Removal Field", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 10 }).onConflict((oc) => oc.doNothing()).execute();
+    const owner = await makePerson(); const a = await makeCompany(owner.id); const b = await makeCompany(owner.id);
+    const gone = await makePerson(); const mid = uuidv7();
+    await db().insertInto("memberships").values({ id: mid, person_id: gone.id, company_id: a.id, role: "manager" }).execute();
+    for (const price of [10000, 20000, 30000]) {
+      const id = uuidv7(); const now = Date.now();
+      await db().insertInto("jobs").values({ id, code: `J-PX${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.id, holder_company_id: b.id, title: "x", field_id: "PX", price, currency: "CHF", state: "confirmed", direct: true, visibility: "members", posted_at: new Date(now - 72 * 3600_000), accepted_at: new Date(now - 48 * 3600_000), confirmed_at: new Date(now - 3600_000) }).execute();
+    }
+    await db().insertInto("price_alerts").values({ id: uuidv7(), company_id: a.id, person_id: gone.id, field_id: "PX", currency: "CHF", direction: "above", threshold: 100 }).execute();
+    await db().updateTable("memberships").set({ removed_at: new Date() }).where("id", "=", mid).execute();
+    const fired = () => db().selectFrom("notifications").select("id").where("person_id", "=", gone.id).where("kind", "=", "price.alert").execute();
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    expect(await fired()).toEqual([]); // built from the company's direct work, which they may no longer read
+    await db().updateTable("memberships").set({ removed_at: null }).where("id", "=", mid).execute();
+    await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
+    expect((await fired()).length).toBe(1);
+  });
 });

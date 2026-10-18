@@ -24,7 +24,11 @@ export const METRIC_WORDS: Record<string, string> = { p50: "The median price", p
 
 registerJob("alerts.evaluate", async (_payload, { cursor }) => {
   const after = typeof cursor === "string" ? cursor : null;
-  const alerts = await db().selectFrom("price_alerts").selectAll().$if(after !== null, (q) => q.where("id", ">", after!)).orderBy("id").limit(ALERT_BATCH).execute();
+  // only a person still in the company: a removed member stops hearing, and stats() below reads as them, so an alert is built from what they
+  // may see now (27 S-10, the P2-6 rule searches.evaluate keeps). The alert is kept, so it comes back if they are taken on again
+  const alerts = await db().selectFrom("price_alerts").selectAll("price_alerts")
+    .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.id").whereRef("m.person_id", "=", "price_alerts.person_id").whereRef("m.company_id", "=", "price_alerts.company_id").where("m.removed_at", "is", null)))
+    .$if(after !== null, (q) => q.where("price_alerts.id", ">", after!)).orderBy("price_alerts.id").limit(ALERT_BATCH).execute();
   const cache = new Map<string, Awaited<ReturnType<typeof stats>>>();
   for (const a of alerts) {
     // the figure this member sees on /prices: stats() for its own company, so a room or direct job it may read counts here as there (26 C-4)
