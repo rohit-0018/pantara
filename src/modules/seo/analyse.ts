@@ -56,8 +56,9 @@ export function isPrivate(address: string): boolean {
 /** Resolve once and judge every address; the fetch then uses that very address, so a second DNS answer cannot point elsewhere. */
 async function publicAddress(u: URL): Promise<{ address: string; family: 4 | 6 }> {
   if (!["http:", "https:"].includes(u.protocol)) throw new Error("only http and https");
-  const addrs = await lookup(u.hostname, { all: true }).catch(() => []);
-  if (!addrs.length || addrs.some((x) => isPrivate(x.address))) throw new Error("that address is not public");
+  const addrs = await lookup(u.hostname, { all: true }).catch(() => null);
+  if (!addrs?.length) throw new Error("no such host");
+  if (addrs.some((x) => isPrivate(x.address))) throw new Error("that address is not public");
   const pick = addrs[0]!;
   return { address: pick.address, family: pick.family === 6 ? 6 : 4 };
 }
@@ -98,6 +99,19 @@ export async function fetchSite(url: string): Promise<{ status: number; body: st
     }
     throw new Error("too many redirects");
   } finally { clearTimeout(timer); }
+}
+
+/** The sentence a member reads when a scan fails; the raw error goes to the log and faults only (26 Q-3). */
+export function scanFailure(e: unknown): string {
+  const m = String((e as { message?: string })?.message ?? e); const code = String((e as { code?: string })?.code ?? "");
+  if (m === "no such host" || code === "ENOTFOUND") return "No website answers at that address; check its spelling.";
+  if (m === "that address is not public") return "That address is not a public website, so it was not scanned.";
+  if (m === "only http and https") return "Only http and https addresses can be scanned.";
+  if (m === "too many redirects") return "The site sent the scan through more than five redirects.";
+  if ((e as { name?: string })?.name === "AbortError" || /abort|timeout|ETIMEDOUT/i.test(m + code)) return "The site did not answer within 10 seconds.";
+  if (/CERT|SSL|TLS/.test(m + code)) return "The site's security certificate could not be trusted.";
+  if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|refused|reset|unreachable/i.test(m + code)) return "The site could not be reached.";
+  return "Something went wrong while scanning.";
 }
 
 const meta = (html: string, name: string) => new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']*)["']`, "i").exec(html)?.[1] ?? new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${name}["']`, "i").exec(html)?.[1] ?? null;

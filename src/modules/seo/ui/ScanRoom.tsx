@@ -45,7 +45,7 @@ export function ScanRoom({ s, hues, actor, gate }: { s: SeoBoard["scans"][number
         </div>
         {s.findings && <Dial value={s.findings.score} max={100} size={104} hue={SEO_HUE.solid} label="of 100" />}
       </div>
-      {s.state === "failed" && <p className="text-[13.5px] text-disputed-deep">The scan failed: {s.error}. Nothing was guessed in its place.</p>}
+      {s.state === "failed" && <p className="text-[13.5px] text-disputed-deep">The scan failed. {s.error} Nothing was guessed in its place.</p>}
       {(s.state === "queued" || s.state === "running") && <p className="text-[13.5px] text-ink-2">Findings and proposed jobs land here when the scan has run.</p>}
       {s.findings && (
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] items-start">

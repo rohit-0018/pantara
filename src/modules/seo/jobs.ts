@@ -4,7 +4,9 @@ import { db, tx } from "@/core/db/client";
 import { notify } from "@/core/notify";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
-import { fetchSite, extract, checklist, propose } from "./analyse";
+import { sql } from "kysely";
+import { recordFault } from "@/core/faults";
+import { fetchSite, extract, checklist, propose, scanFailure } from "./analyse";
 
 registerJob("seo.scan", async (payload) => {
   const id = String(payload.scanId);
@@ -19,13 +21,17 @@ registerJob("seo.scan", async (payload) => {
     await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * findings.filter((f) => f.ok).length / findings.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
     await tx((t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${findings.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" }));
   } catch (e) {
-    await db().updateTable("visibility_scans").set({ state: "failed", error: String(e).slice(0, 500), done_at: new Date() }).where("id", "=", id).execute();
+    // the member reads a sentence and a code to quote; the raw error is in the log and the fault (26 Q-3)
+    const code = await recordFault({ route: "job:seo.scan", message: `seo scan ${id} failed: ${String(e)}`, stack: e instanceof Error ? e.stack ?? null : null, personId: s.requested_by });
+    await db().updateTable("visibility_scans").set({ state: "failed", error: `${scanFailure(e)} Fault ${code}.`, done_at: new Date() }).where("id", "=", id).execute();
     // a scan that fails costs nothing: the credits it took come back once, however often the job retries
     if (s.credits > 0) await tx(async (t) => {
       const reason = `refund:visibility:${id}`;
+      await sql`select pg_advisory_xact_lock(hashtext(${s.company_id}))`.execute(t); // the same lock as metered(): no call interleaves
       if (await t.selectFrom("credit_ledger").select("id").where("reason", "=", reason).executeTakeFirst()) return;
-      const last = await t.selectFrom("credit_ledger").select("balance_after").where("company_id", "=", s.company_id).orderBy("at", "desc").limit(1).executeTakeFirst();
-      await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: s.credits, balance_after: (last?.balance_after ?? 0) + s.credits, reason, engine_call_id: null }).execute();
+      // the running balance is the sum of the ledger, never the newest row's: two rows can share a timestamp (verify N4, 26 Q-16)
+      const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${s.company_id}`.execute(t);
+      await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: s.credits, balance_after: (sum.rows[0]?.bal ?? 0) + s.credits, reason, engine_call_id: null }).execute();
     });
     log.warn({ scan: id, err: String(e).slice(0, 200) }, "seo scan failed; credits returned"); // the row holds the failure; the queue does not retry it
   }

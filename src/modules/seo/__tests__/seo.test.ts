@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { setFetchForTests, extract, checklist, propose, fetchSite } from "../analyse";
+import { setFetchForTests, extract, checklist, propose, fetchSite, scanFailure } from "../analyse";
 import { scan, postProposed } from "../acts/scan";
 import { scansOf } from "../queries";
 import { jobByCode } from "@/modules/jobs/queries";
@@ -53,10 +53,23 @@ describe("SEO & GEO", () => {
       await new Promise((r) => setTimeout(r, 100));
       const failed = (await scansOf(co.id)).find((x) => x.id === bad.scanId)!;
       expect(failed.state).toBe("failed");
-      expect(failed.error).toContain("connection refused");
+      expect(failed.error).toMatch(/^The site could not be reached\. Fault [A-Z0-9-]+\.$/); // a sentence and a code, never the raw error (26 Q-3)
+      expect(failed.error).not.toContain("connection refused");
+      expect((await db().selectFrom("faults").select("message").where("message", "like", `seo scan ${bad.scanId}%`).executeTakeFirstOrThrow()).message).toContain("connection refused");
       const refund = await db().selectFrom("credit_ledger").select("delta").where("reason", "=", `refund:visibility:${bad.scanId}`).execute();
       expect(refund.map((r) => r.delta)).toEqual([12]); // a failed scan costs nothing: the 12 come back
+      // the refund's running balance is the ledger's sum, not the newest row's (26 Q-16)
+      const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", co.id).executeTakeFirstOrThrow();
+      expect((await db().selectFrom("credit_ledger").select("balance_after").where("reason", "=", `refund:visibility:${bad.scanId}`).executeTakeFirstOrThrow()).balance_after).toBe(Number(sum.n));
     } finally { setFetchForTests(null); }
+  });
+  it("a failed scan reads as a plain sentence for each known cause (26 Q-3)", () => {
+    expect(scanFailure(new Error("no such host"))).toContain("No website answers");
+    expect(scanFailure(new Error("that address is not public"))).toContain("not a public website");
+    expect(scanFailure(new Error("too many redirects"))).toContain("more than five redirects");
+    expect(scanFailure(Object.assign(new Error("This operation was aborted"), { name: "AbortError" }))).toContain("within 10 seconds");
+    expect(scanFailure(Object.assign(new Error("connect ECONNREFUSED 1.2.3.4:443"), { code: "ECONNREFUSED" }))).toBe("The site could not be reached.");
+    expect(scanFailure(new TypeError("fetch failed"))).toBe("Something went wrong while scanning.");
   });
   it("a public site that redirects to a private address is refused at the hop, and a redirect loop stops", async () => {
     // design/07 §risks (third audit, SHOULD 8)
