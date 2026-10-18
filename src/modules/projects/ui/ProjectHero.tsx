@@ -24,7 +24,7 @@ export function ProjectHero({ p }: { p: ProjectView }) {
         <div className="flex gap-2.5 items-center"><Label tone="var(--color-oink-2)">Run by</Label><Link className="text-[13px] font-semibold underline text-oink" href={`/record/${p.company_handle}`}>{p.company_name}</Link></div>
       </div>
       <div className="grid sm:grid-cols-3 gap-6">
-        <Fig value={sums(p.totals.cost)} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}</span>} />
+        <Fig value={sums(p.totals.cost)} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}{p.unseen > 0 && ` you can see (${p.unseen} not visible to you)`}</span>} />
         <Fig value={sums(p.totals.committed)} label="Committed (accepted or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
         <Fig value={sums(p.totals.remaining)} label="Remaining (not yet confirmed)" size={26} className="[&>span:first-child]:whitespace-normal" />
       </div>

@@ -16,13 +16,14 @@ export function BlockCard({ b }: { b: Block }) {
           <span className="rounded-full bg-brand-deep2 px-2 py-0.5 text-[11.5px] font-semibold">{b.total} job{b.total === 1 ? "" : "s"}</span>
           {b.blocked > 0 && <span className="text-[11.5px] text-oink-2">{b.blocked} waiting</span>}
           {b.mine > 0 && <span className="text-[11.5px] text-oink-2">{b.mine} yours</span>}
+          {b.unseen > 0 && <span className="text-[11.5px] text-oink-2">{b.unseen} step{b.unseen === 1 ? "" : "s"} not visible to you</span>}
         </span>
         <span className="text-[19px] font-semibold tracking-[-0.025em] leading-[1.2]">{b.title}</span>
         {b.owner_name && <span className="text-[12.5px] text-oink-2">run by {b.owner_name}{b.part && <> · your part: {b.part}</>}</span>}
       </span>
-      <span className="pl-2">{b.total ? <Chain segments={b.segments} /> : <span className="text-[12.5px] text-oink-2">No jobs in it yet.</span>}</span>
+      <span className="pl-2">{b.total ? <Chain segments={b.segments} /> : <span className="text-[12.5px] text-oink-2">{b.unseen ? "No step you can see." : "No jobs in it yet."}</span>}</span>
       <span className="flex items-end justify-between gap-3 pl-2">
-        <span className="grid gap-0.5 min-w-0"><span className="text-[17px] font-bold tracking-[-0.03em] truncate">{cost.length ? cost.map(([c, v]) => fmt(v, c)).join(" · ") : "—"}</span><span className="text-[11.5px] text-oink-2">total cost</span></span>
+        <span className="grid gap-0.5 min-w-0"><span className="text-[17px] font-bold tracking-[-0.03em] truncate">{cost.length ? cost.map(([c, v]) => fmt(v, c)).join(" · ") : "—"}</span><span className="text-[11.5px] text-oink-2">{b.unseen ? "cost of what you can see" : "total cost"}</span></span>
         <span className="grid gap-0.5 justify-items-end"><span className="text-[17px] font-bold">{b.total ? `${pct}%` : "—"}</span><span className="text-[11.5px] text-oink-2 whitespace-nowrap">{b.done} of {b.total} closed</span></span>
       </span>
     </Link>

@@ -6,7 +6,7 @@ import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 
 const DONE = new Set(["confirmed", "paid"]);
 
-export async function projectByCode(code: string, viewer: Pick<Actor, "companyId" | "operator"> | null) {
+export async function projectByCode(code: string, viewer: Viewer) {
   const p = await db().selectFrom("projects").innerJoin("companies as c", "c.id", "projects.company_id").selectAll("projects").select(["c.name as company_name", "c.handle as company_handle"]).where("projects.code", "=", code.toUpperCase()).executeTakeFirst();
   if (!p) return null;
   const members = await db().selectFrom("project_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.part", "m.state", "c.name", "c.handle"]).where("m.project_id", "=", p.id).execute();
@@ -18,14 +18,20 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
     .where("pj.project_id", "=", p.id).orderBy("pj.position").execute();
   const holds = viewer?.operator || isMember || !!invitation || jobs.some((j) => j.holder_company_id === viewer?.companyId);
   if (!holds) return null;
-  const deps = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute();
+  const deps0 = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute();
+  // each step keeps its own job's visibility: a holder of one step, an invited or a joined company sees the steps it could open anywhere
+  // else; the rest are counted, never named, priced or dated (P2-12, SPEC §Projects; §Societies · U5). The owner posted every step.
+  const seen = viewer?.operator || isOwner || !jobs.length ? null : new Set((await db().selectFrom("jobs").select("id").where("id", "in", jobs.map((j) => j.id)).where(visibleTo(viewer)).execute()).map((x) => x.id));
+  const sees = (id: string) => !seen || seen.has(id);
   const byId = new Map(jobs.map((j) => [j.id, j]));
-  const rows = jobs.map((j) => {
-    const waitsOn = deps.filter((d) => d.job_id === j.id).map((d) => byId.get(d.depends_on_job_id)).filter((x): x is NonNullable<typeof x> => !!x);
+  const all = jobs.map((j) => {
+    const waitsOn = deps0.filter((d) => d.job_id === j.id).map((d) => byId.get(d.depends_on_job_id)).filter((x): x is NonNullable<typeof x> => !!x);
     const blockedBy = waitsOn.filter((d) => !DONE.has(d.state));
     const derived = DONE.has(j.state) ? "done" : blockedBy.length ? "blocked" : j.state === "open" ? "open" : "running";
-    return { ...j, price: BigInt(j.price), waitsOn: waitsOn.map((d) => d.code), blockedBy: blockedBy.map((d) => d.code), derived };
+    return { ...j, price: BigInt(j.price), waitsOn: waitsOn.filter((d) => sees(d.id)).map((d) => d.code), blockedBy: blockedBy.filter((d) => sees(d.id)).map((d) => d.code), unseenBlockers: blockedBy.filter((d) => !sees(d.id)).length, derived };
   });
+  const rows = all.filter((j) => sees(j.id));
+  const deps = deps0.filter((d) => sees(d.job_id) && sees(d.depends_on_job_id));
   const cost: Record<string, bigint> = {}, committed: Record<string, bigint> = {}, remaining: Record<string, bigint> = {};
   for (const r of rows) {
     cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
@@ -33,12 +39,12 @@ export async function projectByCode(code: string, viewer: Pick<Actor, "companyId
     if (!DONE.has(r.state)) remaining[r.currency] = (remaining[r.currency] ?? 0n) + r.price;
   }
   // the project is named by what can move: a chain always has later steps waiting, so "blocked" is only when nothing is held or open
-  const state = rows.length === 0 ? "forming" : rows.every((r) => r.derived === "done") ? "done" : rows.some((r) => r.derived === "running") ? "running" : rows.some((r) => r.derived === "open") ? "open" : rows.some((r) => r.derived === "blocked") ? "blocked" : "forming";
+  const state = all.length === 0 ? "forming" : all.every((r) => r.derived === "done") ? "done" : all.some((r) => r.derived === "running") ? "running" : all.some((r) => r.derived === "open") ? "open" : all.some((r) => r.derived === "blocked") ? "blocked" : "forming";
   const timeline = rows.flatMap((r) => [
     r.posted_at && { at: r.posted_at, what: "posted" }, r.accepted_at && { at: r.accepted_at, what: "accepted" },
     r.delivered_at && { at: r.delivered_at, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, what: "confirmed" }, r.paid_at && { at: r.paid_at, what: "settled" },
   ].filter((x): x is { at: Date; what: string } => !!x).map((x) => ({ ...x, code: r.code, title: r.title }))).sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { ...p, invitation, jobs: rows, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
+  return { ...p, invitation, jobs: rows, unseen: all.length - rows.length, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
 }
 
 export async function projectsOf(companyId: string) {
