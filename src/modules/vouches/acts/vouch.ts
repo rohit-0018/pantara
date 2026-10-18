@@ -19,8 +19,15 @@ export const offer = defineAct({
     if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now; its account is paused until an operator lifts that.", "bad-company");
     const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
     if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
+    // offers to different companies at once must not both read the count under the ceiling: the offering company is locked first,
+    // then the unordered pair, always in that order so two companies offering each other cannot deadlock (gap P1-7, P1-5)
+    await sql`select pg_advisory_xact_lock(hashtext(${`vouch-ceiling:${actor.companyId}`}))`.execute(tx);
     // two presses at once: the pair is locked, so the second reads the first's row and gets the same words (review 2026-10-17 C5)
-    await sql`select pg_advisory_xact_lock(hashtext(${`vouch:${actor.companyId}:${to.id}`}))`.execute(tx);
+    const [lo, hi] = [actor.companyId!, to.id].sort();
+    await sql`select pg_advisory_xact_lock(hashtext(${`vouch:${lo}:${hi}`}))`.execute(tx);
+    // one vouch per pair in either direction (SPEC §Vouches L136, gap P1-5): their live offer or vouch for us is the same fact
+    const theirs = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", to.id).where("to_company_id", "=", actor.companyId!).where("state", "in", ["offered", "ignored", "confirmed"]).executeTakeFirst();
+    if (theirs) throw new Refused(theirs.state === "confirmed" ? `You and ${to.name} already vouch for each other: one vouch per pair.` : `${to.name} has already offered to vouch for you. Confirm theirs from your requests; one vouch per pair.`, "already-pair");
     // an ignored offer still reads as waiting to the offerer, so it blocks a second one with the same words (SPEC §Vouches · 4, 7)
     const live = await tx.selectFrom("vouches").select(["id", "state"]).where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "in", ["offered", "ignored", "confirmed"]).executeTakeFirst();
     if (live) throw new Refused(live.state === "confirmed" ? `You already vouch for ${to.name}.` : `Your vouch for ${to.name} is waiting for them.`, "already");
@@ -97,7 +104,10 @@ export const withdraw = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const v = await lockVouch(tx, input.vouchId);
-    if (v.from_company_id !== actor.companyId) throw new Refused("That is not your vouch.", "not-yours");
+    // either side may take a confirmed vouch back, since both stated it (SPEC §Vouches L126, gap P1-6); an unconfirmed offer is only
+    // the offerer's to withdraw (the recipient ignores it instead)
+    const mine = v.from_company_id === actor.companyId || (v.to_company_id === actor.companyId && v.state === "confirmed");
+    if (!mine) throw new Refused("That is not your vouch.", "not-yours");
     // an ignored offer still shows as offered to its maker, so withdrawing it must work the same way (SPEC §Vouches · 4)
     if (v.state !== "offered" && v.state !== "ignored" && v.state !== "confirmed") throw new Refused(`That vouch is already ${v.state}.`, "ended");
     await tx.updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", v.id).execute();
