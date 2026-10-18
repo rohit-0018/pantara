@@ -8,6 +8,13 @@ import type { Components } from "@/modules/records/score";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number };
 
+/** A score the viewer may not see is no score for ordering: public viewers rank public scores, members public and members-only ones;
+ *  counterparty-only scores rank last for everybody but the record itself (SPEC §How a record looks · U2; P1-3, P2-9). Reads `c.score_audience`. */
+export function orderableScoreFor(viewer: Pick<Actor, "operator"> | null) {
+  const audiences = viewer?.operator ? ["public", "members", "counterparties", "nobody"] : viewer ? ["public", "members"] : ["public"];
+  return sql`case when c.score_audience in (${sql.join(audiences.map((a) => sql.lit(a)))}) then c.score else null end`;
+}
+
 export async function companies(params: DirectoryParams, viewerCompanyId: string | null, viewer: Actor | null = null) {
   const since = params.deliveredWithinDays ? new Date(Date.now() - params.deliveredWithinDays * 86400_000) : null;
   let q = db().selectFrom("companies as c")
@@ -34,9 +41,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);
   if (params.available) q = q.where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)]));
   if (since) q = q.where("d.last_delivered", ">=", since);
-  // a score the viewer may not see is no score for ordering: public viewers rank public scores, members public and members-only ones; counterparty-only scores rank last for everybody but the record itself
-  const audiences = viewer?.operator ? ["public", "members", "counterparties", "nobody"] : viewer ? ["public", "members"] : ["public"];
-  const orderableScore = sql`case when c.score_audience in (${sql.join(audiences.map((a) => sql.lit(a)))}) then c.score else null end`;
+  const orderableScore = orderableScoreFor(viewer);
   const sort = params.sort ?? "deliveries";
   if (sort === "score") q = q.orderBy(sql`${orderableScore} desc nulls last`).orderBy("c.name");
   else if (sort === "recent") q = q.orderBy(sql`d.last_delivered desc nulls last`).orderBy("c.name");
@@ -81,9 +86,17 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
 export async function suppliersFor(jobId: string, limit = 10, viewer: Actor | null = null) {
   const job = await db().selectFrom("jobs").select(["field_id", "company_id", "job_type_code"]).where("id", "=", jobId).executeTakeFirst();
   if (!job) return [];
-  const rows = await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.holder_company_id").leftJoin("availability as a", "a.company_id", "c.id")
-    .select(["c.id", "c.handle", "c.name", "c.score", "a.available", sql<number>`count(*)`.as("n"), sql<number>`count(*) filter (where j.job_type_code = ${job.job_type_code ?? ""})`.as("same_type"), sql<Date>`max(j.confirmed_at)`.as("last")])
-    .where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).where("j.field_id", "=", job.field_id).where("j.holder_company_id", "<>", job.company_id).where("c.state", "=", "active").where("c.demo", "=", false)
-    .groupBy(["c.id", "c.handle", "c.name", "c.score", "a.available"]).orderBy(sql`count(*) filter (where j.job_type_code = ${job.job_type_code ?? ""}) desc`).orderBy(sql`count(*) desc`).orderBy("c.score", "desc").limit(limit).execute();
+  return suppliersInField(job.field_id, { exclude: job.company_id, typeCode: job.job_type_code, limit }, viewer);
+}
+
+/** Who has delivered confirmed work in a field, most first: only companies still listed in the directory (P1-3, P2-9; SPEC §Finding a company · U1),
+ *  ranked by what they delivered and then by a score this viewer may see, never by one hidden from them; each row redacted by the resolver. */
+export async function suppliersInField(fieldId: string, o: { exclude?: string | null; typeCode?: string | null; limit?: number }, viewer: Actor | null = null) {
+  let q = db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.holder_company_id").leftJoin("availability as a", "a.company_id", "c.id")
+    .select(["c.id", "c.handle", "c.name", "c.score", "a.available", sql<number>`count(*)`.as("n"), sql<number>`count(*) filter (where j.job_type_code = ${o.typeCode ?? ""})`.as("same_type"), sql<Date>`max(j.confirmed_at)`.as("last")])
+    .where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).where("j.field_id", "=", fieldId).where("c.state", "=", "active").where("c.demo", "=", false).where("c.in_directory", "=", true);
+  if (o.exclude) q = q.where("j.holder_company_id", "<>", o.exclude);
+  const rows = await q.groupBy(["c.id", "c.handle", "c.name", "c.score", "c.score_audience", "a.available"]).orderBy(sql`count(*) filter (where j.job_type_code = ${o.typeCode ?? ""}) desc`).orderBy(sql`count(*) desc`)
+    .orderBy(sql`${orderableScoreFor(viewer)} desc nulls last`).orderBy("c.name").limit(o.limit ?? 10).execute();
   return (await redactForViewer(db(), viewer, rows)).map((r) => ({ ...r, n: Number(r.n), same_type: Number(r.same_type) }));
 }

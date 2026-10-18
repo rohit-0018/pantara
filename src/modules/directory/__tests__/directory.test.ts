@@ -115,4 +115,19 @@ describe("the directory", () => {
     const memberOrder = (await companies({ sort: "score" }, b.co.id, b.actor)).map((x) => x.id);
     expect(memberOrder.indexOf(a.co.id)).toBeLessThan(memberOrder.indexOf(c.co.id));
   });
+
+  it("suppliers for a job: a company that left the directory is not put forward, and a score hidden from the viewer neither shows nor ranks (P1-3, P2-9)", async () => {
+    await fields();
+    const me = await company("Sup Me"); const hid = await company("Sup Hidden"); const pub = await company("Sup Public"); const gone = await company("Sup Gone"); const third = await company("Sup Third");
+    for (const h of [hid, pub, gone]) await settle(third, h); // one delivery each in PR: the score alone breaks the tie
+    await db().updateTable("companies").set({ score: 90, score_audience: "counterparties" }).where("id", "=", hid.co.id).execute();
+    await db().updateTable("companies").set({ score: 40 }).where("id", "=", pub.co.id).execute();
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", gone.co.id).execute();
+    const j = shows(await post({ title: "Need", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    const s = await suppliersFor(j.jobId, 10, me.actor);
+    expect(s.map((x) => x.name)).not.toContain("Sup Gone");
+    expect(s.map((x) => x.name).filter((n) => n.startsWith("Sup "))).toEqual(["Sup Public", "Sup Hidden"]); // the hidden 90 does not outrank a visible 40
+    expect(s.find((x) => x.name === "Sup Hidden")!.score).toBeNull();
+    expect((await suppliersFor(j.jobId, 10, third.actor)).find((x) => x.name === "Sup Hidden")!.score).toBe(90); // its counterparty sees it
+  });
 });
