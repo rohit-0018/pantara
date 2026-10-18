@@ -340,6 +340,9 @@ describe("settings, terms, consent", () => {
     expect((await termsStatus(a.personId)).mustReaccept).toBe(false);
     const c = await setConsent({ key: "analytics", allowed: true }, { actor: (await actorForToken(a.token))! }); // the session as it reads after accepting
     expect(c.ok).toBe(true);
+    // later tests' members accepted the version they joined under: this material version must not outlive the test, in the table or the 30 s cache
+    await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v2).execute();
+    (await import("@/core/act")).forgetTermsCache();
   });
 });
 
