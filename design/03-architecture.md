@@ -3,8 +3,8 @@
 ## The shape in one paragraph
 
 Pantara is a **modular monolith**: one Next.js 16 application (App Router, React 19,
-TypeScript strict) in front of one Postgres 16 database, deployed on Vercel with Neon
-Postgres, with a small Postgres-backed job queue for everything that must run later or on a
+TypeScript strict) in front of one Postgres 16 database, deployed on Render (web service with a
+persistent disk, Render Postgres, a per-minute cron; Vercel with Neon was the first plan, design/10), with a small Postgres-backed job queue for everything that must run later or on a
 schedule, and five swappable ports for the outside world (mail, file storage, decision
 engine / LLM, payment rails, identity checks). Every write goes through one **act**
 contract that validates input, resolves the actor, calls the one authorisation helper,
@@ -34,12 +34,12 @@ on every row it writes.
 | Auth | Own: email+password (scrypt from `node:crypto`), 6-digit codes (hashed), session rows with device info, TOTP second factor (`otpauth`) with recovery codes | SPEC describes sessions-as-rows, revoke-all-on-reset, device list, 2FA with recovery codes; third-party auth would be fought at each of those. |
 | Jobs / schedule | `jobs` table (`FOR UPDATE SKIP LOCKED`), runner callable from Vercel Cron (`/api/internal/jobs/run`, per-minute on Pro) and from a long-running worker (`npm run worker`) | Export, deletion, digests, saved-search evaluation, price alerts, backups all need it. One table, no broker. Replaceable by pg-boss/Inngest behind the same `enqueue()` signature. |
 | Mail | Port `Mailer` with adapters: `resend` (prod), `console` (dev), `outbox-only` (tests). Every send is a `mail_outbox` row with state and error | SPEC §Account · U2 "delivery failure is visible to an operator rather than silent". |
-| Files | Port `Storage` with adapters: `s3` (Cloudflare R2 / S3 in prod), `disk` (dev). Served through `/f/[id]` with a signed, expiring token; type sniffing, size ceiling, scan hook | SPEC §Company record · U1. |
+| Files | Port `Storage`; the one adapter built is `disk` (local, and the host's persistent disk); an `s3` adapter is not built (26 Q-7). Served through `/f/[id]` with a signed, expiring token; type sniffing, size ceiling, scan hook | SPEC §Company record · U1. |
 | Decision engine | Port `DecisionEngine` (decompose, answer, suggestSuppliers, priceJob, explainScore, analyseVisibility). Adapters: `claude` (Anthropic SDK), `rules` (deterministic fallback), later `jev` | SCOPE's "replaceable with decision models like jev later" is a port boundary, not a rewrite. Every call is metered and leaves a provenance row (09). |
 | Payment rails | Port `PaymentRail` (createHold, release, refund, split, payout, webhook). Adapters: `stripe-connect` (fiat incl. neobank-funded), `crypto-usdc` (chain watcher), `manual` (bank transfer confirmed by operator) | Ledger is ours; custody is the rail's (08). |
-| Identity checks | Port `IdentityCheck` (start, webhook, result). Adapters: `manual` (operator confirms, dated row naming who), `sumsub`/`veriff` later | SPEC §Account · U4 "a dated row naming who checked it". |
+| Identity checks | Port `IdentityCheck` (start, webhook, result). Adapter: `manual` (operator confirms, dated row naming who); a hosted provider adds its own `IDENTITY_ADAPTER` value with its adapter | SPEC §Account · U4 "a dated row naming who checked it". |
 | Search | Postgres `tsvector` columns kept by triggers, GIN indexes, one `search()` query with visibility | SPEC §Search · U1–U3. |
-| Logging / errors | `pino` JSON logs with request id; `faults` table written by the error boundary with a quotable code `PT-xxxxxx`; optional Sentry via env | SPEC §Administration · 1, §Platform · 9. |
+| Logging / errors | `pino` JSON logs with request id; `faults` table written by the error boundary with a quotable code `PT-xxxxxx`; no error service is wired (26 Q-6, DEVIATIONS 2026-10-18) | SPEC §Administration · 1, §Platform · 9. |
 | Tests | Vitest (unit, and every act against Docker Postgres), Playwright (journeys), `tsc`, eslint. GitHub Actions blocks deploy | SPEC §Platform · 8. |
 | Styling | Tailwind 4 + the ported `globals.css` tokens | Unchanged from the prototype. |
 | Motion | `motion` 13 + `vendor/motion-plus-shim` (or Motion+ when licensed) | ADR-003. |
@@ -204,8 +204,8 @@ a `visible_fields` view generated from the same table, and a test proves the two
 |-----|----|-----|------------------|
 | local | Docker Postgres 16 `pantara_dev` | http://localhost:3000 | only via `npm run seed:demo` |
 | test | Docker `pantara_test` (template cloned per test file) | — | journeys load a fixture subset |
-| staging | Neon branch `staging` | pantara-staging.vercel.app | `npm run seed:demo` against staging, rows flagged `demo` |
-| production | Neon `main` | pantara1.vercel.app | never |
+| staging | Render Postgres `pantara-db` | https://pantara.onrender.com (the one live host) | `npm run seed:demo` against staging, rows flagged `demo` |
+| production | not chosen yet (client input) | — | never |
 
 `legacy/` keeps running on :3300 with its own PGlite folder for comparison and for the
 three prototype-only areas during porting.

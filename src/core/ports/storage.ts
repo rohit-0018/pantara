@@ -1,4 +1,4 @@
-// File storage port: disk for local, S3-compatible for cloud. Keys never reveal owners (design/07 §Files).
+// File storage port. Disk is the only adapter, on the host too (Render persistent disk); keys never reveal owners (design/07 §Files).
 import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createHmac } from "node:crypto";
@@ -18,9 +18,8 @@ export const diskStorage: Storage = {
   async remove(key) { await unlink(join(env().DISK_DIR, key)).catch(() => {}); },
 };
 
-// S3-compatible (R2) adapter is added with the records module; until then the env check makes the gap loud.
+// An S3-compatible adapter is not built: STORAGE_ADAPTER accepts only "disk" until one is (26 Q-7).
 export function storage(): Storage {
-  if (env().STORAGE_ADAPTER === "s3") throw new Error("S3 storage adapter is not wired yet; set STORAGE_ADAPTER=disk");
   return diskStorage;
 }
 

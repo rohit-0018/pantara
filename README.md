@@ -119,10 +119,10 @@ expire and digest). Zero-downtime deploys are Render's default; nothing is pinne
 
 Steps, first time: (1) push to GitHub and apply the blueprint from the Render dashboard;
 (2) fill the `sync: false` env vars (APP_URL, Resend key and MAIL_FROM on a verified domain,
-SUPPORT_EMAIL, Stripe test keys and the webhook secret for `https://<app>/api/webhooks/stripe`,
-USDC treasury address, Anthropic key if the model is on); (3) once live, `curl /api/health`
+SUPPORT_EMAIL, the Stripe key and the webhook secret for `https://<app>/api/webhooks/stripe`,
+USDC treasury address, Anthropic key if the model is on). The blueprint sets `APP_ENV=production`, which refuses an `sk_test_`
+key at boot: give it a live key, or set `APP_ENV=staging` on the service to run on Stripe test keys; (3) once live, `curl /api/health`
 (database reachable), sign in, run `design/walkthroughs/local-test-script.md` against the
 host; (4) point the custom domain at the service and set APP_URL to it; (5) make the first operator with a one-off job on the web service: `npx tsx scripts/make-operator.ts ops@your-domain` prints a one-time password, which the person changes at once under Settings → Security.
 `.github/workflows/ci.yml` runs `check`, `migrate verify`, backup + restore drill and
-`journeys` on every push. Vercel remains possible (`vercel.json` keeps the cron route) but is
-not the plan.
+`journeys` on every push. There is no Vercel config: the Render cron job is the one scheduler.

@@ -1,6 +1,5 @@
 // Identity-check port (design/03 §Identity checks). `manual` is the month-one adapter: an
 // operator reviews and records the result; a hosted provider is a one-file addition.
-import { env } from "../env";
 
 export type CheckKind = "person" | "entity" | "investor";
 
@@ -23,7 +22,5 @@ export function setIdentityProviderForTests(p: IdentityProvider | null) { overri
 
 export function identityProvider(): IdentityProvider {
   if (override) return override;
-  const adapter = env().IDENTITY_ADAPTER;
-  if (adapter === "manual") return manualIdentity;
-  throw new Error(`${adapter} identity adapter is not wired yet; set IDENTITY_ADAPTER=manual`);
+  return manualIdentity; // "manual" is the only IDENTITY_ADAPTER env.ts accepts (26 Q-8)
 }

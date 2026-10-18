@@ -37,7 +37,7 @@ services:
           name: pantara-db
           property: connectionString
       - key: TRUST_PROXY
-        value: forwarded       # Render sets X-Forwarded-For; the first entry is the client
+        value: forwarded       # Render appends to X-Forwarded-For; the rightmost entry is the client (core/session.ts, S6)
       - key: STORAGE_ADAPTER
         value: disk
       - key: DISK_DIR
@@ -53,7 +53,7 @@ services:
       - key: RAIL_FIAT
         value: stripe
       - key: STRIPE_SECRET_KEY
-        sync: false            # sk_test_… until the client goes live
+        sync: false            # APP_ENV=production refuses an sk_test_ key at boot (core/env.ts): a live key here, or set APP_ENV=staging to run on a test key
       - key: STRIPE_WEBHOOK_SECRET
         sync: false            # from the Stripe webhook endpoint https://<app>/api/webhooks/stripe
       - key: RAIL_CRYPTO
@@ -66,8 +66,6 @@ services:
         sync: false
       - key: IDENTITY_ADAPTER
         value: manual
-      - key: SENTRY_DSN
-        sync: false
 
   - type: cron
     name: pantara-tick

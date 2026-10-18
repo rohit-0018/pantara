@@ -13,12 +13,8 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default("Pantara <no-reply@localhost>"),
   SUPPORT_EMAIL: z.string().default("support@localhost"),
-  STORAGE_ADAPTER: z.enum(["s3", "disk"]).default("disk"),
+  STORAGE_ADAPTER: z.enum(["disk"]).default("disk"), // only the disk adapter exists; an S3 one adds its value and settings with it (26 Q-7)
   DISK_DIR: z.string().default(".data/files"),
-  S3_ENDPOINT: z.string().optional(),
-  S3_BUCKET: z.string().optional(),
-  S3_KEY: z.string().optional(),
-  S3_SECRET: z.string().optional(),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
@@ -30,15 +26,14 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RAIL_CRYPTO: z.enum(["usdc", "off"]).default("usdc"),
   USDC_TREASURY_ADDRESS: z.string().max(80).optional(),
-  IDENTITY_ADAPTER: z.enum(["manual", "sumsub", "veriff"]).default("manual"),
+  IDENTITY_ADAPTER: z.enum(["manual"]).default("manual"), // only the manual adapter exists; a provider adds its value with its adapter (26 Q-8)
   INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   CRON_SECRET: z.string().min(8).default("local-cron-secret"),
-  /** Which proxy may name the client address: vercel (x-vercel-id marks the request), forwarded (X-Forwarded-For, first entry: Render and most proxies), off (none, local) */
+  /** Which proxy may name the client address: vercel (x-vercel-id marks the request), forwarded (X-Forwarded-For, the rightmost entry, the one our proxy appended: Render and most proxies; review 2026-10-17 S6), off (none, local) */
   TRUST_PROXY: z.enum(["off", "vercel", "forwarded"]).default("off"),
   /** behind TRUST_PROXY=forwarded: the country header the edge in front sets (e.g. cf-ipcountry behind Cloudflare); unset, no country is read */
   COUNTRY_HEADER: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error"]).default("info"),
-  SENTRY_DSN: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

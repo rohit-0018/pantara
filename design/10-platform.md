@@ -5,15 +5,18 @@ unreachable database).
 
 ## Environments
 
-| | local | test | staging | production |
+As built (DEVIATIONS 2026-10-15 host, 2026-10-18; 26 Q-23): one live host, **Render** (Frankfurt), and it is the staging host.
+Vercel, Neon and R2 were the first plan and are not used; the production host is a client input.
+
+| | local | test | staging (Render, live) | production |
 |---|---|---|---|---|
-| App | `next dev` :3000 | vitest / playwright | Vercel preview branch `staging` | Vercel production (`pantara1.vercel.app`, later the client's domain) |
-| DB | Docker `postgres:16` `pantara_dev` | Docker `pantara_test` (template cloned per test file) | Neon branch `staging` (pooled URL for app, unpooled for migrations) | Neon `main` (same) |
-| Mail | console + outbox | outbox-only | Resend (sandbox domain) | Resend |
-| Storage | `./.data/files` | temp dir | R2 bucket `pantara-staging` | R2 `pantara-prod` |
-| Rails | `manual` + Stripe test | fakes | Stripe test | Stripe live |
-| Engine | `rules` (or `claude` with a dev key) | `rules` + recorded fixtures | `claude` | `claude` |
-| Secrets | `.env.local` (gitignored) | none | Vercel env (preview) | Vercel env (production) |
+| App | `next dev` :3000 | vitest / playwright | Render web service `pantara` (https://pantara.onrender.com), from `render.yaml`, deployed only by `scripts/deploy-render.sh` | not chosen yet (client input) |
+| DB | Docker `postgres:16` `pantara_dev` | Docker `pantara_test` (template cloned per test file) | Render Postgres 16 `pantara-db` (internal URL) | — |
+| Mail | console + outbox | outbox-only | Resend | Resend |
+| Storage | `./.data/files` | temp dir | disk adapter on the 10 GB persistent disk, `/var/data/files` | — |
+| Rails | `manual` + Stripe test | fakes | as `render.yaml` sets them | Stripe live |
+| Engine | `rules` (or `claude` with a dev key) | `rules` + recorded fixtures | `rules` until `ANTHROPIC_API_KEY` is set | `claude` |
+| Secrets | `.env.local` (gitignored) | none | Render environment | — |
 | Demo data | `npm run seed:demo` | per-test fixtures | `seed:demo` once, rows `demo=true` | never |
 
 `legacy/` runs on :3300 against its own PGlite folder; it is not deployed again.
@@ -26,15 +29,15 @@ APP_URL*            public base URL used in mails and links
 APP_KEY*            32-byte base64; encrypts TOTP secrets, signs file tokens
 DATABASE_URL*       postgres://… (pooled)       DATABASE_URL_UNPOOLED (migrations)
 MAIL_ADAPTER*       resend|console|outbox        RESEND_API_KEY  MAIL_FROM*  SUPPORT_EMAIL*
-STORAGE_ADAPTER*    s3|disk                      S3_ENDPOINT S3_BUCKET S3_KEY S3_SECRET  DISK_DIR
+STORAGE_ADAPTER*    disk (the only adapter built) DISK_DIR
 ENGINE_ADAPTER*     claude|rules                 ANTHROPIC_API_KEY  ENGINE_MODEL ENGINE_MODEL_CHEAP ENGINE_PRICE_IN_MICRO ENGINE_PRICE_OUT_MICRO
 RAIL_FIAT*          stripe|manual                STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_CONNECT_CLIENT_ID
-RAIL_CRYPTO         usdc|off                     USDC_PROVIDER_KEY …
-IDENTITY_ADAPTER*   manual|sumsub|veriff         IDENTITY_KEY IDENTITY_WEBHOOK_SECRET
+RAIL_CRYPTO         usdc|off (off: no USDC offered) USDC_TREASURY_ADDRESS
+IDENTITY_ADAPTER*   manual (the only adapter built)
 INVITE_ONLY         true|false (default false)
 CRON_SECRET*        bearer for /api/internal/*
+TRUST_PROXY         off|vercel|forwarded         COUNTRY_HEADER (forwarded: the rightmost X-Forwarded-For entry is the client)
 LOG_LEVEL           info
-SENTRY_DSN          optional
 ```
 
 `/ops/settings` lists each name with present/missing (never the value). Boot refuses in
@@ -49,17 +52,16 @@ production when a `*` is missing, printing the names.
   DB `up` all → `down` all → `up` all → compares `pg_dump --schema-only` of the first and
   third states (must be identical); then loads `seed:demo` and does `down 1 → up 1` for the
   last migration (data-compatible rollback of the newest change).
-- Never run at app boot. Run in CI before deploy and as a deploy step (Vercel build
-  command: `npm run migrate up && next build`, against the branch's DB).
+- Never run at app boot. Run in CI and as a deploy step (Render `preDeployCommand: npm run release`:
+  migrations, then the system seed, before traffic moves).
 - Types: `npm run db:types` runs `kysely-codegen` against the migrated local DB →
   `src/core/db/types.ts` (committed; CI checks it is current).
 
 ## Backups and the restore drill (SPEC §Platform · 5, 14)
 
-- Neon: PITR window per plan (staging 1 day, production 7 days; raise when the client is on
-  a paid plan). Branch-from-time is the first restore path.
-- Independent nightly `pg_dump -Fc` by the worker (`scripts/backup.ts`) to R2 with 30-day
-  retention, encrypted with `APP_KEY`-derived key.
+- The host database's own backups, per its plan (Render Postgres), are the first restore path.
+- Independent nightly `pg_dump -Fc` (`scripts/backup.ts`) to the persistent disk beside the files (see "As built"
+  below), encrypted with an `APP_KEY`-derived key.
 - `scripts/restore-drill.ts` (weekly schedule): downloads last night's dump, restores into
   a fresh Neon branch or local DB, runs `migrate status`, counts rows in ten tables against
   the source, records duration and result in `settings_kv('ops','last_restore_drill')`,
@@ -79,20 +81,22 @@ production when a `*` is missing, printing the names.
 
 ## Logs, errors, metrics (SPEC §Platform · 9, 20)
 
-- `pino` JSON to stdout; Vercel keeps them; fields: `request_id`, `person_id` (hash),
-  `company_id`, `route`, `act`, `duration_ms`, `outcome`.
+- `pino` JSON to stdout; Render keeps them; an act's line carries `act`, `requestId`, `person` and `company` (the opaque
+  ids, not hashed; never an email), `ms` and `outcome` (core/act.ts).
 - Every uncaught error: `faults` row with code `PT-xxxxxx`, the route, the request id, the
   stack (DB only), and the member's error page shows the code (SPEC §Platform · 21).
   `/ops/faults` lists newest first, matches a quoted code, clear / mark seen; a new fault
   mails the operators (category `system`, cannot be turned off).
-- Metrics: a `metrics_daily` rollup job (requests, p50/p95 by route from logs via Vercel's
-  log drain or from `events` timings; error rate; acts per kind) shown on `/ops/platform`.
-  Sentry optional via `SENTRY_DSN`.
+- Metrics: a `metrics_daily` rollup job (requests, p50/p95 by route from `events` timings;
+  error rate; acts per kind) shown on `/ops/platform`.
+- No error service is wired (no Sentry; `SENTRY_DSN` was removed, 26 Q-6): the `faults` table and the operators'
+  notice are the error report until the client names a service (DEVIATIONS 2026-10-18).
 
 ## Jobs and schedules
 
-- Vercel Cron (`vercel.json`): `*/1 * * * *` → `GET /api/internal/jobs/run` with
-  `Authorization: Bearer CRON_SECRET`; the handler drains due jobs for up to 50 s.
+- Render cron job `pantara-tick` (`render.yaml`): `* * * * *` → `GET /api/internal/jobs/run` with
+  `Authorization: Bearer CRON_SECRET`; the handler drains due jobs for up to 50 s. (There is no `vercel.json`:
+  a second scheduler would drive the queue twice.)
 - `npm run worker` runs the same loop continuously for local and for a future
   long-running host; both call `core/jobs.ts::runOnce()`.
 - Schedules are rows; the tick enqueues due schedules as jobs. Job handlers are idempotent
@@ -132,18 +136,16 @@ typecheck · lint · `migrate up` · `migrate verify` · `seed:system` · `backu
    rules) · 3. `unit+acts` (vitest on a Postgres service container) · 4. `migrations` (Docker Postgres: `migrate
    verify`) · 5. `journeys` (Playwright against a built app on Docker Postgres with system
    seed) · 6. `trace` (every SPEC line has ≥1 `@spec` tag; fails if coverage drops).
-   A red run blocks merging to `main`; Vercel deploys production from `main` only.
+   Deploys are by `scripts/deploy-render.sh` from `main`, after the gated run (DEVIATIONS 2026-10-18).
 
 ## Deploy
 
-- `main` → production; `staging` branch → staging; PR → preview with a Neon branch created
-  by the Neon-Vercel integration (DB per preview).
-- Build: `npm run migrate up` (against that environment's DB) then `next build`.
-- Rollback: redeploy previous Vercel build + `migrate down 1` if the schema changed (the
-  down files make this honest).
-- Domains: `pantara1.vercel.app` stays as the walkthrough link throughout (SCOPE p2 "a
-  shared link to the latest build throughout"); the Vercel project must be handed to us or
-  we create a new one and point the same alias.
+- As built: `scripts/deploy-render.sh` deploys `main` to the Render web service and the tick cron (the repo is private;
+  the script opens it only for Render's clone). Render runs `npm ci && npm run build`, then `npm run release`
+  (migrations, then the system seed) before traffic moves.
+- Rollback: redeploy the previous Render deploy + `migrate down 1` if the schema changed (the down files make
+  this honest).
+- No preview environments and no second host yet: production hosting is a client input (DEVIATIONS 2026-10-18).
 
 ## The empty-database rule (SPEC §Platform · 1–3)
 
