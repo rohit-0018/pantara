@@ -25,14 +25,21 @@ function Row({ href, mark, title, sub, right }: { href: string; mark: React.Reac
 
 export type HitGroups = { companies: Hit[]; jobs: Hit[]; societies: Hit[]; posts: Hit[]; messages: Hit[] };
 
+/** The group holding a hit the box named (a company's name or handle, a job's code) comes first, the rest in their usual order: the
+ *  best match leads (25 T-21, T-23: "Kestrel" listed a job above Kestrel Audits). */
+export function bestFirst<G extends { hits: Hit[] }>(groups: G[]): G[] {
+  return groups.map((g, i) => ({ g, i, named: g.hits.some((h) => h.exact) })).sort((a, b) => Number(b.named) - Number(a.named) || a.i - b.i).map((x) => x.g);
+}
+
 export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
-  const groups = [
+  const all = [
     { key: "jobs", title: "Jobs", hue: "var(--color-held)", hits: r.jobs },
     { key: "companies", title: "Companies", hue: "var(--color-d-pr)", hits: r.companies },
     { key: "societies", title: "Societies", hue: "var(--color-d-fe)", hits: r.societies },
     { key: "posts", title: "The Wire", hue: "var(--color-d-sc)", hits: r.posts },
     { key: "messages", title: "Your messages", hue: "var(--color-open)", hits: r.messages },
-  ].filter((g) => g.hits.length);
+  ];
+  const groups = bestFirst(all.filter((g) => g.hits.length));
   return (
     <div className="grid gap-6">
       {groups.map((g) => (
@@ -48,15 +55,15 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
               }
               if (h.kind === "company") {
                 const c = d.companies.get(h.id);
-                return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={h.title} sub={h.snippet || undefined}
+                return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet || undefined}
                   right={c && <>{c.fields.map((f) => <FieldMark key={f.id} id={f.id} name={f.name} hue={f.hue} size={20} />)}<span className="text-[12px] text-ink-3"><b className="text-ink">{c.delivered}</b> delivered</span></>} />;
               }
               if (h.kind === "post") {
                 const p = d.posts.get(h.id);
-                return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={h.title} sub={h.snippet}
+                return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet}
                   right={p?.field && <span className="text-[12px] font-semibold" style={{ color: p.field.hue.deep }}>{p.field.name}</span>} />;
               }
-              return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={h.title} sub={h.snippet} />;
+              return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet} />;
             })}
           </ul>
         </Band>

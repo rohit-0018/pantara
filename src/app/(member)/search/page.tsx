@@ -67,8 +67,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         )}
       </header>
 
-      {r && (r.total === 0
-        ? <EmptyState title="Nothing matches" what={`No company, job, society or message you may see matches “${sp.q}”. Fewer words find more.`} />
+      {r?.scope === "not-member" ? <EmptyState title="Not a society you are in" what="“Only inside” searches a society you belong to; you are not in that one, so nothing was searched. Choose Everywhere, or one of your societies." next={{ label: "Search everywhere", href: href(sp, { society: undefined }) }} />
+        : r && (r.total === 0
+        ? <EmptyState title="Nothing matches" what={`No company, job, society or message you may see matches “${sp.q}”${sp.society ? " inside that society" : ""}. Fewer words find more.`} />
         : d && <Hits r={r} d={d} />)}
 
       {(!sp.q || places.length > 0) && (

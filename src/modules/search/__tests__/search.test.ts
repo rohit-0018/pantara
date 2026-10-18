@@ -34,7 +34,7 @@ describe("search", () => {
       // a room's job is off the open market and shows there only under the room filter (25 T-4); search answers both
       const allowedJobs = new Set([...(await market({ q: tag }, v)).rows, ...(await market({ q: tag, societyId: room.societyId }, v)).rows].map((j) => j.id));
       for (const h of r.jobs) expect(allowedJobs.has(h.id), `${who} saw job ${h.title}`).toBe(true);
-      const allowedCos = new Set((await directory({ q: tag }, v?.companyId ?? null)).map((c) => c.id));
+      const allowedCos = new Set((await directory({ q: tag, demo: true }, v?.companyId ?? null)).map((c) => c.id)); // demo companies are listed, marked (25 T-20)
       for (const h of r.companies) expect(allowedCos.has(h.id), `${who} saw company ${h.title}`).toBe(true);
     }
     expect((await search(tag, null)).jobs.map((j) => j.id)).toEqual([pub.jobId]);
@@ -78,5 +78,53 @@ describe("search", () => {
     const hits = (await search(tag, null)).jobs;
     expect(hits.find((h) => h.id === r.jobId)!.demo).toBe(false);
     expect(hits.find((h) => h.id === f.jobId)!.demo).toBe(true);
+  });
+
+  it("a job is found by its code; the exact company comes first; a demo company is found, marked (25 T-20, T-21, T-23)", async () => {
+    // @spec §Search L500–502
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `ibex${Date.now().toString(36)}`;
+    const exact = await company(`${tag} Audits`); const fake = await company(`Demo ${tag} Labs`);
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", fake.co.id).execute();
+    const j = shows(await post({ title: `${tag} audit of the vault`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: exact.actor }));
+    const { code } = await db().selectFrom("jobs").select("code").where("id", "=", j.jobId).executeTakeFirstOrThrow();
+    for (const typed of [code, code.toLowerCase()]) {
+      const r = await search(typed, exact.actor);
+      expect(r.jobs.map((h) => h.id)).toContain(j.jobId);
+      expect(r.jobs.find((h) => h.id === j.jobId)!.exact).toBe(true);
+    }
+    const r = await search(tag, exact.actor); // "Kestrel" finds Kestrel Audits first, above a job that mentions it
+    expect(r.companies[0]).toMatchObject({ id: exact.co.id, exact: true, demo: false });
+    expect(r.jobs.find((h) => h.id === j.jobId)!.exact).toBe(false);
+    expect(r.companies.find((c) => c.id === fake.co.id)).toMatchObject({ demo: true, exact: false });
+    const { handle } = await db().selectFrom("companies").select("handle").where("id", "=", exact.co.id).executeTakeFirstOrThrow();
+    expect((await search(`@${handle}`, exact.actor)).companies[0]).toMatchObject({ id: exact.co.id, exact: true }); // the handle as it is copied
+  });
+
+  it("only inside a society narrows every kind, refuses a room the viewer is not in, and the date narrows societies too (25 T-22, T-23)", async () => {
+    // @spec §Search L501, L503
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `tapir${Date.now().toString(36)}`;
+    const inside = await company(`${tag} Inside`); const outside = await company(`${tag} Outside`); const other = await company(`${tag} Other`);
+    const room = shows(await createSociety({ slug: `${tag}-in`, name: `${tag} inner room`, purpose: "A room to test the society scope of search.", door: { kind: "open" } }, { actor: inside.actor }));
+    const elsewhere = shows(await createSociety({ slug: `${tag}-else`, name: `${tag} other room`, purpose: "Another room, which the searcher is not in.", door: { kind: "open" } }, { actor: other.actor }));
+    shows(await wirePost({ body: `${tag} on the wire, outside every room` }, { actor: outside.actor }));
+    const scoped = await search(tag, inside.actor, { societyId: room.societyId });
+    expect(scoped.scope).toBeUndefined();
+    expect(scoped.companies.map((c) => c.id)).toEqual([inside.co.id]); // its members only, not every company that matches
+    expect(scoped.posts).toEqual([]); // the Wire is not inside a room
+    expect(scoped.societies.map((s) => s.id)).toEqual([room.societyId]);
+    expect((await search(tag, inside.actor)).posts.length).toBeGreaterThan(0);
+    for (const id of [elsewhere.societyId, crypto.randomUUID()]) {
+      const r = await search(tag, inside.actor, { societyId: id });
+      expect(r).toMatchObject({ scope: "not-member", total: 0 });
+    }
+    expect((await search(tag, null, { societyId: room.societyId })).scope).toBe("not-member");
+    // a date in the future narrows every kind, societies and companies included
+    const later = await search(tag, inside.actor, { since: new Date(Date.now() + 86400_000) });
+    expect(later.societies).toEqual([]);
+    expect(later.companies).toEqual([]);
+    expect(later.posts).toEqual([]);
+    expect((await search(tag, inside.actor, { since: new Date(Date.now() - 86400_000) })).societies.length).toBe(2);
   });
 });
