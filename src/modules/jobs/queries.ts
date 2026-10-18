@@ -298,7 +298,7 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
   const offeredTo = sql<boolean>`(jobs.state = 'accepted' and exists (select 1 from hand_ons hx where hx.job_id = jobs.id and hx.state = 'poster_agreed' and hx.to_company_id = ${companyId} and hx.from_company_id = jobs.holder_company_id and hx.decided_at >= ${new Date(Date.now() - HAND_ON_DAYS * 86400_000)}))`;
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .leftJoin("holds as hp", (j) => j.onRef("hp.job_id", "=", "jobs.id").on("hp.state", "=", "pending"))
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
       "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle",
       sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = jobs.id)`.as("confirmed_by"),
       sql<number>`(select count(*) from counter_offers x where x.job_id = jobs.id and x.state = 'proposed')`.as("offers"),

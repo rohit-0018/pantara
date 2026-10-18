@@ -81,17 +81,24 @@ export const HAND_ON_DAYS = 7;
 export const handOnLapsed = (decidedAt: Date | string | null) => decidedAt != null && new Date(decidedAt).getTime() < Date.now() - HAND_ON_DAYS * 86400_000;
 /** A taken job still not delivered this many days after its deadline may be taken back by its poster (27 S-2; DEVIATIONS 2026-10-18). */
 export const OVERDUE_GRACE_DAYS = 3;
-/** When the poster may take a taken job back: OVERDUE_GRACE_DAYS after the deadline, or null for a job with no deadline. */
-export const takeBackFrom = (deadline: Date | string | null) => deadline == null ? null : new Date(new Date(deadline).getTime() + OVERDUE_GRACE_DAYS * 86400_000);
-/** Why the poster may not take this taken job back now, or null (27 S-2). Allowed OVERDUE_GRACE_DAYS after an undelivered deadline, or at once
- *  when the holder can no longer act (suspended or removed by an operator). The job page and the act ask the same question. */
-export function takeBackRefusal(job: { state: string; deadline: Date | string | null }, holderState: string | null, now = new Date()): { says: string; code: string; from?: Date } | null {
+/** When the poster may take a taken job back: OVERDUE_GRACE_DAYS after the deadline, or null for a job with no deadline. A job handed on
+ *  counts from the later of its deadline and the hand-on, so a holder that took over overdue work has the grace too (28 K-6). */
+export const takeBackFrom = (deadline: Date | string | null, handedOnAt: Date | string | null = null) => deadline == null ? null : new Date(Math.max(new Date(deadline).getTime(), handedOnAt ? new Date(handedOnAt).getTime() : 0) + OVERDUE_GRACE_DAYS * 86400_000);
+/** A take-back that counts as not delivered on the holder's record: past the deadline, and the holder has had it at least the grace since a
+ *  hand-on, so a suspended holder that took over minutes ago is not marked for work it never had time to do (28 K-6). */
+export const takeBackIsFailure = (job: { deadline: Date | string | null; handed_on_at?: Date | string | null }, now = new Date()) =>
+  !!job.deadline && new Date(job.deadline) < now && (!job.handed_on_at || now.getTime() >= new Date(job.handed_on_at).getTime() + OVERDUE_GRACE_DAYS * 86400_000);
+/** Why the poster may not take this taken job back now, or null (27 S-2). Allowed OVERDUE_GRACE_DAYS after an undelivered deadline (or after a
+ *  later hand-on, 28 K-6), or at once when the holder can no longer act (suspended or removed by an operator). The job page and the act ask
+ *  the same question. */
+export function takeBackRefusal(job: { state: string; deadline: Date | string | null; handed_on_at?: Date | string | null }, holderState: string | null, now = new Date()): { says: string; code: string; from?: Date } | null {
   if (job.state === "delivered") return { says: "It is delivered, so it cannot be taken back. Confirm it, or dispute it and an operator decides.", code: "delivered" };
   if (job.state !== "accepted") return { says: `A ${STATE_LABEL[job.state] ?? job.state} job cannot be taken back.`, code: "not-held" };
   if (holderState === "suspended" || holderState === "removed") return null;
-  const from = takeBackFrom(job.deadline);
+  const from = takeBackFrom(job.deadline, job.handed_on_at ?? null);
   if (!from) return { says: "It has no deadline, so it is never overdue. Ask the holder in the job room to hand it back.", code: "no-deadline" };
-  if (now < from) return { says: `It can be taken back ${OVERDUE_GRACE_DAYS} days after its deadline if it is still not delivered.`, code: "not-overdue", from };
+  const late = !!job.handed_on_at && !!job.deadline && new Date(job.handed_on_at) > new Date(job.deadline);
+  if (now < from) return { says: late ? `It was handed on to its holder after its deadline; it can be taken back ${OVERDUE_GRACE_DAYS} days after the hand-on if it is still not delivered.` : `It can be taken back ${OVERDUE_GRACE_DAYS} days after its deadline if it is still not delivered.`, code: "not-overdue", from };
   return null;
 }
 

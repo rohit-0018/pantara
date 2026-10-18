@@ -8,7 +8,7 @@ import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
 import { fmtDate } from "@/core/when";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
@@ -62,7 +62,7 @@ export const takeBack = defineAct({
     const holder = job.holder_company_id ? await tx.selectFrom("companies").select(["name", "state"]).where("id", "=", job.holder_company_id).executeTakeFirst() : null;
     const no = takeBackRefusal(job, holder?.state ?? null);
     if (no) throw new Refused(no.from ? `${no.says} That is from ${fmtDate(no.from, actor.settings)}.` : no.says, no.code);
-    const overdue = !!job.deadline && job.deadline.getTime() < Date.now();
+    const overdue = takeBackIsFailure(job); // a holder that took it over within the grace is not marked for it (28 K-6)
     await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
     await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", job.holder_company_id!).execute();
     await closeHandOns(tx, job, "The poster took the job back.");
@@ -192,7 +192,7 @@ export const withdrawHandOn = defineAct({
 /** The holder changes: the job room follows it, and the previous holder's ticks go with it (review C4). The new holder reads the room
  *  only from now: the earlier talk between the poster and the previous holder, and its attachments, stay theirs (24 E-4). */
 async function handOver(tx: Tx, jobId: string, h: { from_company_id: string; to_company_id: string }, now: Date) {
-  await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now }).where("id", "=", jobId).execute();
+  await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now, handed_on_at: now }).where("id", "=", jobId).execute(); // the take-back clock starts again (28 K-6)
   const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", jobId).executeTakeFirst();
   if (room) {
     await tx.updateTable("conversation_members").set({ left_at: now }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
