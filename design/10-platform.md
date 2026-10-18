@@ -65,6 +65,17 @@ production when a `*` is missing, printing the names.
   the source, records duration and result in `settings_kv('ops','last_restore_drill')`,
   shown on `/ops/platform`. The first drill is run by hand in week 1 and its timing written
   in `DEVIATIONS.md`'s platform notes.
+- As built (24 §1, L-10, L-12, L-13): dumps live in `DISK_DIR/../backups/<database>/`, one
+  folder per database, so a test or journey server on the same disk never restores dev's
+  dump. `pg_dump` runs on a snapshot exported from a repeatable-read transaction, and a
+  `<dump>.manifest.json` beside it records that snapshot's `schema_migrations` versions and
+  the ten row counts. The drill compares the restored database with the **manifest** (the
+  same migrations as a set, the same counts exactly), never with live, which the 03:15 sweep
+  and new activity have moved on; a dump without a manifest falls back to "restored never
+  exceeds live". With no file named, a newest dump older than 26 h fails the drill with
+  "the newest backup is N h old". Both directions stream (pg_dump → AES-GCM → file; file →
+  decipher → `pg_restore` stdin): no whole dump in memory, no decrypted dump on disk. The
+  `<db>_drill` database is dropped in a `finally`.
 
 ## Logs, errors, metrics (SPEC §Platform · 9, 20)
 
@@ -86,6 +97,21 @@ production when a `*` is missing, printing the names.
   long-running host; both call `core/jobs.ts::runOnce()`.
 - Schedules are rows; the tick enqueues due schedules as jobs. Job handlers are idempotent
   by design (they check the target's state first).
+- As built (24 L-4, L-5–L-8, L-11, L-22, L-25): cron hours and weekdays are **Europe/London**
+  wall-clock time ("30 2 * * *" is 02:30 UK time all year; a time the spring change skips
+  runs an hour on, once). `price_stats_daily.day` stays a UTC date. Each schedule is claimed
+  by a conditional update on the `last_run_at` it was read with and enqueued in the same
+  transaction, so overlapping ticks enqueue it once; a schedule with no `last_run_at` (and
+  `seed:system` seeds now) waits for its next occurrence instead of firing on the first tick.
+  A step past its 40 s budget is not re-queued: the runner stops waiting, a 30 s heartbeat
+  keeps `locked_at` fresh, and the outcome is written when the handler really ends (a dead
+  process lets the 10-minute stale-lock rule hand the row on). The outbox claims rows
+  (`state='sending'`, `FOR UPDATE SKIP LOCKED`, a 10-minute lease) before sending; a
+  transient failure waits 1 m, 5 m, 30 m, 2 h, 12 h (`next_attempt_at`); a missing template
+  or a 4xx other than 429 fails at once; a code mail older than its code is dropped. The
+  digest marks notices `where digested_at is null` and mails only the rows it marked.
+  `core.sweep` keeps done queue rows 30 days (failed ones stay), read notices 180 days,
+  sent or failed mail 90 days (13 B10), rate attempts 31 days.
 
 ## Journeys (Playwright)
 
