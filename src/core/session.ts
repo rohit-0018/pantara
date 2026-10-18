@@ -104,10 +104,14 @@ export async function revokeCompanySessions(t: Tx, personId: string, companyId: 
   else await q.set({ company_id: null, revoked_at: new Date(), revoked_reason: reason }).execute();
 }
 
+/** The cookie goes over plain HTTP only to a local address: judged from APP_URL, not APP_ENV, which defaults to "local" and so left a deploy
+ *  that forgot it sending the session without Secure (25 I-7). The name stays (no __Host- prefix): it would need Secure on localhost too. */
+export const insecureLocal = (appUrl: string) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(appUrl);
+
 export function cookieOptions() {
   return {
     httpOnly: true, sameSite: "lax" as const, path: "/",
-    secure: env().APP_ENV !== "local" && env().APP_ENV !== "test",
+    secure: !insecureLocal(env().APP_URL),
     maxAge: SESSION_DAYS * 86400,
   };
 }

@@ -11,13 +11,46 @@ let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
 
 
-/** SSRF guard (design/07 §risks): http(s) only, public addresses only, five redirects, one megabyte, ten seconds. */
-const PRIVATE_V4 = [/^10\./, /^127\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^0\./, /^169\.254\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^224\./, /^255\./];
-const PRIVATE_V6 = [/^::1$/, /^::$/, /^f[cd]/i, /^fe[89ab]/i, /^64:ff9b:/i];
-function isPrivate(address: string): boolean {
-  const v4 = address.toLowerCase().replace(/^::ffff:/, ""); // a mapped IPv4 is judged as IPv4
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return PRIVATE_V4.some((p) => p.test(v4));
-  return PRIVATE_V6.some((p) => p.test(address));
+/** SSRF guard (design/07 §risks): http(s) only, public addresses only, five redirects, one megabyte, ten seconds. An address is public only
+ *  outside every special-use block (IANA registries): private, loopback, link-local, CGNAT, benchmarking (198.18/15), IETF protocol
+ *  (192.0.0/24), documentation, 6to4 relay, multicast (224/4), reserved (240/4) and broadcast; for IPv6 only global unicast (2000::/3)
+ *  outside Teredo/ORCHID/benchmarking (2001::/23), documentation and 6to4 (2002::/16, which carries an IPv4 of its own), with a mapped or
+ *  compatible IPv4 judged as IPv4 (25 I-6). */
+const SPECIAL_V4: [string, number][] = [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+  ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4]];
+const v4int = (a: string) => a.split(".").reduce((n, p) => n * 256 + Number(p), 0);
+function privateV4(a: string): boolean {
+  const parts = a.split(".");
+  if (parts.length !== 4 || parts.some((p) => !/^\d{1,3}$/.test(p) || Number(p) > 255)) return true; // not a dotted quad: not judged public
+  const n = v4int(a);
+  return SPECIAL_V4.some(([base, bits]) => Math.floor(n / 2 ** (32 - bits)) === Math.floor(v4int(base) / 2 ** (32 - bits)));
+}
+/** An IPv6 address as eight 16-bit groups, an embedded dotted IPv4 tail included; null when it does not parse. */
+function v6groups(a: string): number[] | null {
+  let s = a.toLowerCase().replace(/%.*$/, "");
+  const tail = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (tail) { const n = v4int(tail[1]!); s = `${s.slice(0, -tail[1]!.length)}${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`; }
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [], rest = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const fill = halves.length === 2 ? 8 - head.length - rest.length : 0;
+  const all = [...head, ...Array(Math.max(fill, 0)).fill("0"), ...rest];
+  if (all.length !== 8 || all.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return all.map((g) => parseInt(g, 16));
+}
+export function isPrivate(address: string): boolean {
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(address)) return privateV4(address);
+  const g = v6groups(address);
+  if (!g) return true;
+  const zeroTo = (i: number) => g.slice(0, i).every((x) => x === 0);
+  if (zeroTo(5) && (g[5] === 0xffff || (g[5] === 0 && (g[6]! | g[7]!) !== 0 && g[6]! !== 0))) // ::ffff:a.b.c.d (mapped), ::a.b.c.d (compatible)
+    return privateV4(`${g[6]! >> 8}.${g[6]! & 255}.${g[7]! >> 8}.${g[7]! & 255}`);
+  if (g[0]! < 0x2000 || g[0]! > 0x3fff) return true; // ::, ::1, 64:ff9b::/96 (NAT64), 100::/64, fc00::/7, fe80::/10, ff00::/8 … all outside global unicast
+  if (g[0] === 0x2001 && g[1]! < 0x0200) return true; // 2001::/23: Teredo, benchmarking, ORCHID
+  if (g[0] === 0x2001 && g[1] === 0x0db8) return true; // documentation
+  if (g[0] === 0x2002) return true; // 6to4
+  if (g[0] === 0x3fff && g[1]! < 0x1000) return true; // 3fff::/20 documentation
+  return false;
 }
 
 /** Resolve once and judge every address; the fetch then uses that very address, so a second DNS answer cannot point elsewhere. */
