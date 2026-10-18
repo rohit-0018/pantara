@@ -5,12 +5,14 @@ const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().re
 
 export const HoldIdInput = z.object({ holdId: z.string().uuid() });
 export const RecordRefInput = z.object({ holdId: z.string().uuid(), reference: z.string().trim().min(2).max(120) });
+// by the frozen hold, or by the disputed job: a job with nothing held is decided too (27 S-1)
 export const DecideDisputeInput = z.object({
-  holdId: z.string().uuid(),
+  holdId: z.string().uuid().optional(),
+  jobId: z.string().uuid().optional(),
   decision: z.enum(["release", "refund", "split"]),
   payeeMinor: minor.optional(),
   reason: z.string().trim().min(3, "Write the reason; both parties see it.").max(2000),
-});
+}).refine((v) => !!v.holdId || !!v.jobId, { message: "Say which dispute.", path: ["jobId"] });
 export const AddDestinationInput = z.object({
   rail: z.enum(["manual", "stripe"]).default("manual"),
   label: z.string().trim().min(1).max(80),

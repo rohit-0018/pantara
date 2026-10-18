@@ -23,6 +23,11 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
+  else if (d && (!hold || ["pending", "cancelled"].includes(hold.state))) { // decided with nothing held: whose account stands, no money (27 S-1)
+    const why = d.reason.replace(/[.!?]+$/, "");
+    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
+      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : `${holder}'s`} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
+  }
   else if (d && hold) {
     const back = BigInt(hold.amount) - (hold.payee_minor != null ? BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0) : 0n);
     const landed = !!hold.rail_release_ref;
@@ -69,7 +74,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
       break;
     case "disputed":
-      text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. An operator decides: release, refund or split; both sides are told. Nothing to do here; add anything new in the room.</>;
+      text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. {hold && ["held", "frozen"].includes(hold.state) ? "An operator decides: release, refund or split" : me ? "Nothing is held on it; an operator decides whose account of the work stands" : "An operator decides it"}; both sides are told. Nothing to do here; add anything new in the room.</>;
       break;
     case "handed_back":
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>

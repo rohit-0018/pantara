@@ -263,6 +263,8 @@ export const dispute = defineAct({
     await closeHandOns(tx, job, "The job is disputed.");
     const ev = await emit({ name: "job.disputed", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id } });
     await notifyCompany(tx, job.holder_company_id!, { category: "jobs", kind: "job.disputed", title: `${job.code} is disputed · ${job.title.slice(0, 40)}`, body: input.reason, href: `/jobs/${job.code}`, names: [job.title], quoted: true, eventId: ev.id }); // 26 N-26
-    return did("Disputed with your reason. Held funds stay frozen until an operator decides.", { href: `/jobs/${job.code}` });
+    // frozen money is said only when money is held: with nothing held the operator decides whose account stands (27 S-1)
+    const held = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "=", "frozen").executeTakeFirst();
+    return did(held ? "Disputed with your reason. The held money stays frozen until an operator decides." : "Disputed with your reason. Nothing is held on this job; an operator reads both sides and decides whose account of the work stands.", { href: `/jobs/${job.code}` });
   },
 });

@@ -10,6 +10,7 @@ import { enqueue } from "@/core/jobs";
 import { feeFor, fmt } from "@/core/money";
 import { emitEvent } from "@/core/events";
 import type { Tx } from "@/core/db/client";
+import type { Actor } from "@/core/session";
 import { RecordRefInput, DecideDisputeInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
 import { lockJobOfHold } from "./fund";
@@ -134,13 +135,50 @@ export const recordRefund = defineAct({
 /** What a refund decision leaves in jobs.withdrawn_reason, which every viewer of the job reads. */
 export const DECIDED_LINE = "Closed by an operator's decision on a dispute.";
 
+/** A dispute on a job with no money held (no hold, a hold never funded, or "paid outside"): the operator decides whose account of the
+ *  work stands and the job ends on it; no ledger moves (27 S-1). release = the holder's account (confirmed by the operator), refund = the
+ *  poster's (closed as not delivered; a hold never funded is cancelled). Both are decided_by_operator, as the money path is (0024). */
+async function decideWithoutMoney({ input, actor, tx, emit }: { input: { jobId?: string; decision: "release" | "refund" | "split"; reason: string }; actor: Actor; tx: Tx; emit: Emit }, job: { id: string; code: string; company_id: string; holder_company_id: string | null }) {
+  if (input.decision === "split") throw new Refused("Nothing is held on this job, so there is nothing to split. Decide whose account of the work stands: the holder's or the poster's.", "nothing-held");
+  const unfunded = await tx.selectFrom("holds").select(["id", "amount", "currency"]).where("job_id", "=", job.id).where("state", "=", "pending").executeTakeFirst();
+  if (input.decision === "refund") {
+    await tx.updateTable("jobs").set({ state: "handed_back", decided_by_operator: true, withdrawn_reason: DECIDED_LINE }).where("id", "=", job.id).execute();
+    if (unfunded) await refundIntent(tx, unfunded.id, emit, `dispute: ${input.reason}`); // pending → cancelled: nothing was paid in
+  } else {
+    await tx.updateTable("jobs").set({ state: "confirmed", confirmed_at: new Date(), decided_by_operator: true }).where("id", "=", job.id).execute();
+  }
+  await audit(tx, actor, "money.decideDispute", "job", job.id, input.reason, { decision: input.decision, noMoney: true });
+  const ev = await emit({ name: "dispute.decided", subjectType: "job", subjectId: job.id, data: { code: job.code, holdId: null, decision: input.decision, payeeMinor: null, reason: input.reason, noMoney: true } });
+  const names = await tx.selectFrom("companies").select(["id", "name"]).where("id", "in", [job.company_id, ...(job.holder_company_id ? [job.holder_company_id] : [])]).execute();
+  const nameOf = (id: string | null) => names.find((n) => n.id === id)?.name ?? "the other side";
+  const outcome = input.decision === "release"
+    ? `${nameOf(job.holder_company_id)}'s account of the work stands: the job is closed as delivered${unfunded ? `, and the ${fmt(unfunded.amount, unfunded.currency)} hold is still to be paid in` : ""}`
+    : `${nameOf(job.company_id)}'s account of the work stands: the job is closed as not delivered`;
+  for (const c of [job.company_id, job.holder_company_id].filter((x): x is string => !!x)) {
+    await notifyCompany(tx, c, { category: "jobs", kind: "dispute.decided", title: `${job.code}: the dispute was decided`, body: `${outcome}. No money was held through Pantara, so none moves. The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${job.code}`, eventId: ev.id });
+  }
+  return did(`Decided: ${input.decision === "release" ? "the holder's account stands" : "the poster's account stands"}. Nothing was held, so no money moves. Both parties are told why.`, { href: "/ops/money" });
+}
+
 export const decideDispute = defineAct({
   name: "money.decideDispute",
   input: DecideDisputeInput,
   requires: "operator",
   async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
-    const h = await lockHold(tx, input.holdId);
+    let holdId = input.holdId;
+    if (!holdId) {
+      // by the job: the operator queue lists disputed jobs, money held or not (27 S-1)
+      const job = await tx.selectFrom("jobs").select(["id", "code", "state", "company_id", "holder_company_id"]).where("id", "=", input.jobId!).forUpdate().executeTakeFirst();
+      if (!job) throw new Refused("No such job.", "not-found");
+      if (job.state !== "disputed") throw new Refused(`That job is ${job.state}, not disputed.`, "not-disputed");
+      const money = await tx.selectFrom("holds").select(["id", "state"]).where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).executeTakeFirst();
+      if (!money) return decideWithoutMoney({ input, actor, tx, emit }, job);
+      // funded after the dispute was opened: it is frozen now, as it would have been had it been held then
+      if (money.state === "held") await tx.updateTable("holds").set({ state: "frozen" }).where("id", "=", money.id).execute();
+      holdId = money.id;
+    }
+    const h = await lockHold(tx, holdId);
     if (h.state !== "frozen") throw new Refused(`That hold is ${h.state}, not frozen by a dispute.`, "not-frozen");
     const amount = BigInt(h.amount);
     if (input.decision === "split") {

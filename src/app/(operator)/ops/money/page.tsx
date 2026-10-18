@@ -40,7 +40,7 @@ export default async function OpsMoney() {
   const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "The payer opened the payment instructions; nobody has said the money was sent. Look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
-    { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length, says: "Frozen by a disagreement. Read the job and its room, then release, refund or split. Both sides see your reason." },
+    { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length + q.disputedJobs.length, says: "The poster disputed a delivery. Read the job and its room, then decide: with money frozen, release, refund or split; with nothing held, whose account of the work stands. Both sides see your reason." },
     { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
     { id: "payouts", title: "Payouts asked for", hue: "#0a6e40", n: q.payouts.length, says: "A company asked to take its available balance out. Send it to the named account, then record it." },
@@ -80,6 +80,20 @@ export default async function OpsMoney() {
             <Field label="Reason (both parties see it)"><Textarea name="reason" rows={2} className="min-h-[72px]" required /></Field>
           </ActForm>
         </Item>))}</section>}
+      {q.disputedJobs.length > 0 && <section className="grid gap-3">{q.disputes.length === 0 && <div id="disputes" className="scroll-mt-6">{head("disputes")}</div>}{q.disputedJobs.map((j) => {
+        const held = j.hold_state === "held"; // funded after the dispute opened: decided as frozen money (27 S-1)
+        return (
+        <Item key={j.id} hue={sec("disputes").hue} amount={held ? j.holdAmount! : j.price} currency={j.currency} top={<><Mono className="whitespace-nowrap">{j.code}</Mono> · <Link className="underline" href={`/jobs/${j.code}`}>{j.title}</Link></>}
+          line={<>{j.poster_name} disputed {j.holder_name ?? "the holder"}{"'"}s delivery · {held ? "money held" : j.hold_state === "pending" ? "hold never funded: nothing held" : "nothing held through Pantara"}{j.reason && <> · {j.reason}</>}</>}
+          todo={held ? <>open <Link className="underline" href={`/jobs/${j.code}`}>the job</Link> and its room, then release, refund or split.</> : <>open <Link className="underline" href={`/jobs/${j.code}`}>the job</Link> and its room, then say whose account of the work stands. No money moves.</>}>
+          <ActForm action={decideDisputeAction} submit="Decide" tone="dark" className="grid md:grid-cols-[220px_200px_minmax(0,1fr)] gap-3 items-start">
+            <input type="hidden" name="jobId" value={j.id} />
+            <Field label="Decision">{held ? <Select name="decision"><option value="release">Release to the payee</option><option value="refund">Refund the payer</option><option value="split">Split</option></Select>
+              : <Select name="decision"><option value="release">The holder{"'"}s account stands: closed as delivered</option><option value="refund">The poster{"'"}s account stands: closed as not delivered</option></Select>}</Field>
+            {held ? <Field label="Payee's share if split"><Input name="payee" inputMode="decimal" placeholder="e.g. 400" /></Field> : <span />}
+            <Field label="Reason (both parties see it)"><Textarea name="reason" rows={2} className="min-h-[72px]" required /></Field>
+          </ActForm>
+        </Item>); })}</section>}
 
       {q.releases.length > 0 && <section id="releases" className="grid gap-3 scroll-mt-6">{head("releases")}{q.releases.map((h) => (
         <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`confirm it into ${h.payee_name ?? "the payee"}'s balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>

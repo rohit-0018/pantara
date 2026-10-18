@@ -40,7 +40,7 @@ export default async function OpsHome() {
     ...(usdc || env().USDC_TREASURY_ADDRESS ? [] : [{ label: "USDC address to publish", n: 1, href: "/ops/settings", says: "Payers funding a USDC job see no address to send to. Publish it on Host settings." }]),
     { label: "Transfers to look for", n: step("claimed")?.n ?? 0, href: "/ops/money", says: "A payer has the payment instructions. Nothing is held until money arrives and you confirm it." },
     { label: "Money to confirm or send", n: (step("to_send")?.n ?? 0) + b.payouts.n, href: "/ops/money", says: "Releases to confirm into balances; refunds and payouts to send to a bank, each with its reference." },
-    { label: "Disputes to decide", n: step("frozen")?.n ?? 0, href: "/ops/money", says: "Money frozen by a disagreement. Only you can release, refund or split it." },
+    { label: "Disputes to decide", n: b.jobs.disputed ?? 0, href: "/ops/money#disputes", says: "A poster disputed a delivery, money held or not. Only you can decide it: release, refund or split, or whose account stands when nothing is held." }, // every disputed job, not only frozen holds (27 S-1)
     { label: "Identity checks", n: c.pendingChecks, href: "/ops/checks", says: "A person or company sent proof. Pass or fail it. Some fields need a pass before anyone can hold a job." },
     { label: "Reports and appeals", n: b.reports + b.appeals, href: "/ops/reports", says: "Members reported a job, post or company, or appealed a decision." },
     { label: "Tickets", n: c.openTickets, href: "/ops/tickets", says: "Questions members sent to support. Your answer goes to their inbox and email." },
