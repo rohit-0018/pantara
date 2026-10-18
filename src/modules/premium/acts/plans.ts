@@ -13,7 +13,7 @@ import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { notify } from "@/core/notify";
 import { platformText } from "@/modules/admin/queries";
-import { creditBalance } from "@/core/ports/engine";
+import { creditBalance, settleCreditsToPlan } from "@/core/ports/engine";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
 export const subscribe = defineAct({
@@ -26,8 +26,17 @@ export const subscribe = defineAct({
     const current = await tx.selectFrom("companies").select("plan").where("id", "=", actor.companyId!).executeTakeFirstOrThrow();
     if (current.plan === plan.code) throw new Refused(`You are already on ${plan.name}.`, "same-plan");
     if (plan.code === "standard") {
+      // choosing Standard is cancelling: a paid month runs to its end, as Cancel does (25 T-24)
+      const live = await tx.selectFrom("subscriptions").select(["id", "period_end", "cancelled_at"]).where("company_id", "=", actor.companyId!).where("state", "=", "active").forUpdate().executeTakeFirst();
+      await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "in", ["pending", "past_due"]).execute();
+      if (live?.period_end && new Date(live.period_end) > new Date()) {
+        if (!live.cancelled_at) await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", live.id).execute();
+        await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: live.id, was: current.plan, endsAt: live.period_end } });
+        return did(`Cancelled. You keep ${current.plan.charAt(0).toUpperCase()}${current.plan.slice(1)} until ${fmtDate(live.period_end)}, then you are on Standard; nothing more is charged.`, { href: "/premium" });
+      }
       await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute();
-      await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "in", ["active", "pending", "past_due"]).execute();
+      await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "=", "active").execute();
+      await settleCreditsToPlan(tx, actor.companyId!, "standard");
       await emit({ name: "plan.changed", subjectType: "company", subjectId: actor.companyId!, data: { to: "standard" } });
       return did("Back on Standard from the next request; nothing is charged.", { href: "/premium" });
     }
@@ -57,10 +66,19 @@ export const cancel = defineAct({
     may(actor, "company.manage_members", null);
     const s = await tx.selectFrom("subscriptions").selectAll().where("id", "=", input.subscriptionId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst();
     if (!s || s.state === "cancelled") throw new Refused("No live subscription to cancel.", "not-found");
+    const name = `${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)}`;
+    // a paid month is kept: the plan runs to the end of the period it was paid for, then premium.expire moves the company to Standard and
+    // settles its credits; nothing more is charged (25 T-24: the paid month ended at once, and the credits stayed at the bigger plan's)
+    if (s.state === "active" && s.period_end && new Date(s.period_end) > new Date()) {
+      if (s.cancelled_at) throw new Refused(`Already cancelled: ${name} ends on ${fmtDate(s.period_end)}.`, "already-cancelled");
+      await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", s.id).execute();
+      await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: s.id, was: s.plan_code, endsAt: s.period_end } });
+      return did(`Cancelled. You keep ${name} until ${fmtDate(s.period_end)}, the end of the month you paid for; then you are on Standard and nothing more is charged.`, { href: "/premium" });
+    }
     await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("id", "=", s.id).execute();
-    if (s.state === "active") await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute();
+    if (s.state === "active" || s.state === "past_due") { await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute(); await settleCreditsToPlan(tx, actor.companyId!, "standard"); }
     await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: s.id, was: s.plan_code } });
-    return did(s.state === "active" ? "Cancelled. You are on Standard from the next request." : "The pending change is withdrawn.", { href: "/premium" });
+    return did(s.state === "pending" ? "The pending change is withdrawn." : "Cancelled. You are on Standard from the next request.", { href: "/premium" });
   },
 });
 
@@ -72,7 +90,7 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   if (s.state === "active") return null;
   if (s.state === "cancelled") throw new Refused("It was cancelled.", "cancelled");
   const now = new Date();
-  await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000) }).where("id", "=", s.id).execute();
+  await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000), cancelled_at: null }).where("id", "=", s.id).execute();
   await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
   await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
   // an upgrade mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice;
@@ -81,7 +99,8 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   await creditBalance(tx, s.company_id); // writes this month's grant on the old plan if none yet
   const month = now.toISOString().slice(0, 7);
   const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", s.plan_code).executeTakeFirstOrThrow();
-  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", s.company_id).where("reason", "like", `grant:${month}%`).executeTakeFirstOrThrow();
+  // what this month granted, net of anything given back on a move down (settle:, 25 T-24), so a second upgrade tops up again
+  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", s.company_id).where((eb) => eb.or([eb("reason", "like", `grant:${month}%`), eb("reason", "like", `settle:${month}%`)])).executeTakeFirstOrThrow();
   const topUp = plan.credits_monthly - Number(grants.n);
   if (topUp > 0) {
     const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${s.company_id}`.execute(tx); // the ledger's sum, never the newest row's

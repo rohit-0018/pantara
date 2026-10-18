@@ -1,4 +1,5 @@
 // The map is built from real jobs for the signed-in member; reach is computed and bounded (SPEC §The network · 1–4, 6, 8, 9, U1–U3, U6).
+import { planFor } from "@/core/plans";
 import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
@@ -63,6 +64,11 @@ async function bounded(walk: (t: Tx) => Promise<void>) {
   } catch (e) {
     if ((e as { code?: string }).code !== "57014") throw e; // query_canceled: the bound did its job
   }
+}
+
+/** How many steps out the company's plan lets its network reach (plans.features.reach_depth): Standard 2, Operator and House 3 (25 T-25). */
+export async function reachDepth(companyId: string): Promise<number> {
+  return Math.min(3, Math.max(1, (await planFor(db(), companyId)).features.reach_depth));
 }
 
 /** Who is reachable within `depth` hops (≤ 3), with the hop count and one company it is reached through; bounded to 500 rows (SPEC · 3, U2). */
