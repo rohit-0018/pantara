@@ -180,6 +180,7 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
     return { ...x, delta: x.score - (prev?.score ?? 0), parts, first: i === h.length - 1 && h.length < 60 }; // recordFor reads the newest 60
   });
   const NAME = { identity: "who they are", profile: "what the record says", delivery: "work confirmed", paying: "paying" } as const;
+  const onWall = new Set(r.deliveries.map((d) => d.code));
   return (
     <div className={compact ? "grid gap-2" : "grid gap-3"}>
       {compact && <div className="flex items-baseline justify-between gap-3 flex-wrap"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">What moved it lately</h3><Link className="text-[13px] font-semibold hover:underline" href={`/record/${r.company.handle}/history`}>Every change ({h.length}) →</Link></div>}
@@ -192,7 +193,8 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
               {x.first ? <><b>The first count</b><span className="text-ink-2"> · everything on the record until then{x.cause_name && <>, worked out when this came in: {causeWords(x.cause_name)}</>}</span></>
                 : <b>{x.cause_name ? causeWords(x.cause_name) : "recounted"}</b>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}`).join(", ")}</span>}
-              {r.viewerKind === "self" && (x.cause_data as { code?: string } | null)?.code && <span className="font-mono text-[12px] text-ink-2"> · {(x.cause_data as { code?: string }).code}</span>}
+              {/* the job behind a change is named wherever the reader may see it on the wall, not only to the company itself (26 C-27) */}
+              {(() => { const code = (x.cause_data as { code?: string } | null)?.code; return code && (r.viewerKind === "self" || onWall.has(code)) ? <span className="font-mono text-[12px] text-ink-2"> · <Link className="underline" href={`/jobs/${code}`}>{code}</Link></span> : null; })()}
             </span>
             <span className="col-start-2 sm:col-start-auto text-[12px] text-ink-2 whitespace-nowrap">to <b className="text-ink">{x.score}</b> · {fmtDate(x.at, tz)}</span>
           </li>
