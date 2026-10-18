@@ -6,7 +6,7 @@ import { Room, Meta, Card, Pill, Field, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { startCheckAction } from "@/app/_actions/verification";
 import { checksFor } from "../queries";
-import { KIND_LABEL } from "../schema";
+import { KIND_LABEL, checkRef } from "../schema";
 import { stateWord } from "@/ui/labels";
 
 const WHY: Record<keyof typeof KIND_LABEL, string> = {
@@ -57,7 +57,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                   {own.map((c) => (
                     <li key={c.id}>
                       {fmtDate(c.created_at, timezone)} · {stateWord("check", c.state)}
-                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_staff ? "Pantara" : c.provider}</>}
+                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_staff ? <>a named member of Pantara&apos;s staff, check <span className="font-mono">{checkRef(c.id)}</span></> : c.provider}</>}{/* who checked is on the row, by reference: support names them on request; their name and address stay off members' screens (26 C-17, 24 E-14) */}
                       {c.state === "failed" && c.notes && <> · {c.notes}</>}
                     </li>
                   ))}

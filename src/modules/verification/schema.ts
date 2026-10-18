@@ -21,3 +21,7 @@ export const KIND_LABEL: Record<z.infer<typeof CheckKindSchema>, string> = {
   entity: "Company check",
   investor: "Investor check",
 };
+
+/** A check's short reference, printed to the member beside "checked by Pantara staff" and to the operator beside the staff member's
+ *  address, so the person who checked is named on request without their name or address on a member's screen (26 C-17). */
+export const checkRef = (id: string) => `C-${id.replace(/-/g, "").slice(-6).toUpperCase()}`;
