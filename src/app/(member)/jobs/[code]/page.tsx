@@ -1,3 +1,4 @@
+import { JumpLink } from "@/ui/JumpLink";
 import type { Metadata } from "next";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
@@ -49,6 +50,8 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 
 /** One job, laid out as the prototype's brick: a room in the state's hue with what is left before it pays, then the record of it
  *  on the left (done, price, threads, what happened, the two ticks, where it sits) and who and what next on the right. */
+const PRIMARY = "inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold";
+
 export default async function JobPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) notFound();
@@ -203,7 +206,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · {job.state === "handed_back" ? "it stays open for what was said; they no longer hold the job" : "it opened on acceptance, with both parties"}</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {decided ? "taken by" : job.state === "handed_back" ? "handed back by" : "held by"} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
-              {primary && <div className="pt-1"><Link href={primary.href} className="inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold">{primary.label}</Link></div>}
+              {primary && <div className="pt-1">{primary.href.startsWith("#") ? <JumpLink href={primary.href as `#${string}`} className={PRIMARY}>{primary.label}</JumpLink> : <Link href={primary.href} className={PRIMARY}>{primary.label}</Link>}</div>}
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
               <Money minor={job.price} currency={job.currency} size={44} weight={800} tone={sh.deep} className="font-display" />
@@ -405,7 +408,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </dl>
           </Card>
 
-          <Card tone="soft" id="act" className="grid gap-3 scroll-mt-24">
+          <Card tone="soft" id="act" tabIndex={-1} className="grid gap-3 scroll-mt-24">
             <Label tone="var(--color-brand-ink)">Your options</Label>
             {step && (job.state === "open" ? !job.viewerIsPoster : job.state === "accepted" && job.viewerIsHolder) && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, job.state !== "open")}</p>}
             <JobControls job={job} actor={actor} acceptGate={acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />

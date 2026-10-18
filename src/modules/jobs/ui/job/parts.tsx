@@ -5,8 +5,8 @@ import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
-export function Card({ children, className, id, tone = "surface" }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft" }) {
-  return <div id={id} className={clsx("rounded-[20px] p-5 min-w-0", tone === "surface" ? "bg-surface" : tone === "sunk" ? "bg-sunk" : "bg-brand-soft", className)}>{children}</div>;
+export function Card({ children, className, id, tone = "surface", tabIndex }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft"; /** -1 on a card a link on the page jumps to (25 X-10) */ tabIndex?: number }) {
+  return <div id={id} tabIndex={tabIndex} className={clsx("rounded-[20px] p-5 min-w-0", tone === "surface" ? "bg-surface" : tone === "sunk" ? "bg-sunk" : "bg-brand-soft", className)}>{children}</div>;
 }
 
 /** A section of the left column: a heading with its claim, then its cards. */
