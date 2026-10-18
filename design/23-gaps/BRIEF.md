@@ -10,7 +10,7 @@ Rules:
 - DML only inside acts (contract test). Routes/pages don't query the DB directly; use module queries.
 - If you add a migration, use ONLY the number assigned to you, with up+down files, and hand-edit src/core/db/types.ts.
 - Match surrounding code style (dense one-liners, short comments citing SPEC §/gap id).
-- Never put Dotstrix/JetBit/Acme/smat@ in anything.
+- Never put foreign company names or the internal support address in anything (see project memory).
 - Commit on your branch in small commits (message ends naming the gap ids). Don't merge, don't push, don't deploy.
 - If a gap is really a client decision or too big, skip it and say why.
 Finish with: branch name, commits, gaps fixed / skipped (why), tests added, anything the lead must know (migrations, renamed exports).
