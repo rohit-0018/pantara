@@ -16,8 +16,12 @@ registerJob("prices.snapshot", async () => {
   }
 });
 
-registerJob("alerts.evaluate", async () => {
-  const alerts = await db().selectFrom("price_alerts").selectAll().execute();
+/** Alerts per step; the queue's cursor carries the rest (24 L-14). */
+export const ALERT_BATCH = 200;
+
+registerJob("alerts.evaluate", async (_payload, { cursor }) => {
+  const after = typeof cursor === "string" ? cursor : null;
+  const alerts = await db().selectFrom("price_alerts").selectAll().$if(after !== null, (q) => q.where("id", ">", after!)).orderBy("id").limit(ALERT_BATCH).execute();
   const cache = new Map<string, Awaited<ReturnType<typeof stats>>>();
   for (const a of alerts) {
     const key = a.currency;
@@ -30,11 +34,14 @@ registerJob("alerts.evaluate", async () => {
     const was = a.last_value === null ? null : BigInt(a.last_value);
     const wasCrossed = was === null ? false : a.direction === "above" ? was > threshold : was < threshold;
     await tx(async (t) => {
-      await t.updateTable("price_alerts").set({ last_value: value, ...(crossed && !wasCrossed ? { last_fired_at: new Date() } : {}) }).where("id", "=", a.id).execute();
-      if (crossed && !wasCrossed) {
+      // claimed against the value it was read with: two runs at once fire one alert, not two (24 L-14, L-4)
+      const won = await t.updateTable("price_alerts").set({ last_value: value, ...(crossed && !wasCrossed ? { last_fired_at: new Date() } : {}) }).where("id", "=", a.id)
+        .where((eb) => (a.last_value === null ? eb("last_value", "is", null) : eb("last_value", "=", a.last_value))).executeTakeFirst();
+      if (crossed && !wasCrossed && Number(won.numUpdatedRows)) {
         const f = await t.selectFrom("fields").select("name").where("id", "=", a.field_id).executeTakeFirstOrThrow();
         await notify(t, { personId: a.person_id, companyId: a.company_id, category: "system", kind: "price.alert", title: `${f.name} ${a.metric} is ${fmt(value, a.currency)}, ${a.direction} your ${fmt(threshold, a.currency)}`, href: `/prices?field=${a.field_id}` });
       }
     });
   }
+  return alerts.length < ALERT_BATCH ? { done: true } : { done: false, cursor: alerts[alerts.length - 1]!.id };
 });
