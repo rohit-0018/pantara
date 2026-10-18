@@ -36,7 +36,7 @@ export async function postFromTemplateAction(_: Outcome | null, d: FormData): Pr
 // ── the moves a job allows; the same actions serve /jobs/[code] and /work (SPEC §The work list · 5, U2) ──
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "@/modules/jobs/acts/accept";
 import { ask, answer } from "@/modules/jobs/acts/questions";
-import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
+import { handBack, proposeHandOn, decideHandOn, respondToHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
 
 export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
@@ -54,6 +54,7 @@ export async function answerAction(_: Outcome | null, d: FormData): Promise<Outc
 export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
 export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
+export async function respondHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
 export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function tickCriterionAction(_: Outcome | null, d: FormData): Promise<Outcome> { return tickCriterion({ jobId: str(d, "jobId"), criterion: Number(str(d, "criterion")), on: str(d, "on") === "1" }); }
 export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }

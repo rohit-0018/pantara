@@ -344,6 +344,8 @@ export interface HandleHistory {
 }
 
 export interface HandOns {
+  answered_at: Timestamp | null;
+  answered_by: string | null;
   created_at: Generated<Timestamp>;
   decided_at: Timestamp | null;
   decided_by: string | null;
