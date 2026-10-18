@@ -70,6 +70,29 @@ describe("joining from an invitation at sign-up (27 P-8)", () => {
   });
 });
 
+describe("joining as a manager from an emailed invitation (27 R-1)", () => {
+  it("join then verify: every owner is told who joined and as what; the newcomer is not told about themselves", async () => {
+    const owner = await makePerson(); const second = await makePerson();
+    const co = await makeCompany(owner.id, { name: `R1 Works ${uuidv7().slice(-6)}` });
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: second.id, company_id: co.id, role: "owner" }).execute();
+    const email = `r1-${uuidv7().slice(-10)}@example.test`;
+    expect((await inviteMember({ email, role: "manager" }, { actor: await actorFor(owner.id, co.id, "owner") })).ok).toBe(true);
+    const token = ((await outbox(email)).find((m) => m.template === "member-invite")!.data as { token: string }).token;
+    const out = await join({ email, password: "a-long-enough-password-1", personName: "Mia Mate", memberInviteToken: token, device }, { actor: null });
+    if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
+    // nothing is said before the address is proved: the seat is only held
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", owner.id).where("kind", "=", "member.joined").execute()).toEqual([]);
+    const v = await verifyEmail({ code: (await lastCodeFor(out.shows.personId, "verify"))! }, { actor: (await actorForToken(out.shows.sessionToken))! });
+    expect(v.ok && v.says).toContain("as manager");
+    for (const who of [owner.id, second.id]) {
+      const told = await db().selectFrom("notifications").select(["title", "href"]).where("person_id", "=", who).where("kind", "=", "member.joined").execute();
+      expect(told).toEqual([{ title: expect.stringMatching(/^Mia Mate joined R1 Works .+ as manager$/), href: "/settings#people" }]);
+    }
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", out.shows.personId).where("kind", "=", "member.joined").execute()).toEqual([]);
+    expect(await db().selectFrom("memberships").select("role").where("person_id", "=", out.shows.personId).where("company_id", "=", co.id).executeTakeFirstOrThrow()).toEqual({ role: "manager" });
+  });
+});
+
 describe("a dead invite link says so on load (27 P-10)", () => {
   it("used up, withdrawn and unknown codes each have their sentence before the form; a working one has none", async () => {
     const op = await makePerson({ operator: true });
