@@ -16,7 +16,7 @@ import { withdraw, edit } from "@/modules/jobs/acts/post";
 import { fundHold, confirmReceipt } from "../acts/fund";
 import { recordRelease, recordRefund, decideDispute, DECIDED_LINE } from "../acts/settle";
 import { typicalPrice, stats, jobsBehind } from "@/modules/prices/queries";
-import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
+import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
 import { processWebhook, sweepWebhooks } from "../jobs";
@@ -315,6 +315,31 @@ describe("held funds on the manual rail", () => {
     expect((await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "payout.settled").executeTakeFirstOrThrow()).title).toBe("Your payout of £900 was paid out"); // a sentence, not "payout settled" (26 N-19)
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
     await balanced();
+  });
+
+  it("removing a destination: only a live one of your own, never while a payout to it is on its way; a manager is told payouts are the owner's (26 Q-2, Q-24, Q-26)", async () => {
+    // @spec §People inside a company (manager posts, accepts, messages); design/26-gaps/quality Q-2, Q-26
+    await fields();
+    const poster = await company(); const holder = await company(); const other = await company();
+    const dest = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
+    const manager = await actorFor(holder.p.id, holder.co.id, "manager");
+    for (const o of [await addPayoutDestination({ label: "Mine", currency: "GBP", details: "11-22-33 44556677" }, { actor: manager }), await removePayoutDestination({ destinationId: dest }, { actor: manager }), await requestPayout({ destinationId: dest, amount: "1" }, { actor: manager })])
+      expect(o).toMatchObject({ ok: false, code: "not-allowed", says: "Only an owner can manage payouts and where money is paid." });
+    expect(await removePayoutDestination({ destinationId: dest }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" }); // someone else's
+    expect(await removePayoutDestination({ destinationId: crypto.randomUUID() }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-found" });
+    // a payout requested to it holds it in place until that payout is done
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!; const op = await operator();
+    await fundHold({ holdId: hold.id }, { actor: poster.actor }); await confirmReceipt({ holdId: hold.id, reference: "R-RM" }, { actor: op });
+    await deliver({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
+    await recordRelease({ holdId: hold.id, reference: "TRF-RM" }, { actor: op });
+    const p = shows(await requestPayout({ destinationId: dest, amount: "1000" }, { actor: holder.actor })).payoutId;
+    expect(await removePayoutDestination({ destinationId: dest }, { actor: holder.actor })).toMatchObject({ ok: false, code: "payout-open" });
+    await recordPayout({ payoutId: p, reference: "PO-RM", state: "settled" }, { actor: op });
+    expect(await removePayoutDestination({ destinationId: dest }, { actor: holder.actor })).toMatchObject({ ok: true });
+    expect((await db().selectFrom("payout_destinations").select("removed_at").where("id", "=", dest).executeTakeFirstOrThrow()).removed_at).not.toBeNull();
+    expect(await db().selectFrom("events").select("name").where("subject_id", "=", holder.co.id).where("name", "=", "payout_destination.removed").execute()).toHaveLength(1);
+    expect(await removePayoutDestination({ destinationId: dest }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-found" }); // already gone
   });
 });
 

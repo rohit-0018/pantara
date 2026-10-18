@@ -16,7 +16,7 @@ export const addPayoutDestination = defineAct({
   input: AddDestinationInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.manage_members", null);
+    may(actor, "company.money", null);
     const id = uuidv7();
     const masked = input.details.length > 4 ? `…${input.details.slice(-4)}` : "…";
     const railName = input.currency === "USDC" ? "usdc" : input.rail; // a wallet is not a bank account: the operator and the ledger must see USDC
@@ -31,8 +31,12 @@ export const removePayoutDestination = defineAct({
   input: DestinationIdInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.manage_members", null);
-    await tx.updateTable("payout_destinations").set({ removed_at: new Date() }).where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).execute();
+    may(actor, "company.money", null);
+    // only a live destination of this company, and never one an open payout is still being paid to (26 Q-26)
+    const open = await tx.selectFrom("payouts").select("id").where("destination_id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("state", "in", ["requested", "sent"]).limit(1).executeTakeFirst();
+    if (open) throw new Refused("A payout to this destination is still on its way. Remove it once that payout has settled or failed.", "payout-open");
+    const gone = await tx.updateTable("payout_destinations").set({ removed_at: new Date() }).where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("removed_at", "is", null).executeTakeFirst();
+    if (!Number(gone.numUpdatedRows)) throw new Refused("No such destination on your account.", "not-found");
     await emit({ name: "payout_destination.removed", subjectType: "company", subjectId: actor.companyId!, data: { destinationId: input.destinationId } });
     return did("Destination removed.", { href: "/money" });
   },
@@ -51,7 +55,7 @@ export const requestPayout = defineAct({
   input: RequestPayoutInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.manage_members", null);
+    may(actor, "company.money", null);
     const dest = await tx.selectFrom("payout_destinations").selectAll().where("id", "=", input.destinationId).where("company_id", "=", actor.companyId!).where("removed_at", "is", null).executeTakeFirst();
     if (!dest) throw new Refused("No such destination on your account.", "not-found");
     if (input.amount <= 0n) throw new Refused("Say how much.", "input");

@@ -16,7 +16,7 @@ export default async function Premium() {
   if (!actor) redirect("/enter?to=/premium");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Plans" />;
   const [all, me, holders] = await Promise.all([plans(), premiumOf(actor.companyId), capHolders(actor.companyId)]);
-  const canManage = allowed(actor, "company.manage_members", null);
+  const canManage = allowed(actor, "company.plan", null);
   const live = me.subscriptions.find((s) => s.state === "active" || s.state === "pending");
   const pendingCode = live?.state === "pending" ? live.plan_code : null;
   return (

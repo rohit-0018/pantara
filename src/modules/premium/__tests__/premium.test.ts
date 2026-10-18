@@ -58,6 +58,15 @@ describe("premium", () => {
     expect(after2.credits).toBeLessThanOrEqual(after2.plan.creditsMonthly);
   });
 
+  it("a manager is told the plan is the owner's, in those words (26 Q-2)", async () => {
+    // @spec §People inside a company: a manager posts, accepts and messages
+    const me = await company();
+    const manager = await actorFor(me.p.id, me.co.id, "manager");
+    expect(await subscribe({ plan: "operator" }, { actor: manager })).toMatchObject({ ok: false, code: "not-allowed", says: "Only an owner can change the plan." });
+    const sub = shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string };
+    expect(await cancel({ subscriptionId: sub.subscriptionId }, { actor: manager })).toMatchObject({ ok: false, code: "not-allowed", says: "Only an owner can change the plan." });
+  });
+
   it("choosing Standard mid-month is a cancel: the paid month runs out first; a second upgrade the same month tops the credits up again (25 T-24)", async () => {
     const me = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
     const first = (shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string }).subscriptionId;

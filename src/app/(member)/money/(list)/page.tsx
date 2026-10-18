@@ -33,7 +33,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
   const [d, paged] = await Promise.all([moneyBoard(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null]);
-  const canManage = allowed(actor, "company.manage_members", null);
+  const canManage = allowed(actor, "company.money", null);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page, at the first form in reading order

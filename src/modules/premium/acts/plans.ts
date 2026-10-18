@@ -21,7 +21,7 @@ export const subscribe = defineAct({
   input: SubscribeInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.manage_members", null);
+    may(actor, "company.plan", null);
     const plan = await tx.selectFrom("plans").selectAll().where("code", "=", input.plan).executeTakeFirstOrThrow();
     const current = await tx.selectFrom("companies").select("plan").where("id", "=", actor.companyId!).executeTakeFirstOrThrow();
     if (current.plan === plan.code) throw new Refused(`You are already on ${plan.name}.`, "same-plan");
@@ -63,7 +63,7 @@ export const cancel = defineAct({
   input: SubscriptionIdInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.manage_members", null);
+    may(actor, "company.plan", null);
     const s = await tx.selectFrom("subscriptions").selectAll().where("id", "=", input.subscriptionId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst();
     if (!s || s.state === "cancelled") throw new Refused("No live subscription to cancel.", "not-found");
     const name = `${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)}`;

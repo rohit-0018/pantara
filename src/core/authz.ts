@@ -25,6 +25,9 @@ export const rules = {
   "company.live": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.companyState === "active" || actor.companyState === "restricted" ? true : `${actor.companyName ?? "This company"} is ${actor.companyState}: ${stateReason(actor)}. Nothing can be done as it until that changes.`) as Rule<unknown>,
   "company.edit": (({ actor }) => roleAtLeast(actor, "manager") ? true : "Only an owner or a manager can change the company.") as Rule<unknown>,
   "company.manage_members": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change who is on the account.") as Rule<unknown>,
+  // SPEC §People inside a company: a manager posts, accepts and messages; money out and the plan are the owner's (26 Q-2)
+  "company.money": (({ actor }) => actor.role === "owner" ? true : "Only an owner can manage payouts and where money is paid.") as Rule<unknown>,
+  "company.plan": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change the plan.") as Rule<unknown>,
   "company.transfer": (({ actor }) => actor.role === "owner" ? true : "Only an owner can hand the account over.") as Rule<unknown>,
   "membership.remove": (({ actor, subject }) => {
     if (actor.role !== "owner") return "Only an owner can remove somebody.";
