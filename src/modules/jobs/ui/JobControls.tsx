@@ -5,8 +5,9 @@ import { Field, Input, Textarea, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/jobs";
+import { takeBackRefusal, OVERDUE_GRACE_DAYS } from "../schema";
 
-export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean };
+export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean; /** the holder company's state: suspended or removed opens Take it back at once (27 S-2) */ holder_state?: string | null };
 
 
 /** In a row, the less frequent moves fold under "More moves" rather than vanish: every move a job allows is reachable from the list (SPEC §The work list · 5). */
@@ -60,6 +61,11 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
           {more(compact, <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
           {more(compact, <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
         </>
+      )}
+      {job.state === "accepted" && poster && !takeBackRefusal(job, job.holder_state ?? null) && (
+        // overdue past the grace, or the holder can no longer act: the poster's remedy (27 S-2)
+        <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
+          <Field label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
       )}
       {job.state === "delivered" && party && !iConfirmed && !compact && <p className="text-[12.5px] text-ink-2 max-w-[52ch]">Confirming ticks every criterion on your side. Once both sides have confirmed, any held money goes to the holder and cannot be taken back{poster ? "; dispute instead if something is not met" : ""}.</p>}
       {job.state === "delivered" && party && !iConfirmed && (

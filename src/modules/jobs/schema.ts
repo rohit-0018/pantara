@@ -79,6 +79,22 @@ export const WithdrawHandOnInput = z.object({ handOnId: z.string().uuid() });
 /** A hand-on the poster agreed waits this long on the receiver, then lapses (review 23 R-2). */
 export const HAND_ON_DAYS = 7;
 export const handOnLapsed = (decidedAt: Date | string | null) => decidedAt != null && new Date(decidedAt).getTime() < Date.now() - HAND_ON_DAYS * 86400_000;
+/** A taken job still not delivered this many days after its deadline may be taken back by its poster (27 S-2; DEVIATIONS 2026-10-18). */
+export const OVERDUE_GRACE_DAYS = 3;
+/** When the poster may take a taken job back: OVERDUE_GRACE_DAYS after the deadline, or null for a job with no deadline. */
+export const takeBackFrom = (deadline: Date | string | null) => deadline == null ? null : new Date(new Date(deadline).getTime() + OVERDUE_GRACE_DAYS * 86400_000);
+/** Why the poster may not take this taken job back now, or null (27 S-2). Allowed OVERDUE_GRACE_DAYS after an undelivered deadline, or at once
+ *  when the holder can no longer act (suspended or removed by an operator). The job page and the act ask the same question. */
+export function takeBackRefusal(job: { state: string; deadline: Date | string | null }, holderState: string | null, now = new Date()): { says: string; code: string; from?: Date } | null {
+  if (job.state === "delivered") return { says: "It is delivered, so it cannot be taken back. Confirm it, or dispute it and an operator decides.", code: "delivered" };
+  if (job.state !== "accepted") return { says: `A ${STATE_LABEL[job.state] ?? job.state} job cannot be taken back.`, code: "not-held" };
+  if (holderState === "suspended" || holderState === "removed") return null;
+  const from = takeBackFrom(job.deadline);
+  if (!from) return { says: "It has no deadline, so it is never overdue. Ask the holder in the job room to hand it back.", code: "no-deadline" };
+  if (now < from) return { says: `It can be taken back ${OVERDUE_GRACE_DAYS} days after its deadline if it is still not delivered.`, code: "not-overdue", from };
+  return null;
+}
+
 export const TickCriterionInput = z.object({ jobId: z.string().uuid(), criterion: z.coerce.number().int().min(0).max(49), on: z.boolean() });
 export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
 export const SaveSearchInput = z.object({ name: z.string().trim().min(1).max(80), params: z.object({ state: z.string().max(20).optional(), dueBefore: z.string().max(30).optional(), q: z.string().max(120).optional(), field: z.string().max(8).optional(), priceMin: z.string().regex(/^\d+$/).optional(), priceMax: z.string().regex(/^\d+$/).optional(), currency: z.enum(CURRENCIES).optional(), paymentKind: z.string().max(10).optional() }) });

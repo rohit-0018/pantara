@@ -175,8 +175,15 @@ export async function opsMoney() {
   // delivered, never funded: the payer owes a hold that nothing will release; the operator asks or decides
   const unfunded = (await holdRow().select("j.delivered_at").where("h.state", "=", "pending").where("h.rail_ref", "is", null).where("j.state", "in", ["delivered", "confirmed"]).orderBy("j.delivered_at", "asc").limit(100).execute())
     .map((r) => ({ ...r, amount: BigInt(r.amount), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor) }));
+  // a disputed job with no frozen hold: nothing held, never funded, or funded after the dispute opened. Each still needs a decision (27 S-1)
+  const disputedJobs = (await db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").leftJoin("companies as hc", "hc.id", "j.holder_company_id")
+    .leftJoin("holds as h", (jn) => jn.onRef("h.job_id", "=", "j.id").on("h.state", "in", ["pending", "held"]))
+    .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.updated_at", "p.name as poster_name", "hc.name as holder_name", "h.state as hold_state", "h.amount as hold_amount",
+      sql<string | null>`(select e.data->>'reason' from events e where e.subject_id = j.id and e.name = 'job.disputed' order by e.at desc limit 1)`.as("reason")])
+    .where("j.state", "=", "disputed").where((eb) => eb.not(eb.exists(eb.selectFrom("holds as f").select("f.id").whereRef("f.job_id", "=", "j.id").where("f.state", "=", "frozen"))))
+    .orderBy("j.updated_at", "asc").limit(200).execute()).map((r) => ({ ...r, price: BigInt(r.price), holdAmount: r.hold_amount === null ? null : BigInt(r.hold_amount) }));
   return {
-    waiting, unfunded,
+    waiting, unfunded, disputedJobs,
     receipts: holds.filter((h) => h.state === "pending"),
     releases: holds.filter((h) => h.state === "released" || h.state === "split"),
     refunds: holds.filter((h) => h.state === "refunded"),

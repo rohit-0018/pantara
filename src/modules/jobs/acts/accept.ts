@@ -6,7 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import { emitEvent } from "@/core/events";
 import { trustOf } from "@/core/trust";
-import { whyCannotHold } from "../hold-gate";
+import { whyCannotHold, otherSideOf, bothSidesWords } from "../hold-gate";
+import { closeWaiting } from "./move";
 import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
@@ -15,6 +16,9 @@ import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
 
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
+
+/** What a company invited to a job, or waiting on its counter-offer, is told when somebody else takes it (27 S-8). Who took it is not said. */
+const TAKEN = (job: { code: string; title: string }, eventId: string) => ({ kind: "job.taken", title: `${job.code} was taken · ${job.title.slice(0, 40)}`, body: "Another company holds it now. Your invitation or offer on it is closed.", eventId });
 
 /** Lock the job, check every reason the actor may not hold it, then write the holder (SPEC §A job · U1, U2). */
 export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, via: Record<string, unknown> = {}) {
@@ -30,10 +34,10 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   if (!poster || !["active", "restricted"].includes(poster.state)) throw new Refused("The company that posted this job can no longer act on Pantara, so it cannot be taken.", "poster-inactive");
   const trust = await trustOf(tx, actor.personId, actor.companyId);
   may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
+  const posterSide = await otherSideOf(tx, actor.personId, job.company_id); // one person never on both sides of a job (27 S-4)
+  if (posterSide) throw new Refused(bothSidesWords(posterSide), "both-sides");
   const now = new Date();
   await tx.updateTable("jobs").set({ holder_company_id: actor.companyId!, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
-  await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").execute();
-  await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").where("company_id", "<>", actor.companyId!).execute();
   await tx.updateTable("job_invitations").set({ state: "accepted" }).where("job_id", "=", job.id).where("state", "=", "sent").where("company_id", "=", actor.companyId!).execute(); // taken with Accept rather than "Accept the offer": the offer is answered all the same
   // the job room: poster and holder, from the moment of acceptance (SPEC §Messages · 2)
   const roomId = uuidv7();
@@ -41,6 +45,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   await tx.insertInto("conversation_members").values([{ conversation_id: roomId, company_id: job.company_id }, { conversation_id: roomId, company_id: actor.companyId! }]).execute();
   const ev = await emit({ name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: actor.companyId, posterCompanyId: job.company_id, price: job.price.toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", ...via } });
   await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.accepted", title: `${actor.companyName ?? "A company"} accepted ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+  await closeWaiting(tx, job, TAKEN(job, ev.id), actor.companyId); // the others invited or waiting on their offer are told it is gone (27 S-8)
   return job;
 }
 
@@ -79,6 +84,10 @@ export const counterOffer = defineAct({
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so it takes no more offers. The poster can re-post it with a new deadline.", "past-deadline");
     const trust = await trustOf(tx, actor.personId, actor.companyId);
     may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
+    const posterSide = await otherSideOf(tx, actor.personId, job.company_id); // 27 S-4
+    if (posterSide) throw new Refused(bothSidesWords(posterSide), "both-sides");
+    const step = await stepNote(job.id, actor, tx); // terms on a step that cannot be taken yet could only make a holder of work that cannot start (27 S-7; 26 C-12)
+    if (step) throw new Refused(stepWords(step), "blocked-step");
     if (input.price !== undefined && input.price !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, false); if (locked) throw new Refused(locked.says, locked.code); } // gap P2-10
     if (input.price !== undefined && input.price === BigInt(job.price) && (!input.deadline || (job.deadline && input.deadline.getTime() === job.deadline.getTime()))) throw new Refused("That is the same price and deadline; accept the job instead.", "same-terms");
     await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).where("state", "=", "proposed").execute();
@@ -114,6 +123,10 @@ export const decideCounterOffer = defineAct({
     const field = await tx.selectFrom("fields").select("requires_licence_kind").where("id", "=", job.field_id).executeTakeFirstOrThrow();
     const why = await whyCannotHold(tx, { companyId: offer.by_company_id, personId: offer.by_person_id }, { company_id: job.company_id, field_id: job.field_id, requires_licence_kind: field.requires_licence_kind });
     if (why) throw new Refused(`The offer can no longer be accepted. ${why}`, "not-allowed");
+    const offerSide = await otherSideOf(tx, actor.personId, offer.by_company_id); // the poster deciding also runs the company that offered (27 S-4)
+    if (offerSide) throw new Refused(`You also run ${offerSide}, which made that offer. One person cannot act on both sides of the same job, so it cannot be accepted.`, "both-sides");
+    const step = await stepNote(job.id, actor, tx); // a step still waiting on unconfirmed work cannot be handed to anyone yet (27 S-7; 26 C-12)
+    if (step) throw new Refused(`The offer cannot be accepted yet. ${stepWords(step).replace("It can be taken once", "It can be accepted once").replace("; save it to find it again", "")}`, "blocked-step");
     // a new price never lands on money already held or on a reference already issued; the poster refuses or re-posts instead (gap P2-10)
     if (offer.price !== null && BigInt(offer.price) !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, true); if (locked) throw new Refused(locked.says, locked.code); }
     // accepting their terms writes the new price and deadline and makes them the holder, in one transaction (design/04 §Counter-offer)
@@ -121,8 +134,6 @@ export const decideCounterOffer = defineAct({
     await tx.updateTable("counter_offers").set({ state: "accepted", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
     const roomId = uuidv7();
     await tx.updateTable("jobs").set({ holder_company_id: offer.by_company_id, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
-    await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").execute();
-    await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").execute();
     await tx.insertInto("conversations").values({ id: roomId, kind: "job", job_id: job.id, title: `${job.code} · ${job.title}`, created_at: now }).execute();
     await tx.insertInto("conversation_members").values([{ conversation_id: roomId, company_id: job.company_id }, { conversation_id: roomId, company_id: offer.by_company_id }]).execute();
     await emit({ name: "job.counter_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: offer.id, decision: "accepted", price: (offer.price ?? job.price).toString(), deadline: (offer.deadline ?? job.deadline)?.toISOString() ?? null } });
@@ -130,6 +141,7 @@ export const decideCounterOffer = defineAct({
     // each company's trail name them, not the poster (C.md C10 read "Accepted · TC Poster Works")
     const ev = await emitEvent(tx, { personId: offer.by_person_id, companyId: offer.by_company_id }, { name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: offer.by_company_id, posterCompanyId: job.company_id, price: (offer.price ?? job.price).toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", viaOffer: offer.id, decidedBy: actor.companyId } });
     await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+    await closeWaiting(tx, job, TAKEN(job, ev.id), offer.by_company_id); // 27 S-8
     return did("Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
   },
 });

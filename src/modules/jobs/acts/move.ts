@@ -4,19 +4,21 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { whyCannotHold } from "../hold-gate";
+import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed } from "../schema";
+import { fmtDate } from "@/core/when";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
-/** A job that ends while open (withdrawn or expired): its open invitations and proposed counter-offers close, and each company that was
- *  invited or waiting on its offer is told it is gone, once (26 N-13). */
-export async function closeWaiting(tx: Tx, job: { id: string; code: string; title?: string | null }, n: { kind: string; title: string; body: string; eventId?: string | null }) {
+/** A job that ends while open (withdrawn or expired) or is taken: its open invitations and proposed counter-offers close, and each company
+ *  that was invited or waiting on its offer is told it is gone, once (26 N-13; taken, 27 S-8). */
+export async function closeWaiting(tx: Tx, job: { id: string; code: string; title?: string | null }, n: { kind: string; title: string; body: string; eventId?: string | null }, except: string | null = null) {
   const invited = await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").returning("company_id").execute();
   const offered = await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").returning("by_company_id").execute();
-  for (const c of new Set([...invited.map((r) => r.company_id), ...offered.map((r) => r.by_company_id)])) {
+  // `except`: the company that just took it is not told it is gone (27 S-8)
+  for (const c of new Set([...invited.map((r) => r.company_id), ...offered.map((r) => r.by_company_id)])) if (c !== except) {
     await notifyCompany(tx, c, { category: "jobs", kind: n.kind, title: n.title, body: n.body, href: `/jobs/${job.code}`, eventId: n.eventId ?? null });
   }
 }
@@ -43,6 +45,32 @@ export const handBack = defineAct({
     const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: true } });
     await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.handed_back", title: `${actor.companyName ?? "The holder"} handed ${job.code} back`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Handed back with your reason. The poster can re-post it.", { href: "/work" });
+  },
+});
+
+/** The poster ends a taken job that was never delivered (27 S-2). It ends handed back, as the holder's own hand-back does, so a re-post copies it
+ *  and the existing job.handed_back refund returns any held money. Past the deadline it counts as a failure for the holder (score β, design/08
+ *  §score; SPEC §A job · 6 frees only a hand-back before starting); a take-back from a suspended or removed holder before the deadline does not. */
+export const takeBack = defineAct({
+  name: "jobs.takeBack",
+  input: ReasonInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.poster", { companyId: job.company_id });
+    const holder = job.holder_company_id ? await tx.selectFrom("companies").select(["name", "state"]).where("id", "=", job.holder_company_id).executeTakeFirst() : null;
+    const no = takeBackRefusal(job, holder?.state ?? null);
+    if (no) throw new Refused(no.from ? `${no.says} That is from ${fmtDate(no.from, actor.settings)}.` : no.says, no.code);
+    const overdue = !!job.deadline && job.deadline.getTime() < Date.now();
+    await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
+    await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", job.holder_company_id!).execute();
+    await closeHandOns(tx, job, "The poster took the job back.");
+    // beforeDelivery false is what the score counts as a failure (records/score.ts); takenBack tells the history and the refund why
+    const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: !overdue, takenBack: true, overdue } });
+    await notifyCompany(tx, job.holder_company_id!, { names: [actor.companyName], category: "jobs", kind: "job.taken_back", title: `${actor.companyName ?? "The poster"} took ${job.code} back · ${job.title.slice(0, 40)}`, body: `${overdue ? "It was not delivered by its deadline, so it counts as not delivered on your record. " : ""}The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${job.code}`, quoted: true, eventId: ev.id });
+    const hold = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).executeTakeFirst();
+    return did(`Taken back${overdue ? "; it counts as not delivered on the holder's record" : ""}.${hold?.state === "refunded" ? " The held money is returned to you; an operator sends it and you are told." : ""} Re-post it if you still need the work.`, { href: `/jobs/${job.code}` });
   },
 });
 
@@ -226,6 +254,11 @@ export const confirm = defineAct({
     if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
     const mine = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
     if (mine) return did("You already confirmed it; waiting on the other side.", { href: `/jobs/${job.code}` });
+    // one person never confirms both sides: not as a member of the other side, nor after confirming for it (27 S-4; the DB says so too, 0039)
+    const otherCo = actor.companyId === job.company_id ? job.holder_company_id : job.company_id;
+    const otherSide = await otherSideOf(tx, actor.personId, otherCo);
+    const theirs = await tx.selectFrom("confirmations").select("by_person_id").where("job_id", "=", job.id).where("by_company_id", "=", otherCo!).executeTakeFirst();
+    if (otherSide || theirs?.by_person_id === actor.personId) throw new Refused(`You ${otherSide ? `also run ${otherSide}` : "confirmed it for the other side"}. One person cannot confirm both sides of the same job; somebody else has to.`, "both-sides");
     // confirming is ticking every criterion on this side: the ones not ticked one by one are ticked now, with this person and time
     const criteria = (job.criteria as unknown[]) ?? [];
     if (criteria.length) await tx.insertInto("criterion_ticks").values(criteria.map((_, i) => ({ job_id: job.id, criterion: i, by_company_id: actor.companyId!, by_person_id: actor.personId }))).onConflict((oc) => oc.doNothing()).execute();
@@ -263,6 +296,8 @@ export const dispute = defineAct({
     await closeHandOns(tx, job, "The job is disputed.");
     const ev = await emit({ name: "job.disputed", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id } });
     await notifyCompany(tx, job.holder_company_id!, { category: "jobs", kind: "job.disputed", title: `${job.code} is disputed · ${job.title.slice(0, 40)}`, body: input.reason, href: `/jobs/${job.code}`, names: [job.title], quoted: true, eventId: ev.id }); // 26 N-26
-    return did("Disputed with your reason. Held funds stay frozen until an operator decides.", { href: `/jobs/${job.code}` });
+    // frozen money is said only when money is held: with nothing held the operator decides whose account stands (27 S-1)
+    const held = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).where("state", "=", "frozen").executeTakeFirst();
+    return did(held ? "Disputed with your reason. The held money stays frozen until an operator decides." : "Disputed with your reason. Nothing is held on this job; an operator reads both sides and decides whose account of the work stands.", { href: `/jobs/${job.code}` });
   },
 });

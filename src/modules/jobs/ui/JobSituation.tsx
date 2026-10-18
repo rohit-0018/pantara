@@ -6,7 +6,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
 type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
-type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null };
+type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
@@ -23,6 +23,11 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
+  else if (d && (!hold || ["pending", "cancelled"].includes(hold.state))) { // decided with nothing held: whose account stands, no money (27 S-1)
+    const why = d.reason.replace(/[.!?]+$/, "");
+    text = d.decision === "refund" ? <>An operator decided the dispute: {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} account of the work stands, and it is closed as not delivered. Nothing was held, so no money moves. Reason: {why}.</>
+      : <>An operator decided the dispute: {job.viewerIsHolder ? "your" : `${holder}'s`} account of the work stands, and it is closed as delivered. Nothing was held through Pantara{hold?.state === "pending" ? `; the ${fmt(hold.amount, hold.currency)} hold is still to be paid in` : ""}. Reason: {why}.</>;
+  }
   else if (d && hold) {
     const back = BigInt(hold.amount) - (hold.payee_minor != null ? BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0) : 0n);
     const landed = !!hold.rail_release_ref;
@@ -69,9 +74,15 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
       break;
     case "disputed":
-      text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. An operator decides: release, refund or split; both sides are told. Nothing to do here; add anything new in the room.</>;
+      text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. {hold && ["held", "frozen"].includes(hold.state) ? "An operator decides: release, refund or split" : me ? "Nothing is held on it; an operator decides whose account of the work stands" : "An operator decides it"}; both sides are told. Nothing to do here; add anything new in the room.</>;
       break;
     case "handed_back":
+      if (facts.takenBack) { // the poster took it back undelivered (27 S-2)
+        text = job.viewerIsHolder ? <>{job.poster_name} took it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}: it was not delivered. {hold && !["pending", "cancelled"].includes(hold.state) ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
+          : job.viewerIsPoster ? <>You took it back from {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold && !["pending", "cancelled"].includes(hold.state) ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : ""} Re-post it if you still need the work.</>
+          : <>Taken back by {job.poster_name}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>;
+        break;
+      }
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
         : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
         : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;

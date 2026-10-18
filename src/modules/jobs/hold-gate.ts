@@ -7,12 +7,25 @@ import { trustOf } from "@/core/trust";
 
 export type HoldJob = { company_id: string; field_id: string; requires_licence_kind: string | null };
 
+/** The name of the company on the other side of a job that this person is also a current owner or manager of, or null. One person never acts
+ *  on both sides of the same job: posting, taking and confirming it alone would give one side a delivery and the other a paying record (27 S-4). */
+export async function otherSideOf(q: Kysely<DB>, personId: string | null, otherCompanyId: string | null): Promise<string | null> {
+  if (!personId || !otherCompanyId) return null;
+  const m = await q.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("c.name").where("m.person_id", "=", personId).where("m.company_id", "=", otherCompanyId)
+    .where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).executeTakeFirst();
+  return m?.name ?? null;
+}
+/** The refusal when a person would take a job their other company posted. */
+export const bothSidesWords = (poster: string) => `You also run ${poster}, which posted this job. One person cannot act on both sides of the same job, so another company has to take it.`;
+
 /** Null when the company may hold the job; otherwise the sentence that says why not. `personId` names the member who would hold it; without one, any owner or manager with a passed check will do. */
 export async function whyCannotHold(q: Kysely<DB>, who: { companyId: string; personId: string | null }, job: HoldJob): Promise<string | null> {
   if (who.companyId === job.company_id) return "The company that posted a job cannot hold it too.";
   const co = await q.selectFrom("companies").select(["name", "state", "state_reason"]).where("id", "=", who.companyId).executeTakeFirst();
   if (!co) return "No such company.";
   if (co.state !== "active") return `${co.name} is ${co.state}${co.state_reason ? `: ${co.state_reason}` : ""}. It can hold work again when an operator lifts that.`;
+  const posterSide = await otherSideOf(q, who.personId, job.company_id); // the member who would hold it also runs the posting company (27 S-4)
+  if (posterSide) return `The person taking it for ${co.name} also runs ${posterSide}, which posted this job. One person cannot act on both sides of the same job.`;
   const trust = await trustOf(q, who.personId, who.companyId);
   let identity = trust.identityPassed;
   if (!who.personId) {

@@ -204,6 +204,14 @@ export const repost = defineAct({
     const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
     const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
+    // a project step re-posts in its place: its position and both ends of its dependencies pass to the new job, so the project lists it,
+    // the steps after it wait on it, and it waits on the steps before it (the waiting-step rule, 26 C-12) (27 S-3)
+    const step = job.project_id ? await tx.updateTable("project_jobs").set({ job_id: out.jobId }).where("project_id", "=", job.project_id).where("job_id", "=", job.id).executeTakeFirst() : null;
+    if (step && Number(step.numUpdatedRows)) {
+      await tx.updateTable("project_dependencies").set({ job_id: out.jobId }).where("project_id", "=", job.project_id!).where("job_id", "=", job.id).execute();
+      await tx.updateTable("project_dependencies").set({ depends_on_job_id: out.jobId }).where("project_id", "=", job.project_id!).where("depends_on_job_id", "=", job.id).execute();
+    }
+    // job.reposted makes a "held from posting" hold as job.posted does (money.ensureHold, 27 S-3)
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
     return did(job.direct ? `Re-posted as ${out.code}, still offered directly and not on the market. Offer it to a company from its page.` : `Re-posted as ${out.code}.`, { href: `/jobs/${out.code}`, shows: out });
   },

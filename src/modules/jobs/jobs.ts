@@ -1,4 +1,4 @@
-// Background handlers: jobs.expire (hourly) and searches.evaluate (every 10 minutes). Idempotent; registered through core/jobs.
+// Background handlers: jobs.expire (hourly; also tells both sides of a taken job gone overdue) and searches.evaluate (every 10 minutes). Idempotent; registered through core/jobs.
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
@@ -8,7 +8,7 @@ import { marketHref, type SavedSearchParams } from "./search-href";
 import { dayEdge } from "@/core/params";
 import { DEFAULT_FMT } from "@/core/when";
 import { closeHandOns, closeWaiting } from "./acts/move";
-import { HAND_ON_DAYS } from "./schema";
+import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
 
 registerJob("jobs.expire", async () => {
   // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
@@ -22,6 +22,21 @@ registerJob("jobs.expire", async () => {
       // nothing waits on an expired job, and whoever was invited or offered different terms is told (26 N-13)
       await closeWaiting(t, j, { kind: "job.expired", title: `${j.code} expired · ${j.title.slice(0, 40)}`, body: "Its deadline passed with nobody holding it. Your invitation or offer on it is closed.", eventId: ev.id });
       await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
+    });
+  }
+  // taken, past its deadline, not delivered: both sides are told once (the job.overdue event is the mark), the poster with its remedy (27 S-2)
+  const overdue = await db().selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id"]).where("state", "=", "accepted").where("holder_company_id", "is not", null).where("deadline", "<", new Date())
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("events").select("events.id").where("events.subject_type", "=", "job").whereRef("events.subject_id", "=", "jobs.id").where("events.name", "=", "job.overdue")))).limit(500).execute();
+  for (const j of overdue) {
+    await tx(async (t) => {
+      const still = await t.selectFrom("jobs").select("id").where("id", "=", j.id).where("state", "=", "accepted").forUpdate().executeTakeFirst();
+      if (!still) return;
+      const seen = await t.selectFrom("events").select("id").where("subject_type", "=", "job").where("subject_id", "=", j.id).where("name", "=", "job.overdue").executeTakeFirst();
+      if (seen) return;
+      const ev = await emitEvent(t, null, { name: "job.overdue", subjectType: "job", subjectId: j.id, data: { code: j.code, holderCompanyId: j.holder_company_id, posterCompanyId: j.company_id } });
+      const title = `${j.code} is past its deadline · ${j.title.slice(0, 40)}`;
+      await notifyCompany(t, j.holder_company_id!, { category: "jobs", kind: "job.overdue", title, body: `It is not delivered yet. Deliver it, or hand it back with a reason. If it is still not delivered ${OVERDUE_GRACE_DAYS} days after the deadline, the poster can take it back, and that counts as not delivered on your record.`, href: `/jobs/${j.code}`, eventId: ev.id });
+      await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.overdue", title, body: `The holder has not delivered it. Ask in the job room. If it is still not delivered ${OVERDUE_GRACE_DAYS} days after the deadline, you can take it back from the job page; any held money goes back to you.`, href: `/jobs/${j.code}`, eventId: ev.id });
     });
   }
   // a hand-on the poster agreed lapses when the receiver leaves it unanswered for HAND_ON_DAYS, so it never blocks the holder (review 23 R-2)

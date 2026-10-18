@@ -741,3 +741,58 @@ describe("every money figure from one hold per state and rail (26 Q-25)", () => 
   });
 });
 
+
+describe("a dispute with nothing held (27 S-1)", () => {
+  it("no hold: the poster is not told of frozen money; the operator lists it, refuses a split and decides whose account stands; no ledger moves", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor, { paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } });
+    await deliver({ jobId }, { actor: holder.actor });
+    const said = await dispute({ jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    expect(said.ok && said.says).toBe("Disputed with your reason. Nothing is held on this job; an operator reads both sides and decides whose account of the work stands.");
+    expect((await opsMoney()).disputedJobs).toEqual([expect.objectContaining({ id: jobId, code, hold_state: null, reason: "Half the events are missing" })]);
+    expect(await decideDispute({ jobId, decision: "split", payeeMinor: "500", reason: "Half met" }, { actor: op })).toMatchObject({ ok: false, code: "nothing-held" });
+    expect((await decideDispute({ jobId, decision: "release", reason: "The events are all there" }, { actor: op })).ok).toBe(true);
+    expect(await db().selectFrom("jobs").select(["state", "decided_by_operator"]).where("id", "=", jobId).executeTakeFirstOrThrow()).toEqual({ state: "confirmed", decided_by_operator: true });
+    expect((await opsMoney()).disputedJobs.map((j) => j.id)).not.toContain(jobId);
+    expect(await db().selectFrom("ledger_entries").select("id").where("job_id", "=", jobId).execute()).toEqual([]);
+    for (const who of [poster.p.id, holder.p.id]) {
+      const n = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", who).where("kind", "=", "dispute.decided").executeTakeFirstOrThrow();
+      expect(n.title).toBe(`${code}: the dispute was decided`);
+      expect(n.body).toBe(`Company ${holder.co.handle}'s account of the work stands: the job is closed as delivered. No money was held through Pantara, so none moves. The reason given: The events are all there.`);
+    }
+    expect(await decideDispute({ jobId, decision: "release", reason: "again" }, { actor: op })).toMatchObject({ ok: false, code: "not-disputed" });
+  });
+
+  it("a hold never funded: the poster's account standing closes the job as not delivered, cancels the hold and counts against the holder", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    expect((await holdForJob(jobId))!.state).toBe("pending");
+    await deliver({ jobId }, { actor: holder.actor });
+    await dispute({ jobId, reason: "Nothing usable was delivered" }, { actor: poster.actor });
+    expect((await opsMoney()).disputedJobs).toEqual([expect.objectContaining({ id: jobId, hold_state: "pending" })]);
+    expect((await decideDispute({ jobId, decision: "refund", reason: "Nothing usable" }, { actor: op })).ok).toBe(true);
+    expect(await db().selectFrom("jobs").select(["state", "decided_by_operator", "withdrawn_reason"]).where("id", "=", jobId).executeTakeFirstOrThrow()).toEqual({ state: "handed_back", decided_by_operator: true, withdrawn_reason: DECIDED_LINE });
+    expect((await holdForJob(jobId))!.state).toBe("cancelled");
+    const ev = await db().selectFrom("events").select("data").where("subject_id", "=", jobId).where("name", "=", "dispute.decided").executeTakeFirstOrThrow();
+    expect(ev.data).toMatchObject({ decision: "refund", noMoney: true });
+    await balanced();
+  });
+
+  it("a hold funded after the dispute opened is decided by the job as frozen money", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    await deliver({ jobId }, { actor: holder.actor });
+    await dispute({ jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    await confirmReceipt({ holdId: hold.id, reference: "R-LATE" }, { actor: op });
+    expect((await holdForJob(jobId))!.state).toBe("held");
+    expect((await opsMoney()).disputedJobs).toEqual([expect.objectContaining({ id: jobId, hold_state: "held" })]);
+    expect((await decideDispute({ jobId, decision: "release", reason: "All there" }, { actor: op })).ok).toBe(true);
+    expect((await holdForJob(jobId))).toMatchObject({ state: "released", job_state: "confirmed" });
+    await balanced();
+  });
+});
