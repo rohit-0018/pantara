@@ -5,10 +5,11 @@ import { db, tx } from "@/core/db/client";
 import { betaQuantile, betaCdf } from "@/core/stats";
 import { visible, viewerKindFor } from "@/core/visibility";
 import { noteRecordView } from "@/core/views";
-import { sniffMime } from "@/core/files";
+import { sniffMime, loadSharp, setSharpForTests, imageSize, MAX_IMAGE_SIDE } from "@/core/files";
+import { storage } from "@/core/ports/storage";
 import "../events";
 import "@/modules/money/events"; // the hold a job creates on acceptance
-import { uploadDocument, declareLicence, confirmLicence } from "../acts/documents";
+import { uploadDocument, uploadImage, declareLicence, confirmLicence } from "../acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary } from "../queries";
@@ -27,7 +28,8 @@ import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
 import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
 
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+// a real 1 × 1 PNG: images are decoded and re-encoded on the way in, so a PNG signature on filler bytes is refused (25 I-5)
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
 async function company(opts: { checked?: boolean } = {}) {
   const p = await makePerson(); const co = await makeCompany(p.id);
@@ -314,5 +316,43 @@ describe("a new record", () => {
     expect((co.score_components as { identity?: { emailProven: boolean } }).identity?.emailProven).toBe(true);
     const hist = await db().selectFrom("score_history as h").innerJoin("events as e", "e.id", "h.cause_event_id").select(["h.score", "e.name"]).where("h.company_id", "=", companyId).execute();
     expect(hist).toEqual([{ score: 8, name: "person.verified" }]);
+  });
+});
+
+describe("images taken in (25 I-5)", () => {
+  const make = (w: number, h: number) => (loadSharp() as any)({ create: { width: w, height: h, channels: 3, background: "#c04020" } });
+
+  it("are decoded and written afresh: metadata (EXIF GPS, camera) is gone, bytes glued on are gone, and a file that is not an image is refused", async () => {
+    expect(loadSharp()).not.toBeNull(); // shipped with Next
+    const me = await company();
+    const exif: Buffer = await make(40, 20).jpeg().withExif({ IFD0: { Make: "CamCo R25X", Copyright: "serial 0042" } }).toBuffer();
+    expect(exif.includes("CamCo R25X")).toBe(true);
+    const out = shows(await uploadImage({ kind: "photo", file: exif }, { actor: me.actor }));
+    const row = await db().selectFrom("files").selectAll().where("id", "=", out.fileId).executeTakeFirstOrThrow();
+    const stored = await storage().get(row.storage_key);
+    expect(row.mime).toBe("image/jpeg");
+    expect(stored.includes("CamCo R25X")).toBe(false);
+    expect(stored.includes("serial 0042")).toBe(false);
+    expect(imageSize(stored, "image/jpeg")).toEqual({ width: 40, height: 20 });
+    expect(Number(row.bytes)).toBe(stored.length);
+    const poly = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("<html><script>alert(1)</script></html>".repeat(4))]);
+    expect(await uploadImage({ kind: "photo", file: poly }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-type", says: expect.stringContaining("could not be read") });
+    const tail = Buffer.concat([await make(8, 8).png().toBuffer(), Buffer.from("<script>alert(1)</script>")]);
+    const kept = shows(await uploadImage({ kind: "logo", file: tail }, { actor: me.actor }));
+    const keptRow = await db().selectFrom("files").select("storage_key").where("id", "=", kept.fileId).executeTakeFirstOrThrow();
+    expect((await storage().get(keptRow.storage_key)).includes("<script>")).toBe(false);
+  });
+
+  it("over 8000 pixels a side is refused before decoding, with the size in words, whether or not sharp is installed", async () => {
+    const me = await company();
+    const wide: Buffer = await make(MAX_IMAGE_SIDE + 1, 4).png().toBuffer();
+    expect(await uploadImage({ kind: "photo", file: wide }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-too-big", says: expect.stringContaining(`${MAX_IMAGE_SIDE + 1} × 4`) });
+    setSharpForTests(null); // the structural check that stands in without sharp
+    try {
+      expect(await uploadImage({ kind: "photo", file: wide }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-too-big" });
+      const poly = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("<html>".repeat(20))]);
+      expect(await uploadImage({ kind: "photo", file: poly }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-type" });
+      expect((await uploadImage({ kind: "photo", file: PNG }, { actor: me.actor })).ok).toBe(true);
+    } finally { setSharpForTests(undefined); }
   });
 });

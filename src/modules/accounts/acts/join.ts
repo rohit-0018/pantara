@@ -12,8 +12,8 @@ import { JoinInput } from "../schema";
 import { claimableInvite } from "@/modules/companies/invites";
 import { issueCode } from "@/core/codes";
 import { z } from "zod";
+import { handleReserved, handleProblem, companyNameProblem, personNameProblem } from "@/modules/companies/names";
 
-const RESERVED = new Set(["admin", "ops", "api", "pantara", "support", "help", "market", "jobs", "work", "record", "settings", "join", "enter", "verify", "forgot", "reset", "welcome", "directory", "money", "inbox", "wire", "network", "societies", "race", "premium", "assistant", "prices", "search", "studio", "projects", "with", "c", "f", "invite", "promises", "seo"]);
 
 type JoinShows = { pending: true } | { personId: string; companyId: string | null; handle: string | null; sessionToken: string }; // no company of their own when joining from a colleague's invitation
 
@@ -26,7 +26,7 @@ export const join = defineAct({
   rate: { gate: "join.ip", subject: (i) => i.device?.ip ?? null }, // without a trusted address there is nothing to key on; the email itself must be unique
   async run({ input, tx, emit }) {
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
-    if (input.handle && RESERVED.has(input.handle)) throw new Refused("That handle is reserved. Try another.", "handle-taken");
+    if (input.handle && handleReserved(input.handle)) throw new Refused("That handle is reserved: it would read as Pantara's own. Try another.", "handle-taken"); // 25 I-11
 
     const existing = await tx.selectFrom("persons").select("id").where("email", "=", input.email).executeTakeFirst();
     if (existing) {
@@ -48,6 +48,10 @@ export const join = defineAct({
       ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", own.handle).executeTakeFirst()
       ?? await tx.selectFrom("reserved_handles").select("handle as id").where("handle", "=", own.handle).executeTakeFirst() : null;
     if (takenHandle) throw new Refused("That handle is taken. Try another.", "handle-taken");
+    const nearHandle = own?.handle ? await handleProblem(tx, own.handle, null) : null; // a look-alike of another company's address (25 I-11)
+    if (nearHandle) throw new Refused(nearHandle, "handle-taken");
+    const badPerson = personNameProblem(personName, false); // nobody joins as staff (25 I-1)
+    if (badPerson) throw new Refused(badPerson, "name");
 
     let inviteLinkId: string | null = null;
     if ((env().INVITE_ONLY && !invite) || input.inviteCode) { // a colleague's invitation is itself the way in on an invite-only host
@@ -66,6 +70,11 @@ export const join = defineAct({
     const terms = input.termsVersionId
       ? await tx.selectFrom("terms_versions").select(["id"]).where("id", "=", input.termsVersionId).where("kind", "=", "terms").executeTakeFirst()
       : await tx.selectFrom("terms_versions").select(["id"]).where("kind", "=", "terms").orderBy("published_at", "desc").limit(1).executeTakeFirst();
+
+    // after the invite checks, so a link that cannot be used still says so first; a name that reads as Pantara or as another company is
+    // refused here, before anything is written (25 I-1)
+    const badName = own ? await companyNameProblem(tx, own.name!, { operator: false, selfCompanyId: null }) : null;
+    if (badName) throw new Refused(badName, "name");
 
     const personId = uuidv7();
     const companyId = own ? uuidv7() : null;

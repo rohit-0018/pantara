@@ -1,6 +1,7 @@
 // Mail templates owned by accounts. Registered on import (side effect) — imported by the acts.
 import { registerTemplate } from "@/core/ports/mailer";
 import { env } from "@/core/env";
+import { quoteForMail } from "@/core/text";
 
 const base = () => env().APP_URL;
 
@@ -44,9 +45,11 @@ registerTemplate("already-registered", () => ({
   text: `Somebody tried to join Pantara with this address, which already has an account. Sign in at ${base()}/enter or reset your password at ${base()}/forgot.`,
 }));
 
+// the company and inviter names are the member's own words: quoted, on one line, links and domains cut, and never first in the subject,
+// so a name like "Support — verify at evil.example" cannot read as Pantara's instruction (25 I-1)
 registerTemplate("member-invite", (d) => ({
-  subject: `${d.inviter} invited you to ${d.company} on Pantara`,
-  text: `${d.inviter} added you to ${d.company} as ${d.role}.\n\nAccept at ${base()}/invite/${d.token}\n\nThe link works for 7 days.`,
+  subject: `Pantara: an invitation to join ${quoteForMail(d.company, 60)}`,
+  text: `${quoteForMail(d.inviter)} added you to the company ${quoteForMail(d.company)} on Pantara as ${d.role}.\n\nAccept at ${base()}/invite/${d.token}\n\nThe link works for 7 days. Pantara will never ask for your password in an email.`,
 }));
 
 registerTemplate("notification", (d) => ({

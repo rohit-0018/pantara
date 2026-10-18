@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { untilDate } from "@/modules/jobs/schema";
 import { HIDEABLE_FIELDS } from "@/core/visibility";
 
-export const UploadDocumentInput = z.object({ kind: z.enum(["licence", "certificate", "insurance", "other"]), title: z.string().trim().min(2).max(160), issuedBy: z.string().trim().max(160).optional(), validUntil: z.coerce.date().optional().nullable() });
+export const UploadDocumentInput = z.object({ kind: z.enum(["licence", "certificate", "insurance", "other"]), title: z.string().trim().min(2).max(160), issuedBy: z.string().trim().max(160).optional(), validUntil: untilDate("The valid-until date").optional().nullable() }); // an expired document is not attached as current (25 I-8)
 export const UploadImageInput = z.object({ kind: z.enum(["logo", "photo"]) });
 export const DeclareLicenceInput = z.object({ kind: z.string().trim().min(2).max(60), number: z.string().trim().min(2).max(120), documentId: z.string().uuid().optional().nullable() });
 export const LicenceIdInput = z.object({ licenceId: z.string().uuid() });

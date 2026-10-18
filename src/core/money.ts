@@ -3,6 +3,10 @@ export const CURRENCIES = ["GBP", "EUR", "USD", "USDC"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 const SYMBOL: Record<Currency, string> = { GBP: "£", EUR: "€", USD: "$", USDC: "USDC " };
 
+/** The most one job may be priced at, in minor units of any currency: 10,000,000.00. A larger figure is a typo or a probe, and it would skew
+ *  price percentiles and fee maths for everyone (25 I-4). */
+export const MAX_PRICE_MINOR = 1_000_000_000n;
+
 /** "1,250.50" → 125050n; refuses more than two decimals or anything that is not a number. */
 export function toMinor(text: string): bigint | null {
   const clean = text.replace(/[,\s]/g, "");

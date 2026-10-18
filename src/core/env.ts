@@ -83,5 +83,8 @@ export function settingsPresence(): { name: string; present: boolean; required: 
   }));
 }
 
+/** A development build (next dev): fast refresh evaluates code, so the CSP allows 'unsafe-eval' there and nowhere else (src/proxy.ts). */
+export const isDevBuild = process.env.NODE_ENV !== "production";
+
 /** test-only: forget the cached environment */
 export function _resetEnvForTests() { cached = null; }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CURRENCIES } from "@/core/money";
+import { CURRENCIES, MAX_PRICE_MINOR, fmt } from "@/core/money";
 
 export const Criterion = z.object({ text: z.string().trim().min(1).max(300) });
 export const PaymentTerms = z.object({
@@ -10,7 +10,20 @@ export const PaymentTerms = z.object({
 export type PaymentTerms = z.infer<typeof PaymentTerms>;
 
 const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
-const futureDate = z.coerce.date().refine((d) => d.getTime() > Date.now(), "The deadline must be in the future.");
+/** A job's price: more than nothing (a £0 job held £0 in escrow and padded the record's deliveries) and at most 10,000,000.00 (25 I-4). */
+export const price = minor
+  .refine((v) => v > 0n, "The price must be more than zero.")
+  .refine((v) => v <= MAX_PRICE_MINOR, `The price can be at most ${fmt(MAX_PRICE_MINOR, "").trim()}.`);
+/** How far ahead a deadline may sit. A later one is a typo (year 9999) more often than a plan (25 I-8). */
+export const DEADLINE_YEARS = 5;
+/** A deadline: a date that reads as one (anything else is refused in words, never saved as "no deadline"), in the future, within five years. */
+export const futureDate = z.coerce.date({ errorMap: () => ({ message: "The deadline is not a date. Pick one from the calendar." }) })
+  .refine((d) => d.getTime() > Date.now(), "The deadline must be in the future.")
+  .refine((d) => d.getTime() <= Date.now() + DEADLINE_YEARS * 366 * 86400_000, `The deadline must be within ${DEADLINE_YEARS} years.`);
+/** A date something holds until (availability, a document's expiry): readable, not already over (today counts), within fifty years (25 I-8). */
+export const untilDate = (what: string) => z.coerce.date({ errorMap: () => ({ message: `${what} is not a date. Pick one from the calendar.` }) })
+  .refine((d) => d.getTime() > Date.now() - 86400_000, `${what} has already passed.`)
+  .refine((d) => d.getTime() <= Date.now() + 50 * 366 * 86400_000, `${what} is too far ahead.`);
 
 export const DONE_MISSING = "Say what 'done' means: at least one criterion.";
 export const JobBody = z.object({
@@ -18,7 +31,7 @@ export const JobBody = z.object({
   description: z.string().trim().max(8000).default(""),
   fieldId: z.string().trim().min(2).max(8),
   jobTypeCode: z.string().trim().max(40).optional().or(z.literal("")).transform((v) => v || undefined),
-  price: minor,
+  price,
   currency: z.enum(CURRENCIES),
   deadline: futureDate.optional().nullable(),
   criteria: z.array(Criterion).min(1, DONE_MISSING).max(20), // a job is posted with what "done" means; drafts stay free (SPEC §Posting · L145, L158; gap P1-12)
@@ -41,7 +54,7 @@ export const WithdrawInput = z.object({ jobId: z.string().uuid(), reason: z.stri
 export const RepostInput = z.object({ jobId: z.string().uuid(), deadline: futureDate.optional().nullable(), criteria: z.array(Criterion).max(20).optional() }); // criteria for a job posted before they were required (review 23 R-5)
 export const SaveTemplateInput = z.object({ jobId: z.string().uuid(), name: z.string().trim().min(1).max(120) });
 export const DeleteTemplateInput = z.object({ templateId: z.string().uuid() });
-export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: minor.optional() });
+export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: price.optional() });
 
 export const STATE_LABEL: Record<string, string> = {
   draft: "Draft", open: "Open", accepted: "Taken", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
@@ -50,7 +63,7 @@ export const STATE_LABEL: Record<string, string> = {
 
 export const JobIdInput = z.object({ jobId: z.string().uuid() });
 export const AcceptInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(1000).optional() });
-export const CounterOfferInput = z.object({ jobId: z.string().uuid(), price: minor.optional(), deadline: futureDate.optional().nullable(), note: z.string().trim().max(1000).optional() })
+export const CounterOfferInput = z.object({ jobId: z.string().uuid(), price: price.optional(), deadline: futureDate.optional().nullable(), note: z.string().trim().max(1000).optional() })
   .refine((v) => v.price !== undefined || v.deadline, { message: "Propose a different price, a different deadline, or both." });
 export const DecideCounterOfferInput = z.object({ offerId: z.string().uuid(), decision: z.enum(["accept", "refuse"]) });
 export const WithdrawCounterOfferInput = z.object({ offerId: z.string().uuid() });

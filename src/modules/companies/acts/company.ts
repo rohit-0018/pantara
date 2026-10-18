@@ -3,8 +3,8 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { UpdateCompanyInput, SetFieldsInput, ChangeHandleInput } from "../schema";
+import { companyNameProblem, handleProblem } from "../names";
 
-const RESERVED = new Set(["admin", "ops", "api", "pantara", "support", "help", "market", "jobs", "work", "record", "settings", "join", "enter", "verify", "forgot", "reset", "welcome", "directory", "money", "inbox", "wire", "network", "societies", "race", "premium", "assistant", "prices", "search", "studio", "projects", "with", "c", "f", "invite", "promises", "seo"]);
 
 export const updateCompany = defineAct({
   name: "companies.updateCompany",
@@ -13,7 +13,11 @@ export const updateCompany = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const patch: Record<string, unknown> = {};
-    if (input.name !== undefined) patch.name = input.name;
+    if (input.name !== undefined) {
+      const bad = await companyNameProblem(tx, input.name, { operator: actor.operator, selfCompanyId: actor.companyId, current: actor.companyName }); // 25 I-1
+      if (bad) throw new Refused(bad, "name");
+      patch.name = input.name;
+    }
     if (input.trade !== undefined) patch.trade = input.trade || null;
     if (input.location !== undefined) patch.location = input.location || null;
     if (input.size !== undefined) patch.size = input.size;
@@ -52,13 +56,14 @@ export const changeHandle = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
-    if (RESERVED.has(input.handle)) throw new Refused("That handle is reserved.", "handle-taken");
     const current = await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
     if (current.handle === input.handle) return did("That is already your address.");
     const taken = await tx.selectFrom("companies").select("id").where("handle", "=", input.handle).executeTakeFirst();
     const history = await tx.selectFrom("handle_history").select("company_id").where("old_handle", "=", input.handle).executeTakeFirst();
     const reserved = await tx.selectFrom("reserved_handles").select("handle").where("handle", "=", input.handle).executeTakeFirst();
     if (taken || reserved || (history && history.company_id !== actor.companyId)) throw new Refused("That handle is taken.", "handle-taken");
+    const near = await handleProblem(tx, input.handle, actor.companyId); // reserved words and look-alikes of another company's (25 I-11)
+    if (near) throw new Refused(near, "handle-taken");
     if (history) await tx.deleteFrom("handle_history").where("old_handle", "=", input.handle).execute();
     await tx.insertInto("handle_history").values({ old_handle: current.handle, company_id: actor.companyId! })
       .onConflict((oc) => oc.column("old_handle").doUpdateSet({ company_id: actor.companyId!, changed_at: new Date() })).execute();

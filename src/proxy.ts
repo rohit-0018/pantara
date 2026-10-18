@@ -1,18 +1,40 @@
-// The request gate: a redirect layer only, never the security boundary (design/03 §Request lifecycle).
+// The request gate: a redirect layer only, never the security boundary (design/03 §Request lifecycle). It also writes each response's
+// Content-Security-Policy, with a nonce made for that request alone (25 I-2).
 import { NextResponse, type NextRequest } from "next/server";
 import { isPublic, SESSION_COOKIE, PATH_HEADER } from "./core/public-routes";
+import { isDevBuild as dev } from "./core/env";
+
+/** Scripts run only with this request's nonce, which Next reads from the request's CSP header and puts on every script it writes;
+ *  'strict-dynamic' lets those load Next's own chunks. No 'unsafe-inline' for scripts, so an injected <script> or handler would not run
+ *  (25 I-2). Styles keep 'unsafe-inline': React and motion write style attributes, which a nonce cannot cover. Card checkout opens on
+ *  Stripe's page, so only its JS and frames are allowed. */
+export function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'self'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'self'", "img-src 'self' data: blob:", "font-src 'self' data:",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
+    "style-src 'self' 'unsafe-inline'", "connect-src 'self' https://api.stripe.com", "frame-src https://js.stripe.com https://checkout.stripe.com", "object-src 'none'",
+  ].join("; ");
+}
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (isPublic(pathname)) return NextResponse.next();
+  const nonce = btoa(crypto.randomUUID());
+  const policy = contentSecurityPolicy(nonce);
+  const forward = new Headers(req.headers);
+  forward.set("content-security-policy", policy); // read by Next's renderer for the nonce, never sent on
+  const pass = () => {
+    const res = NextResponse.next({ request: { headers: forward } });
+    res.headers.set("Content-Security-Policy", policy);
+    return res;
+  };
+  if (isPublic(pathname)) return pass();
   if (req.cookies.get(SESSION_COOKIE)?.value) {
     // a cookie is not a session: it may have been ended elsewhere. The page's address goes along (set here, so never the caller's) for
     // the member template to send a stale cookie to sign in and back, rather than to "Not found" (design/22 A19)
-    const forward = new Headers(req.headers);
     const q = new URLSearchParams(search);
     q.delete("_rsc"); // a client navigation's cache key, not part of the address
     forward.set(PATH_HEADER, `${pathname}${q.size ? `?${q}` : ""}`);
-    return NextResponse.next({ request: { headers: forward } });
+    return pass();
   }
   const to = `${pathname}${search}`;
   const url = req.nextUrl.clone();

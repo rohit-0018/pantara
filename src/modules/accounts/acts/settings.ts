@@ -5,6 +5,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
+import { personNameProblem } from "@/modules/companies/names";
 import { SettingsInput, ProfileInput, SocialLinkInput, RemoveSocialLinkInput, AcceptTermsInput, ConsentInput } from "../schema";
 
 export const updateSettings = defineAct({
@@ -34,6 +35,8 @@ export const updateProfile = defineAct({
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
+    const bad = input.name && input.name !== actor.personName ? personNameProblem(input.name, actor.operator) : null; // 25 I-1
+    if (bad) throw new Refused(bad, "name");
     await tx.updateTable("persons").set({ name: input.name ?? null, headline: input.headline ?? null, bio: input.bio ?? null }).where("id", "=", actor.personId).execute();
     await emit({ name: "profile.changed", subjectType: "person", subjectId: actor.personId });
     return did("Your profile is updated.", { href: "/settings#account" });

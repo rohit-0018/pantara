@@ -7,7 +7,7 @@ export type Member = { email: string; password: string; handle: string; company:
 
 export function member(prefix: string): Member {
   const stamp = `${prefix}-${Date.now().toString(36).slice(-5)}${Math.random().toString(36).slice(2, 5)}`;
-  return { email: `${stamp}@journey.test`, password: "a-long-enough-password-1", handle: stamp, company: `${prefix} Co` };
+  return { email: `${stamp}@journey.test`, password: "a-long-enough-password-1", handle: stamp, company: `${prefix} Co ${stamp.slice(-8)}` }; // a name of its own: one that reads the same as another company is refused (25 I-1)
 }
 
 export async function join(page: Page, m: Member) {
