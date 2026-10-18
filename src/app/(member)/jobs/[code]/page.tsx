@@ -70,6 +70,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const decided = history.filter((e) => e.name === "dispute.decided").at(-1) ?? null;
   const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
+  const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]);
@@ -196,7 +197,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <PRoom tone="hue" hue={sh} id="job">
         <div className="grid gap-6 min-w-0">
           <div className="flex gap-2.5 flex-wrap items-center">
-            {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} className="" /> : <StateMark state={shownState} />}
+            {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} noHold={!holdsFunds} className="" /> : <StateMark state={shownState} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
             {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
@@ -425,7 +426,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {job.state === "open" && (
                   <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
                 )}
-                {["withdrawn", "handed_back", "expired"].includes(job.state) && (
+                {["withdrawn", "handed_back", "expired"].includes(job.state) && !mayPost.ok && <p className="text-[13px] text-ink-2">{mayPost.why}</p>}
+                {["withdrawn", "handed_back", "expired"].includes(job.state) && mayPost.ok && (
                   <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
                 )}
                 <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>

@@ -6,7 +6,9 @@ import { stateHue } from "@/ui/proto";
 
 const ROAD = ["open", "accepted", "delivered", "confirmed", "paid"] as const;
 
-export function StateStrip({ state, holdsFunds, className }: { state: string; holdsFunds: boolean; className?: string }) {
+/** `holdsFunds`: the road shows the money (Settled); `noHold`: the terms hold nothing. A job that holds money the reader is not shown
+ *  (a stranger, 26 C-9) ends at Both ticked with no line: "no funds held" there contradicted terms that say a hold is made (27 R-2). */
+export function StateStrip({ state, holdsFunds, noHold = !holdsFunds, className }: { state: string; holdsFunds: boolean; noHold?: boolean; className?: string }) {
   const road = holdsFunds ? ROAD : ROAD.slice(0, 4);
   const at = (road as readonly string[]).indexOf(state);
   if (at < 0) return null;
@@ -25,7 +27,7 @@ export function StateStrip({ state, holdsFunds, className }: { state: string; ho
           </li>
         );
       })}
-      {!holdsFunds && <li className="ml-1" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>· no funds held: both ticks close it</li>}
+      {noHold && <li className="ml-1" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>· no funds held: both ticks close it</li>}
     </ol>
   );
 }
