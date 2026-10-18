@@ -38,7 +38,8 @@ describe("verification", () => {
     expect(row.checked_by).toBe(op.id);
     expect(row.checked_at).toBeInstanceOf(Date);
     expect((await passed(me.id, null)).person).toBe(true);
-    expect((await checksFor(me.id, null))[0]?.checked_by_email).toBe(op.email);
+    expect((await checksFor(me.id, null))[0]).toMatchObject({ checked_by_staff: true }); // said as Pantara (24 E-14)
+    expect((await checksFor(me.id, null))[0]).not.toHaveProperty("checked_by_email");
     const audit = await db().selectFrom("admin_actions").selectAll().where("subject_id", "=", me.id).executeTakeFirstOrThrow();
     expect(audit.action).toBe("verification.recordResult");
     const notice = await db().selectFrom("notifications").selectAll().where("person_id", "=", me.id).executeTakeFirstOrThrow();
