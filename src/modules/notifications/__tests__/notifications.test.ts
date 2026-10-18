@@ -5,7 +5,8 @@ import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
 import { read, readAll, setPref } from "../acts/read";
 import { inbox, prefsOf, countsOf } from "../queries";
-import { actorFor, makePerson, outbox } from "../../../../tests/setup/helpers";
+import { unreadCount } from "@/core/notify";
+import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
 
 describe("notifications", () => {
   it("a notice is a product row and a mail by default; reading opens its href; read-all clears the badge", async () => {
@@ -84,5 +85,26 @@ describe("notifications", () => {
     const digests = (await outbox(me.email)).filter((m) => m.template === "digest");
     expect(digests).toHaveLength(1);
     expect((digests[0]!.data as { items: { title: string }[] }).items.map((i) => i.title)).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("a removed member no longer lists, counts or is digested the company's notices; personal notices stay (24 E-2, E-3)", async () => {
+    const me = await makePerson();
+    const owner = await makePerson();
+    const co = await makeCompany(owner.id);
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: me.id, company_id: co.id, role: "manager" }).execute();
+    const actor = await actorFor(me.id);
+    expect((await setPref({ category: "money", product: true, email: "digest" }, { actor })).ok).toBe(true);
+    await tx((t) => notify(t, { personId: me.id, companyId: co.id, category: "money", kind: "hold.funded", title: "£4,000 held", href: "/money" }));
+    await tx((t) => notify(t, { personId: me.id, category: "security", kind: "s", title: "Mine", href: "/settings" }));
+    expect((await inbox(me.id)).map((n) => n.title).sort()).toEqual(["Mine", "£4,000 held"]);
+    await db().updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", me.id).where("company_id", "=", co.id).execute();
+    expect((await inbox(me.id)).map((n) => n.title)).toEqual(["Mine"]);
+    expect((await countsOf(me.id)).find((c) => c.category === "money")).toBeUndefined();
+    expect(await unreadCount(me.id)).toBe(1);
+    const before = (await outbox(me.email)).length;
+    await enqueue("notifications.digest");
+    await runOnce(10_000, "test");
+    expect((await outbox(me.email)).filter((m) => m.template === "digest").length).toBe(0);
+    expect((await outbox(me.email)).length).toBe(before);
   });
 });

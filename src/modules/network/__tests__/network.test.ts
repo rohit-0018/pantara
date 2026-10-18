@@ -11,7 +11,7 @@ import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, makeRoom } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -109,5 +109,28 @@ describe("the network", () => {
     expect(r.every((x) => x.hops === 1 && x.via === null)).toBe(true);
     expect(await shortestPath(ring[0]!.co.id, ring[6]!.co.id)).toMatchObject([{ name: "Dense 0" }, { name: "Dense 6" }]);
     expect(await shortestPath(ring[0]!.co.id, ring[0]!.co.id)).toBeNull();
+  });
+
+  it("beyond the viewer's own lines, reach and paths walk only confirmed open work that is not hidden; a company out of the directory is not named (24 E-10, E-17)", async () => {
+    await fields();
+    const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const e = await company("E"); const g = await company("G");
+    await job(me, a, "1000", false); // the viewer's own accepted job: still a line for its own walk
+    const ab = await job(a, b); await db().updateTable("jobs").set({ direct: true, visibility: "members" }).where("id", "=", ab.jobId).execute(); // a direct offer between two others
+    await job(a, c, "1000", false); // accepted, not confirmed, between two others
+    const ad = await job(a, d); await db().updateTable("jobs").set({ visibility: "society", society_id: await makeRoom(a.co.id) }).where("id", "=", ad.jobId).execute(); // a room's job
+    const ae = await job(a, e); await db().insertInto("record_hidden_jobs").values({ company_id: e.co.id, job_id: ae.jobId }).execute(); // hidden by its holder
+    await job(a, g); // confirmed and public: the only line further out
+    expect((await reach(me.co.id)).map((x) => [x.name, x.hops])).toEqual([["A", 1], ["G", 2]]);
+    for (const t of [b, c, d, e]) expect(await shortestPath(me.co.id, t.co.id)).toBeNull();
+    expect((await shortestPath(me.co.id, g.co.id))!.map((x) => x.name)).toEqual(["Me", "A", "G"]);
+    // a company that left the directory: not listed beyond the first degree, and a step without a name in the middle of a path
+    const h = await company("H"); await job(g, h);
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "in", [g.co.id]).execute();
+    expect((await reach(me.co.id)).map((x) => x.name)).toEqual(["A", "H"]); // G (out of the directory) is walked through, never named
+    const p = (await shortestPath(me.co.id, h.co.id))!;
+    expect(p.map((x) => x.name)).toEqual(["Me", "A", "a company not in the directory", "H"]);
+    expect(p[2]!.handle).toBeNull();
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", a.co.id).execute();
+    expect((await reach(me.co.id)).map((x) => x.name)).toContain("A"); // the viewer's own counterparty stays by name: its own work
   });
 });

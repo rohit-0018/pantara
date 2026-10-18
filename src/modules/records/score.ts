@@ -3,6 +3,7 @@
 import { sql, type Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { betaQuantile } from "@/core/stats";
+import { realJob } from "@/modules/jobs/queries";
 
 export type Components = {
   identity: { points: number; emailProven: boolean; identityPassed: boolean; entityPassed: boolean };
@@ -17,7 +18,7 @@ export type Components = {
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
 
 export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ score: number; components: Components }> {
-  const co = await q.selectFrom("companies").select(["kind", "description", "location", "personal_profile_attached"]).where("id", "=", companyId).executeTakeFirstOrThrow();
+  const co = await q.selectFrom("companies").select(["kind", "description", "location", "personal_profile_attached", "demo"]).where("id", "=", companyId).executeTakeFirstOrThrow();
   const owners = await q.selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id").select(["persons.id", "persons.verified_at", "persons.bio"]).where("memberships.company_id", "=", companyId).where("memberships.removed_at", "is", null).execute();
   const checks = await q.selectFrom("identity_checks").select(["kind", "person_id", "company_id"]).where("state", "=", "passed")
     .where((eb) => eb.or([eb("company_id", "=", companyId), ...(owners.length ? [eb("person_id", "in", owners.map((o) => o.id))] : [])])).execute();
@@ -34,7 +35,9 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
 
   // delivery: α = 2 + Σ 1/k per confirmed job (k = nth job with the same counterparty); β = 2 + failures
   // an operator-decided dispute (release or split) is not a delivery the poster counter-signed, so it never raises α (0024)
-  const done = await q.selectFrom("jobs").select(["company_id", "confirmed_at"]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).orderBy("confirmed_at").execute();
+  // a demo job (or one with a demo company) never raises a real company's score, as pulse() counts none (24 E-8); a demo company's own score reads its demo work
+  const done = await q.selectFrom("jobs").select(["company_id", "confirmed_at"]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false)
+    .$if(!co.demo, (x) => x.where(realJob)).orderBy("confirmed_at").execute();
   const perCounterparty = new Map<string, number>();
   let alpha = 2;
   for (const j of done) { const k = (perCounterparty.get(j.company_id) ?? 0) + 1; perCounterparty.set(j.company_id, k); alpha += 1 / k; }
@@ -51,7 +54,7 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
 
   // paying: holds this company funded and that released within 3 days of confirmation, over confirmed jobs it posted; min 3
   const posted = await q.selectFrom("jobs").leftJoin("holds", "holds.job_id", "jobs.id").select(["jobs.id", "jobs.confirmed_at", "holds.state as hold_state", "holds.released_at", "holds.held_at"]).where("jobs.company_id", "=", companyId).where("jobs.state", "in", ["confirmed", "paid"])
-    .where("jobs.decided_by_operator", "=", false).execute(); // money an operator ordered released is not the poster paying on time
+    .where("jobs.decided_by_operator", "=", false).$if(!co.demo, (x) => x.where(realJob)).execute(); // money an operator ordered released is not the poster paying on time
   const onTime = posted.filter((p) => p.hold_state && ["released", "split"].includes(p.hold_state) && p.held_at && p.confirmed_at && p.released_at && new Date(p.released_at).getTime() - new Date(p.confirmed_at).getTime() <= 3 * 86400_000).length;
   const payingPoints = posted.length >= 3 ? Math.round(25 * onTime / posted.length) : 0;
 

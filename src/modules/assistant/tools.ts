@@ -14,7 +14,7 @@ import { engine, type AnswerResult } from "@/core/ports/engine";
 import { draftByRules } from "@/core/engine/draft";
 import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
-import { workList, jobByCode } from "@/modules/jobs/queries";
+import { workList, jobByCode, realJob } from "@/modules/jobs/queries";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
 
@@ -179,7 +179,7 @@ export const TOOLS: Tool[] = [
     name: "market_prices", description: "What a field of work settles at on the platform: median, spread, sample size.", input_schema: { type: "object", properties: { field: { type: "string", description: "field id (PR, SC, FE…) or name" } }, required: ["field"] },
     async run(i, actor) {
       const f = await fieldByName(String(i.field ?? "")); if (!f) return { rows: 0, thin: true, sources: [], text: `No field called "${i.field}".` };
-      const t = await typicalPrice(f.id, null, "GBP", actor); // the figure counts every settled job; the sources name only those the asker may open (P4-3)
+      const t = await typicalPrice(f.id, null, "GBP", actor); // the figure counts only real jobs the asker may see (24 E-6, E-16)
       const sources = await db().selectFrom("jobs").select(["id", "code"]).where("code", "in", t.sample.length ? t.sample : ["-"]).execute();
       return { rows: t.n, thin: t.thin, sources: sources.map((s) => ({ table: "jobs", id: s.id, label: s.code, href: `/jobs/${s.code}` })), text: t.thin ? `${f.name}: only ${t.n} settled job${t.n === 1 ? "" : "s"}, too few to state a price.` : `${f.name} settles at a median of ${fmt(t.p50!, t.currency)} (p25 ${fmt(t.p25!, t.currency)}, p75 ${fmt(t.p75!, t.currency)}) from ${t.n} confirmed jobs.` };
     },
@@ -188,12 +188,12 @@ export const TOOLS: Tool[] = [
     name: "company", description: "A company's public record: score, confirmed deliveries, fields.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] },
     async run(i, actor) {
       const h = String(i.handle ?? "").replace(/^@/, "").toLowerCase();
-      const row = await db().selectFrom("companies").select(["id", "handle", "name", "score", "trade", "location"]).where("handle", "=", h).where("in_directory", "=", true).where("state", "=", "active").executeTakeFirst();
+      const row = await db().selectFrom("companies").select(["id", "handle", "name", "score", "trade", "location", "demo"]).where("handle", "=", h).where("in_directory", "=", true).where("state", "=", "active").executeTakeFirst();
       if (!row) return { rows: 0, thin: true, sources: [], text: `No listed company @${h}.` };
       const c = (await redactForViewer(db(), actor, [row]))[0]!; // the record's own rule: a hidden trade, location or score is not told (P1-1, P4-2)
       const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"])
-        .where("decided_by_operator", "=", false).executeTakeFirstOrThrow(); // the record's count: no operator-decided disputes (0024)
-      return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: c.name, href: `/record/${c.handle}` }], text: `${c.name} (@${c.handle}): ${c.score !== null ? `score ${c.score}, ` : ""}${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
+        .where("decided_by_operator", "=", false).$if(!c.demo, (q) => q.where(realJob)).executeTakeFirstOrThrow(); // the record's count: no operator-decided disputes (0024), no demo job for a real company (24 E-16)
+      return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: c.name, href: `/record/${c.handle}` }], text: `${c.name}${c.demo ? " (a demonstration company)" : ""} (@${c.handle}): ${c.score !== null ? `score ${c.score}, ` : ""}${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
     },
   },
   {

@@ -14,6 +14,7 @@ import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLin
 import { socialLinksOf } from "../queries";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "../acts/credentials";
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
+import { DEAD_INVITE } from "@/modules/companies/invites";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { accept } from "@/modules/jobs/acts/accept";
 import { actorForToken } from "@/core/session";
@@ -233,10 +234,12 @@ describe("joining from a colleague's invitation (design/22 A9)", () => {
     const other = await join({ email: "someone-else@example.test", password: PW, personName: "Invited Person", memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
     expect(other).toMatchObject({ ok: false, code: "member-invite" });
     if (!other.ok) expect(other.says).toContain("was sent to a different address");
+    if (!other.ok) expect(other.says).toContain("ask Inviting Co to invite this one"); // an inviter with no name is spoken of as the company, never by address (24 E-13)
+    if (!other.ok) expect(other.says).not.toContain(a.ownerActor.email);
     expect(await withdrawInvite({ inviteId: a.inviteId }, { actor: a.ownerActor })).toMatchObject({ ok: true });
     const gone = await join({ email: a.email, password: PW, personName: "Invited Person", memberInviteToken: a.token, device: { ...device, ip: freshIp() } }, { actor: null });
     expect(gone).toMatchObject({ ok: false, code: "member-invite" });
-    if (!gone.ok) expect(gone.says).toBe("Inviting Co withdrew this invitation, so it no longer works. Ask " + a.ownerActor.email + " for a new one if you still need it.");
+    if (!gone.ok) expect(gone.says).toBe(DEAD_INVITE); // one message for every dead link: no company, person or standing (24 E-13)
     const bogus = await join({ email: a.email, password: PW, personName: "Invited Person", memberInviteToken: "not-a-real-token-at-all", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(bogus).toMatchObject({ ok: false, code: "member-invite" });
     expect(await db().selectFrom("persons").select("id").where("email", "in", [a.email, "someone-else@example.test"]).execute()).toEqual([]);

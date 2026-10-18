@@ -277,6 +277,29 @@ describe("an operator-decided dispute", () => {
   });
 });
 
+describe("demo work on a real record (24 E-8)", () => {
+  it("a job posted by a demo company shows with its mark, counts toward no figure or score, and the counter-signer is named only to the two sides", async () => {
+    await fields();
+    const holder = await company(); const realPoster = await company(); const demoPoster = await company(); const stranger = await company();
+    await db().updateTable("persons").set({ name: "Sam Signer" }).where("id", "=", realPoster.p.id).execute();
+    const real = await settle(realPoster, holder);
+    const before = await computeScore(db(), holder.co.id);
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demoPoster.co.id).execute();
+    const fake = await settle(demoPoster, holder, "250000");
+    const after = await computeScore(db(), holder.co.id);
+    expect(after.components.delivery).toMatchObject({ confirmed: before.components.delivery.confirmed, counterparties: before.components.delivery.counterparties });
+    const pub = (await recordFor(holder.co.handle, null))!;
+    expect(pub.deliveries.find((d) => d.code === fake.code)).toMatchObject({ demo: true });
+    expect(pub.deliveries.find((d) => d.code === real.code)).toMatchObject({ demo: false, signed_by: `Company ${realPoster.co.handle}` }); // the company, not the person
+    expect(pub.deliveriesTotal).toBe(1); expect(pub.tallies).toMatchObject({ delivered: 1, accepted: 1 });
+    expect(pub.concentration).toBe(1);
+    expect((await recordFor(holder.co.handle, stranger.actor))!.deliveries.find((d) => d.code === real.code)!.signed_by).toBe(`Company ${realPoster.co.handle}`);
+    expect((await recordFor(holder.co.handle, realPoster.actor))!.deliveries.find((d) => d.code === real.code)!.signed_by).toBe("Sam Signer");
+    expect((await recordFor(holder.co.handle, holder.actor))!.deliveries.find((d) => d.code === real.code)!.signed_by).toBe("Sam Signer");
+    expect((await recordSummary(holder.co.id)).confirmed).toBe(1);
+  });
+});
+
 describe("a new record", () => {
   it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
     // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming

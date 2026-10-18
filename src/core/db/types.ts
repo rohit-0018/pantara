@@ -146,6 +146,7 @@ export interface ConversationMembers {
   archived: Generated<boolean>;
   company_id: string;
   conversation_id: string;
+  joined_at: Timestamp | null;
   last_read_at: Timestamp | null;
   left_at: Timestamp | null;
   muted: Generated<boolean>;

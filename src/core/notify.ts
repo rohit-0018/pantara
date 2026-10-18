@@ -1,4 +1,5 @@
 // The one notification path (SPEC §Notifications · U2). Product row + mail per prefs + digest.
+import { sql } from "kysely";
 import { db, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
 import { queueMail } from "./ports/mailer";
@@ -52,6 +53,8 @@ export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "p
 
 export async function unreadCount(personId: string): Promise<number> {
   const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n")).where("in_product", "=", true)
-    .where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirst();
+    .where("person_id", "=", personId).where("read_at", "is", null)
+    .where(sql<boolean>`(notifications.company_id is null or exists (select 1 from memberships m where m.person_id = notifications.person_id and m.company_id = notifications.company_id and m.removed_at is null))`) // 24 E-2
+    .executeTakeFirst();
   return Number(r?.n ?? 0);
 }

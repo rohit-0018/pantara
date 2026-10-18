@@ -28,19 +28,30 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: A
   return redactForViewer(db(), viewer, [...solid, ...dotted]);
 }
 
-// the same lines the map draws: an accepted job connects two companies (SPEC §The network · 2), so reach and paths walk them too
+// the viewer's own lines are the ones its map draws: an accepted job connects two companies (SPEC §The network · 2)
 const LINE = sql`state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null`;
+// beyond the viewer's own lines, reach and paths walk only work any member could already see on a record: confirmed by both sides, posted
+// openly (public or members-only, never direct or a room's), and not hidden by its holder. Otherwise the walk told any member that two
+// other companies work together through a direct offer, a room's job or one not yet confirmed (24 E-10)
+const OPEN_LINE = sql`state in ('confirmed', 'paid') and not decided_by_operator and holder_company_id is not null and not direct and visibility in ('public', 'members')
+  and not exists (select 1 from record_hidden_jobs rh where rh.job_id = jobs.id and rh.company_id = jobs.holder_company_id)`;
+const lineFor = (self: string) => sql`((${LINE} and (company_id = ${self} or holder_company_id = ${self})) or (${OPEN_LINE}))`;
+
+/** Whether a company may be named in reach and path results: listed in the directory and active. One that left the directory, or closed,
+ *  is a listing choice the walk honours (24 E-17; DEVIATIONS 2026-10-17 item 4 treats reach as search). */
+const listedIds = async (ids: string[]) => new Set(ids.length ? (await db().selectFrom("companies").select("id").where("id", "in", ids).where("in_directory", "=", true).where("state", "=", "active").execute()).map((c) => c.id) : []);
+export const UNLISTED = "a company not in the directory";
 
 /** The walk's bounds (P3-4): a breadth-first search with one visited set, so each company is met once however dense the graph; a frontier
  *  past FRONTIER is cut, the whole walk stops at VISITED, and every hop's query runs under a local statement_timeout. */
 export const WALK = { FRONTIER: 2000, VISITED: 10_000, TIMEOUT_MS: 2000 } as const;
 
 /** Companies one line away from any of `frontier` and not yet seen, each with one company it was reached from. */
-async function nextHop(t: Tx, frontier: string[], seen: string[], cap: number) {
+async function nextHop(t: Tx, self: string, frontier: string[], seen: string[], cap: number) {
   const r = await sql<{ id: string; via: string }>`
     select distinct on (x.b) x.b as id, x.a as via from (
-      select company_id as a, holder_company_id as b from jobs where ${LINE} and company_id = any(${frontier}::uuid[])
-      union all select holder_company_id as a, company_id as b from jobs where ${LINE} and holder_company_id = any(${frontier}::uuid[])
+      select company_id as a, holder_company_id as b from jobs where ${lineFor(self)} and company_id = any(${frontier}::uuid[])
+      union all select holder_company_id as a, company_id as b from jobs where ${lineFor(self)} and holder_company_id = any(${frontier}::uuid[])
     ) x where not (x.b = any(${seen}::uuid[])) order by x.b, x.a limit ${cap}`.execute(t);
   return r.rows;
 }
@@ -61,26 +72,28 @@ export async function reach(companyId: string, depth = 3) {
   await bounded(async (t) => {
     let frontier = [companyId];
     for (let hops = 1; hops <= d && frontier.length && found.size < WALK.VISITED; hops++) {
-      const next = await nextHop(t, frontier, [companyId, ...found.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - found.size));
+      const next = await nextHop(t, companyId, frontier, [companyId, ...found.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - found.size));
       for (const n of next) found.set(n.id, { hops, via: hops === 1 ? null : n.via });
       frontier = next.map((n) => n.id);
     }
   });
   if (!found.size) return [];
   const cos = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "in", [...found.keys()]).execute();
-  return cos.map((c) => ({ ...c, ...found.get(c.id)! })).sort((x, y) => x.hops - y.hops || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)).slice(0, 500);
+  const listed = await listedIds(cos.map((c) => c.id));
+  // the viewer's own counterparties stay by name (its own work); further out, a company out of the directory is not listed (24 E-17)
+  return cos.map((c) => ({ ...c, ...found.get(c.id)! })).filter((c) => c.hops === 1 || listed.has(c.id)).sort((x, y) => x.hops - y.hops || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)).slice(0, 500);
 }
 
 /** Shortest path between two companies over real jobs, up to 6 hops, or null (SPEC · 4, U3). Breadth-first, so the first time the
  *  target is met is a shortest path; the same bounds as reach. */
-export async function shortestPath(fromId: string, toId: string): Promise<{ id: string; handle: string; name: string }[] | null> {
+export async function shortestPath(fromId: string, toId: string): Promise<{ id: string; handle: string | null; name: string }[] | null> {
   if (fromId === toId) return null;
   const parent = new Map<string, string>([[fromId, ""]]);
   let hit = false;
   await bounded(async (t) => {
     let frontier = [fromId];
     for (let hops = 1; hops <= 6 && frontier.length && !hit && parent.size < WALK.VISITED; hops++) {
-      const next = await nextHop(t, frontier, [...parent.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - parent.size));
+      const next = await nextHop(t, fromId, frontier, [...parent.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - parent.size));
       for (const n of next) parent.set(n.id, n.via);
       hit = parent.has(toId);
       frontier = next.map((n) => n.id);
@@ -90,7 +103,10 @@ export async function shortestPath(fromId: string, toId: string): Promise<{ id: 
   const path: string[] = [];
   for (let at = toId; at; at = parent.get(at)!) path.unshift(at);
   const cos = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "in", path).execute();
-  return path.map((id) => cos.find((c) => c.id === id)!).filter(Boolean);
+  const listed = await listedIds(path);
+  // a company in the middle that left the directory is a step, not a name (24 E-17); the two ends are the viewer and the handle it typed
+  return path.map((id) => cos.find((c) => c.id === id)!).filter(Boolean)
+    .map((c, i, all) => (i === 0 || i === all.length - 1 || listed.has(c.id) ? c : { id: c.id, handle: null, name: UNLISTED }));
 }
 
 /** Fields with no line on either side: no job accepted (SPEC · 6). */

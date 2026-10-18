@@ -10,7 +10,7 @@ import { post, withdraw } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
 import "@/modules/jobs/events";
 import { post as wirePost, offer } from "@/modules/feed/acts/feed";
-import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { deliver, confirm, proposeHandOn, decideHandOn, respondToHandOn } from "@/modules/jobs/acts/move";
 import { jobByCode } from "@/modules/jobs/queries";
 import { counterOffer } from "@/modules/jobs/acts/accept";
 import { apply as applyToRoom } from "@/modules/societies/acts/society";
@@ -333,6 +333,32 @@ describe("messages", () => {
     const seen: string[] = []; let before: string | undefined;
     for (let i = 0; i < 4; i++) { const p = await conversationsPage(me.co.id, { limit: 3, before }); seen.push(...p.rows.map((r) => r.id)); if (!p.next) break; before = p.next; }
     expect(seen).toEqual(all);
+  });
+
+  it("after a hand-on the new holder reads the job room only from the hand-on: no earlier message, preview, unread, search hit or attachment; the previous holder is no longer named (24 E-4, E-15)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const third = await company();
+    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const room = (await conversationsFor(poster.co.id))[0]!.id;
+    expect((await send({ conversationId: room, body: "We will settle at four thousand pounds privately" }, { actor: holder.actor })).ok).toBe(true);
+    expect((await send({ conversationId: room, body: "", file: PNG }, { actor: holder.actor })).ok).toBe(true);
+    const fileId = (await db().selectFrom("messages").select("file_id").where("conversation_id", "=", room).where("file_id", "is not", null).executeTakeFirstOrThrow()).file_id!;
+    const ho = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: third.co.id, reason: "They have the indexer" }, { actor: holder.actor }));
+    expect((await decideHandOn({ handOnId: ho.handOnId, decision: "agree" }, { actor: poster.actor })).ok).toBe(true);
+    expect((await respondToHandOn({ handOnId: ho.handOnId, decision: "accept" }, { actor: third.actor })).ok).toBe(true);
+    const t = await thread(room, third.co.id);
+    expect(t!.messages).toEqual([]);
+    expect((await conversationsFor(third.co.id))[0]).toMatchObject({ id: room, unread: 0, last: null });
+    expect(await unreadMessages(third.co.id)).toBe(0);
+    expect(await searchMessages("thousand", third.co.id)).toEqual([]);
+    expect(await fileForViewer(fileId, third.actor)).toBeNull();
+    expect((await thread(room, poster.co.id))!.messages.length).toBe(2); // the poster keeps the whole room
+    expect((await thread(room, poster.co.id))!.messages.every((m) => m.company_name === "A company that left" && m.person_name === null)).toBe(true); // the previous holder left: not named
+    expect((await conversationsFor(poster.co.id))[0]!.others.map((o) => o.handle)).toEqual([third.co.handle]); // the previous holder left: not named
+    expect((await send({ conversationId: room, body: "Welcome aboard" }, { actor: poster.actor })).ok).toBe(true);
+    expect((await thread(room, third.co.id))!.messages.map((m) => m.body)).toEqual(["Welcome aboard"]);
+    expect(await unreadMessages(third.co.id)).toBe(1);
   });
 });
 

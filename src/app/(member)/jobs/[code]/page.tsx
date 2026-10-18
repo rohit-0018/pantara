@@ -58,7 +58,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     if (!actor) redirect(`/enter?to=${encodeURIComponent(`/jobs/${code}`)}`); // a members-only job, or none: a stranger meets the sign-in gate, not a dead end
     notFound();
   }
-  const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id)]);
+  const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id, actor), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id, actor)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
   const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
   const [facts, invoice, sent] = await Promise.all([situationFacts(job.id), job.state === "paid" ? invoiceForJob(job.id) : null, job.viewerIsPoster && job.state === "open" ? invitationsOf(job.id) : []]);
@@ -239,7 +239,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <ol className="grid gap-2" aria-label="Criteria and each side's tick">
                   {crit.map((c, i) => {
                     const mine = mySide === "holder" ? c.holder : mySide === "poster" ? c.poster : null;
-                    const mark = (t: typeof c.holder, who: string) => <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap" style={{ color: t || closedTicks ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}><span aria-hidden>{t || closedTicks ? "✓" : "○"}</span>{who}{t ? <span className="font-normal text-ink-3">· {t.person}, {day(t.at)}</span> : closedTicks ? null : <span className="font-normal">· not yet</span>}</span>;
+                    const mark = (t: typeof c.holder, who: string) => <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap" style={{ color: t || closedTicks ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}><span aria-hidden>{t || closedTicks ? "✓" : "○"}</span>{who}{t ? <span className="font-normal text-ink-3">· {t.person ? `${t.person}, ` : ""}{day(t.at)}</span> : closedTicks ? null : <span className="font-normal">· not yet</span>}</span>;
                     return (
                       <li key={i} className="grid gap-1.5 rounded-[12px] bg-sunk px-3.5 py-3">
                         <div className="flex gap-2 items-baseline"><span className="font-mono text-[12px] text-ink-3 shrink-0">{i + 1}</span><span className="text-[13.5px] leading-[1.45] min-w-0">{c.text}</span></div>
@@ -377,7 +377,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
-                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.actor_company ?? e.actor_name ?? (actor ? e.actor_email : null) ?? "Pantara"}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
+                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.who}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>/* names only to the two sides and operators (24 E-7) */}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
                 ))}
               </ul>
             </Card>

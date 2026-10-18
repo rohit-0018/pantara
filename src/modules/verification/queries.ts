@@ -2,10 +2,11 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { CheckKind } from "@/core/ports/identity";
 
-/** Every check that concerns this person or their current company, newest first, naming who checked it. */
+/** Every check that concerns this person or their current company, newest first. A check made by Pantara staff says so, never the staff
+ *  member's name or address (24 E-14: an operator with no name was shown by email). */
 export async function checksFor(personId: string, companyId: string | null) {
   return db().selectFrom("identity_checks as c").leftJoin("persons as p", (j) => j.on(sql`p.id::text`, "=", sql.ref("c.checked_by")))
-    .select(["c.id", "c.kind", "c.state", "c.provider", "c.checked_at", "c.notes", "c.created_at", "c.person_id", "c.company_id", "p.name as checked_by_name", "p.email as checked_by_email"])
+    .select(["c.id", "c.kind", "c.state", "c.provider", "c.checked_at", "c.notes", "c.created_at", "c.person_id", "c.company_id", sql<boolean>`p.id is not null`.as("checked_by_staff")])
     .where((eb) => companyId ? eb.or([eb("c.person_id", "=", personId), eb("c.company_id", "=", companyId)]) : eb("c.person_id", "=", personId))
     .orderBy("c.created_at", "desc").execute();
 }

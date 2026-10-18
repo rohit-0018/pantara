@@ -7,11 +7,16 @@ import type { Actor } from "@/core/session";
 export const FACES = [[200, "Pillar"], [125, "Keystone"], [75, "Cornerstone"]] as const;
 export const faceFor = (confirmed: number) => FACES.find(([n]) => confirmed >= n)?.[1] ?? null;
 
+/** A job a board counts for its holder (`jobs` row, holder company `h`): a real one, or any of a demo company's own; a demo job never lifts a
+ *  real company (24 E-16, pulse()'s rule). */
+export const COUNTS = sql<boolean>`(h.demo or (not jobs.demo and not exists (select 1 from companies p where p.id = jobs.company_id and p.demo)))`;
+
 /** `score` on each row is the score as that record shows it to `viewer` (null when hidden from them), and only a visible one breaks a tie (P1-2; SPEC §How a record looks · U2). */
 export async function boards(limit = 20, viewer: Pick<Actor, "personId" | "companyId" | "operator"> | null = null) {
   const rows = await db().selectFrom("companies as c")
     // boards count counter-signed work only; an operator-decided dispute is not (0024)
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("height"), sql<number>`count(distinct field_id)`.as("breadth"), sql<string>`coalesce(sum(price) filter (where state = 'paid' and currency = 'GBP'), 0)::text`.as("flow_gbp"), sql<number>`count(distinct project_id) filter (where project_id is not null)`.as("chain")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("s"), (j) => j.onRef("s.holder_company_id", "=", "c.id"))
+    .leftJoin(db().selectFrom("jobs").innerJoin("companies as h", "h.id", "jobs.holder_company_id").select(["jobs.holder_company_id", sql<number>`count(*)`.as("height"), sql<number>`count(distinct jobs.field_id)`.as("breadth"), sql<string>`coalesce(sum(jobs.price) filter (where jobs.state = 'paid' and jobs.currency = 'GBP'), 0)::text`.as("flow_gbp"), sql<number>`count(distinct jobs.project_id) filter (where jobs.project_id is not null)`.as("chain")])
+      .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false).where(COUNTS).groupBy("jobs.holder_company_id").as("s"), (j) => j.onRef("s.holder_company_id", "=", "c.id"))
     .select(["c.id", "c.handle", "c.name", "c.score", "c.demo", "s.height", "s.breadth", "s.flow_gbp", "s.chain"])
     .where("c.race_opt_in", "=", true).where("c.state", "=", "active").where(sql<boolean>`coalesce(s.height, 0) > 0`).execute();
   const all = (await redactForViewer(db(), viewer, rows)).map(({ hidden: _hidden, ...r }) => ({ ...r, height: Number(r.height ?? 0), breadth: Number(r.breadth ?? 0), flow: BigInt(r.flow_gbp ?? "0"), chain: Number(r.chain ?? 0), face: faceFor(Number(r.height ?? 0)) }));

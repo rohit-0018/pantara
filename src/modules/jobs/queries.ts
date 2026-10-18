@@ -40,6 +40,21 @@ export function visibleTo(viewer: Viewer) {
   };
 }
 
+/** A real job: not a demonstration row, and neither side a demo company. Every figure counts only these (SPEC §Signed out · U4, P5-1,
+ *  24 E-5/E-8/E-16); one filter so pulse(), prices, records and search agree. */
+export function realJob(eb: ExpressionBuilder<DB, "jobs">) {
+  const demoCos = eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true);
+  return eb.and([eb("jobs.demo", "=", false), eb("jobs.company_id", "not in", demoCos),
+    eb.or([eb("jobs.holder_company_id", "is", null), eb("jobs.holder_company_id", "not in", demoCos)])]);
+}
+
+/** Any signed-in member with no company of its own: what a figure shown to every member may read (public and members-only, never direct
+ *  or a room's). For jobs that run with no viewer, such as the nightly price snapshot (24 E-6). */
+export const ANY_MEMBER: Viewer = { personId: "any-member", companyId: null, operator: false };
+
+/** Below this many jobs a figure is not shown: one or two jobs would give away a price (k-anonymity, 24 E-5/E-6/E-9/E-11/E-12). */
+export const FEW = 3;
+
 export type MarketParams = {
   q?: string; field?: string; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
@@ -133,11 +148,25 @@ export async function jobByCode(code: string, viewer: Viewer) {
   return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
 }
 
-/** Everything that happened to a job, with dates and actors (SPEC §A job · 2, U6). */
-export async function historyOf(jobId: string) {
-  return db().selectFrom("events").leftJoin("persons as p", "p.id", "events.actor_person_id").leftJoin("companies as c", "c.id", "events.actor_company_id")
-    .select(["events.id", "events.at", "events.name", "events.data", "p.name as actor_name", "p.email as actor_email", "c.name as actor_company", "c.handle as actor_handle"])
+/** Whether a viewer reads the names of the people on a job: its two parties and operators; anyone else reads companies only (24 E-7). */
+export function namesPeopleOn(viewer: Viewer, job: { company_id: string; holder_company_id: string | null }): boolean {
+  return !!viewer?.operator || (!!viewer?.companyId && (viewer.companyId === job.company_id || viewer.companyId === job.holder_company_id));
+}
+
+/** Everything that happened to a job, with dates and actors (SPEC §A job · 2, U6). `who` is what the page shows: the company; an operator's
+ *  act reads "Pantara"; a person's name (`actor_name`) only to the two parties and operators; never an email (24 E-7). */
+export async function historyOf(jobId: string, viewer: Viewer = null) {
+  const job = await db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", jobId).executeTakeFirst();
+  const named = !!job && namesPeopleOn(viewer, job);
+  const rows = await db().selectFrom("events").leftJoin("persons as p", "p.id", "events.actor_person_id").leftJoin("companies as c", "c.id", "events.actor_company_id")
+    .select(["events.id", "events.at", "events.name", "events.data", "events.actor_person_id", "p.name as person_name", "p.is_operator", "c.name as company_name", "c.handle as actor_handle"])
     .where("events.subject_type", "=", "job").where("events.subject_id", "=", jobId).orderBy("events.at", "asc").execute();
+  return rows.map(({ actor_person_id, person_name, is_operator, company_name, ...e }) => {
+    const staff = !company_name && !!is_operator; // an operator's act carries no company
+    const actor_name = named && (!staff || !!viewer?.operator) ? person_name : null;
+    const actor_company = company_name ?? (staff ? "Pantara" : null);
+    return { ...e, actor_company, actor_name, who: actor_company ?? actor_name ?? (actor_person_id ? "A member" : "Pantara") };
+  });
 }
 
 export async function draftsOf(companyId: string) {
@@ -153,16 +182,17 @@ export async function jobTypes() {
   return db().selectFrom("job_types").select(["code", "field_id", "name"]).where("active", "=", true).orderBy("position").execute();
 }
 /** What settled work of each field, and each type inside it, went for: the median and the middle half, per currency, for the price
- *  line on Post a job. The same rule as prices.typicalPrice: confirmed or paid, no demo rows, thin under three. */
+ *  line on Post a job. The same rule as prices.typicalPrice: confirmed or paid, real jobs any member may see (never a direct or room job,
+ *  24 E-6, E-16), thin under three. */
 export type TypicalRow = { fieldId: string; typeCode: string | null; currency: string; n: number; p25: string | null; p50: string | null; p75: string | null };
 export async function typicalPrices(): Promise<TypicalRow[]> {
   const rows = await db().selectFrom("jobs").select(["field_id", "job_type_code", "currency", sql<string[]>`array_agg(price::text order by price)`.as("prices"), sql<number>`grouping(job_type_code)`.as("whole")])
-    .where("state", "in", ["confirmed", "paid"]).where("demo", "=", false).where("decided_by_operator", "=", false) // prices.typicalPrice's rule (0024)
+    .where("state", "in", ["confirmed", "paid"]).where(realJob).where(visibleTo(ANY_MEMBER)).where("decided_by_operator", "=", false) // prices.typicalPrice's rule (0024)
     .groupBy(sql`grouping sets ((field_id, currency), (field_id, job_type_code, currency))`).execute();
   return rows.flatMap((r) => {
     const vals = r.prices ?? []; const n = vals.length;
     if (Number(r.whole) === 0 && r.job_type_code === null) return []; // jobs posted with no type: already in the field's own row
-    const at = (p: number) => (n < 3 ? null : vals[Math.min(n - 1, Math.floor(n * p))]!);
+    const at = (p: number) => (n < FEW ? null : vals[Math.min(n - 1, Math.floor(n * p))]!);
     return [{ fieldId: r.field_id, typeCode: r.job_type_code, currency: r.currency, n, p25: at(0.25), p50: at(0.5), p75: at(0.75) }];
   });
 }
@@ -196,8 +226,12 @@ export async function handOnsOf(jobId: string, viewer: Pick<Actor, "companyId" |
   return (await q.execute()).map((h) => ({ ...h, live: h.job_state === "accepted" && h.holder_company_id === h.from_company_id && !(h.state === "poster_agreed" && handOnLapsed(h.decided_at)) }));
 }
 /** Each side's tick on each criterion, with who ticked it. */
-export async function criterionTicksOf(jobId: string) {
-  return db().selectFrom("criterion_ticks as t").innerJoin("persons as p", "p.id", "t.by_person_id").select(["t.criterion", "t.by_company_id", "t.at", "p.name as person"]).where("t.job_id", "=", jobId).orderBy("t.criterion").execute();
+/** Each side's ticks; who ticked is named only to the two parties and operators (24 E-7). */
+export async function criterionTicksOf(jobId: string, viewer: Viewer = null) {
+  const job = await db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", jobId).executeTakeFirst();
+  const named = !!job && namesPeopleOn(viewer, job);
+  const rows = await db().selectFrom("criterion_ticks as t").innerJoin("persons as p", "p.id", "t.by_person_id").select(["t.criterion", "t.by_company_id", "t.at", "p.name as person"]).where("t.job_id", "=", jobId).orderBy("t.criterion").execute();
+  return rows.map((r) => ({ ...r, person: named ? r.person : null }));
 }
 
 export async function confirmationsOf(jobId: string) {
@@ -330,16 +364,15 @@ export async function situationFacts(jobId: string) {
 /** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1).
  *  Demonstration rows never count: every figure shown to a stranger is real (SPEC §Signed out · U4, P5-1), the rule prices/queries.ts keeps. */
 export async function pulse(viewer: Viewer) {
-  const real = (eb: ExpressionBuilder<DB, "jobs">) => eb.and([eb("jobs.demo", "=", false),
-    eb("jobs.company_id", "not in", eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true)),
-    eb.or([eb("jobs.holder_company_id", "is", null), eb("jobs.holder_company_id", "not in", eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true))])]);
+  const real = realJob;
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
     db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
     db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+    // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
@@ -347,7 +380,7 @@ export async function pulse(viewer: Viewer) {
     open: byState.filter((r) => r.state === "open").reduce((t, r) => t + Number(r.n), 0),
     relationships: Number(pairs?.n ?? 0),
     withRecord: Number(withRecord?.n ?? 0),
-    settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
+    settled: settled.filter((r) => Number(r.n) >= FEW).map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })), // one or two jobs' total is their price (24 E-12)
   };
 }
 

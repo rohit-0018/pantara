@@ -1,5 +1,6 @@
 // Files: who may read one, and how one is taken in (type sniffed, size ceiling, hashed, key never reveals the owner) (SPEC §A company record · U1; design/07 §Files).
 import { createHash } from "node:crypto";
+import { sql } from "kysely";
 import { db, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
 import { storage } from "./ports/storage";
@@ -44,7 +45,8 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   if (file.kind === "attachment" && actor?.companyId) {
     // a message's file belongs to the room: anyone still in that room may read it
     const inRoom = await db().selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
-      .select("m.id").where("m.file_id", "=", file.id).where("cm.company_id", "=", actor.companyId).where("cm.left_at", "is", null).where("m.state", "<>", "held").executeTakeFirst();
+      .select("m.id").where("m.file_id", "=", file.id).where("cm.company_id", "=", actor.companyId).where("cm.left_at", "is", null).where("m.state", "<>", "held")
+      .where(sql<boolean>`(cm.joined_at is null or m.created_at >= cm.joined_at)`).executeTakeFirst(); // not a file shared before a hand-on brought it in (24 E-4)
     return inRoom ? file : null;
   }
   if ((isDocument || isImage) && file.owner_company_id) {

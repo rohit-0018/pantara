@@ -2,6 +2,7 @@
 // the fields its record shows you and its confirmed deliveries; a post with its field and topic; a society; one of your messages.
 import Link from "next/link";
 import { FieldMark, StateMark, Money, Band } from "@/ui/proto";
+import { DemoMark } from "@/ui/prim";
 import type { Hit } from "../queries";
 import type { HitDetails } from "../find-queries";
 
@@ -41,7 +42,7 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
               if (h.kind === "job") {
                 const j = d.jobs.get(h.id);
                 return <Row key={h.id} href={h.href} mark={j ? <FieldMark id={j.field.id} hue={j.field.hue} size={28} /> : <Initials name={h.title} />}
-                  title={<>{j && <span className="font-mono text-[12px] font-normal text-ink-3 mr-2">{j.code}</span>}{j ? h.title.replace(`${j.code} · `, "") : h.title}</>}
+                  title={<>{j && <span className="font-mono text-[12px] font-normal text-ink-3 mr-2">{j.code}</span>}{j ? h.title.replace(`${j.code} · `, "") : h.title}{h.demo && <DemoMark />}</>}
                   sub={j ? h.snippet.split(" · ").slice(1).join(" · ") : h.snippet}
                   right={j && <><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={15} /></>} />;
               }

@@ -57,7 +57,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                   {own.map((c) => (
                     <li key={c.id}>
                       {fmtDate(c.created_at, timezone)} · {stateWord("check", c.state)}
-                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_name ?? c.checked_by_email ?? c.provider}</>}
+                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_staff ? "Pantara" : c.provider}</>}
                       {c.state === "failed" && c.notes && <> · {c.notes}</>}
                     </li>
                   ))}

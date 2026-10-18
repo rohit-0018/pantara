@@ -45,6 +45,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span>accepted by <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>
                     {j.signed_by && <span>· counter-signed by {j.signed_by}</span>}
+                    {j.demo && <Pill>demo</Pill>/* a demonstration job, not counted in the figures (24 E-8) */}
                     {j.pinned && <Pill>pinned</Pill>}
                     {j.hidden && <Pill>hidden from public</Pill>}
                   </div>

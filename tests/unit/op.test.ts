@@ -34,7 +34,7 @@ describe("op ids", () => {
     expect(a1).toMatchObject({ ok: true, says: "ran 1" });
     expect(a2).toMatchObject({ ok: true, says: "ran 2" }); // the op belongs to the first act only
     expect(b1).toEqual(a1); // the resubmit is the replay
-    expect(runs).toBe(2);
+    expect(runs).toBe(3); // the first act ran once in all; the second act ran in both sends
   });
 
   it("the same op at the same moment: one runs, the other gets its outcome instead of a fault", async () => {

@@ -56,3 +56,11 @@ export async function lastCodeFor(personId: string, purpose: string): Promise<st
   }
   return null;
 }
+
+/** A bare society room owned by a company, for tests that put a job in a room (jobs need a society_id when visibility is "society"). */
+export async function makeRoom(ownerCompanyId: string) {
+  await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
+  const id = crypto.randomUUID();
+  await db().insertInto("societies").values({ id, slug: `room-${id.slice(-8)}`, name: "Room", purpose: "A room for the test.", owner_company_id: ownerCompanyId, door_kind: "open" }).execute();
+  return id;
+}
