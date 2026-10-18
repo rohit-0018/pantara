@@ -151,13 +151,14 @@ export const withdrawHandOn = defineAct({
   },
 });
 
-/** The holder changes: the job room follows it, and the previous holder's ticks go with it (review C4). */
+/** The holder changes: the job room follows it, and the previous holder's ticks go with it (review C4). The new holder reads the room
+ *  only from now: the earlier talk between the poster and the previous holder, and its attachments, stay theirs (24 E-4). */
 async function handOver(tx: Tx, jobId: string, h: { from_company_id: string; to_company_id: string }, now: Date) {
   await tx.updateTable("jobs").set({ holder_company_id: h.to_company_id, accepted_at: now }).where("id", "=", jobId).execute();
   const room = await tx.selectFrom("conversations").select("id").where("kind", "=", "job").where("job_id", "=", jobId).executeTakeFirst();
   if (room) {
     await tx.updateTable("conversation_members").set({ left_at: now }).where("conversation_id", "=", room.id).where("company_id", "=", h.from_company_id).execute();
-    await tx.insertInto("conversation_members").values({ conversation_id: room.id, company_id: h.to_company_id }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ left_at: null, archived: false })).execute();
+    await tx.insertInto("conversation_members").values({ conversation_id: room.id, company_id: h.to_company_id, joined_at: now }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ left_at: null, archived: false, joined_at: now })).execute();
   }
   await tx.deleteFrom("criterion_ticks").where("job_id", "=", jobId).where("by_company_id", "=", h.from_company_id).execute();
 }

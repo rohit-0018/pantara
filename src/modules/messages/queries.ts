@@ -49,6 +49,9 @@ export async function canOpen(conversationId: string, companyId: string): Promis
   return !!(await db().selectFrom("conversation_members").select("conversation_id").where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst());
 }
 
+/** A message the joined member (`me`) may read: written since it joined the room (null = since the room opened; 24 E-4). */
+export const SINCE_JOINED = sql<boolean>`(me.joined_at is null or m.created_at >= me.joined_at)`;
+
 export const INBOX_PAGE = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,7 +65,7 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   const before = opts.before && UUID.test(opts.before) ? opts.before : null;
   const got = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
     .leftJoin("jobs as j", "j.id", "c.job_id")
-    .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "j.code as job_code", "j.state as job_state"])
+    .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "me.joined_at", "j.code as job_code", "j.state as job_state"])
     .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false).where("me.left_at", "is", null)
     // a direct conversation whose only messages are held shows to nobody but the sender (it has no delivered message yet)
     .where((eb) => eb.or([eb("c.kind", "<>", "direct"), eb("c.last_message_at", "is not", null), eb.exists(eb.selectFrom("messages as mm").select("mm.id").whereRef("mm.conversation_id", "=", "c.id").where("mm.company_id", "=", companyId))]))
@@ -73,11 +76,13 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   const next = got.length > limit ? rows[rows.length - 1]!.id : null;
   const ids = rows.map((r) => r.id);
   if (!ids.length) return { rows: [], next };
-  const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();
+  const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).execute(); // a company that left is no longer named (24 E-15)
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
-    .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held")
+    .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where(SINCE_JOINED)
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
-  const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at", "company_id"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
+  const joined = new Map(got.map((r) => [r.id, r.joined_at ? new Date(r.joined_at).getTime() : 0]));
+  const last = (await db().selectFrom("messages").select(["conversation_id", "body", "created_at", "company_id"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute())
+    .filter((l) => new Date(l.created_at).getTime() >= (joined.get(l.conversation_id) ?? 0)); // no preview from before a hand-on (24 E-4)
   const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date; company_id: string }>();
   for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
   return { rows: rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null })), next };
@@ -85,7 +90,7 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
 
 export async function unreadMessages(companyId: string): Promise<number> {
   const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
-    .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null)
+    .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null).where(SINCE_JOINED)
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
   return Number(r?.n ?? 0);
 }
@@ -103,6 +108,7 @@ export async function thread(conversationId: string, companyId: string, opts: { 
   const page = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
     .select(["m.id", "m.body", "m.state", "m.held_reason", "m.created_at", "m.company_id", "m.file_id", "co.name as company_name", "p.name as person_name", "f.mime", "f.bytes"])
     .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null)
+    .$if(!!me.joined_at, (q) => q.where("m.created_at", ">=", me.joined_at!)) // a company handed the job reads from its hand-on (24 E-4)
     .$if(!!opts.before, (q) => q.where(sql<boolean>`(m.created_at, m.id) < (select created_at, id from messages where id = ${opts.before!} and conversation_id = ${conversationId})`))
     .orderBy("m.created_at", "desc").orderBy("m.id", "desc").limit(THREAD_PAGE + 1).execute());
   const older = page.length > THREAD_PAGE ? page[THREAD_PAGE - 1]!.id : null;
@@ -116,7 +122,7 @@ export async function searchMessages(q: string, companyId: string) {
   // the same rule as the global search: a company that left or was removed from a room no longer reads it (SPEC §Societies · U4, §Search · U2)
   return db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId).on("me.left_at", "is", null))
     .innerJoin("companies as co", "co.id", "m.company_id").select(["m.id", "m.conversation_id", "m.body", "m.created_at", "co.name as company_name"])
-    .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(50).execute();
+    .where(sql<boolean>`m.search @@ websearch_to_tsquery('english', ${q})`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(SINCE_JOINED).orderBy("m.created_at", "desc").limit(50).execute();
 }
 
 /** Messages held under this company's contact rule right now: the setting is enforced, and the page can say by how much (SPEC §Settings · 4). */
