@@ -20,7 +20,7 @@ describe("the race", () => {
     expect((await optIn({}, { actor: b.actor })).ok).toBe(true);
     expect((await boards()).height.map((r) => r.name)).not.toContain("B");
     expect(await standing(b.co.id)).toMatchObject({ optedIn: true, height: null });
-    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     await accept({ jobId: j.jobId }, { actor: b.actor }); await deliver({ jobId: j.jobId }, { actor: b.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
     expect((await boards()).height.map((r) => r.name)).not.toContain("B"); // one side confirmed: nothing moves
     await confirm({ jobId: j.jobId }, { actor: a.actor });

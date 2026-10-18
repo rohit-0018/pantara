@@ -46,10 +46,10 @@ describe("the feed", () => {
     // @spec §The feed · 4, 6, 7, 8, U1, U3, U4, U5
     await fields();
     const a = await company("A"); const b = await company("B");
-    const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     expect(await post({ body: "Not mine", jobId: j.jobId }, { actor: b.actor })).toMatchObject({ ok: false, code: "bad-job" });
     // an open job past its deadline cannot be taken, so it cannot be offered on the Wire either (verify-CD COULD-4)
-    const late = shows(await postJob({ title: "Late one", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const late = shows(await postJob({ title: "Late one", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", late.jobId).execute();
     expect(await post({ body: "Anyone?", jobId: late.jobId }, { actor: a.actor })).toMatchObject({ ok: false, code: "past-deadline" });
     await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", a.co.id).execute(); // A shows its score to counterparties only: the Wire respects it (§How a record looks · 5)

@@ -6,9 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { planFor, underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { metered } from "@/core/ports/engine";
-import { writeJob } from "@/modules/jobs/acts/post";
+import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
-import { JobBody } from "@/modules/jobs/schema";
 import { ScanInput, PostProposedInput } from "../schema";
 import type { Proposed } from "../analyse";
 
@@ -49,7 +48,7 @@ export const postProposed = defineAct({
     await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded("These picks post", chosen.length, "Tick fewer"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const p of chosen) {
-      const body = JobBody.parse({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field ?? p.fieldId, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
+      const body = bodyOf({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field ?? p.fieldId, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });
       const out = await writeJob(tx, actor, body);
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, scanId: s.id } });
       posted.push({ seq: p.seq, ...out });

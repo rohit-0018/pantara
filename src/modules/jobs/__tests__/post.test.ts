@@ -136,6 +136,23 @@ describe("posting", () => {
     expect(j!.criteria.length).toBe(2);
   });
 
+  it("a job posts only with what 'done' means: post, edit, re-post and template refuse an empty list; a draft stays free (gap P1-12)", async () => {
+    // @spec §Posting · L145, L158
+    const { actor } = await poster();
+    const none = await post(body({ criteria: [] }), { actor });
+    expect(none).toMatchObject({ ok: false, code: "input", says: "Say what 'done' means: at least one criterion." });
+    expect((await post({ ...body(), criteria: undefined }, { actor })).ok).toBe(false);
+    expect((await saveDraft({ body: { title: "No criteria yet" } }, { actor })).ok).toBe(true);
+    const out = shows(await post(body(), { actor }));
+    expect(await edit({ jobId: out.jobId, criteria: [] }, { actor })).toMatchObject({ ok: false, code: "input" });
+    // a job stored before the rule, with none: a re-post and a template from it are refused with the words, never a fault
+    await db().updateTable("jobs").set({ criteria: JSON.stringify([]) }).where("id", "=", out.jobId).execute();
+    const t = shows(await saveTemplate({ jobId: out.jobId, name: "Empty criteria" }, { actor }));
+    expect(await postFromTemplate({ templateId: t.templateId, deadline: tomorrow() }, { actor })).toMatchObject({ ok: false, code: "input", says: "Say what 'done' means: at least one criterion." });
+    await withdraw({ jobId: out.jobId, reason: "Rewriting it" }, { actor });
+    expect(await repost({ jobId: out.jobId }, { actor })).toMatchObject({ ok: false, code: "input" });
+  });
+
   it("a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's", async () => {
     // @spec §Every screen · 6 (third audit, SHOULD 1 and 2)
     const { actor } = await poster(); const other = await poster();

@@ -116,7 +116,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: 
               <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
               <Field label="Currency"><Select name="currency" defaultValue="GBP">{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
-              <Field label="What done means"><Input name="criteria" placeholder="One criterion" /></Field>
+              <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
               <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>
             </ActForm>
           </div>

@@ -33,7 +33,7 @@ async function fields() {
   await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute();
 }
 async function postAndAccept(poster: Actor, holder: Actor, over: Record<string, unknown> = {}) {
-  const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor: poster }));
+  const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor: poster }));
   const a = await accept({ jobId: out.jobId }, { actor: holder });
   if (!a.ok) throw new Error(a.says);
   return out;
@@ -162,7 +162,7 @@ describe("held funds on the manual rail", () => {
     expect((await holdForJob(jobId))!.rail_release_ref).toBe("RF-1");
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).execute()).map((n) => n.kind)).toContain("hold.refunded");
 
-    const second = shows(await post({ title: "Second", description: "", fieldId: "PR", price: "5000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const second = shows(await post({ title: "Second", description: "", fieldId: "PR", price: "5000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     expect((await holdForJob(second.jobId))).toMatchObject({ state: "pending", payee_company_id: null });
     await withdraw({ jobId: second.jobId, reason: "Not needed" }, { actor: poster.actor });
     expect((await holdForJob(second.jobId))!.state).toBe("cancelled");
@@ -240,7 +240,7 @@ describe("held funds on the manual rail", () => {
     // design/22 E1, E6, E8 (tester round, 2026-10-17)
     await fields();
     const poster = await company(); const holder = await company();
-    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     const hold = (await holdForJob(out.jobId))!;
     const op = await operator();
     await fundHold({ holdId: hold.id }, { actor: poster.actor });
@@ -266,7 +266,7 @@ describe("held funds on the manual rail", () => {
   it("a hold not yet paid in follows a new price, never a new currency or new terms (review 2026-10-17 M2, S1)", async () => {
     await fields();
     const poster = await company();
-    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     expect(await edit({ jobId: out.jobId, currency: "USDC" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
     expect(await edit({ jobId: out.jobId, paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
     expect((await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).ok).toBe(true);

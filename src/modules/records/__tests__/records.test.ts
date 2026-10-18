@@ -37,7 +37,7 @@ async function company(opts: { checked?: boolean } = {}) {
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
-  const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
   await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
   await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
@@ -235,7 +235,7 @@ describe("an operator-decided dispute", () => {
     const poster = await company(); const holder = await company();
     const op = await actorFor((await makePerson({ operator: true })).id);
     const before = await computeScore(db(), holder.co.id);
-    const j = shows(await post({ title: "Disputed work", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const j = shows(await post({ title: "Disputed work", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     const hold = (await holdForJob(j.jobId))!;
     await fundHold({ holdId: hold.id }, { actor: poster.actor });

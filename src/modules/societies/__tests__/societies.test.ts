@@ -42,7 +42,7 @@ describe("societies", () => {
     await setDoor({ societyId: room.societyId, door: { kind: "field", fieldId: "PR" } }, { actor: owner.actor });
     const f = await apply({ societyId: room.societyId }, { actor: low.actor });
     if (!f.ok) expect(f.says).toContain("confirmed work in Protocol Engineering");
-    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: owner.actor }));
+    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: owner.actor }));
     await accept({ jobId: j.jobId }, { actor: low.actor }); await deliver({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: owner.actor });
     expect((await apply({ societyId: room.societyId }, { actor: low.actor })).ok).toBe(true);
 
@@ -85,10 +85,10 @@ describe("societies", () => {
     expect((await roomPost({ societyId: room.societyId, body: "Welcome, everyone." }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("indexers", member.actor))!.room.map((m) => m.body)).toEqual(["Welcome, everyone."]);
     expect((await societyBySlug("indexers", outsider.actor))!.room).toEqual([]);
-    const scopedOut = await post({ title: "Room-only job", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor });
+    const scopedOut = await post({ title: "Room-only job", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor });
     const scoped = shows(scopedOut);
     if (scopedOut.ok) expect(scopedOut.says).toContain("to the room"); // not "on the market" (S-1)
-    expect(await post({ title: "Not mine", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect(await post({ title: "Not mine", description: "", fieldId: "PR", price: "700", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
     expect((await market({ q: "Room-only" }, outsider.actor)).rows.length).toBe(0);
     expect((await market({ q: "Room-only" }, null)).rows.length).toBe(0);
     expect((await market({ q: "Room-only" }, member.actor)).rows.map((r) => r.code)).toEqual([scoped.code]);
@@ -114,7 +114,7 @@ describe("societies", () => {
     shows(await apply({ societyId: room.societyId }, { actor: member.actor }));
     const conv = (await db().selectFrom("societies").select("conversation_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).conversation_id!;
     expect((await send({ conversationId: conv, body: "Hello room." }, { actor: member.actor })).ok).toBe(true);
-    const j = shows(await post({ title: "Room job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor }));
+    const j = shows(await post({ title: "Room job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "society", societyId: room.societyId }, { actor: owner.actor }));
     expect((await ask({ jobId: j.jobId, body: "Which chain?" }, { actor: member.actor })).ok).toBe(true);
     expect((await saveJob({ jobId: j.jobId }, { actor: member.actor })).ok).toBe(true);
     expect(await ask({ jobId: j.jobId, body: "Which chain?" }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });

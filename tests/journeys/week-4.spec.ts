@@ -18,6 +18,7 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await pa.locator('input[name="title"]').fill("Index the vault events");
   await pa.locator('select[name="fieldId"]').selectOption("PR");
   await pa.locator('input[name="price"]').fill("900");
+  await pa.getByPlaceholder("Criterion 1").fill("Delivered as described"); // a job posts with what done means (gap P1-12)
   await pa.locator('select[name="hold"]').selectOption("none");
   await pa.getByRole("button", { name: "Post it" }).click();
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
@@ -112,6 +113,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.locator('input[name="title"]').fill("Room-only indexing job");
   await pa.locator('select[name="fieldId"]').selectOption("PR");
   await pa.locator('input[name="price"]').fill("300");
+  await pa.getByPlaceholder("Criterion 1").fill("Delivered as described"); // a job posts with what done means (gap P1-12)
   await pa.locator('select[name="hold"]').selectOption("none");
   await pa.getByRole("button", { name: "Post it" }).click();
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);

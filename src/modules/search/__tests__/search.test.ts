@@ -22,7 +22,7 @@ describe("search", () => {
     const tag = `zebra${Date.now().toString(36)}`;
     const a = await company(`${tag} Alpha`); const b = await company(`${tag} Beta`); const outsider = await company("Outsider");
     const tomorrow = new Date(Date.now() + 86400_000);
-    const body = (over: Record<string, unknown>) => ({ title: `${tag} job`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow, criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
+    const body = (over: Record<string, unknown>) => ({ title: `${tag} job`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow, criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
     const pub = shows(await post(body({}), { actor: a.actor }));
     const members = shows(await post(body({ visibility: "members" }), { actor: a.actor }));
     const room = shows(await createSociety({ slug: `${tag}-room`, name: `${tag} room`, purpose: "A room for zebra people and their work.", door: { kind: "open" } }, { actor: a.actor }));
