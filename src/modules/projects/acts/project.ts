@@ -7,6 +7,7 @@ import { notify } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { underCap } from "@/core/plans";
+import { tellUnblocked } from "../events";
 import { CreateProjectInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
 
 async function own(tx: Tx, actor: Actor, projectId: string) {
@@ -66,10 +67,13 @@ export const removeJob = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const p = await own(tx, actor, input.projectId);
+    // steps that waited on this job while it was undone are free once it leaves the project (gap P2-13)
+    const waited = await tx.selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select("d.job_id").where("d.project_id", "=", p.id).where("d.depends_on_job_id", "=", input.jobId).where("x.state", "not in", ["confirmed", "paid"]).execute();
     await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).where((eb) => eb.or([eb("job_id", "=", input.jobId), eb("depends_on_job_id", "=", input.jobId)])).execute();
     await tx.deleteFrom("project_jobs").where("project_id", "=", p.id).where("job_id", "=", input.jobId).execute();
     await tx.updateTable("jobs").set({ project_id: null }).where("id", "=", input.jobId).where("project_id", "=", p.id).execute();
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { removed: input.jobId } });
+    await tellUnblocked(tx, waited.map((w) => w.job_id));
     return did("Removed from the project; the job itself is untouched.", { href: `/projects/${p.code}` });
   },
 });
@@ -102,6 +106,9 @@ export const setDependency = defineAct({
       throw e;
     }
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { dependency: [input.jobId, input.dependsOnJobId] } });
+    // waiting on something undone starts a new blocked spell: the step is told again when it clears (gap P2-13)
+    const on = await tx.selectFrom("jobs").select("state").where("id", "=", input.dependsOnJobId).executeTakeFirstOrThrow();
+    if (!["confirmed", "paid"].includes(on.state)) await emit({ name: "project.step_blocked", subjectType: "job", subjectId: input.jobId, data: { project: p.code, on: input.dependsOnJobId } });
     return did("Dependency set.", { href: `/projects/${p.code}` });
   },
 });
@@ -112,8 +119,11 @@ export const removeDependency = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const p = await own(tx, actor, input.projectId);
-    await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).where("job_id", "=", input.jobId).where("depends_on_job_id", "=", input.dependsOnJobId).execute();
+    const on = await tx.selectFrom("jobs").select("state").where("id", "=", input.dependsOnJobId).executeTakeFirst();
+    const r = await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).where("job_id", "=", input.jobId).where("depends_on_job_id", "=", input.dependsOnJobId).executeTakeFirst();
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { undepend: [input.jobId, input.dependsOnJobId] } });
+    // taking away an undone dependency may be what frees the step: it is told as if the dependency were done (gap P2-13)
+    if (Number(r.numDeletedRows) && on && !["confirmed", "paid"].includes(on.state)) await tellUnblocked(tx, [input.jobId]);
     return did("Dependency removed.", { href: `/projects/${p.code}` });
   },
 });

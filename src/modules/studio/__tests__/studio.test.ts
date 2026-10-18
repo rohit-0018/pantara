@@ -159,10 +159,11 @@ describe("the Studio", () => {
     const again = (await planById(planId, me.co.id))!;
     await savePlan({ planId, rows: again.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: r.criteria, dependsOn: r.dependsOn })) }, { actor: me.actor });
     expect(await postPlan({ planId, seqs: [1] }, { actor: me.actor })).toMatchObject({ ok: false, code: "none" });
-    const second = await postPlan({ planId, seqs: [2], title: "Audit and ship" }, { actor: me.actor }); // two posted rows: the project forms now
+    const second = await postPlan({ planId, seqs: [2], title: "Audit and ship" }, { actor: me.actor }); // a second single row is still a job on its own (gap P2-1)
     expect(second.ok).toBe(true);
-    expect((shows(second) as { project: { code: string } | null }).project).not.toBeNull();
-    const posted = await postPlan({ planId }, { actor: me.actor }); // the rest join the project that exists, dependencies and all
+    expect((shows(second) as { project: { code: string } | null }).project).toBeNull();
+    expect((await jobByCode((shows(second) as { jobs: { code: string }[] }).jobs[0]!.code, me.actor))!.project_id).toBeNull();
+    const posted = await postPlan({ planId, title: "Audit and ship" }, { actor: me.actor }); // the rest, posted together, form the project; the earlier rows join it, dependencies and all
     expect(posted.ok).toBe(true);
     const { jobs, project } = shows(posted) as { jobs: { seq: number; code: string; jobId: string }[]; project: { code: string } };
     expect(jobs.length).toBe(3); // rows 1 and 2 went before
@@ -191,7 +192,7 @@ describe("the Studio", () => {
     const holder = await actorFor(hp.id, hc.id, "owner");
     const codes: string[] = [];
     for (const price of ["100000", "200000", "300000"]) { // settled Front End work, none of it typed
-      const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+      const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
       await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: me.actor });
       codes.push(j.code);
     }

@@ -15,7 +15,7 @@ async function company() {
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
-const job = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, price = "1000") => shows(await post({ title, description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
+const job = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, price = "1000") => shows(await post({ title, description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
 
 describe("projects", () => {
   it("a project is jobs with an order; dependencies are rows; a loop is refused by the database; state, cost and timeline are derived", async () => {
@@ -62,6 +62,32 @@ describe("projects", () => {
     expect((await projectByCode(p.code, me.actor))!.jobs.find((j) => j.code === c.code)!.derived).toBe("open");
     expect((await removeJob({ projectId: p.id, jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
     expect((await projectByCode(p.code, me.actor))!.jobs.length).toBe(2);
+  });
+
+  it("taking away what blocks a step tells its holder, and a step blocked again is told again when it clears (gap P2-13)", async () => {
+    // @spec §Projects · 6, U2
+    await fields();
+    const me = await company(); const h = await company();
+    const a = await job(me.actor, "A entity"), b = await job(me.actor, "B instrument"), c = await job(me.actor, "C round");
+    const p = shows(await create({ title: "The raise", jobIds: [a.jobId, b.jobId, c.jobId] }, { actor: me.actor }));
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
+    await accept({ jobId: b.jobId }, { actor: h.actor });
+    const told = async () => (await db().selectFrom("notifications").select("kind").where("person_id", "=", h.p.id).where("kind", "=", "project.step_unblocked").execute()).length;
+    expect(await told()).toBe(0);
+    expect((await removeDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect(await told()).toBe(1);
+    expect((await removeDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor })).ok).toBe(true); // nothing left to remove: not told twice
+    expect(await told()).toBe(1);
+    // blocked again by C, then C leaves the project: a new blocked spell, so a new notice
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: c.jobId }, { actor: me.actor });
+    expect((await removeJob({ projectId: p.id, jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect(await told()).toBe(2);
+    // blocked again by A, and A is confirmed: told a third time
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
+    const ha = await company();
+    await accept({ jobId: a.jobId }, { actor: ha.actor }); await deliver({ jobId: a.jobId }, { actor: ha.actor });
+    await confirm({ jobId: a.jobId }, { actor: ha.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
+    expect(await told()).toBe(3);
   });
 
   it("a company is invited with a defined part and can join or decline", async () => {
