@@ -1,6 +1,7 @@
 // The invoice as a file (SPEC §Money, SCOPE p4 "Invoices"): the same rows the page shows, laid out for paper.
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { fmt } from "@/core/money";
+import { fmtLong, type Fmt } from "@/core/when";
 import type { invoiceByNumber } from "../queries";
 
 export type InvoiceRow = NonNullable<Awaited<ReturnType<typeof invoiceByNumber>>>;
@@ -15,9 +16,8 @@ const s = StyleSheet.create({
   line: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderColor: "#e8e2e6" },
   foot: { marginTop: 28, fontSize: 9, color: "#6f6676", lineHeight: 1.5 },
 });
-const day = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : "—");
-
-export function InvoicePdf({ inv }: { inv: InvoiceRow }) {
+export function InvoicePdf({ inv, tz }: { inv: InvoiceRow; /** the reader's zone and format, as the page reads them (26 C-15) */ tz?: Fmt }) {
+  const day = (d: Date | null) => (d ? fmtLong(d, tz) : "—");
   return (
     <Document title={inv.number} author="Pantara">
       <Page size="A4" style={s.page}>

@@ -14,6 +14,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ number: string
   if (!actor) return NextResponse.redirect(new URL(`/enter?to=/money/invoices/${number}`, env().APP_URL));
   const inv = await invoiceByNumber(number, actor.companyId, actor.operator);
   if (!inv) return new NextResponse("Not found", { status: 404 });
-  const buf = await renderToBuffer(<InvoicePdf inv={inv} />);
+  const buf = await renderToBuffer(<InvoicePdf inv={inv} tz={actor.settings} />);
   return new NextResponse(new Uint8Array(buf), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${inv.number}.pdf"` } });
 }

@@ -10,5 +10,7 @@ describe("the invoice file", () => {
     const buf = await renderToBuffer(<InvoicePdf inv={inv} />);
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(buf.length).toBeGreaterThan(1500);
+    const iso = await renderToBuffer(<InvoicePdf inv={inv} tz={{ timezone: "Asia/Kolkata", dateFormat: "yyyy-MM-dd" }} />); // the reader's format (26 C-15)
+    expect(iso.subarray(0, 5).toString()).toBe("%PDF-");
   });
 });

@@ -13,6 +13,7 @@ describe("dates in the member's format", () => {
     expect(fmtDateTime(d, { timezone: "Asia/Kolkata", dateFormat: "yyyy-MM-dd" })).toBe("2026-10-15, 05:00");
     expect(fmtMonth(d, "UTC")).toBe("Oct 2026");
     expect(fmtLong(d, "UTC")).toBe("14 October 2026");
+    expect(fmtLong(d, { timezone: "Asia/Kolkata", dateFormat: "yyyy-MM-dd" })).toBe("2026-10-15"); // the invoice obeys a numeric choice (26 C-15)
     expect(fmtDate(null)).toBe("—");
     expect(fmtDate("not a date")).toBe("—");
   });
