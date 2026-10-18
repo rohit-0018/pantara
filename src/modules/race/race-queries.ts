@@ -3,14 +3,17 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { boards, FACES } from "./queries";
+import type { Actor } from "@/core/session";
 
 export type BoardId = "height" | "breadth" | "flow" | "chain";
 export const BOARD_IDS: BoardId[] = ["height", "breadth", "flow", "chain"];
 export const isBoard = (v: string | undefined): v is BoardId => !!v && (BOARD_IDS as string[]).includes(v);
 
-export async function raceBoard(companyId: string | null) {
+/** Each row's standing is the score its record shows this viewer, null when hidden (P1-2). */
+export async function raceBoard(viewer: Actor | null) {
+  const companyId = viewer?.companyId ?? null;
   const [b, me, unranked, accepters] = await Promise.all([
-    boards(1000),
+    boards(1000, viewer),
     companyId ? db().selectFrom("companies").select(["race_opt_in", "score"]).where("id", "=", companyId).executeTakeFirst() : null,
     db().selectFrom("companies as c").select(sql<number>`count(*)`.as("n")).where("c.race_opt_in", "=", true).where("c.state", "=", "active")
       // the Race counts counter-signed work only; an operator-decided dispute is not (0024)

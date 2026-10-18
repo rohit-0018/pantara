@@ -31,4 +31,21 @@ describe("the race", () => {
     expect((await boards()).height.map((r) => r.name)).not.toContain("B");
     expect(faceFor(74)).toBeNull(); expect(faceFor(75)).toBe("Cornerstone"); expect(faceFor(200)).toBe("Pillar");
   });
+
+  it("a standing shows only where the record's score audience lets this viewer see it, and a hidden one breaks no tie (P1-2)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company("RP"); const hid = await company("RH"); const pub = await company("RU"); const third = await company("RT");
+    for (const h of [hid, pub]) {
+      expect((await optIn({}, { actor: h.actor })).ok).toBe(true);
+      const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+      await accept({ jobId: j.jobId }, { actor: h.actor }); await deliver({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+    }
+    await db().updateTable("companies").set({ score: 95, score_audience: "counterparties" }).where("id", "=", hid.co.id).execute();
+    await db().updateTable("companies").set({ score: 30 }).where("id", "=", pub.co.id).execute();
+    const seenBy = async (actor: typeof third.actor | null) => (await boards(20, actor)).height.filter((r) => ["RH", "RU"].includes(r.name)).map((r) => [r.name, r.score]);
+    expect(await seenBy(third.actor)).toEqual([["RU", 30], ["RH", null]]); // a member: the counterparty-only 95 is neither shown nor used to rank
+    expect(await seenBy(null)).toEqual([["RU", 30], ["RH", null]]);
+    expect(await seenBy(poster.actor)).toEqual([["RH", 95], ["RU", 30]]); // its counterparty sees it, and it ranks
+    expect(await seenBy(hid.actor)).toContainEqual(["RH", 95]); // its own record
+  });
 });

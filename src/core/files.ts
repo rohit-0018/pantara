@@ -37,20 +37,22 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   const file = await db().selectFrom("files").selectAll().where("id", "=", id).executeTakeFirst();
   if (!file) return null;
   const mine = !!actor && (file.owner_person_id === actor.personId || (file.owner_company_id !== null && file.owner_company_id === actor.companyId));
-  const isPublicImage = file.kind === "logo" || file.kind === "photo";
+  const isImage = file.kind === "logo" || file.kind === "photo";
   const isDocument = file.kind === "document";
-  if (mine || isPublicImage || actor?.operator) return file;
+  if (mine || actor?.operator) return file;
+  if (isImage && !file.owner_company_id) return file;
   if (file.kind === "attachment" && actor?.companyId) {
     // a message's file belongs to the room: anyone still in that room may read it
     const inRoom = await db().selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
       .select("m.id").where("m.file_id", "=", file.id).where("cm.company_id", "=", actor.companyId).where("cm.left_at", "is", null).where("m.state", "<>", "held").executeTakeFirst();
     return inRoom ? file : null;
   }
-  if (isDocument && file.owner_company_id) {
-    // a document follows its record's visibility (default public), decided by the resolver
+  if ((isDocument || isImage) && file.owner_company_id) {
+    // a document, logo or photo follows its record's visibility (default public), decided by the resolver: a logo hidden from strangers
+    // is not served at its /f/ address either, even from a link copied earlier (P1-4)
     const { viewerKindFor, visibilityOf, visible } = await import("./visibility");
     const kind = await viewerKindFor(db(), actor, file.owner_company_id);
-    return visible(kind, "documents", await visibilityOf(db(), file.owner_company_id)) ? file : null;
+    return visible(kind, isDocument ? "documents" : (file.kind as "logo" | "photo"), await visibilityOf(db(), file.owner_company_id)) ? file : null;
   }
   return null;
 }

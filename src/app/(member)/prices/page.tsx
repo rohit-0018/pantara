@@ -34,11 +34,11 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   sp = { ...sp, field: fieldCode(sp.field) }; // an unknown shape of field code is no filter, not a fault
   const params = { field: sp.field, days: num(sp.days), sizeMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, sizeMax: sp.max ? toMinor(sp.max) ?? undefined : undefined, currency: sp.currency };
   const [rows, behind, moves, door, board, prices] = await Promise.all([
-    stats(params), sp.field ? jobsBehind(sp.field, params) : [], sp.field ? movement(sp.field, sp.currency ?? "GBP") : [],
+    stats(params, actor), sp.field ? jobsBehind(sp.field, params, actor) : { jobs: [], hidden: 0 }, sp.field ? movement(sp.field, sp.currency ?? "GBP") : [],
     consensusDoor(params), priceBoard(params.currency ?? "GBP"), settledPrices(params),
   ]);
   // every saved view is answered on open, not only when clicked (SPEC §Prices · 6): one line per view, its first three fields
-  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(v.params as Parameters<typeof stats>[0])).slice(0, 3) }))) : [];
+  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(v.params as Parameters<typeof stats>[0], actor)).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}#field`; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -84,15 +84,15 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       {sp.field && (
         <section id="field" className="grid gap-3.5 md:grid-cols-2 items-start scroll-mt-20">
           <div className={panel}>
-            <Label>The jobs behind the figure · {behind.length}</Label>
-            {behind.length === 0 ? <p className="text-[13px] text-ink-3">None settled in this view.</p> : (
-              <ul className="grid gap-0">{behind.map((j) => (
+            <Label>The jobs behind the figure · {behind.jobs.length + behind.hidden}</Label>
+            {behind.jobs.length + behind.hidden === 0 ? <p className="text-[13px] text-ink-3">None settled in this view.</p> : (
+              <ul className="grid gap-0">{behind.jobs.map((j) => (
                 <li key={j.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 items-baseline py-2 border-t border-line-2 text-[13px]">
                   <Link href={`/jobs/${j.code}`} className="font-mono text-[11.5px] font-semibold hover:underline">{j.code}</Link>
                   <span className="min-w-0"><Link className="hover:underline truncate block" href={`/jobs/${j.code}`}>{j.title}</Link><span className="text-[11.5px] text-ink-3">{j.holder_name} for {j.poster_name}{j.confirmed_at && <> · {fmtDate(j.confirmed_at, tz)}</>}</span></span>
                   <Money minor={j.price} currency={j.currency} size={13} />
                 </li>
-              ))}</ul>
+              ))}{behind.hidden > 0 && <li className="py-2 border-t border-line-2 text-[13px] text-ink-3">{behind.hidden} more in private rooms, counted in the figure but not named here.</li>/* P4-3 */}</ul>
             )}
           </div>
           <div className={panel}>

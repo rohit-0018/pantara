@@ -9,6 +9,7 @@ import type { Tx } from "@/core/db/client";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
+import type { Viewer } from "@/modules/jobs/queries";
 import { fmt } from "@/core/money";
 import { underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { acyclic } from "../reshape";
@@ -21,7 +22,7 @@ export type Priced = { p50: string | null; n: number; thin: boolean; sample: str
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
-export async function estimate(rows: PlanRow[]): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
+export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
   const priced: Estimate["priced"] = {};
   const weeksOf: Record<number, number | null> = {};
   const out: PlanRow[] = [];
@@ -29,11 +30,11 @@ export async function estimate(rows: PlanRow[]): Promise<{ rows: PlanRow[]; esti
   // the field's own figure, once per field and currency: the median /prices prints, and the field's measured duration
   const fieldFigure = (fieldId: string, currency: string) => {
     const key = `${fieldId}|${currency}`;
-    if (!byField.has(key)) byField.set(key, Promise.all([stats({ field: fieldId, currency }), typicalPrice(fieldId, null, currency)]).then(([[s], t]) => ({ p50: s?.p50 ?? null, n: s?.n ?? 0, thin: !s || s.thin, sample: s?.sample ?? [], weeks: t.weeks })));
+    if (!byField.has(key)) byField.set(key, Promise.all([stats({ field: fieldId, currency }, viewer), typicalPrice(fieldId, null, currency, viewer)]).then(([[s], t]) => ({ p50: s?.p50 ?? null, n: s?.n ?? 0, thin: !s || s.thin, sample: s?.sample ?? [], weeks: t.weeks })));
     return byField.get(key)!;
   };
   for (const r of rows) {
-    const t = r.typeCode ? await typicalPrice(r.fieldId, r.typeCode, r.currency) : null;
+    const t = r.typeCode ? await typicalPrice(r.fieldId, r.typeCode, r.currency, viewer) : null; // the sample names only jobs the planner may open (P4-3)
     if (t && !t.thin) {
       priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n };
       weeksOf[r.seq] = t.weeks;
@@ -98,7 +99,7 @@ export const decompose = defineAct({
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
     const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: (["GBP", "EUR", "USD", "USDC"] as const).find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
-    const est = await estimate(rows);
+    const est = await estimate(rows, actor);
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
     return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}. ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
@@ -134,7 +135,7 @@ export const savePlan = defineAct({
     const rows = input.rows.map((r) => ({ ...r, postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }));
     const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
     for (const r of input.rows) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
-    const est = await estimate(rows);
+    const est = await estimate(rows, actor);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
     return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => fmt(v, c)).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
