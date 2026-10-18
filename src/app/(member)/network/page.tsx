@@ -138,12 +138,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <form method="get" className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="Shortest path to (handle)"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
           {sp.path && (path ? (
             <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
-              {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}<Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link></li>)}
+              {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}{c.handle ? <Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link> : <span className="rounded-full px-3 h-8 inline-flex items-center text-ink-3" style={{ background: "var(--color-sunk)" }}>{c.name}</span>/* not in the directory: not named (24 E-17) */}</li>)}
             </ol>
           ) : !target ? <p className="text-[13px] text-ink-3">No company has the handle {sp.path}. The handle is on its record, after the @.</p>
             : target.company.id === actor.companyId ? <p className="text-[13px] text-ink-3">That is your own handle.</p>
             : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
-          {path && path.length === 3 && (
+          {path && path.length === 3 && path[1]!.handle && (
             <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
           )}
         </div>

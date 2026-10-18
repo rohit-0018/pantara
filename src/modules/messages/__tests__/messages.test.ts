@@ -353,6 +353,7 @@ describe("messages", () => {
     expect(await searchMessages("thousand", third.co.id)).toEqual([]);
     expect(await fileForViewer(fileId, third.actor)).toBeNull();
     expect((await thread(room, poster.co.id))!.messages.length).toBe(2); // the poster keeps the whole room
+    expect((await thread(room, poster.co.id))!.messages.every((m) => m.company_name === "A company that left" && m.person_name === null)).toBe(true); // the previous holder left: not named
     expect((await conversationsFor(poster.co.id))[0]!.others.map((o) => o.handle)).toEqual([third.co.handle]); // the previous holder left: not named
     expect((await send({ conversationId: room, body: "Welcome aboard" }, { actor: poster.actor })).ok).toBe(true);
     expect((await thread(room, third.co.id))!.messages.map((m) => m.body)).toEqual(["Welcome aboard"]);

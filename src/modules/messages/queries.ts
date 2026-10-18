@@ -52,6 +52,9 @@ export async function canOpen(conversationId: string, companyId: string): Promis
 /** A message the joined member (`me`) may read: written since it joined the room (null = since the room opened; 24 E-4). */
 export const SINCE_JOINED = sql<boolean>`(me.joined_at is null or m.created_at >= me.joined_at)`;
 
+/** How a thread names a company that has left the room (24 E-15). */
+export const LEFT_ROOM = "A company that left";
+
 export const INBOX_PAGE = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -112,7 +115,10 @@ export async function thread(conversationId: string, companyId: string, opts: { 
     .$if(!!opts.before, (q) => q.where(sql<boolean>`(m.created_at, m.id) < (select created_at, id from messages where id = ${opts.before!} and conversation_id = ${conversationId})`))
     .orderBy("m.created_at", "desc").orderBy("m.id", "desc").limit(THREAD_PAGE + 1).execute());
   const older = page.length > THREAD_PAGE ? page[THREAD_PAGE - 1]!.id : null;
-  const messages = page.slice(0, THREAD_PAGE).reverse().filter((m) => m.state !== "held" || m.company_id === companyId);
+  // a company that has left the room is spoken of as such, its people unnamed (24 E-15)
+  const inRoom = new Set([companyId, ...members.map((x) => x.company_id)]);
+  const messages = page.slice(0, THREAD_PAGE).reverse().filter((m) => m.state !== "held" || m.company_id === companyId)
+    .map((m) => (inRoom.has(m.company_id) ? m : { ...m, company_name: LEFT_ROOM, person_name: null }));
   const job = c.job_id ? await db().selectFrom("jobs").select(["code", "title", "state"]).where("id", "=", c.job_id).executeTakeFirst() : null;
   return { ...c, me, members, messages, job, older, paged: !!opts.before };
 }
