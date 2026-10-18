@@ -20,7 +20,8 @@ import { addPayoutDestination, removePayoutDestination, requestPayout, recordPay
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
 import { processWebhook, sweepWebhooks } from "../jobs";
-import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST, UNOPENED } from "../queries";
+import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST, UNOPENED, moneyFigures, holdsOf, payoutsOf, invoiceForJob } from "../queries";
+import { availableBalance } from "../acts/payouts";
 import { moneyBoard } from "../money-queries";
 import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -683,3 +684,60 @@ describe("money figures beyond one page of holds (25 F-3)", () => {
     expect((await holdListPage(holder.co.id, "paidInHeld")).rows).toEqual([]); // the holder paid nothing in
   });
 });
+
+describe("every money figure from one hold per state and rail (26 Q-25)", () => {
+  it("seeds a hold in each state, released both confirmed and not, a split and a USDC hold, and checks each figure for payer and payee", async () => {
+    await fields();
+    const P = await company(); const Q = await company();
+    const t0 = Date.now() - 86400_000; let i = 0;
+    const jobs: Record<string, unknown>[] = []; const holds: Record<string, unknown>[] = [];
+    const add = (name: string, state: string, jobState: string, amount: number, over: Record<string, unknown> = {}) => {
+      const id = crypto.randomUUID(); i++;
+      jobs.push({ id, code: `J-FG${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: P.co.id, holder_company_id: Q.co.id, title: name, field_id: "PR", price: amount, currency: over.currency ?? "GBP", state: jobState, posted_at: new Date(t0), accepted_at: new Date(t0) });
+      holds.push({ id: crypto.randomUUID(), job_id: id, payer_company_id: P.co.id, payee_company_id: Q.co.id, amount, currency: "GBP", rail: "manual", state, created_at: new Date(t0 + i * 1000), ...over });
+      return id;
+    };
+    add("pending", "pending", "accepted", 1);
+    add("held", "held", "accepted", 10);
+    add("frozen", "frozen", "disputed", 100);
+    const sending = add("released, not confirmed", "released", "confirmed", 1000, { payee_minor: 975, fee_minor: 25 });
+    const done = add("released, confirmed", "released", "paid", 10000, { payee_minor: 9750, fee_minor: 250, rail_release_ref: "TRF-E" });
+    add("split, confirmed", "split", "paid", 100000, { payee_minor: 40000, fee_minor: 1000, rail_release_ref: "TRF-F" });
+    add("refunded, not confirmed", "refunded", "handed_back", 1000000);
+    add("refunded, confirmed", "refunded", "handed_back", 10000000, { rail_release_ref: "TRF-H" });
+    add("usdc held", "held", "accepted", 7, { currency: "USDC", rail: "usdc" });
+    await db().insertInto("jobs").values(jobs as never).execute();
+    await db().insertInto("holds").values(holds as never).execute();
+
+    const p = (await moneyFigures(P.co.id)).sum;
+    expect(p).toMatchObject({
+      all: { GBP: 11111111n, USDC: 7n }, toFund: { GBP: 1n }, paidIn: { GBP: 1110n, USDC: 7n }, paidInHeld: { GBP: 110n, USDC: 7n }, sendingFromYou: { GBP: 1000n },
+      paidOut: { GBP: 51000n }, held: { GBP: 110n, USDC: 7n }, settled: { GBP: 51000n }, paid: { GBP: 111000n }, refunds: { GBP: 11000000n }, refundPending: { GBP: 1000000n },
+      owing: { GBP: 1n },
+    });
+    for (const k of ["toTick", "heldForYou", "received", "unconfirmedToYou"] as const) expect(p[k], k).toEqual({});
+    const q = (await moneyFigures(Q.co.id)).sum;
+    expect(q).toMatchObject({
+      heldForYou: { GBP: 1085n, USDC: 7n }, heldForYouNow: { GBP: 110n, USDC: 7n }, sendingToYou: { GBP: 975n }, received: { GBP: 49750n }, unconfirmedToYou: { GBP: 975n },
+      owed: { GBP: 1075n }, settled: { GBP: 49750n }, beingSent: { GBP: 975n },
+    });
+    for (const k of ["toFund", "paidOut", "paidInHeld", "refundPending"] as const) expect(q[k], k).toEqual({});
+    // the "released, not confirmed" rule is one: the payable balance leaves out exactly what the figure calls unconfirmed
+    expect(await tx((t) => availableBalance(t, Q.co.id, "GBP"))).toBe(-975n);
+    const mine = await holdsOf(P.co.id);
+    expect(mine).toHaveLength(9);
+    expect(mine.filter((h) => h.releasePending).map((h) => h.title)).toEqual(["released, not confirmed"]);
+    expect(mine.filter((h) => h.refundPending).map((h) => h.title)).toEqual(["refunded, not confirmed"]);
+    expect((await holdForJob(sending))!.releasePending).toBe(true); expect((await holdForJob(done))!.releasePending).toBe(false);
+    // payouts and the work invoice read back what was written
+    const dest = crypto.randomUUID();
+    await db().insertInto("payout_destinations").values({ id: dest, company_id: Q.co.id, rail: "manual", label: "GBP account", masked: "…5678", rail_ref: "x", currency: "GBP" }).execute();
+    await db().insertInto("payouts").values({ id: crypto.randomUUID(), company_id: Q.co.id, amount: 500, currency: "GBP", rail: "manual", destination_id: dest }).execute();
+    expect(await payoutsOf(Q.co.id)).toEqual([expect.objectContaining({ amount: 500n, currency: "GBP", state: "requested", label: "GBP account", masked: "…5678" })]);
+    expect(await payoutsOf(P.co.id)).toEqual([]);
+    await db().insertInto("invoices").values({ id: crypto.randomUUID(), job_id: done, number: `INV-Q25-${done.slice(-6)}`, amount: 10000, currency: "GBP", to_company_id: P.co.id }).execute();
+    expect(await invoiceForJob(done)).toEqual({ number: `INV-Q25-${done.slice(-6)}`, amount: expect.anything(), currency: "GBP" });
+    expect(await invoiceForJob(sending)).toBeUndefined();
+  });
+});
+

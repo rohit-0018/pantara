@@ -11,6 +11,7 @@ import { fmt } from "@/core/money";
 import { AddDestinationInput, DestinationIdInput, RequestPayoutInput, RecordPayoutInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
 import { cryptoOffSays } from "@/core/rail-words";
+import { releasePendingSql } from "../release-rule";
 
 export const addPayoutDestination = defineAct({
   name: "money.addPayoutDestination",
@@ -48,7 +49,7 @@ export async function availableBalance(tx: Parameters<typeof book>[0], companyId
   const r = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from ledger_entries where company_id = ${companyId} and currency = ${currency}`.execute(tx);
   const pending = await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from payouts where company_id = ${companyId} and currency = ${currency} and state in ('requested', 'sent')`.execute(tx);
   // released by both ticks but not yet confirmed into the balance (manual/USDC): shown as "being confirmed", not yet payable (design/22 E8)
-  const unconfirmed = await sql<{ bal: string }>`select coalesce(sum(payee_minor), 0)::text as bal from holds where payee_company_id = ${companyId} and currency = ${currency} and state in ('released', 'split') and rail_release_ref is null`.execute(tx);
+  const unconfirmed = await sql<{ bal: string }>`select coalesce(sum(payee_minor), 0)::text as bal from holds where payee_company_id = ${companyId} and currency = ${currency} and ${releasePendingSql("holds")}`.execute(tx);
   return BigInt(r.rows[0]?.bal ?? "0") - BigInt(pending.rows[0]?.bal ?? "0") - BigInt(unconfirmed.rows[0]?.bal ?? "0");
 }
 

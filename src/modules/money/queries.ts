@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { openSecret } from "@/core/secret";
+import { releasePendingSql, isReleasePending } from "./release-rule";
 
 /** What ops reads when a stored destination will not open (the key changed): never the ciphertext as if it were an account (26 Q-18). */
 export const UNOPENED = "(cannot be read: stored under another app key; ask the company to add it again)";
@@ -13,7 +14,7 @@ const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
 const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
-  ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref });
+  ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: isReleasePending(r) });
 type HoldQuery = ReturnType<typeof holdRow>;
 export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQuery) => HoldQuery = (q) => q) {
   const rows = await narrow(holdRow()).where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit).execute();
@@ -22,7 +23,7 @@ export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQu
 
 export async function holdForJob(jobId: string) {
   const r = await holdRow().where("h.job_id", "=", jobId).executeTakeFirst();
-  return r ? { ...r, amount: BigInt(r.amount), releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref } : null;
+  return r ? { ...r, amount: BigInt(r.amount), releasePending: isReleasePending(r) } : null;
 }
 
 /** Money's lists, each a whole of its own: what you owe, what you paid in (held), what is held for you, what was paid, what went back (25 F-3). */
@@ -58,7 +59,7 @@ export async function holdListPage(companyId: string, list: HoldList, opts: { be
 // every figure on Money, per currency, summed by Postgres over all of the company's holds: the lists are capped, the figures never are (25 F-3)
 const FIGURES = (me: string) => {
   const P = sql`h.payer_company_id = ${me}`, NP = sql`h.payer_company_id <> ${me}`;
-  const HF = sql`h.state in ('held', 'frozen')`, RP = sql`(h.state in ('released', 'split') and h.rail_release_ref is null)`, SET = sql`(h.state in ('released', 'split') and h.rail_release_ref is not null)`;
+  const HF = sql`h.state in ('held', 'frozen')`, RP = releasePendingSql("h"), SET = sql`(h.state in ('released', 'split') and h.rail_release_ref is not null)`;
   const AMT = sql`h.amount`, NET = sql`coalesce(h.payee_minor, h.amount)`, NET0 = sql`coalesce(h.payee_minor, 0)`;
   const PAID = sql`(case when h.state = 'split' then coalesce(h.payee_minor, 0) + coalesce(h.fee_minor, 0) else h.amount end)`;
   return {

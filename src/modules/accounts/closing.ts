@@ -4,6 +4,7 @@
 import { sql } from "kysely";
 import { db, type Db, type Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
+import { releasePendingSql } from "@/modules/money/release-rule";
 
 type Co = { id: string; name: string; handle: string; kind: string };
 export type ClosingPlan = {
@@ -59,7 +60,7 @@ export async function closingPlan(q: Db | Tx, personId: string): Promise<Closing
     for (const c of plan.closes) {
       const bal = await sql<{ currency: string; bal: string }>`select currency, sum(amount)::text as bal from ledger_entries where company_id = ${c.id} group by currency`.execute(q);
       for (const b of bal.rows) if (BigInt(b.bal) > 0n) plan.money.push(`${fmt(BigInt(b.bal), b.currency)} is still in ${c.name}'s Pantara balance: ask for a payout first.`);
-      const unconfirmed = await q.selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").select(["j.code"]).where("h.payee_company_id", "=", c.id).where("h.state", "in", ["released", "split"]).where("h.rail_release_ref", "is", null).execute();
+      const unconfirmed = await q.selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").select(["j.code"]).where("h.payee_company_id", "=", c.id).where(releasePendingSql("h")).execute(); // the money module's rule (26 Q-25)
       if (unconfirmed.length) plan.money.push(`A release to ${c.name} is still being confirmed (${unconfirmed.map((u) => u.code).join(", ")}): wait for it, then pay it out.`);
       const payouts = await q.selectFrom("payouts").select("id").where("company_id", "=", c.id).where("state", "in", ["requested", "sent"]).execute();
       if (payouts.length) plan.money.push(`${payouts.length === 1 ? "A payout" : `${payouts.length} payouts`} to ${c.name} ${payouts.length === 1 ? "is" : "are"} still on the way: close once ${payouts.length === 1 ? "it has" : "they have"} landed.`);
