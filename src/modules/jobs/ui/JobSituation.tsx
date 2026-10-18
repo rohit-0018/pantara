@@ -1,7 +1,7 @@
 // One sentence under the title of every job page: what is going on and whose move it is (clarity review, 2026-10-15).
 // "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road.
 import Link from "next/link";
-import { fmt } from "@/core/money";
+import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
@@ -63,7 +63,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       break;
     }
     case "confirmed":
-      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {holder}; you are told when it lands.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;

@@ -27,3 +27,10 @@ describe("a job's sentence tells a stranger nothing about its money (26 C-9; DEV
     expect(say(job({ state: "handed_back", viewerIsPoster: true, paymentTerms: { hold: "none" } }), null)).toContain("No money was held");
   });
 });
+
+describe("a release waiting on the operator says when to expect it (26 C-32)", () => {
+  it("the payee reads how long the confirmation takes", () => {
+    const held = { ...hold, state: "released", rail_release_ref: null, releasePending: true };
+    expect(say(job({ state: "confirmed", viewerIsHolder: true }), held)).toContain("an operator confirms it within two working days");
+  });
+});

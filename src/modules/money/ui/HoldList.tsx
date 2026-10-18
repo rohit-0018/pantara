@@ -1,7 +1,7 @@
 // The jobs behind one money figure, one line each: the job (its door), who is on the other side, what the money waits on, and the
 // amount. A settled line names its invoice. The heading carries the count and the total, so nothing above the list repeats them.
 import Link from "next/link";
-import { fmt } from "@/core/money";
+import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { FieldMark, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
@@ -54,7 +54,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                 </span>
                 {h.releasePending && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
-                    {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara is confirming it`) : "in your balance; Pantara is confirming it"}
+                    {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
                   </span>
                 )}
                 {w && (
