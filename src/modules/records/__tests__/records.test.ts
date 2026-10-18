@@ -180,10 +180,18 @@ describe("documents, licences, credentials", () => {
     expect("licences" in checked.facts).toBe(false);
     expect(await credentialByToken("nope-nope-nope")).toBeNull();
     await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor });
-    expect((await credentialByToken(c.token))!.status).toBe("revoked");
+    // revoked, expired or inactive: the status and whose it is, never the live facts (24 A-5)
+    const rv = (await credentialByToken(c.token))!;
+    expect(rv).toMatchObject({ status: "revoked", handle: me.co.handle }); expect(rv.facts).toEqual({});
     const e = shows(await makeCredential({ fields: ["score"] }, { actor: me.actor }));
     await db().updateTable("credentials").set({ expires_at: new Date(Date.now() - 1000) }).where("id", "=", e.credentialId).execute();
-    expect((await credentialByToken(e.token))!.status).toBe("expired");
+    const ex = (await credentialByToken(e.token))!;
+    expect(ex.status).toBe("expired"); expect(ex.facts).toEqual({});
+    const sus = shows(await makeCredential({ fields: ["score", "deliveries"] }, { actor: me.actor }));
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", me.co.id).execute();
+    const inactive = (await credentialByToken(sus.token))!;
+    expect(inactive.status).toBe("company-inactive"); expect(inactive.facts).toEqual({});
+    await db().updateTable("companies").set({ state: "active", state_reason: null }).where("id", "=", me.co.id).execute();
     // "identity" is the person check of somebody on the account (company() passes one), with the company's own check beside it
     const id = shows(await makeCredential({ fields: ["name", "identity"] }, { actor: me.actor }));
     const idFacts = (await credentialByToken(id.token))!.facts;
