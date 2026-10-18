@@ -325,7 +325,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Card className="grid gap-1">
               <div className="flex justify-between items-center gap-3 pb-1">
                 <Label>Two ticks close this</Label>
-                <span className="font-mono text-[12px] text-ink-3">{confirmations.length} of 2</span>
+                <span className="text-[12px] text-ink-3 tabular-nums">{confirmations.length} of 2 ticked</span>
               </div>
               {job.holder_name ? (
                 <div className="grid">
