@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { NextRequest } from "next/server";
 import { readdirSync } from "node:fs";
-import { proxy, contentSecurityPolicy } from "@/proxy";
+import { proxy, contentSecurityPolicy, config } from "@/proxy";
 import { isPublic, isPrivate, askedFor } from "@/core/public-routes";
 
 describe("the request gate", () => {
@@ -49,5 +49,23 @@ describe("the Content-Security-Policy (25 I-2)", () => {
     expect(one.headers.get("x-middleware-request-content-security-policy")).toBe(policy); // Next reads the nonce from the request's header
     expect(two.headers.get("content-security-policy")).not.toBe(policy);
     expect(contentSecurityPolicy("abc")).toContain("'nonce-abc'");
+  });
+});
+
+describe("the gate's own headers and what it skips (28 K-3)", () => {
+  it("drops every x-pantara-* header the caller sent, on the public and unknown branches too", () => {
+    for (const path of ["/market", "/nope-nope", "/jobs/J-ZZZZZZZ"]) {
+      const out = proxy(new NextRequest(`http://localhost${path}`, { headers: { "x-pantara-path": "/forged", "x-pantara-anything": "x" } }));
+      expect(out.headers.get("x-middleware-request-x-pantara-path"), path).toBeNull();
+      expect(out.headers.get("x-middleware-request-x-pantara-anything"), path).toBeNull();
+      expect(out.headers.get("x-middleware-request-x-pantara-url")).toBe(path);
+    }
+  });
+
+  it("runs on an app address that ends like a file, so it gets a CSP; only Next's built files are skipped", () => {
+    const runs = (p: string) => new RegExp(`^${config.matcher[0]}$`).test(p);
+    for (const p of ["/jobs/x.png", "/record/acme/logo.svg", "/f/abc.jpg", "/x.woff2", "/robots.txt", "/opengraph-image"]) expect(runs(p), p).toBe(true);
+    for (const p of ["/_next/static/chunks/a.js", "/_next/static/media/f.woff2", "/_next/image", "/favicon.ico"]) expect(runs(p), p).toBe(false);
+    expect(proxy(new NextRequest("http://localhost/jobs/x.png")).headers.get("content-security-policy")).toMatch(/script-src/);
   });
 });

@@ -21,6 +21,8 @@ export function proxy(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const policy = contentSecurityPolicy(nonce);
   const forward = new Headers(req.headers);
+  // every x-pantara-* header is the gate's own: one the caller sent never reaches the app, on any branch (28 K-3)
+  for (const k of [...forward.keys()]) if (k.startsWith("x-pantara-")) forward.delete(k);
   forward.set("content-security-policy", policy); // read by Next's renderer for the nonce, never sent on
   forward.set(URL_HEADER, pathname); // Not found names what it did not find (26 V-22)
   const pass = () => {
@@ -44,6 +46,8 @@ export function proxy(req: NextRequest) {
   return NextResponse.redirect(url);
 }
 
+// only Next's own built files are skipped. An address that merely ends like a file (/jobs/x.png) is an app route and gets the gate and
+// its CSP like any page (28 K-3); the app has no public/ folder, and its icons and fonts are served from /_next/static
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|ico|woff2?|ttf)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico$).*)"],
 };
