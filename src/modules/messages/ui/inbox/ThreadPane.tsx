@@ -9,6 +9,7 @@ import { sendAction, muteAction, archiveAction, toJobAction, reportConversationA
 import type { thread } from "../../queries";
 import type { threadMarks } from "../../inbox-queries";
 import { clockOf } from "./since";
+import { threadHref, type ThreadKeep } from "../../thread-href";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
@@ -32,7 +33,7 @@ function Body({ text }: { text: string }) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string }[]; gate: Gate }) {
+export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
   // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
   const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim())?.body ?? "";
   const others = t.members.filter((m) => m.company_id !== me);
@@ -79,7 +80,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: 
       <div className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">
         <div className="px-4 md:px-7 py-5 grid gap-3.5">
           {/* the newest page shows first; older messages are a page away, never cut off (gap P3-5) */}
-          {(t.older || t.paged) && <p className="text-[12.5px] text-ink-2 flex gap-3 justify-center">{t.older && <Link className="underline font-semibold" href={`/inbox/${t.id}?before=${t.older}`} scroll={false}>Older messages</Link>}{t.paged && <Link className="underline font-semibold" href={`/inbox/${t.id}`}>Back to the newest</Link>}</p>}
+          {(t.older || t.paged) && <p className="text-[12.5px] text-ink-2 flex gap-3 justify-center">{t.older && <Link className="underline font-semibold" href={threadHref(t.id, keep, t.older)} scroll={false}>Older messages</Link>}{t.paged && <Link className="underline font-semibold" href={threadHref(t.id, keep)}>Back to the newest</Link>}</p>}
           {t.messages.length === 0 ? <p className="text-[13px] text-ink-3">Nothing said yet.</p> : t.messages.map((m, i) => {
             const mine = m.company_id === me;
             const rule = i === 0 || days[i] !== days[i - 1] ? days[i] : null;
