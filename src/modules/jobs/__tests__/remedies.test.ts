@@ -1,5 +1,5 @@
 // Where two sections meet (design/27-gaps/spec2.md): overdue taken work and a holder who can no longer act (S-2), re-posting with money
-// and projects (S-3).
+// and projects (S-3), one person on both sides (S-4), counter-offers on a waiting step (S-7), and who hears a job was taken (S-8).
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
@@ -9,8 +9,8 @@ import "@/modules/records/events";
 import { post, withdraw, repost } from "../acts/post";
 import { create as createProject, setDependency } from "@/modules/projects/acts/project";
 import { projectByCode } from "@/modules/projects/queries";
-import { accept } from "../acts/accept";
-import { takeBack, deliver } from "../acts/move";
+import { accept, counterOffer, decideCounterOffer, invite } from "../acts/accept";
+import { takeBack, deliver, confirm } from "../acts/move";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { computeScore } from "@/modules/records/score";
@@ -138,5 +138,95 @@ describe("re-posting (27 S-3)", () => {
     expect(proj.jobs.find((j) => j.code === b2.code)!.derived).toBe("blocked");
     expect(await accept({ jobId: b2.jobId }, { actor: holder.actor })).toMatchObject({ ok: false, code: "blocked-step" });
     expect((await accept({ jobId: a2.jobId }, { actor: holder.actor })).ok).toBe(true);
+  });
+});
+
+const joins = (personId: string, companyId: string, role: "owner" | "manager" | "viewer" = "manager") => db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: personId, company_id: companyId, role }).execute();
+const offerOf = async (jobId: string, companyId: string) => (await db().selectFrom("counter_offers").select("id").where("job_id", "=", jobId).where("by_company_id", "=", companyId).where("state", "=", "proposed").executeTakeFirstOrThrow()).id;
+
+describe("one person, one side of a job (27 S-4)", () => {
+  it("a person who runs the posting company cannot take the job, or offer terms on it, as their other company", async () => {
+    await fields();
+    const poster = await company(); const other = await makeCompany(poster.p.id);
+    const asOther = await actorFor(poster.p.id, other.id, "owner");
+    const j = await posted(poster.actor);
+    const no = await accept({ jobId: j.jobId }, { actor: asOther });
+    expect(no).toMatchObject({ ok: false, code: "both-sides" });
+    expect(!no.ok && no.says).toBe(`You also run Company ${poster.co.handle}, which posted this job. One person cannot act on both sides of the same job, so another company has to take it.`);
+    expect(await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: asOther })).toMatchObject({ ok: false, code: "both-sides" });
+    // a viewer seat on the posting company is not a side: it cannot post or confirm there
+    const viewer = await company(); await joins(viewer.p.id, poster.co.id, "viewer");
+    expect((await accept({ jobId: j.jobId }, { actor: viewer.actor })).ok).toBe(true);
+  });
+
+  it("the poster cannot accept an offer from a company it also runs, nor an offer made by one of its own people", async () => {
+    await fields();
+    const poster = await company(); const bidder = await company(); const inside = await company();
+    const j = await posted(poster.actor);
+    await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: bidder.actor });
+    await joins(poster.p.id, bidder.co.id); // the poster's owner joins the bidder as a manager after it offered
+    expect(await decideCounterOffer({ offerId: await offerOf(j.jobId, bidder.co.id), decision: "accept" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "both-sides" });
+    await counterOffer({ jobId: j.jobId, price: "95000" }, { actor: inside.actor });
+    await joins(inside.p.id, poster.co.id); // the person who offered now runs the poster too
+    const no = await decideCounterOffer({ offerId: await offerOf(j.jobId, inside.co.id), decision: "accept" }, { actor: poster.actor });
+    expect(no).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(!no.ok && no.says).toContain("One person cannot act on both sides of the same job.");
+  });
+
+  it("confirming for the other side is refused by the act and by the database", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const j = await taken(poster.actor, holder.actor);
+    await deliver({ jobId: j.jobId }, { actor: holder.actor });
+    await joins(poster.p.id, holder.co.id); // the poster's owner becomes a manager of the holder
+    const asHolder = await actorFor(poster.p.id, holder.co.id, "manager");
+    expect((await confirm({ jobId: j.jobId }, { actor: asHolder }))).toMatchObject({ ok: false, code: "both-sides" });
+    expect((await confirm({ jobId: j.jobId }, { actor: poster.actor }))).toMatchObject({ ok: false, code: "both-sides" });
+    await expect(db().insertInto("confirmations").values({ job_id: j.jobId, by_company_id: holder.co.id, by_person_id: poster.p.id }).execute()).rejects.toThrow(/one person cannot confirm both sides/);
+    expect((await confirm({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true); // the holder's own person still confirms
+  });
+});
+
+describe("counter-offers on a waiting project step (27 S-7)", () => {
+  it("terms cannot be offered on a step that waits on unconfirmed work, and an offer made before cannot be accepted", async () => {
+    await fields();
+    const poster = await company(); const bidder = await company();
+    const a = await posted(poster.actor, { title: "Step one" }); const b = await posted(poster.actor, { title: "Step two" });
+    const p = shows(await createProject({ title: "Two steps", jobIds: [a.jobId, b.jobId] }, { actor: poster.actor })) as { id: string; code: string };
+    expect((await counterOffer({ jobId: b.jobId, price: "90000" }, { actor: bidder.actor })).ok).toBe(true); // before the order was set
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: poster.actor });
+    expect(await counterOffer({ jobId: b.jobId, price: "95000" }, { actor: bidder.actor })).toMatchObject({ ok: false, code: "blocked-step" });
+    const no = await decideCounterOffer({ offerId: await offerOf(b.jobId, bidder.co.id), decision: "accept" }, { actor: poster.actor });
+    expect(no).toMatchObject({ ok: false, code: "blocked-step" });
+    expect(!no.ok && no.says).toMatch(/^The offer cannot be accepted yet\. This is step 2 of 2 in a project, and it waits on .+, not confirmed yet\. It can be accepted once that is confirmed\.$/);
+    expect((await db().selectFrom("jobs").select(["state", "holder_company_id"]).where("id", "=", b.jobId).executeTakeFirstOrThrow())).toEqual({ state: "open", holder_company_id: null });
+  });
+});
+
+describe("a job taken (27 S-8)", () => {
+  it("by Accept: each company invited or waiting on its offer is told it is gone; the taker is not", async () => {
+    await fields();
+    const poster = await company(); const invitee = await company(); const bidder = await company(); const taker = await company();
+    const j = await posted(poster.actor);
+    await invite({ jobId: j.jobId, companyId: invitee.co.id }, { actor: poster.actor });
+    await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: bidder.actor });
+    await counterOffer({ jobId: j.jobId, price: "99000" }, { actor: taker.actor });
+    expect((await accept({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
+    for (const who of [invitee, bidder]) expect(await told(who.p.id, "job.taken")).toEqual([{ title: `${j.code} was taken · Index the bridge events`, body: "Another company holds it now. Your invitation or offer on it is closed.", href: `/jobs/${j.code}` }]);
+    expect(await told(taker.p.id, "job.taken")).toEqual([]);
+    expect(await told(poster.p.id, "job.taken")).toEqual([]);
+    expect((await db().selectFrom("counter_offers").select("state").where("job_id", "=", j.jobId).execute()).map((r) => r.state)).toEqual(["superseded", "superseded"]);
+  });
+
+  it("by accepting a counter-offer: the others hear it, the company whose offer won does not", async () => {
+    await fields();
+    const poster = await company(); const invitee = await company(); const winner = await company(); const loser = await company();
+    const j = await posted(poster.actor);
+    await invite({ jobId: j.jobId, companyId: invitee.co.id }, { actor: poster.actor });
+    await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: winner.actor });
+    await counterOffer({ jobId: j.jobId, price: "95000" }, { actor: loser.actor });
+    expect((await decideCounterOffer({ offerId: await offerOf(j.jobId, winner.co.id), decision: "accept" }, { actor: poster.actor })).ok).toBe(true);
+    for (const who of [invitee, loser]) expect((await told(who.p.id, "job.taken")).map((n) => n.title)).toEqual([`${j.code} was taken · Index the bridge events`]);
+    expect(await told(winner.p.id, "job.taken")).toEqual([]);
   });
 });

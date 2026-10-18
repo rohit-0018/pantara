@@ -4,7 +4,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { whyCannotHold } from "../hold-gate";
+import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
 import { fmtDate } from "@/core/when";
@@ -12,12 +12,13 @@ import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput,
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
-/** A job that ends while open (withdrawn or expired): its open invitations and proposed counter-offers close, and each company that was
- *  invited or waiting on its offer is told it is gone, once (26 N-13). */
-export async function closeWaiting(tx: Tx, job: { id: string; code: string; title?: string | null }, n: { kind: string; title: string; body: string; eventId?: string | null }) {
+/** A job that ends while open (withdrawn or expired) or is taken: its open invitations and proposed counter-offers close, and each company
+ *  that was invited or waiting on its offer is told it is gone, once (26 N-13; taken, 27 S-8). */
+export async function closeWaiting(tx: Tx, job: { id: string; code: string; title?: string | null }, n: { kind: string; title: string; body: string; eventId?: string | null }, except: string | null = null) {
   const invited = await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").returning("company_id").execute();
   const offered = await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("state", "=", "proposed").returning("by_company_id").execute();
-  for (const c of new Set([...invited.map((r) => r.company_id), ...offered.map((r) => r.by_company_id)])) {
+  // `except`: the company that just took it is not told it is gone (27 S-8)
+  for (const c of new Set([...invited.map((r) => r.company_id), ...offered.map((r) => r.by_company_id)])) if (c !== except) {
     await notifyCompany(tx, c, { category: "jobs", kind: n.kind, title: n.title, body: n.body, href: `/jobs/${job.code}`, eventId: n.eventId ?? null });
   }
 }
@@ -253,6 +254,11 @@ export const confirm = defineAct({
     if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "Both sides already confirmed it." : `Only a delivered job can be confirmed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
     const mine = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).executeTakeFirst();
     if (mine) return did("You already confirmed it; waiting on the other side.", { href: `/jobs/${job.code}` });
+    // one person never confirms both sides: not as a member of the other side, nor after confirming for it (27 S-4; the DB says so too, 0039)
+    const otherCo = actor.companyId === job.company_id ? job.holder_company_id : job.company_id;
+    const otherSide = await otherSideOf(tx, actor.personId, otherCo);
+    const theirs = await tx.selectFrom("confirmations").select("by_person_id").where("job_id", "=", job.id).where("by_company_id", "=", otherCo!).executeTakeFirst();
+    if (otherSide || theirs?.by_person_id === actor.personId) throw new Refused(`You ${otherSide ? `also run ${otherSide}` : "confirmed it for the other side"}. One person cannot confirm both sides of the same job; somebody else has to.`, "both-sides");
     // confirming is ticking every criterion on this side: the ones not ticked one by one are ticked now, with this person and time
     const criteria = (job.criteria as unknown[]) ?? [];
     if (criteria.length) await tx.insertInto("criterion_ticks").values(criteria.map((_, i) => ({ job_id: job.id, criterion: i, by_company_id: actor.companyId!, by_person_id: actor.personId }))).onConflict((oc) => oc.doNothing()).execute();
