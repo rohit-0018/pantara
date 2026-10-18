@@ -6,9 +6,20 @@ import { db } from "@/core/db/client";
 import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 
-export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number };
+export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
+  /** 1-based page of `limit` rows: the directory pages so every company can be reached by browsing (P2-8) */ page?: number };
+
+export const DIRECTORY_PAGE = 60;
 
 export async function companies(params: DirectoryParams, viewerCompanyId: string | null, viewer: Actor | null = null) {
+  return (await companiesPage(params, viewerCompanyId, viewer)).rows;
+}
+
+/** One page of the directory and whether another follows. Offset paging: the order is computed (score audience, delivery counts) and
+ *  rows are redacted after the query, so a keyset on the SQL row would not survive the resolver; a page can be shorter than `limit`. */
+export async function companiesPage(params: DirectoryParams, viewerCompanyId: string | null, viewer: Actor | null = null) {
+  const limit = Math.min(params.limit ?? DIRECTORY_PAGE, 200);
+  const page = Math.max(1, Math.min(Math.floor(params.page ?? 1), 1000));
   const since = params.deliveredWithinDays ? new Date(Date.now() - params.deliveredWithinDays * 86400_000) : null;
   let q = db().selectFrom("companies as c")
     // delivered lately / in field / supplier counts credit counter-signed work only, never an operator-decided dispute (0024)
@@ -20,7 +31,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
       // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
       // public jobs only, so a members', society's or direct job's title never reaches a page that anybody can read
       sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and j.state in ('confirmed', 'paid') and not j.decided_by_operator and j.visibility = 'public' and not j.direct order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
-    .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(Math.min(params.limit ?? 60, 200));
+    .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(limit + 1).offset((page - 1) * limit);
   if (!params.demo) q = q.where("c.demo", "=", false);
   if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(params.q)}%`), eb("c.trade", "ilike", `%${likeTerm(params.q)}%`), eb("c.description", "ilike", `%${likeTerm(params.q)}%`), eb("c.headline", "ilike", `%${likeTerm(params.q)}%`)]));
   // declared, or actually delivered in it (SPEC §Finding a company · 5). Built with eb.or so it is bracketed: a raw `a or b` after the
@@ -42,9 +53,12 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
   else if (sort === "recent") q = q.orderBy(sql`d.last_delivered desc nulls last`).orderBy("c.name");
   else if (sort === "name") q = q.orderBy("c.name");
   else q = q.orderBy(sql`coalesce(d.deliveries, 0) desc`).orderBy(sql`${orderableScore} desc nulls last`).orderBy("c.name");
+  q = q.orderBy("c.id"); // a total order, so a page boundary never repeats or skips a company (P2-8)
   // the resolver decides what each row shows this viewer; a row that matched only on a field it hides from them is dropped, or the filter itself would leak it
   const needle = params.q?.toLowerCase();
-  const rows = (await redactForViewer(db(), viewer, await q.execute()))
+  const raw = await q.execute();
+  const more = raw.length > limit;
+  const rows = (await redactForViewer(db(), viewer, raw.slice(0, limit)))
     .filter((r) => !((params.location && r.hidden.includes("location")) || (params.size && r.hidden.includes("size")) || (params.scoreMin !== undefined && r.hidden.includes("score")) || (params.field && r.hidden.includes("fields"))))
     .map((r) => (r.hidden.includes("fields") ? { ...r, wanted: [] as string[] } : r)) // what they want to be found for follows the same audience as their fields
     // a word that matched only in a field the viewer may not see is no match at all
@@ -63,7 +77,7 @@ export async function companies(params: DirectoryParams, viewerCompanyId: string
       union select d.holder_company_id as r, d.company_id as p from done d where d.holder_company_id = any(${ids}::uuid[]) and d.company_id in (select p from partners)
     )
     select r as result_id, count(distinct p)::text as n from links where p <> ${viewerCompanyId} and p <> r group by r`.execute(db())).rows : [];
-  return rows.map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), mutuals: Number(mutuals.find((m) => m.result_id === r.id)?.n ?? 0) }));
+  return { rows: rows.map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), mutuals: Number(mutuals.find((m) => m.result_id === r.id)?.n ?? 0) })), page, more };
 }
 
 export async function shortlistOf(companyId: string, viewer: Actor | null = null) {

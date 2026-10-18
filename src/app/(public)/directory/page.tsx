@@ -2,7 +2,7 @@ import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { companies, shortlistOf } from "@/modules/directory/queries";
+import { companiesPage, shortlistOf } from "@/modules/directory/queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
@@ -13,7 +13,7 @@ import { readParams, fieldCode, num } from "@/core/params";
 
 export const metadata = { title: "Companies" };
 
-type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string };
+type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string; page?: string };
 const SORTS = [{ k: "deliveries", label: "Most delivered" }, { k: "score", label: "Highest score" }, { k: "recent", label: "Finished most recently" }, { k: "name", label: "Name" }] as const;
 const MEET = [
   { title: "A company finds the job", body: "Open jobs sit on the Market. Fits my record shows the ones in fields the company has already worked in; it applies or takes the job from there.", href: "/market", go: "Open the Market" },
@@ -26,23 +26,25 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const read = await readParams(searchParams);
   const sp = { ...read, field: fieldCode(read.field) }; // an unknown shape of field code is no filter, not a fault
   const actor = await viewer();
-  const [rows, fields, listed, posted] = await Promise.all([
-    companies({ q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
+  const pageNo = Math.max(1, num(sp.page) ?? 1);
+  const [{ rows, more }, fields, listed, posted] = await Promise.all([
+    companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
     actor?.companyId ? shortlistOf(actor.companyId, actor) : [],
     actor?.companyId ? postedBy(actor.companyId) : [],
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
-  const filtered = Object.values(sp).some(Boolean);
+  const filtered = Object.entries(sp).some(([k, v]) => v && k !== "page");
   const tz = actor?.settings ?? DEFAULT_FMT;
   const canAct = allowed(actor, "company.act", null);
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const onList = new Set(listed.map((l) => l.id));
   const openJobs = posted.filter((j) => j.state === "open");
   /** A chip is a link that applies at once: this page's query with one key set, or cleared when it is already set. */
-  const href = (k: keyof SP, v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== k) q.set(key, val); if (v !== null && sp[k] !== v) q.set(k, v); const s = q.toString(); return s ? `/directory?${s}` : "/directory"; };
+  const href = (k: keyof SP, v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== k && key !== "page") q.set(key, val); if (v !== null && sp[k] !== v) q.set(k, v); const s = q.toString(); return s ? `/directory?${s}` : "/directory"; };
+  const pageHref = (n: number) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== "page") q.set(key, val); if (n > 1) q.set("page", String(n)); const s = q.toString(); return s ? `/directory?${s}` : "/directory"; };
   const sort = sp.sort ?? "deliveries";
-  const more = !!(sp.location || sp.size || sp.score);
+  const moreFilters = !!(sp.location || sp.size || sp.score);
   return (
     <div className="grid gap-6 pt-2 min-w-0">
       <PRoom tone="hue" hue={HUB} className="grid gap-5">
@@ -55,7 +57,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           {actor?.companyId && <ButtonLink href="/directory/shortlist" tone="quiet">My shortlist{listed.length > 0 && ` · ${listed.length}`}</ButtonLink>}
         </div>
         <form method="get" role="search" className="flex gap-2 flex-wrap">
-          {Object.entries(sp).filter(([k, v]) => v && k !== "q").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+          {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <Input name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
           <button className="rounded-full bg-brand text-ink px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
         </form>
@@ -70,10 +72,10 @@ export default async function Directory({ searchParams }: { searchParams: Promis
             <span aria-hidden className="w-px h-6 bg-line mx-1" />
             {SORTS.map((s) => <Chip key={s.k} href={href("sort", s.k === "deliveries" ? null : s.k)} active={sort === s.k}>{s.label}</Chip>)}
           </div>
-          <details className="text-[13px]" open={more}>
-            <summary className="cursor-pointer font-semibold w-fit">More filters{more && " · on"}</summary>
+          <details className="text-[13px]" open={moreFilters}>
+            <summary className="cursor-pointer font-semibold w-fit">More filters{moreFilters && " · on"}</summary>
             <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
-              {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+              {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <Input name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
               <Select name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
               <Select name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
@@ -83,7 +85,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         </div>
       </PRoom>
       <div className="flex items-baseline justify-between gap-3 flex-wrap text-[13px]">
-        <span><b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{filtered && <> · <Link href="/directory" className="underline">clear every filter</Link></>}</span>
+        <span>{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{more && " shown, more follow"}{filtered && <> · <Link href="/directory" className="underline">clear every filter</Link></>}</span>
         {/* demo rows stay out of the directory unless asked (SPEC §Platform · 2): one link shows them, marked */}
         <Link href={href("demo", "1")} className="underline">{sp.demo === "1" ? "Hide demo companies" : "Show demo companies"}</Link>
       </div>
@@ -93,6 +95,13 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
           {rows.filter((c) => c.id !== actor?.companyId).map((c) => <CompanyCard key={c.id} c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} />)}
         </div>
+      )}
+      {/* every company is reachable by browsing, not only the first page (P2-8) */}
+      {(more || pageNo > 1) && (
+        <nav className="flex gap-3 justify-center text-[14px] font-semibold" aria-label="Pages">
+          {pageNo > 1 && <Link href={pageHref(pageNo - 1)} className="underline">← Previous companies</Link>}
+          {more && <Link href={pageHref(pageNo + 1)} className="underline">More companies →</Link>}
+        </nav>
       )}
       <section id="meet" className="grid gap-3 scroll-mt-6" aria-labelledby="meet-h">
         <h2 id="meet-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.035em]">How companies and jobs meet</h2>
