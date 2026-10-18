@@ -137,7 +137,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
   if (!others.length) return <span>{who}</span>;
   return (
     <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
-      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span aria-hidden className="text-ink-3 text-[11px]">▾</span><span className="sr-only">Switch company</span></summary>
+      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
         <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
         {others.map((c) => (
