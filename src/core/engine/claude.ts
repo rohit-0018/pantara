@@ -29,12 +29,14 @@ const SCHEMA = {
           scope: { type: "string" },
           criteria: { type: "array", items: { type: "string" } },
           dependsOn: { type: "array", items: { type: "integer" } },
+          gap: { type: "boolean", description: "true when no registry type fits this row and it is placed in a field as a general job (26 C-5)" },
+          field: { type: "string", description: "with gap: the field id it belongs to; otherwise empty" },
         },
-        required: ["seq", "typeCode", "title", "phase", "scope", "criteria", "dependsOn"],
+        required: ["seq", "typeCode", "title", "phase", "scope", "criteria", "dependsOn", "gap", "field"],
         additionalProperties: false,
       },
     },
-    refusal: { type: "string", description: "Empty when rows are returned; one sentence when the objective is not work the registry can describe" },
+    refusal: { type: "string", description: "Empty when rows are returned; otherwise one plain sentence a business owner understands, saying what cannot be broken down and why" },
   },
   required: ["trade", "title", "rows", "refusal"],
   additionalProperties: false,
@@ -165,16 +167,17 @@ export const claudeEngine: DecisionEngine = {
     if (!key) {
       const floor = cutFromTemplates(req, "floor"); // no model: the prototype's bar, so a near fit still beats a refusal
       if (floor) return { ...floor, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
-      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
+      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), undefined, req.fields), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
     }
     const model = env().ENGINE_MODEL;
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
+    const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: req.signal,
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model, max_tokens: 6000, output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } }, // a shaped extraction with worked examples: low effort keeps a cut inside the act's window
-        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace, in exactly the shape of the examples.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line, in the shape you answer in:\n${examples(req.templates)}\n\nIf the objective is not work these types can describe, return rows: [] and a one-sentence refusal; otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
+        system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace, in exactly the shape of the examples.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line, in the shape you answer in:\n${examples(req.templates)}\n\nOpen fields (id — name):\n${fieldList}\n\nA need no registry type covers, but which plainly belongs to one of these open fields, is still a row: gap true, typeCode "", field set to that field's id, with its own scope and criteria; it is posted as a general job in that field. Every other row has gap false and field "". Return rows: [] only when no open field fits any part of the objective; then refusal is one plain sentence for a business owner saying what Pantara cannot break down and why, never using the words registry, type, typeCode, template, trade or cut. Otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: req.objective.slice(0, 4000) }],
       }),
     });
@@ -186,9 +189,9 @@ export const claudeEngine: DecisionEngine = {
     try { json = text ? JSON.parse(text) : null; } catch { json = null; }
     const parsed = json ? parseDecomposition(json, req.registry) : null;
     if (!parsed || parsed.rows.length === 0) {
-      const base = refusal(req.objective, req.templates, fits(req.objective, req.templates), "the model could not name work the registry prices");
-      return { ...base, reason: parsed?.refusal ?? base.reason, usage }; // the model's own sentence says why; the base would say it again
+      // the model's own sentence says why, inside the plain frame and with the way forward (26 C-5)
+      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed?.refusal ?? "it does not match any kind of work Pantara can price yet", req.fields), usage };
     }
-    return { outcome: "answered", path: "model", from: parsed.title ? `${parsed.title} · ${model}` : model, confidence: 0.5, rows: parsed.rows, usage };
+    return { outcome: "answered", path: "model", from: parsed.title ?? "a plan written for this sentence", confidence: 0.5, rows: parsed.rows, usage }; // the model's id is the call record's, not the member's (26 C-22)
   },
 };

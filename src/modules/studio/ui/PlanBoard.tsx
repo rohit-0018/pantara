@@ -56,10 +56,11 @@ function Codes({ sample }: { sample: string[] }) {
 }
 
 /** Where a row's suggested price came from, in words: its own type, its field when the type is thin, or too few to say. */
-export function SampleLine({ priced, currency, fieldName }: { priced: Priced; currency: string; fieldName: string }) {
+export function SampleLine({ priced, currency, fieldName, hasPrice = false }: { priced: Priced; currency: string; fieldName: string; /** the row carries a figure: then it is the member's own, and the line says so rather than "no price" beside a price (26 C-6) */ hasPrice?: boolean }) {
   const jobs = (n: number) => `${n} settled job${n === 1 ? "" : "s"}`;
+  const yours = hasPrice ? "The price here is yours, not from settled work." : "Set a price as you would quote.";
   if (priced.thin) return (
-    <span className="text-[11.5px] text-ink-3">{priced.n === 0 ? `No settled job of this type or in ${fieldName} yet, so no price is suggested.` : <>{jobs(priced.n)} {priced.basis === "field" ? `in ${fieldName}` : "of this type"} (<Codes sample={priced.sample} />): too few to suggest a price.</>}</span>
+    <span className="text-[11.5px] text-ink-3">{priced.n === 0 ? `Nothing of this type or in ${fieldName} has settled yet, so Pantara suggests no price. ${yours}` : <>Only {jobs(priced.n)} {priced.basis === "field" ? `in ${fieldName}` : "of this type"} (<Codes sample={priced.sample} />): a price needs three, so none is suggested. {yours}</>}</span>
   );
   const figure = priced.p50 ? fmt(BigInt(priced.p50), currency) : "";
   return (
@@ -80,7 +81,7 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
         <FieldMark id={r.fieldId} name={f?.name} hue={h} size={22} />
         <span className="font-mono text-[11.5px] text-ink-3">#{r.seq}</span>
         {posted && <span className="rounded-full bg-verified-room text-verified-deep px-2 h-5 inline-flex items-center text-[11px] font-semibold">posted</span>}
-        {r.gap && <span className="rounded-full bg-sunk text-ink-2 px-2 h-5 inline-flex items-center text-[11px] font-semibold" title="No job type in the registry fits this row">gap</span>}
+        {r.gap && <span className="rounded-full bg-sunk text-ink-2 px-2 h-5 inline-flex items-center text-[11px] font-semibold" title="No exact kind of work set up here fits this row; it posts as a general job in its field">no exact kind</span>}
         {!posted && <span className="text-[11px] text-ink-3">{r.couldDoItself ? "you could do it" : "needs a supplier"}</span>}
       </div>
       <div className="font-semibold text-[14.5px] leading-[1.3] break-words">{r.title}</div>
@@ -91,7 +92,7 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
             <Input name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? (Number(r.price) / 100).toFixed(2) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-[130px]" />
             <span className="font-mono text-[11.5px] text-ink-3">{r.currency}</span>
           </div>
-          {priced && <SampleLine priced={priced} currency={r.currency} fieldName={f?.name ?? r.fieldId} />}
+          {priced && <SampleLine priced={priced} currency={r.currency} fieldName={f?.name ?? r.fieldId} hasPrice={r.price !== null && r.price !== undefined} />}
         </div>
       ) : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={17} /> : <span className="text-[12.5px] text-ink-3">no price</span>}
       {editable ? (

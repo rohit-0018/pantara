@@ -31,7 +31,7 @@ export function Desk({ d, actor, trades }: { d: StudioDesk; actor: Actor; trades
       </div>
       <div className="w-full max-w-[760px] mx-auto grid gap-4">
         {can.ok ? (
-          <ActForm gate={canAct} action={decomposeAction} submit={`Cut it into jobs · ${credits.decompose} credit${credits.decompose === 1 ? "" : "s"}`} tone="brand" className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 text-ink">
+          <ActForm gate={canAct} action={decomposeAction} submit={`Cut it into jobs · ${credits.decompose} credit${credits.decompose === 1 ? "" : "s"}`} tone="brand" busy="Breaking it into jobs and pricing each from settled work; this can take a minute or more, so stay on the page" className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 text-ink">
             <Field label="What do you need?" hint={`${credits.balance} credits left this month. A cut that cannot be done honestly is refused, and costs nothing.`}><Textarea name="objective" rows={3} maxLength={4000} required placeholder="Take our settlement layer to mainnet with an audit and a position dashboard." className="text-[16px]" /></Field>
             <TryTrades trades={trades.map((t) => ({ label: t.label, title: t.title, hue: hue(t.field_id) }))} />
           </ActForm>

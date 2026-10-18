@@ -71,11 +71,13 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
   return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
 }
 
-async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[] }> {
+async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
   // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
   const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
   const temps = await tx.selectFrom("cut_templates").selectAll().orderBy("confidence", "desc").execute();
+  const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
   return {
+    fields,
     registry: types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active })),
     templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: t.rows as CutTemplate["rows"], source: t.source, confidence: Number(t.confidence) })),
   };
@@ -88,13 +90,13 @@ export const decompose = defineAct({
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const { registry, templates } = await registryAndTemplates(tx);
+    const { registry, templates, fields } = await registryAndTemplates(tx);
     const eng = await engine();
     // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates }, input.template) : null) ?? eng.decompose({ objective: input.objective, registry, templates, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates }, input.template) : null) ?? eng.decompose({ objective: input.objective, registry, templates, fields, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
     const id = uuidv7();
     if (m.result.outcome !== "answered") {
-      const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "The engine failed; nothing was invented in its place. Try again in a minute.";
+      const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "Breaking this down did not finish, and nothing was made up in its place; no credits were used. Try again in a minute, or post it yourself as a single job.";
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults

@@ -76,16 +76,21 @@ export function cutFromNamedTemplate(req: DecomposeRequest, label: string): Deco
   return { outcome: "answered", path: "template", confidence: t.confidence, from: `${tradeWords(t)}, picked by name`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
 }
 
-export function refusal(objective: string, templates: CutTemplate[], near: Hit[], modelNote = "no model is configured"): Refusal {
-  if (!templates.length) return { outcome: "refused", reason: `I cannot cut that. There are no trades written up at all, and ${modelNote}, so anything I returned would be invented.`, wouldPass: "Somebody has to write the first trade up: a template is something an operator writes once." };
+/** A refusal in words a business owner reads without a glossary (26 C-5: "the registry has no types… it cannot be cut here"): what Pantara
+ *  cannot do with the sentence, why in one clause, and what to do instead. `why` is the engine's own plain sentence when it has one. */
+export function refusal(objective: string, templates: CutTemplate[], near: Hit[], why?: string, fields: { id: string; name: string }[] = []): Refusal {
+  const scope = fields.length ? ` Pantara can break down work in ${fields.length} field${fields.length === 1 ? "" : "s"} so far: ${fields.slice(0, 12).map((f) => f.name).join(", ")}.` : "";
+  const instead = "You can still post it yourself as a single job (Post a job) and price it as you would quote.";
+  if (!templates.length) return { outcome: "refused", reason: `Pantara cannot break this into jobs yet: no kind of work has been set up for it, and it will not guess.${scope}`, wouldPass: instead };
   const closest = near[0];
   const titles = templates.slice(0, 5).map((t) => t.title);
   return {
     outcome: "refused",
-    reason: closest
-      ? `I cannot cut that. It touches "${closest.t.title}" on ${closest.n === 1 ? "one word" : `${closest.n} words`}, which is not enough to say it is the same trade, and ${modelNote}.`
-      : `I cannot cut that. Nothing in the written-up trades matches it, and ${modelNote}; a guess would be worse than no answer.`,
-    wouldPass: `${templates.length} ${templates.length === 1 ? "trade has" : "trades have"} been written up: ${titles.join(" · ")}. Say which of those it is in the words of the work, or ask an operator to write yours up.`,
+    reason: why ? `Pantara cannot break this into jobs: ${why.replace(/^[A-Z]/, (c) => c.toLowerCase()).replace(/[.\s]+$/, "")}.${scope}`
+      : closest
+        ? `Pantara cannot break this into jobs on its own. The nearest kind of work set up here, "${closest.t.title}", shares only ${closest.n === 1 ? "one word" : `${closest.n} words`} with what you wrote, which is not enough to be sure it is the same work, and it will not guess.${scope}`
+        : `Pantara cannot break this into jobs on its own: it does not match any kind of work set up here, and it will not guess.${scope}`,
+    wouldPass: `${instead} Or describe it in the words of one of the ${templates.length} kind${templates.length === 1 ? "" : "s"} of work set up so far: ${titles.join(" · ")}.`,
   };
 }
 
@@ -94,7 +99,7 @@ export const rulesEngine: DecisionEngine = {
   async decompose(req) {
     const fromTemplates = cutFromTemplates(req);
     if (fromTemplates) return { ...fromTemplates, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } }; // the same name whichever adapter served it
-    return refusal(req.objective, req.templates, fits(req.objective, req.templates));
+    return refusal(req.objective, req.templates, fits(req.objective, req.templates), undefined, req.fields);
   },
   answer: answerByRules,
   async draftJob(req) { return draftByRules(req); },

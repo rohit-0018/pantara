@@ -13,6 +13,7 @@ export const cutHue = (state: string): Hue => CUT_HUE[state] ?? CUT_HUE.draft!;
 /** The plan's source line in words. New plans store the trade's title ("…", picked by name); a plan cut before that stored the slug with
  *  match-term counts ("audit-and-ship · 7 of 14 terms"), so the counts and the "picked" tag are dropped and the slug is read as words. */
 export const fromLine = (label: string | null) => {
-  const l = (label ?? "").replace(/ · \d+ of \d+ terms/, "").replace(/ · picked as written up$/, ", picked by name");
+  // a model cut stored "<title> · claude-…" before 26 C-22: the model's id is not the member's business
+  const l = (label ?? "").replace(/ · \d+ of \d+ terms/, "").replace(/ · picked as written up$/, ", picked by name").replace(/ · claude-[a-z0-9.-]+$/i, "").replace(/^claude-[a-z0-9.-]+$/i, "a plan written for this sentence");
   return l.startsWith("\"") ? l : l.replace(/^([a-z0-9]+(?:-[a-z0-9]+)+)\b/, (slug) => `"${slug.replace(/-/g, " ")}"`);
 };

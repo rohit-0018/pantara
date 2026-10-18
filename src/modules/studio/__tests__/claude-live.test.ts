@@ -12,7 +12,7 @@ describe.skipIf(!key)("claude, live", () => {
     const registry = JOB_TYPES.map((j) => ({ code: j.code, field: j.field, name: j.name, active: !j.gap }));
     const cut = await claudeEngine.decompose({ objective: "A mobile wallet for a Cosmos chain with staking, a fiat on-ramp, a security review and a launch page.", registry, templates: [] });
     expect(cut.outcome).toBe("answered");
-    if (cut.outcome === "answered") { expect(cut.path).toBe("model"); expect(cut.rows.length).toBeGreaterThan(1); for (const r of cut.rows) expect(registry.some((t) => t.code === r.typeCode)).toBe(true); }
+    if (cut.outcome === "answered") { expect(cut.path).toBe("model"); expect(cut.rows.length).toBeGreaterThan(1); for (const r of cut.rows) expect(registry.some((t) => t.code === r.typeCode) || (r.gap && registry.some((t) => t.field === r.field))).toBe(true); } // a need with no exact kind is a general row in a known field (26 C-5)
     const nope = await claudeEngine.decompose({ objective: "Write me a limerick about a lighthouse keeper who loves soup.", registry, templates: [] });
     expect(nope.outcome).toBe("refused");
   }, 240_000);

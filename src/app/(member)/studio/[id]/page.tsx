@@ -23,7 +23,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
-  const [plan, fields, types, hues] = await Promise.all([planById(id, actor.companyId), allFields(), jobTypes(), fieldHues()]);
+  const [plan, fields, types, hues] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues()]);
   if (!plan) notFound();
   const cost = Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · ") || "no price yet";
   const shape = shapeOf(plan.rows);
