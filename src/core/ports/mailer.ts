@@ -1,4 +1,5 @@
 // Mail port. Every send is an outbox row; failures are rows an operator can see (SPEC §Account · U2).
+import { sql } from "kysely";
 import { db, type Tx } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
@@ -13,8 +14,11 @@ export interface Mailer {
 }
 
 const templates: Record<string, (data: Record<string, unknown>) => Rendered> = {};
-export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered) {
+const lifetimes: Record<string, number> = {};
+/** `opts.expiresAfterMs`: a mail that carries a short-lived code is dropped, not sent late, once the code it carries has expired (24 L-6). */
+export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered, opts: { expiresAfterMs?: number } = {}) {
   templates[name] = render;
+  if (opts.expiresAfterMs) lifetimes[name] = opts.expiresAfterMs;
 }
 
 export function render(mail: Mail): Rendered {
@@ -69,21 +73,49 @@ export async function queueMail(t: Tx, mail: Mail): Promise<string> {
   return id;
 }
 
-/** Deliver queued rows (called after commit and by the jobs runner). */
+const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3600_000, 12 * 3600_000]; // after attempt 1..5 (24 L-6)
+const MAX_ATTEMPTS = 5;
+const LEASE_MS = 10 * 60_000;
+
+/** A failure that a retry cannot mend: no template, or the provider refusing the mail itself (a 4xx other than 429). */
+export function permanentMailError(e: unknown): boolean {
+  const m = String(e instanceof Error ? e.message : e);
+  if (/no mail template/.test(m)) return true;
+  const status = /^resend (\d{3})/.exec(m);
+  return !!status && status[1]!.startsWith("4") && status[1] !== "429";
+}
+
+/** Deliver due rows (called after commit and by the jobs runner). Rows are claimed first with FOR UPDATE SKIP LOCKED, so calls running at
+ *  the same time never send one row twice; a claim left by a sender that died goes back in the queue after LEASE_MS (24 L-5). */
 export async function deliverQueued(limit = 20): Promise<number> {
-  const rows = await db().selectFrom("mail_outbox").selectAll().where("state", "=", "queued").orderBy("created_at").limit(limit).execute();
+  const claimed = await sql<{ id: string; to_email: string; template: string; data: unknown; attempts: number; created_at: Date }>`
+    update mail_outbox set state = 'sending', locked_at = now()
+    where id in (
+      select id from mail_outbox
+      where (state = 'queued' and next_attempt_at <= now()) or (state = 'sending' and locked_at < now() - make_interval(secs => ${LEASE_MS / 1000}))
+      order by created_at limit ${limit}
+      for update skip locked)
+    returning id, to_email, template, data, attempts, created_at`.execute(db());
+  const rows = [...claimed.rows].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
   let sent = 0;
   for (const row of rows) {
     const mail: Mail = { to: row.to_email, template: row.template, data: (row.data as Record<string, unknown>) ?? {} };
+    const life = lifetimes[row.template];
+    if (life && Date.now() - new Date(row.created_at).getTime() > life) {
+      await db().updateTable("mail_outbox").set({ state: "failed", error: "the code it carries expired before it could be sent", locked_at: null }).where("id", "=", row.id).execute();
+      continue;
+    }
     try {
       const r = render(mail);
       const { providerId } = await mailer().send(mail, r);
-      await db().updateTable("mail_outbox").set({ state: "sent", provider_id: providerId, sent_at: new Date(), attempts: row.attempts + 1 }).where("id", "=", row.id).execute();
+      await db().updateTable("mail_outbox").set({ state: "sent", provider_id: providerId, sent_at: new Date(), attempts: row.attempts + 1, locked_at: null }).where("id", "=", row.id).execute();
       sent++;
     } catch (e) {
       const attempts = row.attempts + 1;
-      await db().updateTable("mail_outbox").set({ state: attempts >= 5 ? "failed" : "queued", error: String(e).slice(0, 500), attempts }).where("id", "=", row.id).execute();
-      log.error({ outbox: row.id, attempts, err: String(e) }, "mail delivery failed");
+      const failed = attempts >= MAX_ATTEMPTS || permanentMailError(e);
+      const wait = BACKOFF_MS[Math.min(attempts, BACKOFF_MS.length) - 1]!;
+      await db().updateTable("mail_outbox").set({ state: failed ? "failed" : "queued", error: String(e).slice(0, 500), attempts, locked_at: null, next_attempt_at: new Date(Date.now() + wait) }).where("id", "=", row.id).execute();
+      log.error({ outbox: row.id, attempts, failed, err: String(e) }, "mail delivery failed");
     }
   }
   return sent;

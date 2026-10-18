@@ -147,12 +147,12 @@ describe("invite links", () => {
     await expect(db().deleteFrom("admin_actions").where("action", "=", "admin.makeInviteLink").execute()).rejects.toThrow(/never edited or deleted/);
   });
 
-  it("a mail that fails five times is a failed row the operator sees on the platform page", async () => {
-    // @spec §Account and access · U2
+  it("a mail that cannot be sent is a failed row the operator sees on the platform page", async () => {
+    // @spec §Account and access · U2; a missing template is permanent, so it fails at once rather than after five tries (24 L-6)
     await tx((t) => queueMail(t, { to: "nobody@example.test", template: "no-such-template", data: {} }));
-    for (let i = 0; i < 6; i++) { await enqueue("core.mail"); await runOnce(10_000, "test"); }
+    for (let i = 0; i < 2; i++) { await enqueue("core.mail"); await runOnce(10_000, "test"); }
     const status = await platformStatus();
-    expect(status.failedMail.map((m) => [m.to_email, m.template, m.attempts])).toContainEqual(["nobody@example.test", "no-such-template", 5]);
+    expect(status.failedMail.map((m) => [m.to_email, m.template, m.attempts])).toContainEqual(["nobody@example.test", "no-such-template", 1]);
     expect(status.failedMail[0]!.error).toContain("no mail template");
   });
 

@@ -578,6 +578,8 @@ export interface MailOutbox {
   data: Generated<Json>;
   error: string | null;
   id: string;
+  locked_at: Timestamp | null;
+  next_attempt_at: Generated<Timestamp>;
   provider_id: string | null;
   sent_at: Timestamp | null;
   state: Generated<string>;

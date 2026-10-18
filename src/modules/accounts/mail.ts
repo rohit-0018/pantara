@@ -7,22 +7,22 @@ const base = () => env().APP_URL;
 registerTemplate("verify-code", (d) => ({
   subject: `${d.code} is your Pantara code`,
   text: `Your code is ${d.code}. It works for 10 minutes.\n\nEnter it at ${base()}/verify\n\nIf you did not ask for it, ignore this.`,
-}));
+}), { expiresAfterMs: 10 * 60_000 });
 
 registerTemplate("reset-code", (d) => ({
   subject: `${d.code} resets your Pantara password`,
   text: `Your reset code is ${d.code}. It works for 10 minutes.\n\nUse it at ${base()}/reset\n\nIf you did not ask for it, your password has not changed.`,
-}));
+}), { expiresAfterMs: 10 * 60_000 });
 
 registerTemplate("change-email-code", (d) => ({
   subject: `${d.code} confirms your new address`,
   text: `Enter ${d.code} at ${base()}/settings to make this your Pantara address. It works for 10 minutes.`,
-}));
+}), { expiresAfterMs: 10 * 60_000 });
 
 registerTemplate("signin-2fa-code", (d) => ({
   subject: `${d.code} is your sign-in code`,
   text: `Your sign-in code is ${d.code}. It works for 5 minutes.`,
-}));
+}), { expiresAfterMs: 5 * 60_000 });
 
 registerTemplate("email-change-notice", (d) => ({
   subject: "Your Pantara address was changed",
