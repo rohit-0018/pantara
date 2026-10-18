@@ -80,7 +80,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
               <li key={w.code} className="rounded-[20px] px-5 py-3.5 flex items-center gap-3 flex-wrap justify-between" style={mine ? { background: "var(--color-brand-soft)" } : { background: "var(--color-surface)" }}>
                 <div className="grid gap-1 min-w-0">
                   <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${w.code}`}>{w.title}</Link>
-                  <span className="flex items-center gap-2 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono">{w.code}</span><StateMark state={w.state} size="sm" />{w.what && <span>{w.what}</span>}</span>
+                  <span className="flex items-center gap-2 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{w.code}</span><StateMark state={w.state} size="sm" />{w.what && <span>{w.what}</span>}</span>
                 </div>
                 <span className="text-[13px] font-semibold">{w.waitsOnMe && w.waitsOnThem ? "Waits on both" : w.waitsOnMe ? (mine ? "Waiting on you" : `Waits on ${p.me.name}`) : w.waitsOnThem ? `Waits on ${p.other.name}` : w.what === "under way" ? "Under way" : "Waits on nobody"}</span>
               </li>
@@ -95,7 +95,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-5 py-3.5 flex items-center justify-between gap-3 flex-wrap" style={{ boxShadow: `inset 4px 0 0 ${j.hue_deep}` }}>
               <div className="grid gap-1 min-w-0">
                 <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link>
-                <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
+                <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
               </div>
               <span className="font-display font-[800] text-[17px] tracking-[-0.02em] whitespace-nowrap">{fmt(j.price, j.currency)}</span>
             </li>

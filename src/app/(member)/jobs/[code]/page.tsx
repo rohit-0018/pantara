@@ -191,7 +191,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div className="flex gap-2.5 flex-wrap items-center">
             {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={job.state} holdsFunds={holdsFunds} className="" /> : <StateMark state={job.state} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
-            {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
+            {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
           </div>
@@ -446,7 +446,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <div className="px-5 pt-4 pb-2"><Label>What {job.job_type_name ? "this type" : job.field_name} settles for</Label></div>
             {comps.map((c) => (
               <Link key={c.code} href={`/jobs/${c.code}`} className="flex justify-between items-center gap-3 px-5 py-2 border-t border-line hover:bg-sunk">
-                <span className="min-w-0 grid"><span className="font-mono text-[11.5px] text-ink-3">{c.code}</span><span className="text-[13px] truncate">{c.title}</span></span>
+                <span className="min-w-0 grid"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{c.code}</span><span className="text-[13px] truncate">{c.title}</span></span>
                 <Money minor={c.price} currency={c.currency} size={14} />
               </Link>
             ))}

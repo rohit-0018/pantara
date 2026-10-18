@@ -74,7 +74,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="flex items-center gap-2 min-w-0">
                 {job && <FieldMark id={job.field_id} hue={{ solid: job.hue_solid, room: job.hue_room, deep: job.hue_deep }} size={20} />}
-                <span className="font-mono text-[12px] text-ink-2">{p.job_code}</span>
+                <span className="font-mono text-[12px] text-ink-2 whitespace-nowrap">{p.job_code}</span>
               </span>
               {p.job_state && <StateMark state={p.job_state} size="sm" />}
             </div>

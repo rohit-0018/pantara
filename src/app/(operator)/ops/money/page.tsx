@@ -31,7 +31,7 @@ function Item({ hue, amount, currency, top, line, todo, children }: { hue: strin
   );
 }
 
-const holdTop = (h: Hold) => <><Mono>{h.code}</Mono> · <Link className="underline" href={`/jobs/${h.code}`}>{h.title}</Link></>;
+const holdTop = (h: Hold) => <><Mono className="whitespace-nowrap">{h.code}</Mono> · <Link className="underline" href={`/jobs/${h.code}`}>{h.title}</Link></>;
 const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
 
 export default async function OpsMoney() {

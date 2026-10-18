@@ -36,7 +36,7 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
               {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
               {!c.in_directory && self && <Chip tone="quiet">not listed</Chip>}
               {checks.map((k) => <Chip key={k} hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>{k}</Chip>)}
-              {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></Chip>)}
+              {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></Chip>)}
             </div>
           </div>
         </div>

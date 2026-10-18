@@ -22,7 +22,7 @@ export function CardPreview({ live, field, typeName, code, society }: { live: Li
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="w-[22px] h-[22px] rounded-[7px] bg-sunk" />}
-            <span className="font-mono text-[11.5px] text-ink-3">{code ?? "new"}</span>
+            <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{code ?? "new"}</span>
             <StateMark state="open" size="sm" />
           </div>
           {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="font-mono text-[13px] text-ink-3">no price</span>}

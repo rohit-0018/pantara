@@ -55,7 +55,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                 <span className="grid gap-0.5 min-w-0">
                   <span className="flex items-baseline justify-between gap-2 min-w-0">
                     <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
-                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5">{c.job_code}</span>}{name}
+                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5 whitespace-nowrap">{c.job_code}</span>}{name}
                     </span>
                     <span className={cx("font-mono text-[11px] shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
                   </span>

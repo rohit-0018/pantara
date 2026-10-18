@@ -16,7 +16,7 @@ export function ProjectHero({ p }: { p: ProjectView }) {
       <div className="grid gap-3.5 max-w-[680px] min-w-0">
         <div className="flex gap-2 flex-wrap items-center text-[13px] text-oink-2">
           <span className="inline-flex items-center rounded-full bg-brand px-3 h-7 text-[12px] font-semibold text-ink">Project</span>
-          <span className="font-mono">{p.code}</span>
+          <span className="font-mono whitespace-nowrap">{p.code}</span>
           <span className="pl-2.5 border-l border-oline">{stateWord("project", p.state)}</span>
         </div>
         <h1 className="font-display font-[800] text-[32px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">{p.title}</h1>

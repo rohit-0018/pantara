@@ -26,7 +26,7 @@ export function PostCard({ p, actor, full = false, quiet = false }: { p: FeedPos
       </div>
       {p.tombstone ? <p className="mt-1 text-ink-3 italic">This post was removed.</p> : <p className="mt-1 whitespace-pre-wrap">{full ? p.body : <Link href={`/wire/${p.parent_id ?? p.id}`} className="hover:underline">{p.body}</Link>}</p>}
       {p.quote_of_id && <Card tone="sunk" className="mt-2 py-2 text-[13px]">{p.quote_deleted ? <span className="italic text-ink-3">quoted post removed</span> : <><b>{p.quote_company}</b> · {p.quote_body}</>}</Card>}
-      {p.job_code && <div className="mt-2 text-[13px]"><Mono>{p.job_code}</Mono> · <Link className="underline" href={`/jobs/${p.job_code}`}>{p.job_title}</Link> · {p.job_price !== null && fmt(p.job_price, p.job_currency ?? "GBP")} · {p.job_state}</div>}
+      {p.job_code && <div className="mt-2 text-[13px]"><Mono className="whitespace-nowrap">{p.job_code}</Mono> · <Link className="underline" href={`/jobs/${p.job_code}`}>{p.job_title}</Link> · {p.job_price !== null && fmt(p.job_price, p.job_currency ?? "GBP")} · {p.job_state}</div>}
       {!p.tombstone && actor?.companyId && (
         <div className="mt-2 flex gap-2 flex-wrap items-start text-[12.5px]">
           {p.liked ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm> : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false}><input type="hidden" name="postId" value={p.id} /></ActForm>}

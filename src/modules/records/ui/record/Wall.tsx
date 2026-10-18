@@ -40,7 +40,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
-                    <span className="font-mono font-semibold" style={{ color: j.hue_deep }}>{j.code}</span>
+                    <span className="font-mono font-semibold whitespace-nowrap" style={{ color: j.hue_deep }}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span>accepted by <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>

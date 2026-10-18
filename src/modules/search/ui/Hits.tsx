@@ -49,7 +49,7 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
               if (h.kind === "job") {
                 const j = d.jobs.get(h.id);
                 return <Row key={h.id} href={h.href} mark={j ? <FieldMark id={j.field.id} hue={j.field.hue} size={28} /> : <Initials name={h.title} />}
-                  title={<>{j && <span className="font-mono text-[12px] font-normal text-ink-3 mr-2">{j.code}</span>}{j ? h.title.replace(`${j.code} · `, "") : h.title}{h.demo && <DemoMark />}</>}
+                  title={<>{j && <span className="font-mono text-[12px] font-normal text-ink-3 mr-2 whitespace-nowrap">{j.code}</span>}{j ? h.title.replace(`${j.code} · `, "") : h.title}{h.demo && <DemoMark />}</>}
                   sub={j ? h.snippet.split(" · ").slice(1).join(" · ") : h.snippet}
                   right={j && <><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={15} /></>} />;
               }

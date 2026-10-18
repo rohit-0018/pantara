@@ -31,13 +31,13 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
         {lead ? (
           <>
             <Link href={`/jobs/${lead.code}`} className="grid gap-1 hover:underline">
-              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "var(--color-verified-room)" }}>{money(lead.price, lead.currency)} {lead.state === "paid" ? "settled" : "ticked by both"} on {lead.code}</span>
+              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "var(--color-verified-room)" }}>{money(lead.price, lead.currency)} {lead.state === "paid" ? "settled" : "ticked by both"} on <span className="whitespace-nowrap">{lead.code}</span></span>
               <span className="text-[13.5px] text-oink">{lead.title}</span>
             </Link>
             {f.settled.length > 1 && (
               <ul className="grid gap-1.5 pt-2" style={{ borderTop: "1px solid var(--color-oline)" }}>
                 {f.settled.slice(1).map((s) => (
-                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-baseline justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}</span></Link></li>
+                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-baseline justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono whitespace-nowrap" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}</span></Link></li>
                 ))}
               </ul>
             )}

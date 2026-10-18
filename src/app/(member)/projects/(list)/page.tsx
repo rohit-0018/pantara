@@ -69,7 +69,7 @@ export default async function Projects() {
                   <div className="grid sm:grid-cols-2 gap-1.5">{free.map((j) => (
                     <label key={j.id} className="flex gap-2.5 items-start rounded-[14px] bg-sunk px-3 py-2.5 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand min-w-0">
                       <input type="checkbox" name="jobIds" value={j.id} className="mt-0.5 shrink-0" />
-                      <span className="grid gap-1 min-w-0"><span className="font-semibold leading-[1.3]">{j.title}</span><span className="flex items-center gap-2"><span className="font-mono text-[11.5px] text-ink-2">{j.code}</span><StateMark state={j.state} size="sm" /></span></span>
+                      <span className="grid gap-1 min-w-0"><span className="font-semibold leading-[1.3]">{j.title}</span><span className="flex items-center gap-2"><span className="font-mono text-[11.5px] text-ink-2 whitespace-nowrap">{j.code}</span><StateMark state={j.state} size="sm" /></span></span>
                     </label>
                   ))}</div>
                 </fieldset>

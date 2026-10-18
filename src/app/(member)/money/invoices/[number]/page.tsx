@@ -31,7 +31,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">
             <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : "Invoice"}</Label>
-            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all">{inv.number}</h1>
+            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
           </div>
           <Chip>{stateWord("invoice", inv.state)}</Chip>
         </div>

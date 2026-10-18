@@ -108,7 +108,7 @@ export default async function OpsHome() {
           <div className="rounded-[20px] bg-surface divide-y divide-line">
             {b.latest.map((f) => (
               <Link key={f.code} href={`/ops/faults?code=${f.code}`} className="grid md:grid-cols-[110px_1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-sunk">
-                <span className="font-mono text-[12.5px] font-semibold">{f.code}</span>
+                <span className="font-mono text-[12.5px] font-semibold whitespace-nowrap">{f.code}</span>
                 <span className="text-[13px] min-w-0 break-words">{f.message}<span className="text-ink-3"> · {f.route}{f.count > 1 ? ` · ${f.count} times` : ""}</span></span>
                 <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDateTime(f.at, me?.settings)}{f.seen_at ? " · seen" : ""}</span>
               </Link>

@@ -41,7 +41,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />
-          <span className="font-mono text-[11.5px] text-ink-3">{r.code}</span>
+          <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{r.code}</span>
         </span>
         <StateMark state={r.state} size="sm" />
       </div>

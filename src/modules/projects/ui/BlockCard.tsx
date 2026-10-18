@@ -12,7 +12,7 @@ export function BlockCard({ b }: { b: Block }) {
     <Link href={`/projects/${b.code}`} className="rounded-[20px] bg-brand-deep text-oink p-5 grid gap-3.5 content-between hover:bg-brand-deep2 transition-colors min-w-0" style={{ boxShadow: `inset 5px 0 0 ${b.hue}` }}>
       <span className="grid gap-2 pl-2 min-w-0">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono text-[11.5px] text-oink-2">{b.code}</span>
+          <span className="font-mono text-[11.5px] text-oink-2 whitespace-nowrap">{b.code}</span>
           <span className="rounded-full bg-brand-deep2 px-2 py-0.5 text-[11.5px] font-semibold">{b.total} job{b.total === 1 ? "" : "s"}</span>
           {b.blocked > 0 && <span className="text-[11.5px] text-oink-2">{b.blocked} waiting</span>}
           {b.mine > 0 && <span className="text-[11.5px] text-oink-2">{b.mine} yours</span>}

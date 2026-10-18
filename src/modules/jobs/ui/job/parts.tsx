@@ -111,7 +111,7 @@ export function JobRow({ j }: { j: RowJob }) {
       <FieldMark id={j.field_id} hue={{ solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep }} size={28} />
       <div className="min-w-0 grid gap-0.5">
         <Link href={`/jobs/${j.code}`} className="text-[13.5px] font-semibold truncate hover:underline">{j.title}</Link>
-        <span className="text-[11.5px] text-ink-3"><span className="font-mono">{j.code}</span>{j.holder_name && <> · {j.holder_name}</>}</span>
+        <span className="text-[11.5px] text-ink-3"><span className="font-mono whitespace-nowrap">{j.code}</span>{j.holder_name && <> · {j.holder_name}</>}</span>
       </div>
       <div className="flex items-center gap-2.5 flex-wrap justify-end"><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={14} /></div>
     </div>
@@ -122,7 +122,7 @@ export function JobRow({ j }: { j: RowJob }) {
 export function ProjectRoll({ code, title, jobs, at, total, done }: { code: string; title: string; jobs: { code: string; state: string; here: boolean }[]; at: number; total: number; done: number }) {
   return (
     <Link href={`/projects/${code}`} className="relative overflow-hidden grid gap-3 rounded-[20px] bg-brand-deep text-oink px-6 py-5 hover:bg-brand-deep2">
-      <span className="flex items-center gap-2.5 flex-wrap"><span className="font-mono text-[11.5px] text-oink-2">{code}</span><span className="text-[17px] font-semibold tracking-[-0.02em]">{title}</span></span>
+      <span className="flex items-center gap-2.5 flex-wrap"><span className="font-mono text-[11.5px] text-oink-2 whitespace-nowrap">{code}</span><span className="text-[17px] font-semibold tracking-[-0.02em]">{title}</span></span>
       <span className="flex gap-[3px]">
         {jobs.map((x) => <span key={x.code} title={x.code} className="flex-1 h-2 rounded-[2px]" style={{ outline: x.here ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1, background: ["confirmed", "paid"].includes(x.state) ? "var(--color-verified)" : ["accepted", "delivered"].includes(x.state) ? "var(--color-brand)" : "var(--color-oink-3)" }} />)}
       </span>

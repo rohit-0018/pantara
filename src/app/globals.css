@@ -251,6 +251,11 @@ body {
   text-wrap: balance;
 }
 .display-tight { line-height: 0.84; letter-spacing: -0.05em; font-stretch: 84%; }
+/* The display face's space is narrow, and the tight tracking every title carries took the rest: "Fee-switcheconomics review".
+   Word spacing gives the space back without loosening the letters (26 V-3). */
+.display, .font-display { word-spacing: 0.14em; }
+/* A public code (J-PRAAACT, INV-2026-00003) is one word: it never breaks at its hyphen (26 V-5). */
+.code-nb { white-space: nowrap; }
 
 h1, h2, h3, h4 { font-weight: 650; letter-spacing: -0.022em; text-wrap: balance; margin: 0; }
 p { text-wrap: pretty; margin: 0; }

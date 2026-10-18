@@ -34,6 +34,17 @@ export const JOURNEY = [
 
 export const cx = clsx;
 
+/** A public code (J-PRAAACT, P-RJAAAAE, INV-2026-00003): mono, and one word that never breaks at its hyphen (26 V-5). */
+export function Code({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={clsx("font-mono whitespace-nowrap", className)}>{children}</span>;
+}
+const CODE_RE = /\b((?:J|P|PT|S|HD|TK|RP|CO|INV)-[A-Z0-9]+(?:-[0-9]+)?)\b/g;
+/** A sentence with any public codes in it held whole, so "settled on J-" never ends a line before "PRAAACE" (26 V-5). */
+export function Unbroken({ text }: { text: string }) {
+  const parts = text.split(CODE_RE);
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{p}</span> : p))}</>;
+}
+
 /** Compact money: £31,600 → "£31.6k"; the unit drawn smaller and quieter is the product's money grammar. Under £10,000 the figure is
  *  exact (£1,755, £12.50): a rounded £1.8k beside a £1,755 payout told an operator to send £45 too much (design/21 walkthrough). */
 export function compact(minor: bigint | number | string, currency = "GBP", exact = false, /** a headline total, never an amount anyone sends: £9.7k fits a phone */ short = false): { figure: string; unit: string; symbol: string; negative: boolean } {
@@ -42,6 +53,9 @@ export function compact(minor: bigint | number | string, currency = "GBP", exact
   const suffix = currency === "USDC" ? " USDC" : "";
   const f = (x: number, d: number) => (Number.isInteger(x) || d === 0 ? String(Math.round(x)) : x.toFixed(d).replace(/\.?0+$/, ""));
   if (exact || (v < 10_000 && !(short && v >= 1_000))) return { figure: v.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }), unit: suffix, symbol, negative };
+  // past a thousand million the unit is "bn", and the figure keeps its separators: "£10000000m" read as ten million million (26 V-4)
+  const g = (x: number, d: number) => Number(f(x, d)).toLocaleString("en-GB", { maximumFractionDigits: d });
+  if (v >= 1_000_000_000) return { figure: g(v / 1_000_000_000, v >= 10_000_000_000 ? 1 : 2), unit: "bn" + suffix, symbol, negative };
   if (v >= 1_000_000) return { figure: f(v / 1_000_000, v >= 10_000_000 ? 1 : 2), unit: "m" + suffix, symbol, negative };
   if (v >= 1_000) return { figure: f(v / 1_000, v >= 100_000 ? 0 : 1), unit: "k" + suffix, symbol, negative };
   return { figure: f(v, v < 100 ? 2 : 0), unit: suffix, symbol, negative };
@@ -254,7 +268,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
       <div className="grid gap-1.5 min-w-0">
         {price !== undefined && price !== null && <Money minor={price} currency={currency} size={28} weight={800} className="font-display leading-none" />}
         <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[18px] hover:underline [overflow-wrap:anywhere]" style={{ color: "var(--color-ink)" }}>{title}</Link>
-        <span className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><span className="font-mono">{code}</span>{tags}</span>
+        <span className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><Code>{code}</Code>{tags}</span>
       </div>
       {children}
       {move && <p className="rounded-[12px] px-3 py-2 text-[12.5px] font-semibold" style={{ background: h.room, color: h.deep }}>Your move: {move}</p>}

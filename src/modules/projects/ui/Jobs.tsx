@@ -15,7 +15,7 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
   const blocked = p.jobs.filter((j) => j.blockedBy.length > 0);
   // a job is named by its title beside its code, everywhere a person has to tell one from another
   const titleOf = new Map(p.jobs.map((j) => [j.code, j.title]));
-  const named = (c: string) => <><Link className="font-mono underline" href={`/jobs/${c}`}>{c}</Link>{titleOf.get(c) && <> &ldquo;{titleOf.get(c)}&rdquo;</>}</>;
+  const named = (c: string) => <><Link className="font-mono underline whitespace-nowrap" href={`/jobs/${c}`}>{c}</Link>{titleOf.get(c) && <> &ldquo;{titleOf.get(c)}&rdquo;</>}</>;
   return (
     <section className="grid gap-4">
       <div className="flex items-baseline gap-2 flex-wrap pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-brand)" }}>

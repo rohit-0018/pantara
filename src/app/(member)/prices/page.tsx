@@ -89,7 +89,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
             {behind.jobs.length === 0 ? <p className="text-[13px] text-ink-3">None settled in this view.</p> : (
               <ul className="grid gap-0">{behind.jobs.map((j) => (
                 <li key={j.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 items-baseline py-2 border-t border-line-2 text-[13px]">
-                  <Link href={`/jobs/${j.code}`} className="font-mono text-[11.5px] font-semibold hover:underline">{j.code}</Link>
+                  <Link href={`/jobs/${j.code}`} className="font-mono text-[11.5px] font-semibold hover:underline whitespace-nowrap">{j.code}</Link>
                   <span className="min-w-0"><Link className="hover:underline truncate block" href={`/jobs/${j.code}`}>{j.title}</Link><span className="text-[11.5px] text-ink-3">{j.holder_name} for {j.poster_name}{j.confirmed_at && <> · {fmtDate(j.confirmed_at, tz)}</>}</span></span>
                   <Money minor={j.price} currency={j.currency} size={13} />
                 </li>

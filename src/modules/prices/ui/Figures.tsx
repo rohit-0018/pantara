@@ -33,7 +33,7 @@ export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFo
                 <span className="text-[12.5px] text-ink-2">until somebody takes it</span>
                 {r.hoursToAccept !== null && <span className="text-[11.5px] text-ink-3">median</span>}
               </div>
-              <div className="text-[12px] text-ink-3 self-end">{<>sample: {r.sample.slice(0, 3).map((c) => <Link key={c} href={`/jobs/${c}`} className="font-mono text-[12px] hover:underline">{c} </Link>)}<Link className="underline" href={hrefFor(r.fieldId)}>open the jobs</Link></>}</div>
+              <div className="text-[12px] text-ink-3 self-end">{<>sample: {r.sample.slice(0, 3).map((c) => <span key={c}><Link href={`/jobs/${c}`} className="font-mono text-[12px] hover:underline whitespace-nowrap">{c}</Link> </span>)}<Link className="underline" href={hrefFor(r.fieldId)}>open the jobs</Link></>}</div>
             </div>
             {member && r.p50 !== null && <Link className="text-[12.5px] font-semibold underline justify-self-start" href={`/jobs/new?price=${toDecimalString(r.p50)}&field=${r.fieldId}`}>Carry {m!.symbol}{m!.figure}{m!.unit} into a job</Link>}
           </article>
