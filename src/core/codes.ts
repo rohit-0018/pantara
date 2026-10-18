@@ -34,11 +34,19 @@ export async function spendCode(t: Tx, personId: string, purpose: Purpose, code:
   if (new Date(row.expires_at) < new Date()) throw new Refused("That code has expired. Ask for a new one.", "expired");
   if (row.attempts >= MAX_ATTEMPTS) throw new Refused("Too many wrong tries for that code. Ask for a new one.", "too-many");
   if (hashCode(code, row.id) !== row.code_hash) {
-    // outside the act's transaction and atomic: a refusal rolls the act back, and concurrent misses must each count
-    const bumped = await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", row.id).returning("attempts").executeTakeFirst();
-    const attempts = Number(bumped?.attempts ?? row.attempts + 1);
-    throw new Refused(attempts >= MAX_ATTEMPTS ? "That was the last try for this code. Ask for a new one." : `That code is not right. ${MAX_ATTEMPTS - attempts} tries left.`, "wrong-code");
+    // counted after the act's transaction rolls back: the refusal must not undo the miss, and a db() write while the transaction
+    // still holds its connection waits on itself when the pool has one (24 L-1, 26 Q-15). The message uses the attempts read here.
+    const attempts = row.attempts + 1;
+    throw new Refused(attempts >= MAX_ATTEMPTS ? "That was the last try for this code. Ask for a new one." : `That code is not right. ${MAX_ATTEMPTS - attempts} tries left.`, "wrong-code",
+      { afterRollback: () => countMiss(row.id) });
   }
-  await t.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", row.id).execute();
+  // spent only if still unspent: two concurrent submits of the right code cannot both succeed (26 Q-1)
+  const spent = await t.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", row.id).where("used_at", "is", null).executeTakeFirst();
+  if (!Number(spent.numUpdatedRows)) throw new Refused("That code was already used. Ask for a new one.", "no-code");
   return { targetEmail: row.target_email };
+}
+
+/** Atomic attempt bump, run after the act's transaction has rolled back (26 Q-15). */
+async function countMiss(id: string) {
+  await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", id).execute();
 }

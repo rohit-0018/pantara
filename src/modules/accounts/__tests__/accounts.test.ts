@@ -165,6 +165,23 @@ describe("accounts.verifyEmail", () => {
     expect(p.verified_at).not.toBeNull();
   });
 
+  it("a right code submitted twice at once is spent once; a wrong code with one pooled connection neither hangs nor loses the miss (26 Q-1, Q-15)", async () => {
+    // @spec §Security · 1; design/26-gaps/quality Q-1, Q-15
+    const { actor, personId } = await joined();
+    const normal = db();
+    const one = new Kysely<DB>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: env().DATABASE_URL, max: 1 }) }) });
+    setDb(one, env().DATABASE_URL);
+    const inTime = <T,>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("waited on itself")), 5000))]);
+    try { expect(await inTime(verifyEmail({ code: "000000" }, { actor }))).toMatchObject({ ok: false, code: "wrong-code" }); }
+    finally { setDb(normal, env().DATABASE_URL); await one.destroy(); }
+    const row = await db().selectFrom("email_codes").select(["id", "attempts"]).where("person_id", "=", personId).where("purpose", "=", "verify").where("used_at", "is", null).executeTakeFirstOrThrow();
+    expect(Number(row.attempts)).toBe(1); // counted after the rollback
+    const code = (await lastCodeFor(personId, "verify"))!;
+    const both = await Promise.all([verifyEmail({ code }, { actor }), verifyEmail({ code }, { actor })]);
+    expect(both.filter((o) => o.ok)).toHaveLength(1);
+    expect(both.find((o) => !o.ok)).toMatchObject({ ok: false, code: "no-code" });
+  });
+
   it("refuses a verified-only act before the code is entered, naming the way forward", async () => {
     const { actor } = await joined();
     const out = await requestExport({}, { actor });
