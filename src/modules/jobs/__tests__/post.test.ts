@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { post, saveDraft, edit, withdraw, repost, saveTemplate, postFromTemplate, deleteTemplate } from "../acts/post";
+import { invite } from "../acts/accept";
+import { updateSettings } from "@/modules/accounts/acts/settings";
 import { market, jobByCode, historyOf, draftsOf, templatesOf } from "../queries";
 import { bodyFrom } from "../form";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -134,6 +136,50 @@ describe("posting", () => {
     const j = await jobByCode(shows(again).code, null);
     expect(j).toMatchObject({ title: "Audit the bridge contracts", price: 99000n, state: "open" });
     expect(j!.criteria.length).toBe(2);
+  });
+
+  it("a restricted company re-posts, posts from a template, offers and rewrites nothing; it may still narrow or re-price an open job (24 A-2)", async () => {
+    // @spec §Posting · 1, 7, 9, 10; §A job · U1
+    const { p, co, actor } = await poster();
+    const open = shows(await post(body({ visibility: "public" }), { actor }));
+    const gone = shows(await post(body(), { actor }));
+    await withdraw({ jobId: gone.jobId, reason: "Pause" }, { actor });
+    const t = shows(await saveTemplate({ jobId: open.jobId, name: "Again" }, { actor }));
+    const target = await poster();
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "Scam posts" }).where("id", "=", co.id).execute();
+    const r = await actorFor(p.id, co.id, "owner");
+    const rp = await repost({ jobId: gone.jobId }, { actor: r });
+    expect(rp).toMatchObject({ ok: false, code: "not-allowed" });
+    if (!rp.ok) expect(rp.says).toContain("Scam posts");
+    expect(await postFromTemplate({ templateId: t.templateId, deadline: tomorrow() }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await invite({ jobId: open.jobId, companyId: target.co.id }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await edit({ jobId: open.jobId, title: "Send your seed phrase" }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await edit({ jobId: open.jobId, description: "Pay up front" }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await db().selectFrom("jobs").select("id").where("reposted_from", "=", gone.jobId).execute()).toEqual([]);
+    expect(await db().selectFrom("job_invitations").select("id").where("job_id", "=", open.jobId).execute()).toEqual([]);
+    expect((await edit({ jobId: open.jobId, visibility: "members", price: "120000" }, { actor: r })).ok).toBe(true); // narrower and cheaper is no new reach
+    expect(await edit({ jobId: open.jobId, visibility: "public" }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" }); // widening is
+    expect((await jobByCode(open.code, r))).toMatchObject({ title: "Audit the bridge contracts", visibility: "members", price: 120000n });
+  });
+
+  it("a direct offer respects the recipient's contact rule, as a job cut from a conversation does (24 A-4)", async () => {
+    // @spec §Posting · 5; §Messages · 6, 7, U1
+    const { actor } = await poster();
+    const target = await poster();
+    await updateSettings({ contactRule: "nobody" }, { actor: target.actor });
+    const direct = await post(body({ inviteCompanyId: target.co.id, title: "Click this link" }), { actor });
+    expect(direct).toMatchObject({ ok: false, code: "contact-rule" });
+    if (!direct.ok) expect(direct.says).toContain("takes messages from nobody right now, so a job cannot be offered to them.");
+    const open = shows(await post(body(), { actor }));
+    expect(await invite({ jobId: open.jobId, companyId: target.co.id }, { actor })).toMatchObject({ ok: false, code: "contact-rule" });
+    await updateSettings({ contactRule: "worked_with" }, { actor: target.actor });
+    const w = await invite({ jobId: open.jobId, companyId: target.co.id }, { actor });
+    expect(w).toMatchObject({ ok: false, code: "contact-rule" });
+    if (!w.ok) expect(w.says).toContain("only from companies they have worked with");
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", target.p.id).where("kind", "=", "job.invited").execute()).toEqual([]);
+    await updateSettings({ contactRule: "anyone" }, { actor: target.actor });
+    expect((await invite({ jobId: open.jobId, companyId: target.co.id }, { actor })).ok).toBe(true);
+    expect((await post(body({ inviteCompanyId: target.co.id }), { actor })).ok).toBe(true);
   });
 
   it("a job posts only with what 'done' means: post, edit, re-post and template refuse an empty list; a draft stays free (gap P1-12)", async () => {

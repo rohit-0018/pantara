@@ -8,6 +8,7 @@ import type { Actor } from "@/core/session";
 import { tellCompany } from "./accept";
 import { closeHandOns } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
+import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
 
 type PostShows = { jobId: string; code: string };
@@ -21,6 +22,7 @@ export function bodyOf(raw: Record<string, unknown>): Body {
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
+  may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
@@ -57,6 +59,10 @@ export const post = defineAct({
     if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");
+    }
+    if (direct) { // a named offer reaches its owners as a message would, so their contact rule applies as in messages.toJob (24 A-4)
+      const allowed = await mayWrite(tx, actor.companyId!, direct.id);
+      if (!allowed.ok) throw new Refused(offerRefusal(direct.name, allowed.rule), "contact-rule");
     }
     if (input.projectId) { // a job joins only a project of the poster's
       const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
@@ -122,6 +128,9 @@ export const edit = defineAct({
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
+    // under a restriction a job already open keeps its price, dates and terms editable, and may be narrowed; rewriting what it says or
+    // widening who sees it is posting again, which the restriction stops (24 A-2)
+    if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
     if (changed.price || changed.currency || changed.paymentTerms) {
       // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
       // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)
@@ -148,6 +157,8 @@ export const edit = defineAct({
     return did(`Saved. ${Object.keys(changed).length} thing${Object.keys(changed).length === 1 ? "" : "s"} changed; the history shows it.`, { href: `/jobs/${job.code}` });
   },
 });
+
+const REACH: Record<string, number> = { society: 0, members: 1, public: 2 };
 
 function stripUndefined<T extends Record<string, unknown>>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;

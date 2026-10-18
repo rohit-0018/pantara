@@ -9,6 +9,7 @@ import { trustOf } from "@/core/trust";
 import { whyCannotHold } from "../hold-gate";
 import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
 import { stepNote, stepWords } from "@/modules/projects/queries";
+import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
@@ -160,11 +161,14 @@ export const invite = defineAct({
     const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "holder_company_id", "deadline"]).where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
+    may(actor, "job.post", null); // pushing a job to a named company is posting it to them: a restriction stops it (24 A-2)
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Only an open, unheld job can be offered to a company.", "not-open");
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so nobody could take it. Re-post it with a new deadline, then offer it.", "past-deadline");
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
     if (!target || target.state !== "active") throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
+    const allowed = await mayWrite(tx, actor.companyId!, target.id); // the offer reaches them as a message would (24 A-4, as messages.toJob)
+    if (!allowed.ok) throw new Refused(offerRefusal(target.name, allowed.rule), "contact-rule");
     const id = uuidv7();
     await tx.insertInto("job_invitations").values({ id, job_id: job.id, company_id: target.id, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, created_at: new Date() })).execute();
