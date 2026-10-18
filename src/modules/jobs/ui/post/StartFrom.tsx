@@ -16,6 +16,8 @@ export function StartFrom({ drafts, templates, current, gate }: {
   if (!drafts.length && !templates.length) return null;
   return (
     <section aria-label="Start from" className="grid gap-2">
+      {/* every chip stood between the keyboard and the form's first field: one stop past them all (25 X-11) */}
+      <a href="#job-form" className="sr-only focus:not-sr-only focus:justify-self-start focus:rounded-full focus:bg-ink focus:text-paper focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold">Skip to the job form</a>
       <Label>Start from</Label>
       <div className="flex gap-2 flex-wrap" role="group" aria-label="Drafts and templates">
         <Link href="/jobs/new" aria-current={current ? undefined : "page"} className={chip(!current)}>A blank job</Link>

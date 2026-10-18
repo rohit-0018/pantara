@@ -43,11 +43,11 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
       {can.ok && <StartFrom gate={quiet} current={draft?.id ?? template?.id} templates={templates.map((t) => ({ id: t.id, name: t.name }))}
         drafts={drafts.map((d) => ({ id: d.id, title: (d.body as FormValues).title || "Untitled draft", when: fmtDate(d.updated_at, actor.settings) }))} />}
       {!can.ok ? <WhyNot why={can.why} /> : (
-        <PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
+        <div id="job-form" tabIndex={-1} className="outline-none scroll-mt-4"><PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
           <JobForm societies={rooms} action={postAction} submit={invitee ? `Post it to ${invitee.name}` : "Post it"} values={values} fields={fields} jobTypes={types} typical={typical}
             hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}), ...(invitee ? { inviteCompanyId: invitee.id } : {}) }}
             secondary={<Button type="submit" name="intent" value="draft" formNoValidate tone="line">{draft ? "Save draft again" : "Save as draft"}</Button>} />
-        </PRoom>
+        </PRoom></div>
       )}
     </div>
   );
