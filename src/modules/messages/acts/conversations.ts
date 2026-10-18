@@ -20,7 +20,6 @@ import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInp
 export { mayWrite };
 
 async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
-  const people = await tx.selectFrom("conversation_members").select("company_id").where("company_id", "=", companyId).limit(1).execute(); void people;
   const members = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
   for (const m of members) await notify(tx, { personId: m.person_id, companyId, category: "messages", ...n });
 }
@@ -109,9 +108,9 @@ export const send = defineAct({
     if (held) { await emit({ name: "message.held", subjectType: "conversation", subjectId: c.id, data: { messageId: msgId, rule: held } }); return did("Held: they are not taking messages from you right now. It reaches them if they open up.", { href: `/inbox/${c.id}` }); }
     const ev = await emit({ name: "message.sent", subjectType: "conversation", subjectId: c.id, data: { messageId: msgId, fileId } });
     await unarchive(tx, c.id, others);
+    const muted = new Set(others.length ? (await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "in", others).where("muted", "=", true).execute()).map((m) => m.company_id) : []); // one read for every member (25 F-17)
     for (const other of others) {
-      const muted = await tx.selectFrom("conversation_members").select("muted").where("conversation_id", "=", c.id).where("company_id", "=", other).executeTakeFirst();
-      if (!muted?.muted) await tellCompany(tx, other, { kind: "message.received", title: `${actor.companyName ?? "A company"}: ${c.title ?? "new message"}`, body: input.body.slice(0, 160) || "Sent a file.", href: `/inbox/${c.id}`, eventId: ev.id });
+      if (!muted.has(other)) await tellCompany(tx, other, { kind: "message.received", title: `${actor.companyName ?? "A company"}: ${c.title ?? "new message"}`, body: input.body.slice(0, 160) || "Sent a file.", href: `/inbox/${c.id}`, eventId: ev.id });
     }
     return did("Sent.", { href: `/inbox/${c.id}` });
   },

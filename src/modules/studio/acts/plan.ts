@@ -106,6 +106,12 @@ export const decompose = defineAct({
   },
 });
 
+/** The rows' "waits on" links inside a project, written in one insert (25 F-17). */
+async function dependOn(tx: Tx, projectId: string, rows: { seq: number; dependsOn: number[] }[], bySeq: Map<number, string>) {
+  const links = rows.flatMap((r) => r.dependsOn.filter((d) => bySeq.has(d)).map((d) => ({ project_id: projectId, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! })));
+  if (links.length) await tx.insertInto("project_dependencies").values(links).onConflict((oc) => oc.doNothing()).execute();
+}
+
 const serialise = (r: PlanRow) => ({ ...r, price: r.price?.toString() ?? null });
 
 async function ownPlan(tx: Tx, actor: Parameters<typeof may>[0], planId: string) {
@@ -175,18 +181,18 @@ export const postPlan = defineAct({
       project = await tx.selectFrom("projects").select(["id", "code"]).where("id", "=", p.project_id).executeTakeFirstOrThrow();
       // the project already exists: the rows posted now join it after the ones already there
       const last = await tx.selectFrom("project_jobs").select((eb) => eb.fn.max("position").as("m")).where("project_id", "=", p.project_id).executeTakeFirst();
-      let position = Number(last?.m ?? 0);
-      for (const x of posted) await tx.insertInto("project_jobs").values({ project_id: p.project_id, job_id: x.jobId, position: ++position }).onConflict((oc) => oc.doNothing()).execute();
+      const position = Number(last?.m ?? 0);
+      await tx.insertInto("project_jobs").values(posted.map((x, i) => ({ project_id: p.project_id!, job_id: x.jobId, position: position + i + 1 }))).onConflict((oc) => oc.doNothing()).execute(); // one insert, not one per row (25 F-17)
       await tx.updateTable("jobs").set({ project_id: p.project_id }).where("id", "in", posted.map((x) => x.jobId)).execute();
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
-      for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: p.project_id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
+      await dependOn(tx, p.project_id, allPosted, bySeq);
     }
     // a project is made only when more than one row is posted together: a single row posted on its own stays a job on its own, even
     // when another row went out alone before it, and a one-row plan never becomes a project (SPEC §Studio 177-178; gap P2-1)
     if (!p.project_id && posted.length > 1) {
       project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
-      for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: project.id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
+      await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
     const everyRowPosted = rowsAfter.every((r) => r.postedJobId);
