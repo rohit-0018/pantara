@@ -2,9 +2,12 @@ import { randomBytes } from "node:crypto";
 
 /** A refusal: the act did nothing and says what is missing. Never a crash. */
 export class Refused extends Error {
-  constructor(public readonly why: string, public readonly code: string = "refused") {
+  /** Work that must outlive the refusal (a counted miss): run by the act once its transaction has rolled back, on a free connection (24 L-1). */
+  afterRollback?: () => Promise<void>;
+  constructor(public readonly why: string, public readonly code: string = "refused", opts: { afterRollback?: () => Promise<void> } = {}) {
     super(why);
     this.name = "Refused";
+    if (opts.afterRollback) this.afterRollback = opts.afterRollback;
   }
 }
 

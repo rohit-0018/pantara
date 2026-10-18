@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { sql } from "kysely";
-import { db, tx } from "@/core/db/client";
+import { sql, Kysely, PostgresDialect } from "kysely";
+import { Pool } from "pg";
+import { db, tx, setDb } from "@/core/db/client";
+import type { DB } from "@/core/db/types";
+import { env } from "@/core/env";
 import { onEvent, afterEvent } from "@/core/events";
 import { enqueue, runOnce } from "@/core/jobs";
 import { feeFor } from "@/core/money";
@@ -359,6 +362,28 @@ describe("stripe webhooks", () => {
     await processWebhook(exact.id);
     expect((await holdForJob(jobId))!).toMatchObject({ state: "held", rail_ref: "pi_ok" });
     await balanced();
+  });
+
+  it("a webhook that raises a fault with one pooled connection finishes, and the fault is written after the transaction (24 L-2)", async () => {
+    // design/24-gaps/reliability L-2
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    const short = await storeWebhook("stripe", "evt_l2_short", "checkout.session.completed", JSON.stringify({ id: "evt_l2_short", type: "checkout.session.completed", data: { object: { id: "cs_l2", payment_intent: "pi_l2", amount_total: 1, currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    const held = await storeWebhook("stripe", "evt_l2_dp", "charge.dispute.created", JSON.stringify({ id: "evt_l2_dp", type: "charge.dispute.created", data: { object: { id: "dp_l2", metadata: { hold_id: hold.id } } } }));
+    const normal = db();
+    const one = new Kysely<DB>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: env().DATABASE_URL, max: 1 }) }) });
+    setDb(one, env().DATABASE_URL);
+    const inTime = (p: Promise<unknown>) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("waited on itself")), 5000))]);
+    try {
+      await inTime(processWebhook(short.id));
+      await inTime(processWebhook(held.id));
+    } finally { setDb(normal, env().DATABASE_URL); await one.destroy(); }
+    const msgs = (await db().selectFrom("faults").select("message").where("route", "=", "webhook:stripe").where("message", "like", `%${hold.id}%`).execute()).map((f) => f.message);
+    expect(msgs).toEqual(expect.arrayContaining([expect.stringContaining("left pending"), expect.stringContaining("nothing booked")]));
+    expect((await db().selectFrom("rail_webhooks").select("processed_at").where("id", "in", [short.id, held.id]).execute()).every((w) => w.processed_at)).toBe(true);
+    expect((await holdForJob(jobId))!.state).toBe("pending");
   });
 
   it("a USDC job holds on the usdc rail: instructions name the coin and the memo, the operator confirms the transfer, release waits on the operator", async () => {

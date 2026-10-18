@@ -39,7 +39,11 @@ export async function processWebhook(webhookId: string) {
   const p = w.payload as { type?: string; data?: { object?: Record<string, unknown> } };
   const obj = p.data?.object ?? {};
   const holdId = String((obj.metadata as { hold_id?: string } | undefined)?.hold_id ?? "");
-  await tx(async (t) => {
+  // faults are collected inside the transaction and written once it ends, committed or not: recordFault writes through db(), and
+  // calling it while this transaction held its connection waited on itself when the pool had one (24 L-2). A fault never rolls back.
+  const faults: { route: string; message: string; requestId?: string | null }[] = [];
+  const fault = async (f: (typeof faults)[number]) => { faults.push(f); };
+  try { await tx(async (t) => {
     const emit = (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => emitEvent(t, null, ev);
     if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
@@ -55,11 +59,11 @@ export async function processWebhook(webhookId: string) {
         const cur = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
         if (!h) throw new Error(`webhook names hold ${holdId}, which does not exist`);
         if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
-          await recordFault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, stack: null, requestId: w.event_id, personId: null });
+          await fault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, requestId: w.event_id });
         } else await markHeld(t, holdId, ref, emit);
       }
     } else if (w.kind === "charge.refunded") {
-      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => recordFault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
+      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       // a chargeback after release: the bank pulls the money back out, and the payee owes it (review 13 C7)
       const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
@@ -71,14 +75,16 @@ export async function processWebhook(webhookId: string) {
           { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -payee, kind: "chargeback" },
           ...(fee > 0n ? [{ account: ACCOUNT.fees, amount: -fee, kind: "chargeback" as const }] : []),
         ], { holdId: h.id, jobId: h.job_id });
-        await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}: ${fmtMinor(payee + fee)} ${h.currency} pulled back after release` });
-      } else if (h) await recordFault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: nothing has left custody, nothing booked` }); // the money is still held; the operator decides
+        await fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}: ${fmtMinor(payee + fee)} ${h.currency} pulled back after release` });
+      } else if (h) await fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: nothing has left custody, nothing booked` }); // the money is still held; the operator decides
     }
     await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
   }).catch(async (e) => {
     await db().updateTable("rail_webhooks").set({ error: String(e).slice(0, 500) }).where("id", "=", w.id).execute();
     throw e;
-  });
+  }); } finally {
+    for (const f of faults) await recordFault({ ...f, stack: null, personId: null });
+  }
 }
 
 registerJob("rails.process", async (payload) => { await processWebhook(String(payload.webhookId)); });

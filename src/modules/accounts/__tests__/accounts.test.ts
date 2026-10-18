@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { TOTP } from "otpauth";
-import { db } from "@/core/db/client";
+import { Kysely, PostgresDialect } from "kysely";
+import { Pool } from "pg";
+import { db, setDb } from "@/core/db/client";
+import type { DB } from "@/core/db/types";
+import { env } from "@/core/env";
 import { join } from "../acts/join";
 import { signIn, signInSecond, signInWithRecovery } from "../acts/sign-in";
 import { verifyEmail, resendCode, correctEmail } from "../acts/verify";
@@ -420,6 +424,27 @@ describe("credentials", () => {
     const ticket3 = (again3.ok && again3.shows && "ticket" in again3.shows && again3.shows.ticket)!;
     const reused = await signInWithRecovery({ ticket: ticket3, recoveryCode: codes[0]!, device }, { actor: null });
     expect(reused.ok).toBe(false);
+  });
+
+  it("a wrong second-factor or recovery code with one pooled connection neither hangs the site nor loses the miss (24 L-1)", async () => {
+    // @spec §Settings · 2; design/24-gaps/reliability L-1
+    const a = await verifiedJoined();
+    const setup = await enable2fa({}, { actor: a.actor });
+    if (!setup.ok) throw new Error("setup failed");
+    const totp = new TOTP({ secret: (setup.shows as { secret: string }).secret, digits: 6, period: 30 });
+    expect((await confirm2fa({ code: totp.generate(), password: PW }, { actor: a.actor })).ok).toBe(true);
+    const first = await signIn({ email: a.email, password: PW, device: { ...device, ip: freshIp() } }, { actor: null });
+    const ticket = String((first.ok && first.shows && "ticket" in first.shows && first.shows.ticket) || "");
+    expect(ticket).toContain(".");
+    const normal = db();
+    const one = new Kysely<DB>({ dialect: new PostgresDialect({ pool: new Pool({ connectionString: env().DATABASE_URL, max: 1 }) }) });
+    setDb(one, env().DATABASE_URL);
+    const inTime = <T,>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("waited on itself")), 5000))]);
+    try {
+      expect(await inTime(signInSecond({ ticket, code: "000000", device }, { actor: null }))).toMatchObject({ ok: false, code: "wrong-code" });
+      expect(await inTime(signInWithRecovery({ ticket, recoveryCode: "aaaa-bbbb-cccc", device }, { actor: null }))).toMatchObject({ ok: false, code: "wrong-code" });
+    } finally { setDb(normal, env().DATABASE_URL); await one.destroy(); }
+    expect(Number((await db().selectFrom("email_codes").select("attempts").where("id", "=", ticket.split(".")[0]!).executeTakeFirstOrThrow()).attempts)).toBe(2); // both misses count, after the rollback
   });
 
   it("turning the second factor on asks for the password, and turning it on or off is a security notice by email (24 A-6)", async () => {

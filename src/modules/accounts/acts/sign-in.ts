@@ -66,11 +66,17 @@ export const signIn = defineAct({
 async function spendTicket(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], ticket: string): Promise<string> {
   const [id, raw] = ticket.split(".");
   if (!id || !raw) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
-  // no row lock here: a miss is counted from outside the transaction, and a lock would make that wait on itself
+  // no row lock here: a miss is counted after the transaction rolls back (countMiss), and a lock held past that would only add waiting
   const row = await tx.selectFrom("email_codes").selectAll().where("id", "=", id).where("purpose", "=", "signin_2fa").where("used_at", "is", null).executeTakeFirst();
   if (!row || new Date(row.expires_at) < new Date() || hashCode(raw, id) !== row.code_hash) throw new Refused("That sign-in step expired. Start again from the sign-in page.", "bad-ticket");
   if (row.attempts >= 5) throw new Refused("Too many tries. Start signing in again.", "too-many");
   return row.id;
+}
+
+/** A wrong code counts against the ticket after the act's transaction has rolled back: the refusal must not undo the miss, and a
+ *  write through db() while the transaction still held its connection waited on itself when the pool had one (24 L-1). */
+async function countMiss(ticketId: string) {
+  await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", ticketId).execute();
 }
 
 export const signInSecond = defineAct({
@@ -86,8 +92,7 @@ export const signInSecond = defineAct({
     const totp = secret ? new TOTP({ secret, digits: 6, period: 30 }) : null;
     const delta = totp ? totp.validate({ token: input.code, window: 1 }) : null;
     if (delta === null) {
-      await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", ticketId).execute(); // outside the act transaction: the refusal must not roll the miss back
-      throw new Refused("That code is not right.", "wrong-code");
+      throw new Refused("That code is not right.", "wrong-code", { afterRollback: () => countMiss(ticketId) });
     }
     const spent = await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).where("used_at", "is", null).executeTakeFirst();
     if (!Number(spent.numUpdatedRows)) throw new Refused("That sign-in step was already used. Start again from the sign-in page.", "bad-ticket"); // one ticket opens one session
@@ -106,8 +111,7 @@ export const signInWithRecovery = defineAct({
     const hash = sha256(input.recoveryCode.replace(/[\s-]/g, "").toLowerCase());
     const rc = await tx.selectFrom("recovery_codes").selectAll().where("person_id", "=", row.person_id).where("code_hash", "=", hash).where("used_at", "is", null).executeTakeFirst();
     if (!rc) {
-      await db().updateTable("email_codes").set({ attempts: sql`attempts + 1` }).where("id", "=", ticketId).execute(); // outside the act transaction: the refusal must not roll the miss back
-      throw new Refused("That recovery code is not right or was already used.", "wrong-code");
+      throw new Refused("That recovery code is not right or was already used.", "wrong-code", { afterRollback: () => countMiss(ticketId) });
     }
     await tx.updateTable("recovery_codes").set({ used_at: new Date() }).where("person_id", "=", row.person_id).where("code_hash", "=", hash).execute();
     const spent = await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).where("used_at", "is", null).executeTakeFirst();

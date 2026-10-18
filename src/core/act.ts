@@ -116,6 +116,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
       return result;
     } catch (e) {
       if (isRefused(e)) {
+        if (e.afterRollback) await e.afterRollback().catch((err) => log.error({ act: def.name, requestId, err: String(err) }, "refusal follow-up failed"));
         log.info({ act: def.name, requestId, ms: Date.now() - started, outcome: "refused", code: e.code }, "act");
         return { ok: false, refused: true, says: e.why, code: e.code };
       }
