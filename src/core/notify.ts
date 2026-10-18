@@ -105,6 +105,15 @@ export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "p
   for (const p of people) await notify(t, { ...n, personId: p.person_id, companyId });
 }
 
+/** Unread notices per company the person is still on, for the Switch menu: acting as one company, the others' unread must still show
+ *  somewhere outside /notifications (27 P-7). Personal notices (no company) are left out; the bell counts them. */
+export async function unreadByCompany(personId: string): Promise<Record<string, number>> {
+  const rows = await db().selectFrom("notifications as n").innerJoin("memberships as m", (j) => j.onRef("m.person_id", "=", "n.person_id").onRef("m.company_id", "=", "n.company_id").on("m.removed_at", "is", null))
+    .select(["n.company_id", (eb) => eb.fn.countAll<number>().as("c")]).where("n.in_product", "=", true).where("n.person_id", "=", personId).where("n.read_at", "is", null)
+    .groupBy("n.company_id").execute();
+  return Object.fromEntries(rows.map((r) => [r.company_id!, Number(r.c)]));
+}
+
 export async function unreadCount(personId: string): Promise<number> {
   const r = await db().selectFrom("notifications").select((eb) => eb.fn.countAll<number>().as("n")).where("in_product", "=", true)
     .where("person_id", "=", personId).where("read_at", "is", null)

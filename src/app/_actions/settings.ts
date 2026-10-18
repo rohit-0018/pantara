@@ -3,9 +3,9 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "@/modules/accounts/acts/credentials";
-import { endSession, endOtherSessions, switchCompany } from "@/modules/accounts/acts/sessions";
+import { endSession, endOtherSessions, switchCompany, dismissMoved } from "@/modules/accounts/acts/sessions";
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
-import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership } from "@/modules/companies/acts/members";
+import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
@@ -36,6 +36,7 @@ export async function recoveryCodesAction(_: Outcome | null, d: FormData): Promi
 export async function disable2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disable2fa({ password: str(d, "password") }); }
 export async function endSessionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return endSession({ sessionId: str(d, "sessionId") }); }
 export async function endOthersAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return endOtherSessions({}); }
+export async function dismissMovedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissMoved({}); }
 export async function switchCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchCompany({ companyId: str(d, "companyId") }); }
 export async function acceptTermsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return acceptTerms({ termsVersionId: str(d, "termsVersionId") }); }
 export async function consentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setConsent({ key: str(d, "key") as "analytics", allowed: d.get("allowed") === "on" }); }
@@ -45,6 +46,7 @@ export async function cancelDeleteAction(_: Outcome | null, __: FormData): Promi
 export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return inviteMember({ email: str(d, "email"), role: str(d, "role") }); }
 export async function withdrawInviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawInvite({ inviteId: str(d, "inviteId") }); }
 export async function roleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return changeRole({ personId: str(d, "personId"), role: str(d, "role") }); }
+export async function leaveCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return leaveCompany({}); }
 export async function removeMemberAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeMember({ personId: str(d, "personId") }); }
 export async function transferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return transferOwnership({ personId: str(d, "personId") }); }
 export async function socialAddAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addSocialLink({ kind: str(d, "kind"), url: str(d, "url"), onCompany: d.get("onCompany") === "on" }); }

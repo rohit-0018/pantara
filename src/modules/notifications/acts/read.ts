@@ -20,7 +20,7 @@ export const read = defineAct({
     if (!n.read_at) await tx.updateTable("notifications").set({ read_at: new Date() }).where("id", "=", n.id).execute();
     if (n.company_id && n.company_id !== actor.companyId) {
       const switched = await actAs(tx, actor, n.company_id, emit).catch((e) => { if (e instanceof Refused) return null; throw e; });
-      if (switched) return did(`Read. You are acting as ${switched.name} now.`, { href: n.href });
+      if (switched) return did(`Read. You are acting as ${switched.name} now.`, { href: n.href, shows: { switched: switched.name } }); // the route carries it past its redirect (27 P-6)
     }
     return did("Read.", { href: n.href });
   },
