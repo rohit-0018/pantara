@@ -8,10 +8,12 @@ import { EmptyState } from "@/ui/EmptyState";
 import { ticketReplyAction, ticketCloseAction } from "@/app/_actions/ops";
 import { stateWord } from "@/ui/labels";
 import { readParams } from "@/core/params";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Tickets" };
 
 export default async function Tickets({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const sp = await readParams(searchParams);
   const state = sp.state === "answered" || sp.state === "closed" ? sp.state : sp.state === "all" ? undefined : "open";

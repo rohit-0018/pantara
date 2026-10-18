@@ -6,10 +6,12 @@ import { Room, Display, Lead, Card, Pill, Field, Textarea, Meta } from "@/ui/pri
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { recordResultAction } from "@/app/_actions/verification";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Identity checks" };
 
 export default async function Checks() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [pending, decided] = await Promise.all([pendingChecks(), decidedChecks(50)]);
   return (

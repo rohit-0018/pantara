@@ -8,10 +8,12 @@ import { takeReportAction, decideReportAction } from "@/app/_actions/ops";
 import { decideAppealAction } from "@/app/_actions/moderation";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Reports" };
 
 export default async function Reports() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const q = await reportsQueue();
   return (

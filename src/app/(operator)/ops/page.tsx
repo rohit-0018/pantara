@@ -6,6 +6,7 @@ import { env } from "@/core/env";
 import { fmtDateTime } from "@/core/when";
 import { opsCounts, opsBoard, dbReachable, platformText } from "@/modules/admin/queries";
 import { PRoom, Label, H, Fig, Money, Journey, cx } from "@/ui/proto";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Operator" };
 
@@ -28,6 +29,7 @@ function Amount({ list, size = 17 }: { list: Amounts | undefined; size?: number 
 }
 
 export default async function OpsHome() {
+  await operatorOnly();
   const reach = await dbReachable();
   if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
   const [c, b, me, bank, usdc] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address")]);

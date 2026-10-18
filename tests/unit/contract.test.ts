@@ -58,6 +58,12 @@ describe("act files", () => {
     }
   });
 
+  it("every operator page checks the operator itself, not only through its layout (24 E-1)", () => {
+    const pages = walk(join(SRC, "app", "(operator)")).filter((f) => /page\.tsx$/.test(f));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const f of pages) expect(/await operatorOnly\(\)/.test(readFileSync(f, "utf8")), `${f} does not call operatorOnly()`).toBe(true);
+  });
+
   it("process.env is read only in core/env.ts", () => {
     for (const f of walk(SRC)) {
       if (f.endsWith("core/env.ts") || f.endsWith("core/env-files.ts") || f.endsWith("src/instrumentation.ts")) continue;

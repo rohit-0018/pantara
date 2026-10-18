@@ -6,10 +6,12 @@ import { Room, Display, Lead, Card, Pill } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { stateWord } from "@/ui/labels";
 import { readParams } from "@/core/params";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Members" };
 
 export default async function Members({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const sp = await readParams(searchParams);
   const rows = await companiesForOps({ state: sp.state });

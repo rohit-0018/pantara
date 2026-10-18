@@ -8,8 +8,10 @@ import { Room, Display, Lead, Card, Pill, Field, Select, Textarea, Meta } from "
 import { ActForm } from "@/ui/ActForm";
 import { memberStateAction } from "@/app/_actions/ops";
 import { stateWord, eventWords, actionWords } from "@/ui/labels";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const { company: given } = await params;
   const company = (await companyIdFromHandleOrId(given)) ?? given; // a handle works as well as an id

@@ -3,10 +3,12 @@ import { fmtDateTime } from "@/core/when";
 import { platformStatus, activityDay } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Meta, Mono, Pill } from "@/ui/prim";
 import { stateWord, cronWords } from "@/ui/labels";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Platform" };
 
 export default async function Platform() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [s, day] = await Promise.all([platformStatus(), activityDay()]);
   return (

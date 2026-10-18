@@ -7,10 +7,12 @@ import { Room, Display, Lead, Card, Mono, Field, Input, Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { makeInviteAction, revokeInviteAction } from "@/app/_actions/ops";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Invite links" };
 
 export default async function Invites() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const links = await inviteLinks();
   return (

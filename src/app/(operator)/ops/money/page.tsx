@@ -12,6 +12,7 @@ import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { confirmReceiptAction, recordReleaseAction, recordRefundAction, decideDisputeAction, recordPayoutAction } from "@/app/_actions/money";
 import { stateWord } from "@/ui/labels";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Money queue" };
 
@@ -34,6 +35,7 @@ const holdTop = (h: Hold) => <><Mono>{h.code}</Mono> · <Link className="underli
 const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
 
 export default async function OpsMoney() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
   const queues = [

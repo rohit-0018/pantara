@@ -4,10 +4,12 @@ import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input, Textarea } f
 import { ActForm } from "@/ui/ActForm";
 import { plans } from "@/modules/premium/queries";
 import { updatePlanAction, setPlatformTextAction } from "@/app/_actions/ops";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Host settings" };
 
 export default async function HostSettings() {
+  await operatorOnly();
   const reach = await dbReachable();
   const settings = hostSettings();
   // with the database away these would throw and hide the one line that says so

@@ -7,6 +7,7 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { faultSeenAction, faultClearAction } from "@/app/_actions/ops";
 import { readParams } from "@/core/params";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Faults" };
 
@@ -30,6 +31,7 @@ function words(f: { message: string; job: { code: string } | null }) {
 }
 
 export default async function Faults({ searchParams }: { searchParams: Promise<{ code?: string; all?: string }> }) {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const sp = await readParams(searchParams);
   const rows = await faults({ code: sp.code, includeCleared: sp.all === "1" });

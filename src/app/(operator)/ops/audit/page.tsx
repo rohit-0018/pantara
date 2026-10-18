@@ -5,10 +5,12 @@ import { fmtDateTime } from "@/core/when";
 import { auditLog } from "@/modules/admin/queries";
 import { Room, Display, Lead, Mono } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
+import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Audit log" };
 
 export default async function Audit() {
+  await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const rows = await auditLog();
   return (
