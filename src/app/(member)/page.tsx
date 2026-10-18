@@ -5,7 +5,7 @@ import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
-import { workFigures, pulse, openNow, lastSettled } from "@/modules/jobs/queries";
+import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
@@ -106,11 +106,12 @@ export default async function Home() {
             )}
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-oline pt-6">
-            <Fig value={p.open} label="jobs open right now" size={40} tone="var(--color-brand)" />
-            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled and paid" size={40} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled and paid" size={40} sub="nothing has settled yet" />}
+            <Fig value={p.open} label="open jobs you can read" size={40} tone="var(--color-brand)" />
+            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={40} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+              : <Fig value="0" label="settled, all time" size={40} sub="nothing has settled yet" />}
             <Fig value={p.withRecord} label="companies with a record" size={40} />
             <Fig value={p.relationships} label="confirmed working relationships" size={40} />
+            <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
             <section className="grid gap-3" aria-labelledby="first-h">

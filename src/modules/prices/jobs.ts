@@ -25,8 +25,9 @@ registerJob("alerts.evaluate", async (_payload, { cursor }) => {
   const alerts = await db().selectFrom("price_alerts").selectAll().$if(after !== null, (q) => q.where("id", ">", after!)).orderBy("id").limit(ALERT_BATCH).execute();
   const cache = new Map<string, Awaited<ReturnType<typeof stats>>>();
   for (const a of alerts) {
-    const key = a.currency;
-    if (!cache.has(key)) cache.set(key, await stats({ currency: key, days: 365 }, ANY_MEMBER)); // the figure the member sees on /prices
+    // the figure this member sees on /prices: stats() for its own company, so a room or direct job it may read counts here as there (26 C-4)
+    const key = `${a.company_id}:${a.person_id}:${a.currency}`;
+    if (!cache.has(key)) cache.set(key, await stats({ currency: a.currency, days: 365 }, { personId: a.person_id, companyId: a.company_id, operator: false }));
     const row = cache.get(key)!.find((r) => r.fieldId === a.field_id);
     const value = row && !row.thin ? (row[a.metric as "p50" | "p25" | "p75"] as bigint | null) : null;
     if (value === null || value === undefined) continue;

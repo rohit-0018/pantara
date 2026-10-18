@@ -6,8 +6,8 @@ import { ButtonLink } from "@/ui/prim";
 
 type Lead = { fieldName: string; p50: bigint; currency: string; n: number } | null;
 
-export function Door({ lead, settled, currency, open, figured, fields, exportHref, act }: {
-  lead: Lead; settled: number; currency: string; open: number; figured: number; fields: number; exportHref: string; act?: { label: string; href: string };
+export function Door({ lead, settled, period, currency, open, figured, fields, exportHref, act }: {
+  lead: Lead; settled: number; /** the view's window, named beside its count: the landing page counts all time (26 C-4) */ period: string; currency: string; open: number; figured: number; fields: number; exportHref: string; act?: { label: string; href: string };
 }) {
   const m = lead ? compact(lead.p50, lead.currency) : null;
   return (
@@ -27,13 +27,13 @@ export function Door({ lead, settled, currency, open, figured, fields, exportHre
           ) : (
             <>
               <span className="font-display font-[800] leading-[0.85] tracking-[-0.05em] text-[64px] md:text-[96px]">{settled}</span>
-              <span className="text-[14px]">{settled === 1 ? "job has" : "jobs have"} settled in this view: too few to say a price yet. A field needs three.</span>
+              <span className="text-[14px]">{settled === 1 ? "job has" : "jobs have"} settled in {period}: too few to say a price yet. A field needs three.</span>
             </>
           )}
         </div>
       </div>
       <div className="flex gap-x-6 gap-y-2 flex-wrap items-center border-t border-oline pt-5 text-[13.5px]" style={{ color: "var(--color-oink-2)" }}>
-        {lead && <span><b className="text-oink font-display text-[18px]">{settled}</b> settled</span>}
+        {lead && <span><b className="text-oink font-display text-[18px]">{settled}</b> settled in {period}</span>}
         <span><b className="text-oink font-display text-[18px]">{figured}</b> of {fields} fields with a price</span>
         <span><b className="text-oink font-display text-[18px]">{open}</b> open on the market now</span>
         <span className="flex gap-2 flex-wrap md:ml-auto">

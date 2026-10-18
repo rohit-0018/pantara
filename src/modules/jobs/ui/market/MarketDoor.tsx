@@ -33,7 +33,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:flex md:justify-center md:gap-16 text-center">
-        <Fig size={40} value={door.open} label={door.open === 1 ? "open job you can read" : "open jobs you can read"} className="justify-items-center" />
+        <Fig size={40} value={door.open} label={door.open === 1 ? "open job you can read" : "open jobs you can read"} sub="real jobs only; demo rows below are marked, not counted" className="justify-items-center" />{/* the landing page and home count the same (openJob, 26 C-4) */}
         {money ? (
           <Fig size={40} prefix={money.symbol} value={money.figure} unit={money.unit} label="posted and not yet taken" className="justify-items-center"
             sub={others.length ? `plus ${others.map((o) => { const c = compact(o.total, o.currency); return `${c.symbol}${c.figure}${c.unit}`; }).join(", ")}` : main!.currency !== "GBP" ? main!.currency : undefined} />

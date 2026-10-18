@@ -4,6 +4,7 @@ import { post } from "../acts/post";
 import { market, pulse, workList, type MarketParams } from "../queries";
 import { marketDoor } from "../market-queries";
 import { typicalPrices, typicalPrice, noTypical } from "@/modules/prices/queries";
+import { consensusDoor } from "@/modules/prices/consensus-queries";
 import { ttlCacheForTests } from "@/core/ttl-cache";
 import { actorFor, makeCompany, makePerson, shows, makeRoom } from "../../../../tests/setup/helpers";
 
@@ -85,7 +86,7 @@ describe("reads that page and count", () => {
 });
 
 describe("shared figures kept for a minute (25 F-6, F-7)", () => {
-  it("the common part is read once a minute; a viewer's own room jobs are added live and never reach another viewer", async () => {
+  it("the common part is read once a minute; a room's job is off the open market, so no open figure counts it, the poster's included (26 C-4)", async () => {
     const a = await company(); const b = await company();
     ttlCacheForTests(true);
     try {
@@ -96,20 +97,45 @@ describe("shared figures kept for a minute (25 F-6, F-7)", () => {
       await job(); // public: the shared part shows it within the minute, not at once
       expect((await pulse(null)).open).toBe(anon0.open);
       expect((await marketDoor(b.actor)).open).toBe(door0.open);
-      await job({ visibility: "society", society_id: room }); // the poster's own room job: added live, for the poster alone
-      expect((await pulse(a.actor)).open).toBe(a0.open + 1);
-      expect((await pulse(b.actor)).open).toBe(b0.open);
-      expect((await pulse(null)).open).toBe(anon0.open);
-      const doorA = await marketDoor(a.actor);
-      expect(doorA.committed.find((c) => c.currency === cur)).toEqual({ currency: cur, total: 1000n, n: 1 });
-      expect((await marketDoor(b.actor)).committed.find((c) => c.currency === cur)).toBeUndefined();
-      // once the minute is forgotten, everyone reads the public job, and still only the poster its room job
+      await job({ visibility: "society", society_id: room }); // the poster's own room job: the market lists it only under the room, so it is not "open" here
+      expect((await pulse(a.actor)).open).toBe(a0.open);
+      expect((await marketDoor(a.actor)).committed.find((c) => c.currency === cur)).toBeUndefined();
+      // once the minute is forgotten, everyone reads the public job, and nobody the room job
       ttlCacheForTests(true);
       expect((await pulse(null)).open).toBe(anon0.open + 1);
       expect((await pulse(b.actor)).open).toBe(b0.open + 1);
-      expect((await pulse(a.actor)).open).toBe(a0.open + 2);
-      expect((await marketDoor(a.actor)).committed.find((c) => c.currency === cur)).toEqual({ currency: cur, total: 2000n, n: 2 });
+      expect((await pulse(a.actor)).open).toBe(a0.open + 1);
+      expect((await marketDoor(a.actor)).committed.find((c) => c.currency === cur)).toEqual({ currency: cur, total: 1000n, n: 1 });
+      // the landing page, home and the market's door read one number for one viewer (26 C-4)
+      for (const v of [null, a.actor, b.actor]) expect((await pulse(v)).open).toBe((await marketDoor(v)).open);
     } finally { ttlCacheForTests(null); }
+  });
+
+  it("open and settled mean one thing on every screen: past-deadline, direct, demo and a demo company's jobs are not open; confirmed counts as settled (26 C-4)", async () => {
+    const a = await company(); const b = await company(); const demoCo = await company();
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demoCo.co.id).execute();
+    const before = { pulse: await pulse(null), door: await marketDoor(null), prices: await consensusDoor({ currency: "GBP" }) };
+    const cur = "XTO";
+    const ins = (over: Record<string, unknown>) => db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-XO${crypto.randomUUID().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.co.id, title: "x", field_id: "PR", price: 1000, currency: "GBP", state: "open", posted_at: new Date(), ...over }).execute();
+    await ins({}); // counted
+    await ins({ deadline: new Date(Date.now() - 86400_000) }); // past its deadline
+    await ins({ direct: true }); await ins({ demo: true }); await ins({ company_id: demoCo.co.id });
+    const after = { pulse: await pulse(null), door: await marketDoor(null), prices: await consensusDoor({ currency: "GBP" }) };
+    expect(after.pulse.open - before.pulse.open).toBe(1);
+    expect(after.door.open - before.door.open).toBe(1);
+    expect(after.prices.open - before.prices.open).toBe(1);
+    for (let i = 0; i < 3; i++) await ins({ holder_company_id: b.co.id, currency: cur, state: i === 0 ? "paid" : "confirmed", accepted_at: new Date(), confirmed_at: new Date(), paid_at: i === 0 ? new Date() : null });
+    expect((await pulse(null)).settled.find((s) => s.currency === cur)).toEqual({ currency: cur, total: 3000n, n: 3 }); // as Prices counts: both sides confirmed
+    expect((await consensusDoor({ currency: cur })).settled).toBe(3);
+  });
+
+  it("a demo company's job is marked demo on the market, as a demo job is (26 C-2)", async () => {
+    const real = await company(); const demoCo = await company();
+    const title = `Demo mark ${crypto.randomUUID().slice(0, 6)}`;
+    shows(await post(body({ title }), { actor: demoCo.actor })); shows(await post(body({ title }), { actor: real.actor }));
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demoCo.co.id).execute();
+    const rows = (await market({ q: title, limit: 100 }, null)).rows.filter((r) => r.title === title);
+    expect(rows.map((r) => [r.company_id === demoCo.co.id, r.demo]).sort()).toEqual([[false, false], [true, true]]);
   });
 
   it("the market's typical prices are one grouped read and say what typicalPrice says with no viewer", async () => {

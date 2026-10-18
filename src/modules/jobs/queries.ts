@@ -99,6 +99,19 @@ export function takeable(now = new Date()) {
   return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([eb("jobs.state", "=", "open"), eb.or([eb("jobs.deadline", "is", null), eb("jobs.deadline", ">", now)])]);
 }
 
+/** THE definition of an open job, for every figure that counts them (26 C-4: the landing page, home, the market's door and Prices read
+ *  13, 15, 20 and 25): takeable now, on the open market (not direct, not a room's), real (no demo job or company: SPEC L625, L470), and
+ *  posted by an active company. The caller adds the viewer's visibility; that, and only that, is why a stranger and a member differ. */
+export function openJob(now = new Date()) {
+  return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([takeable(now)(eb), eb("jobs.direct", "=", false), eb("jobs.visibility", "<>", "society"), realJob(eb),
+    eb.exists(eb.selectFrom("companies as op").select("op.id").whereRef("op.id", "=", "jobs.company_id").where("op.state", "=", "active"))]);
+}
+/** THE definition of a settled job for the headline figures (26 C-4): both sides confirmed it (confirmed, or paid when held money was
+ *  released), not an operator's decision (0024), real. Prices has always read it so; the landing page and home read "paid" only. */
+export const SETTLED_STATES = ["confirmed", "paid"] as const;
+/** The one sentence that names those figures' source wherever they are shown (SPEC L637 "name every figure's source"). */
+export const FIGURES_SOURCE = "Real jobs only, no demonstration rows: open means it can still be taken on the open market; settled means both sides confirmed it.";
+
 /** Every condition of the market's one query, shared by the list and its count so the heading and the list agree (SPEC §The market · U1). */
 export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limit" | "preferCurrency">, viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => {
@@ -475,13 +488,14 @@ async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<
   const real = realJob;
   const notCommon = (on: string) => beyond ? sql`not exists (select 1 from jobs j2 where ${sql.raw(on)} and j2.state in ('confirmed', 'paid') and not j2.decided_by_operator and ${COMMON_J2})` : sql`true`;
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
-    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
-    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
+    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "not in", ["draft", "open"]).groupBy("jobs.state")
+      .unionAll(db().selectFrom("jobs").select([sql<string>`'open'`.as("state"), sql<number>`count(*)`.as("n")]).where(where).where(openJob())).execute(), // "open" is openJob(), as the market's door counts it (26 C-4)
+    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(where).where(openJob()).groupBy("jobs.field_id").execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
     // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
     db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id)) filter (where ${notCommon("j2.company_id = jobs.company_id and j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
     db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id) filter (where ${notCommon("j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(where).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").execute(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(where).where(real).where("state", "in", SETTLED_STATES).where("decided_by_operator", "=", false).groupBy("currency").execute(), // settled as Prices reads it (26 C-4)
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,

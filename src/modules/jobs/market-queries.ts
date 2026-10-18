@@ -5,7 +5,7 @@ import { sql, type Expression, type ExpressionBuilder, type SqlBool } from "kyse
 import type { DB } from "@/core/db/types";
 import { ttlCache } from "@/core/ttl-cache";
 import { db } from "@/core/db/client";
-import { visibleTo, acceptVerdict, marketWhere, takeable, viewerClass, commonTo, beyondCommon, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, marketWhere, openJob, viewerClass, commonTo, beyondCommon, type Viewer, type MarketParams } from "./queries";
 import { trustOf } from "@/core/trust";
 import type { Actor } from "@/core/session";
 
@@ -40,7 +40,7 @@ export async function marketDoor(viewer: Viewer) {
   };
 }
 const openOf = (where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<SqlBool>) => db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id")
-  .where(where).where(takeable()).where("poster.state", "=", "active"); // past its deadline is not open, swept or not
+  .where(where).where(openJob()); // openJob(): the one definition every open figure reads (26 C-4); past its deadline is not open, swept or not
 /** The door's figures over the open jobs `where` admits; `fits` here counts only within those rows, for the viewer's own extras. */
 async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<SqlBool>, shared: boolean, companyId: string | null = null) {
   const now = new Date(); const soon = new Date(now.getTime() + WEEK_MS);
@@ -60,7 +60,7 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
         : sql<number>`0`.as("fits"),
     ]).executeTakeFirst(),
     // every open job on the market, whoever may read it: the difference is what is withheld from this viewer (a number, never a title)
-    shared ? db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n")).where(takeable()).where("poster.state", "=", "active").executeTakeFirst() : null,
+    shared ? db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where(openJob()).executeTakeFirst() : null,
   ]);
   return {
     open: Number(readings?.open ?? 0), recut: Number(readings?.recut ?? 0), closing: Number(readings?.closing ?? 0), unlooked: Number(readings?.unlooked ?? 0), fits: Number(readings?.fits ?? 0),
