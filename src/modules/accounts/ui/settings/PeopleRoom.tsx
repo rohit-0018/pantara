@@ -19,12 +19,13 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
             <div className="text-[13.5px] min-w-0"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3 break-all">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
             {canManage.ok && (
               <div className="flex gap-2 flex-wrap">
-                {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" className="flex items-center gap-2">
+                {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" follow={false} className="flex items-center gap-2"
+                  confirm={m.person_id === actor.personId ? "Change your own role? You may lose the right to change it back." : `Change ${m.name ?? m.email}'s role? It applies on their next request.`} /* asks first (25 T-27) */>
                   <input type="hidden" name="personId" value={m.person_id} />
                   <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5 bg-surface">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
                 </ActForm>}
-                {m.person_id !== actor.personId && m.role !== "owner" && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
-                {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line"><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
+                {m.person_id !== actor.personId && m.role !== "owner" && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line" confirm={`Hand ownership to ${m.name ?? m.email}? You stay on as a manager.`}><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
+                {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${m.name ?? m.email} from this company? Their access ends at once; their other companies are untouched.`}><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
               </div>
             )}
           </div>
