@@ -34,11 +34,6 @@ export async function otherInThread(conversationId: string, companyId: string) {
     .where("m.conversation_id", "=", conversationId).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).executeTakeFirst();
 }
 
-export async function openRequestCount(companyId: string): Promise<number> {
-  const r = await db().selectFrom("requests").select((eb) => eb.fn.countAll<number>().as("n")).where("to_company_id", "=", companyId).where("state", "=", "open").executeTakeFirst();
-  return Number(r?.n ?? 0);
-}
-
 /** The detail a vouch request shows: field and year, nothing else (SPEC §Vouches · 1). */
 export async function vouchDetails(ids: string[]) {
   if (!ids.length) return new Map<string, { field_name: string; year: number }>();

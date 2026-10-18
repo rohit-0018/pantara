@@ -1,6 +1,5 @@
 // accounts.updateSettings / updateProfile / addSocialLink / removeSocialLink / acceptTerms / setConsent
 // SPEC §Settings · 1, 5 (timezone, currency, date format), 4 (contact rule); §Account · 10; §Terms · 1–3, 5
-import { z } from "zod";
 import { defineAct, did, forgetTermsCache } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -100,4 +99,3 @@ export const setConsent = defineAct({
   },
 });
 
-export const _settingsSchemas = { SettingsInput, ProfileInput, z };

@@ -65,7 +65,6 @@ function noNul(v: unknown, key?: string): unknown {
 }
 
 const registry = new Map<string, Act<unknown, unknown>>();
-export function allActs(): Act<unknown, unknown>[] { return [...registry.values()]; }
 
 export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   const act = (async (raw: unknown, opts: CallOpts = {}): Promise<Outcome<S>> => {

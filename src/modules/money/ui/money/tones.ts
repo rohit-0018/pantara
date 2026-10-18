@@ -14,12 +14,4 @@ export const TONE = {
   available: { solid: "var(--color-d-cp)", deep: "var(--color-d-cp-deep)" },
 } as const;
 
-export const WHERE_LABEL = {
-  toFund: { label: "To fund now", why: "Accepted, waiting on your money" },
-  paidIn: { label: "Paid in, waiting", why: "You paid it in; it releases when you both confirm" },
-  heldForYou: { label: "Held for you", why: "Paid in by the other side; yours when you both confirm" },
-  received: { label: "Received", why: "Released to you, after the fee" },
-  paidOut: { label: "Paid out", why: "Released from you to the holder" },
-} as const;
-
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

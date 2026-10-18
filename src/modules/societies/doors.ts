@@ -31,7 +31,6 @@ const evaluators: Record<string, Evaluator> = {
   },
 };
 
-export function registerDoor(kind: string, e: Evaluator) { evaluators[kind] = e; }
 
 /** A company a runner removed stays out until a runner lets it back in: an invitation (or a re-admit) is the only way past the door, whatever
  *  kind it is (SPEC §Societies L315; 25 T-1: an open or score door let a removed company straight back in). */

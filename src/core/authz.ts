@@ -96,7 +96,3 @@ export function allowed<A extends Action>(actor: Actor | null, action: A, subjec
   return verdict === true ? { ok: true } : { ok: false, why: verdict };
 }
 
-/** Add rules from a module (keeps one table while letting modules own their rules). */
-export function registerRules<T extends Record<string, Rule<never>>>(more: T): void {
-  Object.assign(rules as Record<string, unknown>, more);
-}

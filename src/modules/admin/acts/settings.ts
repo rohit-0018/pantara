@@ -9,7 +9,6 @@ export const PLATFORM_TEXTS = {
   bank_details: { label: "Bank account for transfers", hint: "Shown to a payer who funds a hold by bank transfer, with the reference to quote. Account name, sort code, account number, IBAN as applicable." },
   usdc_address: { label: "USDC address for payments", hint: "Shown to a payer who funds a hold in USDC, with the memo to quote. Name the network and the address. Used when the host has no USDC_TREASURY_ADDRESS set." },
 } as const;
-export type PlatformTextKey = keyof typeof PLATFORM_TEXTS;
 
 export const setPlatformText = defineAct({
   name: "admin.setPlatformText",

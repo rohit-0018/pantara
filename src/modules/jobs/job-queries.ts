@@ -35,7 +35,6 @@ export async function settledByCodes(codes: string[], viewer: Viewer) {
   return rows.map((r) => ({ ...r, price: BigInt(r.price) })).sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
 }
 
-export type Sits = NonNullable<Awaited<ReturnType<typeof whereItSits>>>;
 
 /** The project a job belongs to, what must close before it and what waits on it. null when it belongs to none, or when this
  *  viewer may not read the project (the same rule as the project page: its owner, a joined member, a holder of one of its jobs, an operator). */

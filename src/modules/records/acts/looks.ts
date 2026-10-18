@@ -1,5 +1,4 @@
 // records.setVisibility / setSections / setHeadline / pinJob / unpinJob / hideJob / unhideJob / setScoreAudience / toggleViewers / attachPersonalProfile — SPEC §How a record looks · 1–3, 5, 6, 10, U1, U5
-import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -120,4 +119,3 @@ export const attachPersonalProfile = defineAct({
     return did(input.on ? "Personal profiles are shown alongside the company record." : "Personal profiles are kept separate.", { href: "/settings#record" });
   },
 });
-export const _schemas = { z };

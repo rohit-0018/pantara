@@ -31,10 +31,6 @@ export async function faults(opts: { code?: string; includeCleared?: boolean; li
   return list.map((g) => { const j = jobs.find((x) => g.message.includes(x.id)); return { ...g, job: j ? { code: j.code, title: j.title } : null }; });
 }
 
-export async function faultByCode(code: string) {
-  return db().selectFrom("faults").selectAll().where("code", "=", code).executeTakeFirst();
-}
-
 /** Explicit failure, never an empty list (SPEC §Administration · 3, U2). */
 export async function dbReachable(instance: Db = db()): Promise<{ ok: true; ms: number } | { ok: false; error: string }> {
   const t0 = Date.now();
