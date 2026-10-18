@@ -18,6 +18,7 @@ import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
 import { readParams, fieldCode } from "@/core/params";
+import { handleOf } from "@/modules/network/schema";
 
 export const metadata = { title: "Network" };
 
@@ -34,7 +35,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/network");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Network" />;
-  const target = sp.path ? await companyByHandle(sp.path.toLowerCase()) : null;
+  const handle = sp.path ? handleOf(sp.path) : ""; // "@sol-okafor" as people copy it from a record, or a pasted /record/ address (25 T-12)
+  const target = handle ? await companyByHandle(handle) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
     networkEdges(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
@@ -91,7 +93,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         {filtered && <Link href="/network" className="underline text-[12.5px] w-fit">Clear filters</Link>}
       </div>
 
-      {edges.length === 0 ? <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} /> : (
+      {edges.length === 0 ? (filtered
+        // under a filter an empty map says so, not that the member has no network at all (25 T-14)
+        ? <EmptyState title={sp.field && hue[sp.field] ? `No lines in ${hue[sp.field]!.name}` : "No lines match the filter"} what={`None of your jobs${sp.field && hue[sp.field] ? ` in ${hue[sp.field]!.name}` : ""}${sp.from || sp.to || sp.min ? " inside these dates and amounts" : ""} drew a line. Your other lines are still there.`} next={{ label: "Show every line", href: "/network" }} />
+        : <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} />) : (
         <>
           <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines}
             me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
@@ -140,7 +145,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
               {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}{c.handle ? <Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link> : <span className="rounded-full px-3 h-8 inline-flex items-center text-ink-3" style={{ background: "var(--color-sunk)" }}>{c.name}</span>/* not in the directory: not named (24 E-17) */}</li>)}
             </ol>
-          ) : !target ? <p className="text-[13px] text-ink-3">No company has the handle {sp.path}. The handle is on its record, after the @.</p>
+          ) : !target ? <p className="text-[13px] text-ink-3">No company has the handle {handle || sp.path}. The handle is on its record, after the @.</p>
             : target.company.id === actor.companyId ? <p className="text-[13px] text-ink-3">That is your own handle.</p>
             : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
           {path && path.length === 3 && path[1]!.handle && (

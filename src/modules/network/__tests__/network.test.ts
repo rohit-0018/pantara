@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { db } from "@/core/db/client";
 import { edgesFor, reach, shortestPath, gaps, availableNow } from "../queries";
 import { askIntroduction, setAvailability } from "../acts/network";
+import { handleOf } from "../schema";
 import { pair } from "@/modules/pairs/queries";
 import { openTo } from "@/modules/pairs/acts/access";
-import { requestsFor } from "@/modules/messages/queries";
+import { requestsFor, requestsSentBy } from "@/modules/messages/queries";
 import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -56,8 +57,14 @@ describe("the network", () => {
     expect(await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" });
     expect(await askIntroduction({ viaCompanyId: w.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" }); // a vouch alone is not a line
     expect(await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: d.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-path" });
-    expect((await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "We would like to meet B." }, { actor: me.actor })).ok).toBe(true);
+    const asked = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "We would like to meet B." }, { actor: me.actor });
+    expect(asked.ok).toBe(true);
     expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "introduction", state: "open", from_name: "Me" });
+    // the one who asked lands on the request as sent and sees it there, waiting on A (25 T-13)
+    const sent = (await requestsSentBy(me.co.id))[0]!;
+    expect(sent).toMatchObject({ kind: "introduction", state: "open", to_name: "A", via_name: "B", body: "We would like to meet B." });
+    expect(asked.ok && asked.href).toBe(`/inbox/requests#sent-${sent.id}`);
+    expect(await requestsSentBy(a.co.id)).toEqual([]);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("request.introduction");
   });
 
@@ -111,26 +118,51 @@ describe("the network", () => {
     expect(await shortestPath(ring[0]!.co.id, ring[0]!.co.id)).toBeNull();
   });
 
-  it("beyond the viewer's own lines, reach and paths walk only confirmed open work that is not hidden; a company out of the directory is not named (24 E-10, E-17)", async () => {
+  it("beyond the viewer's own lines, reach and paths walk only open work that is not hidden; a company out of the directory is not named (24 E-10, E-17, 25 T-11)", async () => {
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const e = await company("E"); const g = await company("G");
     await job(me, a, "1000", false); // the viewer's own accepted job: still a line for its own walk
     const ab = await job(a, b); await db().updateTable("jobs").set({ direct: true, visibility: "members" }).where("id", "=", ab.jobId).execute(); // a direct offer between two others
-    await job(a, c, "1000", false); // accepted, not confirmed, between two others
+    await job(a, c, "1000", false); // accepted, not confirmed, between two others: open work whose page names the holder, so a line (25 T-11)
     const ad = await job(a, d); await db().updateTable("jobs").set({ visibility: "society", society_id: await makeRoom(a.co.id) }).where("id", "=", ad.jobId).execute(); // a room's job
     const ae = await job(a, e); await db().insertInto("record_hidden_jobs").values({ company_id: e.co.id, job_id: ae.jobId }).execute(); // hidden by its holder
     await job(a, g); // confirmed and public: the only line further out
-    expect((await reach(me.co.id)).map((x) => [x.name, x.hops])).toEqual([["A", 1], ["G", 2]]);
-    for (const t of [b, c, d, e]) expect(await shortestPath(me.co.id, t.co.id)).toBeNull();
+    expect((await reach(me.co.id)).map((x) => [x.name, x.hops])).toEqual([["A", 1], ["C", 2], ["G", 2]]);
+    for (const t of [b, d, e]) expect(await shortestPath(me.co.id, t.co.id)).toBeNull();
+    expect((await shortestPath(me.co.id, c.co.id))!.map((x) => x.name)).toEqual(["Me", "A", "C"]);
     expect((await shortestPath(me.co.id, g.co.id))!.map((x) => x.name)).toEqual(["Me", "A", "G"]);
     // a company that left the directory: not listed beyond the first degree, and a step without a name in the middle of a path
     const h = await company("H"); await job(g, h);
     await db().updateTable("companies").set({ in_directory: false }).where("id", "in", [g.co.id]).execute();
-    expect((await reach(me.co.id)).map((x) => x.name)).toEqual(["A", "H"]); // G (out of the directory) is walked through, never named
+    expect((await reach(me.co.id)).map((x) => x.name)).toEqual(["A", "C", "H"]); // G (out of the directory) is walked through, never named
     const p = (await shortestPath(me.co.id, h.co.id))!;
     expect(p.map((x) => x.name)).toEqual(["Me", "A", "a company not in the directory", "H"]);
     expect(p[2]!.handle).toBeNull();
     await db().updateTable("companies").set({ in_directory: false }).where("id", "=", a.co.id).execute();
     expect((await reach(me.co.id)).map((x) => x.name)).toContain("A"); // the viewer's own counterparty stays by name: its own work
+  });
+
+  it("a line runs both ways: the path and reach read the same from either end of an open job, accepted or confirmed (25 T-11)", async () => {
+    // @spec §The network · 3, 4 ("a job you accepted is a line, and reach follows those lines")
+    await fields();
+    const hub = await company("Hub"); const solo = await company("Solo"); const aud = await company("Aud");
+    await job(hub, solo, "1000", false); // accepted only, between Hub and Solo
+    await job(hub, aud); // confirmed, between Hub and Aud
+    expect((await shortestPath(solo.co.id, aud.co.id))!.map((x) => x.name)).toEqual(["Solo", "Hub", "Aud"]);
+    expect((await shortestPath(aud.co.id, solo.co.id))!.map((x) => x.name)).toEqual(["Aud", "Hub", "Solo"]);
+    expect((await reach(solo.co.id)).map((x) => [x.name, x.hops])).toEqual([["Hub", 1], ["Aud", 2]]);
+    expect((await reach(aud.co.id)).map((x) => [x.name, x.hops])).toEqual([["Hub", 1], ["Solo", 2]]);
+    // a direct offer stays a line only for its own two sides: neither outsider walks it, from either end
+    const dx = await company("Dx"); const dj = await job(solo, dx, "1000", false);
+    await db().updateTable("jobs").set({ direct: true }).where("id", "=", dj.jobId).execute();
+    expect(await shortestPath(aud.co.id, dx.co.id)).toBeNull();
+    expect((await reach(dx.co.id)).map((x) => [x.name, x.hops])).toEqual([["Solo", 1], ["Hub", 2], ["Aud", 3]]); // its own direct line to Solo, then the open lines out
+  });
+
+  it("a handle is read as people copy it: a leading @, capitals or a pasted record address (25 T-12)", () => {
+    expect(handleOf("@sol-okafor")).toBe("sol-okafor");
+    expect(handleOf("  @@Sol-Okafor ")).toBe("sol-okafor");
+    expect(handleOf("https://pantara.app/record/kestrel-audits?tab=history")).toBe("kestrel-audits");
+    expect(handleOf("harbor-mint")).toBe("harbor-mint");
   });
 });
