@@ -85,7 +85,7 @@ describe("headings and the rail (25 X-6, X-12)", () => {
     const html = renderToStaticMarkup(createElement(RailNav, { places: [{ n: "03", label: "My Work", href: "/work", icon: "work" }], badges: { "/work": 4 } }));
     expect(html).toMatch(/<span aria-hidden="true"[^>]*>03<\/span>/);
     expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>4<\/span>/);
-    expect(html).toContain('<span class="sr-only">, <!-- -->4<!-- --> waiting</span>');
+    expect(html.replace(/<!-- -->/g, "")).toContain('<span class="sr-only">, 4 waiting</span>');
     expect(html).not.toContain('aria-label="4 waiting"');
   });
 });
