@@ -27,7 +27,7 @@ export async function tellUnblocked(tx: Tx, jobIds: string[]) {
 }
 
 for (const name of ["job.confirmed", "job.paid", "dispute.decided"]) {
-  onEvent(name, async (e, tx) => {
+  onEvent(name, "projects.unblock", async (e, tx) => {
     const done = await tx.selectFrom("jobs").select(["id", "project_id", "state"]).where("id", "=", e.subjectId).executeTakeFirst();
     if (!done?.project_id || !DONE.has(done.state)) return;
     const dependants = await tx.selectFrom("project_dependencies").select("job_id").where("project_id", "=", done.project_id).where("depends_on_job_id", "=", done.id).execute();

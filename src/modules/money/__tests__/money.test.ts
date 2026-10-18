@@ -54,8 +54,8 @@ describe("fee", () => {
 });
 
 const paid: string[] = []; const committed: string[] = [];
-onEvent("job.paid", async (e) => { paid.push(e.subjectId); });
-afterEvent("job.paid", async (e) => { committed.push(e.subjectId); });
+onEvent("job.paid", "test.paid", async (e) => { paid.push(e.subjectId); });
+afterEvent("job.paid", "test.committed", async (e) => { committed.push(e.subjectId); });
 
 describe("held funds on the manual rail", () => {
   it("accept creates a pending hold; funding is a reference the operator confirms; both confirmations release; the operator's reference settles, invoices and the ledger follow", async () => {
