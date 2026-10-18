@@ -20,7 +20,7 @@ import { holdForJob, invoiceForJob } from "@/modules/money/queries";
 import { canOpen, otherInThread } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
-import { STATE_LABEL } from "@/modules/jobs/schema";
+import { STATE_LABEL, OVERDUE_GRACE_DAYS } from "@/modules/jobs/schema";
 import { Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { PRoom, Label, H, Fig, Money, StateMark, Chip, Deplete, Clock, StackBar, stateHue } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
@@ -34,7 +34,7 @@ const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}
 
 // an offer or an invitation is between the poster and one company; a third reader sees the job's road, not who bid on it
 const BETWEEN_TWO = new Set(["job.counter_offered", "job.counter_decided", "job.invited", "job.invitation_declined", "job.hand_on_proposed", "job.hand_on_requested", "job.hand_on_decided", "job.hand_on_answered", "job.hand_on_withdrawn"]); // hand-ons too (review 23 R-8)
-const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "job.hand_on_answered": "Hand-on declined", "job.hand_on_withdrawn": "Hand-on withdrawn", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.criterion_ticked": "Criterion ticked", "job.criterion_unticked": "Criterion unticked", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
+const HISTORY: Record<string, string> = { "job.posted": "Posted", "job.edited": "Edited", "job.withdrawn": "Withdrawn", "job.reposted": "Re-posted", "job.accepted": "Accepted", "job.invitation_declined": "Invitation declined", "job.hand_on_proposed": "Hand-on proposed", "job.hand_on_decided": "Hand-on decided", "job.hand_on_answered": "Hand-on declined", "job.hand_on_withdrawn": "Hand-on withdrawn", "dispute.decided": "Dispute decided", "job.hand_on_requested": "Hand-on proposed", "job.delivered": "Delivered", "job.confirmed_by": "Confirmed by one side", "job.criterion_ticked": "Criterion ticked", "job.criterion_unticked": "Criterion unticked", "job.confirmed": "Both confirmed", "job.handed_back": "Handed back", "job.overdue": "Past its deadline", "job.handed_on": "Handed on", "job.disputed": "Disputed", "job.expired": "Expired", "job.paid": "Settled", "job.question": "Question asked", "job.answered": "Question answered", "job.counter_offered": "Counter-offer made", "job.counter_decided": "Counter-offer decided", "job.invited": "Company invited" };
 const ON_ROAD = new Set(["open", "accepted", "delivered", "confirmed", "paid"]);
 const KIND: Record<string, string> = { fiat: fiatWords(), usdc: "USDC", other: "something agreed" };
 
@@ -170,7 +170,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
   // ── if nothing happens: the one rule the record runs on its own is that an open job past its deadline expires (jobs.expire) ──
   const ifNothing = job.state === "open" ? (job.deadline ? `If nobody accepts it by ${day(job.deadline)}, it expires. The poster is told and can re-post it with a new deadline.` : "It stays open until somebody accepts it or the poster withdraws it. It has no deadline, so it never expires.")
-    : job.state === "accepted" ? (job.deadline ? "Nothing moves on its own. Past the deadline it shows as overdue on both work lists, and it stays with the holder until it is delivered or handed back." : "Nothing moves on its own. It stays with the holder until it is delivered or handed back.")
+    : job.state === "accepted" ? (job.deadline ? `Past the deadline both sides are told and it shows as overdue on both work lists. It stays with the holder until it is delivered or handed back; if it is still not delivered ${OVERDUE_GRACE_DAYS} days after the deadline, the poster can take it back.` /* 27 S-2 */ : "Nothing moves on its own. It stays with the holder until it is delivered or handed back.")
     : job.state === "delivered" ? "Nothing moves on its own. Silence ticks for nobody: it waits until both sides confirm, or the poster disputes it."
     : shownState === "confirmed" ? (moneyShown && job.state === "confirmed" ? "Nothing more is asked of either side. The release goes through the rail, and both sides are told when it lands." : "Nothing. Both sides confirmed and it is closed.")
     : job.state === "disputed" ? (!seeMoney ? "An operator decides the dispute, and both sides are told." : heldNow > 0n ? "The money stays frozen until an operator decides: release, refund or split." : "Nothing is held on it. An operator decides whose account of the work stands, and both sides are told.") // 27 S-1
@@ -188,7 +188,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       ? { label: "Decided by an operator", at: day(decided.at), who: "Pantara", note: seeMoney ? `The dispute was decided: ${(decided.data as { noMoney?: boolean } | null)?.noMoney ? ((decided.data as { decision?: string }).decision === "release" ? "the holder's account stands; nothing was held" : "the poster's account stands; nothing was held") : String((decided.data as { decision?: string } | null)?.decision ?? "")}. ${String((decided.data as { reason?: string } | null)?.reason ?? "")}`.trim() : "An operator decided a dispute between the two sides.", done: true, state: "confirmed", tick: false }
       : { label: "Confirmed", at: day(job.confirmed_at), who: confirmations.map((c) => c.name).join(" and ") || null, note: "Both sides confirm against the criteria. Two ticks close the job, and that is what writes the record.", done: !!job.confirmed_at, state: "confirmed", tick: true },
     ...(moneyShown ? [{ label: "Settled", at: day(job.paid_at), who: job.holder_name, note: "The held money reaches the holder.", done: !!job.paid_at, state: "paid" }] : []),
-    ...(!ON_ROAD.has(job.state) ? [{ label: STATE_LABEL[job.state] ?? job.state, at: day(job.state === "disputed" ? facts.disputedAt : ended), who: job.state === "disputed" ? facts.disputedBy : null, note: job.state === "disputed" ? (!seeMoney ? "An operator decides the dispute; both sides are told." : heldNow > 0n ? "An operator decides: release, refund or split; both sides are told." : "An operator decides whose account of the work stands; both sides are told.") : job.state === "expired" ? "The deadline passed with nobody holding it." : job.state === "handed_back" ? "The holder gave it back." : "The poster took it down.", done: true, state: job.state }] : []),
+    ...(!ON_ROAD.has(job.state) ? [{ label: STATE_LABEL[job.state] ?? job.state, at: day(job.state === "disputed" ? facts.disputedAt : ended), who: job.state === "disputed" ? facts.disputedBy : null, note: job.state === "disputed" ? (!seeMoney ? "An operator decides the dispute; both sides are told." : heldNow > 0n ? "An operator decides: release, refund or split; both sides are told." : "An operator decides whose account of the work stands; both sides are told.") : job.state === "expired" ? "The deadline passed with nobody holding it." : job.state === "handed_back" ? (facts.takenBack ? "The poster took it back: it was not delivered." : "The holder gave it back.") : "The poster took it down.", done: true, state: job.state }] : []),
   ];
 
   return (
@@ -469,6 +469,6 @@ function describe(name: string, data: Record<string, unknown>): string {
   if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
   if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
   if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
-  if (name === "job.handed_back" && data.reason) return ` · ${String(data.reason)}`;
+  if (name === "job.handed_back" && data.reason) return `${data.takenBack ? " · taken back by the poster" : ""} · ${String(data.reason)}`;
   return "";
 }

@@ -7,6 +7,7 @@ import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import type { WorkRow } from "../../queries";
+import { takeBackRefusal } from "../../schema";
 
 const door = "inline-flex items-center justify-center min-h-10 px-5 rounded-full bg-brand-deep text-oink text-[14px] font-semibold whitespace-nowrap hover:bg-brand-deep2";
 
@@ -59,6 +60,9 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
       <Link key="edit" href={`/jobs/${r.code}/edit`} className="inline-flex items-center justify-center min-h-10 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold justify-self-start hover:bg-line">Edit</Link>,
       <ActForm key="offer" action={A.inviteAction} submit="Offer directly" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>,
       <ActForm key="withdraw" action={A.withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
+    );
+    if (r.state === "accepted" && !takeBackRefusal(r, null)) more.push( // overdue past the grace: the poster's remedy, as on the job page (27 S-2)
+      <ActForm key="takeback" action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded; it counts as not delivered on their record)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
     );
     if (["withdrawn", "handed_back", "expired"].includes(r.state)) more.push(
       <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{r.no_criteria && <Field label="What 'done' means, one per line (re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>,

@@ -176,7 +176,7 @@ export const jobByCode = cache(async (code: string, viewer: Viewer) => {
     .leftJoin("job_types as jt", "jt.code", "jobs.job_type_code")
     .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
     .selectAll("jobs")
-    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id", "poster.demo as poster_demo"])
+    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "holder.state as holder_state", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id", "poster.demo as poster_demo"])
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
   return { ...job, demo: job.demo || job.poster_demo /* a demo company's job is marked too (26 C-2) */, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
@@ -450,13 +450,14 @@ export async function acceptGatesFor<J extends { company_id: string; field_id: s
   return jobs.map((j) => acceptVerdict(actor, j, t));
 }
 
-/** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it. */
+/** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it, whether the poster took it back (27 S-2). */
 export async function situationFacts(jobId: string) {
-  const [repost, disputed] = await Promise.all([
+  const [repost, disputed, back] = await Promise.all([
     db().selectFrom("jobs").select("code").where("reposted_from", "=", jobId).orderBy("posted_at", "desc").executeTakeFirst(),
     db().selectFrom("events").leftJoin("companies as c", "c.id", "events.actor_company_id").select(["c.name", "events.at"]).where("events.subject_type", "=", "job").where("events.subject_id", "=", jobId).where("events.name", "=", "job.disputed").orderBy("events.at", "desc").executeTakeFirst(),
+    db().selectFrom("events").select(sql<boolean>`coalesce((data->>'takenBack')::boolean, false)`.as("taken")).where("subject_type", "=", "job").where("subject_id", "=", jobId).where("name", "=", "job.handed_back").orderBy("at", "desc").executeTakeFirst(),
   ]);
-  return { repostCode: repost?.code ?? null, disputedBy: disputed?.name ?? null, disputedAt: disputed?.at ?? null };
+  return { repostCode: repost?.code ?? null, disputedBy: disputed?.name ?? null, disputedAt: disputed?.at ?? null, takenBack: !!back?.taken };
 }
 
 /** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1).

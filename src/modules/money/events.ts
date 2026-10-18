@@ -58,7 +58,8 @@ onEvent("job.confirmed", "money.release", async (e, tx) => {
 for (const name of ["job.handed_back", "job.withdrawn", "job.expired"]) {
   onEvent(name, "money.refund", async (e, tx) => {
     const hold = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).executeTakeFirst();
-    if (hold) await refundIntent(tx, hold.id, emitWith(tx, e), ({ "job.handed_back": "the holder handed the job back", "job.withdrawn": "the poster withdrew the job", "job.expired": "the job expired with nobody holding it" } as Record<string, string>)[name] ?? name.replace("job.", "").replace(/_/g, " "));
+    const takenBack = name === "job.handed_back" && (e.data as { takenBack?: boolean } | undefined)?.takenBack; // the poster's take-back of undelivered work (27 S-2)
+    if (hold) await refundIntent(tx, hold.id, emitWith(tx, e), takenBack ? "the poster took the job back: it was not delivered" : ({ "job.handed_back": "the holder handed the job back", "job.withdrawn": "the poster withdrew the job", "job.expired": "the job expired with nobody holding it" } as Record<string, string>)[name] ?? name.replace("job.", "").replace(/_/g, " "));
   });
 }
 

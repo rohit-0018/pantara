@@ -53,7 +53,22 @@ export async function changeMemberState(
   const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: state, reason } });
   // the appeal of this company, wherever it sits on Help for someone on several (26 N-27); the reason is the operator's sentence to the member
   await notifyCompany(tx, co.id, { category: "security", kind: `company.${state}`, title: `${TOLD[state]!}: ${co.name}`, body: `${reason.replace(/[.!?]+$/, "")}.${SAYS[state] ? ` ${SAYS[state]} You can appeal from Help.` : ""}`, href: `/help?for=${co.id}#appeal-${co.id}`, names: [co.name], eventId: ev.id });
+  if ((state === "suspended" || state === "removed") && co.state !== "suspended" && co.state !== "removed") await tellCounterparties(tx, co, state, ev.id);
   return { name: co.name, from: co.state };
+}
+
+/** A company that can no longer act leaves live work on both sides: each counterparty is told, once, with what it can do now (27 S-2).
+ *  The poster of a job it holds can take an undelivered job back at once (jobs.takeBack), or dispute a delivered one. */
+async function tellCounterparties(tx: Pick<ActContext<unknown>, "tx">["tx"], co: { id: string; name: string }, state: "suspended" | "removed", eventId: string) {
+  const live = await tx.selectFrom("jobs").select(["code", "title", "state", "company_id", "holder_company_id"]).where("state", "in", ["accepted", "delivered", "disputed"])
+    .where((eb) => eb.or([eb("holder_company_id", "=", co.id), eb("company_id", "=", co.id)])).execute();
+  for (const j of live) {
+    const held = j.holder_company_id === co.id; // it holds this one; otherwise it posted it
+    const to = held ? j.company_id : j.holder_company_id!;
+    const now = held ? (j.state === "accepted" ? "You can take the job back from its page now; any held money goes back to you." : j.state === "delivered" ? "It was delivered: confirm it, or dispute it and an operator decides." : "An operator still decides the dispute.")
+      : (j.state === "accepted" ? "You can still deliver it or hand it back. If it is not settled, an operator decides; ask from Help." : "Its confirmation or dispute waits on an operator now; ask from Help.");
+    await notifyCompany(tx, to, { category: "jobs", kind: "job.counterparty_gone", names: [co.name], title: `${co.name} was ${state} · ${j.code} ${j.title.slice(0, 30)}`, body: `${co.name} can no longer act on Pantara. ${now}`, href: `/jobs/${j.code}`, eventId });
+  }
 }
 
 export const setMemberState = defineAct({

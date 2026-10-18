@@ -7,7 +7,8 @@ import { uuidv7 } from "@/core/ids";
 import { whyCannotHold } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed } from "../schema";
+import { fmtDate } from "@/core/when";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
@@ -43,6 +44,32 @@ export const handBack = defineAct({
     const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: true } });
     await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.handed_back", title: `${actor.companyName ?? "The holder"} handed ${job.code} back`, body: input.reason, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Handed back with your reason. The poster can re-post it.", { href: "/work" });
+  },
+});
+
+/** The poster ends a taken job that was never delivered (27 S-2). It ends handed back, as the holder's own hand-back does, so a re-post copies it
+ *  and the existing job.handed_back refund returns any held money. Past the deadline it counts as a failure for the holder (score β, design/08
+ *  §score; SPEC §A job · 6 frees only a hand-back before starting); a take-back from a suspended or removed holder before the deadline does not. */
+export const takeBack = defineAct({
+  name: "jobs.takeBack",
+  input: ReasonInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    if (!job) throw new Refused("No such job.", "not-found");
+    may(actor, "job.poster", { companyId: job.company_id });
+    const holder = job.holder_company_id ? await tx.selectFrom("companies").select(["name", "state"]).where("id", "=", job.holder_company_id).executeTakeFirst() : null;
+    const no = takeBackRefusal(job, holder?.state ?? null);
+    if (no) throw new Refused(no.from ? `${no.says} That is from ${fmtDate(no.from, actor.settings)}.` : no.says, no.code);
+    const overdue = !!job.deadline && job.deadline.getTime() < Date.now();
+    await tx.updateTable("jobs").set({ state: "handed_back", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
+    await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", job.holder_company_id!).execute();
+    await closeHandOns(tx, job, "The poster took the job back.");
+    // beforeDelivery false is what the score counts as a failure (records/score.ts); takenBack tells the history and the refund why
+    const ev = await emit({ name: "job.handed_back", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, holderCompanyId: job.holder_company_id, posterCompanyId: job.company_id, beforeDelivery: !overdue, takenBack: true, overdue } });
+    await notifyCompany(tx, job.holder_company_id!, { names: [actor.companyName], category: "jobs", kind: "job.taken_back", title: `${actor.companyName ?? "The poster"} took ${job.code} back · ${job.title.slice(0, 40)}`, body: `${overdue ? "It was not delivered by its deadline, so it counts as not delivered on your record. " : ""}The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${job.code}`, quoted: true, eventId: ev.id });
+    const hold = await tx.selectFrom("holds").select("state").where("job_id", "=", job.id).executeTakeFirst();
+    return did(`Taken back${overdue ? "; it counts as not delivered on the holder's record" : ""}.${hold?.state === "refunded" ? " The held money is returned to you; an operator sends it and you are told." : ""} Re-post it if you still need the work.`, { href: `/jobs/${job.code}` });
   },
 });
 
