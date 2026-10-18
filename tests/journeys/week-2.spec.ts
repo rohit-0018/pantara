@@ -87,7 +87,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await pp.getByRole("button", { name: "Confirm it is done" }).click();
   await expect(pp.getByText("Both ticked")).toBeVisible();
-  await expect(pp.getByText("Release pending")).toBeVisible();
+  await expect(pp.getByText("Release pending").first()).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");

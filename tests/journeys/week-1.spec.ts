@@ -85,7 +85,7 @@ test("identity check: the member starts it, the operator records it, the member 
   await mine.goto("/notifications");
   await expect(mine.getByText("Identity check passed")).toBeVisible();
   await mine.goto("/settings#verification");
-  await expect(mine.locator("section#verification").getByText(/passed on .* by Pantara/i)).toBeVisible();
+  await expect(mine.locator("section#verification").getByText(/passed on .* by a named member of Pantara.s staff, check C-/i)).toBeVisible();
   expect(await mailsTo(member.email)).toContain("notification");
   await me.close(); await ops.close();
 });
