@@ -5,17 +5,18 @@ import { toMinor } from "@/core/money";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "@/modules/money/acts/payouts";
+import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 const money = (d: FormData, k: string) => { const v = opt(d, k); if (v === undefined) return undefined; const m = toMinor(v); return m === null ? "x" : m.toString(); };
 
-export async function fundHoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { return fundHold({ holdId: str(d, "holdId") }); }
-export async function confirmReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirmReceipt({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
-export async function recordReleaseAction(_: Outcome | null, d: FormData): Promise<Outcome> { return recordRelease({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
-export async function recordRefundAction(_: Outcome | null, d: FormData): Promise<Outcome> { return recordRefund({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
-export async function decideDisputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideDispute({ holdId: str(d, "holdId"), decision: str(d, "decision"), payeeMinor: money(d, "payee"), reason: str(d, "reason") }); }
-export async function addDestinationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return addPayoutDestination({ rail: str(d, "rail") ?? "manual", label: str(d, "label"), currency: str(d, "currency"), details: str(d, "details") }); }
-export async function removeDestinationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return removePayoutDestination({ destinationId: str(d, "destinationId") }); }
-export async function requestPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { return requestPayout({ destinationId: str(d, "destinationId"), amount: money(d, "amount") }); }
-export async function recordPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { return recordPayout({ payoutId: str(d, "payoutId"), reference: str(d, "reference"), state: str(d, "state") }); }
+export async function fundHoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fundHold({ holdId: str(d, "holdId") }); }
+export async function confirmReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmReceipt({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
+export async function recordReleaseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRelease({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
+export async function recordRefundAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRefund({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
+export async function decideDisputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideDispute({ holdId: str(d, "holdId"), decision: str(d, "decision"), payeeMinor: money(d, "payee"), reason: str(d, "reason") }); }
+export async function addDestinationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addPayoutDestination({ rail: str(d, "rail") ?? "manual", label: str(d, "label"), currency: str(d, "currency"), details: str(d, "details") }); }
+export async function removeDestinationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removePayoutDestination({ destinationId: str(d, "destinationId") }); }
+export async function requestPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return requestPayout({ destinationId: str(d, "destinationId"), amount: money(d, "amount") }); }
+export async function recordPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordPayout({ payoutId: str(d, "payoutId"), reference: str(d, "reference"), state: str(d, "state") }); }

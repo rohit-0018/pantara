@@ -6,6 +6,15 @@ import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
 import { WhyNot } from "./WhyNot";
 import { SAID_EVENT } from "./LastSaid";
+import { OP_FIELD } from "@/core/op-field";
+
+/** A v4 id for the form's op; crypto.randomUUID is missing outside a secure context (a LAN address over http). */
+function newOp(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6]! & 0x0f) | 0x40; b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
@@ -21,7 +30,11 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   // `keep`, a saved form keeps showing what was saved too (a settings select snapped back to the old value until a reload).
   const sent = useRef<FormData | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; return action(prev, data); }, null);
+  // every submit carries an op id (24 L-18): a second submit queued behind the first (a double click before the button greys out) runs with
+  // the same id and gets the first one's outcome instead of doing it twice. A fresh id is drawn once an outcome has been shown.
+  const op = useRef<string | null>(null);
+  const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; op.current ??= newOp(); data.set(OP_FIELD, op.current); return action(prev, data); }, null);
+  useEffect(() => { if (state) op.current = null; }, [state]);
   useEffect(() => {
     const f = formRef.current, data = sent.current;
     if (!state || (state.ok && !keep) || !f || !data) return;

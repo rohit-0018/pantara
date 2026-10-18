@@ -11,6 +11,7 @@ import { log } from "./log";
 import { db } from "./db/client";
 import { uuidv7 } from "./ids";
 import { deliverQueued } from "./ports/mailer";
+import { takeOp } from "./op";
 
 export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
 export type Didnt = { ok: false; refused: true; says: string; code: string; href?: string };
@@ -84,15 +85,11 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
         if (!v.ok) return { ok: false, refused: true, says: v.says, code: "rate-limited" };
       }
     }
-    // 4. idempotency
-    const opId = opts.opId ?? null;
+    // 4. idempotency: the caller's op id, or the one the submitting form sent (24 L-18)
+    const opId = (opts.opId !== undefined ? opts.opId : takeOp()) ?? null;
     if (opId && who.personId) {
-      const prior = await db().selectFrom("events").select(["data"]).where("actor_person_id", "=", who.personId).where("op_id", "=", opId).executeTakeFirst();
-      if (prior) {
-        const replay = (prior.data as { _result?: Outcome<S> })?._result;
-        if (replay) return replay;
-        return { ok: false, refused: true, says: "That was already done.", code: "duplicate" };
-      }
+      const prior = await replayOf<S>(who.personId, opId);
+      if (prior) return prior;
     }
     // 5. transaction
     const emitted: Emitted[] = [];
@@ -106,7 +103,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
         };
         const out = await def.run({ input, actor: who, tx: t, emit, requestId });
         if (opId && emitted[0]) {
-          await t.updateTable("events").set({ data: JSON.stringify({ ...(emitted[0].data ?? {}), _result: out }) }).where("id", "=", emitted[0].id).execute();
+          await t.updateTable("events").set({ data: JSON.stringify({ ...(emitted[0].data ?? {}), _result: kept(out) }) }).where("id", "=", emitted[0].id).execute();
         }
         return out;
       });
@@ -115,6 +112,11 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
       log.info({ act: def.name, requestId, person: who.personId || undefined, company: who.companyId ?? undefined, ms: Date.now() - started, outcome: "did" }, "act");
       return result;
     } catch (e) {
+      // the same op sent twice at once: the second insert hits events_op_idx once the first commits, and gets the first one's outcome
+      if (opId && who.personId && (e as { code?: string; constraint?: string })?.code === "23505" && (e as { constraint?: string }).constraint === "events_op_idx") {
+        const prior = await replayOf<S>(who.personId, opId);
+        if (prior) return prior;
+      }
       if (isRefused(e)) {
         log.info({ act: def.name, requestId, ms: Date.now() - started, outcome: "refused", code: e.code }, "act");
         return { ok: false, refused: true, says: e.why, code: e.code };
@@ -127,6 +129,19 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   act.requires = def.requires;
   registry.set(def.name, act as Act<unknown, unknown>);
   return act;
+}
+
+// never kept in the event log for a replay: what is shown once (a second-factor secret, recovery codes, a session or credential token)
+const SECRET_SHOWS = new Set(["secret", "recoveryCodes", "sessionToken", "token", "qr"]);
+function kept<S>(out: Did<S>): Did<S> {
+  if (!out.shows || typeof out.shows !== "object") return out;
+  return { ...out, shows: Object.fromEntries(Object.entries(out.shows as Record<string, unknown>).filter(([k]) => !SECRET_SHOWS.has(k))) as S };
+}
+
+async function replayOf<S>(personId: string, opId: string): Promise<Outcome<S> | null> {
+  const prior = await db().selectFrom("events").select(["data"]).where("actor_person_id", "=", personId).where("op_id", "=", opId).executeTakeFirst();
+  if (!prior) return null;
+  return (prior.data as { _result?: Outcome<S> })?._result ?? { ok: false, refused: true, says: "That was already done.", code: "duplicate" };
 }
 
 let termsCache: { id: string | null; at: Date | null; until: number } = { id: null, at: null, until: 0 };

@@ -8,30 +8,30 @@ import { post, saveDraft, deleteDraft, edit, withdraw, repost, saveTemplate, del
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
-export async function postAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function postAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   if (d.get("intent") === "draft") return saveDraftAction(_, d); // the draft button sits inside the job form, so it carries every field
   const body = bodyFrom(d);
   if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals, like 1250 or 1250.50", code: "input" };
   return post({ ...body, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });
 }
-export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
   return saveDraft({ draftId: opt(d, "draftId"), body: { ...body, price: str(d, "price") ?? "" } });
 }
-export async function deleteDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteDraft({ draftId: str(d, "draftId") }); }
-export async function editAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function deleteDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteDraft({ draftId: str(d, "draftId") }); }
+export async function editAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
   if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
   return edit({ ...body, deadline: await deadlineIn(d), jobId: str(d, "jobId") });
 }
-export async function withdrawAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdraw({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function withdrawAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdraw({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const criteria = d.getAll("criteria").flatMap((v) => String(v).split("\n")).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })); // one per line (review 23 R-5)
   return repost({ jobId: str(d, "jobId"), deadline: await deadlineIn(d), criteria: criteria.length ? criteria : undefined });
 }
-export async function saveTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveTemplate({ jobId: str(d, "jobId"), name: str(d, "name") }); }
-export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteTemplate({ templateId: str(d, "templateId") }); }
-export async function postFromTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function saveTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveTemplate({ jobId: str(d, "jobId"), name: str(d, "name") }); }
+export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteTemplate({ templateId: str(d, "templateId") }); }
+export async function postFromTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
   return postFromTemplate({ templateId: str(d, "templateId"), deadline: await deadlineIn(d), price: minor === null ? "x" : minor?.toString() });
 }
@@ -41,35 +41,36 @@ import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite,
 import { ask, answer } from "@/modules/jobs/acts/questions";
 import { handBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
+import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
-export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
-export async function counterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function counterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
   return counterOffer({ jobId: str(d, "jobId"), price: minor?.toString(), deadline: await deadlineIn(d), note: opt(d, "note") });
 }
-export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }
-export async function withdrawCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdrawCounterOffer({ offerId: str(d, "offerId") }); }
-export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const companyId = await companyIdOf(str(d, "companyId")); return companyId ? invite({ jobId: str(d, "jobId"), companyId }) : NO_COMPANY; } }
-export async function respondInvitationAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToInvitation({ invitationId: str(d, "invitationId"), decision: str(d, "decision") }); }
-export async function askAction(_: Outcome | null, d: FormData): Promise<Outcome> { return ask({ jobId: str(d, "jobId"), body: str(d, "body") }); }
-export async function answerAction(_: Outcome | null, d: FormData): Promise<Outcome> { return answer({ questionId: str(d, "questionId"), answer: str(d, "answer") }); }
-export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
-export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
-export async function respondHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
-export async function withdrawHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdrawHandOn({ handOnId: str(d, "handOnId") }); }
-export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
-export async function tickCriterionAction(_: Outcome | null, d: FormData): Promise<Outcome> { return tickCriterion({ jobId: str(d, "jobId"), criterion: Number(str(d, "criterion")), on: str(d, "on") === "1" }); }
-export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
-export async function disputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return dispute({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function saveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveJob({ jobId: str(d, "jobId") }); }
-export async function unsaveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { return unsaveJob({ jobId: str(d, "jobId") }); }
-export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }
+export async function withdrawCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawCounterOffer({ offerId: str(d, "offerId") }); }
+export async function inviteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); { const companyId = await companyIdOf(str(d, "companyId")); return companyId ? invite({ jobId: str(d, "jobId"), companyId }) : NO_COMPANY; } }
+export async function respondInvitationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToInvitation({ invitationId: str(d, "invitationId"), decision: str(d, "decision") }); }
+export async function askAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return ask({ jobId: str(d, "jobId"), body: str(d, "body") }); }
+export async function answerAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return answer({ questionId: str(d, "questionId"), answer: str(d, "answer") }); }
+export async function handBackAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return handBack({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
+export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
+export async function respondHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
+export async function withdrawHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawHandOn({ handOnId: str(d, "handOnId") }); }
+export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function tickCriterionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return tickCriterion({ jobId: str(d, "jobId"), criterion: Number(str(d, "criterion")), on: str(d, "on") === "1" }); }
+export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
+export async function disputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dispute({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
+export async function saveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveJob({ jobId: str(d, "jobId") }); }
+export async function unsaveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return unsaveJob({ jobId: str(d, "jobId") }); }
+export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const params = Object.fromEntries(["q", "field", "priceMin", "priceMax", "currency", "paymentKind", "state", "dueBefore"].map((k) => [k, opt(d, k)]).filter(([, v]) => v));
   return saveSearch({ name: str(d, "name"), params });
 }
-export async function deleteSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteSearch({ searchId: str(d, "searchId") }); }
+export async function deleteSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteSearch({ searchId: str(d, "searchId") }); }
 
 const NO_COMPANY: Outcome = { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company" };
 async function companyIdOf(v: string | undefined): Promise<string | null> { const { companyIdFromHandleOrId } = await import("@/modules/companies/queries"); return companyIdFromHandleOrId(v); }

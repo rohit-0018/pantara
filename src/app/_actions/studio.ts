@@ -5,14 +5,15 @@ import { toMinor } from "@/core/money";
 import { decompose, savePlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
 import { deadlineIn } from "@/modules/jobs/form";
 import { splitRow, mergeRows } from "@/modules/studio/reshape";
+import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
-export async function decomposeAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decompose({ objective: str(d, "objective"), template: str(d, "template") || undefined }); }
+export async function decomposeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decompose({ objective: str(d, "objective"), template: str(d, "template") || undefined }); }
 
 /** The editor posts rows as row.<seq>.<field>; a row with an empty title is dropped (that is how "delete" works). */
-export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const seqs = [...new Set([...d.keys()].map((k) => /^row\.(\d+)\./.exec(k)?.[1]).filter((x): x is string => !!x))].map(Number).sort((a, b) => a - b);
   const rows = seqs.map((seq) => {
     const g = (k: string) => opt(d, `row.${seq}.${k}`);
@@ -30,8 +31,8 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
   }
   return savePlan({ planId: str(d, "planId"), rows });
 }
-export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));
   return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: await deadlineIn(d), hold: opt(d, "hold"), visibility: opt(d, "visibility") });
 }
-export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deletePlan({ planId: str(d, "planId") }); }
+export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deletePlan({ planId: str(d, "planId") }); }
