@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { societies, societyBySlug } from "./queries";
+import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
 
 export type RoomHue = { solid: string; room: string; deep: string };
 const BRAND: RoomHue = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" };
@@ -32,11 +33,12 @@ async function seats(ids: string[]) {
 }
 
 /** Confirmed work held by each room's current members: the same count as "jobs its members completed" on the room's page. */
-async function confirmedBy(ids: string[]) {
+async function confirmedBy(ids: string[], viewer: Viewer) {
   if (!ids.length) return new Map<string, number>();
-  const rows = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.left_at", "is", null))
-    // the same count as produced(): no operator-decided disputes (0024)
-    .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).groupBy("m.society_id").execute();
+  const rows = await db().selectFrom("jobs").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "jobs.holder_company_id").on("m.left_at", "is", null))
+    // the same count as produced(): no operator-decided disputes (0024), only jobs this viewer may see, no demo job (24 E-11)
+    .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false)
+    .where(visibleTo(viewer)).where(realJob).groupBy("m.society_id").execute();
   return new Map(rows.map((r) => [r.society_id, Number(r.n)]));
 }
 
@@ -52,7 +54,7 @@ export async function societyDirectory(viewer: Actor | null, page: { after?: str
   const ids = rows.map((r) => r.id);
   const mineIds = rows.filter((r) => r.member).map((r) => r.id);
   const [pal, faces, confirmed, work, behind, totals, mineAll] = await Promise.all([
-    palette(), seats(ids), confirmedBy(ids), openWork(mineIds),
+    palette(), seats(ids), confirmedBy(ids, viewer), openWork(mineIds),
     db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("visibility", "=", "society").where("society_id", "is not", null).executeTakeFirstOrThrow(),
     // the figures count every room, not only this page (P3-8)
     db().selectFrom("societies").select(["door_kind", sql<number>`count(*)`.as("n"), sql<number>`coalesce(sum(member_count), 0)`.as("members")]).groupBy("door_kind").execute(),

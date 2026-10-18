@@ -97,7 +97,9 @@ describe("societies", () => {
     expect((await societyBySlug("indexers", member.actor))!.jobs.map((j) => j.code)).toEqual([scoped.code]);
     expect((await accept({ jobId: scoped.jobId }, { actor: member.actor })).ok).toBe(true);
     await deliver({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: owner.actor });
-    expect((await societyBySlug("indexers", null))!.produced).toMatchObject({ jobs: 1, companies: 1, gbp: 700n });
+    expect((await societyBySlug("indexers", member.actor))!.produced).toMatchObject({ jobs: 1, companies: 1, gbp: 700n }); // a member reads the room's own work
+    expect((await societyBySlug("indexers", null))!.produced).toMatchObject({ jobs: 0, gbp: 0n }); // a stranger never reads a room-only job's price (24 E-11)
+    expect((await societyBySlug("indexers", outsider.actor))!.produced).toMatchObject({ jobs: 0, gbp: 0n });
     expect((await transferRunning({ societyId: room.societyId, companyId: member.co.id }, { actor: owner.actor })).ok).toBe(true);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", member.p.id).execute()).map((n) => n.kind)).toContain("society.owner"); // the new owner is told (C-9)
     expect((await societyBySlug("indexers", owner.actor))!.me).toBe("admin");
@@ -217,5 +219,17 @@ describe("societies", () => {
     for (let i = 0; i < 20; i++) { const p = await societies(null, { limit: 2, after }); seen.push(...p.rows.map((s) => s.id)); if (!p.next) break; after = p.next; }
     expect(seen).toEqual(whole);
     expect(seen.filter((id, i) => seen.indexOf(id) === i).length).toBe(seen.length);
+  });
+
+  it("a company that left a room is spoken of as one that left, its people unnamed (24 E-15)", async () => {
+    const owner = await company("Stays"); const goer = await company("Goes");
+    await db().updateTable("persons").set({ name: "Gail Goer" }).where("id", "=", goer.p.id).execute();
+    const slug = `left-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Leavers", purpose: "A room some companies leave again.", door: { kind: "open" } }, { actor: owner.actor }));
+    shows(await apply({ societyId: room.societyId }, { actor: goer.actor }));
+    shows(await roomPost({ societyId: room.societyId, body: "Hello from the goer." }, { actor: goer.actor }));
+    expect((await societyBySlug(slug, owner.actor))!.room.find((m) => m.body === "Hello from the goer.")).toMatchObject({ company_name: "Goes", person_name: "Gail Goer" });
+    shows(await leave({ societyId: room.societyId }, { actor: goer.actor }));
+    expect((await societyBySlug(slug, owner.actor))!.room.find((m) => m.body === "Hello from the goer.")).toMatchObject({ company_name: "A company that left", person_name: null, handle: null });
   });
 });

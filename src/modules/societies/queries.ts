@@ -3,6 +3,7 @@ import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "./doors";
+import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
 
 export const SOCIETY_PAGE = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,20 +42,26 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
       .select(["sv.application_id", sql<number>`count(*) filter (where sv.vote)`.as("yes"), sql<number>`count(*)`.as("n")]).groupBy("sv.application_id").as("v"), (j) => j.onRef("v.application_id", "=", "a.id"))
     .select(["a.id", "a.company_id", "a.created_at", "c.name", "c.handle", "c.score", "v.yes", "v.n"]).where("a.society_id", "=", s.id).where("a.state", "=", "waiting").orderBy("a.created_at").execute() : [];
   // the room's messages are readable only by members (SPEC · 10, U4)
-  const room = me && s.conversation_id ? await db().selectFrom("messages as m").innerJoin("companies as c", "c.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").select(["m.id", "m.body", "m.created_at", "c.name as company_name", "c.handle", "p.name as person_name"]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
+  // a company that has left the room is spoken of as such, its people unnamed (24 E-15)
+  const stillIn = sql<boolean>`exists (select 1 from conversation_members cm where cm.conversation_id = m.conversation_id and cm.company_id = m.company_id and cm.left_at is null)`;
+  const room = me && s.conversation_id ? await db().selectFrom("messages as m").innerJoin("companies as c", "c.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id")
+    .select(["m.id", "m.body", "m.created_at", sql<string>`case when ${stillIn} then c.name else 'A company that left' end`.as("company_name"), sql<string | null>`case when ${stillIn} then c.handle end`.as("handle"), sql<string | null>`case when ${stillIn} then p.name end`.as("person_name")]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
   // jobs scoped to the room, for members only (SPEC · 11, U5)
   const jobs = me ? await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.state", "j.deadline", "c.name as poster_name", "f.name as field_name", "f.hue_room", "f.hue_deep"]).where("j.society_id", "=", s.id).where("j.visibility", "=", "society").where("j.direct", "=", false) /* an offer to one member is not the room's */.where("j.state", "in", ["open", "accepted", "delivered"]).orderBy("j.posted_at", "desc").limit(50).execute() : [];
-  const produced = await produced_(s.id);
+  const produced = await produced_(s.id, viewer);
   // each company's score follows its own audience, the same rule as its record (SPEC §How a record looks · 5)
   const scored = async <T extends { company_id: string; score: number | null }>(rows: T[]) => { const r = await redactForViewer(db(), viewer, rows.map((x) => ({ id: x.company_id, score: x.score }))); return rows.map((x, i) => ({ ...x, score: r[i]!.score })); };
   return { ...s, me: me?.role ?? null, runner, members: await scored(members), verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 1) };
 }
 
-/** What the room has actually produced: confirmed work by its members (SPEC · 13, U7). */
-async function produced_(societyId: string) {
-  const r = await db().selectFrom("jobs as j").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "j.holder_company_id").on("m.society_id", "=", societyId).on("m.left_at", "is", null))
+/** What the room has actually produced: confirmed work by its members (SPEC · 13, U7), counting only the jobs this viewer may see and no demo
+ *  job: a stranger reads the open-market work, a member the room's own jobs too, and a direct or other room's job moves no figure. In a room of
+ *  one or two members the sum gave their private job values away (24 E-11). */
+async function produced_(societyId: string, viewer: Viewer = null) {
+  const r = await db().selectFrom("jobs").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "jobs.holder_company_id").on("m.society_id", "=", societyId).on("m.left_at", "is", null))
     // what the room produced is counter-signed work, not operator-decided disputes (0024)
-    .select([sql<number>`count(*)`.as("jobs"), sql<number>`count(distinct j.holder_company_id)`.as("companies"), sql<number>`count(distinct j.field_id)`.as("fields"), sql<string>`coalesce(sum(j.price) filter (where j.currency = 'GBP'), 0)::text`.as("gbp")]).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).executeTakeFirstOrThrow();
+    .select([sql<number>`count(*)`.as("jobs"), sql<number>`count(distinct jobs.holder_company_id)`.as("companies"), sql<number>`count(distinct jobs.field_id)`.as("fields"), sql<string>`coalesce(sum(jobs.price) filter (where jobs.currency = 'GBP'), 0)::text`.as("gbp")])
+    .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false).where(visibleTo(viewer)).where(realJob).executeTakeFirstOrThrow();
   return { jobs: Number(r.jobs), companies: Number(r.companies), fields: Number(r.fields), gbp: BigInt(r.gbp) };
 }
 export const produced = produced_;
