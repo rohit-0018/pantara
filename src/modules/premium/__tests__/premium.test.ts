@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db, tx } from "@/core/db/client";
-import { creditBalance, creditsAvailable } from "@/core/ports/engine";
+import { creditBalance, creditsAvailable, settleCreditsToPlan } from "@/core/ports/engine";
 import { subscribe, cancel, activateSubscription, updatePlan } from "../acts/plans";
 import { premiumOf, pendingSubscriptions } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
@@ -131,5 +131,23 @@ describe("one pending plan change (27 M-8)", () => {
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect((await activateSubscription({ subscriptionId: subs[0]!.id, reference: "SUB-1" }, { actor: op })).ok).toBe(true);
     expect((await db().selectFrom("admin_actions").select("id").where("action", "=", "admin.activateSubscription").where("subject_id", "=", me.co.id).execute()).length).toBe(1);
+  });
+});
+
+describe("credits kept from before 25 T-24 (27 R-6)", () => {
+  it("a company back on Standard holding the month's Operator grant is brought to Standard's by settleCreditsToPlan, which scripts/settle-credits.ts applies", async () => {
+    const me = await company();
+    const month = new Date().toISOString().slice(0, 7);
+    // the ledger an expiry before the fix left: Standard's grant, the upgrade's top-up, three credits spent, plan back to Standard
+    await db().insertInto("credit_ledger").values([
+      { id: crypto.randomUUID(), company_id: me.co.id, delta: 360, balance_after: 360, reason: `grant:${month}` },
+      { id: crypto.randomUUID(), company_id: me.co.id, delta: 1640, balance_after: 2000, reason: `grant:${month}:operator` },
+      { id: crypto.randomUUID(), company_id: me.co.id, delta: -3, balance_after: 1997, reason: "spend:assistant" },
+    ]).execute();
+    await db().insertInto("subscriptions").values({ id: crypto.randomUUID(), company_id: me.co.id, plan_code: "operator", rail: "manual", state: "cancelled", cancelled_at: new Date() }).execute();
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1997);
+    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(357);
+    expect(await creditsAvailable(db(), me.co.id)).toBe(357);
+    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(357); // a second run gives nothing more back
   });
 });
