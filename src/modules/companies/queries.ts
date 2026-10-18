@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/core/db/client";
 
 export async function membersOf(companyId: string) {
@@ -15,14 +16,15 @@ export async function companyById(id: string) {
   return db().selectFrom("companies").selectAll().where("id", "=", id).executeTakeFirst();
 }
 
-export async function companyByHandle(handle: string) {
+/** A company by its handle, or by one it used to have. Kept for the request (React cache) (25 F-11). */
+export const companyByHandle = cache(async (handle: string) => {
   const c = await db().selectFrom("companies").selectAll().where("handle", "=", handle).executeTakeFirst();
   if (c) return { company: c, redirectedFrom: null };
   const h = await db().selectFrom("handle_history").select("company_id").where("old_handle", "=", handle).executeTakeFirst();
   if (!h) return null;
   const company = await db().selectFrom("companies").selectAll().where("id", "=", h.company_id).executeTakeFirstOrThrow();
   return { company, redirectedFrom: handle };
-}
+});
 
 export async function fieldsOf(companyId: string) {
   const rows = await db().selectFrom("company_fields").select(["field_id", "kind"]).where("company_id", "=", companyId).execute();

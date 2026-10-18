@@ -10,7 +10,7 @@ import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
 import { respondInvitationAction, decideHandOnAction, respondHandOnAction, decideCounterOfferAction, confirmAction } from "@/app/_actions/jobs";
 import { decideApplicationAction, declineSocietyInviteAction } from "@/app/_actions/societies";
 import { Input } from "@/ui/prim";
-import type { WaitingItem } from "../../inbox-queries";
+import { WAITING_MORE, type WaitingItem, type Waiting } from "../../inbox-queries";
 import { since } from "./since";
 
 type Verdict = { ok: true } | { ok: false; why: string };
@@ -23,14 +23,19 @@ const HUE: Record<string, Hue> = {
 };
 const REQUEST_LABEL: Record<string, string> = { vouch: "Offers to vouch for you", introduction: "Asks for an introduction", offer: "Offer to fill your job", invitation: "Invitation", hand_on: "Asks to hand a job on", counter_offer: "Proposes different terms" };
 
-export function WaitingCards({ items, between, acceptGates, gate, tz, now }: { items: WaitingItem[]; between: Map<string, number>; acceptGates: Map<string, Verdict>; gate: Gate; tz: Fmt; now: number }) {
+const MORE_WORD: Record<WaitingItem["kind"], [string, string]> = { request: ["request", "requests"], society_invite: ["room invitation", "room invitations"], invitation: ["job invitation", "job invitations"], hand_on: ["hand-on", "hand-ons"], counter_offer: ["counter-offer", "counter-offers"], delivery: ["delivery to tick", "deliveries to tick"], application: ["application", "applications"] };
+
+export function WaitingCards({ items, between, acceptGates, gate, tz, now }: { items: Waiting; between: Map<string, number>; acceptGates: Map<string, Verdict>; gate: Gate; tz: Fmt; now: number }) {
   if (!items.length) return null;
+  const more = Object.entries(items.more) as [WaitingItem["kind"], number][];
   return (
     <section id="waiting" className="grid gap-3 scroll-mt-20" aria-label="Waiting for an answer">
-      <H level={3} right={<span className="font-mono text-[12px] text-ink-3">{items.length} waiting</span>}>Waiting for an answer</H>
+      <H level={3} right={<span className="font-mono text-[12px] text-ink-3">{items.total} waiting</span>}>Waiting for an answer</H>
       <div className="grid gap-3 md:grid-cols-2">
         {items.map((it, i) => <Card key={`${it.kind}-${it.id}`} it={it} wide={i === 0 && items.length % 2 === 1} between={it.from ? between.get(it.from.id) ?? 0 : 0} acceptGate={acceptGates.get(it.id)} gate={gate} tz={tz} now={now} />)}
       </div>
+      {/* each kind shows its newest few; the rest are counted and listed in full where they live (25 F-1) */}
+      {more.length > 0 && <p className="flex gap-x-4 gap-y-1 flex-wrap text-[13.5px]">{more.map(([k, n]) => <Link key={k} href={WAITING_MORE[k]} className="underline font-semibold">{n} more {n === 1 ? MORE_WORD[k][0] : MORE_WORD[k][1]}</Link>)}</p>}
     </section>
   );
 }

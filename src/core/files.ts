@@ -33,6 +33,26 @@ export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; owner
   return { id, mime, bytes: body.length };
 }
 
+/** How a served file may be kept by the browser that asked (25 F-18). A file's bytes never change under its id, so:
+ *  "shared"  a logo or photo anybody may see: kept a day (private: never in a shared cache);
+ *  "gated"   a logo or photo only some may see: kept, but asked about every time, so a hidden one stops at once (the ETag spares the bytes);
+ *  "none"    a document or a message's file: never kept. */
+export async function fileCachePolicy(file: { kind: string; owner_company_id: string | null }): Promise<"shared" | "gated" | "none"> {
+  if (file.kind !== "logo" && file.kind !== "photo") return "none";
+  if (!file.owner_company_id) return "shared";
+  const { visibilityOf, visible } = await import("./visibility");
+  return visible("public", file.kind as "logo" | "photo", await visibilityOf(db(), file.owner_company_id)) ? "shared" : "gated";
+}
+
+/** The cache headers for a file the viewer was just allowed, and whether the browser's copy (If-None-Match) is still good: only a
+ *  kept kind answers 304, and only after the viewer passed fileForViewer, so a file hidden since is refused, never "not modified". */
+export function fileCaching(policy: "shared" | "gated" | "none", fileId: string, ifNoneMatch: string | null) {
+  const etag = `"${fileId}"`; // a file's bytes never change under its id
+  const cacheControl = policy === "shared" ? "private, max-age=86400, immutable" : policy === "gated" ? "private, no-cache" : "private, no-store";
+  const notModified = policy !== "none" && !!ifNoneMatch && ifNoneMatch.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
+  return { notModified, headers: { "cache-control": cacheControl, ...(policy !== "none" ? { etag } : {}) } as Record<string, string> };
+}
+
 export async function fileForViewer(id: string, actor: Actor | null) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const file = await db().selectFrom("files").selectAll().where("id", "=", id).executeTakeFirst();

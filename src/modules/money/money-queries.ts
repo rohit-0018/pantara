@@ -3,27 +3,20 @@
 // same rows the direction tiles count. Nothing is ever summed across currencies: each figure is per currency, and the page leads
 // with the currency most of the holds are in.
 import { db } from "@/core/db/client";
-import { dashboard, type HoldRow } from "./queries";
-
-type ByCurrency = Record<string, bigint>;
-const sum = (rows: HoldRow[], pick: (r: HoldRow) => bigint): ByCurrency => {
-  const by: ByCurrency = {};
-  for (const r of rows) by[r.currency] = (by[r.currency] ?? 0n) + pick(r);
-  return by;
-};
+import { dashboard, holdsOf, holdListPage, type HoldList } from "./queries";
 
 /** One currency's four positions; `settled` is received less paid out, netted both ways, and `net` is settled plus owed, minus owing. */
 export type Position = { currency: string; owed: bigint; owing: bigint; held: bigint; received: bigint; paidOut: bigint; settled: bigint; net: bigint; jobs: number };
 
 export async function moneyBoard(companyId: string) {
-  const d = await dashboard(companyId);
-  const received = sum(d.received, (r) => r.payeeMinor ?? 0n);
-  const paidOut = sum(d.paidOut, (r) => r.paidMinor);
+  const [d, split] = await Promise.all([dashboard(companyId), lastSplit(companyId)]);
+  // every figure here is the SQL aggregate over all the company's holds; the lists below are capped (25 F-3)
+  const received = d.direction.received;
+  const paidOut = d.direction.paidOut;
   const refundPendingRows = d.refunds.filter((r) => r.refundPending && r.iAmPayer); // money on its way back to you
-  const refundPending = sum(refundPendingRows, (r) => r.amount);
+  const refundPending = d.sums.refundPending;
 
-  const counts: Record<string, number> = {};
-  for (const r of d.holds) counts[r.currency] = (counts[r.currency] ?? 0) + 1;
+  const counts = d.nBy.all;
   const currencies = Object.keys(counts).sort((a, b) => counts[b]! - counts[a]! || (a === "GBP" ? -1 : b === "GBP" ? 1 : a.localeCompare(b)));
   const positions: Position[] = currencies.map((c) => {
     const owed = d.totals.owed[c] ?? 0n; const owing = d.totals.owing[c] ?? 0n;
@@ -32,19 +25,13 @@ export async function moneyBoard(companyId: string) {
   });
 
   // where it sits: the five direction sets partition every hold that is not refunded or cancelled, so a band of them is a whole
+  const part = (key: "toFund" | "paidIn" | "heldForYou" | "received" | "paidOut", c: string) => ({ key, value: d.sums[key][c] ?? 0n, n: d.nBy[key][c] ?? 0 });
   const where = currencies.map((c) => ({
     currency: c,
-    parts: [
-      { key: "toFund", value: sumOne(d.toFund, c, (r) => r.amount), n: d.toFund.filter((r) => r.currency === c).length },
-      { key: "paidIn", value: sumOne(d.paidIn, c, (r) => r.amount), n: d.paidIn.filter((r) => r.currency === c).length },
-      { key: "heldForYou", value: sumOne(d.heldForYou, c, (r) => r.payeeMinor ?? r.amount), n: d.heldForYou.filter((r) => r.currency === c).length },
-      { key: "received", value: sumOne(d.received, c, (r) => r.payeeMinor ?? 0n), n: d.received.filter((r) => r.currency === c).length },
-      { key: "paidOut", value: sumOne(d.paidOut, c, (r) => r.paidMinor), n: d.paidOut.filter((r) => r.currency === c).length },
-    ] as const,
+    parts: [part("toFund", c), part("paidIn", c), part("heldForYou", c), part("received", c), part("paidOut", c)] as const,
   })).filter((w) => w.parts.some((p) => p.value > 0n));
 
   // how one settled job split: the most recent hold that released with a recorded fee
-  const split = d.holds.find((r) => (r.state === "released" || r.state === "split") && r.payeeMinor !== null && r.feeMinor !== null) ?? null;
   const cascade = split ? {
     code: split.code, title: split.title, currency: split.currency, amount: split.amount, iAmPayer: split.iAmPayer, pending: split.releasePending,
     payee: split.payee_name, payer: split.payer_name,
@@ -61,12 +48,18 @@ export async function moneyBoard(companyId: string) {
 }
 export type MoneyBoard = Awaited<ReturnType<typeof moneyBoard>>;
 
-function sumOne(rows: HoldRow[], c: string, pick: (r: HoldRow) => bigint) {
-  let t = 0n; for (const r of rows) if (r.currency === c) t += pick(r); return t;
+/** One list of Money, paged ("see all"): its rows and the fields their cards wear. */
+export async function moneyList(companyId: string, list: HoldList, before?: string) {
+  const page = await holdListPage(companyId, list, { before });
+  return { ...page, fields: await fieldsFor(page.rows.map((r) => r.job_id)) };
 }
 
 /** The field of each job behind a hold, so a hold's card wears its field's rule and mark. */
 export type FieldHue = { id: string; name: string; hue: { solid: string; room: string; deep: string } };
+async function lastSplit(companyId: string) {
+  return (await holdsOf(companyId, 1, (q) => q.where("h.state", "in", ["released", "split"]).where("h.payee_minor", "is not", null).where("h.fee_minor", "is not", null)))[0] ?? null;
+}
+
 async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
   if (jobIds.length === 0) return {};
   const rows = await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")

@@ -332,12 +332,13 @@ describe("settings, terms, consent", () => {
     const a = await verifiedJoined(); // settings and terms are acts of a confirmed address (SPEC §Security · 1)
     const v2 = uuidv7();
     await db().insertInto("terms_versions").values({ id: v2, kind: "terms", version: "2.0", body_md: "# v2", material: true }).execute();
+    (await import("@/core/act")).forgetTermsCache(); // termsStatus reads the act gate's own 30 s read of the material version (25 F-12)
     const { termsStatus } = await import("../queries");
     expect((await termsStatus(a.personId)).mustReaccept).toBe(true);
     const out = await acceptTerms({ termsVersionId: v2 }, { actor: a.actor });
     expect(out.ok).toBe(true);
     expect((await termsStatus(a.personId)).mustReaccept).toBe(false);
-    const c = await setConsent({ key: "analytics", allowed: true }, { actor: a.actor });
+    const c = await setConsent({ key: "analytics", allowed: true }, { actor: (await actorForToken(a.token))! }); // the session as it reads after accepting
     expect(c.ok).toBe(true);
   });
 });

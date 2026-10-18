@@ -25,10 +25,10 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
         <div className="flex items-start gap-4 min-w-0">
           {c.logo_file_id
             // eslint-disable-next-line @next/next/no-img-element -- served by our own /f route with visibility applied
-            ? <img src={`/f/${c.logo_file_id}`} alt="" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />
+            ? <img src={`/f/${c.logo_file_id}`} alt="" width={72} height={72} decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />
             : <span aria-hidden className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] bg-surface grid place-items-center font-display font-[800] text-[24px] shrink-0">{initials(c.name)}</span>}
           {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
-          {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />}
+          {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" width={72} height={72} loading="lazy" decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />}
           <div className="grid gap-1.5 min-w-0">
             <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em] break-words">{c.name}{c.demo && <DemoMark />}</h1>
             <div className="flex items-center gap-2 flex-wrap text-[13px]">

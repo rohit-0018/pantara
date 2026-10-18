@@ -35,7 +35,7 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
         {narrowed && <Link href={workHref({ side: sp.side, band: sp.band })} className="underline text-[12.5px]">Clear filters</Link>}
       </div>
       <nav aria-label="Bands" className="flex gap-2 flex-wrap">
-        <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.all.length}>Everything</Chip>
+        <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.sideCount}>Everything</Chip>
         {BANDS.filter((x) => b.counts[x.id] > 0 || b.band === x.id).map((x) => (
           <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]}>
             <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}

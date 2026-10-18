@@ -20,7 +20,8 @@ import { addPayoutDestination, requestPayout, recordPayout } from "../acts/payou
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
 import { processWebhook, sweepWebhooks } from "../jobs";
-import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber } from "../queries";
+import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST } from "../queries";
+import { moneyBoard } from "../money-queries";
 import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
@@ -581,5 +582,53 @@ describe("reliability review 24 (money)", () => {
     await expect(db().updateTable("ledger_entries").set({ amount: 999n }).where("ref", "=", ref).execute()).rejects.toThrow(/never edited or deleted/);
     await expect(db().deleteFrom("ledger_entries").where("ref", "=", ref).execute()).rejects.toThrow(/never edited or deleted/);
     expect((await db().selectFrom("ledger_entries").select("amount").where("ref", "=", ref).execute()).map((e) => BigInt(e.amount)).sort()).toEqual([-100n, 100n]);
+  });
+});
+
+describe("money figures beyond one page of holds (25 F-3)", () => {
+  // 520 holds paid in by one company, plus some for it and a few released: every figure is the whole, every list a page
+  it("sums every hold in SQL, counts every list, and caps and pages each list", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const jobs: { id: string; code: string; company_id: string; holder_company_id: string; title: string; field_id: string; price: number; currency: string; state: string; posted_at: Date; accepted_at: Date }[] = [];
+    const holds: { id: string; job_id: string; payer_company_id: string; payee_company_id: string; amount: number; currency: string; rail: string; state: string; rail_release_ref?: string; payee_minor?: number; fee_minor?: number; created_at: Date }[] = [];
+    const t0 = Date.now() - 86400_000;
+    const add = (i: number, state: string, jobState: string, payer: string, payee: string, over: Partial<(typeof holds)[number]> = {}) => {
+      const id = crypto.randomUUID();
+      jobs.push({ id, code: `J-MX${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: payer, holder_company_id: payee, title: `Bulk ${i}`, field_id: "PR", price: 1000, currency: "GBP", state: jobState, posted_at: new Date(t0), accepted_at: new Date(t0) });
+      holds.push({ id: crypto.randomUUID(), job_id: id, payer_company_id: payer, payee_company_id: payee, amount: 1000, currency: "GBP", rail: "manual", state, created_at: new Date(t0 + i * 1000), ...over });
+    };
+    for (let i = 0; i < 520; i++) add(i, "held", "accepted", poster.co.id, holder.co.id);
+    for (let i = 520; i < 580; i++) add(i, "pending", "accepted", poster.co.id, holder.co.id);
+    for (let i = 580; i < 600; i++) add(i, "released", "paid", poster.co.id, holder.co.id, { rail_release_ref: `R-${i}`, payee_minor: 975, fee_minor: 25 });
+    await db().insertInto("jobs").values(jobs).execute();
+    await db().insertInto("holds").values(holds).execute();
+
+    const p = await dashboard(poster.co.id);
+    expect(p.direction.paidInHeld).toEqual({ GBP: 520_000n }); // past 500 holds the old JS sums stopped at the 500th
+    expect(p.totals.held).toEqual({ GBP: 520_000n });
+    expect(p.direction.toFund).toEqual({ GBP: 60_000n });
+    expect(p.totals.owing).toEqual({ GBP: 60_000n });
+    expect(p.direction.paidOut).toEqual({ GBP: 20_000n });
+    expect(p.n).toMatchObject({ all: 600, paidInHeld: 520, toFund: 60, paidOut: 20, paid: 20 });
+    expect(p.paidInHeld).toHaveLength(MONEY_LIST); expect(p.toFund).toHaveLength(MONEY_LIST); expect(p.settled).toHaveLength(20);
+    expect(p.paidInHeld[0]!.title).toBe("Bulk 519"); // newest first
+
+    const h = await dashboard(holder.co.id);
+    expect(h.direction.heldForYouNow).toEqual({ GBP: 520_000n });
+    expect(h.direction.received).toEqual({ GBP: 19_500n });
+    expect(h.totals.settled).toEqual({ GBP: 19_500n });
+    expect(h.n.heldForYouNow).toBe(520); expect(h.heldForYouNow).toHaveLength(MONEY_LIST);
+
+    const board = await moneyBoard(poster.co.id);
+    expect(board.positions).toEqual([expect.objectContaining({ currency: "GBP", held: 520_000n, owing: 60_000n, paidOut: 20_000n, jobs: 600 })]);
+    expect(board.where[0]!.parts.find((x) => x.key === "paidIn")).toEqual({ key: "paidIn", value: 520_000n, n: 520 });
+    expect(board.cascade?.title).toBe("Bulk 599");
+
+    // "see all": every hold of a list is reached, a page at a time, each once
+    const seen = new Set<string>(); let before: string | undefined; let pages = 0;
+    do { const pg = await holdListPage(poster.co.id, "paidInHeld", { before }); pg.rows.forEach((r) => seen.add(r.id)); before = pg.next ?? undefined; pages++; expect(pg.rows.length).toBeLessThanOrEqual(MONEY_LIST); } while (before);
+    expect(seen.size).toBe(520); expect(pages).toBe(Math.ceil(520 / MONEY_LIST));
+    expect((await holdListPage(holder.co.id, "paidInHeld")).rows).toEqual([]); // the holder paid nothing in
   });
 });

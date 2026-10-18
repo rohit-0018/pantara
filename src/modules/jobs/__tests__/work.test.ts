@@ -10,8 +10,8 @@ import { handBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn,
 import { fundHold } from "@/modules/money/acts/fund";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
-import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor, handOnsOf } from "../queries";
-import { workBoard } from "../work-queries";
+import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor, handOnsOf, workFigures } from "../queries";
+import { workBoard, BAND_PAGE } from "../work-queries";
 import { waitingOn } from "@/modules/messages/inbox-queries";
 import { marketCount, savedCards } from "../market-queries";
 import { repost, withdraw } from "../acts/post";
@@ -789,5 +789,46 @@ describe("saved searches at scale (review 24 L-14)", () => {
     await posted(poster.actor, { title: `${tag} second` });
     await enqueue("searches.evaluate"); await runOnce(20_000, "test");
     expect((await notices(me.p.id)).filter((k) => k === "search.matched").length).toBe(2);
+  });
+});
+
+describe("My Work and Home at volume (25 F-2, F-13)", () => {
+  it("counts and totals every job in SQL, draws 50 cards a band, and pages a band through all of them", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const now = Date.now(); const jobs: Record<string, unknown>[] = [];
+    const add = (i: number, state: string, deadline: Date, price = 1000) => { const id = crypto.randomUUID(); jobs.push({ id, code: `J-WV${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: poster.co.id, holder_company_id: holder.co.id, title: `Vol ${i}`, field_id: "PR", price, currency: "GBP", state, posted_at: new Date(now - 86400_000), accepted_at: new Date(now - 3600_000), deadline }); };
+    for (let i = 0; i < 70; i++) add(i, "accepted", new Date(now + (30 + i) * 86400_000)); // later: the holder delivers
+    for (let i = 70; i < 75; i++) add(i, "accepted", new Date(now - (80 - i) * 3600_000)); // overdue, Vol 70 the longest
+    for (let i = 75; i < 80; i++) add(i, "delivered", new Date(now + 3 * 86400_000 + i * 60_000), 2000); // this week, both sides still to tick
+    await db().insertInto("jobs").values(jobs as never).execute();
+
+    const b = await workBoard(holder.co.id, {});
+    expect(b.side).toBe("held");
+    expect(b.heldCount).toBe(80); expect(b.sideCount).toBe(80);
+    expect(b.counts).toMatchObject({ later: 70, overdue: 5, week: 5 });
+    expect(b.yours).toBe(80); // deliver 75, confirm 5
+    expect(b.owed).toEqual({ lead: { currency: "GBP", minor: 10_000n }, others: 0, n: 5 });
+    expect(b.atRisk).toEqual({ lead: { currency: "GBP", minor: 5000n }, others: 0, n: 5 });
+    const later = b.groups.find((g) => g.id === "later")!;
+    expect(later.rows).toHaveLength(BAND_PAGE); expect(later.count).toBe(70); expect(later.more).toBe(true);
+    expect(later.rows[0]!.title).toBe("Vol 0"); // soonest deadline first
+    expect(b.timeline!.dots).toHaveLength(80);
+    expect(b.nearest?.title).toBe("Vol 70");
+
+    // a band on its own pages through every job in it, each once
+    const p1 = await workBoard(holder.co.id, {}, { band: "later" }); const p2 = await workBoard(holder.co.id, {}, { band: "later", page: 2 });
+    expect(p1.groups.map((g) => g.id)).toEqual(["later"]); expect(p1.more).toBe(true); expect(p2.more).toBe(false);
+    const ids = [...p1.groups[0]!.rows, ...p2.groups[0]!.rows].map((r) => r.id);
+    expect(ids).toHaveLength(70); expect(new Set(ids).size).toBe(70);
+
+    // Home: figures only, over every row
+    const h = await workFigures(holder.co.id);
+    expect(h).toMatchObject({ total: 80, held: 80, overdue: 5, active: 80, toMove: 80, ready: 80 });
+    expect(h.moves.map((m) => m.title)).toEqual(["Vol 70", "Vol 71", "Vol 72", "Vol 73", "Vol 74", "Vol 75"]);
+    const ph = await workFigures(poster.co.id);
+    expect(ph).toMatchObject({ total: 80, held: 0, toMove: 5, ready: 5 }); // the delivered five wait on the poster's tick too
+    expect(ph.owed).toEqual({});
+    expect((await workFigures(holder.co.id)).owed).toEqual({ GBP: 10_000n });
   });
 });

@@ -1,4 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
+import { cache } from "react";
 import { sql, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
@@ -8,6 +9,7 @@ import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
 import { likeTerm } from "@/core/text";
+import { ttlCache } from "@/core/ttl-cache";
 import { handOnLapsed, HAND_ON_DAYS, type PaymentTerms } from "./schema";
 import { pastDeadline, PAST_DEADLINE } from "./reach";
 
@@ -39,6 +41,27 @@ export function visibleTo(viewer: Viewer) {
     return eb.and([scope, offered]);
   };
 }
+
+export type ViewerClass = "operator" | "anon" | "member";
+/** The classes of viewer whose shared part of visibleTo is the same for every one of them: the key a shared figure is cached under. */
+export const viewerClass = (v: Viewer): ViewerClass => (v?.operator ? "operator" : v?.personId ? "member" : "anon");
+/** The part of visibleTo every viewer of the class sees: public (and members-only once signed in), never direct or a room's (25 F-6). */
+export function commonTo(cls: ViewerClass) {
+  return (eb: ExpressionBuilder<DB, "jobs">) => cls === "operator" ? eb.lit(true)
+    : eb.and([cls === "anon" ? eb("jobs.visibility", "=", "public") : eb("jobs.visibility", "in", ["public", "members"]), eb("jobs.direct", "=", false)]);
+}
+/** What this viewer sees beyond its class's common part (its own room and direct jobs, its rooms', those offered to it): visibleTo minus
+ *  commonTo, found through the company's own rows by index, never by scanning every job. Null when there is nothing beyond (25 F-6). */
+export function beyondCommon(viewer: Viewer) {
+  const c = viewer?.companyId;
+  if (!c || viewer?.operator || !viewer?.personId) return null; // a member with no company sees exactly the common part
+  return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([visibleTo(viewer)(eb), eb.not(commonTo("member")(eb)),
+    sql<SqlBool>`jobs.id in (select j.id from jobs j where j.company_id = ${c} union all select j.id from jobs j where j.holder_company_id = ${c}
+      union all select j.id from jobs j join society_members sm on sm.society_id = j.society_id where sm.company_id = ${c} and sm.left_at is null
+      union all select ji.job_id from job_invitations ji where ji.company_id = ${c} and ji.state in ('sent', 'accepted'))`]);
+}
+/** The same common part for another row alias (`j2`), to tell whether a pair or a holder is already counted there. */
+const COMMON_J2 = sql<SqlBool>`(j2.visibility in ('public', 'members') and not j2.direct and not j2.demo)`;
 
 /** A real job: not a demonstration row, and neither side a demo company. Every figure counts only these (SPEC §Signed out · U4, P5-1,
  *  24 E-5/E-8/E-16); one filter so pulse(), prices, records and search agree. */
@@ -137,7 +160,8 @@ export async function market(params: MarketParams, viewer: Viewer) {
   return { rows: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
 }
 
-export async function jobByCode(code: string, viewer: Viewer) {
+/** One job as this viewer may see it. Kept for the request (React cache): the page and its metadata read it once (25 F-11). */
+export const jobByCode = cache(async (code: string, viewer: Viewer) => {
   const job = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .leftJoin("job_types as jt", "jt.code", "jobs.job_type_code")
     .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
@@ -146,7 +170,7 @@ export async function jobByCode(code: string, viewer: Viewer) {
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
   return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
-}
+});
 
 /** Whether a viewer reads the names of the people on a job: its two parties and operators; anyone else reads companies only (24 E-7). */
 export function namesPeopleOn(viewer: Viewer, job: { company_id: string; holder_company_id: string | null }): boolean {
@@ -257,23 +281,23 @@ export type WorkFilters = { state?: string; field?: string; counterparty?: strin
 /** One page of My Work: soonest deadline first, so the rows past it are mostly old finished jobs (P2-15). */
 export const WORK_PAGE = 500;
 
-/** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3).
- *  `limit`/`offset` page it; `more` says rows follow, so nothing past the page drops silently (P2-15). */
-export async function workList(companyId: string, filters: WorkFilters = {}, page: { limit?: number; offset?: number; /** false leaves out jobs only offered by a hand-on (the export) */ offered?: boolean } = {}) {
-  const limit = Math.max(1, Math.min(page.limit ?? WORK_PAGE, 5000)); const offset = Math.max(0, page.offset ?? 0);
+/** The company's work, both sides, under the page's filters: every column a work card reads. The per-job counts are correlated on
+ *  jobs.id, so they scale with the company's rows rather than grouping every confirmation, offer, question and hand-on (25 F-13). */
+export function workBase(companyId: string, filters: WorkFilters = {}, offered = true) {
   // a hand-on the poster agreed and this company has yet to answer: the job is not its own yet, but accepting it is its move (review 23 R-7)
   const offeredTo = sql<boolean>`(jobs.state = 'accepted' and exists (select 1 from hand_ons hx where hx.job_id = jobs.id and hx.state = 'poster_agreed' and hx.to_company_id = ${companyId} and hx.from_company_id = jobs.holder_company_id and hx.decided_at >= ${new Date(Date.now() - HAND_ON_DAYS * 86400_000)}))`;
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
-    .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (j) => j.onRef("cf.job_id", "=", "jobs.id"))
-    .leftJoin(db().selectFrom("counter_offers").select(["job_id", sql<number>`count(*)`.as("offers")]).where("state", "=", "proposed").groupBy("job_id").as("co"), (j) => j.onRef("co.job_id", "=", "jobs.id"))
-    .leftJoin(db().selectFrom("job_questions").select(["job_id", sql<number>`count(*)`.as("questions")]).where("answered_at", "is", null).groupBy("job_id").as("qq"), (j) => j.onRef("qq.job_id", "=", "jobs.id"))
-    .leftJoin(db().selectFrom("hand_ons").select(["job_id", sql<number>`count(*)`.as("hand_ons")]).where("state", "=", "proposed").groupBy("job_id").as("ho"), (j) => j.onRef("ho.job_id", "=", "jobs.id"))
-    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "currency as hold_currency"]).where("state", "=", "pending").as("hp"), (j) => j.onRef("hp.job_id", "=", "jobs.id"))
+    .leftJoin("holds as hp", (j) => j.onRef("hp.job_id", "=", "jobs.id").on("hp.state", "=", "pending"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
-      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency", offeredTo.as("offered"), sql<boolean>`jsonb_array_length(jobs.criteria) = 0`.as("no_criteria")])
+      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle",
+      sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = jobs.id)`.as("confirmed_by"),
+      sql<number>`(select count(*) from counter_offers x where x.job_id = jobs.id and x.state = 'proposed')`.as("offers"),
+      sql<number>`(select count(*) from job_questions x where x.job_id = jobs.id and x.answered_at is null)`.as("questions"),
+      sql<number>`(select count(*) from hand_ons x where x.job_id = jobs.id and x.state = 'proposed')`.as("hand_ons"),
+      "hp.amount as hold_amount", "hp.currency as hold_currency", offeredTo.as("offered"), sql<boolean>`jsonb_array_length(jobs.criteria) = 0`.as("no_criteria")])
     // a handed-back job keeps its last holder in the row (records and the pair page count it from there), but it is no longer theirs:
     // it leaves the holder's list and export and stays on the poster's (C.md C11 counted it under "You are doing")
-    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")]), ...(page.offered === false ? [] : [offeredTo])]))
+    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")]), ...(offered ? [offeredTo] : [])]))
     .where("jobs.state", "<>", "draft");
   if (filters.state) q = q.where("jobs.state", "=", filters.state);
   if (filters.field) q = q.where("jobs.field_id", "=", filters.field);
@@ -286,10 +310,35 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
   }
   if (filters.from) q = q.where("jobs.posted_at", ">=", filters.from);
   if (filters.to) q = q.where("jobs.posted_at", "<=", filters.to);
-  const now = new Date();
-  const got = await q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").orderBy("jobs.id").limit(limit + 1).offset(offset).execute();
-  const more = got.length > limit;
-  const rows = got.slice(0, limit).map((r) => {
+  return q;
+}
+type WorkBaseRow = Awaited<ReturnType<ReturnType<typeof workBase>["execute"]>>[number];
+
+/** The work list's own order: soonest deadline first, then the newest posted (P2-15). */
+export const WORK_ORDER = sql`deadline asc nulls last, posted_at desc, id`;
+
+/** The same rules as workRow, said in SQL over workBase as `w`, so My Work and Home count and band every row without reading them (25 F-2, F-13). */
+export function workSql(companyId: string, now: number) {
+  const me = companyId;
+  const mine = sql<boolean>`coalesce(w.holder_company_id = ${me} and w.state <> 'handed_back', false)`; // an open job has no holder: never null, so "not mine" holds
+  const overdue = sql<boolean>`coalesce(w.deadline < ${new Date(now)} and w.state in ('open', 'accepted', 'delivered'), false)`;
+  const offered = sql<boolean>`(w.offered and not ${mine} and w.company_id <> ${me})`;
+  const unfunded = sql<boolean>`(w.hold_amount is not null)`;
+  const move = sql<boolean>`(${offered} or (w.state = 'open' and not ${mine} and (w.offers > 0 or w.questions > 0)) or (w.state = 'accepted' and not ${mine} and (w.hand_ons > 0 or ${unfunded}))
+    or (w.state = 'accepted' and ${mine}) or (w.state = 'delivered' and not (${me}::text = any(coalesce(w.confirmed_by, '{}')))))`;
+  const fundWait = sql<boolean>`(${unfunded} and ${mine} and w.state = 'accepted')`;
+  return {
+    mine, overdue, offered, move, fundWait, ready: sql<boolean>`(${move} and not ${fundWait})`,
+    side: sql<"held" | "issued" | null>`(case when ${mine} or ${offered} then 'held' when w.company_id = ${me} then 'issued' end)`,
+    // bandOf in SQL: first match wins
+    band: sql<string>`(case when w.state = 'disputed' then 'frozen' when w.state = 'confirmed' then 'owed' when ${overdue} then 'overdue'
+      when w.state in ('open', 'accepted', 'delivered') and w.deadline is not null then (case when w.deadline < ${new Date(now + 7 * 86400_000)} then 'week' else 'later' end) else 'rest' end)`,
+  };
+}
+
+/** One work row with its move, who it waits on and the funding note: the sentences the job page says (SPEC §The work list · 3, U3). */
+export function workRow(companyId: string, now = new Date()) {
+  return <R extends WorkBaseRow>(r: R) => {
     const mine = r.holder_company_id === companyId && r.state !== "handed_back";
     const confirmedBy = r.confirmed_by ?? [];
     const iConfirmed = confirmedBy.includes(companyId);
@@ -317,7 +366,16 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
     // the holder may deliver before the money is in, but nothing tells them to: the card and the door wait on the funding
     const fundWait = unfunded && mine && r.state === "accepted" ? `${r.poster_name} to ${fund}` : null;
     return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offered, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
-  });
+  };
+}
+
+/** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3).
+ *  `limit`/`offset` page it; `more` says rows follow, so nothing past the page drops silently (P2-15). */
+export async function workList(companyId: string, filters: WorkFilters = {}, page: { limit?: number; offset?: number; /** false leaves out jobs only offered by a hand-on (the export) */ offered?: boolean } = {}) {
+  const limit = Math.max(1, Math.min(page.limit ?? WORK_PAGE, 5000)); const offset = Math.max(0, page.offset ?? 0);
+  const got = await workBase(companyId, filters, page.offered !== false).orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").orderBy("jobs.id").limit(limit + 1).offset(offset).execute();
+  const more = got.length > limit;
+  const rows = got.slice(0, limit).map(workRow(companyId));
   return {
     rows, more, offset, limit,
     toMove: rows.filter((r) => r.move),
@@ -326,6 +384,29 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
     next: rows.filter((r) => !r.overdue && r.deadline && ["open", "accepted", "delivered"].includes(r.state)).slice(0, 5),
     done: rows.filter((r) => ["confirmed", "paid"].includes(r.state)),
     ended: rows.filter((r) => ["withdrawn", "expired", "handed_back"].includes(r.state)),
+  };
+}
+
+/** Home's line and its "waiting on you": counts and sums in SQL over every row, plus the first few moves, never the whole list (25 F-13). */
+export async function workFigures(companyId: string, moves = 6) {
+  const now = Date.now(); const w = workSql(companyId, now); const base = workBase(companyId).as("w");
+  const [fig, owed, top] = await Promise.all([
+    db().selectFrom(base).select([
+      sql<number>`count(*)`.as("total"),
+      sql<number>`count(*) filter (where ${w.mine} and w.state in ('accepted', 'delivered', 'disputed'))`.as("held"),
+      sql<number>`count(*) filter (where ${w.overdue})`.as("overdue"),
+      sql<number>`count(*) filter (where w.state in ('open', 'accepted', 'delivered', 'disputed'))`.as("active"),
+      sql<number>`count(*) filter (where ${w.move})`.as("to_move"),
+      sql<number>`count(*) filter (where ${w.ready})`.as("ready"),
+    ]).executeTakeFirst(),
+    db().selectFrom(base).select(["w.currency", sql<string>`sum(w.price)::text`.as("minor")]).where(sql<boolean>`${w.mine} and w.state in ('delivered', 'confirmed')`).groupBy("w.currency").execute(),
+    db().selectFrom(base).selectAll("w").where(w.move).orderBy(WORK_ORDER).limit(moves).execute(),
+  ]);
+  return {
+    total: Number(fig?.total ?? 0), held: Number(fig?.held ?? 0), overdue: Number(fig?.overdue ?? 0), active: Number(fig?.active ?? 0),
+    toMove: Number(fig?.to_move ?? 0), ready: Number(fig?.ready ?? 0),
+    owed: Object.fromEntries(owed.map((o) => [o.currency, BigInt(o.minor)])) as Record<string, bigint>,
+    moves: top.map(workRow(companyId, new Date(now))),
   };
 }
 
@@ -351,6 +432,12 @@ export function acceptVerdict(actor: Actor, job: { company_id: string; field_id:
 export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }): Promise<AcceptGate> {
   return acceptVerdict(actor, job, await trustOf(db(), actor.personId, actor.companyId));
 }
+/** The accept gate for several jobs on one read of the member's trust: the same for every one of them (25 F-14). */
+export async function acceptGatesFor<J extends { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }>(actor: Actor, jobs: J[]): Promise<AcceptGate[]> {
+  if (!jobs.length) return [];
+  const t = await trustOf(db(), actor.personId, actor.companyId);
+  return jobs.map((j) => acceptVerdict(actor, j, t));
+}
 
 /** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it. */
 export async function situationFacts(jobId: string) {
@@ -364,23 +451,41 @@ export async function situationFacts(jobId: string) {
 /** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1).
  *  Demonstration rows never count: every figure shown to a stranger is real (SPEC §Signed out · U4, P5-1), the rule prices/queries.ts keeps. */
 export async function pulse(viewer: Viewer) {
+  // the class's common part is the same for every viewer of it, so it is read once a minute; this viewer's own room and direct jobs
+  // are added on top from its own rows. The two sets never overlap, so counts and sums add; a pair or a holder counts once (25 F-6)
+  const cls = viewerClass(viewer); const extra = beyondCommon(viewer);
+  const [common, mine] = await Promise.all([ttlCache(`pulse:${cls}`, () => pulseOf(commonTo(cls), false)), extra ? pulseOf(extra, true) : null]);
+  const add = (a: Record<string, number>, b: Record<string, number> = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] ?? 0) + v; return o; };
+  const byState = add(common.byState, mine?.byState);
+  const settled = new Map(common.settled.map((r) => [r.currency, { ...r }]));
+  for (const r of mine?.settled ?? []) { const x = settled.get(r.currency); if (x) { x.total += r.total; x.n += r.n; } else settled.set(r.currency, { ...r }); }
+  return {
+    byState,
+    byField: add(common.byField, mine?.byField),
+    open: byState.open ?? 0,
+    relationships: common.pairs + (mine?.pairs ?? 0),
+    withRecord: common.withRecord + (mine?.withRecord ?? 0),
+    settled: [...settled.values()].sort((a, b) => b.n - a.n).filter((r) => r.n >= FEW), // one or two jobs' total is their price (24 E-12)
+  };
+}
+/** pulse's five figures over the jobs `where` admits; `beyond` counts only pairs and holders the common part has not already counted. */
+async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<SqlBool>, beyond: boolean) {
   const real = realJob;
+  const notCommon = (on: string) => beyond ? sql`not exists (select 1 from jobs j2 where ${sql.raw(on)} and j2.state in ('confirmed', 'paid') and not j2.decided_by_operator and ${COMMON_J2})` : sql`true`;
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
-    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
-    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
+    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
+    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
     // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id)) filter (where ${notCommon("j2.company_id = jobs.company_id and j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id) filter (where ${notCommon("j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(where).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").execute(),
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
     byField: Object.fromEntries(byField.map((r) => [r.field_id, Number(r.n)])) as Record<string, number>,
-    open: byState.filter((r) => r.state === "open").reduce((t, r) => t + Number(r.n), 0),
-    relationships: Number(pairs?.n ?? 0),
-    withRecord: Number(withRecord?.n ?? 0),
-    settled: settled.filter((r) => Number(r.n) >= FEW).map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })), // one or two jobs' total is their price (24 E-12)
+    pairs: Number(pairs?.n ?? 0), withRecord: Number(withRecord?.n ?? 0),
+    settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
   };
 }
 

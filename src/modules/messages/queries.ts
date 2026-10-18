@@ -55,7 +55,8 @@ export const SINCE_JOINED = sql<boolean>`(me.joined_at is null or m.created_at >
 /** How a thread names a company that has left the room (24 E-15). */
 export const LEFT_ROOM = "A company that left";
 
-export const INBOX_PAGE = 200;
+/** Rooms on one page of the inbox; the rest are a More away (P3-8). 50, not 200: every room is a card with a preview (25 F-1). */
+export const INBOX_PAGE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function conversationsFor(companyId: string, opts: { archived?: boolean; before?: string } = {}) {
@@ -83,11 +84,11 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where(SINCE_JOINED)
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
-  const joined = new Map(got.map((r) => [r.id, r.joined_at ? new Date(r.joined_at).getTime() : 0]));
-  const last = (await db().selectFrom("messages").select(["conversation_id", "body", "created_at", "company_id"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute())
-    .filter((l) => new Date(l.created_at).getTime() >= (joined.get(l.conversation_id) ?? 0)); // no preview from before a hand-on (24 E-4)
-  const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date; company_id: string }>();
-  for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
+  // the newest delivered message of each listed room, one per room, read since this company joined it (24 E-4; 25 F-9)
+  const last = await db().selectFrom("conversation_members as me")
+    .innerJoinLateral((eb) => eb.selectFrom("messages as m").select(["m.body", "m.created_at", "m.company_id"]).whereRef("m.conversation_id", "=", "me.conversation_id").where("m.state", "<>", "held").where(SINCE_JOINED).orderBy("m.created_at", "desc").limit(1).as("l"), (j) => j.onTrue())
+    .select(["me.conversation_id", "l.body", "l.created_at", "l.company_id"]).where("me.company_id", "=", companyId).where("me.conversation_id", "in", ids).execute();
+  const lastBy = new Map<string, { body: string; created_at: Date; company_id: string }>(last.map((l) => [l.conversation_id, { body: l.body, created_at: l.created_at, company_id: l.company_id }]));
   return { rows: rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null })), next };
 }
 

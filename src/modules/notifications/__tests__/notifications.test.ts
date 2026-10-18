@@ -4,7 +4,7 @@ import { notify } from "@/core/notify";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
 import { read, readAll, setPref } from "../acts/read";
-import { inbox, prefsOf, countsOf } from "../queries";
+import { inbox, prefsOf, countsOf, COUNT_CAP } from "../queries";
 import { unreadCount } from "@/core/notify";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
 
@@ -106,5 +106,22 @@ describe("notifications", () => {
     await runOnce(10_000, "test");
     expect((await outbox(me.email)).filter((m) => m.template === "digest").length).toBe(0);
     expect((await outbox(me.email)).length).toBe(before);
+  });
+});
+
+describe("notification counts at volume (25 F-10)", () => {
+  it("the chips count the newest COUNT_CAP notices and at most COUNT_CAP unread, and say when they stopped", async () => {
+    const me = await makePerson();
+    const t0 = Date.now() - 86400_000;
+    const rows = Array.from({ length: COUNT_CAP + 5 }, (_, i) => ({ id: crypto.randomUUID(), person_id: me.id, category: i < 10 ? "money" : "jobs", kind: "job.accepted", title: `n${i}`, href: "/work", created_at: new Date(t0 + i * 1000), read_at: i % 2 ? new Date() : null }));
+    await db().insertInto("notifications").values(rows).execute();
+    const c = await countsOf(me.id);
+    expect(c.capped).toBe(true); expect(c.unreadCapped).toBe(false);
+    expect(c.reduce((t, x) => t + x.n, 0)).toBe(COUNT_CAP); // the oldest five fall outside the newest COUNT_CAP
+    expect(c.find((x) => x.category === "money")).toEqual({ category: "money", n: 5, unread: 5 }); // unread is counted past the window: three of money's five unread are older
+    expect(c.find((x) => x.category === "jobs")!.unread).toBe(Math.ceil((COUNT_CAP + 5) / 2) - 5);
+    const few = await makePerson();
+    await db().insertInto("notifications").values({ id: crypto.randomUUID(), person_id: few.id, category: "jobs", kind: "job.accepted", title: "one", href: "/work" }).execute();
+    expect(await countsOf(few.id)).toMatchObject({ capped: false, unreadCapped: false });
   });
 });

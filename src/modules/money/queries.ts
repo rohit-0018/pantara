@@ -9,9 +9,12 @@ const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id
     sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
-export async function holdsOf(companyId: string) {
-  const rows = await holdRow().where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").limit(500).execute();
-  return rows.map((r) => ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref }));
+const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
+  ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref });
+type HoldQuery = ReturnType<typeof holdRow>;
+export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQuery) => HoldQuery = (q) => q) {
+  const rows = await narrow(holdRow()).where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit).execute();
+  return rows.map(toHold(companyId));
 }
 
 export async function holdForJob(jobId: string) {
@@ -19,25 +22,89 @@ export async function holdForJob(jobId: string) {
   return r ? { ...r, amount: BigInt(r.amount), releasePending: (r.state === "released" || r.state === "split") && !r.rail_release_ref } : null;
 }
 
-/** Four positions, each opening the jobs behind it (SCOPE Figure 7; design/08 §Money dashboard). */
+/** Money's lists, each a whole of its own: what you owe, what you paid in (held), what is held for you, what was paid, what went back (25 F-3). */
+export const HOLD_LISTS = ["toFund", "paidInHeld", "heldForYouNow", "paid", "refunds"] as const;
+export type HoldList = (typeof HOLD_LISTS)[number];
+export const isHoldList = (x: unknown): x is HoldList => typeof x === "string" && (HOLD_LISTS as readonly string[]).includes(x);
+/** How many cards one list shows on Money before its "see all" (25 F-3). */
+export const MONEY_LIST = 50;
+const listOf = (me: string) => sql<string | null>`case when h.state in ('released', 'split') then 'paid' when h.state = 'refunded' then 'refunds'
+  when h.state = 'pending' and h.payer_company_id = ${me} then 'toFund' when h.state in ('held', 'frozen') and h.payer_company_id = ${me} then 'paidInHeld'
+  when h.state in ('held', 'frozen') then 'heldForYouNow' end`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The newest MONEY_LIST holds of every list, in one read (a window per list), so no list is cut by another's volume. */
+async function listHeads(companyId: string) {
+  const ids = sql`(select x.id from (select h.id, ${listOf(companyId)} as list, row_number() over (partition by ${listOf(companyId)} order by h.created_at desc, h.id desc) as rn
+    from holds h where h.payer_company_id = ${companyId} or h.payee_company_id = ${companyId}) x where x.list is not null and x.rn <= ${MONEY_LIST})`;
+  const rows = await holdRow().where(sql<boolean>`h.id in ${ids}`).orderBy("h.created_at", "desc").orderBy("h.id", "desc").execute();
+  return rows.map(toHold(companyId));
+}
+
+/** One list, paged by keyset on (created_at, id): `before` is the last hold's id on the page before ("see all", 25 F-3). */
+export async function holdListPage(companyId: string, list: HoldList, opts: { before?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(opts.limit ?? MONEY_LIST, MONEY_LIST));
+  const before = opts.before && UUID.test(opts.before) ? opts.before : null;
+  const got = await holdRow().where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).where(sql<boolean>`${listOf(companyId)} = ${list}`)
+    .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from holds b where b.id = ${before}::uuid and (h.created_at, h.id) < (b.created_at, b.id))`))
+    .orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit + 1).execute();
+  const rows = got.slice(0, limit).map(toHold(companyId));
+  return { rows, next: got.length > limit ? rows[rows.length - 1]!.id : null };
+}
+
+// every figure on Money, per currency, summed by Postgres over all of the company's holds: the lists are capped, the figures never are (25 F-3)
+const FIGURES = (me: string) => {
+  const P = sql`h.payer_company_id = ${me}`, NP = sql`h.payer_company_id <> ${me}`;
+  const HF = sql`h.state in ('held', 'frozen')`, RP = sql`(h.state in ('released', 'split') and h.rail_release_ref is null)`, SET = sql`(h.state in ('released', 'split') and h.rail_release_ref is not null)`;
+  const AMT = sql`h.amount`, NET = sql`coalesce(h.payee_minor, h.amount)`, NET0 = sql`coalesce(h.payee_minor, 0)`;
+  const PAID = sql`(case when h.state = 'split' then coalesce(h.payee_minor, 0) + coalesce(h.fee_minor, 0) else h.amount end)`;
+  return {
+    all: [sql`true`, AMT],
+    toFund: [sql`${P} and h.state = 'pending'`, AMT], paidIn: [sql`${P} and (${HF} or ${RP})`, AMT], heldForYou: [sql`${NP} and (${HF} or ${RP})`, NET],
+    received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, AMT],
+    sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then h.amount else coalesce(h.payee_minor, h.amount) end`],
+    owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and (h.state = 'pending' or (h.state = 'held' and j.state = 'delivered'))`, AMT],
+    held: [HF, AMT], settled: [SET, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, 0) end`], paid: [sql`h.state in ('released', 'split')`, AMT], refunds: [sql`h.state = 'refunded'`, AMT],
+    // a release the operator has not confirmed is in the balance's ledger but not payable: the same rule as money.requestPayout
+    unconfirmedToYou: [sql`${NP} and ${RP} and h.payee_minor is not null`, NET0], refundPending: [sql`${P} and h.state = 'refunded' and h.rail_release_ref is null`, AMT],
+    // delivered, paid in, and the payer has not ticked yet: it waits on the payer's tick
+    toTick: [sql`${P} and h.state = 'held' and j.state = 'delivered' and not exists (select 1 from confirmations c where c.job_id = j.id and c.by_company_id = h.payer_company_id)`, AMT],
+  } as const;
+};
+export type Figure = keyof ReturnType<typeof FIGURES>;
+type ByCurrency = Record<string, bigint>;
+
+/** Per figure: the sum and the count in each currency, and the count over every currency. */
+export async function moneyFigures(companyId: string) {
+  const f = FIGURES(companyId); const keys = Object.keys(f) as Figure[];
+  const cols = keys.flatMap((k) => { const [cond, val] = f[k]; return [sql`coalesce(sum(${val}) filter (where ${cond}), 0)::text`.as(`s_${k}`), sql`count(*) filter (where ${cond})`.as(`n_${k}`)]; });
+  const rows = await db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").select("h.currency").select(cols as never)
+    .where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).groupBy("h.currency").execute() as unknown as Record<string, string>[];
+  const sum = {} as Record<Figure, ByCurrency>, nBy = {} as Record<Figure, Record<string, number>>, n = {} as Record<Figure, number>;
+  for (const k of keys) { sum[k] = {}; nBy[k] = {}; n[k] = 0; }
+  for (const r of rows) for (const k of keys) {
+    const c = Number(r[`n_${k}`]); if (!c) continue;
+    sum[k][r.currency!] = BigInt(r[`s_${k}`]!); nBy[k][r.currency!] = c; n[k] += c;
+  }
+  return { sum, nBy, n };
+}
+
+/** Four positions, each opening the jobs behind it (SCOPE Figure 7; design/08 §Money dashboard). Figures over every hold; lists capped at MONEY_LIST each. */
 export async function dashboard(companyId: string) {
-  const holds = await holdsOf(companyId);
-  const sum = (rows: HoldRow[], pick: (r: HoldRow) => bigint) => {
-    const by: Record<string, bigint> = {};
-    for (const r of rows) by[r.currency] = (by[r.currency] ?? 0n) + pick(r);
-    return by;
-  };
+  const [holds, fig, balances, pendingPayouts, invoices, payouts, destinations] = await Promise.all([
+    listHeads(companyId), moneyFigures(companyId),
+    db().selectFrom("ledger_entries").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).groupBy("currency").execute(),
+    db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).where("state", "in", ["requested", "sent"]).groupBy("currency").execute(),
+    invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId)]);
+  const { sum: s } = fig;
   const owed = holds.filter((r) => !r.iAmPayer && ((r.state === "held" || r.state === "frozen") && ["delivered", "confirmed", "disputed"].includes(r.job_state) || r.releasePending));
   const owing = holds.filter((r) => r.iAmPayer && (r.state === "pending" || (r.state === "held" && r.job_state === "delivered")));
   const held = holds.filter((r) => r.state === "held" || r.state === "frozen");
   const settled = holds.filter((r) => (r.state === "released" || r.state === "split") && !!r.rail_release_ref);
-  const balances = await db().selectFrom("ledger_entries").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).groupBy("currency").execute();
-  const pendingPayouts = await db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)::text`.as("bal")]).where("company_id", "=", companyId).where("state", "in", ["requested", "sent"]).groupBy("currency").execute();
-  const available: Record<string, bigint> = {};
+  const available: ByCurrency = {};
   for (const b of balances) available[b.currency] = BigInt(b.bal);
   for (const p of pendingPayouts) available[p.currency] = (available[p.currency] ?? 0n) - BigInt(p.bal);
-  // a release the operator has not confirmed yet is in the balance's ledger but not payable: the same rule as money.requestPayout
-  for (const h of holds) if (!h.iAmPayer && h.releasePending && h.payeeMinor) available[h.currency] = (available[h.currency] ?? 0n) - h.payeeMinor;
+  for (const [c, v] of Object.entries(s.unconfirmedToYou)) if (v) available[c] = (available[c] ?? 0n) - v;
   // by direction, so that no figure adds money going out to money coming in (clarity review, 2026-10-15)
   const toFund = holds.filter((r) => r.iAmPayer && r.state === "pending");
   const paidIn = holds.filter((r) => r.iAmPayer && (r.state === "held" || r.state === "frozen" || r.releasePending));
@@ -49,16 +116,16 @@ export async function dashboard(companyId: string) {
   const beingSent = holds.filter((r) => r.releasePending);
   const paidInHeld = paidIn.filter((r) => !r.releasePending);
   const heldForYouNow = heldForYou.filter((r) => !r.releasePending);
-  const payoutsRequested: Record<string, bigint> = {};
+  const toTick = paidInHeld.filter((h) => h.state === "held" && h.job_state === "delivered" && !(h.ticked_by ?? []).includes(h.payer_company_id)); // ticked already: it waits on the holder
+  const payoutsRequested: ByCurrency = {};
   for (const p of pendingPayouts) payoutsRequested[p.currency] = BigInt(p.bal);
-  const [invoices, payouts, destinations] = await Promise.all([invoicesOf(companyId), payoutsOf(companyId), destinationsOf(companyId)]);
   return {
     owed, owing, held, settled, holds,
-    toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested, beingSent, paidInHeld, heldForYouNow,
-    direction: { toFund: sum(toFund, (r) => r.amount), paidIn: sum(paidIn, (r) => r.amount), heldForYou: sum(heldForYou, (r) => r.payeeMinor ?? r.amount), received: sum(received, (r) => r.payeeMinor ?? 0n), paidOut: sum(paidOut, (r) => r.paidMinor),
-      paidInHeld: sum(paidInHeld, (r) => r.amount), heldForYouNow: sum(heldForYouNow, (r) => r.amount),
-      sendingToYou: sum(beingSent.filter((r) => !r.iAmPayer), (r) => r.payeeMinor ?? r.amount), sendingFromYou: sum(beingSent.filter((r) => r.iAmPayer), (r) => r.paidMinor) }, // a split sends only the share; the rest is the payer's again
-    totals: { owed: sum(owed, (r) => r.iAmPayer ? 0n : (r.payeeMinor ?? r.amount)), owing: sum(owing, (r) => r.amount), held: sum(held, (r) => r.amount), settled: sum(settled, (r) => r.iAmPayer ? r.paidMinor : (r.payeeMinor ?? 0n)) },
+    toFund, paidIn, heldForYou, received, paidOut, refunds, payoutsRequested, beingSent, paidInHeld, heldForYouNow, toTick,
+    /** how many holds are behind each figure, over every hold (a list shows at most MONEY_LIST) */ n: fig.n, nBy: fig.nBy, sums: s,
+    direction: { toFund: s.toFund, paidIn: s.paidIn, heldForYou: s.heldForYou, received: s.received, paidOut: s.paidOut, paidInHeld: s.paidInHeld, heldForYouNow: s.heldForYouNow,
+      sendingToYou: s.sendingToYou, sendingFromYou: s.sendingFromYou }, // a split sends only the share; the rest is the payer's again
+    totals: { owed: s.owed, owing: s.owing, held: s.held, settled: s.settled },
     available, invoices, payouts, destinations,
   };
 }

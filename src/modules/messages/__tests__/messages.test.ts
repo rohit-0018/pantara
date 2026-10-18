@@ -4,7 +4,7 @@ import { fileForViewer } from "@/core/files";
 import "../events";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
 import { myCases } from "@/modules/moderation/queries";
-import { THREAD_PAGE, conversationsFor, conversationsPage, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
+import { THREAD_PAGE, INBOX_PAGE, conversationsFor, conversationsPage, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post, withdraw } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
@@ -17,6 +17,7 @@ import { apply as applyToRoom } from "@/modules/societies/acts/society";
 import { sha256 } from "@/core/secret";
 import { threadHref } from "../thread-href";
 import { cutNotice, isSystemNote } from "../schema";
+import { waitingOn, WAITING_CAP } from "../inbox-queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -375,5 +376,34 @@ describe("cutting a job from a thread", () => {
     const job = (await jobByCode(second.code, b.actor))!;
     expect(job.description).toContain("Two weeks, 900 for the bridge.");
     expect(job.description).not.toContain("Posted as job");
+  });
+});
+
+describe("inbox at volume (25 F-1, F-9)", () => {
+  it("each waiting kind shows at most WAITING_CAP cards, the longest waiting first, and counts the rest", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const t0 = Date.now() - 30 * 86400_000;
+    const jobs = Array.from({ length: WAITING_CAP + 7 }, (_, i) => { const id = crypto.randomUUID(); return { id, code: `J-IV${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: poster.co.id, holder_company_id: holder.co.id, title: `Delivered ${i}`, field_id: "PR", price: 1000, currency: "GBP", state: "delivered", posted_at: new Date(t0), accepted_at: new Date(t0), delivered_at: new Date(t0 + i * 3600_000) }; });
+    await db().insertInto("jobs").values(jobs).execute();
+    for (const side of [poster, holder]) {
+      const w = await waitingOn(side.co.id);
+      const del = w.filter((x) => x.kind === "delivery");
+      expect(del).toHaveLength(WAITING_CAP);
+      expect(del[0]!.kind === "delivery" && del[0]!.job.title).toBe("Delivered 0"); // the longest waiting is shown
+      expect(w.more).toEqual({ delivery: 7 });
+      expect(w.total).toBe(WAITING_CAP + 7);
+    }
+    expect((await waitingOn(poster.co.id, 100)).filter((x) => x.kind === "delivery")).toHaveLength(WAITING_CAP + 7);
+  });
+
+  it("a room's preview is its newest delivered message, one per room, and the inbox pages 50 rooms at a time", async () => {
+    const me = await company(); const other = await company();
+    const c = shows(await open({ toCompanyId: other.co.id, body: "first" }, { actor: me.actor })) as { conversationId: string };
+    shows(await send({ conversationId: c.conversationId, body: "second" }, { actor: other.actor }));
+    shows(await send({ conversationId: c.conversationId, body: "third" }, { actor: me.actor }));
+    const [room] = await conversationsFor(me.co.id);
+    expect(room!.last).toMatchObject({ body: "third", company_id: me.co.id });
+    expect(INBOX_PAGE).toBe(50);
   });
 });

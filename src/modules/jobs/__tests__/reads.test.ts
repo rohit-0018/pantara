@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { post } from "../acts/post";
 import { market, pulse, workList, type MarketParams } from "../queries";
+import { marketDoor } from "../market-queries";
+import { typicalPrices, typicalPrice, noTypical } from "@/modules/prices/queries";
+import { ttlCacheForTests } from "@/core/ttl-cache";
 import { actorFor, makeCompany, makePerson, shows, makeRoom } from "../../../../tests/setup/helpers";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -78,5 +81,44 @@ describe("reads that page and count", () => {
     const p3 = await workList(co.id, {}, { limit: 2, offset: 4 });
     expect([p1.more, p2.more, p3.more]).toEqual([true, true, false]);
     expect([...p1.rows, ...p2.rows, ...p3.rows].map((r) => r.id)).toEqual(all);
+  });
+});
+
+describe("shared figures kept for a minute (25 F-6, F-7)", () => {
+  it("the common part is read once a minute; a viewer's own room jobs are added live and never reach another viewer", async () => {
+    const a = await company(); const b = await company();
+    ttlCacheForTests(true);
+    try {
+      const cur = "XTR"; const room = await makeRoom(a.co.id);
+      const job = (over: Record<string, unknown> = {}) => db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-XR${crypto.randomUUID().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.co.id, title: "x", field_id: "PR", price: 1000, currency: cur, state: "open", posted_at: new Date(), ...over }).execute();
+      const [anon0, a0, b0] = [await pulse(null), await pulse(a.actor), await pulse(b.actor)];
+      const door0 = await marketDoor(b.actor);
+      await job(); // public: the shared part shows it within the minute, not at once
+      expect((await pulse(null)).open).toBe(anon0.open);
+      expect((await marketDoor(b.actor)).open).toBe(door0.open);
+      await job({ visibility: "society", society_id: room }); // the poster's own room job: added live, for the poster alone
+      expect((await pulse(a.actor)).open).toBe(a0.open + 1);
+      expect((await pulse(b.actor)).open).toBe(b0.open);
+      expect((await pulse(null)).open).toBe(anon0.open);
+      const doorA = await marketDoor(a.actor);
+      expect(doorA.committed.find((c) => c.currency === cur)).toEqual({ currency: cur, total: 1000n, n: 1 });
+      expect((await marketDoor(b.actor)).committed.find((c) => c.currency === cur)).toBeUndefined();
+      // once the minute is forgotten, everyone reads the public job, and still only the poster its room job
+      ttlCacheForTests(true);
+      expect((await pulse(null)).open).toBe(anon0.open + 1);
+      expect((await pulse(b.actor)).open).toBe(b0.open + 1);
+      expect((await pulse(a.actor)).open).toBe(a0.open + 2);
+      expect((await marketDoor(a.actor)).committed.find((c) => c.currency === cur)).toEqual({ currency: cur, total: 2000n, n: 2 });
+    } finally { ttlCacheForTests(null); }
+  });
+
+  it("the market's typical prices are one grouped read and say what typicalPrice says with no viewer", async () => {
+    const a = await company(); const b = await company();
+    const cur = "XTQ";
+    for (const price of [1000, 2000, 3000, 4000]) await db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-XQ${crypto.randomUUID().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.co.id, holder_company_id: b.co.id, title: "x", field_id: "PR", price, currency: cur, state: "paid", posted_at: new Date(), accepted_at: new Date(), confirmed_at: new Date(Date.now() - price), paid_at: new Date() }).execute();
+    const all = await typicalPrices();
+    expect(all.get(`PR:${cur}`)).toEqual(await typicalPrice("PR", null, cur));
+    expect(all.get(`PR:${cur}`)).toMatchObject({ n: 4, thin: false, p50: 3000n });
+    expect(all.get("PR:XTZ") ?? noTypical("XTZ")).toEqual(await typicalPrice("PR", null, "XTZ"));
   });
 });

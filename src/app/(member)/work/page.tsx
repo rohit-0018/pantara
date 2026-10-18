@@ -46,22 +46,28 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
           {b.groups.length === 0 ? (
             <Empty title={b.side === "held" ? "Nothing you hold is in this band" : "Nothing you posted is in this band"}><Link href={workHref(sp, { band: undefined })} className="underline font-semibold">See everything on this side</Link></Empty>
           ) : b.groups.map((g) => (
-            <Band key={g.id} id={g.id} title={g.label(b.side)} count={g.rows.length} sub={g.gloss ?? undefined} hue={g.hue}>
+            <Band key={g.id} id={g.id} title={g.label(b.side)} count={g.count} sub={g.gloss ?? undefined} hue={g.hue}>
               <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">
                 {g.rows.map((r) => <WorkCard key={r.id} r={r} actor={actor} project={b.projectOf[r.id]} now={b.now} />)}
               </div>
+              {/* a band draws BAND_PAGE cards; the rest are one press away, a page at a time (25 F-2) */}
+              {!b.band && g.more && <Link href={workHref(sp, { side: b.side, band: g.id })} className="justify-self-start underline font-semibold text-[13.5px]">See all {g.count}</Link>}
             </Band>
           ))}
         </>
       )}
-      {/* the list pages by deadline, so nothing past the first page drops silently; the export carries every row (P2-15) */}
-      {(b.more || b.page > 1) && (
-        <nav className="flex gap-3 flex-wrap items-baseline justify-center text-[13.5px]" aria-label="Pages">
-          <span className="text-ink-2">Jobs {(b.page - 1) * b.pageSize + 1}–{(b.page - 1) * b.pageSize + b.heldCount + b.issuedCount}, soonest deadline first{b.more && " · narrow by state, field, company or dates, or"}</span>
-          {b.page > 1 && <Link href={`${workHref(sp)}${workHref(sp).includes("?") ? "&" : "?"}page=${b.page - 1}`} className="underline font-semibold">← Earlier page</Link>}
-          {b.more && <Link href={`${workHref(sp)}${workHref(sp).includes("?") ? "&" : "?"}page=${b.page + 1}`} className="underline font-semibold">Next {b.pageSize} jobs →</Link>}
-        </nav>
-      )}
+      {/* a band opened on its own pages through every job in it; the export carries every row (P2-15, 25 F-2) */}
+      {b.band && (b.more || b.page > 1) && (() => {
+        const here = workHref(sp, { side: b.side }); const at = (n: number) => `${here}${here.includes("?") ? "&" : "?"}page=${n}`;
+        const shown = b.groups[0]?.rows.length ?? 0;
+        return (
+          <nav className="flex gap-3 flex-wrap items-baseline justify-center text-[13.5px]" aria-label="Pages">
+            <span className="text-ink-2">Jobs {(b.page - 1) * b.pageSize + 1}–{(b.page - 1) * b.pageSize + shown} of {b.counts[b.band]}, waiting on you first, then soonest deadline</span>
+            {b.page > 1 && <Link href={at(b.page - 1)} className="underline font-semibold">← Earlier page</Link>}
+            {b.more && <Link href={at(b.page + 1)} className="underline font-semibold">Next {b.pageSize} jobs →</Link>}
+          </nav>
+        );
+      })()}
       <Closing s={b.standing} />
     </div>
   );

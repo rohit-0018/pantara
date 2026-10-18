@@ -1,7 +1,7 @@
 // The Market, ported from the prototype (legacy/src/app/market/page.tsx): the door with what is open and where, the held work past its
 // date, Matched to you, the filter bar, the wall and what is withheld. Public: a stranger reads the same page and is asked to join to act.
 import { DEFAULT_FMT } from "@/core/when";
-import { typicalPrice } from "@/modules/prices/queries";
+import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { toMinor, CURRENCIES } from "@/core/money";
@@ -49,9 +49,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     actor?.companyId && !filtered && !sp.cursor ? market({ fits: true, sort: "deadline", limit: 6 }, actor).then((p) => p.rows) : [],
   ]);
   // what the field typically pays, next to the job (SPEC §The market · 5): one figure per field and currency on this page
-  const typical = new Map<string, Awaited<ReturnType<typeof typicalPrice>>>();
-  for (const key of new Set([...page.rows, ...matched].map((j) => `${j.field_id}:${j.currency}`))) { const [f, c] = key.split(":"); typical.set(key, await typicalPrice(f!, null, c)); }
-  const facts = await cardFacts([...new Set([...page.rows, ...matched].map((j) => j.id))], actor);
+  // read once for every field and currency, a minute at a time, with no viewer: the same figure typicalPrice(field, null, currency) says (25 F-7)
+  const [all, facts] = await Promise.all([typicalPrices(), cardFacts([...new Set([...page.rows, ...matched].map((j) => j.id))], actor)]);
+  const typical = new Map<string, Typical>();
+  for (const key of new Set([...page.rows, ...matched].map((j) => `${j.field_id}:${j.currency}`))) typical.set(key, all.get(key) ?? noTypical(key.split(":")[1]!));
   const solids = new Map(fields.map((f) => [f.id, f.hue_solid]));
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); return `/market?${u}`; };
   const tz = actor?.settings ?? DEFAULT_FMT;
