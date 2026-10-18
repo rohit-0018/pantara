@@ -17,6 +17,12 @@ export function toMinor(text: string): bigint | null {
   return whole * 100n + frac;
 }
 
+/** Minor units as a plain decimal for a form field, a URL or a rail's words: 125050n → "1250.50". Exact for any bigint (26 Q-32). */
+export function toDecimalString(minor: bigint | number | string): string {
+  const n = BigInt(minor); const abs = n < 0n ? -n : n;
+  return `${n < 0n ? "-" : ""}${abs / 100n}.${(abs % 100n).toString().padStart(2, "0")}`;
+}
+
 export function fmt(minor: bigint | number | string, currency: string): string {
   const n = BigInt(minor);
   const neg = n < 0n;

@@ -17,12 +17,13 @@ import { WhyNot } from "@/ui/WhyNot";
 import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
 import { unsaveJobAction, deleteSearchAction } from "@/app/_actions/jobs";
 import { marketHref } from "@/modules/jobs/search-href";
+import { fmt } from "@/core/money";
 
 export const metadata = { title: "Saved" };
 
 type Params = Record<string, string>;
 // a price range is read in one currency: the one it was saved with, pounds for a search saved before it kept one (as the Market reads it)
-const money = (minor: string, cur: string | undefined) => `${cur ?? "GBP"} ${(Number(minor) / 100).toLocaleString("en-GB")}`;
+const money = (minor: string, cur: string | undefined) => fmt(minor, cur ?? "GBP"); // £1,250, as every other screen says it (26 Q-32)
 
 /** A saved search in words, one chip per filter. */
 const describe = (p: Params, fieldName: (id: string) => string) => [p.q && `“${p.q}”`, p.field && fieldName(p.field), p.state && p.state !== "open" && p.state, p.priceMin && `from ${money(p.priceMin, p.currency)}`, p.priceMax && `up to ${money(p.priceMax, p.currency)}`, !p.priceMin && !p.priceMax && p.currency && `in ${p.currency}`, p.paymentKind && `paid in ${p.paymentKind === "usdc" ? "USDC" : "bank or card"}`, p.dueBefore && `due by ${p.dueBefore}`].filter((x): x is string => !!x);

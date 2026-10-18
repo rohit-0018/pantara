@@ -5,7 +5,7 @@
 import { useCallback, useRef, useState } from "react";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { Field, Input, Textarea, Select } from "@/ui/prim";
-import { CURRENCIES, fmt } from "@/core/money";
+import { CURRENCIES, fmt, toDecimalString } from "@/core/money";
 import type { Hue } from "@/ui/proto";
 import type { FormValues } from "../JobForm";
 import type { TypicalRow } from "../../queries";
@@ -108,7 +108,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             {!t ? <span>Pick a field in step 1 and what that work settled at here shows up.</span>
               : t.row?.p50 ? <>
                 <span><b className="text-ink">{t.of}</b> settles at <b className="text-ink">{fmt(t.row.p50, unit)}</b> here; the middle half ran {fmt(t.row.p25!, unit)} to {fmt(t.row.p75!, unit)}, from {t.row.n} jobs.</span>
-                <button type="button" onClick={() => choose((Number(t.row!.p50) / 100).toFixed(2))} className="rounded-full bg-surface px-3.5 h-8 text-[13px] font-semibold text-ink hover:bg-line">Use {fmt(t.row.p50, unit)}</button>
+                <button type="button" onClick={() => choose(toDecimalString(t.row!.p50!))} className="rounded-full bg-surface px-3.5 h-8 text-[13px] font-semibold text-ink hover:bg-line">Use {fmt(t.row.p50, unit)}</button>
               </> : <span>Too few settled {t.of} jobs in {unit} to suggest a price ({t.row?.n ?? 0} so far). Price it as you would quote it.</span>}
           </div>
         </Step>

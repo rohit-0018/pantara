@@ -6,7 +6,7 @@
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { fmt } from "@/core/money";
+import { fmt, toDecimalString } from "@/core/money";
 import { PHASES, PHASE_WORDS, type Phase } from "@/core/engine/cut";
 import { FieldMark, H, Money } from "@/ui/proto";
 import { Input, Select, Textarea } from "@/ui/prim";
@@ -88,7 +88,7 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
       {editable ? (
         <div className="grid gap-1">
           <div className="flex items-center gap-2">
-            <Input name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? (Number(r.price) / 100).toFixed(2) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-[130px]" />
+            <Input name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toDecimalString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-[130px]" />
             <span className="font-mono text-[11.5px] text-ink-3">{r.currency}</span>
           </div>
           {priced && <SampleLine priced={priced} currency={r.currency} fieldName={f?.name ?? r.fieldId} />}

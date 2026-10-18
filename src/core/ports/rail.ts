@@ -2,6 +2,7 @@
 // `stripe` is Stripe Connect through the REST API (no SDK) in test mode until the client's account exists.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../env";
+import { toDecimalString } from "../money";
 
 export type RailHold = { id: string; amount: bigint; currency: string; jobCode: string; payerCompanyId: string; payeeCompanyId: string | null; railRef: string | null };
 export type RailResult =
@@ -39,7 +40,7 @@ export const usdcRail: PaymentRail = {
   name: "usdc",
   async createHold(h) {
     const ref = h.railRef ?? `PT-${h.jobCode}-${h.id.slice(-4).toUpperCase()}`;
-    return { status: "needs_operator", ref, says: `Send ${(Number(h.amount) / 100).toFixed(2)} USDC with memo ${ref}. An operator confirms the transfer by its hash when it arrives.` };
+    return { status: "needs_operator", ref, says: `Send ${toDecimalString(h.amount)} USDC with memo ${ref}. An operator confirms the transfer by its hash when it arrives.` };
   },
   async release() { return { status: "needs_operator", says: "An operator sends the USDC and records the transaction hash." }; },
   async refund() { return { status: "needs_operator", says: "An operator returns the USDC and records the transaction hash." }; },

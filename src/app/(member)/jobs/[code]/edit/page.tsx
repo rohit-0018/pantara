@@ -12,6 +12,7 @@ import { PRoom } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { editAction } from "@/app/_actions/jobs";
 import { STATE_LABEL } from "@/modules/jobs/schema";
+import { toDecimalString } from "@/core/money";
 
 /** "Edit J-PRAAACT", not just "Pantara" (25 X-5). */
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -42,7 +43,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
       </header>
       {editable && (
         <PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
-          <JobForm action={editAction} submit="Save changes" hidden={{ jobId: job.id }} fields={fields} jobTypes={types} societies={rooms} typical={typical} code={job.code} values={{ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code, price: (Number(job.price) / 100).toFixed(2), currency: job.currency, deadline: local, criteria: job.criteria, paymentTerms: job.paymentTerms, visibility: job.visibility, societyId: job.society_id }} />
+          <JobForm action={editAction} submit="Save changes" hidden={{ jobId: job.id }} fields={fields} jobTypes={types} societies={rooms} typical={typical} code={job.code} values={{ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code, price: toDecimalString(job.price), currency: job.currency, deadline: local, criteria: job.criteria, paymentTerms: job.paymentTerms, visibility: job.visibility, societyId: job.society_id }} />
         </PRoom>
       )}
     </div>

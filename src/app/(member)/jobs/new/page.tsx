@@ -14,6 +14,7 @@ import { PRoom } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { postAction } from "@/app/_actions/jobs";
 import { readParams, uuid } from "@/core/params";
+import { toDecimalString } from "@/core/money";
 
 export const metadata = { title: "Post a job" };
 
@@ -33,7 +34,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   if (!values.currency) values.currency = actor.settings.currency; // the member's currency, from settings, unless the draft or template says otherwise
   if (sp.society && rooms.some((r) => r.id === sp.society)) { values.visibility = "society"; values.societyId = sp.society; }
   const invitee = sp.invite && /^[0-9a-f-]{36}$/.test(sp.invite) ? await companyById(sp.invite) : null; // post it to one company (SPEC §Posting · 5)
-  if (values.price && /^\d+$/.test(values.price) && template) values.price = (Number(values.price) / 100).toFixed(2);
+  if (values.price && /^\d+$/.test(values.price) && template) values.price = toDecimalString(values.price);
   return (
     <div className="grid gap-5 pt-2">
       <header className="grid gap-2 px-1">

@@ -11,8 +11,9 @@ import { emitEvent } from "@/core/events";
 import { recordFault } from "@/core/faults";
 import { isRefused } from "@/core/errors";
 import "./events";
+import { toDecimalString } from "@/core/money";
 
-const fmtMinor = (n: bigint) => (Number(n) / 100).toFixed(2);
+const fmtMinor = (n: bigint) => toDecimalString(n);
 
 registerJob("money.release", async (payload) => {
   const holdId = String(payload.holdId);
