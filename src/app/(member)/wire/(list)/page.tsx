@@ -35,7 +35,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
       {!head.ok && <WhyNot why={head.why} />}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
         <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
-          {actor.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={gate()} />}
+          {actor.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
           {rows.length === 0 ? <div className="p-5"><EmptyState title={lens.kind === "following" ? "Follow a field or a topic" : "Nothing on the Wire yet"} what={lens.kind === "following" ? "Open a field or a topic and press Follow; this view narrows to it." : "Be the first to post."} /></div> : rows.map((p, i) => {
             const rule = days.at.get(i);
             return (

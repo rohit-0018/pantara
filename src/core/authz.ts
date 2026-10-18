@@ -41,6 +41,13 @@ export const rules = {
   }) as Rule<{ personId: string; role: Role; to: Role }>,
   "session.end": (({ actor, subject }) => subject.personId === actor.personId ? true : "That session is not yours.") as Rule<{ personId: string }>,
   "operator": (({ actor }) => actor.operator ? true : "Not found.") as Rule<unknown>,
+  // ── the Wire: a restricted company is told it "cannot post jobs or Wire posts", so posts, replies, quotes and offers stop (27 S-5) ──
+  "feed.post": (({ actor }) => {
+    if (!actor.companyId) return "Pick a company first.";
+    if (!roleAtLeast(actor, "manager")) return "A viewer reads; ask an owner or a manager to act for the company.";
+    if (actor.companyState === "restricted") return `Your company is restricted: ${stateReason(actor)}. Posting to the Wire is off until an operator lifts it; appeal from Help.`;
+    return true;
+  }) as Rule<unknown>,
   // ── jobs (SPEC §Posting · 1, §A job · 9, U1) ──
   "job.post": (({ actor }) => {
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can post work.";

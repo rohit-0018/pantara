@@ -38,6 +38,8 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 }) {
   const can = allowed(actor, "company.act", null);
   const gate = can.ok || !quiet ? can : { ok: false as const, why: "" };
+  const pg = allowed(actor, "feed.post", null); // posting, quoting and offering: off for a restricted company (27 S-5)
+  const postGate = !gate.ok ? gate : pg.ok || !quiet ? pg : { ok: false as const, why: "" };
   const mine = !!actor?.companyId && actor.companyId === p.company_id;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const fieldHue = p.field_name && p.hue_room && p.hue_deep ? { room: p.hue_room, deep: p.hue_deep } : null;
@@ -105,14 +107,14 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             {actor?.companyId && (p.liked
               ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
               : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
-            {!full && openJob && actor?.companyId && gate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
+            {!full && openJob && actor?.companyId && postGate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
             {p.job_code && <span className="ml-auto text-[11.5px] text-ink-3">on <span className="font-mono whitespace-nowrap">{p.job_code}</span></span>}
             {/* More sits on the row with Like, not stacked under it; opened, it takes the row below (26 V-23) */}
             {full && actor?.companyId && gate.ok && (
               <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
                 <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
                 <div className="mt-2 grid gap-3 rounded-[20px] bg-paper p-4">
-                  <ActForm gate={gate} action={A.quoteAction} submit="Quote" tone="line" className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" aria-label="Your words on it" placeholder="Your words on it" className="py-2 flex-1 min-w-[180px]" maxLength={2000} required /></ActForm>
+                  <ActForm gate={postGate} action={A.quoteAction} submit="Quote" tone="line" className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" aria-label="Your words on it" placeholder="Your words on it" className="py-2 flex-1 min-w-[180px]" maxLength={2000} required /></ActForm>
                   {mine && <ActForm gate={gate} action={A.editPostAction} submit="Save edit" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Edit your post" defaultValue={p.body} className="py-2 flex-1 min-w-[180px]" maxLength={2000} /></ActForm>}
                   {mine && <ActForm gate={gate} action={A.deletePostAction} submit="Delete" tone="line" className={flat} confirm={p.parent_id ? "Delete this reply? It reads as removed under the post." : "Delete this post? Its replies stay under a note that it was removed, and it takes no new ones."} /* asks first (25 T-9) */><input type="hidden" name="postId" value={p.id} /></ActForm>}
                   {!mine && <ActForm gate={gate} action={A.reportPostAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="reason" aria-label="Reason" placeholder="Why you are reporting it" className="py-2 flex-1 min-w-[140px]" required minLength={3} maxLength={1000} /* the act's cap (25 T-8) */ /></ActForm>}
@@ -124,7 +126,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
         {full && !p.tombstone && actor?.companyId && (
           <div className="grid gap-3 pt-1">
-            {openJob && (gate.ok || gate.why) && <div id="offer" className="rounded-[20px] bg-held-room p-4 scroll-mt-20"><ActForm gate={gate} action={A.offerAction} submit="Offer to fill it" tone="brand" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Your offer" placeholder="Your offer: what you would do, by when" className="py-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[180px] bg-surface" maxLength={1000} required /></ActForm></div>}
+            {openJob && (postGate.ok || postGate.why) && <div id="offer" className="rounded-[20px] bg-held-room p-4 scroll-mt-20"><ActForm gate={postGate} action={A.offerAction} submit="Offer to fill it" tone="brand" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Your offer" placeholder="Your offer: what you would do, by when" className="py-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[180px] bg-surface" maxLength={1000} required /></ActForm></div>}
             {!gate.ok && gate.why && <WhyNot why={gate.why} />}
           </div>
         )}
