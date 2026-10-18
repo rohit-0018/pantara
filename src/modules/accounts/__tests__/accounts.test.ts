@@ -528,6 +528,11 @@ describe("export and deletion", () => {
     await runOnce(10_000, "test");
     const ex2 = await db().selectFrom("data_exports").select(["state", "file_id"]).where("person_id", "=", a.personId).orderBy("requested_at", "desc").executeTakeFirstOrThrow();
     expect(ex2.state).toBe("done"); expect(ex2.file_id).not.toBeNull();
+    // the file carries what the person did on the company's work too (26 C-28)
+    const { storage } = await import("@/core/ports/storage");
+    const f = await db().selectFrom("files").select("storage_key").where("id", "=", ex2.file_id!).executeTakeFirstOrThrow();
+    const file = JSON.parse((await storage().get(f.storage_key)).toString()) as { tables: Record<string, unknown[]> };
+    expect(Object.keys(file.tables)).toEqual(expect.arrayContaining(["counter_offers", "confirmations", "job_questions", "vouches", "jobs_acted_on"]));
     expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
     // the cancelled deletion did nothing; a new one runs once its grace period is over
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");

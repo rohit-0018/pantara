@@ -15,6 +15,11 @@ const TABLES: { table: string; col: string }[] = [
   { table: "notification_prefs", col: "person_id" }, { table: "memberships", col: "person_id" }, { table: "events", col: "actor_person_id" },
   { table: "identity_checks", col: "person_id" }, { table: "messages", col: "person_id" }, { table: "posts", col: "person_id" }, { table: "support_tickets", col: "person_id" },
   { table: "price_views", col: "person_id" }, { table: "saved_jobs", col: "person_id" }, { table: "data_exports", col: "person_id" }, { table: "files", col: "owner_person_id" },
+  // what the person did on the company's work, by their own hand (26 C-28; SPEC L16 "everything the platform holds about them")
+  { table: "counter_offers", col: "by_person_id" }, { table: "confirmations", col: "by_person_id" }, { table: "criterion_ticks", col: "by_person_id" },
+  { table: "job_questions", col: "asked_by_person_id" }, { table: "job_drafts", col: "person_id" }, { table: "vouches", col: "offered_by_person_id" },
+  { table: "studio_plans", col: "person_id" }, { table: "assistant_threads", col: "person_id" }, { table: "saved_searches", col: "person_id" }, { table: "price_alerts", col: "person_id" },
+  { table: "appeals", col: "by_person_id" }, { table: "reports", col: "by_person_id" },
 ];
 
 registerJob("accounts.export", async (payload) => {
@@ -27,6 +32,10 @@ registerJob("accounts.export", async (payload) => {
       const rows = await db().selectFrom(t.table as "persons").selectAll().where(t.col as "id", "=", personId).execute();
       out[t.table] = rows.map((r) => { const { password_hash: _p, totp_secret_enc: _t, token_hash: _k, ...rest } = r as Record<string, unknown>; return rest; });
     }
+    // the jobs the person acted on (posted, took, delivered, ticked…), as the job reads: the rows themselves stay the company's record
+    const acted = await db().selectFrom("jobs").select(["jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.confirmed_at"])
+      .where("jobs.id", "in", db().selectFrom("events").select("subject_id").where("subject_type", "=", "job").where("actor_person_id", "=", personId)).execute();
+    out.jobs_acted_on = acted.map((j) => ({ ...j, price: String(j.price) }));
     const body = Buffer.from(JSON.stringify({ exportedAt: new Date().toISOString(), personId, tables: out }, null, 2));
     const key = `exports/${personId}/${exportId}.json`;
     await storage().put(key, body, "application/json");
