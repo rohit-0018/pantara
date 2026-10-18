@@ -1,0 +1,68 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { toolByName } from "../tools";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
+import type { Actor } from "@/core/session";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name: string) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
+async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>) {
+  const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  return j;
+}
+const run = async (tool: string, input: Record<string, unknown>, actor: Actor) => toolByName(tool)!.run(input, actor);
+
+describe("the assistant tells only what the record shows the asker", () => {
+  it("company, compare and suppliers follow field visibility and the score audience; a company that left the directory is not suggested (P1-1, P1-3, P4-2)", async () => {
+    await fields();
+    const tag = `av${Date.now().toString(36)}`;
+    const poster = await company(`${tag} Poster`); const subject = await company(`${tag} Subject`); const third = await company(`${tag} Third`);
+    await settle(poster, subject);
+    await db().updateTable("companies").set({ score: 71, score_audience: "counterparties", trade: "Auditor", location: "Lisbon" }).where("id", "=", subject.co.id).execute();
+    await db().insertInto("record_visibility").values({ company_id: subject.co.id, field: "location", audience: "counterparties" }).execute();
+
+    const toThird = await run("company", { handle: subject.co.handle }, third.actor);
+    expect(toThird.text).toContain(`${tag} Subject`); expect(toThird.text).toContain("Auditor");
+    expect(toThird.text).not.toContain("score"); expect(toThird.text).not.toContain("Lisbon");
+    const toPoster = await run("company", { handle: subject.co.handle }, poster.actor); // a counterparty: both sides ticked
+    expect(toPoster.text).toContain("score 71"); expect(toPoster.text).toContain("Lisbon");
+    const cmp = await run("compare", { a: subject.co.handle, b: poster.co.handle }, third.actor);
+    expect(cmp.text).not.toContain("score 71"); expect(cmp.text).not.toContain("Lisbon");
+
+    const sup = await run("suppliers_for_field", { field: "PR" }, third.actor);
+    expect(sup.text).toContain(`${tag} Subject`); expect(sup.text).not.toContain("score 71");
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", subject.co.id).execute();
+    expect((await run("suppliers_for_field", { field: "PR" }, third.actor)).text).not.toContain(`${tag} Subject`);
+  });
+
+  it("job status tells the hold and its amount to the two sides only (P4-1)", async () => {
+    await fields();
+    const poster = await company("Poster"); const holder = await company("Holder"); const third = await company("Third");
+    const j = await settle(poster, holder);
+    await db().insertInto("holds").values({ id: uuidv7(), job_id: j.jobId, payer_company_id: poster.co.id, payee_company_id: holder.co.id, amount: 98765, currency: "GBP", rail: "manual", state: "held" }).execute();
+    expect((await run("job_status", { code: j.code }, poster.actor)).text).toContain("held");
+    expect((await run("job_status", { code: j.code }, holder.actor)).text).toContain("987.65");
+    const told = (await run("job_status", { code: j.code }, third.actor)).text;
+    expect(told).toContain(j.code); expect(told).not.toContain("987.65"); expect(told).not.toMatch(/\bheld\b|pending/);
+  });
+
+  it("price sources never name a direct job to a company that is not on it (P4-3)", async () => {
+    await fields();
+    const poster = await company("Poster"); const holder = await company("Holder"); const third = await company("Third");
+    const code = `J-D${uuidv7().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`;
+    await db().insertInto("jobs").values({ id: uuidv7(), code, company_id: poster.co.id, holder_company_id: holder.co.id, title: "Private work", field_id: "PR", price: 5000, currency: "GBP", state: "confirmed", direct: true, visibility: "members", posted_at: new Date(Date.now() - 86400_000), accepted_at: new Date(Date.now() - 3600_000), confirmed_at: new Date() }).execute();
+    const codes = (r: { sources: { label: string }[] }) => r.sources.map((s) => s.label);
+    expect(codes(await run("market_prices", { field: "PR" }, poster.actor))).toContain(code);
+    expect(codes(await run("market_prices", { field: "PR" }, third.actor))).not.toContain(code);
+    expect(codes(await run("compare_periods", { field: "PR", daysA: 30, daysB: 90 }, third.actor))).not.toContain(code);
+  });
+});
