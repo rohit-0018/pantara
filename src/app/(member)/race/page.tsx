@@ -13,7 +13,7 @@ export const metadata = { title: "The Race" };
 export default async function Race({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
-  const r = await raceBoard(actor?.companyId ?? null);
+  const r = await raceBoard(actor);
   const board = BOARDS.find((b) => b.id === (isBoard(sp.b) ? sp.b : "height"))!; // an unknown board reads Height, never a crash
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
