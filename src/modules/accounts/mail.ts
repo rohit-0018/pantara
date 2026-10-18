@@ -35,10 +35,18 @@ registerTemplate("signin-2fa-code", (d) => ({
 
 // the old address can no longer reset the password (/forgot finds nothing there), so the way back is a one-time link kept with the change:
 // it puts this address back, ends every session and asks for a new password through /forgot (26 N-4)
+// the token is a credential: encrypted in the outbox and dropped once sent (28 K-5). The link asks for a password the account had, so the
+// old mailbox alone cannot take the account back (28 K-1)
 registerTemplate("email-change-notice", (d) => ({
   subject: "Your Pantara address was changed",
-  text: `Your Pantara account now uses ${d.newEmail}.\n\nIf that was you, nothing to do.\n\nIf it was not you, open this link within ${d.days ?? 7} days: ${base()}/undo-email/${d.token}\nIt puts this address back on the account, signs every device out and stops the current password, so you can set a new one from this address. If the link has expired, reach support from ${base()}/help and quote reference ${d.ref ?? "—"}.`,
-}));
+  text: `Your Pantara account now uses ${d.newEmail}.\n\nIf that was you, nothing to do.\n\nIf it was not you, open this link within ${d.days ?? 7} days: ${base()}/undo-email/${d.token}\nWith your password (the one you had before the change is fine) it puts this address back on the account, signs every device out and stops the current password, so you can set a new one from this address. If the link has expired, or you do not know a password, reach support from ${base()}/help and quote reference ${d.ref ?? "—"}.`,
+}), { secrets: ["token"] });
+
+// told to the address the change moved to, when the old address takes the account back (28 K-1): if that was not the owner, support reverses it
+registerTemplate("email-change-undone", (d) => ({
+  subject: "Your Pantara address change was undone",
+  text: `The address on your Pantara account was put back to ${d.oldEmail} from the link mailed there, with the account's password. Every device was signed out and the password stopped.\n\nIf that was you, nothing to do. If it was not, reach support from ${base()}/help right away and quote reference ${d.ref ?? "—"}.`,
+}), { footer: () => "You get this because this address was on a Pantara account until a moment ago." });
 
 registerTemplate("new-device", (d) => ({
   subject: "A new sign-in to Pantara",

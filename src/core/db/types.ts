@@ -485,6 +485,7 @@ export interface Jobs {
   description: Generated<string>;
   direct: Generated<boolean>;
   field_id: string;
+  handed_on_at: Timestamp | null;
   holder_company_id: string | null;
   id: string;
   job_type_code: string | null;
@@ -607,6 +608,7 @@ export interface EmailReverts {
   event_id: string | null;
   expires_at: Timestamp;
   id: string;
+  misses: Generated<number>;
   new_email: string;
   old_email: string;
   person_id: string;
@@ -672,6 +674,13 @@ export interface PairAccess {
   company_b: string;
   opened_by: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface PasswordHistory {
+  id: string;
+  password_hash: string;
+  person_id: string;
+  replaced_at: Generated<Timestamp>;
 }
 
 export interface Payments {
@@ -1073,6 +1082,7 @@ export interface SocietyInvites {
   decided_by: string | null;
   id: string;
   invited_by: string;
+  readmit: Generated<boolean>;
   society_id: string;
   state: Generated<string>;
 }
@@ -1250,6 +1260,7 @@ export interface DB {
   pair_access: PairAccess;
   payments: Payments;
   payout_destinations: PayoutDestinations;
+  password_history: PasswordHistory;
   payouts: Payouts;
   persons: Persons;
   plans: Plans;

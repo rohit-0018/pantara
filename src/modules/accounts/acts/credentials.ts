@@ -2,9 +2,11 @@
 // SPEC §Account · 8 (change email, re-verify), §Settings · 2 (password, second factor), U2 (recovery codes)
 import "../mail";
 import { z } from "zod";
+import { sql } from "kysely";
 import { Secret, TOTP } from "otpauth";
 import { randomBytes } from "node:crypto";
 import { defineAct, did } from "@/core/act";
+import { db } from "@/core/db/client";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { within } from "@/core/rate";
@@ -31,6 +33,7 @@ export const changePassword = defineAct({
     may(actor, "person.self", null);
     await checkPassword(tx, actor.personId, input.current);
     if (isWeakPassword(input.next)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
+    await rememberPassword(tx, actor.personId); // the undo window still accepts it (28 K-1)
     await tx.updateTable("persons").set({ password_hash: await hashPassword(input.next) }).where("id", "=", actor.personId).execute();
     await revokeAllSessions(tx, actor.personId, "password changed", actor.sessionId);
     const ev = await emit({ name: "password.changed", subjectType: "person", subjectId: actor.personId });
@@ -123,14 +126,40 @@ export const cancelEmailChange = defineAct({
 
 /** How long the old address's "this wasn't me" link works (26 N-4). */
 export const UNDO_DAYS = 7;
+/** Wrong passwords one "this wasn't me" link takes before it is spent and only support can help (28 K-1). */
+export const UNDO_MISSES = 5;
 
-/** "This wasn't me": the one-time link mailed to the old address. It puts that address back, ends every session, stops the password (it is
- *  set again through /forgot, which now reaches the owner), and turns off a second factor turned on in the days around the change, which
- *  would otherwise lock the owner out of their own reset (26 N-4). Open to anybody holding the link: the link is the proof. */
+/** A password about to be replaced is kept, hashed, for the undo window: "this wasn't me" accepts any password the account had from
+ *  UNDO_DAYS before the change onward, so an owner whose password an intruder changed still has one that works (28 K-1). */
+export async function rememberPassword(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string) {
+  await tx.insertInto("password_history").columns(["id", "person_id", "password_hash"]).expression(
+    tx.selectFrom("persons").select([sql<string>`${uuidv7()}::uuid`.as("id"), "id as person_id", "password_hash"]).where("id", "=", personId).where("password_hash", "like", "scrypt$%")).execute();
+}
+
+/** "This wasn't me": the one-time link mailed to the old address after an address change (26 N-4), hardened in 28 K-1.
+ *
+ *  Threat model. Two people can hold that link, and the act cannot tell which:
+ *  (a) the owner, after an intruder who had the password (changeEmail asks for it) moved the account to the intruder's address, perhaps
+ *      also changing the password and turning on a second factor of the intruder's own;
+ *  (b) an intruder who reads the OLD mailbox (a lost job address, a shared inbox, a re-registered domain), after the owner moved away from
+ *      it on purpose.
+ *  Before K-1 the link alone was enough: in (b) it put the address back, stopped the owner's password, removed a second factor turned on
+ *  after the change, and /forgot then mailed the reset code to the intruder: a takeover in two clicks.
+ *
+ *  So the link now also asks for a password the account had at any time from UNDO_DAYS before the change up to now (the current one, or
+ *  one a change or reset replaced since: password_history). In (a) the owner knows one: the intruder needed the owner's password to change
+ *  the address, and a password the intruder set later does not hide the earlier one. In (b) the mailbox reader knows none. Wrong guesses
+ *  are rate-limited and the fifth spends the link. With the proof, the act puts the old address back, ends every session, stops the
+ *  password (in (a) the intruder knows it) so a new one is set from /forgot, and tells the address it moved from, which can ask support
+ *  to reverse it. It NEVER touches the second factor: in (a) a factor the intruder added keeps the intruder out as well (the password is
+ *  stopped and /forgot reaches the owner), and support removes it after checking; in (b), even against someone holding the old mailbox
+ *  AND an old password, the owner's factor still stands between them and the account. Residual risk, accepted: the old mailbox plus a
+ *  password the account had in the window, with no second factor on, is treated as the owner; the new address is mailed at once. */
 export const undoEmailChange = defineAct({
   name: "accounts.undoEmailChange",
-  input: z.object({ token: z.string().min(16).max(200) }),
+  input: z.object({ token: z.string().min(16).max(200), password: z.string().min(1, "Enter your password: the one you have now, or the one you had before the change.").max(200) }),
   requires: "none",
+  rate: { gate: "undo.email", subject: (i) => sha256(i.token) },
   async run({ input, tx, emit }) {
     const r = await tx.selectFrom("email_reverts").selectAll().where("token_hash", "=", sha256(input.token)).forUpdate().executeTakeFirst();
     if (!r || r.used_at) throw new Refused("That link was already used or is not right. Reach support from Help if your account is still not yours.", "gone");
@@ -138,18 +167,33 @@ export const undoEmailChange = defineAct({
     if (new Date(r.expires_at) < new Date()) throw new Refused(`That link has expired. Reach support from Help and quote ${ref}.`, "expired");
     const other = await tx.selectFrom("persons").select("id").where("email", "=", r.old_email).where("id", "<>", r.person_id).executeTakeFirst();
     if (other) throw new Refused(`That address is on another account now, so it cannot be put back here. Reach support from Help and quote ${ref}.`, "taken");
-    const p = await tx.selectFrom("persons").select(["totp_enabled_at"]).where("id", "=", r.person_id).executeTakeFirstOrThrow();
-    const lockedBy2fa = !!p.totp_enabled_at && new Date(p.totp_enabled_at).getTime() >= new Date(r.created_at).getTime() - UNDO_DAYS * 86400_000;
-    await tx.updateTable("persons").set({ email: r.old_email, email_pending: null, password_hash: `stopped$${r.id}`, ...(lockedBy2fa ? { totp_secret_enc: null, totp_enabled_at: null } : {}) }).where("id", "=", r.person_id).execute();
-    if (lockedBy2fa) await tx.deleteFrom("recovery_codes").where("person_id", "=", r.person_id).execute();
+    const p = await tx.selectFrom("persons").select(["password_hash", "totp_enabled_at"]).where("id", "=", r.person_id).executeTakeFirstOrThrow();
+    const since = new Date(new Date(r.created_at).getTime() - UNDO_DAYS * 86400_000);
+    const had = await tx.selectFrom("password_history").select("password_hash").where("person_id", "=", r.person_id).where("replaced_at", ">=", since).orderBy("replaced_at", "desc").limit(20).execute();
+    let proven = false;
+    for (const h of [p.password_hash, ...had.map((x) => x.password_hash)]) if (await verifyPassword(input.password, h)) { proven = true; break; }
+    if (!proven) {
+      const left = UNDO_MISSES - r.misses - 1;
+      throw new Refused(left > 0 ? `That is not a password this account had. Use the one you have now, or the one you had before the change (${left} ${left === 1 ? "try" : "tries"} left).` : `That is not a password this account had, and this link is now spent. Reach support from Help and quote ${ref}.`, "wrong-password", { afterRollback: () => countUndoMiss(r.id) });
+    }
+    await rememberPassword(tx, r.person_id);
+    await tx.updateTable("persons").set({ email: r.old_email, email_pending: null, password_hash: `stopped$${r.id}` }).where("id", "=", r.person_id).execute();
     await tx.updateTable("email_reverts").set({ used_at: new Date() }).where("person_id", "=", r.person_id).where("used_at", "is", null).execute(); // every open link for it ends
     await tx.updateTable("email_codes").set({ used_at: new Date() }).where("person_id", "=", r.person_id).where("used_at", "is", null).execute();
     await revokeAllSessions(tx, r.person_id, "address change undone from the old address");
-    const ev = await emit({ name: "email.change_undone", subjectType: "person", subjectId: r.person_id, data: { revertId: r.id, secondFactorOff: lockedBy2fa } });
-    await notify(tx, { personId: r.person_id, category: "security", kind: "security.email_restored", title: "Your Pantara address was put back", body: `The account uses ${r.old_email} again. Every device was signed out and the password stopped; set a new one from /forgot.${lockedBy2fa ? " The second factor turned on near the change is off." : ""}`, href: "/settings#security", eventId: ev.id });
-    return did(`Done. The account uses ${r.old_email} again and every device is signed out. Set a new password now: a reset code goes to that address.`, { href: "/forgot" });
+    const factor = !!p.totp_enabled_at;
+    const ev = await emit({ name: "email.change_undone", subjectType: "person", subjectId: r.person_id, data: { revertId: r.id, from: r.new_email, to: r.old_email, secondFactorKept: factor } });
+    const kept = factor ? ` The second factor stays on; if it is not yours, reach support from Help and quote ${ref}.` : "";
+    await notify(tx, { personId: r.person_id, category: "security", kind: "security.email_restored", title: "Your Pantara address was put back", body: `The account uses ${r.old_email} again. Every device was signed out and the password stopped; set a new one from /forgot.${kept}`, href: "/settings#security", eventId: ev.id });
+    await queueMail(tx, { to: r.new_email, template: "email-change-undone", data: { oldEmail: r.old_email, ref } }); // the other side hears, and can go to support
+    return did(`Done. The account uses ${r.old_email} again and every device is signed out. Set a new password now: a reset code goes to that address.${kept}`, { href: "/forgot" });
   },
 });
+
+/** A wrong password on a "this wasn't me" link, counted after the refusal rolls back; the UNDO_MISSES-th spends the link (28 K-1). */
+async function countUndoMiss(revertId: string) {
+  await db().updateTable("email_reverts").set({ misses: sql`misses + 1`, used_at: sql`case when misses + 1 >= ${UNDO_MISSES} then now() else used_at end` }).where("id", "=", revertId).execute();
+}
 
 export const enable2fa = defineAct({
   name: "accounts.enable2fa",

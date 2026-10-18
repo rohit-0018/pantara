@@ -8,6 +8,7 @@ import { revokeAllSessions } from "@/core/session";
 import { notify } from "@/core/notify";
 import { RequestResetInput, ResetInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
+import { rememberPassword } from "./credentials";
 
 const SAME_ANSWER = "If that address has an account, a code is on its way.";
 
@@ -39,6 +40,7 @@ export const resetPassword = defineAct({
     if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     if (!person) throw new Refused("That code is not right.", "wrong-code");
     await spendCode(tx, person.id, "reset", input.code);
+    await rememberPassword(tx, person.id); // the undo window still accepts the one replaced (28 K-1)
     await tx.updateTable("persons").set({ password_hash: await hashPassword(input.password), verified_at: person.verified_at ?? new Date() }).where("id", "=", person.id).execute();
     await revokeAllSessions(tx, person.id, "password reset");
     const ev = await emit({ name: "password.reset", subjectType: "person", subjectId: person.id });

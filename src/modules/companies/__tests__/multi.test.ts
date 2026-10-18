@@ -69,6 +69,23 @@ describe("a form carries the company it was drawn for (27 P-1, P-2)", () => {
   });
 });
 
+describe("the refusal names only a company the person sat on (28 K-4)", () => {
+  it("an id of a company the person never joined (closed, or a person's own account) is said as another company", async () => {
+    const { beta, s, B } = await twoCompanies();
+    const stranger = await makeCompany((await makePerson()).id, { name: `Hidden Closed Co ${uuidv7().slice(-6)}` });
+    await db().updateTable("companies").set({ state: "closed" }).where("id", "=", stranger.id).execute();
+    const onA = (await actorForToken(s.token))!;
+    expect((await switchCompany({ companyId: beta.id }, { actor: onA })).ok).toBe(true);
+    const onB = (await actorForToken(s.token))!;
+    sent(stranger.id);
+    const out = await updateCompany({ trade: "Probe" }, { actor: onB });
+    expect(out).toEqual({ ok: false, refused: true, code: "company-changed", says: `This page was opened for another company; you are now acting as ${B}. Reload the page to continue as ${B}, or switch back.` });
+    expect(JSON.stringify(out)).not.toContain("Hidden Closed Co");
+    sent(uuidv7()); // no such company at all reads the same
+    expect(await updateCompany({ trade: "Probe" }, { actor: onB })).toEqual(out);
+  });
+});
+
 describe("leaving a company (27 P-3)", () => {
   it("a manager leaves; the owners hear it; the device moves to the next company; with nothing left the person stays signed in on none", async () => {
     const { owner, multi, alpha, beta, s, A, B } = await twoCompanies();

@@ -6,8 +6,8 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Frame-Options", value: "DENY" },
-  // the Content-Security-Policy is written per request by src/proxy.ts, with a nonce for scripts (25 I-2); the paths the proxy skips
-  // (built JS and CSS, fonts, images by extension) are Next's own static files and run nothing
+  // the Content-Security-Policy is written per request by src/proxy.ts, with a nonce for scripts (25 I-2); the only paths the proxy skips
+  // are Next's own built files under /_next/static and /_next/image, which run nothing; an app address ending in .png gets the CSP (28 K-3)
 ];
 
 const nextConfig: NextConfig = {

@@ -10,7 +10,7 @@ import { post, withdraw, repost } from "../acts/post";
 import { create as createProject, setDependency } from "@/modules/projects/acts/project";
 import { projectByCode } from "@/modules/projects/queries";
 import { accept, counterOffer, decideCounterOffer, invite } from "../acts/accept";
-import { takeBack, deliver, confirm } from "../acts/move";
+import { takeBack, deliver, confirm, proposeHandOn, decideHandOn, respondToHandOn } from "../acts/move";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { computeScore } from "@/modules/records/score";
@@ -103,6 +103,43 @@ describe("overdue taken work (27 S-2)", () => {
     const ev = await db().selectFrom("events").select("data").where("subject_id", "=", j.jobId).where("name", "=", "job.handed_back").executeTakeFirstOrThrow();
     expect(ev.data).toMatchObject({ takenBack: true, overdue: false, beforeDelivery: true });
     expect((await db().selectFrom("holds").select("state").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("cancelled");
+  });
+});
+
+describe("a job handed on starts the take-back clock again (28 K-6)", () => {
+  async function handedOn() {
+    await fields();
+    const poster = await company(); const first = await company(); const next = await company();
+    const j = await taken(poster.actor, first.actor);
+    await dueAgo(j.jobId, (OVERDUE_GRACE_DAYS + 1) * DAY); // overdue, past the grace, before the hand-on
+    const h = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: next.co.id, reason: "We are out of hands" }, { actor: first.actor })) as { handOnId: string };
+    shows(await decideHandOn({ handOnId: h.handOnId, decision: "agree" }, { actor: poster.actor }));
+    shows(await respondToHandOn({ handOnId: h.handOnId, decision: "accept" }, { actor: next.actor }));
+    return { poster, next, j };
+  }
+  const handedAgo = (jobId: string, ms: number) => db().updateTable("jobs").set({ handed_on_at: new Date(Date.now() - ms) }).where("id", "=", jobId).execute();
+
+  it("an overdue job just handed on cannot be taken back until the grace after the hand-on; then it can, as a failure for the new holder", async () => {
+    const { poster, next, j } = await handedOn();
+    expect((await db().selectFrom("jobs").select("handed_on_at").where("id", "=", j.jobId).executeTakeFirstOrThrow()).handed_on_at).not.toBeNull();
+    const early = await takeBack({ jobId: j.jobId, reason: "Still nothing" }, { actor: poster.actor });
+    expect(early).toMatchObject({ ok: false, code: "not-overdue", says: expect.stringContaining(`${OVERDUE_GRACE_DAYS} days after the hand-on`) });
+    await handedAgo(j.jobId, (OVERDUE_GRACE_DAYS - 1) * DAY);
+    expect(await takeBack({ jobId: j.jobId, reason: "Still nothing" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-overdue" });
+    await handedAgo(j.jobId, (OVERDUE_GRACE_DAYS + 1) * DAY);
+    expect((await takeBack({ jobId: j.jobId, reason: "Still nothing" }, { actor: poster.actor })).ok).toBe(true);
+    const ev = await db().selectFrom("events").select("data").where("subject_id", "=", j.jobId).where("name", "=", "job.handed_back").executeTakeFirstOrThrow();
+    expect(ev.data).toMatchObject({ takenBack: true, overdue: true, holderCompanyId: next.co.id });
+  });
+
+  it("a new holder suspended minutes after taking over overdue work: the poster takes it back at once, and it is no failure for the new holder", async () => {
+    const { poster, next, j } = await handedOn();
+    const op = await operator();
+    expect((await setMemberState({ companyId: next.co.id, state: "suspended", reason: "Under review" }, { actor: op })).ok).toBe(true);
+    expect((await takeBack({ jobId: j.jobId, reason: "The holder is suspended" }, { actor: poster.actor })).ok).toBe(true);
+    const ev = await db().selectFrom("events").select("data").where("subject_id", "=", j.jobId).where("name", "=", "job.handed_back").executeTakeFirstOrThrow();
+    expect(ev.data).toMatchObject({ takenBack: true, overdue: false, beforeDelivery: true });
+    expect((await computeScore(db(), next.co.id)).components.delivery.failures).toBe(0);
   });
 });
 

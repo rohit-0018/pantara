@@ -1,5 +1,6 @@
 // The act contract: every write goes through defineAct (design/03 §The act contract, GUIDELINES §2).
 import { z } from "zod";
+import { sql } from "kysely";
 import { tx as runTx, type Tx } from "./db/client";
 import { Refused, isRefused } from "./errors";
 import { recordFault } from "./faults";
@@ -36,6 +37,9 @@ export type ActDef<I, S> = {
   input: z.ZodType<I, z.ZodTypeDef, unknown>;
   requires: Requires;
   rate?: { gate: Gate; subject?: (input: I, actor: Actor) => string | null };
+  /** Slow work on the input that needs no DB (decoding an image), done after the gates and before the transaction opens, so it never holds
+   *  a pooled connection (28 K-2). May throw Refused. */
+  prepare?: (input: I, actor: Actor) => Promise<I>;
   run: (ctx: ActContext<I>) => Promise<Did<S>>;
 };
 
@@ -103,6 +107,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     // 5. transaction
     const emitted: Emitted[] = [];
     try {
+      const ready = def.prepare ? await def.prepare(input, who) : input;
       const result = await runTx(async (t) => {
         const emit = async (e: EventInput) => {
           const ev = await writeEvent(t, actor, e, requestId, emitted.length === 0 ? opId : null);
@@ -110,7 +115,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
           await dispatchInTx(ev, t);
           return ev;
         };
-        const out = await def.run({ input, actor: who, tx: t, emit, requestId });
+        const out = await def.run({ input: ready, actor: who, tx: t, emit, requestId });
         if (opId && emitted[0]) {
           await t.updateTable("events").set({ data: JSON.stringify({ ...(emitted[0].data ?? {}), _result: kept(out) }) }).where("id", "=", emitted[0].id).execute();
         }
@@ -198,9 +203,10 @@ async function companyChanged(requires: Requires, actor: Actor | null): Promise<
   if (!actor || (requires !== "company" && requires !== "verified")) return null;
   const as = formCompany();
   if (!as || as === actor.companyId) return null;
-  const was = await db().selectFrom("companies as c")
-    .leftJoin("memberships as m", (j) => j.onRef("m.company_id", "=", "c.id").on("m.person_id", "=", actor.personId).on("m.removed_at", "is", null))
-    .select(["c.name", "m.id as seat"]).where("c.id", "=", as).executeTakeFirst();
+  // `__as` is any id the caller typed: the company is named only to a person who holds, or held, a seat on it; to anybody else it is
+  // "another company", so this refusal never turns an id into a name (28 K-4)
+  const was = await db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id")
+    .select(["c.name", sql<boolean>`bool_or(m.removed_at is null)`.as("seat")]).where("m.company_id", "=", as).where("m.person_id", "=", actor.personId).groupBy("c.name").executeTakeFirst();
   const a = was?.name ?? "another company", b = actor.companyId ? actor.companyName ?? "another company" : null;
   const go = `Reload the page to continue${b ? ` as ${b}` : ""}`;
   const says = was && !was.seat

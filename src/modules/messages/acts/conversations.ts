@@ -6,7 +6,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import { within } from "@/core/rate";
-import { takeFile } from "@/core/files";
+import { takeFile, prepareFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
@@ -83,6 +83,8 @@ export const send = defineAct({
   input: SendWithFile,
   requires: "company",
   rate: { gate: "messages.send.minute", subject: (_, a) => a.personId },
+  // an attached image is decoded before the transaction, a few at a time (28 K-2)
+  async prepare(input, actor) { may(actor, "company.act", null); return input.file ? { ...input, file: await prepareFile(input.file) } : input; },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     // the act carries one gate, so the hourly cap is checked here as well: 10 a minute alone allowed 600 an hour (SPEC §Security L544, gap P4-6)

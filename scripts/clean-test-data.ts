@@ -1,14 +1,16 @@
 // clean-test-data — removes the testers' rows from a LOCAL dev database (26 C-1): jobs, projects, Wire posts, tickets, companies,
 // societies and conversations whose title/name/body starts with a test prefix (R24…, R25X…, R26…, VCD…, VEEF…), and every row that
-// points at them. Refuses unless APP_ENV is local/test and the database host is localhost. Without --yes it only counts.
+// points at them. Refuses unless APP_ENV is explicitly local/test, the database host is localhost and the database is a local one (28 K-10). Without --yes it only counts.
 //   npx tsx scripts/clean-test-data.ts         # dry run: what would go
 //   npx tsx scripts/clean-test-data.ts --yes   # delete
 import postgres from "postgres";
 import { loadEnvFiles } from "../src/core/env-files";
 
 loadEnvFiles();
-const appEnv = process.env.APP_ENV ?? "local";
-if (appEnv === "production" || appEnv === "staging") { console.error(`clean-test-data refuses APP_ENV=${appEnv}`); process.exit(1); }
+// APP_ENV must be set, and to local or test: an unset one no longer counts as local, so a shell with a tunnel to a remote DB on localhost
+// (ssh -L, a cloud SQL proxy) and no env file is refused (28 K-10)
+const appEnv = process.env.APP_ENV;
+if (appEnv !== "local" && appEnv !== "test") { console.error(`clean-test-data runs only with APP_ENV set to local or test${appEnv ? `, not ${appEnv}` : " (it is unset)"}`); process.exit(1); }
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!url) { console.error("DATABASE_URL is not set"); process.exit(1); }
 const host = new URL(url).hostname;
@@ -24,6 +26,9 @@ const ROOTS: { table: string; column: string }[] = [
 ];
 
 const sql = postgres(url, { max: 1, onnotice: () => {} });
+// and the database itself must be named as a local one (pantara_dev, pantara_test…): a tunnel's far end is a host the name check cannot see
+const dbName = (await sql<{ name: string }[]>`select current_database() as name`)[0]?.name ?? "";
+if (!/(^|_)(dev|test|local)(_|$)/.test(dbName)) { console.error(`clean-test-data runs only against a local database (…_dev, …_test, …_local), not "${dbName}"`); await sql.end(); process.exit(1); }
 type Fk = { child: string; column: string; parent: string; parentColumn: string; nullable: boolean };
 const fks: Fk[] = (await sql<{ child: string; column: string; parent: string; parent_column: string; nullable: boolean }[]>`
   select c.conrelid::regclass::text as child, a.attname as column, c.confrelid::regclass::text as parent, pa.attname as parent_column, not a.attnotnull as nullable

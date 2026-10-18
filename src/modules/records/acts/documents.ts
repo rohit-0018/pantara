@@ -4,7 +4,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { takeFile } from "@/core/files";
+import { takeFile, prepareFile } from "@/core/files";
 import { notifyCompany } from "@/core/notify";
 import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
 
@@ -17,13 +17,18 @@ function sizeWords(bytes: number): string {
 
 const WithFile = <T extends z.ZodRawShape>(s: z.ZodObject<T>) => s.extend({ file: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)) });
 
+const DOCUMENT_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"], IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
 export const uploadDocument = defineAct({
   name: "records.uploadDocument",
   input: WithFile(UploadDocumentInput),
   requires: "company",
+  rate: { gate: "files.upload", subject: (_, a) => a.personId }, // 28 K-2
+  // decoded before the transaction, a few at a time (28 K-2); the role is checked first so a viewer costs no decode
+  async prepare(input, actor) { may(actor, "company.edit", null); return { ...input, file: await prepareFile(input.file, DOCUMENT_TYPES) }; },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
-    const f = await takeFile(tx, input.file, { kind: "document", ownerCompanyId: actor.companyId, allow: ["application/pdf", "image/png", "image/jpeg", "image/webp"] });
+    const f = await takeFile(tx, input.file, { kind: "document", ownerCompanyId: actor.companyId, allow: DOCUMENT_TYPES });
     const id = uuidv7();
     await tx.insertInto("documents").values({ id, company_id: actor.companyId!, kind: input.kind, file_id: f.id, title: input.title, issued_by: input.issuedBy || null, valid_until: input.validUntil ?? null }).execute();
     await emit({ name: "document.uploaded", subjectType: "company", subjectId: actor.companyId!, data: { documentId: id, kind: input.kind, mime: f.mime, bytes: f.bytes } });
@@ -35,9 +40,11 @@ export const uploadImage = defineAct({
   name: "records.uploadImage",
   input: WithFile(UploadImageInput),
   requires: "company",
+  rate: { gate: "files.upload", subject: (_, a) => a.personId }, // 28 K-2
+  async prepare(input, actor) { may(actor, "company.edit", null); return { ...input, file: await prepareFile(input.file, IMAGE_TYPES) }; },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
-    const f = await takeFile(tx, input.file, { kind: input.kind, ownerCompanyId: actor.companyId, allow: ["image/png", "image/jpeg", "image/webp"] });
+    const f = await takeFile(tx, input.file, { kind: input.kind, ownerCompanyId: actor.companyId, allow: IMAGE_TYPES });
     await tx.updateTable("companies").set(input.kind === "logo" ? { logo_file_id: f.id } : { photo_file_id: f.id }).where("id", "=", actor.companyId!).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { [input.kind]: f.id } });
     return did(`${input.kind === "logo" ? "Logo" : "Photo"} updated.`, { href: "/record", shows: { fileId: f.id } });
