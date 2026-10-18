@@ -78,7 +78,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
 
       {/* nothing to narrow on a network with no lines (26 V-48) */}
       {(edges.length > 0 || filtered) && <div className="grid gap-2">
-        <div className="flex gap-1.5 items-center overflow-x-auto md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
+        <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
           <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
           {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
         </div>

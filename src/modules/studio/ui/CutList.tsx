@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmtDateTime } from "@/core/when";
-import { Band, Label, Money } from "@/ui/proto";
+import { Band, Label, Money, Empty } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { deletePlanAction } from "@/app/_actions/studio";
 import { QUIET_HUE, type StudioDesk } from "../studio-queries";
@@ -64,7 +64,8 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
 }
 
 export function CutList({ d, actor }: { d: StudioDesk; actor: Actor }) {
-  if (!d.cuts.length) return null;
+  // a new account sees where its cuts will go, not nothing at all (26 V-49)
+  if (!d.cuts.length) return <Band title="Your cuts" count={0}><Empty title="No cuts yet">Describe the work above and the Studio cuts it into priced jobs. Each cut stays here as a draft you can change, until you post it as a project.</Empty></Band>;
   return (
     <Band title="Your cuts" count={d.cuts.length} sub="Newest first. A draft is yours to change; a posted one is a project.">
       <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">
