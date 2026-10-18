@@ -5,7 +5,7 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { unreadMessages, roomCount, conversationsPage, searchMessages } from "@/modules/messages/queries";
-import { waitingOn, openBetween, reachOf } from "@/modules/messages/inbox-queries";
+import { waitingOn, openBetween, reachOf, REQUEST_PAGE_KINDS } from "@/modules/messages/inbox-queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { acceptGateFor } from "@/modules/jobs/queries";
 import { EmptyState } from "@/ui/EmptyState";
@@ -40,7 +40,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   // eslint-disable-next-line react-hooks/purity -- the ages are a snapshot of the moment the page was rendered
   const now = Date.now();
   const oldest = waiting.length ? since(waiting[0]!.at, now) : null;
-  const requests = waiting.filter((w) => w.kind === "request" || w.kind === "society_invite" || w.kind === "invitation").length; // what /inbox/requests lists
+  const requests = waiting.filter((w) => REQUEST_PAGE_KINDS.has(w.kind)).length; // what /inbox/requests lists
   const writing = target && target.company.id !== me ? target.company : null;
   return (
     <div className="grid gap-7 pt-2 min-w-0">
