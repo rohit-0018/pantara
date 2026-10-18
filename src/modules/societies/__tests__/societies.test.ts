@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { create, setDoor, apply, decideApplication, vote, removeMember, transferRunning, leave, inviteCompany, declineInvite, post as roomPost } from "../acts/society";
-import { societies, societyBySlug } from "../queries";
+import { create, setDoor, apply, decideApplication, vote, removeMember, readmit, transferRunning, leave, inviteCompany, declineInvite, post as roomPost } from "../acts/society";
+import { societies, societyBySlug, roomCap } from "../queries";
 import { evaluateDoor } from "../doors";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -80,7 +80,7 @@ describe("societies", () => {
     const room = shows(await create({ slug: "indexers", name: "Indexers", purpose: "Companies that run subgraphs for a living.", door: { kind: "open" } }, { actor: owner.actor }));
     await apply({ societyId: room.societyId }, { actor: member.actor });
     expect(await leave({ societyId: room.societyId }, { actor: owner.actor })).toMatchObject({ ok: false, code: "last-owner" });
-    expect(await removeMember({ societyId: room.societyId, companyId: owner.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "self" });
+    expect(await removeMember({ societyId: room.societyId, companyId: owner.co.id, reason: "Testing self." }, { actor: owner.actor })).toMatchObject({ ok: false, code: "self" });
     expect(await roomPost({ societyId: room.societyId, body: "hello" }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
     expect((await roomPost({ societyId: room.societyId, body: "Welcome, everyone." }, { actor: owner.actor })).ok).toBe(true);
     expect((await societyBySlug("indexers", member.actor))!.room.map((m) => m.body)).toEqual(["Welcome, everyone."]);
@@ -132,6 +132,7 @@ describe("societies", () => {
     expect((await thread(conv, member.co.id))!.messages.at(-1)!.body).toBe("Back.");
     // removed by a runner: out again, same as leaving
     expect((await removeMember({ societyId: room.societyId, companyId: member.co.id, reason: "Off topic." }, { actor: owner.actor })).ok).toBe(true);
+    expect((await removeMember({ societyId: room.societyId, companyId: member.co.id, reason: "Again." }, { actor: owner.actor }))).toMatchObject({ ok: false, code: "not-member" });
     expect(await thread(conv, member.co.id)).toBeNull();
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", member.p.id).execute()).map((n) => n.kind)).toContain("society.removed"); // told, with the reason (C-9)
     // a removed company no longer finds the room's messages, in the Inbox or the global search (walkthrough 22 F, M-2)
@@ -231,5 +232,82 @@ describe("societies", () => {
     expect((await societyBySlug(slug, owner.actor))!.room.find((m) => m.body === "Hello from the goer.")).toMatchObject({ company_name: "Goes", person_name: "Gail Goer" });
     shows(await leave({ societyId: room.societyId }, { actor: goer.actor }));
     expect((await societyBySlug(slug, owner.actor))!.room.find((m) => m.body === "Hello from the goer.")).toMatchObject({ company_name: "A company that left", person_name: null, handle: null });
+  });
+
+  it("a removed company stays out until a runner lets it back in; remove needs a reason; the room card says an application is waiting (25 T-1, T-2, T-7)", async () => {
+    // @spec §Societies L311–315
+    const owner = await company("Runner", 60); const kicked = await company("Kicked", 60); const waiter = await company("Waiter");
+    const slug = `rm-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Score room", purpose: "A score-bar room for the removal test.", door: { kind: "score_min", min: 20 } }, { actor: owner.actor }));
+    expect((await apply({ societyId: room.societyId }, { actor: kicked.actor })).says).toContain("You are in");
+    // no reason, no removal: they are told why, so the runner must say it
+    expect(await removeMember({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).toMatchObject({ ok: false });
+    expect(await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "" }, { actor: owner.actor })).toMatchObject({ ok: false });
+    expect((await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "Spam in the room." }, { actor: owner.actor })).ok).toBe(true);
+    const seat = await db().selectFrom("society_members").select(["left_at", "removed_at", "removed_by", "removed_reason"]).where("society_id", "=", room.societyId).where("company_id", "=", kicked.co.id).executeTakeFirstOrThrow();
+    expect(seat).toMatchObject({ removed_by: owner.p.id, removed_reason: "Spam in the room." });
+    expect(seat.left_at && seat.removed_at).toBeTruthy();
+    const told = await db().selectFrom("notifications").select("body").where("person_id", "=", kicked.p.id).where("kind", "=", "society.removed").executeTakeFirstOrThrow();
+    expect(told.body).toContain("The reason given: Spam in the room.");
+    // the score door would let them through; the removal keeps them out, with the reason
+    const back = await apply({ societyId: room.societyId }, { actor: kicked.actor });
+    expect(back).toMatchObject({ ok: false, code: "door" });
+    if (!back.ok) { expect(back.says).toContain("A runner removed you from this room: Spam in the room."); expect(back.says).toContain("Only a runner can let you back in"); }
+    expect((await societies(kicked.actor)).rows.find((r) => r.slug === slug)!.verdict).toMatchObject({ clears: false, removed: true });
+    expect((await societyBySlug(slug, kicked.actor))!.me).toBeNull();
+    const runnerView = (await societyBySlug(slug, owner.actor))!;
+    expect(runnerView.removed.map((r) => r.company_id)).toEqual([kicked.co.id]);
+    expect((await societyBySlug(slug, kicked.actor))!.removed).toEqual([]); // the list is the runners'
+    // an invitation from a runner lets them past the door again
+    expect((await inviteCompany({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await apply({ societyId: room.societyId }, { actor: kicked.actor })).says).toContain("You are in");
+    expect(await db().selectFrom("society_members").select(["left_at", "removed_at", "removed_reason"]).where("society_id", "=", room.societyId).where("company_id", "=", kicked.co.id).executeTakeFirstOrThrow()).toEqual({ left_at: null, removed_at: null, removed_reason: null });
+    // or a runner lets them back in directly
+    shows(await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "Second time." }, { actor: owner.actor }));
+    expect(await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: kicked.actor })).toMatchObject({ ok: false, code: "not-runner" });
+    expect(await readmit({ societyId: room.societyId, companyId: waiter.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-removed" });
+    expect((await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug(slug, kicked.actor))!.me).toBe("member");
+    // T-2: an application waiting in a vote room is said on the directory card, not offered again
+    const vslug = `vq-${crypto.randomUUID().slice(0, 8)}`;
+    const vroom = shows(await create({ slug: vslug, name: "Vote queue", purpose: "A vote room to test the waiting card.", door: { kind: "vote", threshold: 2 } }, { actor: (await company("Voter")).actor }));
+    expect((await societies(waiter.actor)).rows.find((r) => r.id === vroom.societyId)!.waiting).toBe(false);
+    shows(await apply({ societyId: vroom.societyId }, { actor: waiter.actor }));
+    expect((await societies(waiter.actor)).rows.find((r) => r.id === vroom.societyId)!.waiting).toBe(true);
+    // T-7: a refusal's reason and what would change it are two sentences
+    const islug = `ir-${crypto.randomUUID().slice(0, 8)}`;
+    const iroom = shows(await create({ slug: islug, name: "Invite room", purpose: "An invitation room to test the refusal notice.", door: { kind: "invite" } }, { actor: owner.actor }));
+    shows(await inviteCompany({ societyId: iroom.societyId, companyId: waiter.co.id }, { actor: owner.actor }));
+    const app = shows(await apply({ societyId: iroom.societyId }, { actor: waiter.actor })) as { applicationId: string };
+    shows(await decideApplication({ applicationId: app.applicationId, decision: "refuse", reason: "We need two confirmed audits first" }, { actor: owner.actor }));
+    const no = await db().selectFrom("notifications").select("body").where("person_id", "=", waiter.p.id).where("kind", "=", "society.refused").executeTakeFirstOrThrow();
+    expect(no.body).toBe("We need two confirmed audits first. You can apply again when a runner invites you.");
+  });
+
+  it("room posts take replies, threaded under the post they answer, one level deep (25 T-3)", async () => {
+    // @spec §Societies L317
+    const owner = await company("Host"); const guest = await company("Guest"); const outsider = await company("Outsider");
+    const slug = `th-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Threads", purpose: "A room to test replies to posts.", door: { kind: "open" } }, { actor: owner.actor }));
+    shows(await apply({ societyId: room.societyId }, { actor: guest.actor }));
+    const first = shows(await roomPost({ societyId: room.societyId, body: "Who audits bridges?" }, { actor: guest.actor })) as { messageId: string };
+    const r1 = shows(await roomPost({ societyId: room.societyId, body: "We do.", replyTo: first.messageId }, { actor: owner.actor })) as { messageId: string };
+    shows(await roomPost({ societyId: room.societyId, body: "Since when?", replyTo: r1.messageId }, { actor: guest.actor })); // a reply to a reply sits under the post
+    shows(await roomPost({ societyId: room.societyId, body: "Another topic." }, { actor: owner.actor }));
+    expect(await roomPost({ societyId: room.societyId, body: "Sneaky", replyTo: first.messageId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-member" });
+    expect(await roomPost({ societyId: room.societyId, body: "Nowhere", replyTo: crypto.randomUUID() }, { actor: owner.actor })).toMatchObject({ ok: false, code: "no-parent" });
+    const page = (await societyBySlug(slug, guest.actor))!;
+    expect(page.room.map((m) => [m.body, m.replies.map((r) => r.body)])).toEqual([["Who audits bridges?", ["We do.", "Since when?"]], ["Another topic.", []]]);
+  });
+
+  it("at the plan's cap, the room form is replaced by the cap sentence, naming the plan that lifts it, never \"Premium\" (25 T-6)", async () => {
+    const owner = await company("Capped");
+    expect(await roomCap(owner.co.id)).toBeNull();
+    for (let i = 0; i < 2; i++) shows(await create({ slug: `cap-${crypto.randomUUID().slice(0, 8)}`, name: `Cap ${i}`, purpose: "A room that fills the plan's cap.", door: { kind: "open" } }, { actor: owner.actor }));
+    const says = await roomCap(owner.co.id);
+    expect(says).toMatch(/^Standard allows 2 rooms you run; you have 2\. Close one, or move to [A-Z][a-z]+ on Plans\.$/);
+    const refused = await create({ slug: `cap-${crypto.randomUUID().slice(0, 8)}`, name: "Cap 3", purpose: "One room too many for the plan.", door: { kind: "open" } }, { actor: owner.actor });
+    expect(refused).toMatchObject({ ok: false, code: "cap" });
+    if (!refused.ok) { expect(refused.says).toBe(says); expect(refused.says).not.toContain("Premium"); }
   });
 });

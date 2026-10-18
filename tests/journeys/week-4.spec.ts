@@ -79,15 +79,18 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   const a = await context(browser); const o = await context(browser);
   const pa = await a.newPage(); const po = await o.newPage();
   await signIn(pa, poster.email, poster.password);
-  for (const n of [1, 2, 3]) {
+  for (const n of [1, 2]) {
     await pa.goto("/societies/new");
     await pa.getByLabel("Name").fill(`Room ${n} of ${poster.handle}`);
     await pa.getByLabel("Address").fill(`${poster.handle}-r${n}`);
     await pa.getByLabel("What it is for").fill("A room opened to test the cap.");
     await pa.getByRole("button", { name: "Open it" }).click();
-    if (n < 3) await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r${n}$`));
-    else await expect(pa.getByText(/Standard allows 2 rooms.*move to a bigger plan \(Premium\)/)).toBeVisible();
+    await expect(pa).toHaveURL(new RegExp(`/societies/${poster.handle}-r${n}$`));
   }
+  // at the cap, the page says so before anything is filled in, with the plan that lifts it (25 T-6)
+  await pa.goto("/societies/new");
+  await expect(pa.getByText(/Standard allows 2 rooms.*move to Operator on Plans/)).toBeVisible();
+  await expect(pa.getByRole("button", { name: "Open it" })).toHaveCount(0);
   await pa.goto("/premium");
   await expect(pa.getByText("Standard", { exact: true }).first()).toBeVisible();
   await pa.getByRole("button", { name: "Choose Operator" }).click();

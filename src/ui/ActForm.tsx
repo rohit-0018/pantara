@@ -1,6 +1,6 @@
 "use client";
 // A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
-import { useActionState, useEffect, useId, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
@@ -18,12 +18,14 @@ function newOp(): string {
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, confirm }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
   /** A settings form: after a save it goes on showing what was saved rather than the values it was drawn with. */ keep?: boolean;
   /** Off when the form is replaced because its sentence went stale (a corrected address): its last word must not outlive it. */ sayOnLeave?: boolean;
+  /** A destructive act asks first (25 T-1, T-9, T-24, T-27): the first press says this sentence and turns the button into "Yes, …"; only
+   *  the second press runs the act, and "Keep it" steps back. Never a browser confirm() dialog. */ confirm?: string;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -35,6 +37,9 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   const op = useRef<string | null>(null);
   const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; op.current ??= newOp(); data.set(OP_FIELD, op.current); return action(prev, data); }, null);
   useEffect(() => { if (state) op.current = null; }, [state]);
+  // the confirm step: armed against the outcome showing at the first press, so the next outcome disarms it with no effect
+  const [armedAt, setArmedAt] = useState<Outcome | null | undefined>(undefined);
+  const armed = armedAt !== undefined && armedAt === state;
   useEffect(() => {
     const f = formRef.current, data = sent.current;
     if (!state || (state.ok && !keep) || !f || !data) return;
@@ -81,16 +86,21 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   }, [state, router, follow, onDone]);
   if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
-    <form ref={formRef} action={formAction} className={className} onSubmit={(e) => { if (pending) e.preventDefault(); }}>
+    <form ref={formRef} action={formAction} className={className} onSubmit={(e) => { if (pending) { e.preventDefault(); return; } if (confirm && !armed) { e.preventDefault(); setArmedAt(state); } }}>
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
-        <Button type="submit" tone={tone} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{submit}</Button>
+        {confirm && armed && <p role="alert" className="basis-full text-[13px] font-semibold text-disputed-deep max-w-[52ch]">{confirm}</p>}
+        <Button type="submit" tone={tone} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : submit}</Button>
+        {confirm && armed && <Button type="button" tone="quiet" onClick={() => setArmedAt(undefined)}>Keep it</Button>}
         {after}
         <Says outcome={state} id={saysId} ref={says} />
       </div>
     </form>
   );
 }
+
+/** The second press of a confirm step: "Remove" → "Yes, remove". */
+export const confirmLabel = (submit: string) => `Yes, ${submit.charAt(0).toLowerCase()}${submit.slice(1)}`;
 
 /** The control a refusal names: "price", or "criteria.1" for the second of the fields sharing that name. */
 export function fieldEl(f: { elements: ArrayLike<Element> }, field: string): HTMLElement | null {

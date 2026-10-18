@@ -8,6 +8,8 @@ import { PRoom, Label, H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { DoorMark, doorWord } from "@/modules/societies/ui/door";
 import { createSocietyAction } from "@/app/_actions/societies";
+import { roomCap } from "@/modules/societies/queries";
+import Link from "next/link";
 
 export const metadata = { title: "Open a room" };
 
@@ -24,8 +26,9 @@ export default async function NewSociety() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/societies/new");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="A new society" />;
-  const fields = await fieldCatalogue();
-  const canAct = allowed(actor, "company.edit", null); // a viewer reads: forms give way to the reason
+  const [fields, cap] = await Promise.all([fieldCatalogue(), roomCap(actor.companyId)]);
+  // at the plan's cap the form gives way to the sentence before anything is typed (25 T-6; SPEC L636)
+  const canAct = cap ? { ok: false as const, why: cap } : allowed(actor, "company.edit", null); // a viewer reads: forms give way to the reason
   return (
     <div className="grid gap-8 pt-2">
       <PRoom tone="hue" hue={HUE} className="grid gap-3">
@@ -38,7 +41,7 @@ export default async function NewSociety() {
           <H>Build a room</H>
           <div className="rounded-[20px] bg-surface p-6">
             <ActForm gate={canAct} action={createSocietyAction} submit="Open it" tone="brand" className="grid gap-4">
-              <div className="grid md:grid-cols-2 gap-4"><Field label="Name"><Input name="name" required maxLength={80} /></Field><Field label="Address" hint="/societies/…"><Input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]" /></Field></div>
+              <div className="grid md:grid-cols-2 gap-4"><Field label="Name"><Input name="name" required maxLength={80} /></Field><Field label="Address" hint="/societies/…"><Input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" /* the trailing hyphen escaped: under the v flag an unescaped one is not a valid class (25 T-5) */ /></Field></div>
               <Field label="What it is for"><Textarea name="purpose" rows={3} required maxLength={2000} /></Field>
               <div className="grid sm:grid-cols-2 gap-4">
                 <Field label="Door"><Select name="kind" defaultValue="open"><option value="open">open</option><option value="score_min">score bar</option><option value="field">confirmed work in a field</option><option value="invite">invitation</option><option value="vote">vote of members</option></Select></Field>
@@ -47,6 +50,7 @@ export default async function NewSociety() {
                 <Field label="Votes needed (if vote)" hint="The room starts with one member, you: more votes than members cannot be reached until others join. Raise it from Running the room as it grows."><Input name="threshold" type="number" min={1} max={50} defaultValue={1} /></Field>
               </div>
             </ActForm>
+            {cap && <p className="mt-3 text-[13px]"><Link href="/premium" className="underline font-semibold">See the plans</Link></p>}
           </div>
         </section>
         <section className="grid gap-3.5">

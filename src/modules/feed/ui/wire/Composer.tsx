@@ -24,7 +24,7 @@ export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id:
           <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2 hover:text-ink">+ Add a field, topic or job</summary>
           <div className="grid sm:grid-cols-3 gap-2 mt-2">
             <Field label="Field"><Select name="fieldId" defaultValue=""><option value="">None</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
-            <Field label="Topic"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9-]{2,40}" /></Field>
+            <Field label="Topic"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9\-]{2,40}" /* escaped for the v flag (25 T-5) */ /></Field>
             <Field label="One of your open, public jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
           </div>
         </details>

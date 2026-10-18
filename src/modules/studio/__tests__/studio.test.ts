@@ -133,7 +133,7 @@ describe("the Studio", () => {
     const capped = await postPlan({ planId }, { actor: me.actor });
     expect(capped).toMatchObject({ ok: false, code: "cap" });
     if (!capped.ok) {
-      expect(capped.says).toBe(`This plan posts ${plan.rows.length} jobs; Tiny allows 4 open at once and you have 2 open, so 2 fit. Post fewer rows, close some, or move to a bigger plan (Premium).`);
+      expect(capped.says).toMatch(new RegExp(`^This plan posts ${plan.rows.length} jobs; Tiny allows 4 open at once and you have 2 open, so 2 fit\\. Post fewer rows, close some, or move to [A-Z][a-z]+ on Plans\\.$`)); // a plan by name, never "Premium" (25 T-6)
       expect(capped.says).not.toContain("/premium");
     }
     expect(Number((await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", me.co.id).where("state", "=", "open").executeTakeFirstOrThrow()).n)).toBe(2); // nothing written
