@@ -1,6 +1,6 @@
 // DB-backed rate limits that fail closed (design/07 §Rate limits).
 import { sql } from "kysely";
-import { db } from "./db/client";
+import { db, tx } from "./db/client";
 import { sha256 } from "./secret";
 
 export type Window = [count: number, per: "1m" | "15m" | "1h" | "1d" | "30d"];
@@ -23,6 +23,10 @@ export const LIMITS = {
   "vouches.offer": [10, "30d"],
   "assistant.ask": [60, "1h"],
   "support.ticket": [5, "1d"],
+  // each its own budget: five reports must never use up the day's appeal against one's own suspension (24 L-17)
+  "reports": [5, "1d"],
+  "appeals": [5, "1d"],
+  "seo.scan": [5, "1d"],
   "verification.start": [10, "1d"],
   "studio.decompose": [30, "1h"],
 } as const satisfies Record<string, Window>;
@@ -36,21 +40,28 @@ function sayAfter(after: Date): string {
   return mins >= 120 ? `Too many attempts. Try again in ${Math.ceil(mins / 60)} hours.` : `Too many attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`;
 }
 
-/** Counts attempts in the window and records this one. On a DB failure, refuses. */
+/** When a full window frees a slot: with n ≥ count attempts in it, the (n − count + 1)th oldest has to age out, not the oldest (24 L-16). */
+function refusal(rows: { at: Date | string }[], count: number, per: Window[1]): Verdict {
+  const after = new Date(new Date(rows[rows.length - count]!.at).getTime() + MS[per]);
+  return { ok: false, after, says: sayAfter(after) };
+}
+
+/** Counts attempts in the window and records this one, atomically per gate and subject: N requests at once cannot all take the last slot
+ *  (24 L-16). On a DB failure, refuses. */
 export async function within(gate: Gate, subject: string): Promise<Verdict> {
   const [count, per] = LIMITS[gate];
   const since = new Date(Date.now() - MS[per]);
   const h = sha256(`${gate}:${subject.toLowerCase()}`);
   try {
-    const rows = await db().selectFrom("rate_attempts").select(["at"])
-      .where("gate", "=", gate).where("subject_hash", "=", h).where("at", ">", since)
-      .orderBy("at", "asc").execute();
-    if (rows.length >= count) {
-      const oldest = rows[0]!.at;
-      return { ok: false, after: new Date(new Date(oldest).getTime() + MS[per]), says: sayAfter(new Date(new Date(oldest).getTime() + MS[per])) };
-    }
-    await db().insertInto("rate_attempts").values({ gate, subject_hash: h }).execute();
-    return { ok: true };
+    return await tx(async (t) => {
+      await sql`select pg_advisory_xact_lock(hashtext(${`rate:${gate}:${h}`}))`.execute(t);
+      const rows = await t.selectFrom("rate_attempts").select(["at"])
+        .where("gate", "=", gate).where("subject_hash", "=", h).where("at", ">", since)
+        .orderBy("at", "asc").execute();
+      if (rows.length >= count) return refusal(rows, count, per);
+      await t.insertInto("rate_attempts").values({ gate, subject_hash: h }).execute();
+      return { ok: true } as const;
+    });
   } catch {
     const after = new Date(Date.now() + 60_000);
     return { ok: false, after, says: "Try again in a minute." };
@@ -69,7 +80,7 @@ export async function peek(gate: Gate, subject: string): Promise<Verdict> {
   const h = sha256(`${gate}:${subject.toLowerCase()}`);
   try {
     const rows = await db().selectFrom("rate_attempts").select(["at"]).where("gate", "=", gate).where("subject_hash", "=", h).where("at", ">", since).orderBy("at", "asc").execute();
-    if (rows.length >= count) { const after = new Date(new Date(rows[0]!.at).getTime() + MS[per]); return { ok: false, after, says: sayAfter(after) }; }
+    if (rows.length >= count) return refusal(rows, count, per);
     return { ok: true };
   } catch { const after = new Date(Date.now() + 60_000); return { ok: false, after, says: "Try again in a minute." }; }
 }

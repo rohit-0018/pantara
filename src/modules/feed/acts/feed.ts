@@ -164,7 +164,7 @@ export const unfollow = defineAct({
 
 export const report = defineAct({
   name: "feed.report", input: ReportInput, requires: "company",
-  rate: { gate: "support.ticket", subject: (_, a) => a.personId },
+  rate: { gate: "reports", subject: (_, a) => a.personId }, // reports have their own budget, apart from tickets and appeals (24 L-17)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const p = await live(tx, input.postId);

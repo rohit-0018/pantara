@@ -31,10 +31,12 @@ export const resetPassword = defineAct({
   name: "accounts.resetPassword",
   input: ResetInput,
   requires: "none",
-  rate: { gate: "code.person", subject: (i) => i.email },
   async run({ input, tx, emit }) {
-    if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     const person = await tx.selectFrom("persons").select(["id", "verified_at"]).where("email", "=", input.email).executeTakeFirst();
+    // code.person is keyed on the person everywhere, so a reset and a verify share one budget; an unknown address is keyed on itself (24 L-17)
+    const v = await within("code.person", person?.id ?? input.email);
+    if (!v.ok) throw new Refused(v.says, "rate-limited");
+    if (isWeakPassword(input.password)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     if (!person) throw new Refused("That code is not right.", "wrong-code");
     await spendCode(tx, person.id, "reset", input.code);
     await tx.updateTable("persons").set({ password_hash: await hashPassword(input.password), verified_at: person.verified_at ?? new Date() }).where("id", "=", person.id).execute();
