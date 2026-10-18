@@ -72,10 +72,10 @@ export function MarketWall({ rows, solids, typical, actor, tz, facts }: { rows: 
             {brief.map((j) => { const line = typicalLine(typical.get(`${j.field_id}:${j.currency}`)); return (
               <li key={j.id} className="rounded-[20px] bg-surface px-4 py-2.5 flex items-center gap-3 flex-wrap min-w-0" style={{ boxShadow: `inset 4px 0 0 ${hueOf(j, solids).solid}` }}>
                 <FieldMark id={j.field_id} hue={hueOf(j, solids)} size={20} />
-                <Link href={`/jobs/${j.code}`} className="font-semibold text-[13.5px] hover:underline min-w-0 truncate flex-1">{j.title}</Link>
-                <StateMark state={j.state} size="sm" />
+                <Link href={`/jobs/${j.code}`} className="font-semibold text-[13.5px] hover:underline min-w-0 grow basis-[calc(100%-2rem)] break-words sm:basis-0 sm:truncate">{j.title}</Link>
+                <span className="flex items-center gap-3 pl-8 sm:pl-0 sm:contents"><StateMark state={j.state} size="sm" />
                 <span className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</span>
-                <Money minor={j.price} currency={j.currency} size={15} />
+                <Money minor={j.price} currency={j.currency} size={15} /></span>
                 <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline">{j.poster_name}</Link>{line && <> · {line}</>} · <span className="font-mono">{j.code}</span></span>
               </li>
             ); })}
