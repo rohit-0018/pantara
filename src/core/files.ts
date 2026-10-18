@@ -109,7 +109,8 @@ export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; owner
 }
 
 /** How a served file may be kept by the browser that asked (25 F-18). A file's bytes never change under its id, so:
- *  "shared"  a logo or photo anybody may see: kept a day (private: never in a shared cache);
+ *  "shared"  a logo or photo anybody may see: kept an hour, then asked about again (private: never in a shared cache). Not a day and not
+ *            "immutable": the bytes never change, but who may see them does, and a logo made members-only stops within the hour (28 K-8);
  *  "gated"   a logo or photo only some may see: kept, but asked about every time, so a hidden one stops at once (the ETag spares the bytes);
  *  "none"    a document or a message's file: never kept. */
 export async function fileCachePolicy(file: { kind: string; owner_company_id: string | null }): Promise<"shared" | "gated" | "none"> {
@@ -121,9 +122,11 @@ export async function fileCachePolicy(file: { kind: string; owner_company_id: st
 
 /** The cache headers for a file the viewer was just allowed, and whether the browser's copy (If-None-Match) is still good: only a
  *  kept kind answers 304, and only after the viewer passed fileForViewer, so a file hidden since is refused, never "not modified". */
+/** How long a browser keeps a public logo or photo before asking again, in seconds (28 K-8). */
+export const SHARED_MAX_AGE = 3600;
 export function fileCaching(policy: "shared" | "gated" | "none", fileId: string, ifNoneMatch: string | null) {
   const etag = `"${fileId}"`; // a file's bytes never change under its id
-  const cacheControl = policy === "shared" ? "private, max-age=86400, immutable" : policy === "gated" ? "private, no-cache" : "private, no-store";
+  const cacheControl = policy === "shared" ? `private, max-age=${SHARED_MAX_AGE}, must-revalidate` : policy === "gated" ? "private, no-cache" : "private, no-store";
   const notModified = policy !== "none" && !!ifNoneMatch && ifNoneMatch.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
   return { notModified, headers: { "cache-control": cacheControl, ...(policy !== "none" ? { etag } : {}) } as Record<string, string> };
 }

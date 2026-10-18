@@ -39,7 +39,8 @@ describe("a record's logo and photo files", () => {
     expect(await fileCachePolicy({ kind: "photo", owner_company_id: null })).toBe("shared");
 
     // the headers follow the policy; the browser's copy is "not modified" only for a kept kind (the route asks fileForViewer first)
-    expect(fileCaching("shared", logo, null)).toEqual({ notModified: false, headers: { "cache-control": "private, max-age=86400, immutable", etag: `"${logo}"` } });
+    // a public logo is kept an hour, not a day and not immutable, so one made members-only stops within the hour (28 K-8)
+    expect(fileCaching("shared", logo, null)).toEqual({ notModified: false, headers: { "cache-control": "private, max-age=3600, must-revalidate", etag: `"${logo}"` } });
     expect(fileCaching("shared", logo, `W/"${logo}"`).notModified).toBe(true);
     expect(fileCaching("gated", photo, `"${photo}"`)).toEqual({ notModified: true, headers: { "cache-control": "private, no-cache", etag: `"${photo}"` } });
     expect(fileCaching("gated", photo, `"${logo}"`).notModified).toBe(false);
