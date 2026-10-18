@@ -62,6 +62,7 @@ export const counterOffer = defineAct({
   name: "jobs.counterOffer",
   input: CounterOfferInput,
   requires: "company",
+  rate: { gate: "messages.send.hour", subject: (_, a) => a.personId }, // each one notifies the poster with a free-text note (gap P4-6)
   async run({ input, actor, tx, emit }) {
     const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", input.jobId).forUpdate("jobs").executeTakeFirst();
     // outside the room or the direct offer the address stays unknown, as for taking, asking and looking

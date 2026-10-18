@@ -89,6 +89,7 @@ export const apply = defineAct({
   name: "societies.apply",
   input: SocietyIdInput,
   requires: "company",
+  rate: { gate: "messages.send.hour", subject: (_, a) => a.personId }, // each application notifies every runner (gap P4-6)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const s = await tx.selectFrom("societies").selectAll().where("id", "=", input.societyId).forUpdate().executeTakeFirst();

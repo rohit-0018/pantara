@@ -5,6 +5,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
+import { within } from "@/core/rate";
 import { takeFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -99,6 +100,9 @@ export const send = defineAct({
   rate: { gate: "messages.send.minute", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
+    // the act carries one gate, so the hourly cap is checked here as well: 10 a minute alone allowed 600 an hour (SPEC §Security L544, gap P4-6)
+    const hour = await within("messages.send.hour", actor.personId);
+    if (!hour.ok) throw new Refused(hour.says, "rate-limited");
     const { c } = await memberOf(tx, actor, input.conversationId);
     if (!input.body && !input.file) throw new Refused("Write something or attach a file.", "empty");
     // everybody still in the room hears of it, archived or not: archiving hides a thread until somebody writes (SPEC §Messages · 11)
@@ -158,6 +162,7 @@ export const respondToRequest = defineAct({
   name: "messages.respondToRequest",
   input: RespondRequestInput,
   requires: "company",
+  rate: { gate: "messages.send.hour", subject: (_, a) => a.personId }, // each answer notifies and may open a room (gap P4-6)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const r = await tx.selectFrom("requests").selectAll().where("id", "=", input.requestId).forUpdate().executeTakeFirst();
