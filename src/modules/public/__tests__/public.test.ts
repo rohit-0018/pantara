@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { directory, sitemapCompanies, fieldCatalogue } from "../queries";
+import { directory, sitemapCompanies, sitemapJobs, fieldCatalogue } from "../queries";
+import { post } from "@/modules/jobs/acts/post";
+import { shows } from "../../../../tests/setup/helpers";
 import { recordFor } from "@/modules/records/queries";
 import { changeHandle } from "@/modules/companies/acts/company";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -51,5 +53,18 @@ describe("signed out", () => {
     expect(r?.redirectedFrom).toBe(co.handle);
     expect(r?.company.handle).toBe(`${co.handle}-new`);
     expect(await recordFor("no-such-handle", null)).toBeNull();
+  });
+
+  it("the sitemap names open jobs a stranger may read, and no members-only, direct, demo or closed one (P5-8)", async () => {
+    // @spec §Signed out · U3
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
+    const job = async (over: Record<string, unknown> = {}) => shows(await post({ title: "Sitemap job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor }));
+    const open = await job(); const members = await job({ visibility: "members" }); const demo = await job(); const withdrawn = await job();
+    await db().updateTable("jobs").set({ demo: true }).where("id", "=", demo.jobId).execute();
+    await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", withdrawn.jobId).execute();
+    const codes = (await sitemapJobs()).map((j) => j.code);
+    expect(codes).toContain(open.code);
+    for (const hidden of [members, demo, withdrawn]) expect(codes).not.toContain(hidden.code);
   });
 });
