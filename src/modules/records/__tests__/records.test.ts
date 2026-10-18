@@ -15,7 +15,7 @@ import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary } from "../queries";
 import { confirmerWords } from "../schema";
 import { causeFor, scoreParts } from "../ui/record/Score";
-import { computeScore } from "../score";
+import { computeScore, scoreSplit, type Components } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -27,6 +27,7 @@ import { updateCompany, setFields } from "@/modules/companies/acts/company";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
+import { trustOf } from "@/core/trust";
 import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
 
 // a real 1 × 1 PNG: images are decoded and re-encoded on the way in, so a PNG signature on filler bytes is refused (25 I-5)
@@ -204,6 +205,13 @@ describe("documents, licences, credentials", () => {
 });
 
 describe("the score", () => {
+  it("one split of the self-supplied part everywhere: checks others made apart from the record's own facts, the two capped at 50 together (26 C-8)", () => {
+    const c = (id: number, pr: number) => ({ identity: { points: id } as Components["identity"], profile: { points: pr } as Components["profile"] });
+    expect(scoreSplit(c(14, 15))).toMatchObject({ checked: 14, said: 15 });
+    expect(scoreSplit(c(20, 30))).toMatchObject({ checked: 20, said: 30 });
+    expect(scoreSplit(c(20, 40))).toMatchObject({ checked: 20, said: 30, supplied: 60 }); // capped: the record's own facts give way, checks stay
+  });
+
   it("quantile maths", () => {
     expect(betaCdf(0.5, 1, 1)).toBeCloseTo(0.5, 6);
     expect(betaQuantile(0.05, 1, 1)).toBeCloseTo(0.05, 5);
@@ -300,6 +308,25 @@ describe("demo work on a real record (24 E-8)", () => {
     expect((await recordFor(holder.co.handle, realPoster.actor))!.deliveries.find((d) => d.code === real.code)!.signed_by).toBe("Sam Signer");
     expect((await recordFor(holder.co.handle, holder.actor))!.deliveries.find((d) => d.code === real.code)!.signed_by).toBe("Sam Signer");
     expect((await recordSummary(holder.co.id)).confirmed).toBe(1);
+  });
+});
+
+describe("a demo company's licence confirmation (26 C-3)", () => {
+  it("is refused for a real company's licence; one already on file is marked and never counts toward the real company's score or licence gate", async () => {
+    const me = await company(); const demo = await company();
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
+    const lic = shows(await declareLicence({ kind: "sra", number: "C3-1" }, { actor: me.actor }));
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: demo.actor })).toMatchObject({ ok: false, code: "demo-confirmer" });
+    // a row written before the refusal (the seed did so): marked, and not counted
+    await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: demo.p.id, confirmed_by_company_id: demo.co.id }).where("id", "=", lic.licenceId).execute();
+    expect((await computeScore(db(), me.co.id)).components.profile.grounds.licence).toBe(false);
+    expect((await trustOf(db(), me.p.id, me.co.id)).licences).toEqual([]);
+    expect((await recordFor(me.co.handle, null))!.licences[0]).toMatchObject({ confirmed_by_demo: true });
+    // a real outsider's confirmation counts
+    const other = shows(await declareLicence({ kind: "fca", number: "C3-2" }, { actor: me.actor }));
+    expect((await confirmLicence({ licenceId: other.licenceId }, { actor: (await company()).actor })).ok).toBe(true);
+    expect((await computeScore(db(), me.co.id)).components.profile.grounds.licence).toBe(true);
+    expect((await trustOf(db(), me.p.id, me.co.id)).licences).toEqual(["fca"]);
   });
 });
 

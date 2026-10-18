@@ -1,7 +1,7 @@
 import { viewer } from "@/core/session";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { pendingChecks, decidedChecks } from "@/modules/verification/queries";
-import { KIND_LABEL } from "@/modules/verification/schema";
+import { KIND_LABEL, checkRef } from "@/modules/verification/schema";
 import { Room, Display, Lead, Card, Pill, Field, Textarea, Meta } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
@@ -36,7 +36,7 @@ export default async function Checks() {
       </Room>
       <Room>
         <Meta>Decided</Meta>
-        {decided.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{decided.map((c) => <li key={c.id}>{c.checked_at && fmtDateTime(c.checked_at, when)} · {KIND_LABEL[c.kind as keyof typeof KIND_LABEL]} · {c.company_name ?? c.person_email} · <Pill>{c.state}</Pill> by {c.checked_by_email ?? "provider"}{c.notes && <> · {c.notes}</>}</li>)}</ul>}
+        {decided.length === 0 ? <p className="text-[13px] text-ink-3 mt-2">None yet.</p> : <ul className="mt-2 grid gap-1 text-[13px]">{decided.map((c) => <li key={c.id}>{c.checked_at && fmtDateTime(c.checked_at, when)} · {KIND_LABEL[c.kind as keyof typeof KIND_LABEL]} · {c.company_name ?? c.person_email} · <Pill>{c.state}</Pill> by {c.checked_by_email ?? "provider"} · <span className="font-mono">{checkRef(c.id)}</span>{c.notes && <> · {c.notes}</>}</li>)}</ul>}
       </Room>
     </div>
   );

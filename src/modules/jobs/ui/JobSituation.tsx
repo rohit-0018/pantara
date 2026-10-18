@@ -1,7 +1,7 @@
 // One sentence under the title of every job page: what is going on and whose move it is (clarity review, 2026-10-15).
 // "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road.
 import Link from "next/link";
-import { fmt } from "@/core/money";
+import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
@@ -17,6 +17,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   const net = hold?.payee_minor !== null && hold?.payee_minor !== undefined ? fmt(BigInt(hold.payee_minor), hold.currency) : null;
   let text: React.ReactNode = null;
   let move = false;
+  // whether money was held, released or returned is the two sides' business (DEVIATIONS 2026-10-17): a stranger reads that the work
+  // closed, never "£1,200 released to …" or "No money was held" (26 C-9). An operator is given the hold and reads it.
+  const outsider = !me && !hold;
   // the decision's amounts and reason are the two sides' business; anyone else reads that an operator decided it, nothing more
   const d = facts.decided && ["confirmed", "paid", "handed_back"].includes(job.state) ? facts.decided : null;
   if (d && !me) text = "Closed by an operator's decision on a dispute between the two sides.";
@@ -40,7 +43,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       if (hold?.state === "pending") {
         if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
         else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
-        else text = `Held by ${holder}, waiting on ${job.poster_name} to fund it.`;
+        else text = `Taken by ${holder}, waiting on ${job.poster_name} to fund it.`;
       } else if (job.viewerIsHolder && waitsOnStep) text = "Yours, but it waits on an earlier step of the project; the note below says which. You are told when it is unblocked.";
       else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
       else text = <>Waiting on {holder} to deliver{job.deadline && <> by {fmtDate(job.deadline, tz)}</>}.</>;
@@ -60,16 +63,17 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       break;
     }
     case "confirmed":
-      text = job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {holder}; you are told when it lands.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
-      text = <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
       break;
     case "disputed":
       text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. An operator decides: release, refund or split; both sides are told. Nothing to do here; add anything new in the room.</>;
       break;
     case "handed_back":
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
+        : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
         : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":

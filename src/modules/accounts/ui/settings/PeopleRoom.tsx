@@ -38,7 +38,7 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
             <Field label="Role"><Select name="role" aria-label="Role" defaultValue="manager"><option value="owner">owner · anything</option><option value="manager">manager · post, accept, message</option><option value="viewer">viewer · read only</option></Select></Field>
           </ActForm>
           {invites.length > 0 && <div className="grid gap-2">{invites.map((i) => (
-            <div key={i.id} className={`${row} flex items-center justify-between gap-3 flex-wrap text-[13px]`}><span className="min-w-0 break-all">{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line"><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
+            <div key={i.id} className={`${row} flex items-center justify-between gap-3 flex-wrap text-[13px]`}><span className="min-w-0 break-all">{i.email} · {i.role} · until {fmtDate(i.expires_at, actor.settings)}</span><ActForm action={A.withdrawInviteAction} submit="Withdraw" tone="line" confirm="Withdraw this invitation? The link in their email stops working."><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
           ))}</div>}
         </Well>
       ) : <p className="text-[13px] text-ink-3">{canManage.why}</p>}

@@ -50,8 +50,8 @@ export function MarketCard({ j, solids, typical, actor, tz, facts }: { j: Row; s
     <JobCard code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j, solids) }} price={j.price} currency={j.currency}
       deadline={j.deadline} from={j.posted_at} note={j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"} href={`/jobs/${j.code}`}
       by={<>{j.poster_name}{j.poster_score !== null && <span className="font-normal text-ink-3"> · score {j.poster_score}</span>}</>} byHref={`/record/${j.poster_handle}`}
-      tags={<>{looks > 0 && <span>· {looks} {looks === 1 ? "company" : "companies"} looked</span>}{j.visibility === "society" && <span className="font-semibold" title="Posted to a room: only its members see it; it is not on the open market">· room members only</span>}{j.demo && <Demo />}</>}
-      action={<MarketMoves job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} saved={facts.saved.has(j.id)} needsCheck={facts.identityOnly.has(j.id)} blocked={facts.blocked.has(j.id)} />}>
+      tags={<>{looks > 0 && <span>· {looks} {looks === 1 ? "company" : "companies"} looked</span>}{j.visibility === "society" && <span className="font-semibold" title="Posted to a room: only its members see it; it is not on the open market">· room members only</span>}{facts.waiting.has(j.id) && <span className="font-semibold" title="A step of a project: it can be taken once the work it waits on is confirmed">· waits on an earlier step</span>}{j.demo && <Demo />}</>}
+      action={<MarketMoves job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} saved={facts.saved.has(j.id)} needsCheck={facts.identityOnly.has(j.id)} blocked={facts.blocked.has(j.id)} waiting={facts.waiting.has(j.id)} />}>
       {brief && <p className="text-[13.5px] leading-[1.45] text-ink-2 line-clamp-3">{brief}</p>}
       {line && <p className="text-[12px] text-ink-3">{line}</p>}
     </JobCard>
@@ -73,7 +73,7 @@ export function MarketWall({ rows, solids, typical, actor, tz, facts }: { rows: 
               <li key={j.id} className="rounded-[20px] bg-surface px-4 py-2.5 flex items-center gap-3 flex-wrap min-w-0" style={{ boxShadow: `inset 4px 0 0 ${hueOf(j, solids).solid}` }}>
                 <FieldMark id={j.field_id} hue={hueOf(j, solids)} size={20} />
                 <Link href={`/jobs/${j.code}`} className="font-semibold text-[13.5px] hover:underline min-w-0 grow basis-[calc(100%-2rem)] break-words sm:basis-0 sm:truncate">{j.title}</Link>
-                <span className="flex items-center gap-3 pl-8 sm:pl-0 sm:contents"><StateMark state={j.state} size="sm" />
+                <span className="flex items-center gap-3 pl-8 sm:pl-0 sm:contents"><StateMark state={j.state} size="sm" />{j.demo && <Demo />}
                 <span className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</span>
                 <Money minor={j.price} currency={j.currency} size={15} /></span>
                 <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline">{j.poster_name}</Link>{line && <> · {line}</>} · <span className="font-mono whitespace-nowrap">{j.code}</span></span>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Money, stateHue, JOURNEY } from "@/ui/proto";
 import { fieldCatalogue } from "@/modules/public/queries";
-import { pulse } from "@/modules/jobs/queries";
+import { pulse, FIGURES_SOURCE } from "@/modules/jobs/queries";
 import { viewer } from "@/core/session";
 
 export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
@@ -13,8 +13,8 @@ export default async function Welcome() {
   const paid = p.settled[0];
   // figures only where the record has one; an empty platform says so once instead of printing noughts
   const facts = [
-    p.open > 0 && { value: p.open, label: "jobs open right now" },
-    paid && { value: <Money minor={paid.total} currency={paid.currency} size={34} weight={800} />, label: `settled and paid, from ${paid.n} job${paid.n === 1 ? "" : "s"}` },
+    p.open > 0 && { value: p.open, label: actor ? "open jobs you can read" : "jobs open to anyone" },
+    paid && { value: <Money minor={paid.total} currency={paid.currency} size={34} weight={800} />, label: `settled, from ${paid.n} job${paid.n === 1 ? "" : "s"}` },
     p.withRecord > 0 && { value: p.withRecord, label: "members with confirmed work" },
   ].filter(Boolean) as { value: React.ReactNode; label: string }[];
   return (
@@ -32,6 +32,7 @@ export default async function Welcome() {
         {facts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 lg:justify-self-end">
             {facts.map((f) => <div key={f.label} className="grid gap-1 min-w-0"><span className="font-display font-[800] text-[34px] tracking-[-0.03em] leading-none">{f.value}</span><span className="text-[12.5px] text-ink-2">{f.label}</span></div>)}
+            <p className="col-span-full text-[11.5px] text-ink-3 max-w-[52ch]">{FIGURES_SOURCE}{actor ? "" : " Members also see members-only jobs."}</p>
           </div>
         ) : <p className="text-[13.5px] text-ink-2 lg:justify-self-end max-w-[36ch]">Nothing has settled here yet, so there are no figures to show. The first jobs set them.</p>}
       </PRoom>

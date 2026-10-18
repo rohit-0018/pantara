@@ -42,9 +42,11 @@ export function fmtMonth(d: Date | string | number | null | undefined, f?: Fmt |
   return `${long ? t.MMMM : t.MMM} ${t.yyyy}`;
 }
 
-/** A long written date (14 October 2026) for invoices and the like, in the member's zone. */
+/** A long written date (14 October 2026) for invoices and the like, in the member's zone. A member who chose a numeric format reads that
+ *  one here too: the invoice said "18 October 2026" to a member set to yyyy-MM-dd (26 C-15; SPEC L596 "every screen obeys them"). */
 export function fmtLong(d: Date | string | number | null | undefined, f?: Fmt | string | null): string {
   const x = toDate(d); if (!x) return "—";
+  if (["yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy"].includes(norm(f).dateFormat)) return fmtDate(x, f);
   const t = parts(x, norm(f).timezone);
   return `${Number(t.dd)} ${t.MMMM} ${t.yyyy}`;
 }

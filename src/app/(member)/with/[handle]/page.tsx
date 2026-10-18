@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { pair } from "@/modules/pairs/queries";
+import { pair, concentrationWords } from "@/modules/pairs/queries";
 import { Pill, Select, ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Fig, H, StateMark } from "@/ui/proto";
 import { NETWORK_HUE } from "@/modules/network/ui/Door";
@@ -42,7 +42,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
   const you = p.party && actor?.companyId === p.me.id;
   const them = you ? "you" : "them";
   const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
-  const warn = p.concentration.mine >= 0.6 || p.concentration.theirs >= 0.6;
+  const warn = concentrationWords(p.concentration, p.me.name, p.other.name, you); // said of the side it is true for (26 C-19)
   const canAct = actor ? allowed(actor, "company.act", null) : { ok: false as const, why: "" }; // a viewer reads: forms give way to the reason
   const who = p.access === "parties" ? (you ? "the two of you" : "the two companies") : p.access === "members" ? "any member" : "anyone";
   return (
@@ -59,7 +59,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
           {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} size={26} label="largest" sub={p.counts.largest.code} />}
           <Fig value={p.counts.handedBack} label="handed back" />
         </div>
-        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {possessive(p.me.name)} confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of {you ? "theirs is with you" : `${possessive(p.other.name)} is with ${p.me.name}`}.{warn && <b> The two trade mostly with each other and little else.</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
+        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {possessive(p.me.name)} confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of {you ? "theirs is with you" : `${possessive(p.other.name)} is with ${p.me.name}`}.{warn && <b> {warn}</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
         {you && (
           <div className="flex gap-2 flex-wrap items-start">
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`}>Post a job to them</ButtonLink>

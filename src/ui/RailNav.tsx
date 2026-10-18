@@ -61,8 +61,9 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
 }
 
 /** "You are in <place>" in the top bar, read from the same guide the notes and the assistant use. */
-export function PlaceCrumb({ names }: { names: Record<string, string> }) {
+export function PlaceCrumb({ names, operator = false }: { names: Record<string, string>; /** the operator's pages are named to operators only: a member's 404 read "Operator overview" above it (26 C-29) */ operator?: boolean }) {
   const path = usePathname() ?? "/";
+  if (!operator && (path === "/ops" || path.startsWith("/ops/"))) return null;
   // the guide's own matcher first: "/jobs/:code" and "/jobs/:code/edit" both shorten to "/jobs", so a prefix map alone names a job page "Edit a job"
   const key = Object.keys(names).filter((k) => (k === "/" ? path === "/" : path === k || path.startsWith(`${k}/`))).sort((a, b) => b.length - a.length)[0];
   const name = guideFor(path)?.name ?? (key ? names[key] : null);

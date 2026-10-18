@@ -89,5 +89,7 @@ export function stepWords(n: NonNullable<Awaited<ReturnType<typeof stepNote>>>, 
   if (n.unseen) names.push(`${n.unseen} job${n.unseen === 1 ? "" : "s"} you cannot see`);
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]!;
   const until = `the work cannot start until ${names.length === 1 ? "that is" : "those are"} confirmed; you are told when it is unblocked`;
-  return `This is step ${n.step} of ${n.of} in a project, and it waits on ${list}, not confirmed yet. ${held ? `Hold it, but ${until}.` : `You can accept it now, but ${until}.`}`;
+  // an open step that waits cannot be taken (26 C-12): a supplier must not hold work that cannot start
+  return held ? `This is step ${n.step} of ${n.of} in a project, and it waits on ${list}, not confirmed yet. Hold it, but ${until}.`
+    : `This is step ${n.step} of ${n.of} in a project, and it waits on ${list}, not confirmed yet. It can be taken once ${names.length === 1 ? "that is" : "those are"} confirmed; save it to find it again.`;
 }

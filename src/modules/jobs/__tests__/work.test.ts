@@ -850,3 +850,17 @@ describe("My Work and Home at volume (25 F-2, F-13)", () => {
     expect(b.issuedCount).toBe(4); expect(b.issuedLive).toBe(3); expect(b.sideCount).toBe(4); // "You are waiting on" counts live jobs; "Everything" still draws all
   });
 });
+
+describe("next up on My Work (26 C-20)", () => {
+  it("is the job due next: a dated job waiting on the poster's money leads a ready job with no deadline", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const now = Date.now();
+    const job = (title: string, deadline: Date | null) => { const id = crypto.randomUUID(); return { id, code: `J-NX${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: poster.co.id, holder_company_id: holder.co.id, title, field_id: "PR", price: 1000, currency: "GBP", state: "accepted", posted_at: new Date(now - 86400_000), accepted_at: new Date(now - 3600_000), deadline, payment_terms: JSON.stringify({ hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }) }; };
+    const undated = job("No deadline", null); const dated = job("Due in 13 days", new Date(now + 13 * 86400_000));
+    await db().insertInto("jobs").values([undated, dated] as never).execute();
+    await db().insertInto("holds").values({ id: crypto.randomUUID(), job_id: dated.id, amount: 1000, currency: "GBP", payer_company_id: poster.co.id, payee_company_id: holder.co.id, rail: "manual", state: "pending" }).execute(); // not funded yet
+    const b = await workBoard(holder.co.id, {});
+    expect(b.nearest?.title).toBe("Due in 13 days");
+  });
+});

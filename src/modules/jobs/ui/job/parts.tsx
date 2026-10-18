@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
+import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
 export function Card({ children, className, id, tone = "surface", tabIndex }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft"; /** -1 on a card a link on the page jumps to (25 X-10) */ tabIndex?: number }) {
@@ -171,7 +172,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     { name: "Promised", done: "The price was agreed before anybody took it; any change shows in the history.", now: jobState === "open" ? "Nobody has taken it yet, so nothing is asked of anyone." : "Waiting for the hold to be opened.", who: "Nobody yet" },
     { name: "Paid in", done: "The money arrived and was confirmed.", now: hold?.rail_ref ? `${poster} has the payment reference and sends the money with it; an operator confirms it arrived, then it is held. Until then the holder works at their own risk.` : `${poster} sends the money. Until it arrives the holder works at their own risk.`, who: hold?.rail_ref ? `${poster}, then an operator` : poster },
     { name: s === "frozen" ? "Frozen" : "Held", done: "Pantara held it until it was decided.", now: s === "frozen" ? "A dispute froze it. An operator decides: release, refund or split." : heldNow.now, who: s === "frozen" ? "An operator" : heldNow.who },
-    { name: back ? "Refunded" : "Released", done: back ? "Released back to the payer." : s === "split" ? "An operator split it after a dispute." : ticks.poster && ticks.holder ? "Both ticks released it." : "An operator released it after a dispute.", now: back ? "Owed back to the payer. An operator sends it and records the reference." : `${ticks.poster && ticks.holder ? "Released by both ticks" : s === "split" ? "Split by an operator after a dispute" : "Released by an operator after a dispute"}. An operator confirms it into ${of(holder)} Pantara balance; ${holder} then takes it out with a payout.`, who: "An operator" },
+    { name: back ? "Refunded" : "Released", done: back ? "Released back to the payer." : s === "split" ? "An operator split it after a dispute." : ticks.poster && ticks.holder ? "Both ticks released it." : "An operator released it after a dispute.", now: back ? "Owed back to the payer. An operator sends it and records the reference." : `${ticks.poster && ticks.holder ? "Released by both ticks" : s === "split" ? "Split by an operator after a dispute" : "Released by an operator after a dispute"}. An operator confirms it into ${of(holder)} Pantara balance ${RELEASE_CONFIRM_WITHIN}; ${holder} then takes it out with a payout.`, who: "An operator" },
     { name: back ? "Back with the payer" : "Reached the holder", done: back ? "Returned to the payer, with its reference." : `It reached ${holder}${invoice ? `; invoice ${invoice}` : ""}.`, now: "", who: "" },
   ];
   return (

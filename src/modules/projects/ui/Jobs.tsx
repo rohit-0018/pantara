@@ -36,7 +36,7 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
               price={j.price} currency={j.currency} href={`/jobs/${j.code}`}
               deadline={["open", "accepted", "delivered"].includes(j.state) ? j.deadline : null} from={j.accepted_at ?? j.posted_at}
               note={j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}
-              by={j.holder_name ? `held by ${j.holder_name}` : "nobody holds it yet"} byHref={j.holder_handle ? `/record/${j.holder_handle}` : undefined}
+              by={j.holder_name ? `taken by ${j.holder_name}` : "nobody has taken it yet"} byHref={j.holder_handle ? `/record/${j.holder_handle}` : undefined}
               className={j.mine ? "outline outline-2 outline-ink" : undefined}
               action={p.isOwner ? <details className="w-full text-[13px]">{/* the owner's link controls folded, so every card is not select + Waits on + Unlink + Remove (26 V-31) */}
                 <summary className="cursor-pointer font-semibold text-ink-2 w-fit">Links and removal</summary>

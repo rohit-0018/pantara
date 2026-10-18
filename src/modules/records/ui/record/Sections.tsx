@@ -5,7 +5,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { withdrawVouchAction } from "@/app/_actions/vouches";
 import { ActForm } from "@/ui/ActForm";
 import { H, Label, Chip } from "@/ui/proto";
-import { Pill } from "@/ui/prim";
+import { Pill, DemoMark } from "@/ui/prim";
 import { stateWord } from "@/ui/labels";
 import { confirmerWords } from "../../schema";
 import type { RecordView } from "../../queries";
@@ -64,7 +64,7 @@ export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
         <ul className="grid gap-2">
           {r.licences.map((l) => (
             <li key={l.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
+              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}{l.confirmed_by_demo && !r.company.demo && <> · <DemoMark /> a demonstration company&apos;s confirmation, not counted in the score</>}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
               <Pill hue={l.confirmed_at ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : undefined}>licence</Pill>
             </li>
           ))}
@@ -89,16 +89,16 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
   const shown = given.filter((g) => g.state === "confirmed" || self);
   return (
     <section className="grid gap-3">
-      <H sub="Vouches do not move the public score.">Vouches</H>
+      <H sub="A vouch is two companies both saying they worked together: one offers it, the other confirms it. Vouches do not move the public score.">Vouches</H>
       <div className={shown.length > 0 ? "grid md:grid-cols-2 gap-3" : "grid gap-3"}>{/* one card fills the row like its siblings (26 V-26) */}
         <div className={card}>
-          <Label>Vouched for them</Label>
-          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
+          <Label>Vouched for by</Label>{/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
+          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm="Withdraw this vouch? It comes off both records, and the same pair can vouch again after 30 days."><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
         </div>
         {shown.length > 0 && (
           <div className={card}>
-            <Label>Vouched for</Label>
-            <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
+            <Label>Vouches for</Label>
+            <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm="Withdraw this vouch? It comes off both records, and the same pair can vouch again after 30 days."><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
           </div>
         )}
       </div>

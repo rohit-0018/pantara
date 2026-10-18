@@ -43,7 +43,7 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
               <div key={o.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
                 <div><b>{o.by_name}</b> · {o.price !== null ? fmt(o.price, o.currency) : "same price"} · {o.deadline ? `by ${when(o.deadline)}` : "same deadline"} <Pill className="ml-1">{stateWord("offer", o.state)}</Pill>{o.note && <div className="text-ink-2 mt-1">{o.note}</div>}</div>
                 {o.state === "proposed" && poster && job.state === "open" && <div className="flex gap-2"><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Accept these terms" tone="dark"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Refuse" tone="line"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
-                {o.state === "proposed" && actor?.companyId === o.by_company_id && <ActForm gate={gate} action={A.withdrawCounterOfferAction} submit="Withdraw" tone="line"><input type="hidden" name="offerId" value={o.id} /></ActForm>}
+                {o.state === "proposed" && actor?.companyId === o.by_company_id && <ActForm gate={gate} action={A.withdrawCounterOfferAction} submit="Withdraw" tone="line" confirm="Withdraw your offer? The poster can no longer accept it."><input type="hidden" name="offerId" value={o.id} /></ActForm>}
               </div>
             ))}
           </div>

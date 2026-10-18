@@ -84,6 +84,8 @@ describe("the plan's source line", () => {
     expect(fromLine("app-surface · picked as written up")).toBe('"app surface", picked by name');
     expect(fromLine(null)).toBe("");
     expect(fromLine('"Audit the wallet front" · claude-fable-5-1')).toBe('"Audit the wallet front"'); // a model id never reaches a member (26 V-15)
+    expect(fromLine("A bakery website · claude-fable-5-1")).toBe("A bakery website"); // no model id (26 C-22)
+    expect(fromLine("claude-fable-5-1")).toBe("a plan written for this sentence");
   });
 
   it("the audit template's first row fits a first audit: it reviews from a baseline commit, not from a past audit (verify-CD D-COULD-7)", () => {

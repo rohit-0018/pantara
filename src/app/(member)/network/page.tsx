@@ -54,7 +54,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const firstAt = solid.map((e) => e.first_at).filter((d): d is Date => !!d).sort((a, b) => +a - +b)[0];
   const onLines = [...new Set(edges.flatMap((e) => e.fields ?? []))].filter((f) => hue[f]).map((f) => ({ name: hue[f]!.name, room: hue[f]!.hue_room, deep: hue[f]!.hue_deep }));
   const nameOf = new Map(within.map((w) => [w.id, w.name]));
-  const intros = within.filter((w) => w.hops > 1).map((w) => ({ ...w, viaName: w.via ? nameOf.get(w.via) ?? "a counterparty" : null }));
+  const intros = within.filter((w) => w.hops > 1 && !edges.some((e) => e.id === w.id)) /* a vouched company is a line already, not an introduction (26 C-18) */.map((w) => ({ ...w, viaName: w.via ? nameOf.get(w.via) ?? "a counterparty" : null }));
   const spread = concentration(edges, actor.settings.currency ?? "GBP");
   /** A field chip applies at once and keeps the other filters. */
   const href = (k: "field", v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== k && key !== "path") q.set(key, val); if (v) q.set(k, v); const t = q.toString(); return t ? `/network?${t}` : "/network"; };

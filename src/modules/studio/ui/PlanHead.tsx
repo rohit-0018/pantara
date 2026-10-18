@@ -30,7 +30,7 @@ export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Re
     <PRoom tone="dark" as="header" className="grid gap-7">
       <div className="grid gap-3 min-w-0">
         <div className="text-[12.5px] flex items-center gap-2 flex-wrap" style={{ color: "var(--room-ink-2)" }}>
-          <span>{plan.path === "template" ? "Based on a written-up trade" : "Cut by the model"}: {fromLine(plan.from_label)}</span>
+          <span>{plan.path === "template" ? "Based on a written-up trade" : "Written for this sentence"}: {fromLine(plan.from_label)}</span>
           <CutMark state={plan.state} />
           {plan.project && <Link className="underline" style={{ color: "var(--room-ink)" }} href={`/projects/${plan.project.code}`}>project {plan.project.code}</Link>}
         </div>
@@ -47,7 +47,7 @@ export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Re
         <summary className="cursor-pointer w-fit" style={{ color: "var(--room-ink)" }}>How it was cut</summary>
         <ol className="mt-3 grid gap-2 md:grid-cols-2 max-w-[900px] list-decimal pl-5">
           <li>The sentence came out as {plan.rows.length} job{plan.rows.length === 1 ? "" : "s"} in {used.length} field{used.length === 1 ? "" : "s"}.</li>
-          <li>{plan.path === "template" ? "It matched a trade that was written up, used as written." : "No written-up trade matched, so the model cut it in the same shape."}</li>
+          <li>{plan.path === "template" ? "It matched a trade that was written up, used as written." : "No written-up trade matched, so the assistant wrote it in the same shape; rows marked \"no exact kind\" are general jobs in their field."}</li>
           <li>{priced} of {plan.rows.length} rows are priced from the median of settled work{byField ? `, ${byField} of them from their whole field because their own type had too few` : " of the same type"}; {plan.rows.length - priced ? `${plan.rows.length - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
           <li>{waiting.length} of {plan.rows.length} wait on another row being delivered first; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</li>
         </ol>

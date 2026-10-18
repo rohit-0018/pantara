@@ -39,6 +39,10 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
     consensusDoor(params, actor), priceBoard(params, actor), settledPrices(params, actor), // only jobs this member may see (24 E-6)
   ]);
   // every saved view is answered on open, not only when clicked (SPEC §Prices · 6): one line per view, its first three fields
+  // an alert's "now" is read here with the headline's own computation (stats, this member, 365 days), not the value the hourly check
+  // last stored: the headline said £500 while the alert beside it said £650 (26 C-4)
+  const alertNow = new Map(await Promise.all([...new Set(alerts.map((a) => a.currency))].map(async (c) => [c, await stats({ currency: c, days: 365 }, actor)] as const)));
+  const nowOf = (a: (typeof alerts)[number]) => { const r = alertNow.get(a.currency)?.find((x) => x.fieldId === a.field_id); return r && !r.thin ? (r[a.metric as "p50" | "p25" | "p75"] ?? null) : null; };
   const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params), actor)).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}#field`; };
@@ -56,7 +60,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
     <div className="grid gap-7 pt-2">
       <Door
         lead={best && best.p50 !== null ? { fieldName: best.fieldName, p50: best.p50, currency: best.currency, n: best.n } : null}
-        settled={figured.reduce((t, r) => t + r.n, 0) /* this view: field, period and size, the same rows the figures read */} currency={currency} open={door.open} figured={door.figured} fields={door.fields}
+        settled={figured.reduce((t, r) => t + r.n, 0) /* this view: field, period and size, the same rows the figures read */} period={`the last ${params.days ?? 365} days`} currency={currency} open={door.open} figured={door.figured} fields={door.fields}
         exportHref={`/prices/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][])}`}
         act={actor?.companyId ? (best && best.p50 !== null ? { label: "Price a job from this", href: `/jobs/new?price=${toDecimalString(best.p50)}&field=${best.fieldId}` } : { label: fieldName ? `Post a job in ${fieldName}` : "Post a job", href: sp.field ? `/jobs/new?field=${sp.field}` : "/jobs/new" }) : undefined /* no figure, nothing to carry: the button says so */}
       />
@@ -125,7 +129,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           {alerts.length === 0 ? <p className="rounded-[20px] bg-sunk px-5 py-4 text-[13.5px] text-ink-2">None yet. Choose a field above and set one under its movement.</p> : (
             <ul className="rounded-[20px] bg-surface px-5 grid">{alerts.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 flex-wrap py-3 border-b border-line-2 last:border-0 text-[13.5px]">
-                <span><b>{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} {fmt(a.threshold, a.currency)}{a.last_value !== null && <span className="text-ink-2"> · now {fmt(a.last_value, a.currency)}</span>}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span>
+                <span><b>{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} {fmt(a.threshold, a.currency)}{(() => { const now = nowOf(a); return <span className="text-ink-2"> · {now !== null ? `now ${fmt(now, a.currency)}` : "too few settled to say now"}</span>; })()}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span>
                 <ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="alertId" value={a.id} /></ActForm>
               </li>
             ))}</ul>

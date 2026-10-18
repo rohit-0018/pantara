@@ -13,7 +13,8 @@ export type FormValues = {
 
 type FieldRow = { id: string; name: string; open: boolean; hue_solid: string; hue_room: string; hue_deep: string };
 
-export function JobForm({ action, submit, values, fields, jobTypes, societies = [], hidden, secondary, typical = [], code }: {
+export function JobForm({ action, submit, values, fields, jobTypes, societies = [], hidden, secondary, typical = [], code, offer = false }: {
+  /** a new job may be offered to one named company instead of the open market (26 C-11) */ offer?: boolean;
   action: FormAction; submit: string; values: FormValues;
   fields: FieldRow[]; jobTypes: { code: string; field_id: string; name: string }[];
   societies?: { id: string; name: string }[]; // rooms the company belongs to: a job can be scoped to one (SPEC §Societies · 12)
@@ -21,7 +22,7 @@ export function JobForm({ action, submit, values, fields, jobTypes, societies = 
   typical?: TypicalRow[]; code?: string; // the job's own code on edit; a new job has none until it is posted
 }) {
   return (
-    <PostDesk fiatLabel={fiatWords()} crypto={cryptoOn() || values.currency === "USDC" || !!values.paymentTerms?.kinds?.includes("usdc")} currencies={values.currency === "USDC" && !cryptoOn() ? [...currenciesOn(), "USDC"] : currenciesOn()} action={action} submit={submit} values={values} hidden={hidden} secondary={secondary} societies={societies} typical={typical} code={code}
+    <PostDesk offer={offer} fiatLabel={fiatWords()} crypto={cryptoOn() || values.currency === "USDC" || !!values.paymentTerms?.kinds?.includes("usdc")} currencies={values.currency === "USDC" && !cryptoOn() ? [...currenciesOn(), "USDC"] : currenciesOn()} action={action} submit={submit} values={values} hidden={hidden} secondary={secondary} societies={societies} typical={typical} code={code}
       jobTypes={jobTypes.map((t) => ({ code: t.code, field_id: t.field_id, name: t.name }))}
       fields={fields.map((f) => ({ id: f.id, name: f.name, open: f.open, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }))} />
   );

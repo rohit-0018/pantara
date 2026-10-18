@@ -15,3 +15,12 @@ export async function pairVouch(a: string, b: string) {
   return db().selectFrom("vouches").select(["id", "from_company_id", "to_company_id", "state"]).where("state", "in", ["confirmed", "superseded"])
     .where((eb) => eb.or([eb.and([eb("from_company_id", "=", a), eb("to_company_id", "=", b)]), eb.and([eb("from_company_id", "=", b), eb("to_company_id", "=", a)])])).execute();
 }
+
+/** The vouch that stands between the viewer's company and another, either way round (one per pair, SPEC §Vouches · 6): the record of the
+ *  other company says "you vouch for them" or "they vouch for you" with Withdraw, instead of offering a second one that is refused (26 C-18). */
+export async function vouchBetween(mine: string, other: string) {
+  const v = await db().selectFrom("vouches").select(["id", "from_company_id", "state"]).where("state", "in", ["offered", "ignored", "confirmed"])
+    .where((eb) => eb.or([eb.and([eb("from_company_id", "=", mine), eb("to_company_id", "=", other)]), eb.and([eb("from_company_id", "=", other), eb("to_company_id", "=", mine)])]))
+    .orderBy("offered_at", "desc").executeTakeFirst();
+  return v ? { id: v.id, mine: v.from_company_id === mine, state: v.state === "ignored" ? "offered" : v.state } : null;
+}

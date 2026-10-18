@@ -14,7 +14,7 @@ export type CutRow = { seq: number; typeCode: string; field: string; title: stri
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 
-export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; signal?: AbortSignal };
+export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
 export type DecomposeResult =
   | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage };

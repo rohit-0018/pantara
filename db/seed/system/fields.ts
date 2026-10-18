@@ -1,17 +1,17 @@
 // The twelve fields of work and their hues, from the prototype (legacy/src/lib/taxonomy.ts, palette.ts). ADR-006: data, not code.
 export const FIELDS = [
-  { id: "PR", name: "Protocol Engineering", gloss: "Contracts, consensus clients, bridges, indexers", open: true, requires: null, solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f" },
-  { id: "SC", name: "Security & Audit", gloss: "Review, formal methods, invariant testing", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" },
-  { id: "FE", name: "Front End", gloss: "Application surfaces against a deployed contract", open: true, requires: null, solid: "#8b47e0", room: "#eee5fc", deep: "#542a8a" },
-  { id: "TK", name: "Mechanism & Tokenomics", gloss: "Supply schedules, incentive design, simulation", open: true, requires: null, solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" },
-  { id: "IN", name: "Infrastructure", gloss: "Nodes, relays, observability, release engineering", open: true, requires: null, solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e" },
-  { id: "LE", name: "Legal", gloss: "England and Wales", open: true, requires: "sra", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c" },
-  { id: "RS", name: "Research & Data", gloss: "Measurement, replication, datasets", open: true, requires: null, solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67" },
-  { id: "DS", name: "Design", gloss: "Identity, interface, documentation craft", open: true, requires: null, solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
-  { id: "GR", name: "Growth", gloss: "Distribution against a measurable denominator", open: false, requires: null, solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
-  { id: "CM", name: "Compliance", gloss: "Licensing, registration, regulatory filings", open: false, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
-  { id: "CP", name: "Capital", gloss: "Investment settled through the same object as work", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
-  { id: "IT", name: "Introductions", gloss: "Priced, with a consenting subject", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f" },
+  { id: "PR", name: "Protocol Engineering", gloss: "Smart contracts, blockchain clients, bridges and indexers", open: true, requires: null, solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f" },
+  { id: "SC", name: "Security & Audit", gloss: "Code reviews, security audits and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" },
+  { id: "FE", name: "Front End", gloss: "Websites and apps for a live product", open: true, requires: null, solid: "#8b47e0", room: "#eee5fc", deep: "#542a8a" },
+  { id: "TK", name: "Mechanism & Tokenomics", gloss: "Token supply, incentives and modelling", open: true, requires: null, solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" },
+  { id: "IN", name: "Infrastructure", gloss: "Servers, monitoring and releases", open: true, requires: null, solid: "#0fa8a0", room: "#dcf4f3", deep: "#09625e" },
+  { id: "LE", name: "Legal", gloss: "Legal work under the law of England and Wales", open: true, requires: "sra", solid: "#27408b", room: "#e2e7f3", deep: "#1a2b5c" },
+  { id: "RS", name: "Research & Data", gloss: "Measurement, research and datasets", open: true, requires: null, solid: "#cc2ba8", room: "#fae1f4", deep: "#7d1a67" },
+  { id: "DS", name: "Design", gloss: "Brand, interface and documentation design", open: true, requires: null, solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
+  { id: "GR", name: "Growth", gloss: "Marketing and growth, with numbers to show for it", open: false, requires: null, solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
+  { id: "CM", name: "Compliance", gloss: "Licences, registrations and regulatory filings", open: false, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
+  { id: "CP", name: "Capital", gloss: "Investment, agreed and paid through Pantara", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
+  { id: "IT", name: "Introductions", gloss: "Paid introductions, made only with the other side's consent", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f" },
 ] as const;
 
 // Registry job types (44 real + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.

@@ -5,8 +5,13 @@ import type { DB } from "./db/types";
 
 const col = (j: string, c: string) => sql.ref(`${j}.${c}`);
 
-/** Both sides ticked (confirmed or paid), and not an operator's decision on a dispute (0024). `j` is the jobs table's alias. */
-export const settledSql = (j = "jobs"): RawBuilder<SqlBool> => sql<SqlBool>`(${col(j, "state")} in ('confirmed', 'paid') and not ${col(j, "decided_by_operator")})`;
+/** THE definition of a settled job for the headline figures (26 C-4): both sides confirmed it (confirmed, or paid when held money was
+ *  released), not an operator's decision (0024), real. Prices has always read it so; the landing page and home read "paid" only. */
+export const SETTLED_STATES = ["confirmed", "paid"] as const;
+
+/** Both sides ticked (SETTLED_STATES), and not an operator's decision on a dispute (0024). `j` is the jobs table's alias. */
+export const settledSql = (j = "jobs"): RawBuilder<SqlBool> =>
+  sql<SqlBool>`(${col(j, "state")} in (${sql.join(SETTLED_STATES.map((s) => sql.lit(s)))}) and not ${col(j, "decided_by_operator")})`;
 
 /** A real job: not a demonstration row, and neither side a demo company (SPEC §Signed out · U4, 24 E-5/E-8/E-16). */
 export const realSql = (j = "jobs"): RawBuilder<SqlBool> =>

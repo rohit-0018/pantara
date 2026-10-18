@@ -37,9 +37,25 @@ describe("rules engine (the prototype's cutter, ported)", () => {
     expect(marriage.outcome).toBe("refused");
     const bakery = await rulesEngine.decompose({ objective: "open a vegan bakery in Lisbon", registry, templates });
     expect(bakery.outcome).toBe("refused");
-    if (bakery.outcome === "refused") { expect(bakery.reason).toContain("Nothing in the written-up trades"); expect(bakery.wouldPass).toContain("5 trades"); }
+    if (bakery.outcome === "refused") { expect(bakery.reason).toContain("does not match any kind of work set up here"); expect(bakery.wouldPass).toContain("5 kinds of work"); expect(bakery.wouldPass).toContain("post it yourself as a single job"); expect(`${bakery.reason} ${bakery.wouldPass}`).not.toMatch(/registry|\btypes?\b|\bcut\b|template/i); } // plain words (26 C-5)
     const near = await rulesEngine.decompose({ objective: "we need an investor", registry, templates });
     if (near.outcome === "refused") expect(near.reason).toContain("one word");
+  });
+
+  it("a refusal names the fields Pantara can break down, and the model's own sentence sits inside the plain frame with the way forward (26 C-5)", async () => {
+    const fields = FIELDS.filter((f) => f.open).map((f) => ({ id: f.id, name: f.name }));
+    const r = await rulesEngine.decompose({ objective: "We run a chain of three bakeries and need a new website with online ordering", registry, templates, fields });
+    expect(r.outcome).toBe("refused");
+    if (r.outcome === "refused") { expect(r.reason).toContain(`in ${fields.length} field`); expect(r.reason).toContain(fields[0]!.name); }
+    const { refusal, fits } = await import("@/core/engine/rules");
+    const m = refusal("x", templates, fits("x", templates), "Online ordering for a bakery is not work any of these fields covers.");
+    expect(m.reason).toMatch(/^Pantara cannot break this into jobs: online ordering for a bakery is not work any of these fields covers\.$/);
+    expect(m.wouldPass).toContain("post it yourself as a single job");
+  });
+
+  it("the model may place a need with no exact kind in an open field as a general row; a row in no known field is still dropped (26 C-5)", () => {
+    const out = parseDecomposition({ rows: [{ seq: 1, typeCode: "", gap: true, field: "FE", title: "An ordering website for three bakeries", dependsOn: [] }, { seq: 2, typeCode: "", gap: true, field: "BAKE", title: "Ovens", dependsOn: [] }], refusal: "" }, registry);
+    expect(out!.rows).toMatchObject([{ seq: 1, field: "FE", gap: true, title: "An ordering website for three bakeries" }]);
   });
 
   it("the model's output is validated: unknown job types are dropped, dangling dependencies cut, nothing survives from an empty answer", () => {
@@ -58,12 +74,12 @@ describe("the Studio", () => {
     expect(await creditsOf(me.co.id)).toMatchObject({ decompose: 4 });
     const no = await decompose({ objective: "open a vegan bakery in Lisbon" }, { actor: me.actor });
     expect(no).toMatchObject({ ok: false, code: "cannot-cut" });
-    if (!no.ok) expect(no.says).toContain("trades have been written up");
+    if (!no.ok) expect(no.says).toContain("kinds of work set up so far");
     expect(await plansOf(me.co.id)).toEqual([]);
     expect((await creditsOf(me.co.id)).balance).toBe(360);
     const calls = await db().selectFrom("engine_calls").select(["outcome", "adapter", "kind", "refusal_reason"]).where("company_id", "=", me.co.id).execute();
     expect(calls).toMatchObject([{ outcome: "refused", adapter: "rules", kind: "decompose" }]);
-    expect(calls[0]!.refusal_reason).toContain("Nothing in the written-up trades");
+    expect(calls[0]!.refusal_reason).toContain("does not match any kind of work set up here");
 
     const yes = await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor });
     expect(yes.ok).toBe(true);
@@ -206,6 +222,13 @@ describe("the Studio", () => {
     expect(plan.rows[0]!.price).toBe(field.p50);
     expect(plan.estimate.priced[2]).toMatchObject({ thin: true, n: 0, p50: null }); // nothing settled in Security & Audit: thin, and says 0
     expect(plan.estimate.thinRows).toEqual([2]);
+    // a plan not yet posted is priced again when read: Security & Audit work settled since then shows in the row's line (26 C-6)
+    const sc = shows(await post({ title: "A review", description: "", fieldId: "SC", price: "480000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    const need = (await db().selectFrom("fields").select("requires_licence_kind").where("id", "=", "SC").executeTakeFirst())?.requires_licence_kind;
+    if (need) await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: hc.id, kind: need, number: "LIC-1", confirmed_at: new Date(), confirmed_by_person_id: me.p.id }).execute(); // the field asks for a confirmed licence
+    for (const r of [await accept({ jobId: sc.jobId }, { actor: holder }), await deliver({ jobId: sc.jobId }, { actor: holder }), await confirm({ jobId: sc.jobId }, { actor: holder }), await confirm({ jobId: sc.jobId }, { actor: me.actor })]) expect(r).toMatchObject({ ok: true });
+    expect((await planById(planId, me.co.id))!.estimate.priced[2]).toMatchObject({ n: 0 }); // the stored estimate
+    expect((await planById(planId, me.co.id, me.actor))!.estimate.priced[2]).toMatchObject({ thin: true, n: 1, sample: [sc.code] }); // read fresh
   });
 
   it("the engine is a port: a swapped adapter is what the act calls, and an error refunds the credits", async () => {

@@ -4,6 +4,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { betaQuantile } from "@/core/stats";
 import { realJob } from "@/modules/jobs/queries";
+import { countedLicences } from "@/core/trust";
 
 export type Components = {
   identity: { points: number; emailProven: boolean; identityPassed: boolean; entityPassed: boolean };
@@ -17,6 +18,15 @@ export type Components = {
 
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
 
+/** The score split by who stands behind each point, the one split every screen prints (26 C-8: the record said "34 said about themselves"
+ *  counting the confirmed email and the staff's identity check, the credential said 15): `checked` is the email code and the identity checks,
+ *  which other people verified; `said` is the record's own facts; the two together count to 50 at most, checks first. */
+export function scoreSplit(c: Pick<Components, "identity" | "profile"> & Partial<Pick<Components, "delivery" | "paying">>) {
+  const idp = c.identity?.points ?? 0, prp = c.profile?.points ?? 0;
+  const checked = Math.min(50, idp); const said = Math.min(50, idp + prp) - checked;
+  return { checked, said, delivery: c.delivery?.points ?? 0, paying: c.paying?.points ?? 0, supplied: idp + prp };
+}
+
 export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ score: number; components: Components }> {
   const co = await q.selectFrom("companies").select(["kind", "description", "location", "personal_profile_attached", "demo"]).where("id", "=", companyId).executeTakeFirstOrThrow();
   const owners = await q.selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id").select(["persons.id", "persons.verified_at", "persons.bio"]).where("memberships.company_id", "=", companyId).where("memberships.removed_at", "is", null).execute();
@@ -28,7 +38,7 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const identityPoints = (emailProven ? 8 : 0) + (co.kind === "individual" ? (identityPassed ? 12 : 0) : (identityPassed ? 6 : 0) + (entityPassed ? 6 : 0));
 
   const fields = await q.selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).executeTakeFirst();
-  const licence = await q.selectFrom("licences").select("id").where("company_id", "=", companyId).where("confirmed_at", "is not", null).executeTakeFirst();
+  const licence = await countedLicences(q, companyId).select("id").executeTakeFirst(); // a demo company's confirmation never counts for a real company (26 C-3)
   const document = await q.selectFrom("documents").select("id").where("company_id", "=", companyId).executeTakeFirst();
   const grounds = { description: !!co.description && co.description.length >= 40, location: !!co.location, fields: !!fields, licence: !!licence, document: !!document, personal_profile: co.personal_profile_attached && owners.some((o) => !!o.bio) };
   const profilePoints = Object.values(grounds).filter(Boolean).length * 5;

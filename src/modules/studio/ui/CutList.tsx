@@ -34,7 +34,7 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
   return (
     <article className="rounded-[20px] bg-surface p-5 grid gap-3 min-w-0 content-start" style={{ boxShadow: `inset 4px 0 0 ${cutHue(c.state).solid}` }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="flex items-center gap-2 flex-wrap"><CutMark state={c.state} /><Label>{c.path === "template" ? "Written-up trade" : c.path ? "Cut by the model" : "Cut"}</Label></span>
+        <span className="flex items-center gap-2 flex-wrap"><CutMark state={c.state} /><Label>{c.path === "template" ? "Written-up trade" : c.path ? "Written for this sentence" : "Plan"}</Label></span>
         <span className="text-[11.5px] text-ink-3">{fmtDateTime(c.updated_at, actor.settings)}</span>
       </div>
       <Link className="font-display font-[800] tracking-[-0.03em] leading-[1.1] text-[18px] hover:underline break-words" href={refused ? "#" : `/studio/${c.id}`}>{c.objective.slice(0, 120)}</Link>

@@ -10,7 +10,7 @@ export function credentialLines(c: CheckedCredential): CredentialLine[] {
   const f = c.facts;
   const out: CredentialLine[] = [];
   if ("score" in f && f.score !== undefined) out.push({ label: "Score", value: `${f.score} out of 100`, source: f.scoreSelfStated
-    ? `Worked out by Pantara. ${f.scoreSelfStated} of the points rest on what the company says about itself (that part is capped); the rest on confirmed work and passed checks.`
+    ? `Worked out by Pantara. ${f.scoreSelfStated} of the points rest on what the company says about itself (that part is capped); the rest on checks other people made and confirmed work.`
     : "Worked out by Pantara from confirmed work and passed checks." });
   if ("deliveries" in f) out.push({ label: "Confirmed deliveries", value: String(f.deliveries), source: "Each one confirmed by the company that posted the job." });
   if ("fields" in f) out.push({ label: "Fields worked", value: f.fields?.join(", ") || "none stated", source: "As the company states them." });

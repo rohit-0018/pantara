@@ -118,11 +118,13 @@ export default async function Settings() {
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
         {/* the current device and the five most recent first; the rest folded, so a long history is not a wall of End buttons */}
         <div className="grid gap-2">
+          {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
+          {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">This host is not told where a sign-in comes from (no network or country reaches it), so each session shows its device and its times.</p>}
           {[...sessions].sort((a, z) => Number(z.current) - Number(a.current) || +new Date(z.last_seen_at) - +new Date(a.last_seen_at)).map((s, i) => i >= 6 ? null : (
             <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <div className="text-[13.5px] min-w-0">
                 {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
-                <div className="font-semibold">{[s.device_label || "A browser", s.network, countryName(s.country)].filter(Boolean).join(" · ")}{!s.network && !s.country && <span className="font-normal text-ink-3"> · place not recorded</span>}{s.current && <Pill className="ml-2">this device</Pill>}</div>
+                <div className="font-semibold">{[s.device_label || "A browser", s.network, countryName(s.country)].filter(Boolean).join(" · ")}{!s.network && !s.country && sessions.some((x) => x.network || x.country) && <span className="font-normal text-ink-3"> · place not recorded</span>}{s.current && <Pill className="ml-2">this device</Pill>}</div>
                 <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
               </div>
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>

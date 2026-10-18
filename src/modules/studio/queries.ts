@@ -1,14 +1,18 @@
 import { db } from "@/core/db/client";
 import { creditsAvailable } from "@/core/ports/engine";
 import type { PlanRow } from "./schema";
-import type { Estimate } from "./acts/plan";
+import { estimate, type Estimate } from "./acts/plan";
+import type { Viewer } from "@/modules/jobs/queries";
 
-export async function planById(id: string, companyId: string) {
+/** One plan. A plan not yet posted is priced again on every read, from the settled work there is now: the estimate stored when it was cut
+ *  went stale, and a row said "no settled job in Security & Audit" while /prices showed one (26 C-6). Rows keep the prices they carry. */
+export async function planById(id: string, companyId: string, viewer?: Viewer) {
   const p = await db().selectFrom("studio_plans").selectAll().where("id", "=", id).where("company_id", "=", companyId).executeTakeFirst();
   if (!p) return null;
   const rows = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
   const worked = new Set((await db().selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).where("kind", "=", "worked").execute()).map((f) => f.field_id));
-  return { ...p, rows: rows.map((r) => ({ ...r, couldDoItself: worked.has(r.fieldId) })), estimate: p.estimate as Estimate, project: p.project_id ? await db().selectFrom("projects").select("code").where("id", "=", p.project_id).executeTakeFirst() : null };
+  const fresh = viewer && p.state !== "posted" ? await estimate(rows, viewer) : null;
+  return { ...p, rows: (fresh?.rows ?? rows).map((r) => ({ ...r, price: r.price ?? null, couldDoItself: worked.has(r.fieldId) })), estimate: fresh?.estimate ?? (p.estimate as Estimate), project: p.project_id ? await db().selectFrom("projects").select("code").where("id", "=", p.project_id).executeTakeFirst() : null };
 }
 
 export async function plansOf(companyId: string) {

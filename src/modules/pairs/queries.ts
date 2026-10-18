@@ -72,3 +72,14 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
     vouch: vouch.length ? (vouch.some((v) => v.state === "superseded") || done.length ? "solid" : "dotted") : null,
   };
 }
+
+/** The concentration warning, true for the side it names (SPEC L415 "where the two trade mostly with each other"; 26 C-19: "the two trade
+ *  mostly with each other" was printed when only the newcomer's one job made its share 100%, while it was 17% of the other's). Both sides
+ *  at 60% or more: the two trade mostly with each other. One side: that side, by name, and that the other works widely. Neither: nothing. */
+export function concentrationWords(c: { mine: number; theirs: number }, me: string, other: string, you: boolean): string | null {
+  const HIGH = 0.6; const of = (n: string) => (n.endsWith("s") ? `${n}'` : `${n}'s`);
+  if (c.mine >= HIGH && c.theirs >= HIGH) return "The two trade mostly with each other and little else.";
+  if (c.mine >= HIGH) return `Most of ${you ? "your" : of(me)} confirmed work is with ${other}; ${other} works with others too.`;
+  if (c.theirs >= HIGH) return `Most of ${of(other)} confirmed work is with ${you ? "you" : me}; ${you ? "you work" : `${me} works`} with others too.`;
+  return null;
+}

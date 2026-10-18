@@ -3,7 +3,7 @@
 // time: the same rules as stats() in queries.ts. Every read counts only the jobs its viewer may see, and no demo company's (24 E-6, E-16).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { visibleTo, realJob, FEW, type Viewer } from "@/modules/jobs/queries";
+import { visibleTo, realJob, openJob, FEW, type Viewer } from "@/modules/jobs/queries";
 import type { StatsParams } from "./queries";
 
 const SETTLED = ["confirmed", "paid"] as const; // always with decided_by_operator = false: an operator's split is not a settled price (0024)
@@ -15,7 +15,7 @@ export async function consensusDoor(p: StatsParams = {}, viewer: Viewer = null) 
   const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
   const [settled, open, perField] = await Promise.all([
     db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("state", "in", SETTLED).where("decided_by_operator", "=", false).where("currency", "=", currency).where(realJob).where(visibleTo(viewer)).where("confirmed_at", ">=", since).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("state", "=", "open").where(realJob).where(visibleTo(viewer))
+    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where(openJob()).where(visibleTo(viewer)) // the market door's count (26 C-4)
       .$if(!!p.field, (q) => q.where("field_id", "=", p.field!))
       .$if(p.sizeMin !== undefined || p.sizeMax !== undefined, (q) => q.where("currency", "=", currency))
       .$if(p.sizeMin !== undefined, (q) => q.where("price", ">=", p.sizeMin!.toString())).$if(p.sizeMax !== undefined, (q) => q.where("price", "<=", p.sizeMax!.toString())).executeTakeFirst(),

@@ -5,7 +5,7 @@ import { deliverySql } from "@/core/settled";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
-import { computeScore, type Components } from "./score";
+import { computeScore, scoreSplit, type Components } from "./score";
 import { sectionOrder } from "./schema";
 import { realJob } from "@/modules/jobs/queries";
 
@@ -54,7 +54,9 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     db().selectFrom("documents as d").innerJoin("files as fl", "fl.id", "d.file_id").select(["d.id", "d.kind", "d.title", "d.issued_by", "d.valid_until", "d.created_at", "d.file_id", "fl.mime", "fl.bytes"]).where("d.company_id", "=", company.id).orderBy("d.created_at", "desc").execute(),
     db().selectFrom("licences as l").leftJoin("persons as p", "p.id", "l.confirmed_by_person_id").select(["l.id", "l.kind", "l.number", "l.confirmed_at", "l.document_id", "p.name as confirmed_by_name",
       // the company the confirmer acted for; a row from before that was kept reads the confirmer's first company
-      sql<string | null>`(select x.name from companies x where x.id = coalesce(l.confirmed_by_company_id, (select m.company_id from memberships m where m.person_id = l.confirmed_by_person_id order by m.removed_at is not null, m.created_at limit 1)))`.as("confirmed_by_company")]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
+      sql<string | null>`(select x.name from companies x where x.id = coalesce(l.confirmed_by_company_id, (select m.company_id from memberships m where m.person_id = l.confirmed_by_person_id order by m.removed_at is not null, m.created_at limit 1)))`.as("confirmed_by_company"),
+      // a demonstration company's confirmation is marked and, on a real company, not counted (26 C-3)
+      sql<boolean>`exists (select 1 from companies dx where dx.demo and (dx.id = l.confirmed_by_company_id or (l.confirmed_by_company_id is null and dx.id in (select dm.company_id from memberships dm where dm.person_id = l.confirmed_by_person_id))))`.as("confirmed_by_demo")]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
     db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
       .leftJoin("confirmations as c", (jn) => jn.onRef("c.job_id", "=", "j.id").onRef("c.by_company_id", "=", "j.company_id")).leftJoin("persons as signer", "signer.id", "c.by_person_id")
       .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signer_name", sql<boolean>`j.demo or poster.demo`.as("demo")])
@@ -136,7 +138,7 @@ export async function credentialByToken(token: string) {
     facts: {
       ...(fields.includes("name") ? { name: c.name } : {}),
       // the part of the score that rests on what the company says about itself, so the page can say so rather than claim it is all confirmed
-      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.profile?.points ?? 0 } : {}),
+      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.identity && comp.profile ? scoreSplit({ identity: comp.identity, profile: comp.profile }).said : comp?.profile?.points ?? 0 } : {}), // the record's own split (26 C-8)
       ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
       ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
       ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}`) } : {}),

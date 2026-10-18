@@ -103,3 +103,11 @@ describe("verification", () => {
     expect(await startCheck({ kind: "person" }, { actor: await actorFor(unverified.id) })).toMatchObject({ ok: false, code: "unverified" });
   });
 });
+
+describe("who checked it, by reference (26 C-17)", () => {
+  it("a check's reference is short, stable and the same on the member's row and the operator's", async () => {
+    const { checkRef } = await import("../schema");
+    expect(checkRef("0192f0c4-1d2e-7a3b-8c4d-5e6f7a8b9c0d")).toBe("C-8B9C0D");
+    expect(checkRef("0192f0c4-1d2e-7a3b-8c4d-5e6f7a8b9c0d")).toBe(checkRef("0192f0c4-1d2e-7a3b-8c4d-5e6f7a8b9c0d"));
+  });
+});
