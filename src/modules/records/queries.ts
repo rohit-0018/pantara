@@ -5,6 +5,7 @@ import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
 import { computeScore, type Components } from "./score";
 import { sectionOrder } from "./schema";
+import { realJob } from "@/modules/jobs/queries";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
 
@@ -36,7 +37,7 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
       sql<string | null>`(select x.name from companies x where x.id = coalesce(l.confirmed_by_company_id, (select m.company_id from memberships m where m.person_id = l.confirmed_by_person_id order by m.removed_at is not null, m.created_at limit 1)))`.as("confirmed_by_company")]).where("l.company_id", "=", company.id).orderBy("l.created_at").execute(),
     db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id")
       .leftJoin("confirmations as c", (jn) => jn.onRef("c.job_id", "=", "j.id").onRef("c.by_company_id", "=", "j.company_id")).leftJoin("persons as signer", "signer.id", "c.by_person_id")
-      .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signed_by"])
+      .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signer_name", sql<boolean>`j.demo or poster.demo`.as("demo")])
       .where("j.holder_company_id", "=", company.id).where("j.state", "in", ["confirmed", "paid"])
       .where("j.decided_by_operator", "=", false) // the wall is work the poster counter-signed; an operator-decided dispute is not (0024)
       .orderBy("j.confirmed_at", "desc").limit(200).execute(),
@@ -49,19 +50,24 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     db().selectFrom("record_views").select([sql<number>`count(*)`.as("n"), sql<string[]>`array_remove(array_agg(distinct country), null)`.as("countries")]).where("company_id", "=", company.id).where("at", ">", new Date(Date.now() - 30 * 86400_000)).executeTakeFirst(),
     db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
     db().selectFrom("score_history as h").leftJoin("events as e", "e.id", "h.cause_event_id").select(["h.at", "h.score", "h.components", "h.cause_event_id", "e.name as cause_name", "e.data as cause_data"]).where("h.company_id", "=", company.id).orderBy("h.at", "desc").limit(60).execute(),
-    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("holder_company_id", "=", company.id).where("state", "in", ["accepted", "delivered", "confirmed", "paid", "disputed", "handed_back"]).executeTakeFirst(), // Figure 5: jobs this company took on, ever
+    db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("holder_company_id", "=", company.id).where("state", "in", ["accepted", "delivered", "confirmed", "paid", "disputed", "handed_back"])
+      .$if(!company.demo, (q) => q.where(realJob)).executeTakeFirst(), // Figure 5: jobs this company took on, ever; a real company's tallies count no demo job (24 E-8)
   ]);
   const hiddenIds = new Set(hidden.map((h) => h.job_id));
   const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));
+  // a demo job shows with its mark but never counts toward a real company's figures, as pulse() counts none (24 E-8)
+  const counted = company.demo ? deliveries : deliveries.filter((d) => !d.demo);
+  const party = (d: { poster_handle: string }) => self || (!!viewer?.companyHandle && d.poster_handle === viewer.companyHandle);
   const visibleDeliveries = deliveries
     .filter((d) => self || !hiddenIds.has(d.id) || (kind === "counterparty" && viewer?.companyId && d.poster_handle === viewer.companyHandle))
-    .map((d) => ({ ...d, price: BigInt(d.price), signed_by: d.signed_by ?? d.poster_name, pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
+    // the person who counter-signed is named to the two sides only; anyone else reads the poster company (24 E-8)
+    .map(({ signer_name, ...d }) => ({ ...d, demo: !!d.demo || company.demo, price: BigInt(d.price), signed_by: (party(d) ? signer_name : null) ?? d.poster_name, pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
     .sort((a, b) => (pinPos.has(a.id) ? pinPos.get(a.id)! : 99) - (pinPos.has(b.id) ? pinPos.get(b.id)! : 99));
   const components = company.score_components as Components;
   // concentration: the share of confirmed deliveries with the single largest counterparty (computed, never hideable)
   const byPoster = new Map<string, number>();
-  for (const d of deliveries) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
-  const concentration = deliveries.length ? Math.max(...byPoster.values()) / deliveries.length : 0;
+  for (const d of counted) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
+  const concentration = counted.length ? Math.max(...byPoster.values()) / counted.length : 0;
   const order = sectionOrder(sections); // computed sections come back shown whatever is stored, for every path that reads the record
   return {
     company: {
@@ -75,8 +81,8 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
     scoreHistory: can("score") ? history.map((h) => ({ ...h, components: h.components as Components })) : [],
     fields: can("fields") ? fields : [], people: Number(people?.n ?? 0),
     documents: can("documents") ? documents : [], licences: can("licences") ? licences : [],
-    deliveries: visibleDeliveries, deliveriesTotal: deliveries.length, concentration,
-    tallies: { delivered: deliveries.length, accepted: Number(tallyAccepted?.n ?? 0), failed: components?.delivery?.failures ?? 0 },
+    deliveries: visibleDeliveries, deliveriesTotal: counted.length, concentration,
+    tallies: { delivered: counted.length, accepted: Number(tallyAccepted?.n ?? 0), failed: components?.delivery?.failures ?? 0 },
     social: can("social") ? social : [],
     profiles: can("personal_profile") && company.personal_profile_attached ? owners.filter((o) => o.bio || o.headline) : [],
     vouches: can("vouches") ? vouches : [],
@@ -93,7 +99,7 @@ export async function credentialByToken(token: string) {
   const fields = status === "valid" ? c.fields as string[] : [];
   const none = Promise.resolve(null);
   const [deliveries, cfields, licences, checks] = await Promise.all([
-    !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(), // counter-signed deliveries only (0024)
+    !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).where(realJob).executeTakeFirst(), // counter-signed deliveries only (0024), no demo job (24 E-8)
     !fields.includes("fields") ? [] : db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
     !fields.includes("licences") ? [] : db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
     // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
@@ -137,9 +143,9 @@ export async function licencesToConfirm(personId: string) {
 
 /** The home card: the score, how much counter-signed work stands behind it, and what went wrong (the record's own failure tally). */
 export async function recordSummary(companyId: string) {
-  const c = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirst();
+  const c = await db().selectFrom("companies").select(["score", "score_components", "demo"]).where("id", "=", companyId).executeTakeFirst();
   const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"])
-    .where("decided_by_operator", "=", false).executeTakeFirst(); // counter-signed work only; an operator-decided dispute is not (0024)
+    .where("decided_by_operator", "=", false).$if(!c?.demo, (q) => q.where(realJob)).executeTakeFirst(); // counter-signed work only; an operator-decided dispute is not (0024); a real company's counts no demo job (24 E-8)
   const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
   return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
 }

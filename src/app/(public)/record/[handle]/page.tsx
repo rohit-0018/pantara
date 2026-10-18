@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const r = await recordFor(handle.toLowerCase(), null, null);
   if (!r) return { title: "Record" };
   const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
-  return { title: r.company.name /* the layout template adds " · Pantara" */, description: line, ...(r.company.in_directory ? {} : { robots: { index: false } }) /* out of the directory: out of search engines too */, openGraph: { title: r.company.name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: r.company.name, description: line } };
+  const name = `${r.company.name}${r.company.demo ? " (demo)" : ""}`; // a demonstration company says so in a shared link too (24 E-16)
+  return { title: name /* the layout template adds " · Pantara" */, description: line, ...(r.company.in_directory ? {} : { robots: { index: false } }) /* out of the directory: out of search engines too */, openGraph: { title: name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: name, description: line } };
 }
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };

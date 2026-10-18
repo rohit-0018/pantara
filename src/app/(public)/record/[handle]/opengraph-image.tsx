@@ -8,7 +8,7 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const r = /^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle) ? await recordFor(handle.toLowerCase(), null, null) : null;
-  const name = r?.company.name ?? "Pantara";
+  const name = r ? `${r.company.name}${r.company.demo ? " (demo)" : ""}` : "Pantara"; // a demonstration company says so wherever it is shown (24 E-16)
   const line = r ? [r.company.trade, r.company.location].filter(Boolean).join(" · ") : "Work, confirmed by both sides.";
   const delivered = r ? r.deliveriesTotal : 0;
   return new ImageResponse(
