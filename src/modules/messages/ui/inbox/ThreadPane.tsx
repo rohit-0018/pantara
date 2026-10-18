@@ -78,6 +78,8 @@ export function ThreadPane({ t, me, tz, marks, fields, gate }: { t: Thread; me: 
 
       <div className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">
         <div className="px-4 md:px-7 py-5 grid gap-3.5">
+          {/* the newest page shows first; older messages are a page away, never cut off (gap P3-5) */}
+          {(t.older || t.paged) && <p className="text-[12.5px] text-ink-2 flex gap-3 justify-center">{t.older && <Link className="underline font-semibold" href={`/inbox/${t.id}?before=${t.older}`} scroll={false}>Older messages</Link>}{t.paged && <Link className="underline font-semibold" href={`/inbox/${t.id}`}>Back to the newest</Link>}</p>}
           {t.messages.length === 0 ? <p className="text-[13px] text-ink-3">Nothing said yet.</p> : t.messages.map((m, i) => {
             const mine = m.company_id === me;
             const rule = i === 0 || days[i] !== days[i - 1] ? days[i] : null;

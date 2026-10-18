@@ -4,7 +4,7 @@ import { fileForViewer } from "@/core/files";
 import "../events";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
 import { myCases } from "@/modules/moderation/queries";
-import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
+import { THREAD_PAGE, conversationsFor, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
@@ -240,5 +240,25 @@ describe("messages", () => {
     expect(await respondToRequest({ requestId: id, decision: "accept" }, { actor: a.actor })).toMatchObject({ ok: false, code: "rate-limited" });
     // another person is not held by a's cap
     expect((await send({ conversationId: c.conversationId, body: "From b." }, { actor: b.actor })).ok).toBe(true);
+  });
+
+  it("a thread past one page shows its newest messages, oldest first, with the older ones a page away", async () => {
+    // @spec §Messages L344 (gap P3-5)
+    const a = await company(); const b = await company();
+    const c = shows(await open({ toCompanyId: b.co.id, body: "Message 0" }, { actor: a.actor }));
+    const t0 = Date.now() - 86400_000;
+    await db().insertInto("messages").values(Array.from({ length: THREAD_PAGE + 10 }, (_, i) => ({ id: crypto.randomUUID(), conversation_id: c.conversationId, company_id: a.co.id, person_id: a.p.id, body: `Message ${i + 1}`, created_at: new Date(t0 + (i + 1) * 1000) }))).execute();
+    const newest = await db().selectFrom("messages").select("body").where("conversation_id", "=", c.conversationId).orderBy("created_at", "desc").executeTakeFirstOrThrow();
+    const t = (await thread(c.conversationId, b.co.id))!;
+    expect(t.messages.length).toBe(THREAD_PAGE);
+    expect(t.messages.at(-1)!.body).toBe(newest.body); // the newest is shown, last
+    expect(t.messages[0]!.created_at.getTime()).toBeLessThan(t.messages.at(-1)!.created_at.getTime());
+    expect(t.older).toBe(t.messages[0]!.id);
+    const before = (await thread(c.conversationId, b.co.id, { before: t.older }))!;
+    expect(before.paged).toBe(true);
+    expect(before.older).toBeNull();
+    expect(before.messages.length).toBe(THREAD_PAGE + 11 - THREAD_PAGE); // the rest, with nothing shown twice
+    expect(before.messages.map((m) => m.id)).not.toContain(t.messages[0]!.id);
+    expect(before.messages.at(-1)!.created_at.getTime()).toBeLessThan(t.messages[0]!.created_at.getTime());
   });
 });
