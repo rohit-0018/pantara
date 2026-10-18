@@ -82,7 +82,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
       </Row>
       </div>
 
-      <details className="group rounded-[20px] border border-line" open={moreOn || undefined}>
+      <details data-menu className="group rounded-[20px] border border-line" open={moreOn || undefined}>
         <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 px-4 h-11 text-[13.5px] font-semibold">
           <span>More filters <span className="font-normal text-ink-3">· currency, price, deadline{rooms.length > 0 ? ", society" : ""}, order</span></span>
           <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>

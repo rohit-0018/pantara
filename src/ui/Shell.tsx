@@ -92,7 +92,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
-          <details className="group">
+          <details data-menu className="group">
             {/* the backdrop sits inside the summary, so a tap anywhere outside the sheet closes it, still with no script; the tab reads Close while open */}
             <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative group-open:text-ink" aria-label="More places">
               <span aria-hidden className="hidden group-open:block fixed inset-0 bottom-14 bg-[#1d1320]/45" />
@@ -136,7 +136,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
   const others = companies.filter((c) => c.id !== actor.companyId);
   if (!others.length) return <span>{who}</span>;
   return (
-    <details key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
+    <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
       <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span aria-hidden className="text-ink-3 text-[11px]">▾</span><span className="sr-only">Switch company</span></summary>
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
         <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>

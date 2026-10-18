@@ -64,7 +64,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: T
               </p>
             </div>
           </div>
-          <details className="relative shrink-0 [&>summary::-webkit-details-marker]:hidden">
+          <details data-menu className="relative shrink-0 [&>summary::-webkit-details-marker]:hidden">
             <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More</summary>
             <div className="absolute right-0 z-20 mt-2 w-[min(340px,calc(100vw-48px))] rounded-[20px] bg-surface border border-line p-4 grid gap-3 [&_form>div]:mt-0 [&_button]:whitespace-normal [&_button]:text-left">
               <ActForm gate={gate()} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute · no notifications from this room"} tone="quiet" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>

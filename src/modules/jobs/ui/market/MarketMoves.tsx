@@ -13,7 +13,7 @@ const STACK = "grid gap-2 [&>div]:mt-1";
 
 function More({ children }: { children: React.ReactNode }) {
   return (
-    <details className="group text-[13px] [&[open]]:basis-full [&[open]>summary]:bg-line">
+    <details data-menu className="group text-[13px] [&[open]]:basis-full [&[open]>summary]:bg-line">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1.5 rounded-full bg-sunk hover:bg-line px-4 h-[41px] text-[14px] font-semibold">
         More<span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
       </summary>
