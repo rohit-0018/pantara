@@ -90,7 +90,7 @@ export async function overdueHeld(companyId: string) {
  *  how many companies other than the poster have opened each. Only ids the list already returned are asked about, so visibility holds. */
 export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const companyId = actor?.companyId;
-  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), identityOnly: new Set<string>(), blocked: new Set<string>() };
+  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), identityOnly: new Set<string>(), blocked: new Set<string>(), waiting: new Set<string>() };
   const [saved, looks, trust] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
@@ -104,7 +104,11 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const identityOnly = new Set(verdicts.filter(({ v }) => !v.ok && v.identityOnly).map(({ id }) => id));
   // any other refusal (a licence, a check and something else): the card sends the member to the job's reason instead of an Accept that refuses
   const blocked = new Set(verdicts.filter(({ v }) => !v.ok && !v.identityOnly).map(({ id }) => id));
-  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), identityOnly, blocked };
+  // a project step still waiting on unconfirmed work: the card says so and offers no Accept (26 C-12)
+  const waiting = new Set((await db().selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select("d.job_id")
+    .where("d.job_id", "in", jobIds).where("x.state", "not in", ["confirmed", "paid"]).execute()).map((r) => r.job_id));
+  for (const id of waiting) { identityOnly.delete(id); blocked.delete(id); }
+  return { saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), identityOnly, blocked, waiting };
 }
 
 /** The company's saved jobs with what a job card draws (field hue, poster, dates): the same rows as savedOf, newest saved first. */

@@ -23,6 +23,8 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
+  const step = await stepNote(job.id, actor, tx); // a project step that waits on unconfirmed work cannot be taken yet (26 C-12; SPEC L287, L297)
+  if (step) throw new Refused(stepWords(step), "blocked-step");
   // a poster who can no longer act could never fund, confirm or pay it (review 2026-10-17 M3)
   const poster = await tx.selectFrom("companies").select("state").where("id", "=", job.company_id).executeTakeFirst();
   if (!poster || !["active", "restricted"].includes(poster.state)) throw new Refused("The company that posted this job can no longer act on Pantara, so it cannot be taken.", "poster-inactive");
