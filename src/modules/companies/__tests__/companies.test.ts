@@ -6,6 +6,7 @@ import { inviteMember, withdrawInvite, acceptInvite, changeRole, removeMember, t
 import { updateCompany, setFields, changeHandle } from "../acts/company";
 import { membersOf, companyByHandle, whoDid } from "../queries";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
+import { render } from "@/core/ports/mailer";
 
 const device = { ua: "test", ip: null, country: null };
 
@@ -122,5 +123,57 @@ describe("company record basics", () => {
     expect(viaOld?.company.handle).toBe("kestrel-ltd");
     const reserved = await changeHandle({ handle: "admin" }, { actor: ownerActor });
     expect(reserved.ok).toBe(false);
+  });
+});
+
+describe("names and handles nobody may take (25 I-1, I-11)", () => {
+  it("a company name that reads as Pantara, or as another company once look-alikes are set aside, is refused; keeping its own name never is", async () => {
+    const real = await setup();
+    await updateCompany({ name: "Harbor Mint Labs" }, { actor: real.ownerActor });
+    const { ownerActor, co } = await setup();
+    for (const name of ["Harbor Mint Labs", "Ηarbor Mint Labs", "Harbor​ Mint Labs", "harbor-mint labs", "HARBOR MlNT LABS"])
+      expect(await updateCompany({ name }, { actor: ownerActor })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Harbor Mint Labs") });
+    for (const name of ["Pantara Support — verify at evil.example", "Pаntara Ops", "P a n t a r a"])
+      expect(await updateCompany({ name }, { actor: ownerActor })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Pantara") });
+    expect((await updateCompany({ name: "Harbor Mint Audits" }, { actor: ownerActor })).ok).toBe(true);
+    // a form that sends every field saves the others even if the name it already has collides (it was taken before this rule)
+    await db().updateTable("companies").set({ name: "Harbor Mint Labs" }).where("id", "=", co.id).execute();
+    expect((await updateCompany({ name: "Harbor Mint Labs", trade: "Audits" }, { actor: await actorFor(ownerActor.personId, co.id, "owner") })).ok).toBe(true);
+    // staff may name a company Pantara
+    const op = await makePerson({ operator: true });
+    const opCo = await makeCompany(op.id);
+    expect((await updateCompany({ name: "Pantara" }, { actor: await actorFor(op.id, opCo.id, "owner") })).ok).toBe(true);
+  });
+
+  it("a name's bidi overrides and zero-width characters are gone before it is stored", async () => {
+    const { ownerActor, co } = await setup();
+    expect((await updateCompany({ name: "R25X ‮slaicifo‬", description: "a​b" }, { actor: ownerActor })).ok).toBe(true);
+    expect(await db().selectFrom("companies").select(["name", "description"]).where("id", "=", co.id).executeTakeFirstOrThrow()).toEqual({ name: "R25X slaicifo", description: "ab" });
+  });
+
+  it("a handle with Pantara's words in it, or one character's look from another company's, is refused", async () => {
+    const real = await setup();
+    expect((await changeHandle({ handle: "harbor-mint" }, { actor: real.ownerActor })).ok).toBe(true);
+    const { ownerActor } = await setup();
+    for (const handle of ["pantara-support", "pantara-ops", "kestrel-support", "security"])
+      expect(await changeHandle({ handle }, { actor: ownerActor })).toMatchObject({ ok: false, code: "handle-taken", says: expect.stringContaining("reserved") });
+    for (const handle of ["harbor-mlnt", "harbormint", "harb0r-mint", "harbor-rnint"])
+      expect(await changeHandle({ handle }, { actor: ownerActor })).toMatchObject({ ok: false, code: "handle-taken", says: expect.stringContaining("@harbor-mint") });
+    expect((await changeHandle({ handle: "harbor-mist" }, { actor: ownerActor })).ok).toBe(true);
+    // a company may move between look-alikes of its own address, and its old address does not block it
+    expect((await changeHandle({ handle: "harbor-mint-co" }, { actor: real.ownerActor })).ok).toBe(true);
+    expect((await changeHandle({ handle: "harbormint" }, { actor: real.ownerActor })).ok).toBe(true);
+  });
+
+  it("the invitation mail quotes the company's name, cut of links, and never starts its subject with it", async () => {
+    const { ownerActor, co } = await setup();
+    await db().updateTable("companies").set({ name: "Support — verify at evil.example" }).where("id", "=", co.id).execute(); // as it may have been named before this rule
+    const colleague = await makePerson();
+    expect((await inviteMember({ email: colleague.email, role: "viewer" }, { actor: await actorFor(ownerActor.personId, co.id, "owner") })).ok).toBe(true);
+    const mail = (await outbox(colleague.email)).find((m) => m.template === "member-invite")!;
+    const r = render({ to: colleague.email, template: "member-invite", data: mail.data as Record<string, unknown> });
+    expect(r.subject).toBe("Pantara: an invitation to join “Support — verify at …”");
+    expect(r.text).not.toContain("evil.example");
+    expect(render({ to: "x@example.test", template: "notification", data: { title: "Job R25X\r\nBcc: victim@example.test", href: "/" } }).subject).toBe("Job R25X Bcc: victim@example.test"); // 25 I-10
   });
 });

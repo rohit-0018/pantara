@@ -4,6 +4,7 @@ import { db, type Tx } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
+import { oneLine } from "../text";
 
 export type Mail = { to: string; template: string; data: Record<string, unknown> };
 export type Rendered = { subject: string; text: string; html?: string };
@@ -24,7 +25,8 @@ export function registerTemplate(name: string, render: (data: Record<string, unk
 export function render(mail: Mail): Rendered {
   const t = templates[mail.template];
   if (!t) throw new Error(`no mail template ${mail.template}`);
-  return t(mail.data);
+  const r = t(mail.data);
+  return { ...r, subject: oneLine(r.subject) }; // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
 }
 
 export const consoleMailer: Mailer = {

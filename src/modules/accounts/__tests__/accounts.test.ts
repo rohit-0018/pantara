@@ -35,7 +35,7 @@ async function verifiedJoined() {
 }
 async function joined(handle = `co${uuidv7().slice(-6)}`) {
   const email = `${handle}@example.test`;
-  const out = await join({ email, password: PW, handle, companyName: "Test Co", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+  const out = await join({ email, password: PW, handle, companyName: `Test Co ${handle}`, personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
   if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
   const actor = (await actorForToken(out.shows.sessionToken))!;
   return { email, handle, actor, token: out.shows.sessionToken, personId: out.shows.personId, companyId: out.shows.companyId! };
@@ -487,7 +487,7 @@ describe("export and deletion", () => {
     // the only person on their own company can close: the company closes with them (it used to refuse every member who joined)
     const del = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
     expect(del.ok).toBe(true);
-    if (del.ok) expect(del.says).toContain("Test Co closes with it");
+    if (del.ok) expect(del.says).toContain(`Test Co ${a.handle} closes with it`);
     expect((await outbox(a.email)).map((m) => m.template)).toContain("deletion-scheduled");
     const cancel = await cancelDeletion({}, { actor: verified });
     expect(cancel.ok).toBe(true);
@@ -623,4 +623,40 @@ describe("last owner", () => {
     expect((await socialLinksOf(co.id, owner.id)).map((l) => l.url).sort()).toEqual(["https://github.com/me", "https://paused.example"]);
   });
 
+});
+
+describe("names at the door (25 I-1, I-3, I-11)", () => {
+  const joinAs = (over: Record<string, unknown>) => {
+    const h = `nm-${uuidv7().slice(-8).replace(/[^a-z0-9]/g, "a")}`;
+    return join({ email: `${h}@example.test`, password: PW, handle: h, companyName: `Firm ${h}`, personName: "Ada Okafor", device: { ...device, ip: freshIp() }, ...over }, { actor: null });
+  };
+
+  it("nobody joins as Pantara, as a look-alike of a company already here, or at a look-alike of its address", async () => {
+    const owner = await makePerson();
+    await makeCompany(owner.id, { handle: "harbor-mint", name: "Harbor Mint Labs" });
+    expect(await joinAs({ companyName: "Pantara Support" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Pantara") });
+    expect(await joinAs({ personName: "Pantara Staff" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Pantara") });
+    expect(await joinAs({ companyName: "Ηarbor Mint Labs" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Harbor Mint Labs") });
+    expect(await joinAs({ companyName: "Harbor​ Mint Labs" })).toMatchObject({ ok: false, code: "name" });
+    expect(await joinAs({ handle: "pantara-ops" })).toMatchObject({ ok: false, code: "handle-taken" });
+    expect(await joinAs({ handle: "harbor-mlnt" })).toMatchObject({ ok: false, code: "handle-taken", says: expect.stringContaining("@harbor-mint") });
+    // an individual may share a name with another individual; people do
+    expect((await joinAs({ kind: "individual", companyName: "Wren Okoro", personName: undefined })).ok).toBe(true);
+    expect((await joinAs({ kind: "individual", companyName: "Wren Okoro", personName: undefined })).ok).toBe(true);
+    expect(await joinAs({ kind: "individual", companyName: "Harbor Mint Labs", personName: undefined })).toMatchObject({ ok: false, code: "name" }); // but not a company's
+  });
+
+  it("a person's name cannot read as Pantara unless they are staff; a password is taken byte for byte, never cleaned", async () => {
+    const { updateProfile } = await import("../acts/settings");
+    const p = await makePerson();
+    expect(await updateProfile({ name: "Pаntara Support" }, { actor: await actorFor(p.id) })).toMatchObject({ ok: false, code: "name" });
+    expect((await updateProfile({ name: "Ada ‮Okafor" }, { actor: await actorFor(p.id) })).ok).toBe(true);
+    expect((await db().selectFrom("persons").select("name").where("id", "=", p.id).executeTakeFirstOrThrow()).name).toBe("Ada Okafor");
+    const op = await makePerson({ operator: true });
+    expect((await updateProfile({ name: "Pantara Support" }, { actor: await actorFor(op.id) })).ok).toBe(true);
+    const odd = "zero​width-pass‮-word";
+    const j = shows(await joinAs({ password: odd }));
+    const email = (await db().selectFrom("persons").select("email").where("id", "=", (j as { personId: string }).personId).executeTakeFirstOrThrow()).email;
+    expect((await signIn({ email, password: odd, device }, { actor: null })).ok).toBe(true);
+  });
 });
