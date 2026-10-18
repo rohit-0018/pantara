@@ -3,6 +3,7 @@
 // ActForm hands it over on unmount and this line at the top of the page says it once (known leftover, design/15).
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { SAID_COOKIE } from "./said";
 
 export const SAID_EVENT = "pantara:said";
 
@@ -14,6 +15,14 @@ export function LastSaid() {
     window.addEventListener(SAID_EVENT, on);
     return () => window.removeEventListener(SAID_EVENT, on);
   }, []);
+  // a sentence a redirect carried here (a notice that switched company, 27 P-6): read once, then cleared
+  useEffect(() => {
+    const m = document.cookie.split("; ").find((c) => c.startsWith(`${SAID_COOKIE}=`));
+    if (!m) return;
+    document.cookie = `${SAID_COOKIE}=; path=/; max-age=0`;
+    let text = ""; try { text = decodeURIComponent(m.slice(SAID_COOKIE.length + 1)); } catch { /* a mangled value says nothing */ }
+    if (text) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: text })); // through the listener above, which is already in place
+  }, [path]);
   useEffect(() => {
     if (!said) return;
     const t = setTimeout(() => setSaid(null), 12_000);

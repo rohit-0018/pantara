@@ -6,8 +6,10 @@ import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
 import { ScreenNote } from "./ScreenNote";
 import { signOutAction } from "@/app/_actions/auth";
-import { switchCompanyAction } from "@/app/_actions/settings";
+import { switchCompanyAction, dismissMovedAction } from "@/app/_actions/settings";
 import { ActForm } from "./ActForm";
+import { FormCompanyProvider } from "./FormCompany";
+import { newsOf } from "./said";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE } from "@/modules/assistant/guide";
 import { QuickFind } from "@/modules/search/ui/QuickFind";
@@ -28,7 +30,7 @@ export const MORE = [
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
-type Mine = { id: string; name: string; kind: string; role: string };
+type Mine = { id: string; name: string; kind: string; role: string; /** unread notices and messages, for a company not acted as (27 P-7) */ unread?: number; messages?: number };
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
@@ -55,6 +57,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   const places = inCompany ? PLACES : ([{ n: "01", label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { n: "02", label: "Market", href: "/market", icon: "market" }, { n: "03", label: "Companies", href: "/directory", icon: "all" }] as const);
   const more = inCompany ? [...MORE, ...(actor.operator ? [{ label: "Operator", href: "/ops" }] : [])] : (actor.operator ? [{ label: "Operator", href: "/ops" }, { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }] : [{ label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }]);
   return (
+    <FormCompanyProvider companyId={actor.companyId}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <div className="min-h-full md:pl-[72px]">
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
@@ -87,7 +90,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}<LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid />{children}</main>
         <QuickFind />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
@@ -118,6 +121,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         </nav>
       </div>
     </div>
+    </FormCompanyProvider>
   );
 }
 
@@ -135,16 +139,28 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
     : <>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</>;
   const others = companies.filter((c) => c.id !== actor.companyId);
   if (!others.length) return <span>{who}</span>;
+  const news = others.reduce((n, c) => n + (c.unread ?? 0) + (c.messages ?? 0), 0); // seen without opening the menu (27 P-7)
   return (
     <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
-      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
+      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company{news > 0 && <span className="ml-1 rounded-full bg-brand text-ink px-1.5">{news} new</span>} <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
         <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
         {others.map((c) => (
-          <ActForm key={c.id} action={switchCompanyAction} submit={`${c.name} · ${c.kind === "individual" ? "just you" : c.role}`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:w-full [&_button]:justify-start"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+          <ActForm key={c.id} action={switchCompanyAction} submit={`${c.name} · ${c.kind === "individual" ? "just you" : c.role}${newsOf(c)}`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:w-full [&_button]:justify-start"><input type="hidden" name="companyId" value={c.id} /></ActForm>
         ))}
       </div>
     </details>
+  );
+}
+
+/** This device was moved off a company its person was removed from or left: said on every page until read, so nobody acts as the next
+ *  company believing they are still on the old one (27 P-2). A form still open for the old company is refused by the act. */
+function MovedNote({ from, now }: { from: string; now: string | null }) {
+  return (
+    <section aria-label="Company changed" className="mb-4 rounded-[16px] bg-brand-soft text-ink px-4 py-3 text-[13.5px] leading-[1.5] flex items-center justify-between gap-3 flex-wrap">
+      <p><b className="font-semibold">You are no longer on {from}.</b> {now ? <>This device acts as <b className="font-semibold">{now}</b> now. Pages still open for {from} will ask you to reload.</> : <>This device acts as no company now.</>}</p>
+      <ActForm action={dismissMovedAction} submit="Got it" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
+    </section>
   );
 }
 

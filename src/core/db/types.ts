@@ -1001,6 +1001,7 @@ export interface Sessions {
   id: string;
   ip_hash: Generated<string>;
   last_seen_at: Generated<Timestamp>;
+  moved_from_company_id: string | null;
   network: string | null;
   person_id: string;
   revoked_at: Timestamp | null;

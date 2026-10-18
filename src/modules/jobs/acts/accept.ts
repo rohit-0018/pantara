@@ -12,6 +12,7 @@ import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import type { Tx } from "@/core/db/client";
+import { refuseWhileClosing } from "@/modules/accounts/closing";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
 
@@ -27,6 +28,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
+  await refuseWhileClosing(tx, actor); // taking work during a close's grace would cancel the close unseen (27 P-11)
   const step = await stepNote(job.id, actor, tx); // a project step that waits on unconfirmed work cannot be taken yet (26 C-12; SPEC L287, L297)
   if (step) throw new Refused(stepWords(step), "blocked-step");
   // a poster who can no longer act could never fund, confirm or pay it (review 2026-10-17 M3)

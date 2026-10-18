@@ -5,6 +5,9 @@ import { sql } from "kysely";
 import { db, type Db, type Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { releasePendingSql } from "@/modules/money/release-rule";
+import { Refused } from "@/core/errors";
+import { fmtDate } from "@/core/when";
+import type { Actor } from "@/core/session";
 
 type Co = { id: string; name: string; handle: string; kind: string };
 export type ClosingPlan = {
@@ -87,3 +90,14 @@ export function closingBlocked(plan: ClosingPlan): string | null {
 
 /** The same plan for a page: read outside any transaction. */
 export const closingPlanFor = (personId: string) => closingPlan(db(), personId);
+
+/** While the person's account waits out its grace, a company that closes with it takes on no new work: posting or taking a job would
+ *  quietly cancel the close a week later (the job finds live work). Refused with the reason and the way back instead (27 P-11). */
+export async function refuseWhileClosing(q: Db | Tx, actor: Pick<Actor, "personId" | "companyId" | "companyName" | "settings">): Promise<void> {
+  if (!actor.companyId || !actor.personId) return;
+  const r = await q.selectFrom("deletion_requests").select("scheduled_for").where("person_id", "=", actor.personId).where("state", "=", "scheduled").executeTakeFirst();
+  if (!r) return;
+  const plan = await closingPlan(q, actor.personId);
+  if (!plan.closes.some((c) => c.id === actor.companyId)) return; // a company others own too carries on, and may take work
+  throw new Refused(`Your account is closing on ${fmtDate(r.scheduled_for, actor.settings)}, and ${actor.companyName ?? "this company"} closes with it, so it takes on no new work. Cancel the closing first (Settings → Privacy and data) to post or take work again.`, "closing", { href: "/settings#data" });
+}

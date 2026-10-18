@@ -11,7 +11,7 @@ import { log } from "./log";
 import { db } from "./db/client";
 import { uuidv7 } from "./ids";
 import { deliverQueued } from "./ports/mailer";
-import { takeOp } from "./op";
+import { takeOp, formCompany } from "./op";
 import { cleanText } from "./text";
 import { termsNow, forgetTerms } from "./terms";
 import { DEFAULT_FMT } from "./when";
@@ -83,6 +83,8 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const actor = opts.actor === undefined ? await currentViewer() : opts.actor;
     const gate = requireActor(def.requires, actor, def.name) ?? await requireTerms(def.requires, actor);
     if (gate) return gate;
+    const moved = await companyChanged(def.requires, actor);
+    if (moved) return moved;
     const who = actor ?? GUEST;
     // 3. rate
     if (def.rate) {
@@ -187,6 +189,24 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
   }
   if (requires === "company" && actor.companyState === "closed") return { ok: false, refused: true, says: `${actor.companyName ?? "This company"} is closed; nothing can be done as it any more.`, code: "company-closed", href: "/settings" };
   return null;
+}
+
+/** A form drawn for one company and sent once the session acts as another (a switch in another tab, a notice opened for another company,
+ *  a removal that moved the device on) is refused in words, never done as the other one (27 P-1, P-2). Only acts that can write for a
+ *  company are held to it; a form drawn with no company sends nothing and is never checked. */
+async function companyChanged(requires: Requires, actor: Actor | null): Promise<Didnt | null> {
+  if (!actor || (requires !== "company" && requires !== "verified")) return null;
+  const as = formCompany();
+  if (!as || as === actor.companyId) return null;
+  const was = await db().selectFrom("companies as c")
+    .leftJoin("memberships as m", (j) => j.onRef("m.company_id", "=", "c.id").on("m.person_id", "=", actor.personId).on("m.removed_at", "is", null))
+    .select(["c.name", "m.id as seat"]).where("c.id", "=", as).executeTakeFirst();
+  const a = was?.name ?? "another company", b = actor.companyId ? actor.companyName ?? "another company" : null;
+  const go = `Reload the page to continue${b ? ` as ${b}` : ""}`;
+  const says = was && !was.seat
+    ? `You are no longer on ${a}; this device ${b ? `acts as ${b}` : "acts as no company"} now. ${go}.`
+    : `This page was opened for ${a}; ${b ? `you are now acting as ${b}` : "this device acts as no company now"}. ${go}, or switch back.`;
+  return { ok: false, refused: true, says, code: "company-changed" };
 }
 
 export { Refused };

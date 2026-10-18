@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft } from "@/modules/accounts/queries";
+import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PRoom, H, Chip, Label } from "@/ui/proto";
@@ -21,6 +21,7 @@ import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 import { CURRENCIES } from "@/core/money";
 import { DATE_FORMATS } from "@/core/when";
+import { readParams, num } from "@/core/params";
 
 export const metadata = { title: "Settings" };
 
@@ -28,13 +29,17 @@ const TZ = ["Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Lisbon", "
 const RULE: Record<string, string> = { anyone: "Anyone", worked_with: "Worked with", nobody: "Nobody" };
 const row = "rounded-[14px] bg-sunk px-4 py-3";
 
-export default async function Settings() {
+const SESSIONS_PAGE = 10; // every live session is listed, a page at a time, each with its own End (27 P-4)
+
+export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string }> }) {
+  const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
   const [me, sessions, companies, terms, exp, del, links] = await Promise.all([
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
+  const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
   const closing = await closingPlanFor(actor.personId);
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
   const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
@@ -116,11 +121,11 @@ export default async function Settings() {
       </SettingsRoom>
 
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
-        {/* the current device and the five most recent first; the rest folded, so a long history is not a wall of End buttons */}
+        {/* this device first, then the rest by last seen, a page at a time: every session can be seen and ended alone (27 P-4) */}
         <div className="grid gap-2">
           {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
           {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">This host is not told where a sign-in comes from (no network or country reaches it), so each session shows its device and its times.</p>}
-          {[...sessions].sort((a, z) => Number(z.current) - Number(a.current) || +new Date(z.last_seen_at) - +new Date(a.last_seen_at)).map((s, i) => i >= 6 ? null : (
+          {sess.rows.map((s) => (
             <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <div className="text-[13.5px] min-w-0">
                 {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
@@ -130,7 +135,13 @@ export default async function Settings() {
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>
             </div>
           ))}
-          {sessions.length > 6 && <p className="text-[12.5px] text-ink-2">And {sessions.length - 6} older {sessions.length - 6 === 1 ? "session" : "sessions"}: the button below ends every one but this device.</p>}
+          {sess.pages > 1 && (
+            <nav aria-label="Pages of sessions" className="flex items-center gap-3 flex-wrap text-[13px]">
+              <span className="text-ink-2">Sessions {sess.from}–{sess.to} of {sess.total}</span>
+              {sess.page > 1 && <a className="underline font-semibold" href={`/settings?sessions=${sess.page - 1}#sessions`}>Newer</a>}
+              {sess.page < sess.pages && <a className="underline font-semibold" href={`/settings?sessions=${sess.page + 1}#sessions`}>Older</a>}
+            </nav>
+          )}
         </div>
         {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false}><span /></ActForm>}
       </SettingsRoom>

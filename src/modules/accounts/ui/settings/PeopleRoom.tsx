@@ -17,6 +17,7 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
         {members.map((m) => (
           <div key={m.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
             <div className="text-[13.5px] min-w-0"><span className="font-semibold">{m.name ?? m.email}</span> {m.name && <span className="text-ink-3 break-all">{m.email}</span>} <Pill className="ml-1">{m.role}</Pill></div>
+            {m.person_id === actor.personId && !canManage.ok && <Leave actor={actor} members={members} />}
             {canManage.ok && (
               <div className="flex gap-2 flex-wrap">
                 {!(m.person_id === actor.personId && m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) && <ActForm action={A.roleAction} submit={m.person_id === actor.personId ? "Change my role" : "Set role"} tone="line" follow={false} className="flex items-center gap-2"
@@ -25,6 +26,7 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
                   <Select name="role" aria-label="Role" defaultValue={m.role} className="w-auto py-1.5 bg-surface">{["owner", "manager", "viewer"].map((r) => <option key={r}>{r}</option>)}</Select>
                 </ActForm>}
                 {m.person_id !== actor.personId && m.role !== "owner" && <ActForm action={A.transferAction} submit="Hand ownership over" tone="line" confirm={`Hand ownership to ${m.name ?? m.email}? You stay on as a manager.`}><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
+                {m.person_id === actor.personId && <Leave actor={actor} members={members} />}
                 {m.person_id !== actor.personId && <ActForm action={A.removeMemberAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${m.name ?? m.email} from this company? Their access ends at once; their other companies are untouched.`}><input type="hidden" name="personId" value={m.person_id} /></ActForm>}
               </div>
             )}
@@ -44,4 +46,13 @@ export function PeopleRoom({ actor, members, invites, canManage }: { actor: Acto
       ) : <p className="text-[13px] text-ink-3">{canManage.why}</p>}
     </SettingsRoom>
   );
+}
+
+/** Your own way off the account (27 P-3): any role may leave; the last owner is told to hand over first rather than shown a button that
+ *  cannot work. An individual's own account has nobody to leave it to, so it is closed from Privacy and data instead. */
+function Leave({ actor, members }: { actor: Actor; members: Member[] }) {
+  if (actor.companyKind === "individual") return null;
+  const co = actor.companyName ?? "this company";
+  if (actor.role === "owner" && members.filter((x) => x.role === "owner").length === 1) return <span className="text-[12.5px] text-ink-3">To leave, make somebody else an owner first.</span>;
+  return <ActForm action={A.leaveCompanyAction} submit="Leave this company" tone="line" confirm={`Leave ${co}? You can no longer act as it or read its pages; your account and other companies stay. Only an invitation brings you back.`}><span /></ActForm>;
 }

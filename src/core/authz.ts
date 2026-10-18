@@ -36,9 +36,10 @@ export const rules = {
   }) as Rule<{ personId: string; role: Role }>,
   "membership.change_role": (({ actor, subject }) => {
     if (actor.role !== "owner") return "Only an owner can change a role.";
-    if (subject.personId === actor.personId && subject.to !== "owner") return "Hand ownership over before stepping down.";
-    return true;
+    return true; // an owner may step down while another owner remains; the 0001 trigger refuses the last one (27 P-3)
   }) as Rule<{ personId: string; role: Role; to: Role }>,
+  // anyone may leave a company they are on; the last owner is held by the 0001 trigger and told to hand over first (27 P-3)
+  "membership.leave": (({ actor }) => actor.companyId ? true : "Pick a company first.") as Rule<unknown>,
   "session.end": (({ actor, subject }) => subject.personId === actor.personId ? true : "That session is not yours.") as Rule<{ personId: string }>,
   "operator": (({ actor }) => actor.operator ? true : "Not found.") as Rule<unknown>,
   // ── the Wire: a restricted company is told it "cannot post jobs or Wire posts", so posts, replies, quotes and offers stop (27 S-5) ──

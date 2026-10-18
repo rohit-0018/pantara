@@ -1,6 +1,7 @@
 // companies.inviteMember / withdrawInvite / acceptInvite / changeRole / removeMember / transferOwnership
 // SPEC §People inside a company · 1–8, U1–U5
 import "../../accounts/mail";
+import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -10,6 +11,7 @@ import { within } from "@/core/rate";
 import { queueMail } from "@/core/ports/mailer";
 import { revokeCompanySessions, type Role } from "@/core/session";
 import { notify, notifyCompany } from "@/core/notify";
+import { tellJoined } from "./invite-seats";
 import { InviteMemberInput, WithdrawInviteInput, AcceptInviteInput, ChangeRoleInput, RemoveMemberInput, TransferOwnershipInput } from "../schema";
 
 /** The 0001 trigger raises exactly this when a change would leave a company with no owner (26 Q-27). */
@@ -70,14 +72,11 @@ export const acceptInvite = defineAct({
     if (existing) await tx.updateTable("memberships").set({ role: inv.role as Role, removed_at: null, created_by: inv.invited_by }).where("id", "=", existing.id).execute();
     else await tx.insertInto("memberships").values({ id: uuidv7(), person_id: actor.personId, company_id: inv.company_id, role: inv.role as Role, created_by: inv.invited_by }).execute();
     await tx.updateTable("member_invites").set({ accepted_at: new Date() }).where("id", "=", inv.id).execute();
-    await tx.updateTable("sessions").set({ company_id: inv.company_id }).where("id", "=", actor.sessionId).execute();
+    await tx.updateTable("sessions").set({ company_id: inv.company_id, moved_from_company_id: null }).where("id", "=", actor.sessionId).execute();
     const company = await tx.selectFrom("companies").select("name").where("id", "=", inv.company_id).executeTakeFirstOrThrow();
     const ev = await emit({ name: "member.joined", subjectType: "company", subjectId: inv.company_id, data: { personId: actor.personId, role: inv.role } });
     // the owners, and the person who invited them, hear who is on the account now (26 N-6)
-    const joined = { category: "security" as const, kind: "member.joined", title: `${actor.personName ?? actor.email} joined ${company.name} as ${inv.role}`, body: "They accepted the invitation. Change their role or remove them from Settings.", href: "/settings#people", names: [actor.personName, company.name], eventId: ev.id };
-    await notifyCompany(tx, inv.company_id, joined, { roles: ["owner"], except: actor.personId });
-    const inviter = await tx.selectFrom("memberships").select("role").where("company_id", "=", inv.company_id).where("person_id", "=", inv.invited_by).where("removed_at", "is", null).executeTakeFirst();
-    if (inviter && inviter.role !== "owner" && inv.invited_by !== actor.personId) await notify(tx, { ...joined, personId: inv.invited_by, companyId: inv.company_id });
+    await tellJoined(tx, { companyId: inv.company_id, companyName: company.name, role: inv.role, invitedBy: inv.invited_by }, { personId: actor.personId, name: actor.personName ?? actor.email }, ev.id);
     return did(`You are on ${company.name} as ${inv.role}.`, { href: "/" });
   },
 });
@@ -146,5 +145,31 @@ export const transferOwnership = defineAct({
     await notify(tx, { personId: input.personId, companyId: actor.companyId, category: "security", kind: "ownership.received", title: `You own ${co} now`, body: `${actor.personName ?? "The owner"} handed it to you and is a manager now.`, href: "/settings#people", names: [actor.companyName, actor.personName], eventId: ev.id });
     await notify(tx, { personId: actor.personId, companyId: actor.companyId, category: "security", kind: "ownership.handed", title: `You handed ${co} to another owner`, body: "You are a manager now. If that was not you, reach support from Help right away.", href: "/settings#people", names: [actor.companyName], eventId: ev.id });
     return did("Ownership handed over. You are a manager now.");
+  },
+});
+
+/** Leave the company this device acts as, by choice (27 P-3): any role, except the last owner, who hands over first. The person's devices
+ *  on it move to their next company, or to none (still signed in); the owners hear who left. */
+export const leaveCompany = defineAct({
+  name: "companies.leave",
+  input: z.object({}),
+  requires: "company",
+  async run({ actor, tx, emit }) {
+    may(actor, "membership.leave", null);
+    const co = actor.companyName ?? "the company", companyId = actor.companyId!;
+    const m = await tx.selectFrom("memberships").select(["id", "role"]).where("company_id", "=", companyId).where("person_id", "=", actor.personId).where("removed_at", "is", null).forUpdate().executeTakeFirst();
+    if (!m) throw new Refused(`You are not on ${co} any more.`, "not-member");
+    try {
+      await tx.updateTable("memberships").set({ removed_at: new Date() }).where("id", "=", m.id).execute();
+    } catch (e) {
+      if (isDbError(e, LAST_OWNER)) throw new Refused(`You are the last owner of ${co}. Make somebody else an owner, or hand ownership over, before you leave.`, "last-owner");
+      throw e;
+    }
+    await revokeCompanySessions(tx, actor.personId, companyId, "left the company", { keep: true });
+    await tx.updateTable("sessions").set({ moved_from_company_id: null }).where("id", "=", actor.sessionId).execute(); // this device was told just now
+    const now = await tx.selectFrom("sessions as s").innerJoin("companies as c", "c.id", "s.company_id").select("c.name").where("s.id", "=", actor.sessionId).executeTakeFirst();
+    const ev = await emit({ name: "member.left", subjectType: "company", subjectId: companyId, data: { personId: actor.personId, role: m.role } });
+    await notifyCompany(tx, companyId, { category: "security", kind: "member.left", title: `${actor.personName ?? actor.email} left ${co}`, body: `They were ${m.role === "owner" ? "an" : "a"} ${m.role}. Their access to the company ended when they left.`, href: "/settings#people", names: [actor.personName, actor.companyName], eventId: ev.id }, { roles: ["owner"], except: actor.personId });
+    return did(`You left ${co}. ${now ? `This device acts as ${now.name} now.` : "You are on no company now; your account stays."}`, { href: now ? "/" : "/settings#companies" });
   },
 });

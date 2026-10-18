@@ -6,7 +6,8 @@ import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
 import { WhyNot } from "./WhyNot";
 import { SAID_EVENT } from "./LastSaid";
-import { OP_FIELD } from "@/core/op-field";
+import { OP_FIELD, AS_FIELD } from "@/core/op-field";
+import { useFormCompany } from "./FormCompany";
 
 /** A v4 id for the form's op; crypto.randomUUID is missing outside a secure context (a LAN address over http). */
 function newOp(): string {
@@ -36,6 +37,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   // every submit carries an op id (24 L-18): a second submit queued behind the first (a double click before the button greys out) runs with
   // the same id and gets the first one's outcome instead of doing it twice. A fresh id is drawn once an outcome has been shown.
   const op = useRef<string | null>(null);
+  // the company this form was drawn for, sent with it: the act refuses if the device acts as another one by then (27 P-1, P-2)
+  const as = useFormCompany();
   const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; op.current ??= newOp(); data.set(OP_FIELD, op.current); return action(prev, data); }, null);
   useEffect(() => { if (state) op.current = null; }, [state]);
   // the confirm step: armed against the outcome showing at the first press, so the next outcome disarms it with no effect
@@ -88,6 +91,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
     <form ref={formRef} action={formAction} className={className} onSubmit={(e) => { if (pending) { e.preventDefault(); return; } if (confirm && !armed) { e.preventDefault(); setArmedAt(state); } }}>
+      <input type="hidden" name={AS_FIELD} value={as} />
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         {confirm && armed && <p role="alert" className="basis-full text-[13px] font-semibold text-disputed-deep max-w-[52ch]">{confirm}</p>}

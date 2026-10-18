@@ -9,7 +9,7 @@ import { VerifyInput, CorrectEmailInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 import { queueMail } from "@/core/ports/mailer";
 import type { Tx } from "@/core/db/client";
-import { takeClaimedInvites } from "@/modules/companies/acts/invite-seats";
+import { takeClaimedInvites, tellJoined } from "@/modules/companies/acts/invite-seats";
 import { z } from "zod";
 
 /** Sends the confirmation code to `target`. An address that already has another account gets no code (the person cannot confirm
@@ -40,7 +40,10 @@ export const verifyEmail = defineAct({
     await emit({ name: "person.verified", subjectType: "person", subjectId: actor.personId });
     // a colleague's invitation held a seat for this person: it is theirs now that the address is proved (SPEC §People · 2)
     const seats = await takeClaimedInvites(tx, actor.personId, actor.email, actor.sessionId);
-    for (const j of seats.joined) await emit({ name: "member.joined", subjectType: "company", subjectId: j.companyId, data: { personId: actor.personId, role: j.role } });
+    for (const j of seats.joined) {
+      const ev = await emit({ name: "member.joined", subjectType: "company", subjectId: j.companyId, data: { personId: actor.personId, role: j.role } });
+      await tellJoined(tx, j, { personId: actor.personId, name: actor.personName ?? actor.email }, ev.id); // owners hear a join at sign-up too (27 P-8)
+    }
     return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: seats.joined.length ? "/" : safePath(input.to) });
   },
 });

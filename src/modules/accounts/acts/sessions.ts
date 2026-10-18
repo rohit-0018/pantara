@@ -57,7 +57,7 @@ export async function actAs(tx: Tx, actor: Actor, companyId: string, emit?: Emit
   if (!m) throw new Refused("You are not on that company's account.", "not-member");
   // the same filter sign-in's finish() uses: a suspended, removed or closed company cannot be switched back onto (24 A-1)
   if (m.state !== "active" && m.state !== "restricted") throw new Refused(`${m.name} is ${m.state}; you cannot act as it. Help has the appeal.`, "company-" + m.state);
-  await tx.updateTable("sessions").set({ company_id: m.company_id }).where("id", "=", actor.sessionId).execute();
+  await tx.updateTable("sessions").set({ company_id: m.company_id, moved_from_company_id: null }).where("id", "=", actor.sessionId).execute(); // a chosen company: the "moved" note has done its work (27 P-2)
   if (emit) await emit({ name: "session.switched", subjectType: "session", subjectId: actor.sessionId, data: { companyId: m.company_id } });
   return { companyId: m.company_id, name: m.name };
 }
@@ -70,5 +70,17 @@ export const switchCompany = defineAct({
     may(actor, "session.own", null);
     const m = await actAs(tx, actor, input.companyId, emit);
     return did(`You are now acting as ${m.name}.`, { href: "/" });
+  },
+});
+
+/** "Got it" on the note that this device was moved off a company it acted as (27 P-2). */
+export const dismissMoved = defineAct({
+  name: "accounts.dismissMoved",
+  input: z.object({}),
+  requires: "session",
+  async run({ actor, tx }) {
+    may(actor, "session.own", null);
+    await tx.updateTable("sessions").set({ moved_from_company_id: null }).where("id", "=", actor.sessionId).execute();
+    return did("Noted.");
   },
 });

@@ -9,7 +9,7 @@ import { RouteProgress } from "@/ui/RouteProgress"; // a cue the moment a link i
 import { stateReason } from "@/core/authz";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
-import { unreadCount } from "@/core/notify";
+import { unreadCount, unreadByCompany } from "@/core/notify";
 import { termsStatus, companiesOf } from "@/modules/accounts/queries";
 import { workInHand } from "@/modules/jobs/rail-queries";
 import { unreadMessages } from "@/modules/messages/queries";
@@ -56,7 +56,11 @@ async function shellData() {
     actor ? termsStatus(actor.personId).then((t) => t.mustReaccept) : false,
     actor ? companiesOf(actor.personId) : [],
   ]);
-  const companies = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
+  const live = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
+  // each other company's unread notices and messages, said in the switcher: acting as one, the other's news showed nowhere but /notifications (27 P-7)
+  const others = actor ? live.filter((c) => c.id !== actor.companyId) : [];
+  const [byCo, msgs] = others.length ? await Promise.all([unreadByCompany(actor!.personId), Promise.all(others.map((c) => unreadMessages(c.id)))]) : [{} as Record<string, number>, [] as number[]];
+  const companies = live.map((c) => { const i = others.indexOf(c); return i < 0 ? c : { ...c, unread: byCo[c.id] ?? 0, messages: msgs[i] ?? 0 }; });
   // a restricted company is acted as and carries its reason; a suspended or removed one detaches the session, so it is found by membership
   const off = actor && !actor.companyId && !actor.operator ? all.find((c) => c.state === "suspended" || c.state === "removed") : undefined;
   const standing: Standing | null = actor?.companyId && actor.companyState === "restricted" ? { name: actor.companyName ?? "Your company", state: "restricted", reason: stateReason(actor) }

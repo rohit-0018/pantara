@@ -29,6 +29,8 @@ export type Actor = {
   role: Role | null;
   settings: { timezone: string; currency: string; dateFormat: string };
   termsAcceptedVersionId: string | null;
+  /** The company this device was moved off when its person was removed from it or left it, until they say they have read it (27 P-2). */
+  movedFrom?: string | null;
 };
 
 export type DeviceInfo = { ua: string; ip: string | null; country: string | null };
@@ -94,13 +96,15 @@ export async function revokeAllSessions(t: Tx, personId: string, reason: string,
 }
 
 /** A person removed from one company loses that company only (SPEC §People · U4): a device acting as it moves to the next company
- *  they are still on, and is signed out only when nothing is left to act as. */
-export async function revokeCompanySessions(t: Tx, personId: string, companyId: string, reason: string) {
+ *  they are still on, and is signed out only when nothing is left to act as. A moved device remembers the company, so its next page
+ *  says which one it acts as now (27 P-2). `keep`: the person left by choice, so a device with nothing left stays signed in, on no company. */
+export async function revokeCompanySessions(t: Tx, personId: string, companyId: string, reason: string, opts: { keep?: boolean } = {}) {
   const next = await t.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("m.company_id")
     .where("m.person_id", "=", personId).where("m.company_id", "<>", companyId).where("m.removed_at", "is", null).where("c.state", "in", ["active", "restricted"])
     .orderBy("m.created_at").limit(1).executeTakeFirst();
   const q = t.updateTable("sessions").where("person_id", "=", personId).where("company_id", "=", companyId).where("revoked_at", "is", null);
-  if (next) await q.set({ company_id: next.company_id }).execute();
+  if (next) await q.set({ company_id: next.company_id, moved_from_company_id: companyId }).execute();
+  else if (opts.keep) await q.set({ company_id: null, moved_from_company_id: companyId }).execute();
   else await q.set({ company_id: null, revoked_at: new Date(), revoked_reason: reason }).execute();
 }
 
@@ -178,12 +182,13 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     .innerJoin("persons as p", "p.id", "s.person_id")
     .leftJoin("companies as c", "c.id", "s.company_id")
     .leftJoin("memberships as m", (j) => j.onRef("m.person_id", "=", "p.id").onRef("m.company_id", "=", "s.company_id").on("m.removed_at", "is", null))
+    .leftJoin("companies as mc", "mc.id", "s.moved_from_company_id")
     .select([
       "s.id as session_id", "s.company_id", "s.last_seen_at", "s.created_at as session_created",
       "p.id as person_id", "p.email", "p.name as person_name", "p.verified_at", "p.is_operator", "p.state as person_state",
       "p.timezone", "p.currency", "p.date_format",
       "c.handle as company_handle", "c.name as company_name", "c.kind as company_kind", "c.state as company_state", "c.state_reason as company_state_reason",
-      "m.role",
+      "m.role", "mc.name as moved_from_name",
     ])
     .where("s.token_hash", "=", sha256(rawToken))
     .where("s.revoked_at", "is", null)
@@ -206,6 +211,7 @@ export async function actorForToken(rawToken: string | undefined | null): Promis
     role: (row.role as Role | null) ?? null,
     settings: { timezone: row.timezone, currency: row.currency, dateFormat: row.date_format },
     termsAcceptedVersionId: terms?.terms_version_id ?? null,
+    movedFrom: row.moved_from_name ?? null,
   };
 }
 
