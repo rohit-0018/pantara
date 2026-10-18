@@ -18,7 +18,7 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
           <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedCount}>You are waiting on</Chip>
         </span>
         {b.side === "issued" && <Chip href="/jobs/new">Post a job</Chip>}
-        <Chip href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")}>Export CSV</Chip>
+        <Chip href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")} file>Export CSV</Chip>
         <details className="basis-full md:basis-auto" open={narrowed}>
           <summary className="cursor-pointer inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[13px] font-semibold text-ink-2">More filters</summary>
           <form method="get" className="mt-2 grid sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end">

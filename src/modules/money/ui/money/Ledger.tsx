@@ -21,7 +21,7 @@ export function Ledger({ invoices }: { invoices: MoneyBoard["invoices"] }) {
             <Money minor={i.amount} currency={i.currency} size={15} weight={800} className="justify-self-end md:order-3" />
             <span className="text-ink-2 min-w-0 col-span-2 md:col-span-1 md:order-2">{i.kind === "fee" ? "Platform fee" : <Link className="hover:underline" href={`/jobs/${i.code}`}>{i.title}</Link>} · billed by {i.from_name ?? "Pantara"} to {i.to_name}</span>{/* an arrow read as the money's way, which runs the other way */}
             <span className="hidden md:inline md:order-4"><Chip className="!min-h-6 !px-2.5 !text-[11.5px]">{stateWord("invoice", i.state)}</Chip></span>
-            <a className="hidden md:inline md:order-5 text-[12.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${i.number}/pdf`} aria-label={`PDF of ${i.number}`}>PDF</a>
+            <a className="hidden md:inline md:order-5 text-[12.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${i.number}/pdf`} download aria-label={`PDF of ${i.number}`}>PDF</a>
           </li>
         ))}</ul>
       )}

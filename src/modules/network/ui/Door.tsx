@@ -20,7 +20,7 @@ export function Door({ figures, ways, act }: { figures: { figure: number; label:
         <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={act.href}>{act.label}</ButtonLink>
-          <ButtonLink href="/network/export" tone="quiet">Export CSV</ButtonLink>
+          <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>
         </div>
       </div>
       <div className="flex justify-center gap-8 md:gap-16 flex-wrap text-center">

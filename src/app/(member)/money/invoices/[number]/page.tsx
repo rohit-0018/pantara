@@ -57,7 +57,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
             <tr><td className="py-3 font-semibold">Total</td><td className="text-right font-semibold whitespace-nowrap">{fmt(total, inv.currency)}</td></tr>
           </tbody>
         </table>
-        <div className="flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line">Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled against held funds. Pantara is not a party to the work.</p></div>
+        <div className="flex items-center gap-3 flex-wrap"><ButtonLink href={`/money/invoices/${inv.number}/pdf`} tone="line" file>Download the PDF</ButtonLink><p className="text-[12px] text-ink-3">Settled against held funds. Pantara is not a party to the work.</p></div>
       </div>
     </div>
   );

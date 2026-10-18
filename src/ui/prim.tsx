@@ -55,7 +55,9 @@ export function Button(p: BtnProps & React.ButtonHTMLAttributes<HTMLButtonElemen
   return <button {...rest} className={btnClass({ tone, size, className, children })}>{children}</button>;
 }
 
-export function ButtonLink(p: BtnProps & { href: string }) {
+/** `file`: the href answers with a download (PDF, CSV), so a plain anchor: the client router would fetch it as a page first and can swallow the click. */
+export function ButtonLink(p: BtnProps & { href: string; file?: boolean }) {
+  if (p.file) return <a href={p.href} download className={btnClass(p)}>{p.children}</a>;
   return <Link href={p.href} className={btnClass(p)}>{p.children}</Link>;
 }
 

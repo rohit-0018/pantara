@@ -19,7 +19,7 @@ export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; de
         <p className="text-[13.5px] text-ink-2">Everything the platform holds about you as a person, as one file: your account, settings, sessions, notifications, messages and vouches. Jobs, offers and other company rows stay with the company. {exp && `Last export: ${exp.state}${exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}.`}</p>
         <div className="flex items-center gap-3 flex-wrap">
           <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
-          {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`}>Download the last one</a>}
+          {exp?.state === "done" && exp.file_id && <a className="underline text-[13px]" href={`/f/${exp.file_id}`} download>Download the last one</a>}
         </div>
       </Well>
       <div className="rounded-[20px] p-4 md:p-5 grid gap-3" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>
