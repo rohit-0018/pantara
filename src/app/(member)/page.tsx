@@ -63,7 +63,7 @@ export default async function Home() {
   ] : null;
   const settled = p.settled.find((s) => s.currency === actor.settings.currency) ?? p.settled[0] ?? null;
   const otherSettled = p.settled.filter((s) => s !== settled).reduce((t, s) => t + s.n, 0);
-  const series = await settledByWeek(26, settled?.currency ?? actor.settings.currency);
+  const series = await settledByWeek(26, settled?.currency ?? actor.settings.currency, actor);
   const recordHref = actor.companyHandle ? `/record/${actor.companyHandle}` : "/record";
 
   // the member's own figures for the line under the buttons

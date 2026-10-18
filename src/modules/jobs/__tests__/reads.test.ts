@@ -28,6 +28,22 @@ describe("reads that page and count", () => {
     expect((after.byField.PR ?? 0) - (before.byField.PR ?? 0)).toBe(1);
   });
 
+  it("the settled total a stranger reads counts only public jobs, and shows no currency settled by fewer than three (24 E-12)", async () => {
+    const a = await company(); const b = await company();
+    const cur = "XTS"; // a currency no other test settles in
+    const paid = (over: Record<string, unknown> = {}) => db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-XT${crypto.randomUUID().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.co.id, holder_company_id: b.co.id, title: "x", field_id: "PR", price: 1000, currency: cur, state: "paid", posted_at: new Date(), accepted_at: new Date(), confirmed_at: new Date(), paid_at: new Date(), ...over }).execute();
+    const of = async (v: Parameters<typeof pulse>[0]) => (await pulse(v)).settled.find((s) => s.currency === cur);
+    await paid(); await paid();
+    expect(await of(null)).toBeUndefined(); // two jobs: their total is their prices
+    await paid({ direct: true, visibility: "members", price: 5000 });
+    expect(await of(null)).toBeUndefined(); // the direct job is not counted for a stranger
+    expect(await of(a.actor)).toMatchObject({ n: 3, total: 7000n }); // its party counts it
+    await paid({ visibility: "society" });
+    expect(await of(null)).toBeUndefined();
+    await paid();
+    expect(await of(null)).toMatchObject({ n: 3, total: 3000n });
+  });
+
   it("Older jobs pages by keyset under every sort: no row repeats, none is skipped, and a cursor that is not a job reads nothing", async () => {
     // @spec §The market · U5 (P2-7)
     const { actor } = await company();

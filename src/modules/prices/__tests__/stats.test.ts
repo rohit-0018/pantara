@@ -3,7 +3,8 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { stats, jobsBehind, movement, alertsOf, viewsOf } from "../queries";
+import { stats, jobsBehind, movement, alertsOf, viewsOf, settledByWeek } from "../queries";
+import { consensusDoor, priceBoard, settledPrices } from "../consensus-queries";
 import { saveView, setAlert, removeAlert } from "../acts/views";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -49,22 +50,43 @@ describe("prices", () => {
     expect(await alertsOf(a.id)).toEqual([]);
   });
 
-  it("a direct job counts in the figure but is named only to its parties: the jobs behind say how many more, with no title (P4-3)", async () => {
+  it("a direct or room job is neither counted nor named to a non-party: narrowing the view can never pin down its price; its parties see it (24 E-6, was P4-3)", async () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
     const q = await makePerson(); const t = await makeCompany(q.id);
     const poster = await actorFor(p.id, a.id, "owner"); const third = await actorFor(q.id, t.id, "owner");
-    const before = (await stats({ field: "PR", days: 30 }, third))[0]?.n ?? 0;
+    const narrow = { field: "PR", days: 30, sizeMin: 7001n, sizeMax: 7001n };
+    const before = { third: (await stats(narrow, third))[0]?.n ?? 0, poster: (await stats(narrow, poster))[0]?.n ?? 0, behind: (await jobsBehind("PR", narrow, third)).jobs.length };
     const code = `J-DX${uuidv7().slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`;
-    await db().insertInto("jobs").values({ id: uuidv7(), code, company_id: a.id, holder_company_id: b.id, title: "Private work", field_id: "PR", price: 7000, currency: "GBP", state: "confirmed", direct: true, visibility: "members", posted_at: new Date(Date.now() - 86400_000), accepted_at: new Date(Date.now() - 3600_000), confirmed_at: new Date() }).execute();
-    const toThird = (await stats({ field: "PR", days: 30 }, third))[0]!;
-    expect(toThird.n).toBe(before + 1); // counted
-    expect(toThird.sample).not.toContain(code); // never named
-    expect((await stats({ field: "PR", days: 30 }, poster))[0]!.sample).toContain(code);
-    const behind = await jobsBehind("PR", { days: 30 }, third);
-    expect(behind.jobs.map((j) => j.code)).not.toContain(code); expect(behind.hidden).toBe(1);
-    expect(behind.jobs.map((j) => j.title)).not.toContain("Private work");
-    const own = await jobsBehind("PR", { days: 30 }, poster);
-    expect(own.jobs.map((j) => j.code)).toContain(code); expect(own.hidden).toBe(0);
+    await db().insertInto("jobs").values({ id: uuidv7(), code, company_id: a.id, holder_company_id: b.id, title: "Private work", field_id: "PR", price: 7001, currency: "GBP", state: "confirmed", direct: true, visibility: "members", posted_at: new Date(Date.now() - 86400_000), accepted_at: new Date(Date.now() - 3600_000), confirmed_at: new Date() }).execute();
+    expect((await stats(narrow, third))[0]?.n ?? 0).toBe(before.third); // not counted: n never moves from 0 to 1
+    expect((await stats(narrow, null))[0]?.n ?? 0).toBe(0);
+    expect((await stats(narrow, poster))[0]!.n).toBe(before.poster + 1);
+    expect((await stats(narrow, poster))[0]!.sample).toContain(code);
+    const behind = await jobsBehind("PR", narrow, third);
+    expect(behind.jobs.length).toBe(before.behind);
+    expect(behind.jobs.map((j) => j.code)).not.toContain(code);
+    expect((await jobsBehind("PR", narrow, poster)).jobs.map((j) => j.code)).toContain(code);
+    const board = await priceBoard(narrow, third); const plot = await settledPrices(narrow, third);
+    expect(board.grand.n).toBe(before.behind);
+    expect((plot.byField.get("PR") ?? []).map((x) => x.code)).not.toContain(code);
+    expect((await settledPrices(narrow, poster)).byField.get("PR")!.map((x) => x.code)).toContain(code);
+    expect((await consensusDoor(narrow, third)).settled).toBe((await consensusDoor(narrow, null)).settled);
+  });
+
+  it("the weekly settled chart sums only jobs the viewer may see and no demo company's (24 E-5, E-16)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id); const d = await makeCompany(p.id);
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", d.id).execute();
+    const q = await makePerson(); const t = await makeCompany(q.id);
+    const third = await actorFor(q.id, t.id, "owner"); const poster = await actorFor(p.id, a.id, "owner");
+    const cur = "EUR";
+    const total = async (v: Parameters<typeof settledByWeek>[2]) => (await settledByWeek(2, cur, v)).weeks.reduce((s, w) => s + w.total, 0n);
+    const before = { third: await total(third), poster: await total(poster) };
+    const ins = (over: Record<string, unknown>) => db().insertInto("jobs").values({ id: uuidv7(), code: `J-WK${uuidv7().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.id, holder_company_id: b.id, title: "x", field_id: "PR", price: 4321, currency: cur, state: "confirmed", posted_at: new Date(), accepted_at: new Date(), confirmed_at: new Date(), ...over }).execute();
+    await ins({ direct: true, visibility: "members" }); // a direct job
+    await ins({ holder_company_id: d.id }); // held by a demo company
+    expect(await total(third)).toBe(before.third);
+    expect(await total(poster)).toBe(before.poster + 4321n); // the party sees its own direct job
   });
 });

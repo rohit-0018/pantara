@@ -1,10 +1,10 @@
 // What a kind of work settles at, from the record and nothing else (SPEC §The Studio · 3, U3; §The market · 5).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { visibleTo, type Viewer } from "@/modules/jobs/queries";
+import { visibleTo, realJob, FEW, type Viewer } from "@/modules/jobs/queries";
 
-/** The sample codes this viewer may open, in their order: a figure counts every settled job, but a society-room or direct job is never named
- *  to a non-party (P4-3; SPEC §Prices · 3, §Societies · U5). */
+/** The sample codes this viewer may open, in their order: a society-room or direct job is never named to a non-party (P4-3; SPEC §Prices · 3,
+ *  §Societies · U5). Every figure here now reads only the jobs its viewer may see (24 E-6), so this is a second fence, not the only one. */
 export async function seenCodes(codes: string[], viewer: Viewer): Promise<string[]> {
   if (codes.length === 0) return [];
   const seen = new Set((await db().selectFrom("jobs").select("jobs.code").where("jobs.code", "in", codes).where(visibleTo(viewer)).execute()).map((r) => r.code));
@@ -16,13 +16,14 @@ export type Typical = { currency: string; p25: bigint | null; p50: bigint | null
 /** Median of settled (confirmed or paid) prices for a field, or a job type inside it; thin under three (design/08, legacy making.ts). */
 export async function typicalPrice(fieldId: string, jobTypeCode?: string | null, currency = "GBP", viewer: Viewer = null): Promise<Typical> {
   let q = db().selectFrom("jobs").select(["code", "price", sql<number | null>`extract(epoch from (coalesce(confirmed_at, paid_at) - accepted_at)) / 604800`.as("weeks")])
-    .where("state", "in", ["confirmed", "paid"]).where("field_id", "=", fieldId).where("currency", "=", currency).where("demo", "=", false)
+    .where("state", "in", ["confirmed", "paid"]).where("field_id", "=", fieldId).where("currency", "=", currency).where(realJob)
+    .where(visibleTo(viewer)) // only jobs this viewer may see: a direct or room job's price never moves the figure (24 E-6)
     .where("decided_by_operator", "=", false) // a split's or forced release's figure is not a price both sides settled at (0024)
     .orderBy("confirmed_at", "desc").limit(200);
   if (jobTypeCode) q = q.where("job_type_code", "=", jobTypeCode);
   const rows = await q.execute();
   const n = rows.length;
-  if (n < 3) return { currency, p25: null, p50: null, p75: null, n, thin: true, sample: await seenCodes(rows.map((r) => r.code), viewer), weeks: null };
+  if (n < FEW) return { currency, p25: null, p50: null, p75: null, n, thin: true, sample: await seenCodes(rows.map((r) => r.code), viewer), weeks: null };
   const vals = rows.map((r) => BigInt(r.price)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const q_ = (p: number) => vals[Math.min(vals.length - 1, Math.floor(vals.length * p))]!;
   const weeks = rows.map((r) => Number(r.weeks ?? 0)).filter((w) => w > 0).sort((a, b) => a - b);
@@ -31,42 +32,43 @@ export async function typicalPrice(fieldId: string, jobTypeCode?: string | null,
 
 export type StatsParams = { field?: string; days?: number; sizeMin?: bigint; sizeMax?: bigint; currency?: string };
 
-/** Every figure from real settled jobs: the middle, the spread, how fast jobs are taken; each names its sample (SPEC §Prices · 1–3, U1, U2, U5). */
+/** Every figure from real settled jobs: the middle, the spread, how fast jobs are taken; each names its sample (SPEC §Prices · 1–3, U1, U2, U5).
+ *  Only jobs this viewer may see are counted, so narrowing the size, period and field can never pin down a direct or room job (24 E-6). */
 export async function stats(p: StatsParams = {}, viewer: Viewer = null) {
   const currency = p.currency ?? "GBP";
   const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
-  let q = db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
-    .select(["j.field_id", "f.name as field_name", "f.hue_room", "f.hue_deep", sql<number>`count(*)`.as("n"),
-      sql<string | null>`percentile_cont(0.25) within group (order by j.price)::bigint::text`.as("p25"), sql<string | null>`percentile_cont(0.5) within group (order by j.price)::bigint::text`.as("p50"), sql<string | null>`percentile_cont(0.75) within group (order by j.price)::bigint::text`.as("p75"),
-      sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from (j.accepted_at - j.posted_at)) / 3600)`.as("hours_to_accept"),
-      sql<string[]>`(array_agg(j.code order by j.confirmed_at desc))[1:24]`.as("sample")])
-    .where("j.state", "in", ["confirmed", "paid"]).where("j.currency", "=", currency).where("j.demo", "=", false).where("j.confirmed_at", ">=", since)
-    .where("j.decided_by_operator", "=", false); // not settled by both sides (0024)
-  if (p.field) q = q.where("j.field_id", "=", p.field);
-  if (p.sizeMin !== undefined) q = q.where("j.price", ">=", p.sizeMin.toString());
-  if (p.sizeMax !== undefined) q = q.where("j.price", "<=", p.sizeMax.toString());
-  const rows = await q.groupBy(["j.field_id", "f.name", "f.hue_room", "f.hue_deep", "f.position"]).orderBy("f.position").execute();
-  // the figures count every settled job; the named sample keeps only what this viewer may open (P4-3)
+  let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
+    .select(["jobs.field_id", "f.name as field_name", "f.hue_room", "f.hue_deep", sql<number>`count(*)`.as("n"),
+      sql<string | null>`percentile_cont(0.25) within group (order by jobs.price)::bigint::text`.as("p25"), sql<string | null>`percentile_cont(0.5) within group (order by jobs.price)::bigint::text`.as("p50"), sql<string | null>`percentile_cont(0.75) within group (order by jobs.price)::bigint::text`.as("p75"),
+      sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from (jobs.accepted_at - jobs.posted_at)) / 3600)`.as("hours_to_accept"),
+      sql<string[]>`(array_agg(jobs.code order by jobs.confirmed_at desc))[1:24]`.as("sample")])
+    .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.currency", "=", currency).where(realJob).where(visibleTo(viewer)).where("jobs.confirmed_at", ">=", since)
+    .where("jobs.decided_by_operator", "=", false); // not settled by both sides (0024)
+  if (p.field) q = q.where("jobs.field_id", "=", p.field);
+  if (p.sizeMin !== undefined) q = q.where("jobs.price", ">=", p.sizeMin.toString());
+  if (p.sizeMax !== undefined) q = q.where("jobs.price", "<=", p.sizeMax.toString());
+  const rows = await q.groupBy(["jobs.field_id", "f.name", "f.hue_room", "f.hue_deep", "f.position"]).orderBy("f.position").execute();
   const seen = new Set(await seenCodes(rows.flatMap((r) => r.sample ?? []), viewer));
   return rows.map((r) => {
-    const n = Number(r.n); const thin = n < 3;
+    const n = Number(r.n); const thin = n < FEW;
     return { fieldId: r.field_id, fieldName: r.field_name, hue: { room: r.hue_room, deep: r.hue_deep }, currency, n, thin, p25: thin ? null : BigInt(r.p25 ?? "0"), p50: thin ? null : BigInt(r.p50 ?? "0"), p75: thin ? null : BigInt(r.p75 ?? "0"), hoursToAccept: thin || r.hours_to_accept === null ? null : Math.round(Number(r.hours_to_accept)), sample: (r.sample ?? []).filter((c) => seen.has(c)).slice(0, 8) };
   });
 }
 
-/** The actual jobs behind a figure (SPEC §Prices · 3): those this viewer may open are listed; a society-room or direct job they are no party
- *  to is only counted in `hidden`, with no title or parties (P4-3). */
+/** The actual jobs behind a figure (SPEC §Prices · 3): the same jobs stats() counted, all of which this viewer may open. A society-room or
+ *  direct job it is no party to is neither listed nor counted: a "hidden" count that moved from 0 to 1 under a narrow filter gave away
+ *  that job's price and date (24 E-6, was P4-3). */
 export async function jobsBehind(fieldId: string, p: StatsParams = {}, viewer: Viewer = null) {
   const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
   let q = db().selectFrom("jobs").innerJoin("companies as h", "h.id", "jobs.holder_company_id").innerJoin("companies as c", "c.id", "jobs.company_id")
-    .select((eb) => ["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.confirmed_at", "jobs.posted_at", "jobs.accepted_at", "h.name as holder_name", "h.handle as holder_handle", "c.name as poster_name", visibleTo(viewer)(eb).as("seen")])
-    .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.field_id", "=", fieldId).where("jobs.currency", "=", p.currency ?? "GBP").where("jobs.demo", "=", false).where("jobs.confirmed_at", ">=", since)
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.confirmed_at", "jobs.posted_at", "jobs.accepted_at", "h.name as holder_name", "h.handle as holder_handle", "c.name as poster_name"])
+    .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.field_id", "=", fieldId).where("jobs.currency", "=", p.currency ?? "GBP").where(realJob).where(visibleTo(viewer)).where("jobs.confirmed_at", ">=", since)
     .where("jobs.decided_by_operator", "=", false) // the same sample stats() counted (0024)
     .orderBy("jobs.confirmed_at", "desc").limit(100);
   if (p.sizeMin !== undefined) q = q.where("jobs.price", ">=", p.sizeMin.toString());
   if (p.sizeMax !== undefined) q = q.where("jobs.price", "<=", p.sizeMax.toString());
   const rows = await q.execute();
-  return { jobs: rows.filter((j) => j.seen).map(({ seen: _seen, ...j }) => ({ ...j, price: BigInt(j.price) })), hidden: rows.filter((j) => !j.seen).length };
+  return { jobs: rows.map((j) => ({ ...j, price: BigInt(j.price) })) };
 }
 
 /** Movement: the last 30 daily snapshots for a field (written by prices.snapshot on settlement). */
@@ -84,12 +86,13 @@ export async function alertsOf(companyId: string) {
   return (await db().selectFrom("price_alerts as a").innerJoin("fields as f", "f.id", "a.field_id").select(["a.id", "a.field_id", "a.metric", "a.direction", "a.threshold", "a.currency", "a.last_fired_at", "a.last_value", "f.name as field_name"]).where("a.company_id", "=", companyId).orderBy("a.created_at", "desc").execute()).map((a) => ({ ...a, threshold: BigInt(a.threshold), last_value: a.last_value === null ? null : BigInt(a.last_value) }));
 }
 
-/** What settled each week over the last `weeks`, one point per week with zero where nothing did; demo jobs excluded like every price here. */
-export async function settledByWeek(weeks = 26, currency = "GBP") {
+/** What settled each week over the last `weeks`, one point per week with zero where nothing did; demo jobs excluded like every price here.
+ *  Only jobs the viewer may see are summed: a week with one hidden settled job showed its exact price (24 E-5). */
+export async function settledByWeek(weeks = 26, currency = "GBP", viewer: Viewer = null) {
   const since = new Date(Date.now() - weeks * 7 * 86400_000);
   const rows = await db().selectFrom("jobs")
     .select([sql<string>`(date_trunc('week', coalesce(confirmed_at, paid_at) at time zone 'UTC'))::date::text`.as("week"), sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")])
-    .where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where("demo", "=", false).where(sql<boolean>`coalesce(confirmed_at, paid_at) >= ${since}`)
+    .where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where(realJob).where(visibleTo(viewer)).where(sql<boolean>`coalesce(confirmed_at, paid_at) >= ${since}`)
     .where("decided_by_operator", "=", false) // not settled by both sides (0024)
     .groupBy(sql`1`).orderBy(sql`1`).execute();
   const got = new Map(rows.map((r) => [r.week, { total: BigInt(r.total ?? "0"), n: Number(r.n) }]));
