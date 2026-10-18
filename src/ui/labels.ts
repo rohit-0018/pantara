@@ -10,7 +10,7 @@ const WORDS: Record<string, Record<string, string>> = {
   studio: { draft: "Draft", refused: "Refused", posted: "Posted" },
   offer: { proposed: "Proposed", accepted: "Accepted", refused: "Refused", withdrawn: "Withdrawn", superseded: "Replaced" },
   invitation: { sent: "Sent", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" },
-  hand_on: { proposed: "Proposed", agreed: "Agreed", refused: "Refused", withdrawn: "Withdrawn" },
+  hand_on: { proposed: "Proposed", poster_agreed: "Poster agreed · waiting on them", agreed: "Handed on", refused: "Refused", declined: "Declined", withdrawn: "Withdrawn" },
   check: { started: "Started", passed: "Passed", failed: "Failed", expired: "Expired" },
   vouch: { offered: "Offered", confirmed: "Confirmed", ignored: "Not taken up", withdrawn: "Withdrawn", superseded: "Replaced" },
   ticket: { open: "Open", answered: "Answered", closed: "Closed" },

@@ -70,6 +70,7 @@ test("a fresh member sees a meaningful empty state on every list, and the keyboa
   await page.locator('input[name="title"]').fill("Keyboard job");
   await page.locator('select[name="fieldId"]').selectOption("PR");
   await page.locator('input[name="price"]').fill("100");
+  await page.getByPlaceholder("Criterion 1").fill("Delivered as described"); // a job posts with what done means (gap P1-12)
   await page.getByRole("button", { name: "Post it" }).click();
   await expect(page).toHaveURL(/\/jobs\/J-PR/);
   const code = page.url().split("/").pop()!;

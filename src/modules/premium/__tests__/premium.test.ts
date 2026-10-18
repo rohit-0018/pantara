@@ -14,7 +14,7 @@ async function company() {
   const p = await makePerson(); const co = await makeCompany(p.id);
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
-const body = () => ({ title: "Cap test job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" });
+const body = () => ({ title: "Cap test job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" });
 
 describe("premium", () => {
   it("a Standard company hitting a cap is refused with the cap named; a confirmed plan change lifts it on the next act; cancel returns to Standard", async () => {

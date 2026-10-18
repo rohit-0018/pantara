@@ -17,7 +17,7 @@ describe("the Wire's extras", () => {
     await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute();
     const a = await company("Wire A"); const b = await company("Wire B");
     const tag = `w${Date.now().toString(36)}`;
-    const j = shows(await postJob({ title: "Index the wire", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor })) as { jobId: string };
+    const j = shows(await postJob({ title: "Index the wire", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor })) as { jobId: string };
     const root = shows(await post({ body: "Who can index this?", fieldId: "PR", topic: tag, jobId: j.jobId }, { actor: a.actor })) as { postId: string };
     for (const body of ["One", "Two", "Three"]) await reply({ parentId: root.postId, body }, { actor: b.actor });
     await follow({ topic: `tag:${tag}` }, { actor: b.actor });

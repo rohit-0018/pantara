@@ -11,6 +11,13 @@ import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, 
 
 type PostShows = { jobId: string; code: string };
 
+/** A job body built inside an act (edit, repost, a template, a thread, a scan): a bad one is a refusal with the field's words, not a fault. */
+export function bodyOf(raw: Record<string, unknown>): Body {
+  const parsed = JobBody.safeParse(raw);
+  if (!parsed.success) { const i = parsed.error.issues[0]; throw new Refused(i ? (/[.!?]$/.test(i.message) ? i.message : `${i.path.join(".")}: ${i.message}`) : "That job would not post.", "input"); }
+  return parsed.data;
+}
+
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
   await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
@@ -110,7 +117,7 @@ export const edit = defineAct({
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody holds this job; it can no longer be edited. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
     const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
-    const merged = JobBody.parse({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
+    const merged = bodyOf({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
@@ -174,7 +181,7 @@ export const repost = defineAct({
     const already = await tx.selectFrom("jobs").select("code").where("reposted_from", "=", job.id).where("state", "in", ["open", "accepted", "delivered"]).executeTakeFirst();
     if (already) throw new Refused(`It is already re-posted as ${already.code}.`, "already-reposted");
     const deadline = input.deadline ?? (job.deadline && job.deadline > new Date() ? job.deadline : null);
-    const body = JobBody.parse({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
+    const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
     const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
@@ -219,7 +226,7 @@ export const postFromTemplate = defineAct({
     const t = await tx.selectFrom("job_templates").selectAll().where("id", "=", input.templateId).where("company_id", "=", actor.companyId!).executeTakeFirst();
     if (!t) throw new Refused("No such template.", "not-found");
     const stored = t.body as Record<string, unknown>;
-    const body = JobBody.parse({ ...stored, deadline: input.deadline ?? null, price: input.price ?? stored.price });
+    const body = bodyOf({ ...stored, deadline: input.deadline ?? null, price: input.price ?? stored.price });
     const out = await writeJob(tx, actor, body, { templateId: t.id });
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, templateId: t.id } });
     return did(`Posted as ${out.code} from "${t.name}".`, { href: `/jobs/${out.code}`, shows: out });

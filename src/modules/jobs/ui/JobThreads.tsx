@@ -58,11 +58,12 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
       )}
       {handOns.length > 0 && (
         <section className="grid gap-3.5">
-          <H level={2} sub="The holder proposes another company; the poster agrees or refuses.">Hand-ons</H>
+          <H level={2} sub="The holder proposes another company; the poster agrees or refuses, then that company accepts or declines.">Hand-ons</H>
           <div className="grid gap-2">{handOns.map((h) => (
             <div key={h.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
               <div>{h.from_name} → {h.to_name} <Pill className="ml-1">{stateWord("hand_on", h.state)}</Pill><div className="text-ink-2 mt-1">{h.reason}</div></div>
               {h.state === "proposed" && poster && <div className="flex gap-2"><ActForm gate={gate} action={A.decideHandOnAction} submit="Agree" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate} action={A.decideHandOnAction} submit="Refuse" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
+              {h.state === "poster_agreed" && actor?.companyId === h.to_company_id && <div className="flex gap-2"><ActForm gate={gate} action={A.respondHandOnAction} submit="Accept the job" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.respondHandOnAction} submit="Decline" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
             </div>
           ))}</div>
         </section>

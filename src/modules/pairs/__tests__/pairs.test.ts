@@ -13,7 +13,7 @@ async function company(name: string) {
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute(); }
-const body = (title: string, extra: Record<string, unknown> = {}) => ({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none" as const, kinds: ["fiat" as const], upfrontPct: 0 }, visibility: "public" as const, ...extra });
+const body = (title: string, extra: Record<string, unknown> = {}) => ({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none" as const, kinds: ["fiat" as const], upfrontPct: 0 }, visibility: "public" as const, ...extra });
 
 describe("the pair page opened to others", () => {
   it("lists to a third party only the jobs it could open anywhere else, and never their funding", async () => {

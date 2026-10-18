@@ -8,8 +8,9 @@ import { notify } from "@/core/notify";
 import { takeFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { writeJob } from "@/modules/jobs/acts/post";
-import { JobBody } from "@/modules/jobs/schema";
+import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
+import { pastDeadline } from "@/modules/jobs/reach";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import { fileReport } from "@/core/reports";
 import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput, ReportConversationInput } from "../schema";
 
@@ -164,6 +165,12 @@ export const respondToRequest = defineAct({
     if (!r || r.to_company_id !== actor.companyId) throw new Refused("No such request.", "not-found");
     if (r.state !== "open") throw new Refused(`Already ${r.state}.`, "already-decided");
     if (r.kind === "vouch") throw new Refused("Vouches are confirmed or ignored from the request itself.", "use-vouch-acts");
+    if (r.kind === "offer" && input.decision === "accept" && r.subject_type === "job") {
+      // the job may have moved on since the offer was made: say so rather than "accepted" over an invitation that is never written (gap P3-7)
+      const j = await tx.selectFrom("jobs").select(["code", "state", "holder_company_id", "deadline"]).where("id", "=", r.subject_id).executeTakeFirst();
+      if (!j || j.state !== "open" || j.holder_company_id) throw new Refused(`${j?.code ?? "That job"} is no longer open${j?.holder_company_id ? ": somebody holds it" : j ? `: it is ${(STATE_LABEL[j.state] ?? j.state).toLowerCase()}` : ""}, so the offer cannot be accepted. Decline it, or re-post the job and offer it to them from its page.`, "not-open");
+      if (pastDeadline(j.deadline)) throw new Refused(`${j.code}'s deadline has passed, so the offer cannot be accepted. Re-post it with a new deadline, then offer it to them.`, "past-deadline");
+    }
     await tx.updateTable("requests").set({ state: input.decision === "accept" ? "accepted" : "declined", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", r.id).execute();
     const ev = await emit({ name: "request.decided", subjectType: "request", subjectId: r.id, data: { kind: r.kind, decision: input.decision, subjectType: r.subject_type, subjectId: r.subject_id, fromCompanyId: r.from_company_id } });
     if (r.kind === "introduction" && input.decision === "accept" && r.subject_type === "company") {
@@ -203,20 +210,24 @@ export const toJob = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
-    const other = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).executeTakeFirst();
+    // a job is cut only in a two-company direct thread: in a room or an introduction there is no one "other side" to offer it to (gap P3-1)
+    const others = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).execute();
+    if (c.kind !== "direct" || others.length !== 1) throw new Refused("A job is cut only from a conversation between two companies. Post it from Post work and offer it to the company you want.", "not-direct");
+    const other = others[0]!;
+    // the offer reaches the other side as a message would, so their contact rule applies here too (SPEC §Messages · 6, 7, U1; gap P3-1)
+    const allowed = await mayWrite(tx, actor.companyId!, other.company_id);
+    if (!allowed.ok) throw new Refused(allowed.rule === "nobody" ? `${other.name} takes messages from nobody right now, so a job cannot be offered to them from here.` : `${other.name} takes messages only from companies they have worked with, so a job cannot be offered to them from here.`, "contact-rule");
     // the terms come across in words: what the form carried from the thread, or else the last thing said in it (never the thread's id)
     const said = input.description ? null : await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(1).executeTakeFirst();
     const terms = (input.description || said?.body || "").trim();
-    const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other?.name ?? "the other side"}.`;
-    const body = JobBody.parse({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
-    const out = await writeJob(tx, actor, body, { direct: !!other }); // offered to the other side of the conversation, not posted openly (SPEC §Posting · 5)
+    const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other.name}.`;
+    const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
+    const out = await writeJob(tx, actor, body, { direct: true }); // offered to the other side of the conversation, not posted openly (SPEC §Posting · 5)
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
-    if (other) {
-      await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
-      await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: other.company_id, fromConversation: c.id } });
-      await writeMessage(tx, actor, c, `Posted as job ${out.code} and offered to you directly: /jobs/${out.code}`, null, null);
-      await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
-    }
+    await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
+    await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: other.company_id, fromConversation: c.id } });
+    await writeMessage(tx, actor, c, `Posted as job ${out.code} and offered to you directly: /jobs/${out.code}`, null, null);
+    await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
     return did(`Posted as ${out.code} with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });

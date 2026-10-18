@@ -41,6 +41,16 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   return job;
 }
 
+/** Why the price of a job may not move now, or null. Money already held fixes the price it was paid against, and a payer holding a
+ *  reference for the old amount may have money on its way: the same rule jobs.edit applies (design/22 E1, verify N2), here for the
+ *  counter-offer path, which would otherwise leave a held hold at a different amount or void a reference quietly (gap P2-10). */
+export async function priceLocked(tx: Tx, jobId: string, poster: boolean): Promise<{ says: string; code: string } | null> {
+  const hold = await tx.selectFrom("holds").select(["state", "rail_ref"]).where("job_id", "=", jobId).where("state", "in", ["pending", "held", "frozen"]).executeTakeFirst();
+  if (hold && hold.state !== "pending") return { code: "funded", says: poster ? "The money for this job is already held at its price, so an offer at another price cannot be accepted. Refuse it, or withdraw and re-post at the new price; the held money is returned." : "The money for this job is already held at its price, so the price stays as it is. Propose a new deadline only, or accept it as posted." };
+  if (hold?.rail_ref) return { code: "instructions-given", says: poster ? "You already have payment instructions for this job at its price, and money may be on its way, so an offer at another price cannot be accepted. Refuse it, or withdraw and re-post at the new price." : "The poster already has payment instructions for this job at its price, so the price stays as it is. Propose a new deadline only, or accept it as posted." };
+  return null;
+}
+
 /** Notify every owner and manager of a company (a company has several logins; all of them hear). */
 export async function tellCompany(tx: Tx, companyId: string, n: { category: "jobs" | "messages" | "money"; kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
   const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
@@ -70,6 +80,7 @@ export const counterOffer = defineAct({
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so it takes no more offers. The poster can re-post it with a new deadline.", "past-deadline");
     const trust = await trustOf(tx, actor.personId, actor.companyId);
     may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
+    if (input.price !== undefined && input.price !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, false); if (locked) throw new Refused(locked.says, locked.code); } // gap P2-10
     if (input.price !== undefined && input.price === BigInt(job.price) && (!input.deadline || (job.deadline && input.deadline.getTime() === job.deadline.getTime()))) throw new Refused("That is the same price and deadline; accept the job instead.", "same-terms");
     await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).where("state", "=", "proposed").execute();
     const id = uuidv7();
@@ -104,6 +115,8 @@ export const decideCounterOffer = defineAct({
     const field = await tx.selectFrom("fields").select("requires_licence_kind").where("id", "=", job.field_id).executeTakeFirstOrThrow();
     const why = await whyCannotHold(tx, { companyId: offer.by_company_id, personId: offer.by_person_id }, { company_id: job.company_id, field_id: job.field_id, requires_licence_kind: field.requires_licence_kind });
     if (why) throw new Refused(`The offer can no longer be accepted. ${why}`, "not-allowed");
+    // a new price never lands on money already held or on a reference already issued; the poster refuses or re-posts instead (gap P2-10)
+    if (offer.price !== null && BigInt(offer.price) !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, true); if (locked) throw new Refused(locked.says, locked.code); }
     // accepting their terms writes the new price and deadline and makes them the holder, in one transaction (design/04 §Counter-offer)
     await tx.updateTable("jobs").set({ price: offer.price ?? job.price, deadline: offer.deadline ?? job.deadline }).where("id", "=", job.id).execute();
     await tx.updateTable("counter_offers").set({ state: "accepted", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
@@ -165,6 +178,7 @@ export const respondToInvitation = defineAct({
   input: RespondInvitationInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
+    may(actor, "company.act", null); // declining answers for the company as accepting does: a viewer only reads (gap P1-10)
     const inv = await tx.selectFrom("job_invitations").selectAll().where("id", "=", input.invitationId).forUpdate().executeTakeFirst();
     if (!inv || inv.company_id !== actor.companyId) throw new Refused("No such invitation for your company.", "not-found");
     if (inv.state !== "sent") throw new Refused(`That invitation was already ${inv.state}.`, "already-decided");

@@ -20,7 +20,7 @@ async function company(name = "Co") {
 }
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); await db().insertInto("credit_prices").values({ kind: "answer", credits: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
-  const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
   await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
 }
@@ -107,7 +107,7 @@ describe("the assistant", () => {
     const poster = await company("Poster"); const holder = await company("Holder");
     const nothing = await ask({ question: "what is waiting on me?" }, { actor: holder.actor });
     expect(nothing.ok).toBe(true); if (nothing.ok) expect(said(nothing)).toContain("Nothing waits on you");
-    const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     await accept({ jobId: j.jobId }, { actor: holder.actor });
     const waiting = await ask({ question: "What do I need to do?" }, { actor: holder.actor });
     expect(waiting.ok).toBe(true); if (waiting.ok) { expect(said(waiting)).toContain(`${j.code} "Index the bridge": deliver`); expect((waiting.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/${j.code}`); }
@@ -196,7 +196,7 @@ describe("the assistant", () => {
     await fields();
     await db().insertInto("fields").values({ id: "RS", name: "Research & Data", hue_solid: "#cc2ba8", hue_room: "#fae1f4", hue_deep: "#7d1a67", position: 7 }).onConflict((oc) => oc.doNothing()).execute();
     const me = await company("Me"); const other = await company("Other");
-    const j = shows(await post({ title: "Measure the mempool", description: "", fieldId: "RS", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: other.actor }));
+    const j = shows(await post({ title: "Measure the mempool", description: "", fieldId: "RS", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: other.actor }));
     await accept({ jobId: j.jobId }, { actor: me.actor }); await deliver({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: other.actor });
     setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; },
       async answer(req) { const t = await req.call("market_prices", { field: "RS" }); return { outcome: "answered", text: `Research & Data has only ${t!.rows} settled job, too thin; I won't estimate.`, sources: t!.sources }; } });

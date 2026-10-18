@@ -15,7 +15,7 @@ async function company(name: string) {
 }
 async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute(); }
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, fieldId = "PR") {
-  const j = shows(await post({ title: "Work", description: "", fieldId, price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+  const j = shows(await post({ title: "Work", description: "", fieldId, price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
   await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
   await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
@@ -78,7 +78,7 @@ describe("the directory", () => {
     expect((await shortlist({ companyId: b.co.id }, { actor: me.actor })).ok).toBe(true);
     expect((await shortlistOf(me.co.id)).map((s) => [s.name, s.note])).toEqual([["Beta", null], ["Alpha", "Fast on indexers"]]);
     expect(await shortlistOf(a.co.id)).toEqual([]);
-    const j = shows(await post({ title: "Index", description: "", fieldId: "TK", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    const j = shows(await post({ title: "Index", description: "", fieldId: "TK", price: "500", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
     expect(await suppliersFor(j.jobId)).toEqual([]); // nothing rather than padding
     await settle(b, a, "TK"); await settle(b, a, "TK"); await settle(me, b, "FE");
     const s = await suppliersFor(j.jobId);
@@ -123,7 +123,7 @@ describe("the directory", () => {
     await db().updateTable("companies").set({ score: 90, score_audience: "counterparties" }).where("id", "=", hid.co.id).execute();
     await db().updateTable("companies").set({ score: 40 }).where("id", "=", pub.co.id).execute();
     await db().updateTable("companies").set({ in_directory: false }).where("id", "=", gone.co.id).execute();
-    const j = shows(await post({ title: "Need", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    const j = shows(await post({ title: "Need", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
     const s = await suppliersFor(j.jobId, 10, me.actor);
     expect(s.map((x) => x.name)).not.toContain("Sup Gone");
     expect(s.map((x) => x.name).filter((n) => n.startsWith("Sup "))).toEqual(["Sup Public", "Sup Hidden"]); // the hidden 90 does not outrank a visible 40

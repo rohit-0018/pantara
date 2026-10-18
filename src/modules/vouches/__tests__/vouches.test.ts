@@ -87,7 +87,7 @@ describe("vouches", () => {
     await confirm({ vouchId: v }, { actor: targets[0]!.actor });
     const before = await computeScore(db(), targets[0]!.co.id);
     expect((await pairVouch(a.co.id, targets[0]!.co.id)).map((x) => x.state)).toEqual(["confirmed"]);
-    const j = shows(await post({ title: "Real work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const j = shows(await post({ title: "Real work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     await accept({ jobId: j.jobId }, { actor: targets[0]!.actor }); await deliver({ jobId: j.jobId }, { actor: targets[0]!.actor });
     await confirmJob({ jobId: j.jobId }, { actor: targets[0]!.actor }); await confirmJob({ jobId: j.jobId }, { actor: a.actor });
     expect((await pairVouch(a.co.id, targets[0]!.co.id)).map((x) => x.state)).toEqual(["superseded"]);

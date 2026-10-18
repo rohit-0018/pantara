@@ -167,7 +167,7 @@ export const postPlan = defineAct({
       await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, studioPlanId: p.id } });
       posted.push({ seq: r.seq, ...out });
     }
-    // rows posted earlier, on their own, join the project the moment the rest of the plan is posted: a plan ends as one project, nothing stranded
+    // rows posted earlier, on their own, join the project when several rows are later posted together as one: nothing stranded
     const rowsAfter = all.map((r) => { const hit = posted.find((x) => x.seq === r.seq); return { ...r, price: r.price?.toString() ?? null, postedJobId: hit?.jobId ?? r.postedJobId ?? null }; });
     const allPosted = rowsAfter.filter((r) => r.postedJobId);
     let project: { id: string; code: string } | null = null;
@@ -181,7 +181,9 @@ export const postPlan = defineAct({
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
       for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: p.project_id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();
     }
-    if (!p.project_id && (allPosted.length > 1 || chosen.length === all.length) && posted.length > 0) {
+    // a project is made only when more than one row is posted together: a single row posted on its own stays a job on its own, even
+    // when another row went out alone before it, and a one-row plan never becomes a project (SPEC §Studio 177-178; gap P2-1)
+    if (!p.project_id && posted.length > 1) {
       project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
       for (const r of allPosted) for (const d of r.dependsOn) if (bySeq.has(d)) await tx.insertInto("project_dependencies").values({ project_id: project.id, job_id: bySeq.get(r.seq)!, depends_on_job_id: bySeq.get(d)! }).onConflict((oc) => oc.doNothing()).execute();

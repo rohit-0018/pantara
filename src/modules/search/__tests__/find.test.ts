@@ -21,7 +21,7 @@ describe("quick find", () => {
     await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
     const actor = await actorFor(p.id, co.id, "owner");
     const word = `qf${Date.now().toString(36)}`;
-    shows(await postJob({ title: `Index ${word}`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
+    shows(await postJob({ title: `Index ${word}`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
     const r = await search(word, actor);
     const d = await hitDetails(r, actor);
     expect(d.jobs.get(r.jobs[0]!.id)).toMatchObject({ state: "open", price: "1000", field: { id: "PR", name: "Protocol Engineering" } });

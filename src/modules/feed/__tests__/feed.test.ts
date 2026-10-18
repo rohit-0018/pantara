@@ -47,10 +47,10 @@ describe("the feed", () => {
     // @spec §The feed · 4, 6, 7, 8, U1, U3, U4, U5
     await fields();
     const a = await company("A"); const b = await company("B");
-    const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const j = shows(await postJob({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     expect(await post({ body: "Not mine", jobId: j.jobId }, { actor: b.actor })).toMatchObject({ ok: false, code: "bad-job" });
     // an open job past its deadline cannot be taken, so it cannot be offered on the Wire either (verify-CD COULD-4)
-    const late = shows(await postJob({ title: "Late one", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const late = shows(await postJob({ title: "Late one", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", late.jobId).execute();
     expect(await post({ body: "Anyone?", jobId: late.jobId }, { actor: a.actor })).toMatchObject({ ok: false, code: "past-deadline" });
     await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", a.co.id).execute(); // A shows its score to counterparties only: the Wire respects it (§How a record looks · 5)
@@ -87,7 +87,7 @@ describe("the feed", () => {
     await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
     await db().insertInto("societies").values({ id: societyId, slug: `room-${societyId.slice(-6)}`, name: "Room", purpose: "A room for the test.", owner_company_id: a.co.id, door_kind: "open" }).execute();
     await db().insertInto("society_members").values([{ society_id: societyId, company_id: a.co.id, role: "owner" }, { society_id: societyId, company_id: ins.co.id, role: "member" }]).execute();
-    const j = shows(await postJob({ title: "Room secret", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const j = shows(await postJob({ title: "Room secret", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
     const jp = shows(await post({ body: "Anyone?", jobId: j.jobId }, { actor: a.actor }));
     expect((await feed({ kind: "all" }, out.actor)).find((p) => p.id === jp.postId)).toMatchObject({ job_id: j.jobId, job_title: "Room secret" });
     expect((await editJob({ jobId: j.jobId, visibility: "society", societyId }, { actor: a.actor })).ok).toBe(true);
@@ -99,7 +99,7 @@ describe("the feed", () => {
     expect((await wireExtras([{ id: jp.postId, job_id: j.jobId }], out.actor)).jobs.size).toBe(0); // even handed the id, no card
     expect((await feed({ kind: "all" }, ins.actor)).find((p) => p.id === jp.postId)).toMatchObject({ job_id: j.jobId, job_title: "Room secret" });
     expect(await offer({ postId: jp.postId, body: "We can." }, { actor: out.actor })).toMatchObject({ ok: false, code: "not-found" });
-    expect(await offer({ postId: jp.postId, body: "We can." }, { actor: ins.actor })).toMatchObject({ ok: false, code: "not-found" }); // a Wire offer is for a public job only
+    expect((await offer({ postId: jp.postId, body: "We can." }, { actor: ins.actor })).ok).toBe(true); // a room member sees the card, so may offer
     expect((await editJob({ jobId: j.jobId, visibility: "public" }, { actor: a.actor })).ok).toBe(true);
     await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", j.jobId).execute();
     expect(await offer({ postId: jp.postId, body: "We can." }, { actor: out.actor })).toMatchObject({ ok: false, code: "not-open" });

@@ -7,7 +7,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { respondRequestAction } from "@/app/_actions/messages";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
-import { respondInvitationAction, decideHandOnAction, decideCounterOfferAction, confirmAction } from "@/app/_actions/jobs";
+import { respondInvitationAction, decideHandOnAction, respondHandOnAction, decideCounterOfferAction, confirmAction } from "@/app/_actions/jobs";
 import { decideApplicationAction, declineSocietyInviteAction } from "@/app/_actions/societies";
 import { Input } from "@/ui/prim";
 import type { WaitingItem } from "../../inbox-queries";
@@ -101,7 +101,11 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Act action={respondInvitationAction} submit="Decline" tone="line" gate={gate()} fields={{ invitationId: it.id, decision: "decline" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
     case "hand_on":
-      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}>{it.to.name}</Link>. It moves only if you agree.</>, quote: it.reason, acts: <>
+      if (it.receiver) return { label: "Asked to take over a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b>, {it.job.title}, and asks to hand it on to you. The poster agreed; it is yours only if you accept.</>, quote: it.reason, acts: <>
+        <Act action={respondHandOnAction} submit="Accept the job" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "accept" }} follow />
+        <Act action={respondHandOnAction} submit="Decline" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "decline" }} />
+        <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
+      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}>{it.to.name}</Link>. It moves only if you agree and they accept.</>, quote: it.reason, acts: <>
         <Act action={decideHandOnAction} submit="Agree" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "agree" }} />
         <Act action={decideHandOnAction} submit="Refuse" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "refuse" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
