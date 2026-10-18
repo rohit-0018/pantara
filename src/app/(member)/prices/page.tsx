@@ -5,6 +5,7 @@ import { allowed, sayOnce } from "@/core/authz";
 import { fmt, toMinor } from "@/core/money";
 import { stats, jobsBehind, movement, viewsOf, alertsOf } from "@/modules/prices/queries";
 import { consensusDoor, priceBoard, settledPrices } from "@/modules/prices/consensus-queries";
+import { spOfView, statsOfView } from "@/modules/prices/view-params";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { Door } from "@/modules/prices/ui/Door";
 import { Board } from "@/modules/prices/ui/Board";
@@ -30,15 +31,15 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   const actor = await viewer();
   const [fields, views, alerts] = await Promise.all([fieldCatalogue(), actor?.companyId ? viewsOf(actor.companyId) : [], actor?.companyId ? alertsOf(actor.companyId) : []]);
   const saved = sp.view ? views.find((v) => v.id === sp.view) : null;
-  if (saved) sp = { ...(saved.params as SP), view: sp.view };
+  if (saved) sp = { ...spOfView(saved.params), view: sp.view }; // the size is stored in minor units as sizeMin/sizeMax (P4-4)
   sp = { ...sp, field: fieldCode(sp.field) }; // an unknown shape of field code is no filter, not a fault
   const params = { field: sp.field, days: num(sp.days), sizeMin: sp.min ? toMinor(sp.min) ?? undefined : undefined, sizeMax: sp.max ? toMinor(sp.max) ?? undefined : undefined, currency: sp.currency };
   const [rows, behind, moves, door, board, prices] = await Promise.all([
     stats(params), sp.field ? jobsBehind(sp.field, params) : [], sp.field ? movement(sp.field, sp.currency ?? "GBP") : [],
-    consensusDoor(params), priceBoard(params.currency ?? "GBP"), settledPrices(params),
+    consensusDoor(params), priceBoard(params), settledPrices(params),
   ]);
   // every saved view is answered on open, not only when clicked (SPEC §Prices · 6): one line per view, its first three fields
-  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(v.params as Parameters<typeof stats>[0])).slice(0, 3) }))) : [];
+  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params))).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}#field`; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
