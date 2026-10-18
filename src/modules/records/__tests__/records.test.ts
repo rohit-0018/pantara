@@ -14,7 +14,7 @@ import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudie
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary } from "../queries";
 import { confirmerWords } from "../schema";
-import { computeScore } from "../score";
+import { computeScore, scoreSplit, type Components } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -204,6 +204,13 @@ describe("documents, licences, credentials", () => {
 });
 
 describe("the score", () => {
+  it("one split of the self-supplied part everywhere: checks others made apart from the record's own facts, the two capped at 50 together (26 C-8)", () => {
+    const c = (id: number, pr: number) => ({ identity: { points: id } as Components["identity"], profile: { points: pr } as Components["profile"] });
+    expect(scoreSplit(c(14, 15))).toMatchObject({ checked: 14, said: 15 });
+    expect(scoreSplit(c(20, 30))).toMatchObject({ checked: 20, said: 30 });
+    expect(scoreSplit(c(20, 40))).toMatchObject({ checked: 20, said: 30, supplied: 60 }); // capped: the record's own facts give way, checks stay
+  });
+
   it("quantile maths", () => {
     expect(betaCdf(0.5, 1, 1)).toBeCloseTo(0.5, 6);
     expect(betaQuantile(0.05, 1, 1)).toBeCloseTo(0.05, 5);

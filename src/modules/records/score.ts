@@ -18,6 +18,15 @@ export type Components = {
 
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
 
+/** The score split by who vouches for each point, the one split every screen prints (26 C-8: the record said "34 said about themselves"
+ *  counting the confirmed email and the staff's identity check, the credential said 15): `checked` is the email code and the identity checks,
+ *  which other people verified; `said` is the record's own facts; the two together count to 50 at most, checks first. */
+export function scoreSplit(c: Pick<Components, "identity" | "profile"> & Partial<Pick<Components, "delivery" | "paying">>) {
+  const idp = c.identity?.points ?? 0, prp = c.profile?.points ?? 0;
+  const checked = Math.min(50, idp); const said = Math.min(50, idp + prp) - checked;
+  return { checked, said, delivery: c.delivery?.points ?? 0, paying: c.paying?.points ?? 0, supplied: idp + prp };
+}
+
 export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ score: number; components: Components }> {
   const co = await q.selectFrom("companies").select(["kind", "description", "location", "personal_profile_attached", "demo"]).where("id", "=", companyId).executeTakeFirstOrThrow();
   const owners = await q.selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id").select(["persons.id", "persons.verified_at", "persons.bio"]).where("memberships.company_id", "=", companyId).where("memberships.removed_at", "is", null).execute();

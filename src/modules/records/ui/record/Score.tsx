@@ -7,7 +7,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { betaQuantile } from "@/core/stats";
 import { H, Label } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
-import type { Components } from "../../score";
+import { scoreSplit, type Components } from "../../score";
 import type { RecordView } from "../../queries";
 
 const SELF_CAP = 50;
@@ -86,14 +86,15 @@ export function scoreParts(c: Components, kind: string): { parts: Part[]; steps:
 const RAISE_SHOWN = 4;
 const plus = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-/** One bar of 100: what they said about themselves (counted to 50), what others confirmed, paying, and what is not earned yet. */
+/** One bar of 100: checks others made, what they said about themselves (the two counted to 50), work others confirmed, paying, and what
+ *  is not earned yet. The split is scoreSplit(), the one the credential prints (26 C-8). */
 function Sum({ parts, score, selfSupplied }: { parts: Part[]; score: number; selfSupplied: number }) {
-  const self = Math.min(SELF_CAP, selfSupplied);
-  const delivery = parts.find((p) => p.key === "delivery")!.pts; const paying = parts.find((p) => p.key === "paying")!.pts;
-  const segs = [{ n: self, label: "said about themselves", bg: "var(--color-d-in)", fg: "var(--color-d-in-deep)" }, { n: delivery, label: "confirmed by others", bg: "var(--color-verified-deep)", fg: "var(--color-verified-deep)" }, { n: paying, label: "paying on time", bg: "var(--color-gold)", fg: "var(--color-gold-deep)" }];
+  const pts = (k: string) => parts.find((p) => p.key === k)!.pts;
+  const { checked, said, delivery, paying } = scoreSplit({ identity: { points: pts("identity") } as Components["identity"], profile: { points: pts("profile") } as Components["profile"], delivery: { points: pts("delivery") } as Components["delivery"], paying: { points: pts("paying") } as Components["paying"] });
+  const segs = [{ n: checked, label: "checked by others (email, identity)", bg: "var(--color-d-in-deep)", fg: "var(--color-d-in-deep)" }, { n: said, label: "said about themselves", bg: "var(--color-d-in)", fg: "var(--color-d-in-deep)" }, { n: delivery, label: "work others confirmed", bg: "var(--color-verified-deep)", fg: "var(--color-verified-deep)" }, { n: paying, label: "paying on time", bg: "var(--color-gold)", fg: "var(--color-gold-deep)" }];
   return (
     <div className="grid gap-2.5">
-      <div className="relative h-4 rounded-full bg-sunk overflow-hidden flex" role="img" aria-label={`${self} said about themselves, ${delivery} confirmed by others, ${paying} paying on time: ${score} of 100`}>
+      <div className="relative h-4 rounded-full bg-sunk overflow-hidden flex" role="img" aria-label={`${checked} checked by others, ${said} said about themselves, ${delivery} work others confirmed, ${paying} paying on time: ${score} of 100`}>
         {segs.map((s) => s.n > 0 && <div key={s.label} style={{ width: `${s.n}%`, background: s.bg }} className="h-full border-r-2 border-surface last:border-r-0" />)}
         <span aria-hidden className="absolute top-0 bottom-0 left-1/2 w-[2px] bg-ink" />
       </div>
@@ -101,7 +102,7 @@ function Sum({ parts, score, selfSupplied }: { parts: Part[]; score: number; sel
         {segs.map((s, i) => <span key={s.label} className="flex items-baseline gap-1.5">{i > 0 && <span aria-hidden className="text-ink-2">+</span>}<span aria-hidden className="w-2.5 h-2.5 rounded-[3px] self-center" style={{ background: s.bg }} /><b className="font-display font-[800] text-[18px]" style={{ color: s.fg }}>{s.n}</b>{s.label}</span>)}
         <span className="flex items-baseline gap-1.5"><span aria-hidden className="text-ink-2">=</span><b className="font-display font-[800] text-[18px]">{score}</b>of 100</span>
       </div>
-      <p className="text-[12.5px] text-ink-2">The line at 50 is the most that facts a company supplies itself can count for{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}. The rest has to be confirmed by other companies. Vouches never count.</p>
+      <p className="text-[12.5px] text-ink-2">The line at 50 is the most that checks and a company&apos;s own facts can count for together{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}. The rest has to be confirmed by other companies. Vouches never count.</p>
     </div>
   );
 }

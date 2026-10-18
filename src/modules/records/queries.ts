@@ -4,7 +4,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
-import { computeScore, type Components } from "./score";
+import { computeScore, scoreSplit, type Components } from "./score";
 import { sectionOrder } from "./schema";
 import { realJob } from "@/modules/jobs/queries";
 
@@ -137,7 +137,7 @@ export async function credentialByToken(token: string) {
     facts: {
       ...(fields.includes("name") ? { name: c.name } : {}),
       // the part of the score that rests on what the company says about itself, so the page can say so rather than claim it is all confirmed
-      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.profile?.points ?? 0 } : {}),
+      ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.identity && comp.profile ? scoreSplit({ identity: comp.identity, profile: comp.profile }).said : comp?.profile?.points ?? 0 } : {}), // the record's own split (26 C-8)
       ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
       ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
       ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}`) } : {}),
