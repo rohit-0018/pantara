@@ -161,6 +161,20 @@ describe("the assistant", () => {
     } finally { setEngineForTests(null); }
   });
 
+  it("money held for work not yet delivered is 'held for your work', never 'owed' (26 C-26)", async () => {
+    await fields();
+    const me = await company("Holder"); const poster = await company("Poster");
+    const jobId = crypto.randomUUID();
+    await db().insertInto("jobs").values({ id: jobId, code: `J-OW${jobId.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: poster.co.id, holder_company_id: me.co.id, title: "x", field_id: "PR", price: 90000, currency: "GBP", state: "accepted", posted_at: new Date(), accepted_at: new Date() }).execute();
+    await db().insertInto("holds").values({ id: crypto.randomUUID(), job_id: jobId, amount: 90000, currency: "GBP", payer_company_id: poster.co.id, payee_company_id: me.co.id, rail: "manual", state: "held", held_at: new Date() }).execute();
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, async answer(req) { const t = await req.call("my_money", {}); return { outcome: "answered", text: t!.text, sources: t!.sources }; } });
+    try {
+      const r = await ask({ question: "What am I owed?" }, { actor: me.actor });
+      expect(r.ok).toBe(true);
+      if (r.ok) { expect(said(r)).toContain("Held for your work, paid to you once it is delivered and both sides tick: £900"); expect(said(r)).toContain("Owed to you now (delivered, ticked or released): nothing"); }
+    } finally { setEngineForTests(null); }
+  });
+
   it("draft a job: a draft with field, type and done criteria from the description is saved through the drafts act and handed over; metered; a description it cannot place is refused and refunded", async () => {
     // @spec §The assistant · 7, 11, U3, U5
     await fields();

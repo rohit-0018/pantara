@@ -21,7 +21,7 @@ export const metadata = { title: "Money" };
 
 const LISTS: Record<List, { id: string; title: string; tone: keyof typeof TONE }> = {
   toFund: { id: "fund", title: "You owe", tone: "toFund" }, paidInHeld: { id: "paid-in", title: "You paid in, held", tone: "paidIn" },
-  heldForYouNow: { id: "held-for-you", title: "Owed to you", tone: "heldForYou" }, paid: { id: "settled", title: "Paid", tone: "received" }, refunds: { id: "refunds", title: "Refunds", tone: "refund" },
+  heldForYouNow: { id: "held-for-you", title: "Held for your work", tone: "heldForYou" }, paid: { id: "settled", title: "Paid", tone: "received" }, refunds: { id: "refunds", title: "Refunds", tone: "refund" },
 };
 const paidPick = (r: { iAmPayer: boolean; paidMinor: bigint; payeeMinor: bigint | null; amount: bigint }) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount);
 
@@ -59,7 +59,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
         : <>
           <div className="grid gap-7 lg:grid-cols-2 items-start">
-            <HoldList id="held-for-you" title="Owed to you" rows={d.heldForYouNow} total={d.n.heldForYouNow} more={seeAll("heldForYouNow")} figure={d.direction.heldForYouNow} tone={TONE.heldForYou} fields={d.fields} tz={tz}
+            <HoldList id="held-for-you" title="Held for your work" /* paid in for work you hold, not owed until it is delivered and ticked (26 C-26) */ rows={d.heldForYouNow} total={d.n.heldForYouNow} more={seeAll("heldForYouNow")} figure={d.direction.heldForYouNow} tone={TONE.heldForYou} fields={d.fields} tz={tz}
               empty={{ say: "Nothing is held for your work right now.", next: { label: "Find work", href: "/market" } }} />
             <HoldList id="paid-in" title="You paid in, held" rows={d.paidInHeld} total={d.n.paidInHeld} more={seeAll("paidInHeld")} figure={d.direction.paidInHeld} tone={TONE.paidIn} fields={d.fields} tz={tz}
               empty={{ say: "None of your money is held right now.", next: { label: "Post a job", href: "/jobs/new" } }} />

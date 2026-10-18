@@ -183,7 +183,9 @@ export const TOOLS: Tool[] = [
         `To fund: ${sums(d.direction.toFund)}${who(d.toFund, false, d.n.toFund)}`,
         d.n.toTick > 0 && `Waiting on your tick: ${sums(d.sums.toTick)}${who(d.toTick, false, d.n.toTick)}, already paid in and held`,
         `You paid in, held: ${sums(d.direction.paidInHeld)}`,
-        `Owed to you: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true, d.n.heldForYouNow)}${d.n.heldForYouNow ? ", before the fee" : ""}`,
+        // held for work is not owed until it is delivered and ticked (26 C-26: "you are owed £900" for a job not delivered)
+        `Held for your work, paid to you once it is delivered and both sides tick: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true, d.n.heldForYouNow)}${d.n.heldForYouNow ? ", before the fee" : ""}`,
+        `Owed to you now (delivered, ticked or released): ${sums(d.totals.owed)}`,
         d.n.beingSent > 0 && `Released, being confirmed: ${sums(d.sums.beingSent)}`,
         `Paid to you: ${sums(d.direction.received)}${d.n.received ? ", after the fee" : ""}`,
         `Paid by you: ${sums(d.direction.paidOut)}`,
