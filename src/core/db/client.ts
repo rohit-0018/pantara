@@ -13,7 +13,7 @@ declare global {
 }
 
 function make(url: string): Db {
-  const pool = new Pool({ connectionString: url, max: env().APP_ENV === "production" ? 1 : 5 });
+  const pool = new Pool({ connectionString: url, max: env().APP_ENV === "production" ? env().DB_POOL_MAX : 5 });
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 }
 

@@ -7,6 +7,7 @@ const envSchema = z.object({
   APP_KEY: z.string().min(32),
   DATABASE_URL: z.string().min(1),
   DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
+  DB_POOL_MAX: z.coerce.number().int().min(2).max(50).default(10), // a long-running server: one connection serialised every request and let an act that reads outside its transaction wait on itself (24 L-1)
   TEST_DATABASE_URL: z.string().optional(),
   MAIL_ADAPTER: z.enum(["resend", "console", "outbox"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
