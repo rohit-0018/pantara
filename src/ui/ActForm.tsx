@@ -48,7 +48,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   }, [state, keep]);
   const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
   // a refusal about one field marks that field invalid, ties it to the sentence and puts focus on it; any other refusal puts focus
-  // on the sentence. The button never loses focus to <body> while the act runs: it is aria-disabled, not disabled (25 X-1, X-4).
+  // on the sentence unless the member is typing in a field. The button never loses focus to <body> while the act runs: it is aria-disabled, not disabled (25 X-1, X-4).
   const saysId = useId();
   const says = useRef<HTMLParagraphElement>(null);
   const marked = useRef<Element[]>([]);
@@ -59,7 +59,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     if (!state || state.ok || !f) return;
     const el = state.field ? fieldEl(f, state.field) : null;
     if (el) { el.setAttribute("aria-invalid", "true"); link(el, saysId); marked.current = [el]; el.focus(); }
-    else says.current?.focus();
+    else if (!typingIn(f, document.activeElement)) says.current?.focus(); // Enter in a field (a wrong password) leaves the hand where it was
   }, [state, saysId]);
   const router = useRouter();
   const latest = useRef<Outcome | null>(null);
@@ -97,6 +97,10 @@ export function fieldEl(f: { elements: ArrayLike<Element> }, field: string): HTM
   const [name, at] = field.split(".");
   const all = Array.from(f.elements).filter((el) => (el as HTMLInputElement).name === name && (el as HTMLInputElement).type !== "hidden");
   return (all[at && /^\d+$/.test(at) ? Number(at) : 0] ?? all[0] ?? null) as HTMLElement | null;
+}
+/** Focus is in one of the form's own fields, not on a button or lost to <body>. */
+export function typingIn(f: { contains: (n: Node | null) => boolean }, at: Element | null): boolean {
+  return !!at && f.contains(at) && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && !["submit", "button", "checkbox", "radio"].includes((at as HTMLInputElement).type);
 }
 /** Adds or removes one id in an element's aria-describedby, leaving a hint's id there. */
 export function link(el: Element, id: string) { const ids = (el.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean); if (!ids.includes(id)) el.setAttribute("aria-describedby", [...ids, id].join(" ")); }

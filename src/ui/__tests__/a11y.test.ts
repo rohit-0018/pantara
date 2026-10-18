@@ -11,7 +11,7 @@ vi.mock("next/link", async () => {
 import { Field, Input } from "../prim";
 import { Band } from "../proto";
 import { RailNav } from "../RailNav";
-import { Says, fieldEl, link, unlink } from "../ActForm";
+import { Says, fieldEl, link, unlink, typingIn } from "../ActForm";
 import { menuToClose } from "../MenuEscape";
 
 type Props<C extends (p: never) => unknown> = Omit<Parameters<C>[0], "children">;
@@ -56,6 +56,17 @@ describe("ActForm ties a refusal to its field (25 X-1, X-4)", () => {
     expect(e.getAttribute("aria-describedby")).toBe("hint");
     unlink(e, "hint");
     expect(e.getAttribute("aria-describedby")).toBeNull();
+  });
+  it("leaves focus in a field being typed in; from the button or from nowhere it goes to the sentence", () => {
+    const inside = new Set<unknown>();
+    const f = { contains: (n: unknown) => inside.has(n) };
+    const pw = { tagName: "INPUT", type: "password" }, btn = { tagName: "BUTTON", type: "submit" }, box = { tagName: "INPUT", type: "checkbox" };
+    [pw, btn, box].forEach((x) => inside.add(x));
+    expect(typingIn(f as never, pw as never)).toBe(true);
+    expect(typingIn(f as never, btn as never)).toBe(false);
+    expect(typingIn(f as never, box as never)).toBe(false);
+    expect(typingIn(f as never, null)).toBe(false);
+    expect(typingIn(f as never, { tagName: "INPUT", type: "text" } as never)).toBe(false); // a field of another form
   });
   it("draws the sentence so focus can be put on it", () => {
     const html = renderToStaticMarkup(createElement(Says, { outcome: { ok: false, refused: true, says: "Not that.", code: "x" }, id: "s1" }));
