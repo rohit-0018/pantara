@@ -122,7 +122,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, who: job.holder_name ?? "nobody yet" },
     { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, who: job.holder_name ?? "nobody yet" },
     { key: "p", label: "The poster ticks that it is done", done: !!posterTick, who: job.poster_name },
-    ...(moneyShown ? [{ key: "r", label: "The held money is released", done: job.state === "paid" }] : []),
+    // both ticks release the hold at once; what is left is the operator's confirmation into the holder's balance, said as that (26 C-10:
+    // "1 thing left" stood over a list whose every line read done, beside "Released £1,170")
+    ...(moneyShown ? [hold?.releasePending ? { key: "r", label: `An operator confirms the released money into ${possessive(holderName())} balance`, done: job.state === "paid", who: "an operator" } : { key: "r", label: "The held money is released", done: job.state === "paid" || !!hold?.rail_release_ref }] : []),
   ];
 
   // ── the act at the door: which one is this reader's, and it lands on it ──
@@ -280,7 +282,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {seeMoney && <div className="grid gap-2"><Label>Where the money is</Label><MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} /></div>}
               {holdsFunds && seeMoney && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden">
-                  {[{ k: "Held", v: heldNow, note: "held now" }, { k: "Released", v: releasedNow, note: "to the holder" }, { k: "Outstanding", v: outstanding, note: hold?.state === "pending" ? "not funded yet" : "promised, not held" }].map((x) => (
+                  {[{ k: "Held", v: heldNow, note: "held now" }, { k: hold?.releasePending ? "Being released" : "Released", v: releasedNow, note: hold?.releasePending ? "to the holder after the fee; an operator confirms it" : "to the holder" }, { k: "Outstanding", v: outstanding, note: hold?.state === "pending" ? "not funded yet" : "promised, not held" }].map((x) => (
                     <div key={x.k} className="grid gap-0.5 px-4 py-3.5" style={{ background: x.v > 0n ? "var(--color-sunk)" : "transparent" }}>
                       <Label>{x.k}</Label>
                       <Money minor={x.v} currency={job.currency} size={20} tone={x.v > 0n ? "var(--color-ink)" : "var(--color-ink-3)"} />
@@ -312,7 +314,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <Card tone="sunk" className="grid gap-2.5">
                 <div className="flex justify-between gap-3 flex-wrap items-center">
                   <Label>Custody{hold && seeMoney ? ` · ${stateWord("rail", hold.rail)}` : ""}</Label>
-                  {hold && seeMoney && <span className="inline-flex items-center gap-1.5 min-h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold"><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: heldNow > 0n ? "var(--color-open)" : "var(--color-verified)" }} /><Money minor={hold.amount} currency={hold.currency} size={12.5} /> {stateWord("hold", hold.state).toLowerCase()}</span>}
+                  {hold && seeMoney && <span className="inline-flex items-center gap-1.5 min-h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold"><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: heldNow > 0n ? "var(--color-open)" : "var(--color-verified)" }} /><Money minor={hold.amount} currency={hold.currency} size={12.5} /> {hold.releasePending ? "release pending" : stateWord("hold", hold.state).toLowerCase()}</span>}
                 </div>
                 <p className="text-[13px] text-ink-2 leading-[1.5]">{custodySentence(hold && hold.state !== "pending" ? hold.rail : null, job.currency, cardOn())}</p>
               </Card>
