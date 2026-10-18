@@ -55,9 +55,9 @@ export async function verifyAction(_: Outcome | null, data: FormData): Promise<O
 export async function resendAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return resendCode({}); }
 export async function correctEmailAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data); return correctEmail({ email: str(data, "email") }); }
 export async function requestResetAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data); return requestReset({ email: str(data, "email") }, { actor: null }); }
-/** "This wasn't me" from the old address (26 N-4): every session ends, this browser's too. */
+/** "This wasn't me" from the old address (26 N-4), with a password the account had (28 K-1): every session ends, this browser's too. */
 export async function undoEmailAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data);
-  const out = await undoEmailChange({ token: str(data, "token") }, { actor: null });
+  const out = await undoEmailChange({ token: str(data, "token"), password: str(data, "password") }, { actor: null });
   if (out.ok) await clearSessionCookie();
   return out;
 }

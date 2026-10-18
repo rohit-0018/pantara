@@ -5,6 +5,7 @@ import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { oneLine } from "../text";
+import { encrypt, openSecret } from "../secret";
 
 export type Mail = { to: string; template: string; data: Record<string, unknown> };
 export type Rendered = { subject: string; text: string; html?: string };
@@ -17,13 +18,20 @@ export interface Mailer {
 const templates: Record<string, (data: Record<string, unknown>) => Rendered> = {};
 const lifetimes: Record<string, number> = {};
 const footers: Record<string, (data: Record<string, unknown>) => string> = {};
+const secrets: Record<string, string[]> = {};
 /** `opts.expiresAfterMs`: a mail that carries a short-lived code is dropped, not sent late, once the code it carries has expired (24 L-6).
- *  `opts.footer`: why this mail came, for a mail sent outside the notification path (a code, an invitation, an export). */
-export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered, opts: { expiresAfterMs?: number; footer?: (data: Record<string, unknown>) => string } = {}) {
+ *  `opts.footer`: why this mail came, for a mail sent outside the notification path (a code, an invitation, an export).
+ *  `opts.secrets`: data keys that are credentials (a one-time link's token): kept encrypted in the outbox, opened only to render the mail,
+ *  and dropped from the row once it is sent, so neither the database nor a backup holds a usable link (28 K-5). */
+export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered, opts: { expiresAfterMs?: number; footer?: (data: Record<string, unknown>) => string; secrets?: string[] } = {}) {
   templates[name] = render;
   if (opts.expiresAfterMs) lifetimes[name] = opts.expiresAfterMs;
   if (opts.footer) footers[name] = opts.footer;
+  if (opts.secrets?.length) secrets[name] = opts.secrets;
 }
+const sealed = (template: string, data: Record<string, unknown>, how: (v: string) => string | null) =>
+  secrets[template] ? Object.fromEntries(Object.entries(data).map(([k, v]) => [k, secrets[template]!.includes(k) && typeof v === "string" ? how(v) : v])) : data;
+const withoutSecrets = (template: string, data: Record<string, unknown>) => secrets[template] ? Object.fromEntries(Object.entries(data).filter(([k]) => !secrets[template]!.includes(k))) : data;
 
 /** Every mail ends with why it came and where to change it (26 N-1): the footer the notification path wrote into the mail, else the
  *  template's own, else the account one. */
@@ -36,7 +44,7 @@ function footerOf(mail: Mail): string {
 export function render(mail: Mail): Rendered {
   const t = templates[mail.template];
   if (!t) throw new Error(`no mail template ${mail.template}`);
-  const r = t(mail.data);
+  const r = t(sealed(mail.template, mail.data, openSecret));
   // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
   return { ...r, subject: oneLine(r.subject), text: `${r.text}\n\n-- \n${footerOf(mail)}\nPantara` };
 }
@@ -83,7 +91,7 @@ export function mailer(): Mailer {
 /** Queue a mail inside a transaction; it is sent after commit by deliverQueued(). */
 export async function queueMail(t: Tx, mail: Mail): Promise<string> {
   const id = uuidv7();
-  await t.insertInto("mail_outbox").values({ id, to_email: mail.to, template: mail.template, data: JSON.stringify(mail.data) }).execute();
+  await t.insertInto("mail_outbox").values({ id, to_email: mail.to, template: mail.template, data: JSON.stringify(sealed(mail.template, mail.data, encrypt)) }).execute();
   return id;
 }
 
@@ -122,13 +130,13 @@ export async function deliverQueued(limit = 20): Promise<number> {
     try {
       const r = render(mail);
       const { providerId } = await mailer().send(mail, r);
-      await db().updateTable("mail_outbox").set({ state: "sent", provider_id: providerId, sent_at: new Date(), attempts: row.attempts + 1, locked_at: null }).where("id", "=", row.id).execute();
+      await db().updateTable("mail_outbox").set({ state: "sent", provider_id: providerId, sent_at: new Date(), attempts: row.attempts + 1, locked_at: null, ...(secrets[row.template] ? { data: JSON.stringify(withoutSecrets(row.template, mail.data)) } : {}) }).where("id", "=", row.id).execute();
       sent++;
     } catch (e) {
       const attempts = row.attempts + 1;
       const failed = attempts >= MAX_ATTEMPTS || permanentMailError(e);
       const wait = BACKOFF_MS[Math.min(attempts, BACKOFF_MS.length) - 1]!;
-      await db().updateTable("mail_outbox").set({ state: failed ? "failed" : "queued", error: String(e).slice(0, 500), attempts, locked_at: null, next_attempt_at: new Date(Date.now() + wait) }).where("id", "=", row.id).execute();
+      await db().updateTable("mail_outbox").set({ state: failed ? "failed" : "queued", error: String(e).slice(0, 500), attempts, locked_at: null, next_attempt_at: new Date(Date.now() + wait), ...(failed && secrets[row.template] ? { data: JSON.stringify(withoutSecrets(row.template, mail.data)) } : {}) }).where("id", "=", row.id).execute();
       log.error({ outbox: row.id, attempts, failed, err: String(e) }, "mail delivery failed");
     }
   }

@@ -85,6 +85,7 @@ registerJob("accounts.delete", async (payload) => {
     await t.deleteFrom("social_links").where("person_id", "=", personId).execute();
     await t.deleteFrom("notifications").where("person_id", "=", personId).execute();
     await t.deleteFrom("recovery_codes").where("person_id", "=", personId).execute();
+    await t.deleteFrom("password_history").where("person_id", "=", personId).execute(); // 28 K-1
     await t.deleteFrom("email_codes").where("person_id", "=", personId).execute();
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
     await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
