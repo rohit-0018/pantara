@@ -1027,8 +1027,12 @@ describe("money stress (27 M-1 to M-7)", () => {
   });
 
   it("a chargeback on a refund not yet sent closes that refund under the chargeback, so it is never sent as well (27 M-10, I13)", async () => {
-    const { poster, holder, op, jobId, hold, code } = await funded();
-    await handBack({ jobId, reason: "Cannot do it" }, { actor: holder.actor });
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    await confirmReceipt({ holdId: hold.id, reference: "BANK-1" }, { actor: op }); // funded, not yet delivered: the holder may still hand it back
+    expect((await handBack({ jobId, reason: "Cannot do it" }, { actor: holder.actor })).ok).toBe(true);
     expect(await holdForJob(jobId)).toMatchObject({ state: "refunded", rail_release_ref: null });
     await chargeback(hold.id, "evt_M10");
     expect(await holdForJob(jobId)).toMatchObject({ state: "refunded", rail_release_ref: "chargeback:dp_evt_M10" });
