@@ -8,7 +8,7 @@ export async function threads(companyId: string, personId: string) {
 export async function thread(id: string, companyId: string, personId: string) {
   const t = await db().selectFrom("assistant_threads").selectAll().where("id", "=", id).where("company_id", "=", companyId).where("person_id", "=", personId).executeTakeFirst();
   if (!t) return null;
-  const turns = await db().selectFrom("assistant_turns").selectAll().where("thread_id", "=", id).orderBy("created_at").execute();
+  const turns = await db().selectFrom("assistant_turns").selectAll().where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute() // a question and its answer share a transaction time: the id (uuidv7) keeps their order;
   return { ...t, turns: turns.map((u) => ({ ...u, sources: (u.sources ?? []) as Source[] })) };
 }
 /** What each kind of question costs, said before it is asked (SPEC §The assistant · 11): an answer, a drafted job, and a cut, which

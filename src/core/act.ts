@@ -126,7 +126,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
       if (isRefused(e)) {
         if (e.afterRollback) await e.afterRollback().catch((err) => log.error({ act: def.name, requestId, err: String(err) }, "refusal follow-up failed"));
         log.info({ act: def.name, requestId, ms: Date.now() - started, outcome: "refused", code: e.code }, "act");
-        return { ok: false, refused: true, says: e.why, code: e.code };
+        return { ok: false, refused: true, says: e.why, code: e.code, ...(e.href ? { href: e.href } : {}) };
       }
       const code = await recordFault({ route: `act:${def.name}`, message: e instanceof Error ? e.message : String(e), stack: e instanceof Error ? (e.stack ?? null) : null, requestId, personId: who.personId || null });
       return { ok: false, refused: true, says: `Something failed on Pantara's side. Quote ${code} if you write to support.`, code };

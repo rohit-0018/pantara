@@ -35,6 +35,11 @@ export async function nextSequence(tx: Kysely<DB>, name: string): Promise<bigint
 /** A reference a person can quote for a row that has no public code: the id's tail, like a ticket's. */
 export const shortRef = (prefix: string, id: string) => `${prefix}-${id.replace(/-/g, "").slice(-6).toUpperCase()}`;
 
+/** The shape publicCode makes: prefix, the field's two letters, five base32 characters (J-PR7F3KQ, seven after the dash). One rule for
+ *  every reader of a code, so nothing calls a real code too long (25 T-17). */
+export const isJobCode = (code: string) => new RegExp(`^J-[A-Z]{2}[${B32}]{5}$`).test(code.trim().toUpperCase());
+export const JOB_CODE_EXAMPLE = "J-PR7F3KQ";
+
 export function publicCode(prefix: string, field: string, n: bigint): string {
   let x = n;
   let out = "";

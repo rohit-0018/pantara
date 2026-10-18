@@ -42,7 +42,7 @@ export default async function AssistantThread({ params }: { params: Promise<{ id
       </div>
       <PRoom className="grid gap-6">
         <Turns t={t} tz={actor.settings} />
-        <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" className="border-t border-line pt-5" after={<span className="text-[12.5px] text-ink-3">{creditWords(q.credits)} about your record, {creditWords(q.draft)} to draft a job, {creditWords(q.cut)} for a cut, free about a screen · {q.balance} left this month</span>}>
+        <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" busy="Reading the record" className="border-t border-line pt-5" after={<span className="text-[12.5px] text-ink-3">{creditWords(q.credits)} about your record, {creditWords(q.draft)} to draft a job, {creditWords(q.cut)} for a cut, free about a screen · {q.balance} left this month</span>}>
           <input type="hidden" name="threadId" value={t.id} />
           <Field label="Follow up"><Textarea name="question" rows={2} className="min-h-[64px]" required maxLength={2000} placeholder="Ask the next thing" /></Field>
         </ActForm>

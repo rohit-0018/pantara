@@ -1,6 +1,6 @@
 "use client";
 // A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
-import { useActionState, useEffect, useId, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
@@ -18,12 +18,13 @@ function newOp(): string {
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
   /** A settings form: after a save it goes on showing what was saved rather than the values it was drawn with. */ keep?: boolean;
   /** Off when the form is replaced because its sentence went stale (a corrected address): its last word must not outlive it. */ sayOnLeave?: boolean;
+  /** What a slow act is doing, shown with the seconds counting while it runs (an assistant answer can take most of a minute, 25 T-18). */ busy?: string;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -77,7 +78,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       // push, then refresh: a soft navigation keeps the root layout (rail, banner, badge) from before the act
       if (follow && state.href) router.push(state.href);
       router.refresh();
-    }
+    } else if (state.href) router.refresh(); // a refusal that was kept (an assistant thread) shows on the page at once; the sentence links to it
   }, [state, router, follow, onDone]);
   if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
@@ -86,7 +87,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         <Button type="submit" tone={tone} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{submit}</Button>
         {after}
-        <Says outcome={state} id={saysId} ref={says} />
+        {busy && pending && <Busy what={busy} />}
+        <Says outcome={busy && pending ? null : state} id={saysId} ref={says} />
       </div>
     </form>
   );
@@ -112,6 +114,18 @@ function put(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, pro
   if (setter) setter.call(el, v); else (el as unknown as Record<string, unknown>)[prop] = v;
   el.dispatchEvent(new Event(el instanceof HTMLSelectElement || prop === "checked" ? "change" : "input", { bubbles: true }));
   if (!(el instanceof HTMLSelectElement) && prop === "value") el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** A slow act at work: what it is doing and the seconds so far, so a long wait never looks like nothing is happening. */
+function Busy({ what }: { what: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => { const t = setInterval(() => setN((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  return (
+    <p role="status" className="text-[13px] max-w-[52ch] text-ink-3 inline-flex items-center gap-2">
+      <span aria-hidden className="inline-block w-2 h-2 rounded-full bg-brand animate-pulse" />
+      <span>{what}{n >= 3 ? ` · ${n} s` : "…"}</span>
+    </p>
+  );
 }
 
 export function Says({ outcome, id, ref }: { outcome: Outcome | null; id?: string; ref?: React.Ref<HTMLParagraphElement> }) {

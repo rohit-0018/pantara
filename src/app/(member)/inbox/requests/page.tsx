@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { societyInvitesFor } from "@/modules/societies/queries";
-import { requestsFor, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
+import { requestsFor, requestsSentBy, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
 import { acceptGatesFor } from "@/modules/jobs/queries";
 import { waitingOn } from "@/modules/messages/inbox-queries";
 import { Pill, ButtonLink } from "@/ui/prim";
@@ -33,13 +33,25 @@ const aboutText = (r: Row) => r.kind === "offer" && r.job_code ? `offers to take
 
 const LABEL: Record<string, string> = { vouch: "Offers to vouch for you", introduction: "Asks for an introduction", offer: "Offer to fill your job", invitation: "Invitation", hand_on: "Asks to hand a job on", counter_offer: "Proposes different terms" };
 const TINT: Record<string, string> = { vouch: "d-cp", introduction: "d-fe", offer: "d-le", invitation: "d-pr", hand_on: "held", counter_offer: "d-rs", society: "d-gr" };
+type Sent = Awaited<ReturnType<typeof requestsSentBy>>[number];
+/** A sent request in the sender's words: who it went to and what it asks. */
+function sentAbout(r: Sent): React.ReactNode {
+  const to = <Link className="font-semibold text-ink hover:underline" href={`/record/${r.to_handle}`}>{r.to_name}</Link>;
+  const via = r.via_name && r.via_handle ? <Link className="font-semibold text-ink hover:underline" href={`/record/${r.via_handle}`}>{r.via_name}</Link> : "a company";
+  if (r.kind === "introduction" && r.subject_type === "request") return <>{via} introduced you to {to}. If they accept, a room with the three of you opens</>;
+  if (r.kind === "introduction") return <>You asked {to} to introduce you to {via}</>;
+  if (r.kind === "offer" && r.job_code) return <>You offered {to} to take <Link className="font-semibold text-ink hover:underline" href={`/jobs/${r.job_code}`}>{r.job_code}</Link>, {r.job_title}</>;
+  if (r.kind === "vouch") return <>You offered to vouch for {to}</>;
+  return <>To {to}: {(LABEL[r.kind] ?? r.kind).toLowerCase()}</>;
+}
+
 
 export default async function Requests() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox/requests");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const [societyInvites, invitations, jobAsks] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200)]); // this page lists every hand-on and counter-offer the inbox counts
+  const [societyInvites, invitations, jobAsks, sent] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200), requestsSentBy(actor.companyId)]); // this page lists every hand-on and counter-offer the inbox counts
   // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
   const handOns = jobAsks.flatMap((w) => (w.kind === "hand_on" ? [w] : [])); const counters = jobAsks.flatMap((w) => (w.kind === "counter_offer" ? [w] : []));
   const gates = await acceptGatesFor(actor, invitations); // one trust read for every invitation (25 F-14)
@@ -107,6 +119,18 @@ export default async function Requests() {
               <div className={row}><ButtonLink href={`/societies/${i.slug}`} tone="dark">Open and apply</ButtonLink><ActForm gate={gate()} action={declineSocietyInviteAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="inviteId" value={i.id} /></ActForm></div>
             </article>
           ))}
+        </section>
+      )}
+      {sent.length > 0 && (
+        // what this company asked of others and where it stands: an introduction asked for lands here (25 T-13)
+        <section aria-labelledby="sent-h" className="grid gap-2">
+          <h2 id="sent-h" className="text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1">Sent by you</h2>
+          <ul className="rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{sent.map((r) => (
+            <li key={r.id} id={`sent-${r.id}`} className="grid gap-1 px-4 py-2.5 scroll-mt-20 target:ring-2 target:ring-brand target:rounded-[14px]">
+              <div className="flex items-center justify-between gap-3"><span className="text-ink-2 min-w-0 [overflow-wrap:anywhere]">{sentAbout(r)}</span><span className="flex items-center gap-2 shrink-0"><time className="font-mono text-[11.5px] text-ink-3" dateTime={new Date(r.created_at).toISOString()}>{fmtDate(r.created_at, tz)}</time><Pill>{r.state === "open" ? "waiting on them" : stateWord("request", r.state)}</Pill></span></div>
+              {r.body && r.state === "open" && <p className="text-[12.5px] text-ink-3 [overflow-wrap:anywhere]">{r.body}</p>}
+            </li>
+          ))}</ul>
         </section>
       )}
       {rows.length > open.length && (

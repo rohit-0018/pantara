@@ -30,10 +30,12 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: A
 
 // the viewer's own lines are the ones its map draws: an accepted job connects two companies (SPEC §The network · 2)
 const LINE = sql`state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null`;
-// beyond the viewer's own lines, reach and paths walk only work any member could already see on a record: confirmed by both sides, posted
-// openly (public or members-only, never direct or a room's), and not hidden by its holder. Otherwise the walk told any member that two
-// other companies work together through a direct offer, a room's job or one not yet confirmed (24 E-10)
-const OPEN_LINE = sql`state in ('confirmed', 'paid') and not decided_by_operator and holder_company_id is not null and not direct and visibility in ('public', 'members')
+// beyond the viewer's own lines, reach and paths walk only work any member could already see: posted openly (public or members-only,
+// never direct or a room's), not hidden by its holder and not decided by an operator. Otherwise the walk told any member that two other
+// companies work together through a direct offer or a room's job (24 E-10). An accepted or delivered open job counts as well as a
+// confirmed one: its page already names the holder to every member who can open it, and leaving it out made the network one-way: the
+// holder's side reached across its own accepted job while the other side could not walk back over the same line (25 T-11)
+const OPEN_LINE = sql`state in ('accepted', 'delivered', 'confirmed', 'paid') and not decided_by_operator and holder_company_id is not null and not direct and visibility in ('public', 'members')
   and not exists (select 1 from record_hidden_jobs rh where rh.job_id = jobs.id and rh.company_id = jobs.holder_company_id)`;
 const lineFor = (self: string) => sql`((${LINE} and (company_id = ${self} or holder_company_id = ${self})) or (${OPEN_LINE}))`;
 

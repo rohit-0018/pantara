@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { setEngineForTests } from "@/core/ports/engine";
-import { ask, statusLine } from "../acts/ask";
+import { ask, statusLine, ASK_LIMITS } from "../acts/ask";
+import { TOOLS, companyNamed } from "../tools";
+import { answerSystem, historyMessages } from "@/core/engine/claude";
+import { draftTerms } from "@/core/engine/draft";
+import { isJobCode } from "@/core/ids";
 import type { Outcome } from "@/core/act";
 import { threads, thread, quote } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
@@ -33,9 +37,15 @@ describe("the assistant", () => {
     expect((await quote(me.co.id)).balance).toBe(360); // the month's grant shows before the first question, not after it
     const empty = await ask({ question: "What have I delivered?" }, { actor: me.actor });
     expect(empty).toMatchObject({ ok: false, code: "cannot-answer" });
-    if (!empty.ok) expect(empty.says).toContain("too thin");
+    if (!empty.ok) { expect(empty.says).toContain("too thin"); expect(empty.says).toContain("No credit was taken"); }
     expect((await quote(me.co.id)).balance).toBe(360);
-    expect(await threads(me.co.id, me.p.id)).toEqual([]);
+    // a refusal is kept in the conversation like an answer, uncharged, and the sentence links to it (25 T-18)
+    const kept = await threads(me.co.id, me.p.id);
+    expect(kept.length).toBe(1);
+    expect(!empty.ok && empty.href).toBe(`/assistant/${kept[0]!.id}`);
+    const keptTurns = (await thread(kept[0]!.id, me.co.id, me.p.id))!.turns;
+    expect(keptTurns.map((u) => [u.role, u.credits])).toEqual([["member", 0], ["assistant", 0]]);
+    expect(keptTurns[1]!.body).toContain("too thin");
     expect((await db().selectFrom("engine_calls").select("outcome").where("company_id", "=", me.co.id).execute())).toEqual([{ outcome: "refused" }]);
 
     await settle(other, me, "1000"); await settle(other, me, "2000");
@@ -231,5 +241,134 @@ describe("the status line", () => {
     expect(statusLine("See [your record](/record/x). Then more.")).toBe("Answered: See your record. The rest is in the thread.");
     expect(statusLine("   ")).toBe("Answered; see the thread.");
     expect(statusLine("**x** ".repeat(5) + "y".repeat(300))).not.toContain("**");
+  });
+});
+
+describe("the assistant, round 25 (T-17, T-18, T-19)", () => {
+  const jev = (answer: Parameters<typeof setEngineForTests>[0] extends infer E ? E extends { answer: infer A } ? A : never : never) => setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; }, answer });
+
+  it("each answer carries the rows it read into the next turn's history, and the standing orders say to answer only the latest question (T-17 a)", async () => {
+    await fields();
+    const me = await company("Hist");
+    const seen: { role: string; body: string; sources?: unknown[] }[][] = [];
+    jev(async (req) => { seen.push(req.history); const t = await req.call("my_score", {}); return { outcome: "answered", text: `Score: ${t!.text}`, sources: t!.sources }; });
+    try {
+      const first = await ask({ question: "Where do I stand?" }, { actor: me.actor });
+      const { threadId } = shows(first) as { threadId: string };
+      await ask({ threadId, question: "And now?" }, { actor: me.actor });
+      expect(seen[1]!.map((h) => h.role)).toEqual(["member", "assistant"]);
+      expect(seen[1]![1]!.sources!.length).toBeGreaterThan(0);
+      expect(seen[1]![0]!.sources).toBeUndefined();
+    } finally { setEngineForTests(null); }
+    const msgs = historyMessages([{ role: "member", body: "What waits on me?" }, { role: "assistant", body: "2 things.", sources: [{ table: "jobs", id: "1", label: "J-PRAAAAB", href: "/jobs/J-PRAAAAB" }, { table: "jobs", id: "1", label: "J-PRAAAAB", href: "/jobs/J-PRAAAAB" }] }, { role: "assistant", body: "Too thin.", sources: [] }]);
+    expect(msgs.map((m) => m.role)).toEqual(["user", "assistant", "assistant"]);
+    expect(msgs[1]!.content).toBe("2 things.\n\n[read from: J-PRAAAAB]");
+    expect(msgs[2]!.content).toContain("[not answered");
+    expect(answerSystem(null)).toContain("Answer only the latest question");
+    expect(answerSystem(null)).toContain("Never say or suggest that an earlier answer was given without a lookup");
+    expect(answerSystem("/money")).toContain("/money");
+  });
+
+  it("a row read twice is one source, not two chips (T-17 c)", async () => {
+    await fields();
+    const me = await company("Dupes");
+    jev(async (req) => { const a = await req.call("my_score", {}); const b = await req.call("my_score", {}); return { outcome: "answered", text: "Twice.", sources: [...a!.sources, ...b!.sources] }; });
+    try {
+      const r = await ask({ question: "Where do I stand?" }, { actor: me.actor });
+      const src = (shows(r) as { sources: { table: string; id: string }[] }).sources;
+      expect(src.length).toBe(new Set(src.map((x) => `${x.table}:${x.id}`)).size);
+      const t = (await thread((shows(r) as { threadId: string }).threadId, me.co.id, me.p.id))!;
+      expect(t.turns[1]!.sources.length).toBe(src.length);
+    } finally { setEngineForTests(null); }
+  });
+
+  it("a company is found by name or handle in any case, a demo company is found and labelled, a near match is not guessed between; compare takes names (T-17 b)", async () => {
+    await fields();
+    const tag = Math.random().toString(36).slice(2, 7);
+    const asker = await company("Asker");
+    const kes = await company(`Kestrel ${tag} Audits`); const hal = await company(`Halide ${tag} Audits`);
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", hal.co.id).execute();
+    expect((await companyNamed(`kestrel ${tag} audits`)).row?.id).toBe(kes.co.id);
+    expect((await companyNamed(`@${kes.co.handle.toUpperCase()}`)).row?.id).toBe(kes.co.id);
+    expect((await companyNamed(`Halide ${tag} Audits?`)).row?.id).toBe(hal.co.id);
+    expect((await companyNamed(tag)).several.map((c) => c.name).sort()).toEqual([`Halide ${tag} Audits`, `Kestrel ${tag} Audits`]);
+    const one = TOOLS.find((t) => t.name === "company")!;
+    const h = await one.run({ handle: `HALIDE ${tag} AUDITS` }, asker.actor);
+    expect(h.text).toContain("a demonstration company"); expect(h.sources[0]!.label).toContain("(demo)");
+    expect((await one.run({ handle: `Nobody ${tag} Here` }, asker.actor)).text).toContain(`No listed company is called "Nobody ${tag} Here"`);
+    const cmp = await ask({ question: `Compare Kestrel ${tag} Audits and Halide ${tag} Audits` }, { actor: asker.actor });
+    expect(cmp.ok, JSON.stringify(cmp)).toBe(true);
+    expect(said(cmp)).toContain(`Kestrel ${tag} Audits (@${kes.co.handle})`); expect(said(cmp)).toContain(`Halide ${tag} Audits (a demonstration company`);
+    // a company out of the directory stays out of the lookup
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", kes.co.id).execute();
+    expect((await companyNamed(`Kestrel ${tag} Audits`)).row).toBeNull();
+  });
+
+  it("a job code is read in the generator's shape: seven characters after the dash is right, and a well-formed code not found is never called too long (T-17 d)", async () => {
+    await fields();
+    const me = await company("Codes");
+    const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    expect(isJobCode(j.code)).toBe(true); expect(j.code.length - 2).toBe(7);
+    expect(isJobCode("J-SCAAACP")).toBe(true); expect(isJobCode("j-scaaacp")).toBe(true);
+    expect(isJobCode("J-ZZZZZZ")).toBe(false); expect(isJobCode("J-SCAAAC1")).toBe(false); // 1 is not in the alphabet
+    expect(TOOLS.find((t) => t.name === "job_status")!.description).toContain("seven after the dash");
+    const unseen = await ask({ question: "Tell me about job J-SCZZZZZ" }, { actor: me.actor });
+    expect(unseen.ok).toBe(false); if (!unseen.ok) { expect(unseen.says).toContain("No job J-SCZZZZZ that you may see."); expect(unseen.says).not.toContain("A job code is"); }
+    const bad = await ask({ question: "Tell me about job J-ZZZZZZ" }, { actor: me.actor });
+    if (!bad.ok) expect(bad.says).toContain("A job code is J-, two letters and five characters");
+  });
+
+  it("a question that runs past the limit is stopped, said plainly, kept and not charged (T-18)", async () => {
+    await fields();
+    const me = await company("Slow");
+    const before = (await quote(me.co.id)).balance;
+    const was = ASK_LIMITS.answer; ASK_LIMITS.answer = 60;
+    jev(() => new Promise(() => {})); // never answers and never listens to the signal
+    try {
+      const r = await ask({ question: "What am I owed?" }, { actor: me.actor });
+      expect(r).toMatchObject({ ok: false, code: "timeout" });
+      if (!r.ok) { expect(r.says).toContain("No answer came within"); expect(r.says).toContain("No credit was taken"); }
+      expect((await quote(me.co.id)).balance).toBe(before);
+      expect(await db().selectFrom("engine_calls").select(["outcome", "refusal_reason"]).where("company_id", "=", me.co.id).execute()).toEqual([{ outcome: "error", refusal_reason: "timed out" }]);
+      const kept = await threads(me.co.id, me.p.id);
+      expect(kept.length).toBe(1);
+      expect((await thread(kept[0]!.id, me.co.id, me.p.id))!.turns.map((u) => u.credits)).toEqual([0, 0]);
+    } finally { ASK_LIMITS.answer = was; setEngineForTests(null); }
+  });
+
+  it("a refused follow-up is kept in its conversation; an answer after it is charged as usual (T-18)", async () => {
+    await fields();
+    const me = await company("Follow");
+    jev(async (req) => { const t = await req.call("my_score", {}); return { outcome: "answered", text: t!.text, sources: t!.sources }; });
+    let threadId = "";
+    try { threadId = (shows(await ask({ question: "Where do I stand?" }, { actor: me.actor })) as { threadId: string }).threadId; } finally { setEngineForTests(null); }
+    await db().insertInto("fields").values({ id: "CP", name: "Capital", hue_solid: "#c79a18", hue_room: "#f8f0d9", hue_deep: "#775c0e", position: 11 }).onConflict((oc) => oc.doNothing()).execute();
+    const thin = await ask({ threadId, question: "What does Capital pay?" }, { actor: me.actor }); // no settled Capital work: thin
+    expect(thin.ok).toBe(false);
+    const t = (await thread(threadId, me.co.id, me.p.id))!;
+    expect(t.turns.map((u) => [u.role, u.credits])).toEqual([["member", 0], ["assistant", 1], ["member", 0], ["assistant", 0]]);
+    expect(t.turns[2]!.body).toBe("What does Capital pay?");
+    expect((await quote(me.co.id)).balance).toBe(359);
+  });
+
+  it("a drafted job keeps the budget and deadline stated in the request, and they do not become scope (T-19)", async () => {
+    await fields();
+    await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
+    const now = new Date("2026-10-18T10:00:00Z");
+    expect(draftTerms("an accessibility audit of our web app, budget about £2000, within 3 weeks", now, "Europe/London")).toEqual({ brief: "an accessibility audit of our web app", price: "2000", currency: "GBP", deadline: "2026-11-08T18:00" });
+    expect(draftTerms("an indexer with a budget of 1.5k USDC and a deadline of 2026-12-01", now, "UTC")).toMatchObject({ brief: "an indexer", price: "1500", currency: "USDC", deadline: "2026-12-01T18:00" });
+    expect(draftTerms("a logo for $750 by 3 March", now, "UTC")).toMatchObject({ brief: "a logo", price: "750", currency: "USD", deadline: "2027-03-03T18:00" });
+    expect(draftTerms("a dashboard, 2,500 GBP, done in two weeks", now, "UTC")).toMatchObject({ brief: "a dashboard", price: "2500", deadline: "2026-11-01T18:00" });
+    expect(draftTerms("analyse 6 months of data over 3 chains", now, "UTC")).toEqual({ brief: "analyse 6 months of data over 3 chains" }); // nothing stated, nothing set
+    const me = await company("Terms");
+    const r = await ask({ question: "draft a job: a security review of our staking contract, budget about £2000, within 3 weeks" }, { actor: me.actor });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const body = (await db().selectFrom("job_drafts").select("body").where("company_id", "=", me.co.id).executeTakeFirstOrThrow()).body as { price?: string; currency?: string; deadline?: string; description: string; criteria: { text: string }[] };
+    expect(body).toMatchObject({ price: "2000", currency: "GBP" });
+    expect(body.deadline).toMatch(/^\d{4}-\d{2}-\d{2}T18:00$/);
+    expect(body.description).not.toMatch(/budget|£|weeks/);
+    expect(body.criteria.map((c) => c.text).join(" ")).not.toMatch(/budget|£|weeks/);
+    expect(said(r)).toContain("It keeps your price, £2,000, and your deadline");
   });
 });
