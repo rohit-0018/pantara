@@ -1,11 +1,14 @@
-// Where two sections meet (design/27-gaps/spec2.md): overdue taken work and a holder who can no longer act (S-2).
+// Where two sections meet (design/27-gaps/spec2.md): overdue taken work and a holder who can no longer act (S-2), re-posting with money
+// and projects (S-3).
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
 import "@/modules/money/events";
 import "@/modules/records/events";
-import { post } from "../acts/post";
+import { post, withdraw, repost } from "../acts/post";
+import { create as createProject, setDependency } from "@/modules/projects/acts/project";
+import { projectByCode } from "@/modules/projects/queries";
 import { accept } from "../acts/accept";
 import { takeBack, deliver } from "../acts/move";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
@@ -100,5 +103,40 @@ describe("overdue taken work (27 S-2)", () => {
     const ev = await db().selectFrom("events").select("data").where("subject_id", "=", j.jobId).where("name", "=", "job.handed_back").executeTakeFirstOrThrow();
     expect(ev.data).toMatchObject({ takenBack: true, overdue: false, beforeDelivery: true });
     expect((await db().selectFrom("holds").select("state").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("cancelled");
+  });
+});
+
+describe("re-posting (27 S-3)", () => {
+  it("a re-posted 'held from posting' job asks for its money as a fresh post does", async () => {
+    await fields();
+    const poster = await company();
+    const j = await posted(poster.actor, { paymentTerms: { hold: "on_post", kinds: ["fiat"], upfrontPct: 0 } });
+    expect((await db().selectFrom("holds").select("state").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("pending");
+    await withdraw({ jobId: j.jobId, reason: "Wrong field chosen" }, { actor: poster.actor });
+    expect((await db().selectFrom("holds").select("state").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("cancelled");
+    const again = shows(await repost({ jobId: j.jobId }, { actor: poster.actor })) as { jobId: string; code: string };
+    const h = await db().selectFrom("holds").select(["state", "amount", "payer_company_id"]).where("job_id", "=", again.jobId).executeTakeFirstOrThrow();
+    expect({ ...h, amount: String(h.amount) }).toEqual({ state: "pending", amount: "80000", payer_company_id: poster.co.id });
+    expect((await told(poster.p.id, "hold.created")).map((n) => n.href)).toContain(`/jobs/${again.code}`);
+  });
+
+  it("a re-posted project step takes the old step's place and dependencies, and still waits on unconfirmed work", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const a = await posted(poster.actor, { title: "Step one: the subgraph" }); const b = await posted(poster.actor, { title: "Step two: the dashboard" });
+    const p = shows(await createProject({ title: "Bridge analytics", jobIds: [a.jobId, b.jobId] }, { actor: poster.actor })) as { id: string; code: string };
+    expect((await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: poster.actor })).ok).toBe(true);
+    // the first step re-posted: the second now waits on the new one
+    await withdraw({ jobId: a.jobId, reason: "Scope rewritten" }, { actor: poster.actor });
+    const a2 = shows(await repost({ jobId: a.jobId }, { actor: poster.actor })) as { jobId: string; code: string };
+    // the second re-posted: it waits on the new first step and cannot be taken yet
+    await withdraw({ jobId: b.jobId, reason: "Scope rewritten" }, { actor: poster.actor });
+    const b2 = shows(await repost({ jobId: b.jobId }, { actor: poster.actor })) as { jobId: string; code: string };
+    const proj = (await projectByCode(p.code, poster.actor))!;
+    expect(proj.jobs.map((j) => j.code)).toEqual([a2.code, b2.code]);
+    expect(await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute()).toEqual([{ job_id: b2.jobId, depends_on_job_id: a2.jobId }]);
+    expect(proj.jobs.find((j) => j.code === b2.code)!.derived).toBe("blocked");
+    expect(await accept({ jobId: b2.jobId }, { actor: holder.actor })).toMatchObject({ ok: false, code: "blocked-step" });
+    expect((await accept({ jobId: a2.jobId }, { actor: holder.actor })).ok).toBe(true);
   });
 });

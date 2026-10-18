@@ -20,7 +20,7 @@ async function ensureHold(e: Emitted, tx: Tx) {
   if (wanted === "none") return;
   const existing = await tx.selectFrom("holds").select(["id", "state"]).where("job_id", "=", job.id).executeTakeFirst();
   // before acceptance a hold exists only when the terms say "from posting"; an edit re-prices a hold not yet funded
-  if ((e.name === "job.posted" || e.name === "job.edited") && wanted !== "on_post" && !existing) return;
+  if ((e.name === "job.posted" || e.name === "job.reposted" || e.name === "job.edited") && wanted !== "on_post" && !existing) return;
   if (existing) {
     if (existing.state === "pending") {
       const before = await tx.selectFrom("holds").select("amount").where("id", "=", existing.id).executeTakeFirstOrThrow();
@@ -42,6 +42,7 @@ async function ensureHold(e: Emitted, tx: Tx) {
 }
 
 onEvent("job.posted", "money.ensureHold", ensureHold);
+onEvent("job.reposted", "money.ensureHold", ensureHold); // a re-posted "held from posting" job asks for its money as a fresh post does (27 S-3)
 onEvent("job.accepted", "money.ensureHold", ensureHold);
 onEvent("job.edited", "money.ensureHold", ensureHold);
 // a job handed on keeps its hold; the payee follows the new holder
