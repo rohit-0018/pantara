@@ -47,7 +47,7 @@ function reportStatus(r: { state: string; decision: string | null; appeal_decisi
   return stateWord("report", r.state);
 }
 
-export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string; appeal?: string; q?: string }> }) {
+export default async function Help({ searchParams }: { searchParams: Promise<{ fault?: string; appeal?: string; q?: string; digest?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
@@ -107,7 +107,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <ActForm action={openTicketAction} submit="Send" tone="dark" className="mt-4 grid gap-3" follow={false}>
             <Field label="Your email"><Input name="email" type="email" required defaultValue={actor?.email ?? ""} className="bg-surface" /></Field>
             <Field label="What is it about"><Input name="subject" required maxLength={160} className="bg-surface" /></Field>
-            <Field label="What happened"><Textarea name="body" required rows={4} maxLength={5000} className="bg-surface" /></Field>
+            <Field label="What happened"><Textarea name="body" required rows={4} maxLength={5000} className="bg-surface" defaultValue={sp.digest && /^[0-9a-z-]{1,40}$/i.test(sp.digest) ? `A page did not load. Error reference ${sp.digest} (no PT- code could be recorded).\n\n` : undefined /* global-error.tsx carries the digest when the fault could not be recorded (P5-9) */} /></Field>
             <Field label="Fault code, if a page showed one"><Input name="faultCode" defaultValue={sp.fault ?? ""} placeholder="PT-XXXXXX" pattern="(PT-[A-Z2-9]{6})?" className="bg-surface font-mono" /></Field>
           </ActForm>
         </Room>
