@@ -79,7 +79,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
         </div>
         <details className="text-[13px]" open={!!(sp.from || sp.to || sp.min)}>
-          <summary className="cursor-pointer font-semibold w-fit">More filters{(sp.from || sp.to || sp.min) && " · on"}</summary>
+          <summary className="cursor-pointer font-semibold w-fit py-1">More filters{(sp.from || sp.to || sp.min) && " · on"}</summary>
           <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}
             <Field label="From"><Input name="from" type="date" defaultValue={sp.from ?? ""} className="w-[170px]" /></Field>

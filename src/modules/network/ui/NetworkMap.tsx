@@ -39,6 +39,7 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
             return (
               <Link key={n.id} href={`/record/${n.handle}`} aria-label={`${n.name}, ${RING_SAYS[n.ring]}`}>
                 <title>{`${n.name} · ${RING_SAYS[n.ring]}`}</title>
+                <circle cx={n.x} cy={n.y} r={Math.max(r, 26)} fill="transparent" />{/* an unseen hit circle: 24px across or more on a phone-wide map (25 X-14) */}
                 {dot}
                 {label && <text x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill="var(--color-oink-2)">{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
               </Link>

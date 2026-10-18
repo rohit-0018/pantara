@@ -39,9 +39,9 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         <header className="flex items-center justify-between px-5 h-14">
           <Link href="/welcome" className="font-display text-[20px] tracking-[-0.03em] text-ink">Pantara</Link>
           <nav className="flex items-center gap-4 text-[13px]">
-            <Link href="/market" className="text-ink-2 hover:text-ink">Market</Link>
-            <Link href="/directory" className="text-ink-2 hover:text-ink">Companies</Link>
-            <Link href="/enter" className="text-ink-2 hover:text-ink">Sign in</Link>
+            <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
+            <Link href="/directory" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Companies</Link>
+            <Link href="/enter" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Sign in</Link>
             <Link href="/join" className="rounded-full bg-brand text-ink px-4 py-1.5 font-semibold">Join</Link>
           </nav>
         </header>

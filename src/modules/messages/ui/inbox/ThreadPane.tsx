@@ -47,7 +47,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: T
     <section className={pane} aria-label="Conversation">
       <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2">
         <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
-          <Link className="hover:underline font-semibold" href="/inbox">← Inbox</Link>
+          <Link className="inline-flex items-center min-h-6 hover:underline font-semibold" href="/inbox">← Inbox</Link>{/* 24px at least to tap (25 X-14) */}
           {t.kind === "job" && <>· job room · <Link className="font-mono hover:underline" href={`/jobs/${t.job?.code}`}>{t.job?.code}</Link>{t.job?.state && <StateMark state={t.job.state} size="sm" />}</>}
           {t.kind === "society" && <>· society room</>}
           {t.me.muted && <>· muted</>}

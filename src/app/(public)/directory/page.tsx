@@ -73,7 +73,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
             {SORTS.map((s) => <Chip key={s.k} href={href("sort", s.k === "deliveries" ? null : s.k)} active={sort === s.k}>{s.label}</Chip>)}
           </div>
           <details className="text-[13px]" open={moreFilters}>
-            <summary className="cursor-pointer font-semibold w-fit">More filters{moreFilters && " · on"}</summary>
+            <summary className="cursor-pointer font-semibold w-fit py-1">More filters{moreFilters && " · on"}</summary>
             <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
               {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <Input name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />

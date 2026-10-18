@@ -54,7 +54,7 @@ export default async function Requests() {
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
-        <Link href="/inbox" className="text-[13px] font-semibold text-ink-2 hover:underline justify-self-start">← Inbox</Link>
+        <Link href="/inbox" className="inline-flex items-center min-h-6 text-[13px] font-semibold text-ink-2 hover:underline justify-self-start">← Inbox</Link>
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Requests</h1>
         <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Nobody is told about a decline unless the request says so.</p>
       </PRoom>
