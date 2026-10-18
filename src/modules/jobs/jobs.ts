@@ -7,7 +7,7 @@ import { market } from "./queries";
 import { marketHref, type SavedSearchParams } from "./search-href";
 import { dayEdge } from "@/core/params";
 import { DEFAULT_FMT } from "@/core/when";
-import { closeHandOns } from "./acts/move";
+import { closeHandOns, closeWaiting } from "./acts/move";
 import { HAND_ON_DAYS } from "./schema";
 
 registerJob("jobs.expire", async () => {
@@ -17,10 +17,10 @@ registerJob("jobs.expire", async () => {
     await tx(async (t) => {
       const r = await t.updateTable("jobs").set({ state: "expired" }).where("id", "=", j.id).where("state", "=", "open").executeTakeFirst();
       if (!Number(r.numUpdatedRows)) return;
-      await t.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", j.id).where("state", "=", "sent").execute(); // nothing waits on an expired job
-      await t.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", j.id).where("state", "=", "proposed").execute();
       await closeHandOns(t, j, "The job expired.");
       const ev = await emitEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } });
+      // nothing waits on an expired job, and whoever was invited or offered different terms is told (26 N-13)
+      await closeWaiting(t, j, { kind: "job.expired", title: `${j.code} expired · ${j.title.slice(0, 40)}`, body: "Its deadline passed with nobody holding it. Your invitation or offer on it is closed.", eventId: ev.id });
       await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
     });
   }

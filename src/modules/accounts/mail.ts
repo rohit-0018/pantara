@@ -65,7 +65,7 @@ registerTemplate("member-invite", (d) => ({
 /** The generic notice mail (26 N-1, N-2, N-15): which company it is for, the notice, and a link through /n/<id> that acts as that company.
  *  Names a member wrote are quoted in the subject, which then starts with "Pantara:" so the name is never first; a member's own words in
  *  the body are quoted on one line with links cut. The subject is cut to SUBJECT_MAX. */
-export const SUBJECT_MAX = 90;
+export const SUBJECT_MAX = 78;
 registerTemplate("notification", (d) => {
   const names = ((d.names as string[] | undefined) ?? []).filter((n) => typeof n === "string" && n.length > 1).sort((a, b) => b.length - a.length);
   let subject = String(d.title ?? "");

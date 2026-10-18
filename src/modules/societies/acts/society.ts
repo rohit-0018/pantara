@@ -216,7 +216,7 @@ export const transferRunning = defineAct({
     await tx.updateTable("society_members").set({ role: "admin" }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).execute();
     await tx.updateTable("societies").set({ owner_company_id: input.companyId }).where("id", "=", s.id).execute();
     await emit({ name: "society.transferred", subjectType: "society", subjectId: s.id, data: { from: actor.companyId, to: input.companyId } });
-    await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.owner", title: `You run ${s.name} now`, body: `${actor.companyName ?? "The owner"} handed the running of the room to you and stays on as an admin.`, href: `/societies/${s.slug}` });
+    await notifyCompany(tx, input.companyId, { names: [actor.companyName], category: "societies", kind: "society.owner", title: `You run ${s.name} now`, body: `${actor.companyName ?? "The owner"} handed the running of the room to you and stays on as an admin.`, href: `/societies/${s.slug}` });
     return did("Handed over. You stay on as an admin.", { href: `/societies/${s.slug}` });
   },
 });

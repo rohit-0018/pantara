@@ -141,7 +141,7 @@ export const inviteCompany = defineAct({
     await tx.insertInto("project_members").values({ project_id: p.id, company_id: target.id, part: input.part, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["project_id", "company_id"]).doUpdateSet({ part: input.part, state: "invited", invited_by: actor.personId })).execute();
     const ev = await emit({ name: "project.invited", subjectType: "project", subjectId: p.id, data: { companyId: target.id, part: input.part } });
-    await notifyCompany(tx, target.id, { category: "projects", kind: "project.invited", title: `${actor.companyName ?? "A company"} invites you into ${p.title}`, body: `Your part: ${input.part}`, href: `/projects/${p.code}`, eventId: ev.id });
+    await notifyCompany(tx, target.id, { category: "projects", kind: "project.invited", title: `${actor.companyName ?? "A company"} invites you into ${p.title}`, body: `Your part: ${input.part}`, href: `/projects/${p.code}`, names: [actor.companyName, p.title], eventId: ev.id });
     return did(`${target.name} invited as "${input.part}".`, { href: `/projects/${p.code}` });
   },
 });
@@ -156,8 +156,11 @@ export const respondToInvite = defineAct({
     if (!m) throw new Refused("No invitation to this project.", "not-found");
     if (m.state !== "invited") throw new Refused(`You already ${m.state}.`, "already-decided");
     await tx.updateTable("project_members").set({ state: input.decision === "join" ? "joined" : "left" }).where("project_id", "=", m.project_id).where("company_id", "=", m.company_id).execute();
-    const p = await tx.selectFrom("projects").select("code").where("id", "=", m.project_id).executeTakeFirstOrThrow();
-    await emit({ name: input.decision === "join" ? "project.joined" : "project.declined", subjectType: "project", subjectId: m.project_id, data: { companyId: actor.companyId } });
+    const p = await tx.selectFrom("projects").select(["code", "title", "company_id"]).where("id", "=", m.project_id).executeTakeFirstOrThrow();
+    const ev = await emit({ name: input.decision === "join" ? "project.joined" : "project.declined", subjectType: "project", subjectId: m.project_id, data: { companyId: actor.companyId } });
+    // the company that invited them hears the answer (26 N-18)
+    const joined = input.decision === "join";
+    await notifyCompany(tx, p.company_id, { category: "projects", kind: joined ? "project.joined" : "project.declined", title: `${actor.companyName ?? "A company"} ${joined ? "joined" : "declined"} ${p.title}`, body: joined ? `Their part: ${m.part}` : `The part "${m.part}" is open to offer to somebody else.`, href: `/projects/${p.code}`, names: [actor.companyName, p.title], eventId: ev.id });
     return did(input.decision === "join" ? "You are in the project." : "Declined.", { href: input.decision === "join" ? `/projects/${p.code}` : "/work" });
   },
 });

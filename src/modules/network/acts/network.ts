@@ -24,7 +24,7 @@ export const askIntroduction = defineAct({
     await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: actor.companyId!, to_company_id: input.viaCompanyId, via_company_id: input.toCompanyId, subject_type: "company", subject_id: input.toCompanyId, body: input.body }).execute();
     const ev = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: input.viaCompanyId, to: input.toCompanyId } });
     const target = await tx.selectFrom("companies").select("name").where("id", "=", input.toCompanyId).executeTakeFirstOrThrow();
-    await notifyCompany(tx, input.viaCompanyId, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company"} asks you for an introduction to ${target.name}`, body: input.body, href: `/inbox/requests#${id}`, eventId: ev.id });
+    await notifyCompany(tx, input.viaCompanyId, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company"} asks you for an introduction to ${target.name}`, body: input.body, href: `/inbox/requests#${id}`, names: [actor.companyName, target.name], quoted: true, eventId: ev.id });
     return did("Asked. It arrives in their inbox as one request; if they pass it on and the company you want to reach says yes, a room with the three of you opens.", { href: `/inbox/requests#sent-${id}`, shows: { requestId: id } } /* lands on the request as sent, under Sent by you (25 T-13) */);
   },
 });

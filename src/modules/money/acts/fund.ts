@@ -25,8 +25,9 @@ export async function lockJobOfHold(tx: Tx, holdId: string) {
 }
 
 /** pending → held: the rail has the money. Shared by the operator's receipt and the Stripe webhook. A hold already held under the same
- *  reference comes back with `already`; under another reference it is refused, never confirmed twice (24 L-21). */
-export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>) {
+ *  reference comes back with `already`; under another reference it is refused, never confirmed twice (24 L-21). `self`: the member whose own
+ *  press funded it, who saw it on screen and is not told again (26 N-23). */
+export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, self: string | null = null) {
   await lockJobOfHold(tx, holdId);
   const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
   if (!h) throw new Refused("No such hold.", "not-found");
@@ -42,7 +43,7 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
     { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" }, // paid in from outside: the payer's own balance is untouched
   ], { jobId: h.job_id, holdId: h.id });
   const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef } });
-  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id });
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id }, { except: self });
   const payee = h.payee_company_id ?? h.holder_company_id;
   if (payee) await notifyCompany(tx, payee, { category: "money", kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
   return { ...h, already: false };
@@ -88,7 +89,7 @@ export const fundHold = defineAct({
         : h.rail === "usdc" ? (usdc ? ` Send to: ${usdc}.` : " The address to send to has not been published yet; ask support for it, quoting the memo.") : "";
       return did(`${r.says}${where} Once confirmed, the money shows as held.`, { href: "/money", shows: { reference: r.ref ?? null, bank, usdc } });
     }
-    await markHeld(tx, h.id, r.ref, emit);
+    await markHeld(tx, h.id, r.ref, emit, actor.personId);
     return did("Funded and held.", { href: "/money" });
   },
 });

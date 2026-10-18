@@ -82,7 +82,7 @@ identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text
        state text check in ('started','passed','failed','expired'), checked_by text,
        checked_at timestamptz null, evidence_file_id uuid null, notes text null, created_at)
 terms_versions(id uuid pk, kind text check in ('terms','data_policy'), version text, body_md text,
-       material bool, published_at timestamptz, unique(kind, version))
+       material bool, published_at timestamptz, announced_at null (0036: told once by terms.announce), unique(kind, version))
 terms_acceptances(id uuid pk, person_id uuid fk, terms_version_id uuid fk, at timestamptz, ip_hash text)
 consents(person_id uuid fk, key text, allowed bool, at timestamptz, pk(person_id, key))
 data_exports(id uuid pk, person_id uuid fk, state text check in ('queued','running','done','failed'),
@@ -272,7 +272,10 @@ price_stats_daily(day date, field_id text, currency text, n int, p25 bigint, p50
 ```
 notifications(id uuid pk, person_id uuid fk, company_id uuid fk, category text, kind text,
        title text, body text null, href text, read_at null, emailed_at null, digested_at null, event_id uuid null, created_at)
-  idx (person_id, read_at, created_at desc)
+  idx (person_id, read_at, created_at desc); idx (person_id, href, emailed_at desc) where read_at is null (0036, one mail per thread)
+  category: jobs | messages | vouches | societies | projects | money | prices | records | security | system | ops (core/notify CATEGORIES)
+email_reverts(id uuid pk, person_id uuid fk, old_email, new_email, token_hash unique, event_id null, expires_at, used_at null, created_at)
+  -- 0036: the old address's one-time "this wasn't me" link after an address change (26 N-4)
 notification_prefs(person_id uuid fk, category text, product bool default true, email text check in
        ('each','digest','off') default 'each', pk(person_id, category))
 ```

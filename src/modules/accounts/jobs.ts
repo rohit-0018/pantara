@@ -2,7 +2,6 @@
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { queueMail } from "@/core/ports/mailer";
 import { storage } from "@/core/ports/storage";
 import { sha256 } from "@/core/secret";
 import { revokeAllSessions } from "@/core/session";
@@ -34,8 +33,9 @@ registerJob("accounts.export", async (payload) => {
     const fileId = uuidv7();
     await db().insertInto("files").values({ id: fileId, owner_person_id: personId, kind: "export", mime: "application/json", bytes: body.length, sha256: sha256(body), storage_key: key, scan_result: "clean" }).execute();
     await db().updateTable("data_exports").set({ state: "done", file_id: fileId, done_at: new Date() }).where("id", "=", exportId).execute();
-    const p = await db().selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow();
-    await tx((t) => queueMail(t, { to: p.email, template: "export-ready", data: { href: `/f/${fileId}` } }));
+    // on the notifications page as well as by mail (26 N-25)
+    await tx((t) => notify(t, { personId, category: "security", kind: "account.export_ready", title: "Your Pantara export is ready", body: "The file works for 7 days; download it from Settings or the mail.", href: "/settings#data",
+      mail: { template: "export-ready", data: { href: `/f/${fileId}` } } }));
   } catch (e) {
     await db().updateTable("data_exports").set({ state: "failed", error: String(e).slice(0, 500) }).where("id", "=", exportId).execute();
     throw e;
@@ -53,8 +53,7 @@ registerJob("accounts.delete", async (payload) => {
     if (why) {
       await t.updateTable("deletion_requests").set({ state: "cancelled", done_at: new Date(), report: JSON.stringify({ stopped: why }) }).where("id", "=", requestId).execute();
       await t.updateTable("persons").set({ state: "active" }).where("id", "=", personId).where("state", "=", "deletion_requested").execute();
-      const p = await t.selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow();
-      await queueMail(t, { to: p.email, template: "deletion-stopped", data: { why } });
+      await notify(t, { personId, category: "security", kind: "account.deletion_stopped", title: "Your Pantara account did not close", body: why, href: "/settings#data", mail: { template: "deletion-stopped", data: { why } } }); // 26 N-25
       return;
     }
     await t.updateTable("deletion_requests").set({ state: "running" }).where("id", "=", requestId).execute();

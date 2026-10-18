@@ -88,7 +88,12 @@ export const recordPayout = defineAct({
     }
     await audit(tx, actor, "money.recordPayout", "payout", p.id, input.reference, { state: input.state, amount: p.amount.toString() });
     const ev = await emit({ name: `payout.${input.state}`, subjectType: "company", subjectId: p.company_id, data: { payoutId: p.id, reference: input.reference } });
-    await notifyCompany(tx, p.company_id, { category: "money", kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
+    // plain sentences, never the raw state word; a failure says the money stays on the balance (26 N-19)
+    const amount = fmt(p.amount, p.currency);
+    const said = input.state === "settled" ? { title: `Your payout of ${amount} was paid out`, body: `Reference ${input.reference}.` }
+      : input.state === "failed" ? { title: `Your payout of ${amount} did not go through`, body: `${input.reference.replace(/[.!?]+$/, "")}. The money stays on your balance; check your payout details and ask again.` }
+      : { title: `Your payout of ${amount} was sent`, body: `Reference ${input.reference}. It reaches your account on the bank's or the network's own time.` };
+    await notifyCompany(tx, p.company_id, { category: "money", kind: `payout.${input.state}`, ...said, href: "/money?tab=payouts#payouts", eventId: ev.id });
     return did(`Payout ${input.state}.`, { href: "/ops/money" });
   },
 });

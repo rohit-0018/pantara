@@ -53,7 +53,7 @@ export const reply = defineAct({
     await tx.insertInto("posts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, parent_id: root }).execute();
     await tx.updateTable("posts").set((eb) => ({ reply_count: eb("reply_count", "+", 1) })).where("id", "=", root).execute();
     await emit({ name: "post.replied", subjectType: "post", subjectId: root, data: { replyId: id } });
-    if (parent.company_id !== actor.companyId) await notifyCompany(tx, parent.company_id, { category: "messages", kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}` });
+    if (parent.company_id !== actor.companyId) await notifyCompany(tx, parent.company_id, { category: "messages", kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}`, names: [actor.companyName], quoted: true, grouped: true });
     return did("Replied.", { href: `/wire/${root}`, shows: { postId: id } });
   },
 });
@@ -112,7 +112,7 @@ export const offer = defineAct({
     const id = uuidv7();
     await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body: input.body }).execute();
     await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id } });
-    await notifyCompany(tx, p.company_id, { category: "messages", kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}` });
+    await notifyCompany(tx, p.company_id, { category: "jobs" /* an offer of work (26 N-21) */, kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}`, names: [actor.companyName], quoted: true });
     return did(`Your offer on ${job.code} reached the poster as a request.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
   },
 });

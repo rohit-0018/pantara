@@ -31,6 +31,7 @@ async function ensureHold(e: Emitted, tx: Tx) {
     }
     return;
   }
+  if (BigInt(job.price) <= 0n) return; // nothing to fund: no hold and no "Fund £0" notice (26 N-20)
   const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.features").where("companies.id", "=", job.company_id).executeTakeFirst();
   const feeBps = Number((plan?.features as { fee_bps?: number } | undefined)?.fee_bps ?? 250);
   const id = uuidv7();

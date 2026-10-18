@@ -17,7 +17,7 @@ export const offer = defineAct({
     if (input.toCompanyId === actor.companyId) throw new Refused("You cannot vouch for your own company.", "self");
     const to = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
     if (!to || to.state !== "active") throw new Refused("That company cannot receive a vouch right now; its account is paused until an operator lifts that.", "bad-company");
-    const field = await tx.selectFrom("fields").select("id").where("id", "=", input.fieldId).executeTakeFirst();
+    const field = await tx.selectFrom("fields").select(["id", "name"]).where("id", "=", input.fieldId).executeTakeFirst();
     if (!field) throw new Refused(`"${input.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
     // offers to different companies at once must not both read the count under the ceiling: the offering company is locked first,
     // then the unordered pair, always in that order so two companies offering each other cannot deadlock (gap P1-7, P1-5)
@@ -45,7 +45,7 @@ export const offer = defineAct({
     const requestId = uuidv7();
     await tx.insertInto("requests").values({ id: requestId, kind: "vouch", from_company_id: actor.companyId!, to_company_id: to.id, subject_type: "vouch", subject_id: id }).execute();
     const ev = await emit({ name: "vouch.offered", subjectType: "vouch", subjectId: id, data: { toCompanyId: to.id, fieldId: input.fieldId, year: input.year } });
-    await notifyCompany(tx, to.id, { category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: "Confirm it and it shows on both records; ignore it and they are never told.", href: `/inbox/requests#${requestId}`, eventId: ev.id });
+    await notifyCompany(tx, to.id, { category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: `For ${field.name}, ${input.year}. Confirm it and it shows on both records; ignore it and they are never told.`, names: [actor.companyName], href: `/inbox/requests#${requestId}`, eventId: ev.id }); // which field and year: the whole content of a vouch (26 N-30)
     return did(`Offered. ${to.name} sees one request; nothing shows anywhere until they confirm.`, { shows: { vouchId: id } });
   },
 });
@@ -73,7 +73,7 @@ export const confirm = defineAct({
     }
     await tx.updateTable("requests").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).execute();
     const ev = await emit({ name: "vouch.confirmed", subjectType: "vouch", subjectId: v.id, data: { fromCompanyId: v.from_company_id, toCompanyId: v.to_company_id, fieldId: v.field_id } });
-    await notifyCompany(tx, v.from_company_id, { category: "vouches", kind: "vouch.confirmed", title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: actor.companyHandle ? `/record/${actor.companyHandle}` : "/inbox/requests", eventId: ev.id }); // never /record/null (review 23 R-6)
+    await notifyCompany(tx, v.from_company_id, { category: "vouches", kind: "vouch.confirmed", names: [actor.companyName], title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: actor.companyHandle ? `/record/${actor.companyHandle}` : "/inbox/requests", eventId: ev.id }); // never /record/null (review 23 R-6)
     return did("Confirmed. It shows on both records, drawn dotted on the network. It does not move the score.", { href: "/inbox/requests" });
   },
 });

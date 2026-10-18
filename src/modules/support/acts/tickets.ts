@@ -1,5 +1,6 @@
 // support.openTicket / reply / close — SPEC §Help and support · 2, 3, 4, U1, U2
 import "../mail";
+import { notify } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -38,9 +39,12 @@ export const reply = defineAct({
     const t = await tx.selectFrom("support_tickets").selectAll().where("id", "=", input.ticketId).forUpdate().executeTakeFirst();
     if (!t) throw new Refused("No such ticket.", "not-found");
     await tx.updateTable("support_tickets").set({ state: input.close ? "closed" : "answered" }).where("id", "=", t.id).execute();
-    await queueMail(tx, { to: t.email, template: "ticket-answer", data: { reference: t.reference, subject: t.subject, body: input.body } });
     await audit(tx, actor, "support.reply", "ticket", t.id, null, { reference: t.reference, closed: !!input.close });
-    await emit({ name: "ticket.answered", subjectType: "ticket", subjectId: t.id, data: { reference: t.reference, body: input.body } });
+    const ev = await emit({ name: "ticket.answered", subjectType: "ticket", subjectId: t.id, data: { reference: t.reference, body: input.body } });
+    const mail = { to: t.email, template: "ticket-answer", data: { reference: t.reference, subject: t.subject, body: input.body } };
+    // a member's answer also stands on their notifications page (26 N-25); a signed-out sender gets the mail alone
+    if (t.person_id) await notify(tx, { personId: t.person_id, category: "security", kind: "ticket.answered", title: `Support answered ${t.reference}`, body: "The answer is on Help, under your requests, and in your mail.", href: "/help#yours", eventId: ev.id, mail });
+    else await queueMail(tx, mail);
     return did(`Answered ${t.reference}${input.close ? " and closed it" : ""}.`, { href: "/ops/tickets" });
   },
 });

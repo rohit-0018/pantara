@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { sql } from "kysely";
 import { fmtDate } from "@/core/when";
+import { notify } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -49,8 +50,11 @@ export const requestDeletion = defineAct({
     await tx.insertInto("deletion_requests").values({ id, person_id: actor.personId, scheduled_for: when }).execute();
     await tx.updateTable("persons").set({ state: "deletion_requested" }).where("id", "=", actor.personId).execute();
     await enqueue("accounts.delete", { requestId: id, personId: actor.personId }, { tx, runAt: when });
-    await queueMail(tx, { to: p.email, template: "deletion-scheduled", data: { when: when.toISOString().slice(0, 10), closes: closes.join(", ") } });
-    await emit({ name: "deletion.requested", subjectType: "person", subjectId: actor.personId, data: { scheduledFor: when.toISOString() } });
+    const ev = await emit({ name: "deletion.requested", subjectType: "person", subjectId: actor.personId, data: { scheduledFor: when.toISOString() } });
+    // through the one path, so it stands on the notifications page too (26 N-25); the date in the person's own zone and format (26 N-17)
+    const day = fmtDate(when, actor.settings);
+    await notify(tx, { personId: actor.personId, category: "security", kind: "account.deletion_scheduled", title: `Your Pantara account closes on ${day}`, body: "Sign in before then and cancel from Settings if you change your mind.", href: "/settings#data", eventId: ev.id,
+      mail: { to: p.email, template: "deletion-scheduled", data: { when: day, closes: closes.join(", ") } } });
     return did(`Your account closes on ${fmtDate(when, actor.settings)}. Completed work stays on the record; everything personal is removed${closes.length ? `, and ${closes.join(", ")} closes with it` : ""}. Sign in before then to cancel.`, { href: "/settings#data" });
   },
 });

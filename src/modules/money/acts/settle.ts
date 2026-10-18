@@ -18,7 +18,7 @@ type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: R
 
 async function lockHold(tx: Tx, holdId: string) {
   await lockJobOfHold(tx, holdId); // job, then hold: the order job acts take them in, so a release and a job act never deadlock (24 L-15)
-  const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.state as job_state", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
+  const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.title", "jobs.state as job_state", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
   if (!h) throw new Refused("No such hold.", "not-found");
   return h;
 }
@@ -84,8 +84,8 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
     const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
     await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   }
-  await notifyCompany(tx, payee, { category: "money", kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
-  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
+  await notifyCompany(tx, payee, { category: "money", kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours · ${h.title.slice(0, 30)}`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "job.paid", title: `${h.code} settled · ${h.title.slice(0, 40)}`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
   if (actorPersonId === null) return h;
   return h;
 }
@@ -162,8 +162,16 @@ export const decideDispute = defineAct({
     }
     await audit(tx, actor, "money.decideDispute", "hold", h.id, input.reason, { decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null });
     const ev = await emit({ name: "dispute.decided", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null, reason: input.reason } });
-    for (const c of [h.payer_company_id, h.payee_company_id ?? h.holder_company_id].filter((x): x is string => !!x)) {
-      await notifyCompany(tx, c, { category: "money", kind: "dispute.decided", title: `${h.code}: the dispute was decided (${input.decision})`, body: input.reason, href: `/jobs/${h.code}`, eventId: ev.id });
+    // what the decision means in money, never the raw enum (26 N-19)
+    const payee = h.payee_company_id ?? h.holder_company_id;
+    const names = await tx.selectFrom("companies").select(["id", "name"]).where("id", "in", [h.payer_company_id, ...(payee ? [payee] : [])]).execute();
+    const nameOf = (id: string | null) => names.find((n) => n.id === id)?.name ?? "the other side";
+    const toPayee = input.decision === "release" ? amount : input.decision === "split" ? input.payeeMinor! : 0n;
+    const outcome = input.decision === "release" ? `${fmt(amount, h.currency)} goes to ${nameOf(payee)}`
+      : input.decision === "refund" ? `${fmt(amount, h.currency)} goes back to ${nameOf(h.payer_company_id)}`
+      : `${fmt(toPayee, h.currency)} goes to ${nameOf(payee)} and ${fmt(amount - toPayee, h.currency)} back to ${nameOf(h.payer_company_id)}`;
+    for (const c of [h.payer_company_id, payee].filter((x): x is string => !!x)) {
+      await notifyCompany(tx, c, { category: "money", kind: "dispute.decided", title: `${h.code}: the dispute was decided`, body: `${outcome}. The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${h.code}`, eventId: ev.id });
     }
     return did(`Decided: ${input.decision}. Both parties are told why.`, { href: "/ops/money" });
   },

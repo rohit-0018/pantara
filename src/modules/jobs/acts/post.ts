@@ -6,7 +6,7 @@ import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { closeHandOns } from "./move";
+import { closeHandOns, closeWaiting } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
@@ -75,7 +75,7 @@ export const post = defineAct({
     if (direct) {
       await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
       const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
-      await notifyCompany(tx, direct.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
+      await notifyCompany(tx, direct.id, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
     }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.paymentTerms.hold } });
@@ -169,14 +169,15 @@ export const withdraw = defineAct({
   input: WithdrawInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    const job = await tx.selectFrom("jobs").select(["id", "code", "company_id", "holder_company_id", "state"]).where("id", "=", input.jobId).forUpdate().executeTakeFirst();
+    const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id", "state"]).where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open") throw new Refused(job.holder_company_id ? "Somebody holds this job. Ask them to hand it back, or raise it in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be withdrawn.`, "not-open");
     await tx.updateTable("jobs").set({ state: "withdrawn", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
-    await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").execute();
     await closeHandOns(tx, job, "The poster withdrew the job."); // none should be open on an open job; nothing is left waiting if one is (review 23 R-2)
-    await emit({ name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason } });
+    const ev = await emit({ name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason } });
+    // whoever was invited to it, or waits on a counter-offer, hears it is gone (26 N-13)
+    await closeWaiting(tx, job, { kind: "job.withdrawn", title: `${job.code} was withdrawn · ${job.title.slice(0, 40)}`, body: `The reason given: ${input.reason.replace(/[.!?]+$/, "")}. Your invitation or offer on it is closed.`, eventId: ev.id });
     return did("Withdrawn. The job stays readable with the reason on it; re-post it any time.", { href: `/jobs/${job.code}` });
   },
 });
