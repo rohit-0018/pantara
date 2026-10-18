@@ -5,7 +5,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { takeFile } from "@/core/files";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
 
 /** "under 1 KB", "640 KB", "2.4 MB": a small file was reported as "0 KB" (walkthrough B2). */
@@ -83,10 +83,10 @@ export const confirmLicence = defineAct({
       throw e;
     }
     const ev = await emit({ name: "licence.confirmed", subjectType: "company", subjectId: l.company_id, data: { licenceId: l.id, kind: l.kind, byPersonId: actor.personId } });
-    const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", l.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
-    // named the way the record names them; never their email address, which would also land in the mail's subject (walkthrough B23)
+    // named the way the record names them; never their email address, which would also land in the mail's subject (walkthrough B23).
+    // Owners and managers, as every other company notice (26 N-22), under the record's own category (26 N-9)
     const who = confirmerWords(actor.personName, actor.companyName) ?? "A verified member";
-    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${who} confirmed your ${l.kind.toUpperCase()} licence`, href: `/record/${l.handle}#licences`, eventId: ev.id });
+    await notifyCompany(tx, l.company_id, { category: "records", kind: "licence.confirmed", title: `${who} confirmed your ${l.kind.toUpperCase()} licence`, href: `/record/${l.handle}#licences`, names: [actor.personName, actor.companyName], eventId: ev.id });
     return did(`Confirmed. ${l.name}'s record names you as the confirmer.`, { href: `/record` });
   },
 });

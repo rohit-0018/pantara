@@ -6,6 +6,7 @@ import { queueMail } from "@/core/ports/mailer";
 import { storage } from "@/core/ports/storage";
 import { sha256 } from "@/core/secret";
 import { revokeAllSessions } from "@/core/session";
+import { notify } from "@/core/notify";
 import { closingPlan, closingBlocked } from "./closing";
 import "./mail";
 
@@ -82,5 +83,22 @@ registerJob("accounts.delete", async (payload) => {
       removed: ["email", "name", "bio", "password", "2fa", "sessions", "notifications", "social links"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
+  });
+});
+
+/** terms.announce — "be told when the terms change, and accept the new version" (SPEC §Terms; 26 N-7). Publishing a version is inserting its
+ *  row; this finds a material version not yet announced, claims it, and tells every active person once, by mail too, with the link to accept. */
+registerJob("terms.announce", async () => {
+  await tx(async (t) => {
+    const fresh = await t.updateTable("terms_versions").set({ announced_at: new Date() }).where("announced_at", "is", null).where("material", "=", true)
+      .returning(["id", "kind", "version"]).execute();
+    // a wording change (not material) needs no acceptance and is not announced; it is marked so it is never looked at again
+    await t.updateTable("terms_versions").set({ announced_at: new Date() }).where("announced_at", "is", null).execute();
+    if (!fresh.length) return;
+    const people = await t.selectFrom("persons").select("id").where("state", "=", "active").where("verified_at", "is not", null).execute();
+    const what = fresh.map((v) => `${v.kind === "terms" ? "the terms" : "the data policy"} (version ${v.version})`).join(" and ");
+    for (const p of people) {
+      await notify(t, { personId: p.id, category: "security", kind: "terms.changed", title: `Pantara changed ${what}`, body: "Read what changed and accept it; until you do, you can read everything but not act.", href: "/promises" });
+    }
   });
 });

@@ -3,7 +3,7 @@ import { defineAct, did, type ActContext } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { audit } from "@/core/audit";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { MemberStateInput } from "../schema";
 
 export type MemberState = "active" | "restricted" | "suspended" | "removed";
@@ -20,6 +20,13 @@ const TOLD: Record<string, string> = {
   restricted: "Your company is restricted",
   suspended: "Your company is suspended",
   removed: "Your company was removed",
+};
+
+/** What each state stops, said with the notice (26 N-10). */
+export const SAYS: Record<string, string> = {
+  restricted: "While it is restricted it can finish and be paid for work it holds, but cannot post jobs or Wire posts. You can appeal from Help.",
+  suspended: "While it is suspended nobody can act as it. You can appeal from Help.",
+  removed: "It no longer lists or acts. You can appeal from Help.",
 };
 
 /** The one path a company changes state by: the row and its reason, its sessions, the audit row, the event and the owners told.
@@ -44,10 +51,8 @@ export async function changeMemberState(
   }
   await audit(tx, actor, "admin.setMemberState", "company", co.id, reason, { from: co.state, to: state, ...data });
   const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: state, reason } });
-  const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const o of owners) {
-    await notify(tx, { personId: o.person_id, companyId: co.id, category: "security", kind: `company.${state}`, title: TOLD[state]!, body: reason, href: "/help#appeal", eventId: ev.id });
-  }
+  // the appeal of this company, wherever it sits on Help for someone on several (26 N-27); the reason is the operator's sentence to the member
+  await notifyCompany(tx, co.id, { category: "security", kind: `company.${state}`, title: `${TOLD[state]!}: ${co.name}`, body: `${reason.replace(/[.!?]+$/, "")}.${SAYS[state] ? ` ${SAYS[state]}` : ""}`, href: `/help?for=${co.id}#appeal-${co.id}`, names: [co.name], eventId: ev.id });
   return { name: co.name, from: co.state };
 }
 

@@ -9,6 +9,7 @@ import { sha256 } from "@/core/secret";
 import { within } from "@/core/rate";
 import { queueMail } from "@/core/ports/mailer";
 import { revokeCompanySessions, type Role } from "@/core/session";
+import { notify, notifyCompany } from "@/core/notify";
 import { InviteMemberInput, WithdrawInviteInput, AcceptInviteInput, ChangeRoleInput, RemoveMemberInput, TransferOwnershipInput } from "../schema";
 
 export const inviteMember = defineAct({
@@ -68,7 +69,12 @@ export const acceptInvite = defineAct({
     await tx.updateTable("member_invites").set({ accepted_at: new Date() }).where("id", "=", inv.id).execute();
     await tx.updateTable("sessions").set({ company_id: inv.company_id }).where("id", "=", actor.sessionId).execute();
     const company = await tx.selectFrom("companies").select("name").where("id", "=", inv.company_id).executeTakeFirstOrThrow();
-    await emit({ name: "member.joined", subjectType: "company", subjectId: inv.company_id, data: { personId: actor.personId, role: inv.role } });
+    const ev = await emit({ name: "member.joined", subjectType: "company", subjectId: inv.company_id, data: { personId: actor.personId, role: inv.role } });
+    // the owners, and the person who invited them, hear who is on the account now (26 N-6)
+    const joined = { category: "security" as const, kind: "member.joined", title: `${actor.personName ?? actor.email} joined ${company.name} as ${inv.role}`, body: "They accepted the invitation. Change their role or remove them from Settings.", href: "/settings#people", names: [actor.personName, company.name], eventId: ev.id };
+    await notifyCompany(tx, inv.company_id, joined, { roles: ["owner"], except: actor.personId });
+    const inviter = await tx.selectFrom("memberships").select("role").where("company_id", "=", inv.company_id).where("person_id", "=", inv.invited_by).where("removed_at", "is", null).executeTakeFirst();
+    if (inviter && inviter.role !== "owner" && inv.invited_by !== actor.personId) await notify(tx, { ...joined, personId: inv.invited_by, companyId: inv.company_id });
     return did(`You are on ${company.name} as ${inv.role}.`, { href: "/" });
   },
 });
@@ -88,7 +94,9 @@ export const changeRole = defineAct({
       if (String(e).includes("last_owner")) throw new Refused("A company must keep at least one owner. Make somebody else an owner first.", "last-owner");
       throw e;
     }
-    await emit({ name: "member.role_changed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id, from: m.role, to: input.role } });
+    const ev = await emit({ name: "member.role_changed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id, from: m.role, to: input.role } });
+    // the person whose access changed is told, by mail too (26 N-6)
+    if (m.person_id !== actor.personId) await notify(tx, { personId: m.person_id, companyId: actor.companyId, category: "security", kind: "member.role_changed", title: `Your role on ${actor.companyName ?? "a company"} is ${input.role} now`, body: `It was ${m.role}. ${actor.personName ?? "An owner"} changed it.`, href: "/settings#companies", names: [actor.companyName, actor.personName], eventId: ev.id });
     // a clear result, naming who and what the role now lets them do (25 T-27)
     const who = m.person_id === actor.personId ? "You are" : `${(await tx.selectFrom("persons").select(["name", "email"]).where("id", "=", m.person_id).executeTakeFirst().then((p) => p?.name ?? p?.email)) ?? "They"} is`;
     const can = ({ owner: "can do anything on the account", manager: "can post, accept and message, not change who is on the account", viewer: "can read, not post, accept or message" } as Record<string, string>)[input.role] ?? "";
@@ -111,7 +119,9 @@ export const removeMember = defineAct({
       throw e;
     }
     await revokeCompanySessions(tx, m.person_id, actor.companyId!, "removed from the company");
-    await emit({ name: "member.removed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id } });
+    const ev = await emit({ name: "member.removed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id } });
+    // their access just ended, so the notice is personal (no company): a removed member's company notices are hidden (24 E-2) (26 N-6)
+    if (m.person_id !== actor.personId) await notify(tx, { personId: m.person_id, companyId: null, category: "security", kind: "member.removed", title: `You were removed from ${actor.companyName ?? "a company"} on Pantara`, body: "You can no longer act as it or read its pages. Your account and your other companies are untouched.", href: "/settings#companies", names: [actor.companyName], eventId: ev.id });
     return did("Removed. Their access to this company ended now; their other companies are untouched.", { href: "/settings#people" });
   },
 });
@@ -127,7 +137,11 @@ export const transferOwnership = defineAct({
     if (!target) throw new Refused("That person is not on the account.", "not-member");
     await tx.updateTable("memberships").set({ role: "owner" }).where("id", "=", target.id).execute();
     await tx.updateTable("memberships").set({ role: "manager" }).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).execute();
-    await emit({ name: "ownership.transferred", subjectType: "company", subjectId: actor.companyId!, data: { from: actor.personId, to: input.personId } });
+    const ev = await emit({ name: "ownership.transferred", subjectType: "company", subjectId: actor.companyId!, data: { from: actor.personId, to: input.personId } });
+    // both sides of a handover hear it by mail: the old owner too, since a taken session could hand a company away (26 N-6)
+    const co = actor.companyName ?? "the company";
+    await notify(tx, { personId: input.personId, companyId: actor.companyId, category: "security", kind: "ownership.received", title: `You own ${co} now`, body: `${actor.personName ?? "The owner"} handed it to you and is a manager now.`, href: "/settings#people", names: [actor.companyName, actor.personName], eventId: ev.id });
+    await notify(tx, { personId: actor.personId, companyId: actor.companyId, category: "security", kind: "ownership.handed", title: `You handed ${co} to another owner`, body: "You are a manager now. If that was not you, reach support from Help right away.", href: "/settings#people", names: [actor.companyName], eventId: ev.id });
     return did("Ownership handed over. You are a manager now.");
   },
 });

@@ -19,6 +19,8 @@ registerJob("prices.snapshot", async () => {
 
 /** Alerts per step; the queue's cursor carries the rest (24 L-14). */
 export const ALERT_BATCH = 200;
+/** An alert's metric in the Prices page's words (26 N-8). */
+export const METRIC_WORDS: Record<string, string> = { p50: "The median price", p25: "The lower quartile price", p75: "The upper quartile price" };
 
 registerJob("alerts.evaluate", async (_payload, { cursor }) => {
   const after = typeof cursor === "string" ? cursor : null;
@@ -40,7 +42,9 @@ registerJob("alerts.evaluate", async (_payload, { cursor }) => {
         .where((eb) => (a.last_value === null ? eb("last_value", "is", null) : eb("last_value", "=", a.last_value))).executeTakeFirst();
       if (crossed && !wasCrossed && Number(won.numUpdatedRows)) {
         const f = await t.selectFrom("fields").select("name").where("id", "=", a.field_id).executeTakeFirstOrThrow();
-        await notify(t, { personId: a.person_id, companyId: a.company_id, category: "system", kind: "price.alert", title: `${f.name} ${a.metric} is ${fmt(value, a.currency)}, ${a.direction} your ${fmt(threshold, a.currency)}`, href: `/prices?field=${a.field_id}` });
+        // the Prices page's own words, not p50/p25/p75, and its link keeps the alert's currency so the page shows the same figure (26 N-8)
+        const what = METRIC_WORDS[a.metric] ?? "The price";
+        await notify(t, { personId: a.person_id, companyId: a.company_id, category: "prices", kind: "price.alert", title: `${what} for ${f.name} is now ${fmt(value, a.currency)}, ${a.direction} the ${fmt(threshold, a.currency)} you set`, href: `/prices?field=${a.field_id}&currency=${a.currency}` });
       }
     });
   }

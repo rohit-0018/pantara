@@ -21,7 +21,7 @@ for (const c of CUT_TEMPLATES) {
     .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }).where("cut_templates.source", "=", "platform")).execute();
 }
 for (const t of [TERMS_V1, DATA_POLICY_V1]) {
-  await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material })
+  await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material, announced_at: new Date() /* the first version is accepted at Join, never announced (26 N-7) */ })
     .onConflict((oc) => oc.columns(["kind", "version"]).doUpdateSet({ body_md: t.body_md })).execute();
 }
 // cron hours are Europe/London wall-clock time (src/core/jobs.ts due(), 24 L-25)
@@ -37,6 +37,7 @@ const schedules = [
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
+  { name: "terms.announce", cron: "*/15 * * * *", kind: "terms.announce" }, // a newly published material version is told to everyone once (26 N-7)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)

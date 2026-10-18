@@ -181,6 +181,7 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
         </section>
       )}
       {/* open when there is something to appeal; otherwise one line, not an empty form */}
+      {anchor !== `appeal-${co.id}` && <span id={`appeal-${co.id}`} aria-hidden className="block scroll-mt-20" /> /* a notice links each company's appeal by its id, whatever its place on the page (26 N-27) */}
       {co.elsewhere ? <p id={anchor} className="rounded-[20px] bg-surface px-5 py-4 text-[13.5px] text-ink-2">To appeal anything for {co.name}, switch to it first; this page acts as {actor.companyName ?? "your current company"}.</p> : <details id={anchor} open={against || !!appealing || (!co.suspended && actor.companyState === "restricted") || co.suspended} className="group rounded-[20px] bg-surface px-5 py-4">
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3">
           <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision{named && !co.suspended && <> · {co.name}</>}</span><span className="block text-[13px] text-ink-2">{co.suspended ? `${co.name} is suspended. Appeal it here; an upheld appeal lifts the suspension, and you see where it has got to above.` : "A restriction, a suspension, a removed post or a dismissed report against your company can be appealed; you see where it has got to above."}</span></span>

@@ -29,7 +29,7 @@ async function alertOperators(code: string, route: string, message: string) {
   if (!ops.length) return;
   await tx(async (t) => {
     for (const op of ops) {
-      await notify(t, { personId: op.id, category: "system", kind: "fault.new", title: `New fault ${code}`, body: `${route}: ${message.slice(0, 200)}`, href: `/ops/faults?code=${code}` });
+      await notify(t, { personId: op.id, category: "ops", kind: "fault.new", title: `New fault ${code}`, body: `${route}: ${message.slice(0, 200)}`, href: `/ops/faults?code=${code}` });
     }
   });
 }
