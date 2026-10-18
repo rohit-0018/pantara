@@ -23,6 +23,8 @@ export const subscribe = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "company.plan", null);
+    // one press at a time per company: two at once made two pending changes with two references, both activatable (27 M-8; 0042 backstops)
+    await sql`select pg_advisory_xact_lock(hashtext(${`plan:${actor.companyId!}`}))`.execute(tx);
     const plan = await tx.selectFrom("plans").selectAll().where("code", "=", input.plan).executeTakeFirstOrThrow();
     const current = await tx.selectFrom("companies").select("plan").where("id", "=", actor.companyId!).executeTakeFirstOrThrow();
     if (current.plan === plan.code) throw new Refused(`You are already on ${plan.name}.`, "same-plan");
@@ -41,8 +43,20 @@ export const subscribe = defineAct({
       await emit({ name: "plan.changed", subjectType: "company", subjectId: actor.companyId!, data: { to: "standard" } });
       return did("Back on Standard from the next request; nothing is charged.", { href: "/premium" });
     }
-    const pending = await tx.selectFrom("subscriptions").select("id").where("company_id", "=", actor.companyId!).where("state", "=", "pending").executeTakeFirst();
-    if (pending) throw new Refused("A plan change is already waiting to be confirmed.", "pending");
+    const pending = await tx.selectFrom("subscriptions").selectAll().where("company_id", "=", actor.companyId!).where("state", "=", "pending").executeTakeFirst();
+    if (pending) {
+      const waiting = `${pending.plan_code.charAt(0).toUpperCase()}${pending.plan_code.slice(1)}`;
+      if (pending.plan_code !== plan.code) throw new Refused(`A change to ${waiting} is already waiting for its payment. Withdraw it on this page first, then choose ${plan.name}.`, "pending");
+      // the same plan pressed again (a double click, two tabs): the change already waiting is handed back, never a second beside it (27 M-8)
+      const port = rail(pending.rail);
+      if (pending.rail_ref && port.checkout) {
+        const open = await port.checkout(pending.rail_ref).catch(() => null);
+        if (open?.open && open.href) return did("Taking you to the payment page you opened before.", { href: open.href, shows: { subscriptionId: pending.id } });
+      }
+      const bank = pending.rail === "manual" ? await platformText("bank_details", tx) : null;
+      const where = pending.rail === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.") : " If its payment page has closed, withdraw it on this page and choose the plan again.";
+      return did(`Your change to ${plan.name} is already waiting for its payment${pending.rail_ref ? `, reference ${pending.rail_ref}` : ""}.${where} The plan starts when the payment is confirmed.`, { href: "/premium", shows: { subscriptionId: pending.id, reference: pending.rail_ref ?? null, bank, already: true } });
+    }
     const id = uuidv7();
     const which = env().RAIL_FIAT;
     const r = await rail(which).createHold({ id, amount: BigInt(plan.monthly_minor), currency: plan.currency, jobCode: `PLAN-${plan.code.toUpperCase()}`, payerCompanyId: actor.companyId!, payeeCompanyId: null, railRef: null }, { returnUrl: `${env().APP_URL}/premium`, payerEmail: actor.email });
