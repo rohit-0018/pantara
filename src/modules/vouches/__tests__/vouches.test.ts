@@ -3,7 +3,7 @@ import { db } from "@/core/db/client";
 import "../events";
 import "@/modules/records/events";
 import { offer, confirm, ignore, withdraw } from "../acts/vouch";
-import { vouchesOn, vouchesBy, pairVouch } from "../queries";
+import { vouchesOn, vouchesBy, pairVouch, vouchBetween } from "../queries";
 import { MONTHLY_CEILING } from "../schema";
 import { computeScore } from "@/modules/records/score";
 import { recordFor } from "@/modules/records/queries";
@@ -128,5 +128,25 @@ describe("vouches", () => {
     expect(race.filter((r) => r.ok).length).toBe(1);
     expect(race.filter((r) => !r.ok).map((r) => (r as { code: string }).code)).toEqual(["ceiling", "ceiling", "ceiling"]);
     expect((await db().selectFrom("vouches").select("id").where("from_company_id", "=", a.co.id).execute()).length).toBe(MONTHLY_CEILING);
+  });
+});
+
+describe("a vouch seen from the other company's record (26 C-18)", () => {
+  it("says who vouches for whom, either way round, instead of offering a second; the network lists the other company once", async () => {
+    await fields();
+    const a = await company(); const b = await company();
+    expect(await vouchBetween(a.co.id, b.co.id)).toBeNull();
+    const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect(await vouchBetween(a.co.id, b.co.id)).toEqual({ id: v.vouchId, mine: true, state: "offered" });
+    expect(await vouchBetween(b.co.id, a.co.id)).toEqual({ id: v.vouchId, mine: false, state: "offered" });
+    shows(await confirm({ vouchId: v.vouchId }, { actor: b.actor }));
+    expect(await vouchBetween(b.co.id, a.co.id)).toMatchObject({ mine: false, state: "confirmed" });
+    // a vouched company that reach also finds two steps out over jobs is drawn once on the map
+    const { layoutMap } = await import("@/modules/network/network-queries");
+    const me = { id: a.co.id, handle: "a", name: "A" };
+    const m = layoutMap(me, [{ id: "x", handle: "x", name: "X", kind: "solid", fields: [], jobs: 1 }, { id: b.co.id, handle: "b", name: "B", kind: "dotted", fields: [], jobs: 0 }],
+      [{ id: "x", handle: "x", name: "X", hops: 1, via: null }, { id: b.co.id, handle: "b", name: "B", hops: 2, via: "x" }], () => "#000");
+    expect(m.nodes.filter((n) => n.id === b.co.id)).toHaveLength(1);
+    expect(m.total).toBe(2);
   });
 });

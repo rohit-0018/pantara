@@ -20,7 +20,8 @@ import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { reportCompanyAction } from "@/app/_actions/moderation";
 import { fieldCatalogue } from "@/modules/public/queries";
-import { vouchesBy } from "@/modules/vouches/queries";
+import { vouchesBy, vouchBetween } from "@/modules/vouches/queries";
+import { withdrawVouchAction } from "@/app/_actions/vouches";
 import type { Metadata } from "next";
 import { readParams } from "@/core/params";
 
@@ -61,13 +62,17 @@ export default async function Record({ params, searchParams }: { params: Promise
     fieldCatalogue(),
     self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
   ]);
+  const between = !self && actor?.companyId && !previewAs ? await vouchBetween(actor.companyId, c.id) : null;
   // eslint-disable-next-line react-hooks/purity -- a credential's validity at the moment the page was drawn
   const now = Date.now();
   const validCreds = creds ? creds.filter((k) => !k.revoked_at && (!k.expires_at || new Date(k.expires_at).getTime() > now)).length : null;
   const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
   const acts = !self && actor?.companyId && !previewAs ? (
     <div className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-3 text-ink">
-      <div className="flex gap-3 flex-wrap items-end"><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /><ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
+      <div className="flex gap-3 flex-wrap items-end">{between ? (
+        <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : between.state === "confirmed" ? `${c.name} vouches for you; you confirmed it.` : `${c.name} offered you a vouch; it waits in your requests.`}</span>
+          {(between.mine || between.state === "confirmed") && <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} confirm="Withdraw it? It comes off both records, and the same pair can vouch again after 30 days."><input type="hidden" name="vouchId" value={between.id} /></ActForm>}</div>
+      ) : <OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} />}<ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
       <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
     </div>
   ) : !actor && !previewAs ? (

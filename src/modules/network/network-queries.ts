@@ -71,7 +71,8 @@ export function layoutMap(me: { id: string; handle: string; name: string }, edge
     nodes.push({ id: e.id, handle: e.handle, name: e.name, ring: 1, x: Math.cos(a) * R[1]!, y: Math.sin(a) * R[1]!, kind: e.kind, hue: hueOf(e.fields[0]), parent: me.id, jobs: e.jobs });
   });
   for (const hop of [2, 3]) {
-    const ring = within.filter((w) => w.hops === hop && w.via && angle.has(w.via));
+    // a company already on the map (a vouch at ring 1 that reach also finds two steps out over jobs) is drawn once (26 C-18)
+    const ring = within.filter((w) => w.hops === hop && w.via && angle.has(w.via) && !angle.has(w.id));
     const room = Math.max(0, cap - nodes.length);
     const take = ring.slice(0, room);
     const byParent = new Map<string, typeof take>();
@@ -88,8 +89,9 @@ export function layoutMap(me: { id: string; handle: string; name: string }, edge
     }
   }
   const drawn = nodes.length - 1;
-  const total = first.length + within.filter((w) => w.hops > 1).length;
-  return { nodes, undrawn: Math.max(0, edges.length + within.filter((w) => w.hops > 1).length - drawn), total };
+  const direct = new Set(edges.map((e) => e.id)); const beyond = within.filter((w) => w.hops > 1 && !direct.has(w.id)).length;
+  const total = first.length + beyond;
+  return { nodes, undrawn: Math.max(0, edges.length + beyond - drawn), total };
 }
 
 /** How the value of your jobs spreads over the companies you worked with, in one currency; concentrated over 40% (prototype · concentration). */

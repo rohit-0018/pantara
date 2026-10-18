@@ -89,15 +89,15 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
   const shown = given.filter((g) => g.state === "confirmed" || self);
   return (
     <section className="grid gap-3">
-      <H sub="Vouches do not move the public score.">Vouches</H>
+      <H sub="A vouch is two companies both saying they worked together: one offers it, the other confirms it. Vouches do not move the public score.">Vouches</H>
       <div className="grid md:grid-cols-2 gap-3">
         <div className={card}>
-          <Label>Vouched for them</Label>
+          <Label>Vouched for by</Label>{/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
           {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
         </div>
         {shown.length > 0 && (
           <div className={card}>
-            <Label>Vouched for</Label>
+            <Label>Vouches for</Label>
             <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
           </div>
         )}
