@@ -17,6 +17,7 @@ export const PUBLIC_ROUTES = [
   "/c/",
   "/with/", // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
+  "/undo-email/", // the old address's "this wasn't me" link works signed out: the link is the proof (26 N-4)
   "/f/",
   "/api/health",
   "/api/auth/",

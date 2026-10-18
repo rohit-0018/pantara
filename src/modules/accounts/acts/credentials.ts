@@ -15,6 +15,7 @@ import { notify } from "@/core/notify";
 import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpEnableInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 import { qrSvg } from "@/core/qr";
+import { uuidv7, token as mintToken, shortRef } from "@/core/ids";
 
 async function checkPassword(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string, password: string) {
   const p = await tx.selectFrom("persons").select(["password_hash", "email"]).where("id", "=", personId).executeTakeFirstOrThrow();
@@ -32,7 +33,9 @@ export const changePassword = defineAct({
     if (isWeakPassword(input.next)) throw new Refused("That password is on the common list. Pick a longer, rarer one.", "weak-password");
     await tx.updateTable("persons").set({ password_hash: await hashPassword(input.next) }).where("id", "=", actor.personId).execute();
     await revokeAllSessions(tx, actor.personId, "password changed", actor.sessionId);
-    await emit({ name: "password.changed", subjectType: "person", subjectId: actor.personId });
+    const ev = await emit({ name: "password.changed", subjectType: "person", subjectId: actor.personId });
+    // a security notice, always mailed: someone holding a session could otherwise change the password without the owner hearing (26 N-3)
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.password_changed", title: "Your Pantara password was changed", body: "Every other device was signed out. If that was not you, reset it at /forgot and reach support from Help right away.", href: "/settings#security", eventId: ev.id });
     return did("Password changed. Every other device was signed out.", { href: "/settings#security" });
   },
 });
@@ -73,9 +76,14 @@ export const confirmEmailChange = defineAct({
     if (owner) throw new Refused("That address cannot be used for this account. Pick another.", "taken"); // taken since the code went out
     await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
     const ev = await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
+    // the old address can no longer reset the password, so its mail carries a one-time way back, kept hashed for UNDO_DAYS (26 N-4)
+    const raw = mintToken(24);
+    const revertId = uuidv7();
+    await tx.insertInto("email_reverts").values({ id: revertId, person_id: actor.personId, old_email: p.email, new_email: next, token_hash: sha256(raw), event_id: ev.id, expires_at: new Date(Date.now() + UNDO_DAYS * 86400_000) }).execute();
+    const ref = shortRef("EC", revertId);
     // the notice stands on the notifications page; its mail still goes to the old address, which is the one that must hear (gap P4-7)
-    await notify(tx, { personId: actor.personId, category: "security", kind: "security.email_changed", title: "Your Pantara address was changed", body: `The account now uses ${next}. If that was not you, reset your password right away.`, href: "/settings#account", eventId: ev.id,
-      mail: { to: p.email, template: "email-change-notice", data: { newEmail: next } } });
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.email_changed", title: "Your Pantara address was changed", body: `The account now uses ${next}. If that was not you, use the link in the mail sent to ${p.email}, or reach support from Help quoting ${ref}.`, href: "/settings#account", eventId: ev.id,
+      mail: { to: p.email, template: "email-change-notice", data: { newEmail: next, token: raw, days: UNDO_DAYS, ref } } });
     return did(`Your address is now ${next}.`, { href: "/settings#account" });
   },
 });
@@ -110,6 +118,36 @@ export const cancelEmailChange = defineAct({
     await tx.updateTable("email_codes").set({ used_at: new Date() }).where("person_id", "=", actor.personId).where("purpose", "=", "change_email").where("used_at", "is", null).execute();
     await emit({ name: "email.change_cancelled", subjectType: "person", subjectId: actor.personId });
     return did(`Change cancelled. Your address stays ${p.email}.`, { href: "/settings#account" });
+  },
+});
+
+/** How long the old address's "this wasn't me" link works (26 N-4). */
+export const UNDO_DAYS = 7;
+
+/** "This wasn't me": the one-time link mailed to the old address. It puts that address back, ends every session, stops the password (it is
+ *  set again through /forgot, which now reaches the owner), and turns off a second factor turned on in the days around the change, which
+ *  would otherwise lock the owner out of their own reset (26 N-4). Open to anybody holding the link: the link is the proof. */
+export const undoEmailChange = defineAct({
+  name: "accounts.undoEmailChange",
+  input: z.object({ token: z.string().min(16).max(200) }),
+  requires: "none",
+  async run({ input, tx, emit }) {
+    const r = await tx.selectFrom("email_reverts").selectAll().where("token_hash", "=", sha256(input.token)).forUpdate().executeTakeFirst();
+    if (!r || r.used_at) throw new Refused("That link was already used or is not right. Reach support from Help if your account is still not yours.", "gone");
+    const ref = shortRef("EC", r.id);
+    if (new Date(r.expires_at) < new Date()) throw new Refused(`That link has expired. Reach support from Help and quote ${ref}.`, "expired");
+    const other = await tx.selectFrom("persons").select("id").where("email", "=", r.old_email).where("id", "<>", r.person_id).executeTakeFirst();
+    if (other) throw new Refused(`That address is on another account now, so it cannot be put back here. Reach support from Help and quote ${ref}.`, "taken");
+    const p = await tx.selectFrom("persons").select(["totp_enabled_at"]).where("id", "=", r.person_id).executeTakeFirstOrThrow();
+    const lockedBy2fa = !!p.totp_enabled_at && new Date(p.totp_enabled_at).getTime() >= new Date(r.created_at).getTime() - UNDO_DAYS * 86400_000;
+    await tx.updateTable("persons").set({ email: r.old_email, email_pending: null, password_hash: `stopped$${r.id}`, ...(lockedBy2fa ? { totp_secret_enc: null, totp_enabled_at: null } : {}) }).where("id", "=", r.person_id).execute();
+    if (lockedBy2fa) await tx.deleteFrom("recovery_codes").where("person_id", "=", r.person_id).execute();
+    await tx.updateTable("email_reverts").set({ used_at: new Date() }).where("person_id", "=", r.person_id).where("used_at", "is", null).execute(); // every open link for it ends
+    await tx.updateTable("email_codes").set({ used_at: new Date() }).where("person_id", "=", r.person_id).where("used_at", "is", null).execute();
+    await revokeAllSessions(tx, r.person_id, "address change undone from the old address");
+    const ev = await emit({ name: "email.change_undone", subjectType: "person", subjectId: r.person_id, data: { revertId: r.id, secondFactorOff: lockedBy2fa } });
+    await notify(tx, { personId: r.person_id, category: "security", kind: "security.email_restored", title: "Your Pantara address was put back", body: `The account uses ${r.old_email} again. Every device was signed out and the password stopped; set a new one from /forgot.${lockedBy2fa ? " The second factor turned on near the change is off." : ""}`, href: "/settings#security", eventId: ev.id });
+    return did(`Done. The account uses ${r.old_email} again and every device is signed out. Set a new password now: a reset code goes to that address.`, { href: "/forgot" });
   },
 });
 

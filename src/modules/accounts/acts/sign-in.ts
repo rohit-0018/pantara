@@ -11,6 +11,8 @@ import { within, peek, record } from "@/core/rate";
 import { dummyHash, verifyPassword, decrypt, hashCode, sha256 } from "@/core/secret";
 import { openSession, type DeviceInfo } from "@/core/session";
 import { notify } from "@/core/notify";
+import { fmtDateTime } from "@/core/when";
+import { countryName } from "../mail";
 import { uuidv7, token as mintToken } from "@/core/ids";
 import { SignInInput, SignInSecondInput, RecoveryInput } from "../schema";
 
@@ -26,9 +28,12 @@ async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0][
   const ev = await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80), newDevice: !known } });
   if (!known) {
     // through the one notification path, so it also stands on the notifications page; the mail keeps its own words (gap P4-7)
-    const where = `${device.ua ? describe(device.ua) : "a new device"}${device.country ? ` (${device.country})` : ""}`;
-    await notify(tx, { personId, category: "security", kind: "security.new_device", title: "A new sign-in to Pantara", body: `From ${where}. If that was not you, end it here and change your password.`, href: "/settings#sessions", eventId: ev.id,
-      mail: { template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country } } });
+    // the place by name and the time in the person's own zone and format (26 N-17, N-28)
+    const p = await tx.selectFrom("persons").select(["timezone", "date_format"]).where("id", "=", personId).executeTakeFirst();
+    const when = p ? `${fmtDateTime(new Date(), { timezone: p.timezone, dateFormat: p.date_format })} (${p.timezone})` : null;
+    const where = `${device.ua ? describe(device.ua) : "a new device"}${device.country ? ` in ${countryName(device.country)}` : ""}`;
+    await notify(tx, { personId, category: "security", kind: "security.new_device", title: "A new sign-in to Pantara", body: `From ${where}${when ? ` on ${when}` : ""}. If that was not you, end it here and change your password.`, href: "/settings#sessions", eventId: ev.id,
+      mail: { template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country, when } } });
   }
   const href = safePath(to);
   return did<SignInShows>("Signed in.", { href, shows: { sessionToken: token, personId } });
@@ -116,7 +121,10 @@ export const signInWithRecovery = defineAct({
     await tx.updateTable("recovery_codes").set({ used_at: new Date() }).where("person_id", "=", row.person_id).where("code_hash", "=", hash).execute();
     const spent = await tx.updateTable("email_codes").set({ used_at: new Date() }).where("id", "=", ticketId).where("used_at", "is", null).executeTakeFirst();
     if (!Number(spent.numUpdatedRows)) throw new Refused("That sign-in step was already used. Start again from the sign-in page.", "bad-ticket"); // one ticket opens one session
-    await emit({ name: "recovery_code.used", subjectType: "person", subjectId: row.person_id });
+    const used = await emit({ name: "recovery_code.used", subjectType: "person", subjectId: row.person_id });
+    // the strongest sign of a takeover: always told, with how many codes are left (26 N-5)
+    const left = Number((await tx.selectFrom("recovery_codes").select((eb) => eb.fn.countAll<number>().as("n")).where("person_id", "=", row.person_id).where("used_at", "is", null).executeTakeFirst())?.n ?? 0);
+    await notify(tx, { personId: row.person_id, category: "security", kind: "security.recovery_used", title: `A recovery code was used to sign in to Pantara (${left} left)`, body: "If that was you, make new codes when you are low. If not, reset your password at /forgot and reach support from Help right away.", href: "/settings#security", eventId: used.id });
     return finish(tx, emit, row.person_id, input.device ?? { ua: "", ip: null, country: null }, input.to);
   },
 });

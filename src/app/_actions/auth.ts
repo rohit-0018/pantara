@@ -9,6 +9,7 @@ import { signIn, signInSecond, signInWithRecovery } from "@/modules/accounts/act
 import { verifyEmail, resendCode, correctEmail } from "@/modules/accounts/acts/verify";
 import { requestReset, resetPassword } from "@/modules/accounts/acts/reset";
 import { signOut } from "@/modules/accounts/acts/sessions";
+import { undoEmailChange } from "@/modules/accounts/acts/credentials";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -54,6 +55,12 @@ export async function verifyAction(_: Outcome | null, data: FormData): Promise<O
 export async function resendAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return resendCode({}); }
 export async function correctEmailAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data); return correctEmail({ email: str(data, "email") }); }
 export async function requestResetAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data); return requestReset({ email: str(data, "email") }, { actor: null }); }
+/** "This wasn't me" from the old address (26 N-4): every session ends, this browser's too. */
+export async function undoEmailAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data);
+  const out = await undoEmailChange({ token: str(data, "token") }, { actor: null });
+  if (out.ok) await clearSessionCookie();
+  return out;
+}
 export async function resetAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data);
   return resetPassword({ email: str(data, "email"), code: str(data, "code"), password: str(data, "password") }, { actor: null });
 }

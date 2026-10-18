@@ -602,6 +602,18 @@ export interface MemberInvites {
   withdrawn_at: Timestamp | null;
 }
 
+export interface EmailReverts {
+  created_at: Generated<Timestamp>;
+  event_id: string | null;
+  expires_at: Timestamp;
+  id: string;
+  new_email: string;
+  old_email: string;
+  person_id: string;
+  token_hash: string;
+  used_at: Timestamp | null;
+}
+
 export interface Memberships {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1135,6 +1147,7 @@ export interface TermsAcceptances {
 }
 
 export interface TermsVersions {
+  announced_at: Timestamp | null;
   body_md: string;
   id: string;
   kind: string;
@@ -1202,6 +1215,7 @@ export interface DB {
   documents: Documents;
   door_kinds: DoorKinds;
   email_codes: EmailCodes;
+  email_reverts: EmailReverts;
   engine_calls: EngineCalls;
   events: Events;
   faults: Faults;

@@ -11,5 +11,5 @@ export async function startCheckAction(_: Outcome | null, d: FormData): Promise<
   return startCheck({ kind: str(d, "kind"), note: str(d, "note") });
 }
 export async function recordResultAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return recordResult({ checkId: str(d, "checkId"), result: str(d, "result"), notes: str(d, "notes") });
+  return recordResult({ checkId: str(d, "checkId"), result: str(d, "result"), notes: str(d, "notes"), internal: str(d, "internal") || undefined });
 }

@@ -11,6 +11,8 @@ export const RecordResultInput = z.object({
   checkId: z.string().uuid(),
   result: z.enum(["passed", "failed"]),
   notes: z.string().trim().max(1000).optional(),
+  /** the operator's own remark: kept in the audit trail, never shown or sent to the member (26 N-11) */
+  internal: z.string().trim().max(1000).optional(),
 }).refine((v) => v.result !== "failed" || (v.notes ?? "").length >= 3, {
   // a fail with no why left the member with "did not pass" and nothing to fix (G.md D10)
   path: ["notes"], message: "Write why it did not pass; they are shown it and need it to try again.",
