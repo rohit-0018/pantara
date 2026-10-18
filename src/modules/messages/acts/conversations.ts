@@ -202,7 +202,9 @@ export const respondToRequest = defineAct({
       return did("Accepted. A room with the three of you is open.", { href: `/inbox/${id}` });
     }
     if (r.kind === "offer" && input.decision === "accept") return did("Accepted. They are invited to take the job and it is theirs the moment they accept it.", { href: "/inbox/requests" }); // jobs/events.ts writes the invitation and tells them
-    if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: `/record/${actor.companyHandle}`, eventId: ev.id });
+    // never a link to /record/null: the handle is read from the company row, and without one the notice opens the requests (review 23 R-6)
+    const handle = actor.companyHandle ?? (await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).executeTakeFirst())?.handle;
+    if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: handle ? `/record/${handle}` : "/inbox/requests", eventId: ev.id });
     return did(input.decision === "accept" ? "Accepted." : "Declined.", { href: "/inbox/requests" });
   },
 });
