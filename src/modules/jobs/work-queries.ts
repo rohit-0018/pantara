@@ -1,10 +1,10 @@
 // My Work, cut the prototype's way (legacy/src/app/work/page.tsx, legacy/src/lib/bands.ts): one side at a time (what you hold,
 // what you posted), soonest deadline first, split into bands that partition the list so every job counted is a job drawn.
 // Built on workList, so the move, who it waits on and the funding note are the same sentences the job page says.
-import { sql } from "kysely";
+import { sql, type RawBuilder } from "kysely";
 import { db } from "@/core/db/client";
 import { planFor } from "@/core/plans";
-import { workList, WORK_PAGE, type WorkFilters, type WorkRow } from "./queries";
+import { workBase, workRow, workSql, WORK_ORDER, type WorkFilters, type WorkRow } from "./queries";
 
 export type Side = "held" | "issued";
 export type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
@@ -36,12 +36,13 @@ export function bandOf(r: Pick<WorkRow, "state" | "deadline" | "overdue">, now: 
 }
 
 /** Money per currency, never summed across them. The currency with the most jobs leads; the rest are counted, not hidden. */
-function byCurrency(rows: WorkRow[]): { lead: { currency: string; minor: bigint } | null; others: number; n: number } {
+type Cur = { currency: string; minor: bigint; n: number };
+function byCurrency(parts: Cur[]): { lead: { currency: string; minor: bigint } | null; others: number; n: number } {
   const m = new Map<string, { minor: bigint; n: number }>();
-  for (const r of rows) { const c = m.get(r.currency) ?? { minor: 0n, n: 0 }; c.minor += r.price; c.n++; m.set(r.currency, c); }
+  for (const r of parts) { if (!r.n) continue; const c = m.get(r.currency) ?? { minor: 0n, n: 0 }; c.minor += r.minor; c.n += r.n; m.set(r.currency, c); }
   const sorted = [...m.entries()].sort((a, z) => z[1].n - a[1].n);
   const first = sorted[0];
-  return { lead: first ? { currency: first[0], minor: first[1].minor } : null, others: Math.max(0, sorted.length - 1), n: rows.length };
+  return { lead: first ? { currency: first[0], minor: first[1].minor } : null, others: Math.max(0, sorted.length - 1), n: sorted.reduce((t, [, c]) => t + c.n, 0) };
 }
 
 /** A span of time in the few letters the prototype uses: 3d, 5w, 4mo, 2.7y. */
@@ -57,7 +58,8 @@ export function span(ms: number): string {
 export type TimelineDot = { code: string; title: string; hue: string; pct: number; lane: number; filled: boolean; overdue: boolean; first: boolean };
 
 /** Every dated job on this side on one axis of time with now marked; filled while it runs, hollow once ticked and waiting on money. */
-function timeline(rows: WorkRow[], now: number, firstCode: string | null) {
+type Dated = { code: string; title: string; hue_solid: string; state: string; deadline: Date | null; overdue: boolean };
+function timeline(rows: Dated[], now: number, firstCode: string | null) {
   const dated = rows.filter((r) => r.deadline && (RUNNING.has(r.state) || r.state === "disputed" || r.state === "confirmed"));
   if (dated.length === 0) return null;
   const ts = dated.map((r) => new Date(r.deadline!).getTime());
@@ -77,11 +79,12 @@ export type ProjectTag = { code: string; title: string; done: number; total: num
 export type ProjectRoll = { code: string; title: string; hue: string; segments: { code: string; state: string; mine: boolean }[]; yours: number; total: number; frees: number };
 
 /** The projects these jobs sit in: each project's jobs in order, and how many other jobs wait on the ones on this side. */
-async function projectsFor(rows: WorkRow[]): Promise<{ rolls: ProjectRoll[]; tagOf: Map<string, ProjectTag> }> {
-  const ids = rows.map((r) => r.id);
+async function projectsFor(sideIds: RawBuilder<string>): Promise<{ rolls: ProjectRoll[]; tagOf: Map<string, ProjectTag> }> {
   const tagOf = new Map<string, ProjectTag>();
-  if (ids.length === 0) return { rolls: [], tagOf };
-  const links = await db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").select(["pj.job_id", "p.id", "p.code", "p.title"]).where("pj.job_id", "in", ids).execute();
+  // every job on this side that sits in a project, not only the ones the page draws (25 F-2)
+  const links = await db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("fields as f", "f.id", "j.field_id")
+    .select(["pj.job_id", "p.id", "p.code", "p.title", "f.hue_solid"]).where(sql<boolean>`pj.job_id in ${sideIds}`).execute();
+  const ids = links.map((l) => l.job_id);
   const pids = [...new Set(links.map((l) => l.id))];
   if (pids.length === 0) return { rolls: [], tagOf };
   const [members, deps] = await Promise.all([
@@ -92,7 +95,7 @@ async function projectsFor(rows: WorkRow[]): Promise<{ rolls: ProjectRoll[]; tag
   const stateOf = new Map(members.map((m) => [m.id, m.state]));
   // a job frees the not-yet-done jobs that wait on it, while it is itself not done
   const freesOf = (jobId: string) => DONE.has(stateOf.get(jobId) ?? "") ? 0 : new Set(deps.filter((d) => d.depends_on_job_id === jobId && !DONE.has(stateOf.get(d.job_id) ?? "")).map((d) => d.job_id)).size;
-  const hueOf = new Map(rows.map((r) => [r.id, r.hue_solid]));
+  const hueOf = new Map(links.map((l) => [l.job_id, l.hue_solid]));
   const rolls: ProjectRoll[] = pids.map((pid) => {
     const p = links.find((l) => l.id === pid)!;
     const js = members.filter((m) => m.project_id === pid);
@@ -106,42 +109,67 @@ async function projectsFor(rows: WorkRow[]): Promise<{ rolls: ProjectRoll[]; tag
   return { rolls, tagOf };
 }
 
-/** Everything My Work draws, for one side and an optional band, under the same filters the page has always read. */
+/** How many cards a band draws before its "more"; a band opened on its own pages by the same number (25 F-2). */
+export const BAND_PAGE = 50;
+/** The timeline marks at most this many deadlines, soonest first. */
+const TIMELINE_MAX = 200;
+
+/** Everything My Work draws, for one side and an optional band, under the same filters the page has always read.
+ *  Counts, totals and the timeline are SQL over every row; each band draws at most BAND_PAGE cards (25 F-2). */
 export async function workBoard(companyId: string, filters: WorkFilters, opts: { side?: string; band?: string; page?: number } = {}) {
   const now = Date.now();
-  const [list, plan, standing] = await Promise.all([
-    workList(companyId, filters, { offset: (Math.max(1, opts.page ?? 1) - 1) * WORK_PAGE }),
+  const w = workSql(companyId, now);
+  const base = () => workBase(companyId, filters).as("w");
+  const [figs, plan, standing] = await Promise.all([
+    db().selectFrom(base()).select([w.side.as("side"), w.band.as("band"), "w.currency", sql<number>`count(*)`.as("n"), sql<string>`sum(w.price)::text`.as("minor"), sql<number>`count(*) filter (where ${w.ready})`.as("ready"),
+      sql<number>`count(*) filter (where w.state in ('delivered', 'confirmed'))`.as("owed_n"), sql<string>`coalesce(sum(w.price) filter (where w.state in ('delivered', 'confirmed')), 0)::text`.as("owed_minor")])
+      .groupBy([sql`1`, sql`2`, sql`3`]).execute(),
     planFor(db(), companyId),
     db().selectFrom("jobs").select([
       sql<number>`count(*) filter (where holder_company_id = ${companyId} and state in ('confirmed','paid'))`.as("confirmed"),
       sql<number>`count(*) filter (where company_id = ${companyId} and state = 'open')`.as("open_posted"),
     ]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).executeTakeFirst(),
   ]);
-  const held = list.rows.filter((r) => r.mine || r.offered); // a job offered by a hand-on sits with what you hold: accepting makes it yours (review 23 R-7)
-  const issued = list.rows.filter((r) => !r.mine && r.company_id === companyId);
+  const f = figs.map((x) => ({ side: x.side, band: x.band as BandId, currency: x.currency, n: Number(x.n), minor: BigInt(x.minor ?? 0), ready: Number(x.ready), owedN: Number(x.owed_n), owedMinor: BigInt(x.owed_minor) }));
+  const heldCount = f.filter((x) => x.side === "held").reduce((t, x) => t + x.n, 0); // a job offered by a hand-on sits with what you hold: accepting makes it yours (review 23 R-7)
+  const issuedCount = f.filter((x) => x.side === "issued").reduce((t, x) => t + x.n, 0);
   // with nothing held and something posted, the page opens on what you posted rather than on an empty side
-  const side: Side = opts.side === "issued" || (opts.side !== "held" && held.length === 0 && issued.length > 0) ? "issued" : "held";
-  const all = side === "held" ? held : issued;
+  const side: Side = opts.side === "issued" || (opts.side !== "held" && heldCount === 0 && issuedCount > 0) ? "issued" : "held";
+  const mine = f.filter((x) => x.side === side);
   const band = isBand(opts.band) ? opts.band : null;
-  const withBand = all.map((r) => ({ r, band: bandOf(r, now) }));
-  const counts = Object.fromEntries(BANDS.map((b) => [b.id, withBand.filter((x) => x.band === b.id).length])) as Record<BandId, number>;
-  // inside a band, the ones waiting on your move come first; the deadline order holds within each half
+  const counts = Object.fromEntries(BANDS.map((b) => [b.id, mine.filter((x) => x.band === b.id).reduce((t, x) => t + x.n, 0)])) as Record<BandId, number>;
+  const page = Math.max(1, opts.page ?? 1);
+  const off = band ? (page - 1) * BAND_PAGE : 0; // a band opened on its own pages; the whole side draws the first page of each band
+  const onSide = sql<boolean>`${w.side} = ${side}`;
+  const [cards, firstToAct, nearest, dated, { rolls, tagOf }] = await Promise.all([
+    // inside a band, the ones waiting on your move come first; the deadline order holds within each half
+    db().selectFrom(db().selectFrom(base()).selectAll("w").select([w.band.as("band"), sql<number>`row_number() over (partition by ${w.band} order by ${w.ready} desc, w.deadline asc nulls last, w.posted_at desc, w.id)`.as("rn")])
+      .where(onSide).$if(!!band, (q) => q.where(sql<boolean>`${w.band} = ${band}`)).as("x"))
+      .selectAll("x").where("x.rn", ">", off).where("x.rn", "<=", off + BAND_PAGE).orderBy("x.rn").execute(),
+    // the job that bites first: the soonest deadline on this side that is waiting on your move
+    db().selectFrom(base()).selectAll("w").where(onSide).where(w.ready).where("w.state", "in", [...RUNNING]).orderBy(WORK_ORDER).limit(1).executeTakeFirst(),
+    db().selectFrom(base()).selectAll("w").where(onSide).where("w.state", "in", [...RUNNING]).orderBy(WORK_ORDER).limit(1).executeTakeFirst(),
+    db().selectFrom(base()).select(["w.code", "w.title", "w.hue_solid", "w.state", "w.deadline", w.overdue.as("overdue")]).where(onSide).where("w.deadline", "is not", null).where("w.state", "in", [...RUNNING, "disputed", "confirmed"])
+      .orderBy(WORK_ORDER).limit(TIMELINE_MAX).execute(),
+    projectsFor(sql<string>`(select w.id from ${base()} where ${onSide})`),
+  ]);
+  const toRow = workRow(companyId, new Date(now));
+  const rows = cards.map((c) => ({ ...toRow(c), band: c.band as BandId }));
   const groups = BANDS.filter((b) => !band || b.id === band).map((b) => {
-    const rows = withBand.filter((x) => x.band === b.id).map((x) => x.r);
-    return { ...b, rows: [...rows.filter(ready), ...rows.filter((r) => !ready(r))] };
+    const rs = rows.filter((r) => r.band === b.id);
+    const shown = off + rs.length;
+    return { ...b, rows: rs as WorkRow[], count: counts[b.id], more: counts[b.id] > shown };
   }).filter((g) => g.rows.length > 0);
-  // the job that bites first: the soonest deadline on this side that is waiting on your move
-  const firstToAct = all.find((r) => ready(r) && RUNNING.has(r.state));
-  const nearest = firstToAct ?? all.find((r) => RUNNING.has(r.state)) ?? null;
-  const { rolls, tagOf } = await projectsFor(all);
+  const first = firstToAct ? toRow(firstToAct) : null;
+  const near = first ?? (nearest ? toRow(nearest) : null);
   return {
-    side, band, now, all, counts, page: Math.max(1, opts.page ?? 1), more: list.more, pageSize: WORK_PAGE, groups, nearest, firstToAct: firstToAct ?? null,
-    heldCount: held.length, issuedCount: issued.length,
+    side, band, now, all: rows as WorkRow[], counts, page, more: !!band && counts[band] > off + BAND_PAGE, pageSize: BAND_PAGE, groups, nearest: near, firstToAct: first,
+    heldCount, issuedCount, sideCount: side === "held" ? heldCount : issuedCount,
     overdue: counts.overdue,
-    yours: all.filter(ready).length,
-    owed: byCurrency(all.filter((r) => r.state === "delivered" || r.state === "confirmed")),
-    atRisk: byCurrency(all.filter((r) => r.overdue)),
-    timeline: timeline(all, now, nearest?.code ?? null),
+    yours: mine.reduce((t, x) => t + x.ready, 0),
+    owed: byCurrency(mine.map((x) => ({ currency: x.currency, minor: x.owedMinor, n: x.owedN }))),
+    atRisk: byCurrency(mine.filter((x) => x.band === "overdue").map((x) => ({ currency: x.currency, minor: x.minor, n: x.n }))),
+    timeline: timeline(dated.map((d) => ({ ...d, overdue: !!d.overdue })), now, near?.code ?? null),
     projects: rolls, projectOf: Object.fromEntries(tagOf) as Record<string, ProjectTag>,
     standing: { plan: plan.name, openCap: plan.caps.open_jobs, openPosted: Number(standing?.open_posted ?? 0), confirmed: Number(standing?.confirmed ?? 0) },
   };

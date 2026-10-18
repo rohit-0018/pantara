@@ -5,8 +5,7 @@ import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
-import { ready } from "@/modules/jobs/work-queries";
-import { workList, pulse, openNow, lastSettled } from "@/modules/jobs/queries";
+import { workFigures, pulse, openNow, lastSettled } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
@@ -44,13 +43,13 @@ export default async function Home() {
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   const [work, record, p, open, last, fields] = await Promise.all([
-    actor.companyId ? workList(actor.companyId) : null,
+    actor.companyId ? workFigures(actor.companyId) : null, // figures only: Home never reads the whole work list (25 F-13)
     actor.companyId ? recordSummary(actor.companyId) : null,
     pulse(actor), openNow(actor, 6), lastSettled(actor, 6), allFields(),
   ]);
   // the settled figure is said in one currency: the member's own when the record holds any, else the one most jobs settled in
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
-  const fresh = !!work && work.rows.length === 0 && (!record || record.confirmed === 0);
+  const fresh = !!work && work.total === 0 && (!record || record.confirmed === 0);
   const steps = fresh && actor.companyId ? await firstSteps(actor.personId, actor.companyId) : null;
   const solo = actor.companyKind === "individual";
   // a viewer or a restricted company is not offered doors that refuse on the far side; the banner above every page says why (G.md D4, D11)
@@ -67,11 +66,10 @@ export default async function Home() {
   const recordHref = actor.companyHandle ? `/record/${actor.companyHandle}` : "/record";
 
   // the member's own figures for the line under the buttons
-  const held = work ? work.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)) : [];
-  const overdue = work ? work.overdue.length : 0;
-  const owed = new Map<string, bigint>();
-  for (const r of work?.rows ?? []) if (r.mine && ["delivered", "confirmed"].includes(r.state)) owed.set(r.currency, (owed.get(r.currency) ?? 0n) + r.price);
-  const active = work ? work.rows.filter((r) => ["open", "accepted", "delivered", "disputed"].includes(r.state)).length : 0;
+  const held = work?.held ?? 0;
+  const overdue = work?.overdue ?? 0;
+  const owed = new Map<string, bigint>(Object.entries(work?.owed ?? {}));
+  const active = work?.active ?? 0;
 
   const byField = fields.filter((f) => f.open || (p.byField[f.id] ?? 0) > 0).map((f) => ({ label: f.id, value: p.byField[f.id] ?? 0, hue: f.hue_solid, href: `/market?field=${f.id}` })).sort((a, z) => z.value - a.value);
   const states = Object.keys(STATE_HUE).filter((s) => s !== "draft").map((s) => ({ label: STATE_HUE[s]!.label, value: p.byState[s] ?? 0, hue: STATE_HUE[s]!.solid }));
@@ -101,7 +99,7 @@ export default async function Home() {
               <Link href="/work" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border border-oline px-4 py-2 text-[13px] text-oink-2 hover:text-oink max-w-full">
                 <b className="text-oink">{actor.companyName ?? "Your company"}</b>
                 {overdue > 0 && <span><b style={{ color: "var(--color-delivered)" }}>{overdue}</b> overdue</span>}
-                <span><b className="text-oink">{held.length}</b> in your hands</span>
+                <span><b className="text-oink">{held}</b> in your hands</span>
                 {[...owed].map(([cur, minor]) => <span key={cur}><Money minor={minor} currency={cur} size={13} tone="var(--color-oink)" /> delivered and not yet paid</span>)}
                 <span aria-hidden>→</span>
               </Link>
@@ -152,18 +150,18 @@ export default async function Home() {
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
-        <H sub={work && work.toMove.length > 0 ? `${work.toMove.filter(ready).length} of the ${active} on your list need your move${work.toMove.some((j) => !ready(j)) ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
+        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
           right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}>Waiting on you</H>
-        {!work || work.toMove.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
+        {!work || work.toMove === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
           <div className="grid md:grid-cols-3 gap-3">
-            {work.toMove.slice(0, 6).map((j) => (
+            {work.moves.map((j) => (
               <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
                 deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.fundWait ? undefined : j.move} waiting={j.fundWait}
                 by={j.mine ? j.poster_name : j.holder_name ?? undefined} byHref={(j.mine ? j.poster_handle : j.holder_handle) ? `/record/${j.mine ? j.poster_handle : j.holder_handle}` : undefined} />
             ))}
           </div>
         )}
-        {work && work.toMove.length > 6 && <Link className="underline text-[13.5px]" href="/work">and {work.toMove.length - 6} more on your work list</Link>}
+        {work && work.toMove > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove - work.moves.length} more on your work list</Link>}
       </section>
 
       {/* How a job travels, with how many are in each room now */}
