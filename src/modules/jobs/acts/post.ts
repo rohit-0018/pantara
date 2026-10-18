@@ -1,11 +1,11 @@
 // jobs.saveDraft / post / edit / withdraw / repost / templates — SPEC §Posting · 1–4, 6–10, U1, U2, U4–U7
+import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { tellCompany } from "./accept";
 import { closeHandOns } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
@@ -75,7 +75,7 @@ export const post = defineAct({
     if (direct) {
       await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
       const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
-      await tellCompany(tx, direct.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
+      await notifyCompany(tx, direct.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
     }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.paymentTerms.hold } });

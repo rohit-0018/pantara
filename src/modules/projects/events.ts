@@ -2,7 +2,7 @@
 // when the owner takes away what blocked it (a dependency or a job removed, gap P2-13). Once per blocked spell, not once ever: a step
 // blocked again by a new dependency is told again when that clears.
 import { onEvent } from "@/core/events";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 
@@ -21,8 +21,7 @@ export async function tellUnblocked(tx: Tx, jobIds: string[]) {
     if (last?.name === "project.step_unblocked") continue; // told already since it was last blocked, however many predecessors finish
     await tx.insertInto("events").values({ id: uuidv7(), at: new Date(), name: "project.step_unblocked", subject_type: "job", subject_id: j.id, actor_person_id: null, actor_company_id: null, data: JSON.stringify({ code: j.code, project: j.project_code }), request_id: null, op_id: null }).execute();
     const who = j.holder_company_id ?? j.company_id;
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", who).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const m of people) await notify(tx, { personId: m.person_id, companyId: who, category: "projects", kind: "project.step_unblocked", title: `${j.code} is unblocked`, body: `${j.title} · nothing it waits on is left undone.`, href: `/jobs/${j.code}` });
+    await notifyCompany(tx, who, { category: "projects", kind: "project.step_unblocked", title: `${j.code} is unblocked`, body: `${j.title} · nothing it waits on is left undone.`, href: `/jobs/${j.code}` });
   }
 }
 

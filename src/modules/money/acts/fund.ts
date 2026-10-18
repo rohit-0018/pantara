@@ -5,7 +5,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { audit } from "@/core/audit";
 import { env } from "@/core/env";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { rail, type RailHold } from "@/core/ports/rail";
 import type { Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
@@ -13,11 +13,6 @@ import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
-
-export async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId, category: "money", ...n });
-}
 
 export function railHold(h: { id: string; amount: string | bigint; currency: string; payer_company_id: string; payee_company_id: string | null; rail_ref: string | null }, jobCode: string): RailHold {
   return { id: h.id, amount: BigInt(h.amount), currency: h.currency, jobCode, payerCompanyId: h.payer_company_id, payeeCompanyId: h.payee_company_id, railRef: h.rail_ref };
@@ -47,9 +42,9 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
     { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" }, // paid in from outside: the payer's own balance is untouched
   ], { jobId: h.job_id, holdId: h.id });
   const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef } });
-  await tellCompany(tx, h.payer_company_id, { kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id });
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id });
   const payee = h.payee_company_id ?? h.holder_company_id;
-  if (payee) await tellCompany(tx, payee, { kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
+  if (payee) await notifyCompany(tx, payee, { category: "money", kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
   return { ...h, already: false };
 }
 

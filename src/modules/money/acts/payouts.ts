@@ -1,4 +1,5 @@
 // money.addPayoutDestination / removePayoutDestination / requestPayout / recordPayout — design/08 §Rails, review 13 C3, C4
+import { notifyCompany } from "@/core/notify";
 import { encrypt } from "@/core/secret";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
@@ -9,7 +10,6 @@ import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { AddDestinationInput, DestinationIdInput, RequestPayoutInput, RecordPayoutInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
-import { tellCompany } from "./fund";
 
 export const addPayoutDestination = defineAct({
   name: "money.addPayoutDestination",
@@ -88,7 +88,7 @@ export const recordPayout = defineAct({
     }
     await audit(tx, actor, "money.recordPayout", "payout", p.id, input.reference, { state: input.state, amount: p.amount.toString() });
     const ev = await emit({ name: `payout.${input.state}`, subjectType: "company", subjectId: p.company_id, data: { payoutId: p.id, reference: input.reference } });
-    await tellCompany(tx, p.company_id, { kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
+    await notifyCompany(tx, p.company_id, { category: "money", kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
     return did(`Payout ${input.state}.`, { href: "/ops/money" });
   },
 });

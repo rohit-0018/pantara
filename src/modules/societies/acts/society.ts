@@ -4,7 +4,7 @@ import { defineAct, did, type ActContext } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "../doors";
@@ -16,11 +16,6 @@ const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === 
 // a vote door left unset asks for one vote: a new room has one member, and more votes than members could never be reached (walkthrough 22 F, C-8)
 const params = (d: { kind: string; min?: number; fieldId?: string; threshold?: number }) => d.kind === "score_min" ? { min: d.min ?? 50 } : d.kind === "field" ? { fieldId: d.fieldId ?? "PR" } : d.kind === "vote" ? { threshold: d.threshold ?? 1 } : {};
 
-async function tell(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string }) {
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId, category: "societies", ...n });
-}
-
 async function runs(tx: Tx, actor: Actor, societyId: string) {
   const s = await tx.selectFrom("societies").selectAll().where("id", "=", societyId).forUpdate().executeTakeFirst();
   if (!s) throw new Refused("No such room.", "not-found");
@@ -30,14 +25,14 @@ async function runs(tx: Tx, actor: Actor, societyId: string) {
   return { s, role: m.role };
 }
 
-async function admit(tx: Tx, s: { id: string; slug: string; name: string; conversation_id: string | null }, companyId: string, byPersonId: string | null, applicationId: string | null) {
+/** `self`: the person whose own act let them in (an open door); they saw it on screen and are not told again (26 N-23). */
+async function admit(tx: Tx, s: { id: string; slug: string; name: string; conversation_id: string | null }, companyId: string, byPersonId: string | null, applicationId: string | null, self: string | null = null) {
   await tx.insertInto("society_members").values({ society_id: s.id, company_id: companyId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ left_at: null, joined_at: new Date(), role: "member", removed_at: null, removed_by: null, removed_reason: null })).execute(); // back in: a removal is lifted
   if (applicationId) await tx.updateTable("society_applications").set({ state: "admitted", decided_by: byPersonId, decided_at: new Date() }).where("id", "=", applicationId).execute();
   if (s.conversation_id) await tx.insertInto("conversation_members").values({ conversation_id: s.conversation_id, company_id: companyId }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ archived: false, left_at: null })).execute();
   await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
   await tx.updateTable("society_invites").set({ state: "used" }).where("society_id", "=", s.id).where("company_id", "=", companyId).where("state", "=", "sent").execute();
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId, category: "societies", kind: "society.admitted", title: `You are in ${s.name}`, href: `/societies/${s.slug}` });
+  await notifyCompany(tx, companyId, { category: "societies", kind: "society.admitted", title: `You are in ${s.name}`, href: `/societies/${s.slug}`, names: [s.name] }, { except: self });
 }
 
 /** Refuses a waiting application: the reason, who decided, the spent invitation, and the applicant told what would change it
@@ -47,10 +42,9 @@ async function refuse(tx: Tx, emit: ActContext<unknown>["emit"], s: { id: string
   // the invitation that let them into the queue is spent by the refusal: applying again takes a fresh one, as the notice says
   await tx.updateTable("society_invites").set({ state: "withdrawn", decided_by: byPersonId, decided_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", a.company_id).where("state", "=", "sent").execute();
   await emit({ name: "society.refused", subjectType: "society", subjectId: s.id, data: { companyId: a.company_id, reason } });
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", a.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
   const door = s.door_params as { min?: number } | null;
   const change = ({ score_min: `your score reaches ${door?.min ?? "the bar"}`, field: "your record shows confirmed work in the room's field", invite: "a runner invites you", vote: "a runner invites you or the room changes its door", open: "you ask again" } as Record<string, string>)[s.door_kind] ?? "you ask again";
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: `${reason ? `${reason.trim().replace(/[.!?]+$/, "")}. ` : ""}You can apply again when ${change}.` /* a sentence of its own (25 T-7) */, href: `/societies/${s.slug}` });
+  await notifyCompany(tx, a.company_id, { category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: `${reason ? `${reason.trim().replace(/[.!?]+$/, "")}. ` : ""}You can apply again when ${change}.` /* a sentence of its own (25 T-7) */, href: `/societies/${s.slug}`, names: [s.name] });
 }
 
 export const create = defineAct({
@@ -105,14 +99,15 @@ export const apply = defineAct({
     await tx.insertInto("society_applications").values({ id, society_id: s.id, company_id: actor.companyId! }).execute();
     await emit({ name: "society.applied", subjectType: "society", subjectId: s.id, data: { applicationId: id, companyId: actor.companyId } });
     if (verdict.auto) {
-      await admit(tx, s, actor.companyId!, null, id);
+      await admit(tx, s, actor.companyId!, null, id, actor.personId);
       await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: actor.companyId, auto: true } });
       return did(`${verdict.says} You are in.`, { href: `/societies/${s.slug}` });
     }
-    const runners = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).where("role", "in", ["owner", "admin"]).where("left_at", "is", null).execute();
-    for (const r of runners) {
-      const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", r.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-      for (const p of people) await notify(tx, { personId: p.person_id, companyId: r.company_id, category: "societies", kind: "society.applied", title: `${actor.companyName ?? "A company"} applied to ${s.name}`, href: `/societies/${s.slug}`, eventId: null });
+    // the runners decide; behind a vote door every member company decides, so each is asked for its vote (26 N-14)
+    const vote = s.door_kind === "vote";
+    const deciders = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).$if(!vote, (q) => q.where("role", "in", ["owner", "admin"])).where("left_at", "is", null).execute();
+    for (const r of deciders) {
+      await notifyCompany(tx, r.company_id, { category: "societies", kind: "society.applied", title: vote ? `${actor.companyName ?? "A company"} asks to join ${s.name}: your vote` : `${actor.companyName ?? "A company"} applied to ${s.name}`, body: vote ? "The room's door is a members' vote. Vote for or against it from the room's queue." : null, href: `/societies/${s.slug}`, names: [actor.companyName, s.name], eventId: null });
     }
     return did(`${verdict.says} You are in the queue.`, { href: `/societies/${s.slug}`, shows: { applicationId: id } });
   },
@@ -188,7 +183,7 @@ export const removeMember = defineAct({
     await tx.updateTable("society_invites").set({ state: "withdrawn", decided_by: actor.personId, decided_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("state", "=", "sent").execute(); // an old invitation is not a way back
     await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
     await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, removed: true, reason: input.reason } });
-    await tell(tx, input.companyId, { kind: "society.removed", title: `You were removed from ${s.name}`, body: `The reason given: ${input.reason.replace(/[.!?]+$/, "")}. You stay out until a runner invites you back.`, href: `/societies/${s.slug}` });
+    await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.removed", title: `You were removed from ${s.name}`, body: `The reason given: ${input.reason.replace(/[.!?]+$/, "")}. You stay out until a runner invites you back.`, href: `/societies/${s.slug}` });
     return did("Removed; they are told the reason, and they stay out until a runner lets them back in.", { href: `/societies/${s.slug}` });
   },
 });
@@ -221,7 +216,7 @@ export const transferRunning = defineAct({
     await tx.updateTable("society_members").set({ role: "admin" }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).execute();
     await tx.updateTable("societies").set({ owner_company_id: input.companyId }).where("id", "=", s.id).execute();
     await emit({ name: "society.transferred", subjectType: "society", subjectId: s.id, data: { from: actor.companyId, to: input.companyId } });
-    await tell(tx, input.companyId, { kind: "society.owner", title: `You run ${s.name} now`, body: `${actor.companyName ?? "The owner"} handed the running of the room to you and stays on as an admin.`, href: `/societies/${s.slug}` });
+    await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.owner", title: `You run ${s.name} now`, body: `${actor.companyName ?? "The owner"} handed the running of the room to you and stays on as an admin.`, href: `/societies/${s.slug}` });
     return did("Handed over. You stay on as an admin.", { href: `/societies/${s.slug}` });
   },
 });
@@ -258,8 +253,7 @@ export const inviteCompany = defineAct({
     if (target.state !== "active") throw new Refused(`That company is ${target.state}; it cannot be invited now.`, "not-active");
     await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId })).execute();
     await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId } });
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", input.companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: input.companyId, category: "societies", kind: "society.invited", title: `${s.name} invites you`, body: s.purpose.slice(0, 160), href: `/societies/${s.slug}` });
+    await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.invited", title: `${s.name} invites you`, body: s.purpose.slice(0, 160), href: `/societies/${s.slug}` });
     return did("Invited; they can apply and the door lets them through to the queue.", { href: `/societies/${s.slug}` });
   },
 });

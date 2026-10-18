@@ -2,13 +2,12 @@
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
-import { notify } from "@/core/notify";
+import { notify, notifyCompany } from "@/core/notify";
 import { market } from "./queries";
 import { marketHref, type SavedSearchParams } from "./search-href";
 import { dayEdge } from "@/core/params";
 import { DEFAULT_FMT } from "@/core/when";
 import { closeHandOns } from "./acts/move";
-import { tellCompany } from "./acts/accept";
 import { HAND_ON_DAYS } from "./schema";
 
 registerJob("jobs.expire", async () => {
@@ -22,8 +21,7 @@ registerJob("jobs.expire", async () => {
       await t.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", j.id).where("state", "=", "proposed").execute();
       await closeHandOns(t, j, "The job expired.");
       const ev = await emitEvent(t, null, { name: "job.expired", subjectType: "job", subjectId: j.id, data: { code: j.code } });
-      const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", j.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-      for (const p of people) await notify(t, { personId: p.person_id, companyId: j.company_id, category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
+      await notifyCompany(t, j.company_id, { category: "jobs", kind: "job.expired", title: `${j.code} expired with nobody holding it`, body: "Re-post it with a new deadline if it still matters.", href: `/jobs/${j.code}`, eventId: ev.id });
     });
   }
   // a hand-on the poster agreed lapses when the receiver leaves it unanswered for HAND_ON_DAYS, so it never blocks the holder (review 23 R-2)
@@ -34,7 +32,7 @@ registerJob("jobs.expire", async () => {
       const r = await t.updateTable("hand_ons").set({ state: "withdrawn" }).where("id", "=", h.id).where("state", "=", "poster_agreed").executeTakeFirst();
       if (!Number(r.numUpdatedRows)) return;
       const ev = await emitEvent(t, null, { name: "job.hand_on_withdrawn", subjectType: "job", subjectId: h.job_id, data: { code: h.code, handOnId: h.id, by: "lapsed" } });
-      for (const c of [h.from_company_id, h.company_id, h.to_company_id]) await tellCompany(t, c, { category: "jobs", kind: "job.hand_on_withdrawn", title: `The hand-on of ${h.code} lapsed`, body: `The receiving company did not answer within ${HAND_ON_DAYS} days. The job stays with its holder, who can propose another.`, href: `/jobs/${h.code}`, eventId: ev.id });
+      for (const c of [h.from_company_id, h.company_id, h.to_company_id]) await notifyCompany(t, c, { category: "jobs", kind: "job.hand_on_withdrawn", title: `The hand-on of ${h.code} lapsed`, body: `The receiving company did not answer within ${HAND_ON_DAYS} days. The job stays with its holder, who can propose another.`, href: `/jobs/${h.code}`, eventId: ev.id });
     });
   }
 });

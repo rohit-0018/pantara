@@ -4,7 +4,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { OfferInput, VouchIdInput, MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
 
 export const offer = defineAct({
@@ -45,8 +45,7 @@ export const offer = defineAct({
     const requestId = uuidv7();
     await tx.insertInto("requests").values({ id: requestId, kind: "vouch", from_company_id: actor.companyId!, to_company_id: to.id, subject_type: "vouch", subject_id: id }).execute();
     const ev = await emit({ name: "vouch.offered", subjectType: "vouch", subjectId: id, data: { toCompanyId: to.id, fieldId: input.fieldId, year: input.year } });
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", to.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: to.id, category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: "Confirm it and it shows on both records; ignore it and they are never told.", href: `/inbox/requests#${requestId}`, eventId: ev.id });
+    await notifyCompany(tx, to.id, { category: "vouches", kind: "vouch.offered", title: `${actor.companyName ?? "A company"} offers to vouch for you`, body: "Confirm it and it shows on both records; ignore it and they are never told.", href: `/inbox/requests#${requestId}`, eventId: ev.id });
     return did(`Offered. ${to.name} sees one request; nothing shows anywhere until they confirm.`, { shows: { vouchId: id } });
   },
 });
@@ -74,8 +73,7 @@ export const confirm = defineAct({
     }
     await tx.updateTable("requests").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).execute();
     const ev = await emit({ name: "vouch.confirmed", subjectType: "vouch", subjectId: v.id, data: { fromCompanyId: v.from_company_id, toCompanyId: v.to_company_id, fieldId: v.field_id } });
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", v.from_company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: v.from_company_id, category: "vouches", kind: "vouch.confirmed", title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: actor.companyHandle ? `/record/${actor.companyHandle}` : "/inbox/requests", eventId: ev.id }); // never /record/null (review 23 R-6)
+    await notifyCompany(tx, v.from_company_id, { category: "vouches", kind: "vouch.confirmed", title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: actor.companyHandle ? `/record/${actor.companyHandle}` : "/inbox/requests", eventId: ev.id }); // never /record/null (review 23 R-6)
     return did("Confirmed. It shows on both records, drawn dotted on the network. It does not move the score.", { href: "/inbox/requests" });
   },
 });

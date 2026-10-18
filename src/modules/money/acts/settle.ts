@@ -1,5 +1,6 @@
 // Release, refund, dispute decisions, invoices — design/08 §The lifecycle, §Disputes, §Invoices; review 13 A2, A5.
 // Intent is written in the transaction that moves the job; the rail is called afterwards; nothing prints "paid" until the rail's reference is stored.
+import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -11,7 +12,7 @@ import { emitEvent } from "@/core/events";
 import type { Tx } from "@/core/db/client";
 import { RecordRefInput, DecideDisputeInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
-import { tellCompany, lockJobOfHold } from "./fund";
+import { lockJobOfHold } from "./fund";
 
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 
@@ -83,8 +84,8 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
     const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
     await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   }
-  await tellCompany(tx, payee, { kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
-  await tellCompany(tx, h.payer_company_id, { kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
+  await notifyCompany(tx, payee, { category: "money", kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
   if (actorPersonId === null) return h;
   return h;
 }
@@ -95,7 +96,7 @@ export async function finaliseRefund(tx: Tx, holdId: string, railRef: string) {
   if (h.state !== "refunded") throw new Refused(`That hold is ${h.state}, not awaiting a refund.`, "not-refunding");
   await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
   const ev = await emitEvent(tx, null, { name: "hold.refunded", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef } });
-  await tellCompany(tx, h.payer_company_id, { kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: `/jobs/${h.code}`, eventId: ev.id });
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: `/jobs/${h.code}`, eventId: ev.id });
   return h;
 }
 
@@ -162,7 +163,7 @@ export const decideDispute = defineAct({
     await audit(tx, actor, "money.decideDispute", "hold", h.id, input.reason, { decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null });
     const ev = await emit({ name: "dispute.decided", subjectType: "job", subjectId: h.job_id, data: { code: h.code, holdId: h.id, decision: input.decision, payeeMinor: input.payeeMinor?.toString() ?? null, reason: input.reason } });
     for (const c of [h.payer_company_id, h.payee_company_id ?? h.holder_company_id].filter((x): x is string => !!x)) {
-      await tellCompany(tx, c, { kind: "dispute.decided", title: `${h.code}: the dispute was decided (${input.decision})`, body: input.reason, href: `/jobs/${h.code}`, eventId: ev.id });
+      await notifyCompany(tx, c, { category: "money", kind: "dispute.decided", title: `${h.code}: the dispute was decided (${input.decision})`, body: input.reason, href: `/jobs/${h.code}`, eventId: ev.id });
     }
     return did(`Decided: ${input.decision}. Both parties are told why.`, { href: "/ops/money" });
   },

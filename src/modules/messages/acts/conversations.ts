@@ -4,7 +4,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { within } from "@/core/rate";
 import { takeFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
@@ -18,11 +18,6 @@ import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInp
 
 // the contact rule lives in ../contact so jobs can apply it to direct offers without importing this file (24 A-4)
 export { mayWrite };
-
-async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
-  const members = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const m of members) await notify(tx, { personId: m.person_id, companyId, category: "messages", ...n });
-}
 
 async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
   const c = await tx.selectFrom("conversations").selectAll().where("id", "=", conversationId).forUpdate().executeTakeFirst();
@@ -76,7 +71,7 @@ export const open = defineAct({
     }
     const ev = await emit({ name: "message.sent", subjectType: "conversation", subjectId: conversationId, data: { messageId: msgId } });
     await unarchive(tx, conversationId, [to.id]);
-    await tellCompany(tx, to.id, { kind: "message.received", title: `${actor.companyName ?? "A company"} wrote to you`, body: input.body.slice(0, 160), href: `/inbox/${conversationId}`, eventId: ev.id });
+    await notifyCompany(tx, to.id, { category: "messages", kind: "message.received", title: `${actor.companyName ?? "A company"} wrote to you`, body: input.body.slice(0, 160), href: `/inbox/${conversationId}`, eventId: ev.id });
     return did("Sent.", { href: `/inbox/${conversationId}`, shows: { conversationId, held: false } });
   },
 });
@@ -110,7 +105,7 @@ export const send = defineAct({
     await unarchive(tx, c.id, others);
     const muted = new Set(others.length ? (await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "in", others).where("muted", "=", true).execute()).map((m) => m.company_id) : []); // one read for every member (25 F-17)
     for (const other of others) {
-      if (!muted.has(other)) await tellCompany(tx, other, { kind: "message.received", title: `${actor.companyName ?? "A company"}: ${c.title ?? "new message"}`, body: input.body.slice(0, 160) || "Sent a file.", href: `/inbox/${c.id}`, eventId: ev.id });
+      if (!muted.has(other)) await notifyCompany(tx, other, { category: "messages", kind: "message.received", title: `${actor.companyName ?? "A company"}: ${c.title ?? "new message"}`, body: input.body.slice(0, 160) || "Sent a file.", href: `/inbox/${c.id}`, eventId: ev.id });
     }
     return did("Sent.", { href: `/inbox/${c.id}` });
   },
@@ -176,8 +171,8 @@ export const respondToRequest = defineAct({
       const id = uuidv7();
       await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: r.from_company_id, to_company_id: target, via_company_id: actor.companyId!, subject_type: "request", subject_id: r.id, body: r.body }).execute();
       const made = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: actor.companyId, to: target, agreedRequest: r.id } });
-      await tellCompany(tx, target, { kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: r.body, href: `/inbox/requests#${id}`, eventId: made.id });
-      await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: `/record/${t.handle}`, eventId: ev.id });
+      await notifyCompany(tx, target, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: r.body, href: `/inbox/requests#${id}`, eventId: made.id });
+      await notifyCompany(tx, r.from_company_id, { category: "messages", kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: `/record/${t.handle}`, eventId: ev.id });
       return did(`Agreed. ${t.name} is asked now; a room with the three of you opens when they accept.`, { href: "/inbox/requests" });
     }
     if (r.kind === "introduction" && input.decision === "accept") {
@@ -187,13 +182,13 @@ export const respondToRequest = defineAct({
       await tx.insertInto("conversations").values({ id, kind: "direct", title: "Introduction" }).execute();
       await tx.insertInto("conversation_members").values([...new Set([actor.companyId!, r.from_company_id, ...(middle ? [middle] : [])])].map((company_id) => ({ conversation_id: id, company_id }))).execute();
       await writeMessage(tx, actor, { id, kind: "direct" }, r.body ? `Introduction accepted: ${r.body}` : "Introduction accepted.", null, null);
-      for (const co of [r.from_company_id, middle]) if (co && co !== actor.companyId) await tellCompany(tx, co, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted the introduction`, body: "A room with the three of you is open.", href: `/inbox/${id}`, eventId: ev.id });
+      for (const co of [r.from_company_id, middle]) if (co && co !== actor.companyId) await notifyCompany(tx, co, { category: "messages", kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted the introduction`, body: "A room with the three of you is open.", href: `/inbox/${id}`, eventId: ev.id });
       return did("Accepted. A room with the three of you is open.", { href: `/inbox/${id}` });
     }
     if (r.kind === "offer" && input.decision === "accept") return did("Accepted. They are invited to take the job and it is theirs the moment they accept it.", { href: "/inbox/requests" }); // jobs/events.ts writes the invitation and tells them
     // never a link to /record/null: the handle is read from the company row, and without one the notice opens the requests (review 23 R-6)
     const handle = actor.companyHandle ?? (await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).executeTakeFirst())?.handle;
-    if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: handle ? `/record/${handle}` : "/inbox/requests", eventId: ev.id });
+    if (input.decision === "accept") await notifyCompany(tx, r.from_company_id, { category: "messages", kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: handle ? `/record/${handle}` : "/inbox/requests", eventId: ev.id });
     return did(input.decision === "accept" ? "Accepted." : "Declined.", { href: "/inbox/requests" });
   },
 });
@@ -223,7 +218,7 @@ export const toJob = defineAct({
     await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
     await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: other.company_id, fromConversation: c.id } });
     await writeMessage(tx, actor, c, cutNotice(out.code), null, null);
-    await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
+    await notifyCompany(tx, other.company_id, { category: "messages", kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
     return did(`Posted as ${out.code} with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });

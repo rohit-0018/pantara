@@ -5,7 +5,7 @@ import "./events";
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { settleCreditsToPlan } from "@/core/ports/engine";
 
 registerJob("premium.expire", async () => {
@@ -18,9 +18,8 @@ registerJob("premium.expire", async () => {
       await t.updateTable("companies").set({ plan: "standard" }).where("id", "=", s.company_id).execute();
       await settleCreditsToPlan(t, s.company_id, "standard");
       const ev = await emitEvent(t, null, { name: "plan.expired", subjectType: "company", subjectId: s.company_id, data: { subscriptionId: s.id, was: s.plan_code, periodEnd: s.period_end, cancelled: asked } });
-      const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
       const name = `${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)}`;
-      for (const p of people) await notify(t, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.expired", title: `${name} ended; you are on Standard`, body: asked ? "The month you paid for is over, as you asked when you cancelled. Standard's caps and credits apply from now." : "Confirm the next payment to carry on; caps apply from now.", href: "/premium", eventId: ev.id });
+      await notifyCompany(t, s.company_id, { category: "money", kind: "plan.expired", title: `${name} ended; you are on Standard`, body: asked ? "The month you paid for is over, as you asked when you cancelled. Standard's caps and credits apply from now." : "Confirm the next payment to carry on; caps apply from now.", href: "/premium", eventId: ev.id }, { roles: ["owner"] }); // owners only, on purpose (26 N-22)
     });
   }
 });

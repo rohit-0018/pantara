@@ -2,7 +2,7 @@
 // An accepted offer from the wire becomes a direct invitation: the offerer takes the job through the ordinary
 // accept gate (identity, licence, caps), so a poster's "yes" never hands work to a company that could not accept it.
 import { onEvent } from "@/core/events";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { uuidv7 } from "@/core/ids";
 
 onEvent("request.decided", "jobs.inviteOfferer", async (e, tx) => {
@@ -13,6 +13,5 @@ onEvent("request.decided", "jobs.inviteOfferer", async (e, tx) => {
   await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: job.id, company_id: d.fromCompanyId, invited_by: e.actorPersonId })
     .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", created_at: new Date() })).execute();
   await tx.insertInto("events").values({ id: uuidv7(), at: new Date(), name: "job.invited", subject_type: "job", subject_id: job.id, actor_person_id: e.actorPersonId, actor_company_id: e.actorCompanyId, data: JSON.stringify({ code: job.code, companyId: d.fromCompanyId, viaOffer: e.subjectId }) }).execute();
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", d.fromCompanyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId: d.fromCompanyId, category: "jobs", kind: "job.invited", title: `Your offer on ${job.code} was accepted`, body: `${job.title} · accept it from the job page and it is yours.`, href: `/jobs/${job.code}`, eventId: e.id });
+  await notifyCompany(tx, d.fromCompanyId, { category: "jobs", kind: "job.invited", title: `Your offer on ${job.code} was accepted`, body: `${job.title} · accept it from the job page and it is yours.`, href: `/jobs/${job.code}`, eventId: e.id });
 });

@@ -3,7 +3,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { emitEvent } from "@/core/events";
 import { trustOf } from "@/core/trust";
 import { whyCannotHold } from "../hold-gate";
@@ -38,7 +38,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   await tx.insertInto("conversations").values({ id: roomId, kind: "job", job_id: job.id, title: `${job.code} · ${job.title}`, created_at: now }).execute();
   await tx.insertInto("conversation_members").values([{ conversation_id: roomId, company_id: job.company_id }, { conversation_id: roomId, company_id: actor.companyId! }]).execute();
   const ev = await emit({ name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: actor.companyId, posterCompanyId: job.company_id, price: job.price.toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", ...via } });
-  await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.accepted", title: `${actor.companyName ?? "A company"} accepted ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+  await notifyCompany(tx, job.company_id, { category: "jobs", kind: "job.accepted", title: `${actor.companyName ?? "A company"} accepted ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
   return job;
 }
 
@@ -52,11 +52,6 @@ export async function priceLocked(tx: Tx, jobId: string, poster: boolean): Promi
   return null;
 }
 
-/** Notify every owner and manager of a company (a company has several logins; all of them hear). */
-export async function tellCompany(tx: Tx, companyId: string, n: { category: "jobs" | "messages" | "money"; kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId, ...n });
-}
 
 export const accept = defineAct({
   name: "jobs.accept",
@@ -88,7 +83,7 @@ export const counterOffer = defineAct({
     const id = uuidv7();
     await tx.insertInto("counter_offers").values({ id, job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, price: input.price ?? null, currency: job.currency, deadline: input.deadline ?? null, note: input.note ?? null }).execute();
     const ev = await emit({ name: "job.counter_offered", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: id, price: input.price?.toString() ?? null, deadline: input.deadline?.toISOString() ?? null } });
-    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.counter_offered", title: `${actor.companyName ?? "A company"} proposed different terms on ${job.code}`, body: input.note ?? null, href: `/jobs/${job.code}`, eventId: ev.id });
+    await notifyCompany(tx, job.company_id, { category: "jobs", kind: "job.counter_offered", title: `${actor.companyName ?? "A company"} proposed different terms on ${job.code}`, body: input.note ?? null, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Proposed. The poster accepts or refuses it; the job stays open to others meanwhile.", { href: `/jobs/${job.code}`, shows: { offerId: id } });
   },
 });
@@ -107,7 +102,7 @@ export const decideCounterOffer = defineAct({
     if (input.decision === "refuse") {
       await tx.updateTable("counter_offers").set({ state: "refused", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
       const ev = await emit({ name: "job.counter_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: offer.id, decision: "refused" } });
-      await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
+      await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
       return did("Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
     }
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Somebody already holds this job; the offer can no longer be accepted.", "already-held");
@@ -132,7 +127,7 @@ export const decideCounterOffer = defineAct({
     // the poster's yes is the counter_decided row above; the job is accepted by the company that made the offer, so history and
     // each company's trail name them, not the poster (C.md C10 read "Accepted · TC Poster Works")
     const ev = await emitEvent(tx, { personId: offer.by_person_id, companyId: offer.by_company_id }, { name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: offer.by_company_id, posterCompanyId: job.company_id, price: (offer.price ?? job.price).toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", viaOffer: offer.id, decidedBy: actor.companyId } });
-    await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+    await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
   },
 });
@@ -173,7 +168,7 @@ export const invite = defineAct({
     await tx.insertInto("job_invitations").values({ id, job_id: job.id, company_id: target.id, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["job_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, created_at: new Date() })).execute();
     const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: job.id, data: { code: job.code, companyId: target.id } });
-    await tellCompany(tx, target.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+    await notifyCompany(tx, target.id, { category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${job.code}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     return did(`${target.name} was offered the job directly. They can accept it from the job page.`, { href: `/jobs/${job.code}`, shows: { invitationId: id } });
   },
 });
@@ -191,7 +186,7 @@ export const respondToInvitation = defineAct({
       await tx.updateTable("job_invitations").set({ state: "declined", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", inv.id).execute(); // the decision, with who and when (SPEC §Messages · 4)
       const ev = await emit({ name: "job.invitation_declined", subjectType: "job", subjectId: inv.job_id, data: { companyId: actor.companyId } });
       const j = await tx.selectFrom("jobs").select(["code", "company_id"]).where("id", "=", inv.job_id).executeTakeFirstOrThrow();
-      await tellCompany(tx, j.company_id, { category: "jobs", kind: "job.invitation_declined", title: `${actor.companyName ?? "A company"} declined ${j.code}`, body: "The job stays yours to offer to somebody else.", href: `/jobs/${j.code}`, eventId: ev.id });
+      await notifyCompany(tx, j.company_id, { category: "jobs", kind: "job.invitation_declined", title: `${actor.companyName ?? "A company"} declined ${j.code}`, body: "The job stays yours to offer to somebody else.", href: `/jobs/${j.code}`, eventId: ev.id });
       return did("Declined. The poster is not told why.");
     }
     const job = await takeJob(tx, actor, inv.job_id, emit, { viaInvitation: inv.id });

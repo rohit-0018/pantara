@@ -3,7 +3,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { fileReport } from "@/core/reports";
 import type { Tx } from "@/core/db/client";
 import { pastDeadline, PAST_DEADLINE, canReach } from "@/modules/jobs/reach";
@@ -14,10 +14,6 @@ async function live(tx: Tx, id: string) {
   const p = await tx.selectFrom("posts").selectAll().where("id", "=", id).where("deleted_at", "is", null).executeTakeFirst();
   if (!p) throw new Refused("No such post.", "not-found");
   return p;
-}
-async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string }) {
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId, category: "messages", ...n });
 }
 
 export const post = defineAct({
@@ -57,7 +53,7 @@ export const reply = defineAct({
     await tx.insertInto("posts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, parent_id: root }).execute();
     await tx.updateTable("posts").set((eb) => ({ reply_count: eb("reply_count", "+", 1) })).where("id", "=", root).execute();
     await emit({ name: "post.replied", subjectType: "post", subjectId: root, data: { replyId: id } });
-    if (parent.company_id !== actor.companyId) await tellCompany(tx, parent.company_id, { kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}` });
+    if (parent.company_id !== actor.companyId) await notifyCompany(tx, parent.company_id, { category: "messages", kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}` });
     return did("Replied.", { href: `/wire/${root}`, shows: { postId: id } });
   },
 });
@@ -116,7 +112,7 @@ export const offer = defineAct({
     const id = uuidv7();
     await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body: input.body }).execute();
     await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id } });
-    await tellCompany(tx, p.company_id, { kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}` });
+    await notifyCompany(tx, p.company_id, { category: "messages", kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}` });
     return did(`Your offer on ${job.code} reached the poster as a request.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
   },
 });

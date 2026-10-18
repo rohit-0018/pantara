@@ -11,7 +11,7 @@ import { env } from "@/core/env";
 import { rail } from "@/core/ports/rail";
 import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import { platformText } from "@/modules/admin/queries";
 import { creditBalance, settleCreditsToPlan } from "@/core/ports/engine";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
@@ -108,8 +108,9 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   }
   if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
-  const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", s.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId: s.company_id, category: "money", kind: "plan.changed", title: `You are on ${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)} now`, body: `Until ${fmtDate(new Date(now.getTime() + 30 * 86400_000))}; it renews when the next payment is confirmed.`, href: "/premium", eventId: ev.id });
+  // owners only, on purpose: the plan is what the owner pays for (26 N-22). Always from the operator or the payment rail, never the reader's
+  // own act; the date in each owner's zone and format (26 N-17)
+  await notifyCompany(tx, s.company_id, { category: "money", kind: "plan.changed", title: `You are on ${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)} now`, body: "Until {when}; it renews when the next payment is confirmed.", when: new Date(now.getTime() + 30 * 86400_000), href: "/premium", eventId: ev.id }, { roles: ["owner"] });
   return { planCode: s.plan_code, companyId: s.company_id };
 }
 

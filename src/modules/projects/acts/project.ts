@@ -3,7 +3,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
-import { notify } from "@/core/notify";
+import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { underCap } from "@/core/plans";
@@ -141,8 +141,7 @@ export const inviteCompany = defineAct({
     await tx.insertInto("project_members").values({ project_id: p.id, company_id: target.id, part: input.part, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["project_id", "company_id"]).doUpdateSet({ part: input.part, state: "invited", invited_by: actor.personId })).execute();
     const ev = await emit({ name: "project.invited", subjectType: "project", subjectId: p.id, data: { companyId: target.id, part: input.part } });
-    const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", target.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const m of people) await notify(tx, { personId: m.person_id, companyId: target.id, category: "projects", kind: "project.invited", title: `${actor.companyName ?? "A company"} invites you into ${p.title}`, body: `Your part: ${input.part}`, href: `/projects/${p.code}`, eventId: ev.id });
+    await notifyCompany(tx, target.id, { category: "projects", kind: "project.invited", title: `${actor.companyName ?? "A company"} invites you into ${p.title}`, body: `Your part: ${input.part}`, href: `/projects/${p.code}`, eventId: ev.id });
     return did(`${target.name} invited as "${input.part}".`, { href: `/projects/${p.code}` });
   },
 });

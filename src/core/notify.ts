@@ -5,6 +5,7 @@ import { env } from "./env";
 import { uuidv7 } from "./ids";
 import { queueMail } from "./ports/mailer";
 import { quoteForMail } from "./text";
+import { fmtDate } from "./when";
 
 /** Who hears what, by category. Decisions with an appeal window are "security" (always on), never in a bucket a member can mute to stop
  *  price alerts (26 N-9). "ops" is the operators' own (fault alerts) and is offered only to them. */
@@ -32,6 +33,8 @@ export type Notice = {
   /** A busy thread: while an earlier notice with the same href is unread and was mailed within MAIL_GROUP_MS, this one waits for the
    *  digest instead of a mail of its own, so a conversation sends one mail, not one per message (26 N-12). */
   grouped?: boolean;
+  /** A date said in the title or body as "{when}": written in each recipient's own zone and date format (26 N-17). */
+  when?: Date | null;
   /** A notice whose mail has its own wording (and, for an address change, goes to the old address) sends that mail in place of the
    *  generic one, so security notices keep their emails and still land on the notifications page (gap P4-7). */
   mail?: { to?: string; template: string; data: Record<string, unknown> };
@@ -51,8 +54,14 @@ export function noticeFooter(o: { categories: Category[]; how: "each" | "digest"
 }
 
 /** Write the product notification and, per preference, queue a mail now or leave it for the digest. */
-export async function notify(t: Tx, n: Notice): Promise<string> {
+export async function notify(t: Tx, notice: Notice): Promise<string> {
   const id = uuidv7();
+  let n = notice;
+  if (n.when) {
+    const f = await t.selectFrom("persons").select(["timezone", "date_format"]).where("id", "=", n.personId).executeTakeFirst();
+    const said = fmtDate(n.when, f ? { timezone: f.timezone, dateFormat: f.date_format } : null);
+    n = { ...n, title: n.title.replaceAll("{when}", said), body: n.body?.replaceAll("{when}", said) ?? null };
+  }
   const pref = await t.selectFrom("notification_prefs").select(["product", "email"])
     .where("person_id", "=", n.personId).where("category", "=", n.category).executeTakeFirst();
   const product = ALWAYS_EMAIL.includes(n.category) ? true : pref?.product ?? true;

@@ -1,4 +1,5 @@
 // jobs.ask / answer — SPEC §A job · 3, U3 (a questions thread, readable by anyone who can see the job)
+import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import type { Tx } from "@/core/db/client";
@@ -6,7 +7,6 @@ import type { Actor } from "@/core/session";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { AskInput, AnswerInput, STATE_LABEL } from "../schema";
-import { tellCompany } from "./accept";
 import { canReach, type Reachable } from "../reach";
 
 /** A society job exists only for the room's members, a direct offer only for the companies offered it; anybody else is told there is
@@ -29,7 +29,7 @@ export const ask = defineAct({
     const id = uuidv7();
     await tx.insertInto("job_questions").values({ id, job_id: job.id, asked_by_company_id: actor.companyId!, asked_by_person_id: actor.personId, body: input.body }).execute();
     const ev = await emit({ name: "job.question", subjectType: "job", subjectId: job.id, data: { code: job.code, questionId: id } });
-    await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.question", title: `A question on ${job.code}`, body: input.body.slice(0, 200), href: `/jobs/${job.code}#questions`, eventId: ev.id });
+    await notifyCompany(tx, job.company_id, { category: "jobs", kind: "job.question", title: `A question on ${job.code}`, body: input.body.slice(0, 200), href: `/jobs/${job.code}#questions`, eventId: ev.id });
     return did("Asked. The poster is told; the answer shows here for everyone who can see the job.", { href: `/jobs/${job.code}#questions`, shows: { questionId: id } });
   },
 });
@@ -45,7 +45,7 @@ export const answer = defineAct({
     if (q.answered_at) throw new Refused("That question already has an answer.", "already-answered");
     await tx.updateTable("job_questions").set({ answer: input.answer, answered_by_person_id: actor.personId, answered_at: new Date() }).where("id", "=", q.id).execute();
     const ev = await emit({ name: "job.answered", subjectType: "job", subjectId: q.job_id, data: { code: q.code, questionId: q.id } });
-    await tellCompany(tx, q.asked_by_company_id, { category: "jobs", kind: "job.answered", title: `Your question on ${q.code} was answered`, body: input.answer.slice(0, 200), href: `/jobs/${q.code}#questions`, eventId: ev.id });
+    await notifyCompany(tx, q.asked_by_company_id, { category: "jobs", kind: "job.answered", title: `Your question on ${q.code} was answered`, body: input.answer.slice(0, 200), href: `/jobs/${q.code}#questions`, eventId: ev.id });
     return did("Answered.", { href: `/jobs/${q.code}#questions` });
   },
 });

@@ -1,4 +1,5 @@
 // Money reacts to what jobs do, inside the same transaction (design/08 §The lifecycle; GUIDELINES §1 cross-module behaviour).
+import { notifyCompany } from "@/core/notify";
 import { onEvent, emitEvent, type Emitted } from "@/core/events";
 import { env } from "@/core/env";
 import { fiatWords } from "@/core/rail-words";
@@ -6,7 +7,6 @@ import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent } from "./acts/settle";
-import { tellCompany } from "./acts/fund";
 
 const emitWith = (tx: Tx, e: Emitted) => (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) =>
   emitEvent(tx, e.actorPersonId ? { personId: e.actorPersonId, companyId: e.actorCompanyId } : null, ev);
@@ -37,7 +37,7 @@ async function ensureHold(e: Emitted, tx: Tx) {
   const railName = job.currency === "USDC" ? "usdc" : env().RAIL_FIAT; // a USDC job is funded in USDC; everything else on the fiat rail
   await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: railName }).execute();
   await emitEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: job.price.toString(), currency: job.currency, rail: railName, when: wanted } });
-  await tellCompany(tx, job.company_id, { kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: `Fund it from the job page (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: `/jobs/${job.code}` }); // the job shows whether it is funded yet; /money#fund drops it once paid in (24 T-10)
+  await notifyCompany(tx, job.company_id, { category: "money", kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: `Fund it from the job page (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: `/jobs/${job.code}` }); // the job shows whether it is funded yet; /money#fund drops it once paid in (24 T-10)
 }
 
 onEvent("job.posted", "money.ensureHold", ensureHold);
