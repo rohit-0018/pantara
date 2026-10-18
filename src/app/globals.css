@@ -254,6 +254,14 @@ body {
 /* The display face's space is narrow, and the tight tracking every title carries took the rest: "Fee-switcheconomics review".
    Word spacing gives the space back without loosening the letters (26 V-3). */
 .display, .font-display { word-spacing: 0.14em; }
+/* A file input wears the app's quiet pill, not the browser's grey "Choose File" box (26 V-8). */
+@layer base {
+  input[type="file"] { font-size: 13px; color: var(--color-ink-2); max-width: 100%; }
+  input[type="file"]::file-selector-button { font: inherit; font-weight: 600; color: var(--color-ink); background: var(--color-sunk); border: 0;
+    border-radius: 9999px; padding: 8px 16px; margin-right: 10px; cursor: pointer; transition: background .15s ease; }
+  input[type="file"]::file-selector-button:hover { background: var(--color-line); }
+  input[type="file"]:focus-visible::file-selector-button { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+}
 /* The route bar: in from the left as soon as a link is pressed, crawling towards the end until the page lands (26 V-7). */
 .route-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100; pointer-events: none; transform-origin: 0 50%;
   background: var(--color-brand); transform: scaleX(0); opacity: 0; transition: opacity .2s ease, transform .2s ease; }

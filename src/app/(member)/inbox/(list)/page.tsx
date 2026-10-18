@@ -60,7 +60,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
         {writing ? <WritePane company={writing} gate={gate()} />
           : waiting.length > 0 ? <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
           : rows.length === 0 ? <EmptyState title={archived ? "Nothing archived" : "No conversations yet"} what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} />
-          : <section className="rounded-[40px] bg-surface px-6 py-8 md:px-10 grid gap-3 content-start" aria-label="Conversation">
+          : <section className="hidden lg:grid lg:sticky lg:top-6 rounded-[40px] bg-surface px-6 py-8 md:px-10 gap-3 content-start" aria-label="Conversation">{/* on a phone the list is the page; the empty pane under it said nothing (26 V-9) */}
               <Empty title="Nothing waits on you">Open a conversation to read it and answer; reading it is what marks it read. {unread > 0 ? `${unread} unread across your rooms.` : "Nothing unread."}</Empty>
             </section>}
       </div>
