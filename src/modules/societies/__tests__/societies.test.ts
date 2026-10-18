@@ -153,4 +153,34 @@ describe("societies", () => {
     await inviteCompany({ societyId: room.societyId, companyId: guest.co.id }, { actor: owner.actor });
     expect((await apply({ societyId: room.societyId }, { actor: guest.actor })).ok).toBe(true);
   });
+
+  it("a vote door counts only current members, and refuses with the reason once the votes against make admission impossible or are a majority", async () => {
+    // @spec §Societies L309, L311 (gap P3-6)
+    const owner = await company("Owner"); const [m1, m2, m3] = [await company("M1"), await company("M2"), await company("M3")];
+    const room = shows(await create({ slug: "vote-room", name: "Vote room", purpose: "A room whose members vote people in.", door: { kind: "open" } }, { actor: owner.actor }));
+    for (const m of [m1, m2, m3]) expect((await apply({ societyId: room.societyId }, { actor: m.actor })).ok).toBe(true);
+    await setDoor({ societyId: room.societyId, door: { kind: "vote", threshold: 3 } }, { actor: owner.actor });
+    const x = await company("Applicant");
+    const app = shows(await apply({ societyId: room.societyId }, { actor: x.actor })) as { applicationId: string };
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: m1.actor })).says).toContain("1 of 3");
+    expect((await leave({ societyId: room.societyId }, { actor: m1.actor })).ok).toBe(true);
+    // m1's vote left with m1: the tally and the queue both say 1, not 2
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: m2.actor })).says).toContain("1 of 3");
+    expect((await societyBySlug("vote-room", owner.actor))!.queue.find((q) => q.id === app.applicationId)).toMatchObject({ yes: 1, n: 1 });
+    // three in the room, one for, one against: the third cannot make three, so it is refused now, with the reason and what would change it
+    expect((await vote({ applicationId: app.applicationId, vote: false }, { actor: m3.actor })).says).toContain("refused");
+    expect(await db().selectFrom("society_applications").select(["state", "decided_by"]).where("id", "=", app.applicationId).executeTakeFirstOrThrow()).toEqual({ state: "refused", decided_by: m3.p.id });
+    const told = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", x.p.id).where("kind", "=", "society.refused").executeTakeFirstOrThrow();
+    expect(told.body).toContain("1 against and 1 for; 3 votes in favour were needed");
+    expect(told.body).toContain("You can apply again when");
+    expect(await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-found" });
+
+    // a majority against refuses even where the remaining votes could still reach the threshold
+    await setDoor({ societyId: room.societyId, door: { kind: "vote", threshold: 1 } }, { actor: owner.actor });
+    const y = await company("Second");
+    const app2 = shows(await apply({ societyId: room.societyId }, { actor: y.actor })) as { applicationId: string };
+    expect((await vote({ applicationId: app2.applicationId, vote: false }, { actor: m2.actor })).says).toContain("0 of 1");
+    expect((await vote({ applicationId: app2.applicationId, vote: false }, { actor: m3.actor })).says).toContain("refused");
+    expect((await db().selectFrom("society_applications").select("state").where("id", "=", app2.applicationId).executeTakeFirstOrThrow()).state).toBe("refused");
+  });
 });

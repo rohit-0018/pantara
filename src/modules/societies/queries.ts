@@ -29,7 +29,8 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
     || !!(await db().selectFrom("society_invites").select("id").where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).where("state", "=", "sent").executeTakeFirst()) : false;
   const myApplication = lastApplication && !refusalStale ? lastApplication : null;
   const queue = runner || s.door_kind === "vote" && me ? await db().selectFrom("society_applications as a").innerJoin("companies as c", "c.id", "a.company_id")
-    .leftJoin(db().selectFrom("society_votes").select(["application_id", sql<number>`count(*) filter (where vote)`.as("yes"), sql<number>`count(*)`.as("n")]).groupBy("application_id").as("v"), (j) => j.onRef("v.application_id", "=", "a.id"))
+    .leftJoin(db().selectFrom("society_votes as sv").innerJoin("society_members as sm", (j) => j.onRef("sm.company_id", "=", "sv.company_id").on("sm.society_id", "=", s.id).on("sm.left_at", "is", null)) /* only current members' votes count (gap P3-6) */
+      .select(["sv.application_id", sql<number>`count(*) filter (where sv.vote)`.as("yes"), sql<number>`count(*)`.as("n")]).groupBy("sv.application_id").as("v"), (j) => j.onRef("v.application_id", "=", "a.id"))
     .select(["a.id", "a.company_id", "a.created_at", "c.name", "c.handle", "c.score", "v.yes", "v.n"]).where("a.society_id", "=", s.id).where("a.state", "=", "waiting").orderBy("a.created_at").execute() : [];
   // the room's messages are readable only by members (SPEC · 10, U4)
   const room = me && s.conversation_id ? await db().selectFrom("messages as m").innerJoin("companies as c", "c.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").select(["m.id", "m.body", "m.created_at", "c.name as company_name", "c.handle", "p.name as person_name"]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
