@@ -132,7 +132,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
         </Step>
         <div className="lg:hidden">{preview}</div>
       </ActForm>
-      <aside className="hidden lg:block sticky top-4" aria-label="The card it becomes">{preview}</aside>
+      <section className="hidden lg:block sticky top-4" aria-label="The card it becomes">{preview}</section>
     </div>
   );
 }

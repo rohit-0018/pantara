@@ -48,10 +48,11 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
             className="relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-sunk"
             style={active ? { background: hue.solid, color: hue.ink } : { color: "var(--color-ink-2)" }}>
             {!active && <span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full" style={{ background: hue.solid, opacity: 0.55 }} />}
-            <span className="text-[9.5px] font-mono">{p.n}</span>
+            <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
             <Icon name={p.icon} />
             <span className="text-[10px] font-semibold">{p.label}</span>
-            {badge > 0 && <span className="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center" aria-label={`${badge} waiting`}>{badge > 99 ? "99+" : badge}</span>}
+            {badge > 0 && <span className="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center" aria-hidden>{badge > 99 ? "99+" : badge}</span>}
+            {badge > 0 && <span className="sr-only">, {badge} waiting</span>}
           </Link>
         );
       })}

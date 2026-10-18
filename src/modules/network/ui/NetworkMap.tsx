@@ -52,7 +52,7 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
         </div>
       </div>
 
-      <aside className="grid gap-4 content-start min-w-0">
+      <div className="grid gap-4 content-start min-w-0">
         <div className="rounded-[20px] p-4 grid gap-3" style={{ background: "var(--color-brand-deep2)" }}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span aria-hidden className="w-8 h-8 rounded-[9px] bg-brand shrink-0" />
@@ -84,7 +84,7 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
             ))}
           </ul>
         </div>
-      </aside>
+      </div>
     </PRoom>
   );
 }

@@ -3,7 +3,7 @@ import { env } from "@/core/env";
 import localFont from "next/font/local";
 import "./globals.css";
 import { viewer } from "@/core/session";
-import { Shell, type Standing } from "@/ui/Shell";
+import { Shell, SkipLink, type Standing } from "@/ui/Shell"; // SkipLink: the first stop on every page (25 X-3)
 import { stateReason } from "@/core/authz";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const html = (inner: React.ReactNode) => (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body>{inner}</body>
+      <body><SkipLink />{inner}</body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;
@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } catch (e) {
     // the session is read here first, so a database outage used to reach global-error with no words and no code (G.md D6)
     if (!isDbDown(e)) throw e;
-    return html(<main className="px-4 md:px-6 pb-16"><DbDown code={await dbDownCode(e, "layout")} /></main>);
+    return html(<main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><DbDown code={await dbDownCode(e, "layout")} /></main>);
   }
   const { actor, unread, terms, companies, standing, work, inbox } = frame;
   return html(<Shell actor={actor} unread={unread} termsDue={terms} companies={companies} standing={standing} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell>);

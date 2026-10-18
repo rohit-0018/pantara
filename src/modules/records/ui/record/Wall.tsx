@@ -67,7 +67,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
         {!all && r.deliveries.length > SHOWN && <Link href={moreHref} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {r.deliveries.length - SHOWN}</Link>}
       </div>
 
-      <aside className="grid gap-3 content-start">
+      <div className="grid gap-3 content-start">
         {columns.length > 0 && (
           <div className="rounded-[20px] bg-surface p-5 grid gap-3">
             <Label>Where the work sits</Label>
@@ -93,7 +93,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
             <div className="flex gap-1.5 flex-wrap">{x.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} hue={{ solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" }}>{s.name}</Chip>)}</div>
           </div>
         )}
-      </aside>
+      </div>
     </section>
   );
 }

@@ -25,7 +25,7 @@ function Panel({ title, sub, children }: { title: string; sub?: string; children
 export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Actor; gate: () => Gate; fields: { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string }[] }) {
   const lead = f.settled[0];
   return (
-    <aside className="grid gap-4 content-start min-w-0" aria-label="Around the Wire">
+    <section className="grid gap-4 content-start min-w-0" aria-label="Around the Wire">
       <PRoom tone="dark" flush className="p-6 grid gap-3">
         <Label tone="var(--color-oink-2)" className="tracking-[0.16em]">What is moving in the market</Label>
         {lead ? (
@@ -103,6 +103,6 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
           </div>
         )}
       </Panel>
-    </aside>
+    </section>
   );
 }

@@ -384,7 +384,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </Section>
         </div>
 
-        <aside className="grid gap-5 min-w-0">
+        <div className="grid gap-5 min-w-0">
           <Card className="grid gap-4">
             <Label>Who is on it</Label>
             <Party label="Posted by" name={job.poster_name} handle={job.poster_handle} score={parties.poster.score} confirmed={parties.poster.confirmed} />
@@ -449,7 +449,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             ))}
             <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : `typical price for ${job.field_name}: ${fmt(typical.p50!, typical.currency)}, from ${typical.n} settled jobs`}</p>
           </Card>
-        </aside>
+        </div>
       </div>
     </div>
   );

@@ -153,7 +153,7 @@ export function ScoreExplained({ r, tz, own, live }: { r: RecordView; tz: Fmt | 
 
 function RaiseList({ steps }: { steps: (Step & { part: string })[] }) {
   return (
-    <aside className="rounded-[20px] p-5 grid gap-3 content-start order-first lg:order-none" style={{ background: "var(--color-brand-soft)" }} aria-labelledby="raise-h">
+    <section className="rounded-[20px] p-5 grid gap-3 content-start order-first lg:order-none" style={{ background: "var(--color-brand-soft)" }} aria-labelledby="raise-h">
       <div><Label tone="var(--color-brand-ink)">Your next points</Label><h3 id="raise-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] mt-1">Raise your score</h3></div>
       <ol className="grid gap-2.5">
         {steps.map((s) => (
@@ -165,7 +165,7 @@ function RaiseList({ steps }: { steps: (Step & { part: string })[] }) {
         ))}
       </ol>
       <p className="text-[12px] text-ink-2 leading-[1.45]">Points as the score counts them today. A vouch adds none.</p>
-    </aside>
+    </section>
   );
 }
 

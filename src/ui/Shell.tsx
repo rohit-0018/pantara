@@ -45,7 +45,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <Link href="/join" className="rounded-full bg-brand text-ink px-4 py-1.5 font-semibold">Join</Link>
           </nav>
         </header>
-        <main className="px-4 md:px-6 pb-16"><LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><LastSaid />{children}</main>
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   return (
     <div className="min-h-full md:pl-[72px]">
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
-      <aside className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
+      <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
         <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
         <RailNav places={places} badges={badges} />
         <Link href="/search" className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink mt-1">
@@ -87,9 +87,9 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main className="px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}<LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}<LastSaid />{children}</main>
         <QuickFind />
-        <nav className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
+        <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details className="group">
@@ -119,6 +119,11 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
       </div>
     </div>
   );
+}
+
+/** The first tab stop on every page: straight past the rail and the bar to the page itself (25 X-3). */
+export function SkipLink() {
+  return <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:text-paper focus:px-4 focus:py-2.5 focus:text-[14px] focus:font-semibold">Skip to content</a>;
 }
 
 /** Who you act as, said plainly (an individual works as themselves, with no role), and, for a person in more than one company,
@@ -152,8 +157,8 @@ function StandingNote({ s }: { s: Standing }) {
       ? <>Nothing can be done as the company until an operator lifts it. Your own sign-in still works. <Link href="/help#reach" className="underline font-semibold">Write to support on Help to appeal</Link>.</>
       : <>If you think this is wrong, <Link href="/help#reach" className="underline font-semibold">write to support on Help</Link>.</>;
   return (
-    <aside aria-label="Your company's standing" className="mb-4 rounded-[16px] bg-brand-soft text-ink px-4 py-3 text-[13.5px] leading-[1.5]">
+    <section aria-label="Your company's standing" className="mb-4 rounded-[16px] bg-brand-soft text-ink px-4 py-3 text-[13.5px] leading-[1.5]">
       <b className="font-semibold">{s.name} {s.state === "removed" ? "was removed" : `is ${s.state}`}.</b> The reason given: {s.reason}. {what}
-    </aside>
+    </section>
   );
 }

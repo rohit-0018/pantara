@@ -9,7 +9,7 @@ const NOT_READ = ["logins", "posts", "follows", "replies", "messages", "likes", 
 export function Aside({ r }: { r: RaceBoard }) {
   const me = r.me;
   return (
-    <aside className="grid gap-4 content-start">
+    <div className="grid gap-4 content-start">
       {me?.optedIn && (
         <div className="rounded-[20px] p-5 grid gap-3" style={{ background: "var(--color-d-tk-room)", color: "var(--color-d-tk-deep)" }}>
           <Label tone="var(--color-d-tk-deep)">Where you stand on all four</Label>
@@ -42,6 +42,6 @@ export function Aside({ r }: { r: RaceBoard }) {
         <p className="text-[13px] text-ink-2 flex gap-x-2 gap-y-1 flex-wrap">{NOT_READ.map((w) => <s key={w}>{w}</s>)}</p>
         <p className="text-[12.5px] text-ink-2">A board ranks only what the ranked company cannot produce alone. With no confirmed work, a company is not ranked last: it is not ranked.</p>
       </div>
-    </aside>
+    </div>
   );
 }
