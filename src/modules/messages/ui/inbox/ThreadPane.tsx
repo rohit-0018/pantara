@@ -11,6 +11,7 @@ import type { threadMarks } from "../../inbox-queries";
 import { clockOf } from "./since";
 import { threadHref, type ThreadKeep } from "../../thread-href";
 import { isSystemNote } from "../../schema";
+import { CURRENCIES } from "@/core/money";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
@@ -119,7 +120,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: T
               <Field label="Title"><Input name="title" required maxLength={160} /></Field>
               <Field label="Field" hint={fields.some((f) => !f.open) ? "A field marked not open yet cannot be posted in until an operator opens it." : undefined}><Select name="fieldId" defaultValue={fields.find((f) => f.open)?.id}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select></Field>{/* as on Post work: a closed field is refused only after submit otherwise (24 T-6) */}
               <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
-              <Field label="Currency"><Select name="currency" defaultValue="GBP">{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+              <Field label="Currency"><Select name="currency" defaultValue="GBP">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
               <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
               <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>

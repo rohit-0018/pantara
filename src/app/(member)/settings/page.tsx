@@ -19,6 +19,7 @@ import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
+import { CURRENCIES } from "@/core/money";
 
 export const metadata = { title: "Settings" };
 
@@ -80,7 +81,7 @@ export default async function Settings() {
         <Well label="Preferences">
           <ActForm action={A.settingsAction} submit="Save preferences" keep tone="dark" className="grid md:grid-cols-3 gap-4">
             <Field label="Timezone"><Select name="timezone" defaultValue={me.timezone}>{TZ.map((z) => <option key={z}>{z}</option>)}</Select></Field>
-            <Field label="Currency" hint="The default for what you post and plan. Every figure on a screen stays in its job's own currency; nothing is converted."><Select name="currency" defaultValue={me.currency}>{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+            <Field label="Currency" hint="The default for what you post and plan. Every figure on a screen stays in its job's own currency; nothing is converted."><Select name="currency" defaultValue={me.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <Field label="Date format"><Select name="dateFormat" defaultValue={me.date_format}>{["dd MMM yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
           </ActForm>
         </Well>

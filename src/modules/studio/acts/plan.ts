@@ -10,7 +10,7 @@ import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import type { Viewer } from "@/modules/jobs/queries";
-import { fmt } from "@/core/money";
+import { fmt, CURRENCIES } from "@/core/money";
 import { underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
@@ -98,7 +98,7 @@ export const decompose = defineAct({
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: (["GBP", "EUR", "USD", "USDC"] as const).find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
+    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
     const est = await estimate(rows, actor);
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });

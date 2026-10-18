@@ -5,6 +5,7 @@ import { Chip } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { saveViewAction, deleteViewAction } from "@/app/_actions/prices";
+import { CURRENCIES } from "@/core/money";
 
 type SP = { field?: string; days?: string; min?: string; max?: string; currency?: string; view?: string };
 type Gate = () => { ok: true } | { ok: false; why: string };
@@ -41,7 +42,7 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}
             <Field label="Smallest price"><Input name="min" defaultValue={sp.min ?? ""} inputMode="decimal" /></Field>
             <Field label="Largest price"><Input name="max" defaultValue={sp.max ?? ""} inputMode="decimal" /></Field>
-            <Field label="Currency"><Select name="currency" defaultValue={currency}>{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+            <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Show</button>
           </form>
           {member && (

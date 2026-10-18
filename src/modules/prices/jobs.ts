@@ -2,13 +2,13 @@
 import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { notify } from "@/core/notify";
-import { fmt } from "@/core/money";
+import { fmt, CURRENCIES } from "@/core/money";
 import { stats } from "./queries";
 import { ANY_MEMBER } from "@/modules/jobs/queries";
 
 registerJob("prices.snapshot", async () => {
   const day = new Date().toISOString().slice(0, 10);
-  for (const currency of ["GBP", "EUR", "USD", "USDC"]) {
+  for (const currency of CURRENCIES) {
     const rows = await stats({ currency, days: 365 }, ANY_MEMBER); // the snapshot members read: never a direct or room job (24 E-6)
     for (const r of rows) {
       await db().insertInto("price_stats_daily").values({ day, field_id: r.fieldId, currency, n: r.n, p25: r.p25, p50: r.p50, p75: r.p75, median_hours_to_accept: r.hoursToAccept })
