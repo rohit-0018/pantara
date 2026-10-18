@@ -101,7 +101,8 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await card.getByLabel("Reference").fill("BANK-REF-1");
   await card.getByRole("button", { name: "Payment received" }).click();
   await expect(po.getByText(/Nothing waiting in: .*Plan payments to confirm/)).toBeVisible();
-  await pa.goto("/societies/new");
+  // the operator's record lands with its own request: the poster's next page reads it, so read until it does rather than race it
+  await expect(async () => { await pa.goto("/societies/new"); await expect(pa.getByLabel("Name")).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
   await pa.getByLabel("Name").fill(`Room 3 of ${poster.handle}`);
   await pa.getByLabel("Address").fill(`${poster.handle}-r3`);
   await pa.getByLabel("What it is for").fill("The third room, under the bigger plan.");
@@ -124,8 +125,10 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await expect(pa.getByRole("link", { name: "Fits my record" })).toBeVisible(); // Figure 9 lenses
   await expect(pa.getByRole("link", { name: "Newly posted" })).toBeVisible();
   await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field: on each card that has one, else said once over the list
+  await pa.goto(`/societies/${poster.handle}-r3`);
+  await expect(pa.getByText("Room-only indexing job").first()).toBeVisible(); // the poster, inside the room, finds it in the room
   await pa.goto("/market?q=Room-only");
-  await expect(pa.getByText("Room-only indexing job")).toBeVisible(); // the poster, inside the room, finds it with the same words
+  await expect(pa.getByText("Room-only indexing job")).toHaveCount(0); // and a room's job stays off the open market unless the room's filter is chosen (25 T-4)
   const b = await context(browser); const pb = await b.newPage();
   await signIn(pb, holder.email, holder.password);
   await pb.goto("/market?q=Room-only");
