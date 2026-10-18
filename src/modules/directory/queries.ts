@@ -6,6 +6,7 @@ import { db } from "@/core/db/client";
 import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 import { FEW } from "@/modules/jobs/queries";
+import { deliverySql, settledSql } from "@/core/settled";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
   /** 1-based page of `limit` rows: the directory pages so every company can be reached by browsing (P2-8) */ page?: number };
@@ -30,15 +31,15 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
   const page = Math.max(1, Math.min(Math.floor(params.page ?? 1), 1000));
   const since = params.deliveredWithinDays ? new Date(Date.now() - params.deliveredWithinDays * 86400_000) : null;
   let q = db().selectFrom("companies as c")
-    // delivered lately / in field / supplier counts credit counter-signed work only, never an operator-decided dispute (0024)
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
+    // delivered lately / in field / supplier counts credit counter-signed real work only, as the record does (0024, 24 E-8, 26 Q-12)
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'worked'), '{}')`.as("fields"), // SPEC §Finding a company · 2: what they have actually worked in
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),
       // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
       // public jobs only, so a members', society's or direct job's title never reaches a page that anybody can read
-      sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and j.state in ('confirmed', 'paid') and not j.decided_by_operator and j.visibility = 'public' and not j.direct order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
+      sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and ${deliverySql("j")} and j.visibility = 'public' and not j.direct order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(limit + 1).offset((page - 1) * limit);
   if (!params.demo) q = q.where("c.demo", "=", false);
   if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(params.q)}%`), eb("c.trade", "ilike", `%${likeTerm(params.q)}%`), eb("c.description", "ilike", `%${likeTerm(params.q)}%`), eb("c.headline", "ilike", `%${likeTerm(params.q)}%`)]));
@@ -46,7 +47,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
   // listing, state and demo checks let any company that had delivered in the field skip all three (C.md C8).
   if (params.field) { const field = params.field; q = q.where((eb) => eb.or([
     eb.exists(eb.selectFrom("company_fields as f").select("f.company_id").whereRef("f.company_id", "=", "c.id").where("f.field_id", "=", field)),
-    eb.exists(eb.selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.field_id", "=", field).where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false)),
+    eb.exists(eb.selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.field_id", "=", field).where(deliverySql("j"))),
   ])); }
   if (params.location) q = q.where("c.location", "ilike", `%${likeTerm(params.location)}%`);
   if (params.size) q = q.where("c.size", "=", params.size);
@@ -97,7 +98,7 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
   const rows = await db().selectFrom("shortlist_items as s").innerJoin("companies as c", "c.id", "s.company_id").leftJoin("availability as a", "a.company_id", "c.id")
     .leftJoin(db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").select(["j.holder_company_id", sql<number>`count(*)`.as("all_deliveries"), sql<number>`count(*) filter (where ${real})`.as("real_deliveries"),
       sql<string>`coalesce(sum(j.price) filter (where ${open}), 0)::text`.as("volume"), sql<number>`count(*) filter (where ${open})`.as("volume_n"), sql<number>`count(*) filter (where j.currency <> 'GBP')`.as("other_currency"), sql<Date | null>`max(j.confirmed_at)`.as("last_delivered")])
-      .where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).groupBy("j.holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
+      .where(settledSql("j")).groupBy("j.holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
       sql<string[]>`coalesce((select array_agg(f.name order by f.position) from company_fields cf join fields f on f.id = cf.field_id where cf.company_id = c.id and cf.kind = 'worked'), '{}')`.as("fields")])
     .where("s.shortlist_id", "=", list.id).orderBy("s.added_at", "desc").execute();
@@ -119,7 +120,7 @@ export async function suppliersFor(jobId: string, limit = 10, viewer: Actor | nu
 export async function suppliersInField(fieldId: string, o: { exclude?: string | null; typeCode?: string | null; limit?: number }, viewer: Actor | null = null) {
   let q = db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.holder_company_id").leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.score", "a.available", sql<number>`count(*)`.as("n"), sql<number>`count(*) filter (where j.job_type_code = ${o.typeCode ?? ""})`.as("same_type"), sql<Date>`max(j.confirmed_at)`.as("last")])
-    .where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false).where("j.field_id", "=", fieldId).where("c.state", "=", "active").where("c.demo", "=", false).where("c.in_directory", "=", true);
+    .where(deliverySql("j")).where("j.field_id", "=", fieldId).where("c.state", "=", "active").where("c.demo", "=", false).where("c.in_directory", "=", true);
   if (o.exclude) q = q.where("j.holder_company_id", "<>", o.exclude);
   const rows = await q.groupBy(["c.id", "c.handle", "c.name", "c.score", "c.score_audience", "a.available"]).orderBy(sql`count(*) filter (where j.job_type_code = ${o.typeCode ?? ""}) desc`).orderBy(sql`count(*) desc`)
     .orderBy(sql`${orderableScoreFor(viewer)} desc nulls last`).orderBy("c.name").limit(o.limit ?? 10).execute();

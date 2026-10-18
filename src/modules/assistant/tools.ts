@@ -17,7 +17,8 @@ import { toMinor } from "@/core/money";
 import { fmtDate, wallToInstant } from "@/core/when";
 import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
-import { workList, jobByCode, realJob } from "@/modules/jobs/queries";
+import { workList, jobByCode } from "@/modules/jobs/queries";
+import { deliverySql } from "@/core/settled";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
 
@@ -219,8 +220,8 @@ export const TOOLS: Tool[] = [
       if (several.length) return { rows: 0, thin: true, sources: [], text: `Several listed companies match "${asked}": ${several.map((c) => `${c.name} (@${c.handle})`).join(", ")}. Which one?` };
       if (!row) return { rows: 0, thin: true, sources: [], text: `No listed company is called "${asked}", by handle or by name.` };
       const c = (await redactForViewer(db(), actor, [row]))[0]!; // the record's own rule: a hidden trade, location or score is not told (P1-1, P4-2)
-      const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"])
-        .where("decided_by_operator", "=", false).$if(!c.demo, (q) => q.where(realJob)).executeTakeFirstOrThrow(); // the record's count: no operator-decided disputes (0024), no demo job for a real company (24 E-16)
+      const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id)
+        .where(deliverySql()).executeTakeFirstOrThrow(); // the record's count (0024, 24 E-16, 26 Q-12)
       return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: `${c.name}${c.demo ? " (demo)" : ""}`, href: `/record/${c.handle}` }], text: `${c.name}${c.demo ? " (a demonstration company, from the generated dataset)" : ""} (@${c.handle}): ${c.score !== null ? `score ${c.score}, ` : ""}${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
     },
   },

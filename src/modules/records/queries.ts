@@ -1,6 +1,7 @@
 // The record read, resolver-driven (SPEC §A company record, §How a record looks · U1, U2, U3, U6).
 import { cache } from "react";
 import { sql } from "kysely";
+import { deliverySql } from "@/core/settled";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
@@ -118,7 +119,7 @@ export async function credentialByToken(token: string) {
   const fields = status === "valid" ? c.fields as string[] : [];
   const none = Promise.resolve(null);
   const [deliveries, cfields, licences, checks] = await Promise.all([
-    !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).where(realJob).executeTakeFirst(), // counter-signed deliveries only (0024), no demo job (24 E-8)
+    !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where(deliverySql()).executeTakeFirst(), // the record's count (0024, 24 E-8, 26 Q-12)
     !fields.includes("fields") ? [] : db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
     !fields.includes("licences") ? [] : db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
     // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
@@ -163,8 +164,8 @@ export async function licencesToConfirm(personId: string) {
 /** The home card: the score, how much counter-signed work stands behind it, and what went wrong (the record's own failure tally). */
 export async function recordSummary(companyId: string) {
   const c = await db().selectFrom("companies").select(["score", "score_components", "demo"]).where("id", "=", companyId).executeTakeFirst();
-  const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"])
-    .where("decided_by_operator", "=", false).$if(!c?.demo, (q) => q.where(realJob)).executeTakeFirst(); // counter-signed work only; an operator-decided dispute is not (0024); a real company's counts no demo job (24 E-8)
+  const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId)
+    .where(deliverySql()).executeTakeFirst(); // counter-signed real work; a demo company counts its own (0024, 24 E-8, 26 Q-12)
   const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
   return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
 }

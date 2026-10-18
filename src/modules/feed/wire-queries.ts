@@ -2,6 +2,7 @@
 // the first replies under each post, the lens counts, the day rules, and the flank: companies worth following, the topics
 // people are posting under, and what is moving in the market (jobs settled lately, jobs named most on the Wire).
 import { sql } from "kysely";
+import { deliverySql } from "@/core/settled";
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { instantToWall, fmtLong } from "@/core/when";
@@ -71,8 +72,8 @@ export async function wireFlank(viewer: Actor) {
   const myFields = cid ? (await db().selectFrom("company_fields").select("field_id").where("company_id", "=", cid).execute()).map((f) => f.field_id) : [];
   // worth following: companies in your fields, most confirmed deliveries first; a company that hides its fields from you is not suggested on them
   let wq = db().selectFrom("companies as c")
-    // the delivered badge counts counter-signed work only, never an operator-decided dispute (0024)
-    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
+    // the delivered badge counts counter-signed real work only, as the record does (0024, 24 E-8, 26 Q-12)
+    .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .select(["c.id", "c.name", "c.handle", "c.score", sql<number>`coalesce(d.delivered, 0)`.as("delivered"), sql<string[]>`coalesce((select array_agg(cf.field_id order by cf.field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false);
   if (cid) wq = wq.where("c.id", "<>", cid);

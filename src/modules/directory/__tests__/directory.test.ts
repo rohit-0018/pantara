@@ -6,6 +6,9 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { setFields } from "@/modules/companies/acts/company";
+import { hitDetails } from "@/modules/search/find-queries";
+import { recordSummary } from "@/modules/records/queries";
+import { TOOLS } from "@/modules/assistant/tools";
 import { actorFor, makeCompany, makePerson, shows, makeRoom } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
@@ -20,6 +23,28 @@ async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Await
   await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
 }
+
+describe("one delivered count everywhere (26 Q-12)", () => {
+  it("directory, search, the home card and the assistant count a real company's settled real work alike; a demo company counts its own demo work", async () => {
+    // @spec §Signed out · U4; design/24 E-8, design/26-gaps/quality Q-12
+    await fields();
+    const tag = `one${Date.now().toString(36)}`;
+    const me = await company(`${tag} Me`); const a = await company(`${tag} Alpha`); const b = await company(`${tag} Beta`);
+    await settle(me, a); const demoJob = await settle(b, a);
+    await db().updateTable("jobs").set({ demo: true }).where("id", "=", demoJob.jobId).execute(); // a demonstration row never counts for a real company
+    const counts = async (demo = false) => {
+      const dir = (await companies({ q: tag, demo }, null)).find((r) => r.id === a.co.id)!.deliveries;
+      const hit = { kind: "company" as const, id: a.co.id, title: "", snippet: "", href: "", rank: 1 };
+      const found = (await hitDetails({ companies: [hit], jobs: [], posts: [] }, null)).companies.get(a.co.id)!.delivered;
+      const home = (await recordSummary(a.co.id)).confirmed;
+      const told = (await TOOLS.find((t) => t.name === "company")!.run({ handle: a.co.handle }, me.actor)).text;
+      return { dir: Number(dir), found, home, told: Number(/(\d+) confirmed deliveries/.exec(told)?.[1]) };
+    };
+    expect(await counts()).toEqual({ dir: 1, found: 1, home: 1, told: 1 });
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", a.co.id).execute();
+    expect(await counts(true)).toEqual({ dir: 2, found: 2, home: 2, told: 2 });
+  });
+});
 
 describe("the directory", () => {
   it("one query: filters, sort from the record, delivered counts, mutuals; listing choice honoured; nothing purchasable", async () => {

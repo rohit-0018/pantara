@@ -63,13 +63,9 @@ export function beyondCommon(viewer: Viewer) {
 /** The same common part for another row alias (`j2`), to tell whether a pair or a holder is already counted there. */
 const COMMON_J2 = sql<SqlBool>`(j2.visibility in ('public', 'members') and not j2.direct and not j2.demo)`;
 
-/** A real job: not a demonstration row, and neither side a demo company. Every figure counts only these (SPEC §Signed out · U4, P5-1,
- *  24 E-5/E-8/E-16); one filter so pulse(), prices, records and search agree. */
-export function realJob(eb: ExpressionBuilder<DB, "jobs">) {
-  const demoCos = eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true);
-  return eb.and([eb("jobs.demo", "=", false), eb("jobs.company_id", "not in", demoCos),
-    eb.or([eb("jobs.holder_company_id", "is", null), eb("jobs.holder_company_id", "not in", demoCos)])]);
-}
+/** A real job (core/settled): re-exported so the modules that read it here keep one definition (26 Q-12). */
+import { realJob } from "@/core/settled";
+export { realJob };
 
 /** Any signed-in member with no company of its own: what a figure shown to every member may read (public and members-only, never direct
  *  or a room's). For jobs that run with no viewer, such as the nightly price snapshot (24 E-6). */
