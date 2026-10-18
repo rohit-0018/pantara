@@ -58,12 +58,11 @@ export async function inviteLinks() {
   const links = await db().selectFrom("invite_links as l").innerJoin("persons as p", "p.id", "l.created_by")
     .select(["l.id", "l.code", "l.cap", "l.used", "l.note", "l.revoked_at", "l.created_at", "p.email as made_by"]).orderBy("l.created_at", "desc").execute();
   const uses = await db().selectFrom("invite_uses as u").innerJoin("companies as c", "c.id", "u.company_id").innerJoin("persons as p", "p.id", "u.person_id")
-    .leftJoin(
-      // what a company went on to do: acts it performed, plus acts done to it (its own join is one of those)
-      db().selectFrom("events").select([sql<string>`coalesce(actor_company_id, case when subject_type = 'company' then subject_id end)`.as("cid"), sql<number>`count(*)`.as("acts")]).groupBy(sql`1`).as("e"),
-      (j) => j.on(sql.ref("e.cid"), "=", sql.ref("c.id")),
-    )
-    .select(["u.invite_link_id", "u.at", "c.id as company_id", "c.name", "c.handle", "c.state", "p.email", "e.acts"]).orderBy("u.at", "desc").execute();
+    .select(["u.invite_link_id", "u.at", "c.id as company_id", "c.name", "c.handle", "c.state", "p.email",
+      // what a company went on to do: acts it performed, plus acts done to it (its own join is one of those); counted per company by index,
+      // not by grouping every event on the platform (25 F-16)
+      sql<number>`(select count(*) from events e where e.actor_company_id = c.id) + (select count(*) from events e where e.actor_company_id is null and e.subject_type = 'company' and e.subject_id = c.id)`.as("acts")])
+    .orderBy("u.at", "desc").execute();
   return links.map((l) => ({ ...l, uses: uses.filter((u) => u.invite_link_id === l.id).map((u) => ({ ...u, acts: Number(u.acts ?? 0) })) }));
 }
 
