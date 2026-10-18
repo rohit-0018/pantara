@@ -25,7 +25,7 @@ export function CardPreview({ live, field, typeName, code, society }: { live: Li
             <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{code ?? "new"}</span>
             <StateMark state="open" size="sm" />
           </div>
-          {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="font-mono text-[13px] text-ink-3">no price</span>}
+          {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="text-[13px] text-ink-3">no price</span>}
         </div>
         <div className={`font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[20px] break-words ${live.title ? "" : "text-ink-3"}`}>{live.title || "Your title goes here"}</div>
         {(field || typeName) && <div className="text-[12.5px] text-ink-2">{field?.name}{typeName && ` · ${typeName}`}</div>}

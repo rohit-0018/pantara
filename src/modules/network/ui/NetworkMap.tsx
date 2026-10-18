@@ -79,7 +79,7 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
               <li key={n.id}>
                 <Link href={`/record/${n.handle}`} className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 hover:bg-brand-deep2">
                   <span className="grid min-w-0"><span className="text-[13px] font-semibold truncate">{n.name}</span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{n.kind === "dotted" ? "vouched for, no job yet" : RING_SAYS[n.ring]}</span></span>
-                  {n.jobs > 0 && <span className="font-mono text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
+                  {n.jobs > 0 && <span className="text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
                 </Link>
               </li>
             ))}

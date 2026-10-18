@@ -173,10 +173,16 @@ export function Deplete({ from, to, height = 6, hue, className }: { from: string
   );
 }
 
-/** The sentence a deadline makes, with the live clock after hydration. */
+/** The sentence a deadline makes: days while there are days, the live clock only in the last two, the same on every surface
+ *  ("44d 09:31:18 left" on the Wire beside "19 days left" on a card, 26 V-24); sans with tabular figures, not mono (26 V-6). */
 export function Clock({ to, fallback, className }: { to: string | Date | null | undefined; fallback: string; className?: string }) {
   if (!to) return <span className={className}>{fallback}</span>;
-  return <Countdown at={to} fallback={fallback} className={clsx("font-mono text-[12px]", className)} />;
+  // eslint-disable-next-line react-hooks/purity -- a snapshot of the moment the page was rendered; the clock is the live part
+  const ms = new Date(to).getTime() - Date.now();
+  const days = Math.floor(Math.abs(ms) / 86400_000);
+  if (!Number.isNaN(ms) && ms > 0 && days >= 2) return <span className={clsx("whitespace-nowrap", className)}>{days} days left</span>;
+  if (!Number.isNaN(ms) && ms < 0 && days >= 1) return <span className={clsx("whitespace-nowrap", className)}>{days} {days === 1 ? "day" : "days"} over</span>;
+  return <Countdown at={to} fallback={fallback} className={clsx("text-[12px] whitespace-nowrap", className)} />;
 }
 
 /** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. */

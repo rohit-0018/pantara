@@ -106,7 +106,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
               ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
               : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
             {!full && openJob && actor?.companyId && gate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
-            {p.job_code && <span className="ml-auto font-mono text-[11.5px] text-ink-3">on {p.job_code}</span>}
+            {p.job_code && <span className="ml-auto text-[11.5px] text-ink-3">on <span className="font-mono whitespace-nowrap">{p.job_code}</span></span>}
           </div>
         )}
 
@@ -166,7 +166,7 @@ export function DayRule({ label, n, first }: { label: string; n: number; first?:
   return (
     <div className={`flex items-baseline justify-between gap-3 px-4 md:px-6 ${first ? "pt-5 pb-1" : "pt-7 pb-1"}`}>
       <span className="text-[11px] font-bold uppercase tracking-[0.17em]" style={{ color: label === "Today" ? WIRE_HUE.deep : "var(--color-ink-3)" }}>{label}</span>
-      <span className="font-mono text-[11px] text-ink-3">{n} post{n === 1 ? "" : "s"}</span>
+      <span className="text-[11px] text-ink-3">{n} post{n === 1 ? "" : "s"}</span>
     </div>
   );
 }

@@ -59,7 +59,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
       {project && (
         <Link href={`/projects/${project.code}`} className="flex items-center justify-between gap-2 rounded-full bg-sunk px-3 h-8 text-[12px] hover:bg-line min-w-0">
           <span className="flex items-center gap-2 min-w-0"><span className="font-semibold tracking-[0.08em] text-[10.5px] text-ink-3">PROJECT</span><span className="font-semibold truncate">{project.title}</span></span>
-          <span className="font-mono text-[11px] text-ink-3 shrink-0">{project.done}/{project.total}{project.frees > 0 ? ` · frees ${project.frees}` : ""} →</span>
+          <span className="text-[11px] text-ink-3 shrink-0 tabular-nums">{project.done} of {project.total} done{project.frees > 0 ? ` · frees ${project.frees}` : ""} →</span>
         </Link>
       )}
       {(move || r.fundingNote || counts.length > 0 || other) && (

@@ -111,7 +111,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                   <article key={e.id} className="rounded-[20px] bg-surface p-5 grid gap-2.5 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${h?.hue_solid ?? "var(--color-ink-4)"}` }}>
                     <div className="flex items-start justify-between gap-3">
                       <Link className={`font-display font-[800] text-[18px] tracking-[-0.03em] leading-tight hover:underline min-w-0 ${e.kind === "dotted" ? "border-b border-dashed border-ink" : ""}`} href={`/record/${e.handle}`}>{e.name}</Link>
-                      {e.score !== null && <span className="font-mono text-[12px] text-ink-2 shrink-0">score {e.score}</span>}
+                      {e.score !== null && <span className="text-[12px] text-ink-2 shrink-0 tabular-nums">score {e.score}</span>}
                     </div>
                     {e.kind === "solid" ? (
                       <div className="flex gap-x-4 gap-y-1 flex-wrap items-baseline text-[12.5px] text-ink-2">

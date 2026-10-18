@@ -76,7 +76,7 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
                 <Link href={`/record/${c.handle}`} className="grid grid-cols-[30px_minmax(0,1fr)_auto] gap-2.5 items-center py-2.5 hover:bg-paper rounded-[12px]">
                   <Monogram name={c.name} size={30} />
                   <span className="grid gap-0.5 min-w-0"><span className="text-[13px] font-semibold truncate">{c.name}</span><span className="text-[11.5px] text-ink-3 truncate">{c.shared ? `${c.shared} shared field${c.shared === 1 ? "" : "s"}` : `@${c.handle}`}</span></span>
-                  <span className="grid justify-items-end gap-0.5 text-[11px] text-ink-3">{c.score !== null && <b className="font-mono text-[13px] text-ink">{c.score}</b>}<span className="font-mono">{c.delivered} done</span></span>
+                  <span className="grid justify-items-end gap-0.5 text-[11px] text-ink-3">{c.score !== null && <b className="font-mono text-[13px] text-ink">{c.score}</b>}<span className="tabular-nums">{c.delivered} done</span></span>
                 </Link>
               </li>
             ))}
