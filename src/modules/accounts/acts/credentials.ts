@@ -181,10 +181,15 @@ export const confirm2fa = defineAct({
     if (totp.validate({ token: input.code, window: 1 }) === null) throw new Refused("That code is not right. Check the time on your device.", "wrong-code");
     const codes = await freshCodes(tx, actor.personId);
     await tx.updateTable("persons").set({ totp_enabled_at: new Date() }).where("id", "=", actor.personId).execute();
-    const ev = await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId });
+    // every other device signs in again, now with a code: a session already taken over must not outlive the owner securing the account (27 P-5)
+    const others = await tx.selectFrom("sessions").select((eb) => eb.fn.countAll<number>().as("n")).where("person_id", "=", actor.personId).where("revoked_at", "is", null).where("expires_at", ">", new Date()).where("id", "<>", actor.sessionId).executeTakeFirst();
+    const ended = Number(others?.n ?? 0);
+    await revokeAllSessions(tx, actor.personId, "second factor turned on", actor.sessionId);
+    const ev = await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId, data: { endedOthers: ended } });
     // a security notice, always mailed, so an owner whose session was taken hears of it (24 A-6)
-    await notify(tx, { personId: actor.personId, category: "security", kind: "security.2fa_enabled", title: "A second factor was turned on for your Pantara account", body: "Signing in now needs a code from an authenticator. If that was not you, reset your password and reach support right away.", href: "/settings#security", eventId: ev.id });
-    return did("Second factor on. Keep these ten recovery codes somewhere safe; they are shown once.", { shows: { recoveryCodes: codes } });
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.2fa_enabled", title: "A second factor was turned on for your Pantara account", body: `Signing in now needs a code from an authenticator.${ended ? " Every other device was signed out." : ""} If that was not you, reset your password and reach support right away.`, href: "/settings#security", eventId: ev.id });
+    const gone = ended ? ` ${ended === 1 ? "Your other device was" : `Your ${ended} other devices were`} signed out; signing in there now asks for a code.` : "";
+    return did(`Second factor on.${gone} Keep these ten recovery codes somewhere safe; they are shown once.`, { shows: { recoveryCodes: codes } });
   },
 });
 

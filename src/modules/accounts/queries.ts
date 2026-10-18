@@ -11,6 +11,15 @@ export async function sessionsFor(personId: string, currentSessionId: string) {
   return rows.map((r) => ({ ...r, current: r.id === currentSessionId }));
 }
 
+/** One page of a person's live sessions, this device first and then by last seen: every session is listed somewhere and can be ended
+ *  alone, not only the newest six (27 P-4). `page` is 1-based and clamped to the pages there are. */
+export function sessionPage<T extends { current: boolean; last_seen_at: Date | string }>(rows: T[], page: number | undefined, size = 10) {
+  const sorted = [...rows].sort((a, z) => Number(z.current) - Number(a.current) || +new Date(z.last_seen_at) - +new Date(a.last_seen_at));
+  const pages = Math.max(1, Math.ceil(sorted.length / size));
+  const at = Math.min(pages, Math.max(1, Math.floor(page ?? 1)));
+  return { rows: sorted.slice((at - 1) * size, at * size), page: at, pages, total: sorted.length, from: sorted.length ? (at - 1) * size + 1 : 0, to: Math.min(at * size, sorted.length) };
+}
+
 export async function settingsFor(personId: string) {
   const p = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
