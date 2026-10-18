@@ -54,6 +54,8 @@ describe("faults", () => {
     expect(await setPlatformText({ key: "bank_details", value: "Pantara Ltd · 12-34-56 · 12345678" }, { actor: op })).toMatchObject({ ok: true });
     expect(await platformText("bank_details")).toBe("Pantara Ltd · 12-34-56 · 12345678");
     expect((await auditLog()).map((a) => a.action)).toContain("admin.setPlatformText");
+    const row = await db().selectFrom("admin_actions").select(["reason", "data"]).where("action", "=", "admin.setPlatformText").where("actor_person_id", "=", op.personId).orderBy("at", "desc").executeTakeFirstOrThrow();
+    expect(row.reason).toBe("updated"); expect(JSON.stringify(row.data)).not.toContain("12345678"); // the immutable audit keeps a fingerprint, never the account (26 Q-37)
   });
 
   it("a NUL byte pasted into a field is dropped, not a fault", async () => {

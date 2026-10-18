@@ -4,6 +4,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
+import { fmtDate } from "@/core/when";
 import { notifyCompany } from "@/core/notify";
 import { OfferInput, VouchIdInput, MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
 
@@ -35,7 +36,7 @@ export const offer = defineAct({
     // REOFFER_DAYS before the same pair can be offered again, so the recipient is asked at most once a month
     const rested = new Date(Date.now() - REOFFER_DAYS * 86400_000);
     const recent = await tx.selectFrom("vouches").select("ended_at").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "=", "withdrawn").where("ended_at", ">", rested).orderBy("ended_at", "desc").executeTakeFirst();
-    if (recent?.ended_at) throw new Refused(`You withdrew a vouch for ${to.name} recently. A new offer to them opens ${REOFFER_DAYS} days after that, on ${new Date(recent.ended_at.getTime() + REOFFER_DAYS * 86400_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.`, "resting");
+    if (recent?.ended_at) throw new Refused(`You withdrew a vouch for ${to.name} recently. A new offer to them opens ${REOFFER_DAYS} days after that, on ${fmtDate(new Date(recent.ended_at.getTime() + REOFFER_DAYS * 86400_000), actor.settings)}.` /* the member's timezone and format (26 Q-35) */, "resting");
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
     const n = await tx.selectFrom("vouches").select((eb) => eb.fn.countAll<number>().as("n")).where("from_company_id", "=", actor.companyId!).where("offered_at", ">=", monthStart).executeTakeFirstOrThrow();
     if (Number(n.n) >= MONTHLY_CEILING) throw new Refused(`${MONTHLY_CEILING} vouches a month is the ceiling; the next month opens on the 1st.`, "ceiling");

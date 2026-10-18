@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { fmtDate } from "@/core/when";
 import { db } from "@/core/db/client";
 import "../events";
 import "@/modules/records/events";
 import { offer, confirm, ignore, withdraw } from "../acts/vouch";
 import { vouchesOn, vouchesBy, pairVouch } from "../queries";
-import { MONTHLY_CEILING } from "../schema";
+import { MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
 import { computeScore } from "@/modules/records/score";
 import { recordFor } from "@/modules/records/queries";
 import { post } from "@/modules/jobs/acts/post";
@@ -69,7 +70,10 @@ describe("vouches", () => {
     const a = await company(); const b = await company();
     const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
     expect((await withdraw({ vouchId: v.vouchId }, { actor: a.actor })).ok).toBe(true);
-    expect(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).toMatchObject({ ok: false, code: "resting" });
+    const resting = await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor });
+    expect(resting).toMatchObject({ ok: false, code: "resting" });
+    const opens = (await db().selectFrom("vouches").select("ended_at").where("id", "=", v.vouchId).executeTakeFirstOrThrow()).ended_at!.getTime() + REOFFER_DAYS * 86400_000;
+    if (!resting.ok) expect(resting.says).toContain(fmtDate(new Date(opens), a.actor.settings)); // the member's own date format and timezone (26 Q-35)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).where("kind", "=", "vouch.offered").execute()).length).toBe(1);
     await db().updateTable("vouches").set({ ended_at: new Date(Date.now() - 31 * 86400_000) }).where("id", "=", v.vouchId).execute();
     expect((await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).ok).toBe(true);

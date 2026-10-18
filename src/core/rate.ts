@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 import { db, tx } from "./db/client";
 import { sha256 } from "./secret";
+import { log } from "./log";
 
 export type Window = [count: number, per: "1m" | "15m" | "1h" | "1d" | "30d"];
 
@@ -87,5 +88,6 @@ export async function peek(gate: Gate, subject: string): Promise<Verdict> {
 
 /** Records one attempt against a gate, for a miss the act is about to refuse. */
 export async function record(gate: Gate, subject: string): Promise<void> {
-  await db().insertInto("rate_attempts").values({ gate, subject_hash: sha256(`${gate}:${subject.toLowerCase()}`) }).execute().catch(() => undefined);
+  // a miss that cannot be counted is said in the log, not swallowed (26 Q-31); the refusal itself still stands
+  await db().insertInto("rate_attempts").values({ gate, subject_hash: sha256(`${gate}:${subject.toLowerCase()}`) }).execute().catch((err: unknown) => log.error({ gate, err: String(err) }, "rate attempt not recorded"));
 }

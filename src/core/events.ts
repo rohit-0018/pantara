@@ -1,6 +1,7 @@
 // The event log every act writes to, inside its transaction (design/03 §Events).
 import { afterCommit as onCommit, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
+import { log } from "./log";
 import type { Actor } from "./session";
 
 export type EventInput = {
@@ -64,7 +65,11 @@ export async function emitEvent(t: Tx, actor: Who, e: EventInput): Promise<Emitt
 
 export async function dispatchAfterCommit(e: Emitted) {
   for (const { h } of afterCommit.get(e.name) ?? []) {
-    try { await h(e); } catch (err) { console.error(`after-commit handler for ${e.name} failed`, err); }
+    try { await h(e); } catch (err) {
+      // structured and redacted, and a fault the operators see (26 Q-29); faults is loaded on demand so events stays at the bottom of core
+      log.error({ event: e.name, err: String(err) }, "after-commit handler failed");
+      await (await import("./faults")).recordFault({ route: `event:${e.name}`, message: `after-commit handler for ${e.name} failed: ${String(err)}`, stack: err instanceof Error ? err.stack ?? null : null }).catch(() => undefined);
+    }
   }
 }
 
