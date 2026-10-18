@@ -83,7 +83,9 @@ describe("the directory", () => {
     await settle(b, a, "TK"); await settle(b, a, "TK"); await settle(me, b, "FE");
     const s = await suppliersFor(j.jobId);
     expect(s.map((x) => [x.name, x.n])).toEqual([["Alpha", 2]]);
-    expect((await shortlistOf(me.co.id)).find((x) => x.name === "Alpha")).toMatchObject({ deliveries: 2, volume: 2000n });
+    expect((await shortlistOf(me.co.id)).find((x) => x.name === "Alpha")).toMatchObject({ deliveries: 2, volume: null }); // two jobs: their sum is their prices (24 E-9)
+    await settle(me, a, "TK");
+    expect((await shortlistOf(me.co.id)).find((x) => x.name === "Alpha")).toMatchObject({ deliveries: 3, volume: 3000n });
     expect((await unshortlist({ companyId: a.co.id }, { actor: me.actor })).ok).toBe(true);
     expect((await shortlistOf(me.co.id)).map((x) => x.name)).toEqual(["Beta"]);
   });
@@ -142,5 +144,25 @@ describe("the directory", () => {
       expect(p.more).toBe(page < 3);
     }
     expect(seen).toEqual([0, 1, 2, 3, 4].map((i) => `${tag} ${i}`));
+  });
+
+  it("the shortlist's volume sums only public open-market jobs; a demo poster's job counts toward nothing; a demo company is marked; the account state is not passed (24 E-9, E-16)", async () => {
+    await fields();
+    const me = await company("Lister"); const a = await company("Target"); const p1 = await company("P1"); const fake = await company("Fake");
+    for (let i = 0; i < 3; i++) await settle(p1, a);
+    shows(await shortlist({ companyId: a.co.id }, { actor: me.actor }));
+    const before = (await shortlistOf(me.co.id, me.actor)).find((x) => x.id === a.co.id)!;
+    expect(before).toMatchObject({ deliveries: 3, volume: 3000n, demo: false });
+    expect(before).not.toHaveProperty("state");
+    const j = await settle(p1, a);
+    await db().updateTable("jobs").set({ direct: true, visibility: "members", price: 77777 }).where("id", "=", j.jobId).execute(); // a direct offer
+    const k = await settle(p1, a);
+    await db().updateTable("jobs").set({ visibility: "society", price: 55555 }).where("id", "=", k.jobId).execute(); // a room's job
+    expect((await shortlistOf(me.co.id, me.actor)).find((x) => x.id === a.co.id)).toMatchObject({ deliveries: 5, volume: 3000n });
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", fake.co.id).execute();
+    await settle(fake, a);
+    expect((await shortlistOf(me.co.id, me.actor)).find((x) => x.id === a.co.id)).toMatchObject({ deliveries: 5, volume: 3000n });
+    shows(await shortlist({ companyId: fake.co.id }, { actor: me.actor }));
+    expect((await shortlistOf(me.co.id, me.actor)).find((x) => x.id === fake.co.id)).toMatchObject({ demo: true });
   });
 });

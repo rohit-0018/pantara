@@ -48,4 +48,20 @@ describe("the race", () => {
     expect(await seenBy(poster.actor)).toEqual([["RH", 95], ["RU", 30]]); // its counterparty sees it, and it ranks
     expect(await seenBy(hid.actor)).toContainEqual(["RH", 95]); // its own record
   });
+
+  it("a job posted by a demo company lifts no real company on any board; a demo company's own work still ranks it (24 E-16)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `rd${Date.now().toString(36)}`;
+    const fake = await company(`${tag} Fake`); const real = await company(`${tag} Real`); const dh = await company(`${tag} DemoHolder`);
+    const settle = async (poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>) => {
+      const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+      await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+    };
+    for (const x of [real, dh]) expect((await optIn({}, { actor: x.actor })).ok).toBe(true);
+    await settle(fake, real); await settle(fake, dh);
+    await db().updateTable("companies").set({ demo: true }).where("id", "in", [fake.co.id, dh.co.id]).execute();
+    const h = (await boards(1000)).height;
+    expect(h.map((r) => r.name)).not.toContain(`${tag} Real`);
+    expect(h.find((r) => r.name === `${tag} DemoHolder`)).toMatchObject({ height: 1, demo: true });
+  });
 });

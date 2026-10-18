@@ -7,7 +7,8 @@ import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 
 export type SearchFilters = { kinds?: ("companies" | "jobs" | "societies" | "messages" | "posts")[]; field?: string; since?: Date; state?: string; societyId?: string };
-export type Hit = { kind: "company" | "job" | "society" | "message" | "post"; id: string; title: string; snippet: string; href: string; rank: number };
+export type Hit = { kind: "company" | "job" | "society" | "message" | "post"; id: string; title: string; snippet: string; href: string; rank: number;
+  /** a job that is a demonstration, or posted or held by a demo company: shown with the demo mark (24 E-16) */ demo?: boolean };
 
 /** A hit on text the viewer may not read is not a hit: Postgres re-runs the same query over the visible columns only,
  *  so stemming and operators behave exactly as the first match did; a field filter is not answered by a hidden field list. */
@@ -37,13 +38,14 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
     .where(f.field ? sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id = ${f.field})` : sql<boolean>`true`)
     .orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows)).then((rows) => visibleHits(rows, tsq, f.field)))
     .map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank) })) : [];
-  let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank")])
+  let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank"), sql<boolean>`jobs.demo or poster.demo or coalesce(holder.demo, false)`.as("demo")])
     .where(visibleTo(viewer)).where("poster.state", "=", "active").where(sql<boolean>`jobs.search @@ ${tsq}`).where("jobs.state", "<>", "draft");
   if (f.field) jq = jq.where("jobs.field_id", "=", f.field);
   if (f.state) jq = jq.where("jobs.state", "=", f.state);
   if (f.since) jq = jq.where("jobs.posted_at", ">=", f.since);
   if (f.societyId) jq = jq.where("jobs.society_id", "=", f.societyId);
-  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${STATE_LABEL[j.state] ?? j.state} · ${j.description.slice(0, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank) })) : [];
+  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${STATE_LABEL[j.state] ?? j.state} · ${j.description.slice(0, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank), demo: !!j.demo })) : [];
   const societies: Hit[] = kinds.has("societies") && !f.societyId ? (await db().selectFrom("societies as s").select(["s.id", "s.slug", "s.name", "s.purpose", "s.member_count", sql<number>`ts_rank(to_tsvector('english', s.name || ' ' || s.purpose), ${tsq})`.as("rank")])
     .where(sql<boolean>`to_tsvector('english', s.name || ' ' || s.purpose) @@ ${tsq}`).orderBy("rank", "desc").limit(10).execute()).map((s) => ({ kind: "society" as const, id: s.id, title: s.name, snippet: `${s.member_count === 1 ? "1 company" : `${s.member_count} companies`} in it · ${s.purpose.slice(0, 120)}`, href: `/societies/${s.slug}`, rank: Number(s.rank) })) : [];
   // messages: the searcher's own rooms only, never held ones (mirrors messages.searchMessages)

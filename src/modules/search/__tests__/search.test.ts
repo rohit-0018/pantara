@@ -65,4 +65,17 @@ describe("search", () => {
     expect((await search(tag, stranger.actor)).companies.map((c) => c.id)).toContain(a.co.id); // a member may see the trade
     expect((await search(`${tag} audit`, stranger.actor)).companies.map((c) => c.id)).toContain(a.co.id); // "audit" matches "auditing": the re-check stems like the first match
   });
+
+  it("a job hit posted by a demo company, or itself a demonstration, carries the demo mark (24 E-16)", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `okapi${Date.now().toString(36)}`;
+    const real = await company(`${tag} Real`); const fake = await company(`${tag} Fake`);
+    const body = { title: `${tag} job`, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" };
+    const r = shows(await post(body, { actor: real.actor }));
+    const f = shows(await post(body, { actor: fake.actor }));
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", fake.co.id).execute();
+    const hits = (await search(tag, null)).jobs;
+    expect(hits.find((h) => h.id === r.jobId)!.demo).toBe(false);
+    expect(hits.find((h) => h.id === f.jobId)!.demo).toBe(true);
+  });
 });

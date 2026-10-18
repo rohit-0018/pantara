@@ -8,7 +8,7 @@ import { fmt } from "@/core/money";
 import { shortlistOf } from "@/modules/directory/queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { PRoom, Label } from "@/ui/proto";
-import { Pill, Select, ButtonLink } from "@/ui/prim";
+import { Pill, Select, ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
@@ -48,13 +48,13 @@ export default async function Shortlist() {
             {rows.map((c) => (
               <li key={c.id} className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0">
                 <div className="grid gap-0.5 min-w-0">
-                  <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}>{c.name}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
+                  <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}>{c.name}{c.demo && <DemoMark />}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
                   <span className="text-[12.5px] text-ink-2">{[c.trade, c.location, c.size && `${c.size === "1" ? "1 person" : `${c.size} people`}`].filter(Boolean).join(" · ")}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden text-center">
                   <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.score === null ? "–" : c.score}</span><span className="text-[11.5px] text-ink-2">{c.score === null ? "score private" : "score"}</span></div>
                   <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.deliveries}</span><span className="text-[11.5px] text-ink-2">delivered</span></div>
-                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{fmt(c.volume, "GBP")}</span><span className="text-[11.5px] text-ink-2">volume in GBP{c.otherCurrency > 0 && <> · {c.otherCurrency} more in other currencies</>}</span></div>
+                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{c.volume === null ? "–" : fmt(c.volume, "GBP")}</span><span className="text-[11.5px] text-ink-2">{c.volume === null ? "too few public jobs to sum" : "public volume in GBP"}{c.otherCurrency > 0 && <> · {c.otherCurrency} more in other currencies</>}</span></div>
                 </div>
                 {c.components?.identity && (
                   <div className="grid grid-cols-4 gap-2" aria-label="The score's four parts">

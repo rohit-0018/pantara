@@ -2,7 +2,7 @@
 // where you stand on all four at once, the faces earned, and who opted in with no confirmed work and so has no rank.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { boards, FACES } from "./queries";
+import { boards, FACES, COUNTS } from "./queries";
 import type { Actor } from "@/core/session";
 
 export type BoardId = "height" | "breadth" | "flow" | "chain";
@@ -17,10 +17,10 @@ export async function raceBoard(viewer: Actor | null) {
     companyId ? db().selectFrom("companies").select(["race_opt_in", "score"]).where("id", "=", companyId).executeTakeFirst() : null,
     db().selectFrom("companies as c").select(sql<number>`count(*)`.as("n")).where("c.race_opt_in", "=", true).where("c.state", "=", "active")
       // the Race counts counter-signed work only; an operator-decided dispute is not (0024)
-      .where(({ not, exists, selectFrom }) => not(exists(selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.state", "in", ["confirmed", "paid"]).where("j.decided_by_operator", "=", false))))
+      .where(({ not, exists, selectFrom }) => not(exists(selectFrom("jobs").innerJoin("companies as h", "h.id", "jobs.holder_company_id").select("jobs.id").whereRef("jobs.holder_company_id", "=", "c.id").where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false).where(COUNTS))))
       .executeTakeFirst(),
     // how many different companies confirmed each holder's work: a board only counts what somebody else ticked
-    db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(distinct company_id)`.as("n")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).where("holder_company_id", "is not", null).groupBy("holder_company_id").execute(),
+    db().selectFrom("jobs").innerJoin("companies as h", "h.id", "jobs.holder_company_id").select(["jobs.holder_company_id", sql<number>`count(distinct jobs.company_id)`.as("n")]).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false).where(COUNTS).groupBy("jobs.holder_company_id").execute(),
   ]);
   const by = Object.fromEntries(accepters.map((r) => [r.holder_company_id!, Number(r.n)]));
   const rank = (list: { id: string }[]) => { const i = companyId ? list.findIndex((r) => r.id === companyId) : -1; return i < 0 ? null : i + 1; };
