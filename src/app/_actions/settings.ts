@@ -30,7 +30,7 @@ export async function confirmEmailAction(_: Outcome | null, d: FormData): Promis
 export async function resendEmailChangeAction(_: Outcome | null, __: FormData): Promise<Outcome> { return resendEmailChange({}); }
 export async function cancelEmailChangeAction(_: Outcome | null, __: FormData): Promise<Outcome> { return cancelEmailChange({}); }
 export async function enable2faAction(): Promise<Outcome> { return enable2fa({}); }
-export async function confirm2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm2fa({ code: str(d, "code") }); }
+export async function confirm2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm2fa({ code: str(d, "code"), password: str(d, "password") }); }
 export async function disable2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { return disable2fa({ password: str(d, "password") }); }
 export async function endSessionAction(_: Outcome | null, d: FormData): Promise<Outcome> { return endSession({ sessionId: str(d, "sessionId") }); }
 export async function endOthersAction(_: Outcome | null, __: FormData): Promise<Outcome> { return endOtherSessions({}); }

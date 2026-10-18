@@ -22,7 +22,7 @@ export function CredentialPdf({ c, checkUrl }: { c: CheckedCredential; checkUrl:
         <Text style={s.meta}>Pantara credential · {c.status === "valid" ? "valid" : c.status.replace("-", " ")}</Text>
         <Text style={s.h1}>{c.name}</Text>
         <Text style={s.small}>Issued {fmtDateTime(c.issuedAt)}{c.expiresAt ? ` · valid until ${fmtDateTime(c.expiresAt)}` : ""} · this copy made {fmtDateTime(c.checkedAt)} (UK time)</Text>
-        {c.status !== "valid" ? <Text style={[s.bold, { marginTop: 12 }]}>This credential is {c.status.replace("-", " ")}. Treat its facts as unverified.</Text> : null}
+        {c.status !== "valid" ? <Text style={[s.bold, { marginTop: 12 }]}>This credential is {c.status.replace("-", " ")}, so its facts are no longer shown here.</Text> : null}
         <View style={{ marginTop: 16, borderTopWidth: 1, borderColor: "#e8e2e6" }}>
           {credentialLines(c).map((l) => (
             <View key={l.label} style={s.line}><Text><Text style={s.bold}>{l.label}: </Text>{l.value}</Text><Text style={s.small}>{l.source}</Text></View>

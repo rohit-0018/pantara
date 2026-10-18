@@ -12,7 +12,7 @@ import { hashPassword, verifyPassword, isWeakPassword, encrypt, decrypt, sha256 
 import { revokeAllSessions } from "@/core/session";
 import { queueMail } from "@/core/ports/mailer";
 import { notify } from "@/core/notify";
-import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpConfirmInput } from "../schema";
+import { ChangePasswordInput, ChangeEmailInput, ConfirmEmailChangeInput, TotpEnableInput } from "../schema";
 import { issueCode, spendCode } from "@/core/codes";
 import { qrSvg } from "@/core/qr";
 
@@ -131,10 +131,11 @@ export const enable2fa = defineAct({
 
 export const confirm2fa = defineAct({
   name: "accounts.confirm2fa",
-  input: TotpConfirmInput,
+  input: TotpEnableInput,
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
+    await checkPassword(tx, actor.personId, input.password); // re-auth: a session cookie alone cannot turn it on (24 A-6)
     const p = await tx.selectFrom("persons").select(["totp_secret_enc", "totp_enabled_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
     if (p.totp_enabled_at) throw new Refused("A second factor is already on.", "already-on");
     if (!p.totp_secret_enc) throw new Refused("Press \"Turn on a second factor\" first, then enter the six digits.", "no-setup");
@@ -144,7 +145,9 @@ export const confirm2fa = defineAct({
     await tx.deleteFrom("recovery_codes").where("person_id", "=", actor.personId).execute();
     await tx.insertInto("recovery_codes").values(codes.map((c) => ({ person_id: actor.personId, code_hash: sha256(c) }))).execute();
     await tx.updateTable("persons").set({ totp_enabled_at: new Date() }).where("id", "=", actor.personId).execute();
-    await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId });
+    const ev = await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId });
+    // a security notice, always mailed, so an owner whose session was taken hears of it (24 A-6)
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.2fa_enabled", title: "A second factor was turned on for your Pantara account", body: "Signing in now needs a code from an authenticator. If that was not you, reset your password and reach support right away.", href: "/settings#security", eventId: ev.id });
     return did("Second factor on. Keep these ten recovery codes somewhere safe; they are shown once.", { shows: { recoveryCodes: codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`) } });
   },
 });
@@ -158,7 +161,8 @@ export const disable2fa = defineAct({
     await checkPassword(tx, actor.personId, input.password);
     await tx.updateTable("persons").set({ totp_secret_enc: null, totp_enabled_at: null }).where("id", "=", actor.personId).execute();
     await tx.deleteFrom("recovery_codes").where("person_id", "=", actor.personId).execute();
-    await emit({ name: "2fa.disabled", subjectType: "person", subjectId: actor.personId });
+    const ev = await emit({ name: "2fa.disabled", subjectType: "person", subjectId: actor.personId });
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.2fa_disabled", title: "The second factor was turned off for your Pantara account", body: "Signing in needs only your password now. If that was not you, reset your password right away.", href: "/settings#security", eventId: ev.id }); // 24 A-6
     return did("Second factor off.", { href: "/settings#security" });
   },
 });

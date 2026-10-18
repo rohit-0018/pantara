@@ -142,7 +142,7 @@ export default async function Settings() {
             {companies.map((c) => (
               <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
                 <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${c.role}`}{c.state !== "active" ? ` · ${c.state}` : ""}</span></div>
-                {c.id === actor.companyId ? <Chip tone="brand" className="min-h-7">Acting as</Chip> : (
+                {c.id === actor.companyId ? <Chip tone="brand" className="min-h-7">Acting as</Chip> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
                   <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
               </div>

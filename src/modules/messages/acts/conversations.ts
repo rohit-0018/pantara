@@ -13,21 +13,11 @@ import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
 import { pastDeadline } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { fileReport } from "@/core/reports";
+import { mayWrite, offerRefusal, type Rule } from "../contact";
 import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput, ReportConversationInput } from "../schema";
 
-type Rule = "anyone" | "worked_with" | "nobody";
-const STRICT: Record<Rule, number> = { anyone: 0, worked_with: 1, nobody: 2 };
-
-/** The recipient company's rule is the strictest among its owners; `worked_with` is a query over confirmed jobs (SPEC §Messages · 6, 7, U1). */
-export async function mayWrite(tx: Tx, fromCompanyId: string, toCompanyId: string): Promise<{ ok: true } | { ok: false; rule: Rule }> {
-  const owners = await tx.selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id").select("persons.contact_rule").where("memberships.company_id", "=", toCompanyId).where("memberships.removed_at", "is", null).where("memberships.role", "=", "owner").execute();
-  const rule = owners.map((o) => o.contact_rule as Rule).sort((a, b) => STRICT[b] - STRICT[a])[0] ?? "anyone";
-  if (rule === "anyone") return { ok: true };
-  if (rule === "nobody") return { ok: false, rule };
-  const worked = await tx.selectFrom("jobs").select("id").where("state", "in", ["confirmed", "paid"])
-    .where((eb) => eb.or([eb.and([eb("company_id", "=", fromCompanyId), eb("holder_company_id", "=", toCompanyId)]), eb.and([eb("company_id", "=", toCompanyId), eb("holder_company_id", "=", fromCompanyId)])])).executeTakeFirst();
-  return worked ? { ok: true } : { ok: false, rule };
-}
+// the contact rule lives in ../contact so jobs can apply it to direct offers without importing this file (24 A-4)
+export { mayWrite };
 
 async function tellCompany(tx: Tx, companyId: string, n: { kind: string; title: string; body?: string | null; href: string; eventId?: string | null }) {
   const people = await tx.selectFrom("conversation_members").select("company_id").where("company_id", "=", companyId).limit(1).execute(); void people;
@@ -223,7 +213,7 @@ export const toJob = defineAct({
     const other = others[0]!;
     // the offer reaches the other side as a message would, so their contact rule applies here too (SPEC §Messages · 6, 7, U1; gap P3-1)
     const allowed = await mayWrite(tx, actor.companyId!, other.company_id);
-    if (!allowed.ok) throw new Refused(allowed.rule === "nobody" ? `${other.name} takes messages from nobody right now, so a job cannot be offered to them from here.` : `${other.name} takes messages only from companies they have worked with, so a job cannot be offered to them from here.`, "contact-rule");
+    if (!allowed.ok) throw new Refused(offerRefusal(other.name, allowed.rule, " from here"), "contact-rule");
     // the terms come across in words: what the form carried from the thread, or else the last thing said in it (never the thread's id)
     const said = input.description ? null : await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(1).executeTakeFirst();
     const terms = (input.description || said?.body || "").trim();

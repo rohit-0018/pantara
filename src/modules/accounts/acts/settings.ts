@@ -45,7 +45,7 @@ export const addSocialLink = defineAct({
   input: SocialLinkInput,
   requires: "verified",
   async run({ input, actor, tx, emit }) {
-    if (input.onCompany) may(actor, "company.edit", null); else may(actor, "person.self", null);
+    if (input.onCompany) { may(actor, "company.live", null); may(actor, "company.edit", null); } else may(actor, "person.self", null); // 24 A-1
     if (!/^https?:\/\//.test(input.url)) throw new Refused("Links start with http:// or https://.", "bad-url");
     const id = uuidv7();
     await tx.insertInto("social_links").values({ id, company_id: input.onCompany ? actor.companyId : null, person_id: input.onCompany ? null : actor.personId, kind: input.kind, url: input.url }).execute();
@@ -61,7 +61,7 @@ export const removeSocialLink = defineAct({
   async run({ input, actor, tx, emit }) {
     const link = await tx.selectFrom("social_links").selectAll().where("id", "=", input.id).executeTakeFirst();
     if (!link) throw new Refused("That link is already gone.", "gone");
-    if (link.company_id) { if (link.company_id !== actor.companyId) throw new Refused("That link is not yours.", "not-yours"); may(actor, "company.edit", null); }
+    if (link.company_id) { if (link.company_id !== actor.companyId) throw new Refused("That link is not yours.", "not-yours"); may(actor, "company.live", null); may(actor, "company.edit", null); } // 24 A-1
     else if (link.person_id !== actor.personId) throw new Refused("That link is not yours.", "not-yours");
     await tx.deleteFrom("social_links").where("id", "=", input.id).execute();
     await emit({ name: "social_link.removed", subjectType: link.company_id ? "company" : "person", subjectId: link.company_id ?? link.person_id!, data: { id: input.id } });

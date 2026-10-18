@@ -8,7 +8,7 @@ import { requestReset, resetPassword } from "../acts/reset";
 import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
 import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
 import { socialLinksOf } from "../queries";
-import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "../acts/credentials";
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -291,6 +291,21 @@ describe("sessions", () => {
     expect(out.ok).toBe(true);
     expect((await actorForToken(a.token))!.companyId).toBe(other.id);
   });
+
+  it("never switches back onto a suspended, removed or closed company, as sign-in would not (24 A-1)", async () => {
+    // @spec §People · 7; §Security · U1
+    const a = await joined();
+    for (const state of ["suspended", "removed", "closed"] as const) {
+      const other = await makeCompany(a.personId, { name: `Gone ${state}` });
+      await db().updateTable("companies").set({ state, state_reason: "Fake invoices" }).where("id", "=", other.id).execute();
+      const out = await switchCompany({ companyId: other.id }, { actor: a.actor });
+      expect(out).toMatchObject({ ok: false, code: `company-${state}` });
+      expect((await actorForToken(a.token))!.companyId).toBe(a.companyId);
+    }
+    const restricted = await makeCompany(a.personId);
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "Late twice" }).where("id", "=", restricted.id).execute();
+    expect((await switchCompany({ companyId: restricted.id }, { actor: a.actor })).ok).toBe(true); // restricted still acts, with posting off
+  });
 });
 
 describe("settings, terms, consent", () => {
@@ -379,7 +394,7 @@ describe("credentials", () => {
     const qr = (setup.shows as { qr: string }).qr;
     expect(qr).toMatch(/^<svg [^>]*viewBox="0 0 \d+ \d+"/); expect(qr).not.toContain(secret); expect(setup.shows).not.toHaveProperty("uri");
     const totp = new TOTP({ secret, digits: 6, period: 30 });
-    const conf = await confirm2fa({ code: totp.generate() }, { actor: verified });
+    const conf = await confirm2fa({ code: totp.generate(), password: PW }, { actor: verified });
     expect(conf.ok).toBe(true);
     if (!conf.ok) throw new Error("confirm failed");
     const codes = (conf.shows as { recoveryCodes: string[] }).recoveryCodes;
@@ -405,6 +420,25 @@ describe("credentials", () => {
     const ticket3 = (again3.ok && again3.shows && "ticket" in again3.shows && again3.shows.ticket)!;
     const reused = await signInWithRecovery({ ticket: ticket3, recoveryCode: codes[0]!, device }, { actor: null });
     expect(reused.ok).toBe(false);
+  });
+
+  it("turning the second factor on asks for the password, and turning it on or off is a security notice by email (24 A-6)", async () => {
+    // @spec §Settings · 2, U2; §Notifications · U2
+    const a = await verifiedJoined();
+    const setup = await enable2fa({}, { actor: a.actor });
+    if (!setup.ok) throw new Error("setup failed");
+    const totp = new TOTP({ secret: (setup.shows as { secret: string }).secret, digits: 6, period: 30 });
+    // a stolen session without the password cannot lock the owner out
+    expect(await confirm2fa({ code: totp.generate(), password: "not-the-password-at-all" }, { actor: a.actor })).toMatchObject({ ok: false, code: "wrong-password" });
+    expect(await confirm2fa({ code: totp.generate(), password: "" }, { actor: a.actor })).toMatchObject({ ok: false, code: "input" });
+    expect((await db().selectFrom("persons").select("totp_enabled_at").where("id", "=", a.personId).executeTakeFirstOrThrow()).totp_enabled_at).toBeNull();
+    expect((await confirm2fa({ code: totp.generate(), password: PW }, { actor: a.actor })).ok).toBe(true);
+    const on = await db().selectFrom("notifications").select(["href", "category"]).where("person_id", "=", a.personId).where("kind", "=", "security.2fa_enabled").executeTakeFirstOrThrow();
+    expect(on).toEqual({ href: "/settings#security", category: "security" });
+    expect((await outbox(a.email)).filter((m) => m.template === "notification").map((m) => (m.data as { title: string }).title)).toContain("A second factor was turned on for your Pantara account");
+    expect((await disable2fa({ password: PW }, { actor: a.actor })).ok).toBe(true);
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", a.personId).where("kind", "=", "security.2fa_disabled").execute()).toHaveLength(1);
+    expect((await outbox(a.email)).filter((m) => m.template === "notification").map((m) => (m.data as { title: string }).title)).toContain("The second factor was turned off for your Pantara account");
   });
 });
 
@@ -547,6 +581,18 @@ describe("last owner", () => {
     expect((await removeSocialLink({ id: a.id }, { actor: me })).ok).toBe(true);
     expect((await removeSocialLink({ id: b.id }, { actor: me })).ok).toBe(true);
     expect(await socialLinksOf(co.id, owner.id)).toEqual([]);
+  });
+
+  it("a suspended company's links are neither added nor removed; the person's own still are (24 A-1)", async () => {
+    // @spec §Account · 13; §Security · U1
+    const owner = await makePerson(); const co = await makeCompany(owner.id, { name: "Paused" });
+    const live = shows(await addSocialLink({ kind: "website", url: "https://paused.example", onCompany: true }, { actor: await actorFor(owner.id, co.id, "owner") })) as { id: string };
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", co.id).execute();
+    const me = await actorFor(owner.id, co.id, "owner");
+    expect(await addSocialLink({ kind: "website", url: "https://scam.example", onCompany: true }, { actor: me })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await removeSocialLink({ id: live.id }, { actor: me })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await addSocialLink({ kind: "github", url: "https://github.com/me", onCompany: false }, { actor: me })).ok).toBe(true);
+    expect((await socialLinksOf(co.id, owner.id)).map((l) => l.url).sort()).toEqual(["https://github.com/me", "https://paused.example"]);
   });
 
 });

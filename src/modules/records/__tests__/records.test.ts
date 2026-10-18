@@ -138,6 +138,15 @@ describe("documents, licences, credentials", () => {
     await expect(db().updateTable("licences").set({ confirmed_by_person_id: colleague.id, confirmed_at: new Date() }).where("id", "=", lic.licenceId).execute()).rejects.toThrow(/member of the company/);
     const unchecked = await company({ checked: false });
     expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: unchecked.actor })).toMatchObject({ ok: false, code: "unverified-confirmer" });
+    // a viewer reads only, and a suspended company confirms nothing in its name (24 A-1, A-3)
+    const viewerCo = await company(); const v = await makePerson();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: v.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: v.id, company_id: viewerCo.co.id, role: "viewer" }).execute();
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: await actorFor(v.id, viewerCo.co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    const paused = await company();
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", paused.co.id).execute();
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: await actorFor(paused.p.id, paused.co.id, "owner") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await db().selectFrom("licences").select("confirmed_at").where("id", "=", lic.licenceId).executeTakeFirstOrThrow()).confirmed_at).toBeNull();
     const outsider = await company();
     expect((await confirmLicence({ licenceId: lic.licenceId }, { actor: outsider.actor })).ok).toBe(true);
     const r = (await recordFor(me.co.handle, null))!;
@@ -171,10 +180,18 @@ describe("documents, licences, credentials", () => {
     expect("licences" in checked.facts).toBe(false);
     expect(await credentialByToken("nope-nope-nope")).toBeNull();
     await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor });
-    expect((await credentialByToken(c.token))!.status).toBe("revoked");
+    // revoked, expired or inactive: the status and whose it is, never the live facts (24 A-5)
+    const rv = (await credentialByToken(c.token))!;
+    expect(rv).toMatchObject({ status: "revoked", handle: me.co.handle }); expect(rv.facts).toEqual({});
     const e = shows(await makeCredential({ fields: ["score"] }, { actor: me.actor }));
     await db().updateTable("credentials").set({ expires_at: new Date(Date.now() - 1000) }).where("id", "=", e.credentialId).execute();
-    expect((await credentialByToken(e.token))!.status).toBe("expired");
+    const ex = (await credentialByToken(e.token))!;
+    expect(ex.status).toBe("expired"); expect(ex.facts).toEqual({});
+    const sus = shows(await makeCredential({ fields: ["score", "deliveries"] }, { actor: me.actor }));
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", me.co.id).execute();
+    const inactive = (await credentialByToken(sus.token))!;
+    expect(inactive.status).toBe("company-inactive"); expect(inactive.facts).toEqual({});
+    await db().updateTable("companies").set({ state: "active", state_reason: null }).where("id", "=", me.co.id).execute();
     // "identity" is the person check of somebody on the account (company() passes one), with the company's own check beside it
     const id = shows(await makeCredential({ fields: ["name", "identity"] }, { actor: me.actor }));
     const idFacts = (await credentialByToken(id.token))!.facts;

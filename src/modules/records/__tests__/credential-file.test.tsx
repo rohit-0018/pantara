@@ -25,6 +25,13 @@ describe("the credential as a file", () => {
     expect(buf.length).toBeGreaterThan(1500);
   });
 
+  it("a revoked credential prints its status and no facts (24 A-5)", async () => {
+    const revoked = { ...c, status: "revoked", facts: {} } as unknown as CheckedCredential;
+    expect(credentialLines(revoked)).toEqual([]);
+    const buf = await renderToBuffer(<CredentialPdf c={revoked} checkUrl="https://pantara.example/c/abcdefghijkl" />);
+    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
   it("an individual has no company check line", () => {
     const solo = { ...c, kind: "individual", facts: { identity: { personPassedAt: null, entityPassedAt: undefined } } } as unknown as CheckedCredential;
     expect(credentialLines(solo).map((l) => [l.label, l.value])).toEqual([["Identity check", "not passed"]]);

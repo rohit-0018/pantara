@@ -27,7 +27,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
         <Meta>Pantara credential · <Pill>{c.status === "valid" ? "valid" : c.status.replace("-", " ")}</Pill></Meta>
         <Display className="mt-1">{c.name}</Display>
         <Lead className="mt-2">Issued {fmtDate(c.issuedAt)}{c.expiresAt && <> · valid until {fmtDate(c.expiresAt)}</>} · checked just now against the live record.</Lead>
-        {c.status !== "valid" && <p className="mt-4 text-[14px] font-semibold">This credential is {c.status.replace("-", " ")}. Treat its facts as unverified.</p>}
+        {c.status !== "valid" && <p className="mt-4 text-[14px] font-semibold">This credential is {c.status.replace("-", " ")}, so its facts are no longer shown here.</p>}
         <dl className="mt-5 grid gap-3 text-[14px]">
           {credentialLines(c).map((l) => (
             <div key={l.label}>

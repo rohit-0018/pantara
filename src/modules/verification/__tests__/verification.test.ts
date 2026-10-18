@@ -6,6 +6,17 @@ import { checksFor, passed, pendingChecks } from "../queries";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
 
 describe("verification", () => {
+  it("a company check is not started for a suspended or removed company, nor by a viewer (24 A-1)", async () => {
+    // @spec §Account · 11, U4; §Security · U1
+    const me = await makePerson(); const co = await makeCompany(me.id);
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", co.id).execute();
+    for (const kind of ["entity", "investor"] as const) expect(await startCheck({ kind }, { actor: await actorFor(me.id, co.id, "owner") })).toMatchObject({ ok: false, code: "not-allowed" });
+    await db().updateTable("companies").set({ state: "removed" }).where("id", "=", co.id).execute();
+    expect(await startCheck({ kind: "entity" }, { actor: await actorFor(me.id, co.id, "owner") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await db().selectFrom("identity_checks").select("id").where("company_id", "=", co.id).execute()).toEqual([]);
+    expect((await startCheck({ kind: "person" }, { actor: await actorFor(me.id, co.id, "owner") })).ok).toBe(true); // the person's own check is theirs
+  });
+
   it("starts a person check as a started row, refuses a second one, and the operator's decision is a dated row naming them", async () => {
     // @spec §Account · 11, U4
     const me = await makePerson();

@@ -88,20 +88,22 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
 export async function credentialByToken(token: string) {
   const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.company_id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.score_components", "co.state", "co.kind"]).where("c.token", "=", token).executeTakeFirst();
   if (!c) return null;
-  const fields = c.fields as string[];
+  const status = c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : c.state !== "active" ? "company-inactive" : "valid";
+  // a revoked, expired or inactive credential shows its status and whose it is, never the live record: revoking must stop the facts (24 A-5)
+  const fields = status === "valid" ? c.fields as string[] : [];
+  const none = Promise.resolve(null);
   const [deliveries, cfields, licences, checks] = await Promise.all([
-    db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(), // counter-signed deliveries only (0024)
-    db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
-    db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
+    !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(), // counter-signed deliveries only (0024)
+    !fields.includes("fields") ? [] : db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
+    !fields.includes("licences") ? [] : db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
     // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
     // (walkthrough B5: it printed only the entity check, never the person's)
-    db().selectFrom("identity_checks as ic").select(["ic.kind", "ic.checked_at"]).where("ic.state", "=", "passed").where((eb) => eb.or([
+    !fields.includes("identity") ? [] : db().selectFrom("identity_checks as ic").select(["ic.kind", "ic.checked_at"]).where("ic.state", "=", "passed").where((eb) => eb.or([
       eb.and([eb("ic.kind", "=", "entity"), eb("ic.company_id", "=", c.company_id)]),
       eb.and([eb("ic.kind", "=", "person"), eb("ic.person_id", "in", eb.selectFrom("memberships").select("person_id").where("company_id", "=", c.company_id).where("removed_at", "is", null))]),
     ])).orderBy("ic.checked_at").execute(),
   ]);
   const passed = (k: string) => checks.find((x) => x.kind === k)?.checked_at ?? null;
-  const status = c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : c.state !== "active" ? "company-inactive" : "valid";
   const comp = c.score_components as Partial<Components> | null;
   return {
     status, handle: c.handle, name: c.name, kind: c.kind, issuedAt: c.created_at, expiresAt: c.expires_at, checkedAt: new Date(),
