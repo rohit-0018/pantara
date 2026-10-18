@@ -13,6 +13,7 @@ import { claimableInvite } from "@/modules/companies/invites";
 import { issueCode } from "@/core/codes";
 import { z } from "zod";
 import { handleReserved, handleProblem, companyNameProblem, personNameProblem } from "@/modules/companies/names";
+import { inviteLinkProblem } from "../invite-link";
 
 
 type JoinShows = { pending: true } | { personId: string; companyId: string | null; handle: string | null; sessionToken: string }; // no company of their own when joining from a colleague's invitation
@@ -58,12 +59,8 @@ export const join = defineAct({
       const link = input.inviteCode
         ? await tx.selectFrom("invite_links").selectAll().where("code", "=", input.inviteCode).forUpdate().executeTakeFirst()
         : null;
-      // say which of the three it is: a withdrawn link was told "invite-only right now" on a host that is not (G.md D8)
-      if (link?.revoked_at) throw new Refused("That invite link was withdrawn, so it no longer works. Ask whoever invited you for a fresh one.", "invite");
-      if (!link) throw new Refused(input.inviteCode
-        ? "That invite code does not match any link. Check it against the link you were sent, or ask whoever invited you for a fresh one."
-        : "Pantara is invite-only right now. Ask a member for an invite link.", "invite");
-      if (link.used >= link.cap) throw new Refused("That invite link has been used as many times as it allows.", "invite-full");
+      const why = inviteLinkProblem(link, input.inviteCode); // the same words /join says on load (27 P-10)
+      if (why || !link) throw new Refused(why?.says ?? "That invite link does not work.", why?.code ?? "invite");
       inviteLinkId = link.id;
     }
 

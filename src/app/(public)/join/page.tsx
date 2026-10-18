@@ -11,6 +11,7 @@ import { JoinWho } from "@/modules/accounts/ui/JoinWho";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { readParams } from "@/core/params";
 import { inviteByToken, inviteProblem, ROLE_SAYS } from "@/modules/companies/invites";
+import { inviteLinkWhy } from "@/modules/accounts/invite-link";
 
 export const metadata = { title: "Join" };
 
@@ -43,16 +44,19 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
       </ActForm>
     </EntryCard>
   );
+  // an operator's invite link that is used up, withdrawn or unknown says so now, not after the whole form is sent (27 P-10)
+  const linkWhy = sp.invite ? await inviteLinkWhy(sp.invite) : null;
   return (
     <EntryCard wide title="Join Pantara" lead="A few answers, every one of them used. You are signed in the moment you join; the code sent to your email unlocks posting and messaging. Taking work also needs an identity check, which a person reviews."
       foot={<p>Already a member? <Link href={sp.to ? `/enter?to=${encodeURIComponent(sp.to)}` : "/enter"} className="font-semibold text-ink underline">Sign in</Link></p>}>
       {/* a link that cannot be used says so, and the form below is an ordinary join that does not carry it */}
       {inviteWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{inviteWhy} You can still join on your own below.</p>}
+      {linkWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{linkWhy} {env().INVITE_ONLY ? "Joining needs a working code." : "You can still join on your own below; leave the code empty."}</p>}
       <ActForm action={joinAction} submit="Join Pantara" className={entryForm}>
         <JoinWho />
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>
         <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>
-        {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
+        {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={linkWhy ? "" : sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         {consent}
       </ActForm>
