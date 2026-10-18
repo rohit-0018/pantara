@@ -12,6 +12,7 @@ import { db } from "./db/client";
 import { uuidv7 } from "./ids";
 import { deliverQueued } from "./ports/mailer";
 import { takeOp } from "./op";
+import { cleanText } from "./text";
 
 export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
 /** `field`: the form field the refusal is about ("price", "criteria.1"), so the form can mark and focus it (25 X-4). */
@@ -51,11 +52,14 @@ export function did<S>(says: string, extra: { href?: string; shows?: S } = {}): 
 }
 
 /** Postgres text cannot hold a NUL byte; one pasted into a field threw instead of saving (fault PT-K6YUZM, 2026-10-16). It carries no
- *  meaning in any field, so it is dropped from every string before an act reads its input. */
-function noNul(v: unknown): unknown {
-  if (typeof v === "string") return v.includes("\u0000") ? v.replaceAll("\u0000", "") : v;
-  if (Array.isArray(v)) return v.map(noNul);
-  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noNul(x)]));
+ *  meaning in any field, so it is dropped from every string before an act reads its input. The rest of `cleanText` runs there too: NFC,
+ *  no bidi overrides, zero-width or control characters, combining marks capped (25 I-3). Secrets are left byte for byte (a password set
+ *  before this must still match), and NUL alone is dropped from them. */
+const SECRET_KEYS = new Set(["password", "current", "next", "token", "ticket", "recoveryCode", "code", "secret", "memberInviteToken", "inviteCode"]);
+function noNul(v: unknown, key?: string): unknown {
+  if (typeof v === "string") return key && SECRET_KEYS.has(key) ? (v.includes("\u0000") ? v.replaceAll("\u0000", "") : v) : cleanText(v);
+  if (Array.isArray(v)) return v.map((x) => noNul(x));
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noNul(x, k)]));
   return v;
 }
 
