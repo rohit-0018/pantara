@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import { db, type Db } from "@/core/db/client";
 import { settingsPresence } from "@/core/env";
 import { redactSecrets } from "@/core/backup";
+import { likeTerm } from "@/core/text";
 
 const redactNote = <T extends { note?: string } | null>(v: T): T => (v?.note ? { ...v, note: redactSecrets(v.note) } : v);
 
@@ -62,22 +63,50 @@ export async function inviteLinks() {
   return links.map((l) => ({ ...l, uses: uses.filter((u) => u.invite_link_id === l.id).map((u) => ({ ...u, acts: Number(u.acts ?? 0) })) }));
 }
 
+/** Rows per page of the audit log and of the members list (27 S-15). */
+export const OPS_PAGE = 100;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const term = (s: string | undefined) => (s ?? "").trim().slice(0, 120);
+
 export async function auditLog(limit = 200) {
-  return db().selectFrom("admin_actions as a").innerJoin("persons as p", "p.id", "a.actor_person_id")
+  return (await auditPage({ limit })).rows;
+}
+
+/** A page of the audit log, newest first. `before` is the last row's id on the previous page (keyset on at, id), so every action can be
+ *  reached; `who` matches the operator's email or name, `action` the act's key or part of it, `subject` a subject id or kind (27 S-15). */
+export async function auditPage(opts: { before?: string; who?: string; action?: string; subject?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(opts.limit ?? OPS_PAGE, 500));
+  const before = opts.before && UUID.test(opts.before) ? opts.before : null;
+  const who = term(opts.who); const action = term(opts.action); const subject = term(opts.subject);
+  const got = await db().selectFrom("admin_actions as a").innerJoin("persons as p", "p.id", "a.actor_person_id")
     .select(["a.id", "a.at", "a.action", "a.subject_type", "a.subject_id", "a.reason", "a.data", "p.email as actor_email", "p.name as actor_name"])
-    .orderBy("a.at", "desc").limit(limit).execute();
+    .$if(!!who, (q) => q.where((eb) => eb.or([eb("p.email", "ilike", `%${likeTerm(who)}%`), eb("p.name", "ilike", `%${likeTerm(who)}%`)])))
+    .$if(!!action, (q) => q.where("a.action", "ilike", `%${likeTerm(action)}%`))
+    .$if(!!subject, (q) => q.where((eb) => UUID.test(subject) ? eb("a.subject_id", "=", subject) : eb("a.subject_type", "=", subject.toLowerCase())))
+    .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from admin_actions b where b.id = ${before}::uuid and (a.at, a.id) < (b.at, b.id))`))
+    .orderBy("a.at", "desc").orderBy("a.id", "desc").limit(limit + 1).execute();
+  const rows = got.slice(0, limit);
+  return { rows, next: got.length > limit ? rows[rows.length - 1]!.id : null };
 }
 
 export async function pendingPlans() {
   return db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").innerJoin("plans as p", "p.code", "s.plan_code").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name", "p.monthly_minor", "p.currency"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
 }
 
-export async function companiesForOps(opts: { state?: string; limit?: number } = {}) {
-  let q = db().selectFrom("companies as c")
+/** A page of companies for the operator, newest first, keyset on (created_at, id) by the last row's id; `q` finds a name or a handle (27 S-15). */
+export async function companiesPage(opts: { state?: string; q?: string; before?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(opts.limit ?? OPS_PAGE, 500));
+  const before = opts.before && UUID.test(opts.before) ? opts.before : null;
+  const find = term(opts.q).replace(/^@/, "");
+  const got = await db().selectFrom("companies as c")
     .leftJoin(db().selectFrom("memberships").select(["company_id", sql<number>`count(*)`.as("people")]).where("removed_at", "is", null).groupBy("company_id").as("m"), (j) => j.onRef("m.company_id", "=", "c.id"))
-    .select(["c.id", "c.handle", "c.name", "c.state", "c.state_reason", "c.created_at", "m.people"]).orderBy("c.created_at", "desc").limit(opts.limit ?? 200);
-  if (opts.state) q = q.where("c.state", "=", opts.state);
-  return (await q.execute()).map((r) => ({ ...r, people: Number(r.people ?? 0) }));
+    .select(["c.id", "c.handle", "c.name", "c.state", "c.state_reason", "c.created_at", "m.people"])
+    .$if(!!opts.state, (q) => q.where("c.state", "=", opts.state!))
+    .$if(!!find, (q) => q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(find)}%`), eb("c.handle", "ilike", `%${likeTerm(find)}%`)])))
+    .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from companies b where b.id = ${before}::uuid and (c.created_at, c.id) < (b.created_at, b.id))`))
+    .orderBy("c.created_at", "desc").orderBy("c.id", "desc").limit(limit + 1).execute();
+  const rows = got.slice(0, limit).map((r) => ({ ...r, people: Number(r.people ?? 0) }));
+  return { rows, next: got.length > limit ? rows[rows.length - 1]!.id : null };
 }
 
 export async function companyForOps(id: string) {

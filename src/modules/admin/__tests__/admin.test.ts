@@ -13,7 +13,7 @@ import { makeInviteLink, revokeInviteLink } from "../acts/invites";
 import { setPlatformText } from "../acts/settings";
 import { takeReport } from "../acts/reports";
 import { updateProfile } from "@/modules/accounts/acts/settings";
-import { faults, platformText, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts, platformStatus } from "../queries";
+import { faults, platformText, dbReachable, hostSettings, inviteLinks, auditLog, auditPage, companiesPage, companyForOps, opsCounts, platformStatus } from "../queries";
 import { updateCompany } from "@/modules/companies/acts/company";
 import { join } from "@/modules/accounts/acts/join";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -187,3 +187,32 @@ describe("admin.takeReport (26 Q-24)", () => {
   });
 });
 
+describe("ops paging (27 S-15)", () => {
+  it("the audit log pages by (at, id) to its oldest row and filters by who, action and subject", async () => {
+    // @spec §Administration L522
+    const op = await makePerson({ operator: true }); const other = await makePerson({ operator: true });
+    await db().updateTable("persons").set({ name: "Paging Operator" }).where("id", "=", op.id).execute();
+    const subject = crypto.randomUUID(); const t0 = Date.now() - 86400_000;
+    await db().insertInto("admin_actions").values(Array.from({ length: 7 }, (_, i) => ({ id: crypto.randomUUID(), actor_person_id: i === 6 ? other.id : op.id, action: i % 2 ? "admin.pagingOdd" : "admin.pagingEven", subject_type: "company", subject_id: i === 3 ? subject : crypto.randomUUID(), at: new Date(t0 + (i < 2 ? 0 : i) * 1000) /* two share a moment */ }))).execute();
+    const seen: string[] = []; let before: string | undefined;
+    for (let n = 0; n < 10; n++) { const pg = await auditPage({ action: "admin.paging", limit: 2, before }); seen.push(...pg.rows.map((r) => r.id)); if (!pg.next) break; before = pg.next; }
+    expect(seen.length).toBe(7); expect(new Set(seen).size).toBe(7); // every row once, the tie included
+    expect((await auditPage({ action: "pagingodd" })).rows.length).toBe(3);
+    expect((await auditPage({ action: "admin.paging", who: "paging operator" })).rows.length).toBe(6);
+    expect((await auditPage({ action: "admin.paging", who: other.email })).rows.length).toBe(1);
+    expect((await auditPage({ subject })).rows.map((r) => r.subject_id)).toEqual([subject]);
+    expect((await auditPage({ action: "100%_" })).rows).toEqual([]); // a wildcard typed is a character, not a pattern
+    expect((await auditPage({ before: "not-an-id", action: "admin.paging" })).rows.length).toBe(7);
+  });
+
+  it("members page past the first screen and are found by name or handle", async () => {
+    // @spec §Administration L519
+    const p = await makePerson(); const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await makeCompany(p.id, { name: `Pagewell ${i}`, handle: `pagewell-${i}-${crypto.randomUUID().slice(0, 4)}` })).id);
+    const seen: string[] = []; let before: string | undefined;
+    for (let n = 0; n < 10; n++) { const pg = await companiesPage({ q: "pagewell", limit: 2, before }); seen.push(...pg.rows.map((r) => r.id)); if (!pg.next) break; before = pg.next; }
+    expect(seen.sort()).toEqual([...ids].sort());
+    expect((await companiesPage({ q: "@pagewell-3" })).rows.map((r) => r.name)).toEqual(["Pagewell 3"]);
+    expect((await companiesPage({ q: "Pagewell", state: "suspended" })).rows).toEqual([]);
+  });
+});
