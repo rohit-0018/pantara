@@ -22,7 +22,7 @@ export type Usage = { inputTokens: number; outputTokens: number; model: string }
 
 export type Source = { table: string; id: string; label: string; href: string };
 export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean } | null>;
-export type AnswerRequest = { question: string; screen?: string | null; history: { role: "member" | "assistant"; body: string }[]; tools: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: ToolCall; signal?: AbortSignal };
+export type AnswerRequest = { question: string; screen?: string | null; history: { role: "member" | "assistant"; body: string; sources?: Source[] }[]; tools: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: ToolCall; signal?: AbortSignal };
 export type AnswerResult =
   | { outcome: "answered"; text: string; sources: Source[]; usage?: Usage }
   | { outcome: "refused"; reason: string; usage?: Usage };
@@ -52,7 +52,8 @@ export async function engine(): Promise<DecisionEngine> {
   return (await import("../engine/rules")).rulesEngine;
 }
 
-export type Metered<T> = { result: T; callId: string; credits: number; balance: number };
+/** `price`: what the call would have cost, so a refusal can say no credit was taken. */
+export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number };
 
 /** Monthly grant if this month has none yet, then the balance. */
 export async function creditBalance(tx: Tx, companyId: string): Promise<number> {
@@ -100,14 +101,19 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     return { price, balance };
   });
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // the clock bounds the whole call, not only what listens to the signal: a lookup or a stalled body that ignores the abort is no longer
+  // waited on, so a question cannot hang for minutes (25 T-18: an answer came after 116 s with nothing on screen to say it was working)
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { ac.abort(); reject(new Error("timeout")); }, timeoutMs); });
   const started = Date.now();
   let result: T;
   try {
-    result = await call(ac.signal);
+    const running = call(ac.signal);
+    running.catch(() => {}); // a call that loses the race and fails later is not an unhandled rejection
+    result = await Promise.race([running, late]);
   } catch (e) {
-    result = { outcome: "error" } as T;
-    log.error({ kind, err: String(e) }, "engine call failed");
+    result = (ac.signal.aborted ? { outcome: "error", reason: "timeout" } : { outcome: "error" }) as T;
+    log.error({ kind, err: String(e), timedOut: ac.signal.aborted }, "engine call failed");
   } finally { clearTimeout(timer); }
   const eng = override ?? (await engine());
   const usage = result.usage ?? { inputTokens: 0, outputTokens: 0, model: eng.name };
@@ -116,7 +122,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   await tx.insertInto("engine_calls").values({
     id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
     input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
-    refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? "engine error" : null,
+    refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? ((result as { reason?: string }).reason === "timeout" ? "timed out" : "engine error") : null,
   }).execute();
   if (price > 0 && result.outcome !== "answered") {
     await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: price, balance_after: balance, reason: `refund:${kind}`, engine_call_id: callId }).execute();
@@ -125,5 +131,5 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   if (price > 0) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("company_id", "=", who.companyId).where("reason", "=", `spend:${kind}`).where("engine_call_id", "is", null).execute();
   return balance - price;
   });
-  return { result, callId, credits: result.outcome === "answered" ? price : 0, balance: after };
+  return { result, callId, credits: result.outcome === "answered" ? price : 0, balance: after, price };
 }

@@ -4,10 +4,13 @@ import { randomBytes } from "node:crypto";
 export class Refused extends Error {
   /** Work that must outlive the refusal (a counted miss): run by the act once its transaction has rolled back, on a free connection (24 L-1). */
   afterRollback?: () => Promise<void>;
-  constructor(public readonly why: string, public readonly code: string = "refused", opts: { afterRollback?: () => Promise<void> } = {}) {
+  /** Where the refusal can be seen afterwards (a kept conversation): the form offers a link to it (25 T-18). */
+  href?: string;
+  constructor(public readonly why: string, public readonly code: string = "refused", opts: { afterRollback?: () => Promise<void>; href?: string } = {}) {
     super(why);
     this.name = "Refused";
     if (opts.afterRollback) this.afterRollback = opts.afterRollback;
+    if (opts.href) this.href = opts.href;
   }
 }
 

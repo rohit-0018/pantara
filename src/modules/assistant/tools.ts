@@ -2,6 +2,7 @@
 import { saveDraft } from "@/modules/jobs/acts/post";
 import { db } from "@/core/db/client";
 import { likeTerm } from "@/core/text";
+import { isJobCode, JOB_CODE_EXAMPLE } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { dashboard } from "@/modules/money/queries";
 import { computeScore } from "@/modules/records/score";
@@ -11,7 +12,9 @@ import { redactForViewer } from "@/core/visibility";
 import { search } from "@/modules/search/queries";
 import type { Actor } from "@/core/session";
 import { engine, type AnswerResult } from "@/core/ports/engine";
-import { draftByRules } from "@/core/engine/draft";
+import { draftByRules, draftTerms } from "@/core/engine/draft";
+import { toMinor } from "@/core/money";
+import { fmtDate, wallToInstant } from "@/core/when";
 import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
 import { workList, jobByCode, realJob } from "@/modules/jobs/queries";
@@ -27,6 +30,24 @@ async function fieldByName(nameOrId: string) {
   return f ?? null;
 }
 
+/** A company as a member names it: by handle (with or without the @) or by name, in any case, or the nearest listed match; demo companies
+ *  are found too and labelled (25 T-17: "Kestrel Audits" and "Halide Audits" were "not in the record" because only an exact handle was
+ *  looked up). Several equally near matches are not guessed between: the caller names them. */
+export async function companyNamed(term: string): Promise<{ row: { id: string; handle: string; name: string; score: number | null; trade: string | null; location: string | null; demo: boolean } | null; several: { handle: string; name: string }[] }> {
+  const raw = term.trim().replace(/^@+/, "").replace(/[?.!,;:]+$/, "").trim();
+  const h = raw.toLowerCase(); const slug = h.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (slug.length < 2) return { row: null, several: [] };
+  const rows = await db().selectFrom("companies").select(["id", "handle", "name", "score", "trade", "location", "demo"]).where("in_directory", "=", true).where("state", "=", "active")
+    .where((eb) => eb.or([eb("handle", "in", [h, slug, `demo-${slug}`]), eb("name", "ilike", likeTerm(raw)), eb("name", "ilike", `%${likeTerm(raw)}%`), eb("handle", "ilike", `%${likeTerm(slug)}%`)]))
+    .limit(25).execute();
+  const rank = (c: (typeof rows)[number]) => c.handle === h || c.handle === slug ? 0 : c.name.toLowerCase() === h ? 1 : c.handle === `demo-${slug}` ? 2 : c.name.toLowerCase().startsWith(h) || c.handle.startsWith(slug) ? 3 : 4;
+  const sorted = rows.map((c) => ({ c, r: rank(c) })).sort((a, b) => a.r - b.r || Number(a.c.demo) - Number(b.c.demo) || (b.c.score ?? -1) - (a.c.score ?? -1));
+  if (!sorted.length) return { row: null, several: [] };
+  const best = sorted.filter((x) => x.r === sorted[0]!.r);
+  if (sorted[0]!.r >= 3 && best.length > 1) return { row: null, several: best.slice(0, 5).map((x) => ({ handle: x.c.handle, name: x.c.name })) };
+  return { row: sorted[0]!.c, several: [] };
+}
+
 /** One job drafted from the member's description, by the engine's drafter (the model when configured, else the rules), and saved through
  *  the posting form's own draft act; the answer links the draft open in the form (SPEC §The assistant · 7). Never posts. */
 export async function draftJobFor(brief: string, actor: Actor, signal?: AbortSignal): Promise<AnswerResult> {
@@ -38,19 +59,25 @@ export async function draftJobFor(brief: string, actor: Actor, signal?: AbortSig
   ]);
   if (!fields.length) return { outcome: "refused", reason: "No field is open for posting yet, so there is nothing to draft into." };
   const eng = await engine();
-  const req = { brief: text, fields, types, signal };
+  // the price and deadline the member stated go into the draft as stated; the drafter sees the rest, so they never turn into scope (25 T-19)
+  const terms = draftTerms(text, new Date(), actor.settings.timezone);
+  const req = { brief: terms.brief, fields, types, signal };
   const d = eng.draftJob ? await eng.draftJob(req) : draftByRules(req);
   if (d.outcome !== "answered") return d;
   const { draft } = d;
-  const out = await saveDraft({ body: { title: draft.title, description: draft.description, fieldId: draft.fieldId, ...(draft.typeCode ? { jobTypeCode: draft.typeCode } : {}), criteria: draft.criteria.map((c) => ({ text: c })) } }, { actor });
+  const out = await saveDraft({ body: { title: draft.title, description: draft.description, fieldId: draft.fieldId, ...(draft.typeCode ? { jobTypeCode: draft.typeCode } : {}), criteria: draft.criteria.map((c) => ({ text: c })),
+    ...(terms.price ? { price: terms.price, currency: terms.currency } : {}), ...(terms.deadline ? { deadline: terms.deadline } : {}) } }, { actor });
   if (!out.ok) return { outcome: "refused", reason: out.says, usage: d.usage };
   const id = (out.shows as { draftId: string }).draftId;
   const field = fields.find((f) => f.id === draft.fieldId)!;
   const type = types.find((t) => t.code === draft.typeCode);
+  const price = terms.price ? fmt(toMinor(terms.price) ?? 0n, terms.currency!) : null;
+  const due = terms.deadline ? fmtDate(wallToInstant(terms.deadline, actor.settings.timezone), actor.settings) : null;
+  const kept = price && due ? `It keeps your price, ${price}, and your deadline, ${due}; check both on the form before you post` : price ? `It keeps your price, ${price}; set a deadline if there is one, and check both before you post` : due ? `It keeps your deadline, ${due}; set the price before you post` : "Set the price before you post";
   return {
     outcome: "answered", usage: d.usage,
     sources: [{ table: "job_drafts", id, label: `the draft "${draft.title.slice(0, 60)}"`, href: `/jobs/new?draft=${id}` }],
-    text: `Drafted "${draft.title}" in ${field.name}${type ? `, as ${type.name}` : ""}, with ${draft.criteria.length} done criteria:\n${draft.criteria.map((c) => `- ${c}`).join("\n")}\n\nOpen the draft to edit it on the posting form and set the price before you post; nothing is on the market yet.${d.by === "rules" ? " The criteria come from the parts of your description; sharpen them into checks you can make at handover." : ""}`,
+    text: `Drafted "${draft.title}" in ${field.name}${type ? `, as ${type.name}` : ""}, with ${draft.criteria.length} done criteria:\n${draft.criteria.map((c) => `- ${c}`).join("\n")}\n\nOpen the draft to edit it on the posting form. ${kept}; nothing is on the market yet.${d.by === "rules" ? " The criteria come from the parts of your description; sharpen them into checks you can make at handover." : ""}`,
   };
 }
 
@@ -92,11 +119,12 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "job_status", description: "One job by its code (J-XXXXXX): its state in words, who posted and who holds it, the money, and what happens next for the asking company.", input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] },
+    name: "job_status", description: `One job by its code: J-, the field's two letters, then five characters, like ${JOB_CODE_EXAMPLE} (seven after the dash; never reject a code by its length, look it up). Its state in words, who posted and who holds it, the money, and what happens next for the asking company.`, input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] },
     async run(i, actor) {
       const code = String(i.code ?? "").trim().toUpperCase();
       const j = await jobByCode(code, actor);
-      if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.` };
+      // the code's shape comes from the generator (core/ids publicCode): a well-formed code that is not found is hidden or unknown, never "too long" (25 T-17)
+      if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.${isJobCode(code) ? "" : ` A job code is J-, two letters and five characters, like ${JOB_CODE_EXAMPLE}.`}` };
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
       const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
@@ -185,29 +213,34 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "company", description: "A company's public record: score, confirmed deliveries, fields.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] },
+    name: "company", description: "A company's record (score, confirmed deliveries, trade, location) by its handle or its name, in any case; the nearest listed match is found, and a demonstration company is labelled.", input_schema: { type: "object", properties: { handle: { type: "string", description: "a handle like kestrel-audits, or a name like Kestrel Audits" } }, required: ["handle"] },
     async run(i, actor) {
-      const h = String(i.handle ?? "").replace(/^@/, "").toLowerCase();
-      const row = await db().selectFrom("companies").select(["id", "handle", "name", "score", "trade", "location", "demo"]).where("handle", "=", h).where("in_directory", "=", true).where("state", "=", "active").executeTakeFirst();
-      if (!row) return { rows: 0, thin: true, sources: [], text: `No listed company @${h}.` };
+      const asked = String(i.handle ?? i.name ?? "").trim();
+      const { row, several } = await companyNamed(asked);
+      if (several.length) return { rows: 0, thin: true, sources: [], text: `Several listed companies match "${asked}": ${several.map((c) => `${c.name} (@${c.handle})`).join(", ")}. Which one?` };
+      if (!row) return { rows: 0, thin: true, sources: [], text: `No listed company is called "${asked}", by handle or by name.` };
       const c = (await redactForViewer(db(), actor, [row]))[0]!; // the record's own rule: a hidden trade, location or score is not told (P1-1, P4-2)
       const n = await db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.id).where("state", "in", ["confirmed", "paid"])
         .where("decided_by_operator", "=", false).$if(!c.demo, (q) => q.where(realJob)).executeTakeFirstOrThrow(); // the record's count: no operator-decided disputes (0024), no demo job for a real company (24 E-16)
-      return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: c.name, href: `/record/${c.handle}` }], text: `${c.name}${c.demo ? " (a demonstration company)" : ""} (@${c.handle}): ${c.score !== null ? `score ${c.score}, ` : ""}${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
+      return { rows: 1, thin: false, sources: [{ table: "companies", id: c.id, label: `${c.name}${c.demo ? " (demo)" : ""}`, href: `/record/${c.handle}` }], text: `${c.name}${c.demo ? " (a demonstration company, from the generated dataset)" : ""} (@${c.handle}): ${c.score !== null ? `score ${c.score}, ` : ""}${Number(n.n)} confirmed deliveries${c.trade ? `, ${c.trade}` : ""}${c.location ? `, ${c.location}` : ""}.` };
     },
   },
   {
-    name: "compare", description: "Compare two companies by handle (score, confirmed deliveries), or two fields by what settled work pays.", input_schema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" } }, required: ["a", "b"] },
+    name: "compare", description: "Compare two companies (each by handle or name: score, confirmed deliveries), or two fields by what settled work pays.", input_schema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" } }, required: ["a", "b"] },
     async run(i, actor) {
       const one = TOOLS.find((t) => t.name === "company")!;
       const [a, b] = await Promise.all([one.run({ handle: i.a }, actor), one.run({ handle: i.b }, actor)]);
-      if (a.rows + b.rows > 0) return { rows: a.rows + b.rows, thin: a.thin || b.thin, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      if (a.rows > 0 && b.rows > 0) return { rows: 2, thin: false, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
       // not two companies: two fields, compared on what settled work pays (SPEC §The assistant · 6)
       const [fa, fb] = await Promise.all([fieldByName(String(i.a)), fieldByName(String(i.b))]);
-      if (!fa || !fb) return { rows: 0, thin: true, sources: [], text: `I know neither "${i.a}" nor "${i.b}" as a company handle or a field.` };
-      const [ta, tb] = await Promise.all([typicalPrice(fa.id, null, "GBP", actor), typicalPrice(fb.id, null, "GBP", actor)]);
-      const say = (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)} from ${t.n} settled jobs`;
-      return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${say(fa, ta)}. ${say(fb, tb)}.` };
+      if (fa && fb) {
+        const [ta, tb] = await Promise.all([typicalPrice(fa.id, null, "GBP", actor), typicalPrice(fb.id, null, "GBP", actor)]);
+        const say = (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)} from ${t.n} settled jobs`;
+        return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${say(fa, ta)}. ${say(fb, tb)}.` };
+      }
+      // one company found and the other not: say which, from the record, rather than nothing
+      if (a.rows + b.rows > 0) return { rows: a.rows + b.rows, thin: false, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      return { rows: 0, thin: true, sources: [], text: `I know neither "${i.a}" nor "${i.b}" as a listed company or a field.` };
     },
   },
   {

@@ -3,6 +3,8 @@
 // words rather than guess a field.
 import type { DraftRequest, DraftResult, JobDraft } from "../ports/engine";
 import { LIMITS } from "./cut";
+import type { Currency } from "../money";
+import { instantToWall } from "../when";
 
 const STOP = new Set(["a", "an", "the", "of", "for", "to", "and", "or", "our", "my", "we", "us", "in", "on", "with", "from", "by", "at", "it", "its", "this", "that", "job", "draft", "please", "need", "want", "new", "some", "into", "as", "be", "is", "are"]);
 const stem = (w: string) => w.replace(/(ing|ed)$/, "").replace(/s$/, ""); // "bridges" and "bridge" meet; nothing cleverer
@@ -46,4 +48,58 @@ export function draftByRules(req: DraftRequest): DraftResult {
   const parts = [...new Set(brief.split(/\s*(?:,|;|\band then\b|\bthen\b|\band\b)\s*/i).map((p) => p.trim()).filter((p) => p.length >= 3))].slice(0, LIMITS.criteria - 1);
   const criteria = [...parts.map((p) => `Handed over: ${p}`), "Reviewed by the poster against this list with nothing left open"];
   return { outcome: "answered", by: "rules", draft: { title: cap(brief).slice(0, LIMITS.title), fieldId: field.id, ...(type ? { typeCode: type.code } : {}), description: brief, criteria }, usage };
+}
+
+const NUMBER_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const SYMBOL: Record<string, Currency> = { "£": "GBP", "€": "EUR", "$": "USD" };
+const WORD_CCY = (w: string): Currency => { const x = w.toLowerCase(); return x.startsWith("pound") ? "GBP" : x.startsWith("euro") ? "EUR" : x.startsWith("dollar") ? "USD" : (x.toUpperCase() as Currency); };
+const LEAD = String.raw`(?:[,;]?\s*(?:and\s+|with\s+)?)`;
+const MONEY = new RegExp(String.raw`${LEAD}(?:(?:an?|the|our)\s+)?(?:(?:budget|price|fee|pay(?:ing)?|cost)\s*(?:of|is|at|:)?\s*)?(?:(?:for|at)\s+)?(?:(?:about|around|roughly|approximately|approx\.?|up to|max(?:imum)?|~)\s*)?(?:([£$€])\s?(\d[\d,]*(?:\.\d{1,2})?)\s*(k)?\b|(\d[\d,]*(?:\.\d{1,2})?)\s*(k)?\s*(GBP|EUR|USDC|USD|pounds?|euros?|dollars?)\b)`, "i");
+const WITHIN = new RegExp(String.raw`${LEAD}(?:(?:a\s+)?deadline\s*(?:of|is|:)?\s*)?(?:(?:delivered|done|finished|completed|due|needed|wanted)\s+)?(?:within|in|inside)\s+(?:the\s+next\s+)?(\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(days?|weeks?|months?)\b`, "i");
+const BY_ISO = new RegExp(String.raw`${LEAD}(?:(?:a\s+)?deadline\s*(?:of|is|:)?\s*|(?:due\s+|done\s+|delivered\s+)?by\s+)(\d{4})-(\d{2})-(\d{2})\b`, "i");
+const BY_DAY = new RegExp(String.raw`${LEAD}(?:(?:a\s+)?deadline\s*(?:of|is|:)?\s*|(?:due\s+|done\s+|delivered\s+)?by\s+)(?:(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTHS.join("|")})|(${MONTHS.join("|")})\s+(\d{1,2})(?:st|nd|rd|th)?)(?:,?\s+(\d{4}))?\b`, "i");
+
+export type DraftTerms = { brief: string; price?: string; currency?: Currency; deadline?: string };
+
+/** Pure: the money and the deadline a member stated in a draft request ("budget about £2000, within 3 weeks"), lifted out so the draft keeps
+ *  them and the description does not carry them as scope (25 T-19). The price is in major units as the form takes it; the deadline is a
+ *  wall-clock "yyyy-MM-ddT18:00" in the member's zone, as the form's datetime field takes it. Nothing stated, nothing set: never a guess. */
+export function draftTerms(text: string, now: Date, timeZone: string): DraftTerms {
+  let brief = text;
+  const out: DraftTerms = { brief };
+  const m = MONEY.exec(brief);
+  if (m) {
+    const amount = Number((m[2] ?? m[4] ?? "").replace(/,/g, "")) * ((m[3] ?? m[5]) ? 1000 : 1);
+    if (Number.isFinite(amount) && amount > 0 && amount < 1e9) {
+      out.price = String(Math.round(amount * 100) / 100);
+      out.currency = m[1] ? SYMBOL[m[1]]! : WORD_CCY(m[6]!);
+      brief = brief.replace(m[0], "");
+    }
+  }
+  const day = (d: Date) => `${instantToWall(d, timeZone).slice(0, 10)}T18:00`;
+  const w = WITHIN.exec(brief);
+  if (w) {
+    const n = /^\d+$/.test(w[1]!) ? Number(w[1]) : NUMBER_WORDS[w[1]!.toLowerCase()] ?? 0;
+    const unit = w[2]!.toLowerCase();
+    if (n > 0) {
+      const at = new Date(now);
+      if (unit.startsWith("month")) at.setUTCMonth(at.getUTCMonth() + n); else at.setUTCDate(at.getUTCDate() + n * (unit.startsWith("week") ? 7 : 1));
+      out.deadline = day(at);
+      brief = brief.replace(w[0], "");
+    }
+  } else {
+    const iso = BY_ISO.exec(brief); const named = iso ? null : BY_DAY.exec(brief);
+    let at: Date | null = null;
+    if (iso) at = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12));
+    else if (named) {
+      const mon = MONTHS.indexOf((named[2] ?? named[3])!.toLowerCase()); const d = Number(named[1] ?? named[4]);
+      const year = named[5] ? Number(named[5]) : now.getUTCFullYear();
+      at = new Date(Date.UTC(year, mon, d, 12));
+      if (!named[5] && at < now) at = new Date(Date.UTC(year + 1, mon, d, 12)); // "by 3 March" said in October means next March
+    }
+    if (at && !Number.isNaN(at.getTime()) && at > now) { out.deadline = `${at.toISOString().slice(0, 10)}T18:00`; brief = brief.replace((iso ?? named)![0], ""); }
+  }
+  out.brief = brief.replace(/\s+([,.;:])/g, "$1").replace(/[\s,;:]+$/, "").replace(/^[\s,;:]+/, "").replace(/\s{2,}/g, " ").trim() || text;
+  return out;
 }

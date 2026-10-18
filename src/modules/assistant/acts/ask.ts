@@ -3,9 +3,16 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
+import { tx as runTx } from "@/core/db/client";
 import { engine, metered } from "@/core/ports/engine";
 import { isHelpQuestion, isCutQuestion, isDraftQuestion, draftBrief, answerByRules } from "@/core/engine/answer-rules";
-import { TOOLS, toolByName, draftJobFor, type ToolResult } from "../tools";
+import { TOOLS, toolByName, draftJobFor, type ToolResult, type Source } from "../tools";
+
+/** How long one question may take, model and lookups together, before it is stopped, said plainly and not charged (25 T-18). A cut runs
+ *  the Studio's own act, which allows a model cut longer. A test may shorten them. */
+export const ASK_LIMITS = { answer: 45_000, cut: 100_000 };
+/** Sources once per row, in the order first read. */
+export const unique = (sources: Source[]) => sources.filter((s, i) => sources.findIndex((x) => x.table === s.table && x.id === s.id) === i);
 
 const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
 import { AskInput } from "../schema";
@@ -39,7 +46,8 @@ export const ask = defineAct({
       if (!t) throw new Refused("No such conversation.", "not-found");
       screen = screen ?? t.screen; // a follow-up stays about the screen the conversation started from
     }
-    const history = threadId ? await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at").limit(20).execute() : [];
+    // the last twenty turns, each answer with the rows it read, so the model knows its earlier figures came from lookups (25 T-17)
+    const history = threadId ? (await tx.selectFrom("assistant_turns").select(["role", "body", "sources", "created_at"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").limit(20).execute()).reverse() : [];
     const eng = await engine();
     // the wrapper meters outside this transaction: a refusal below still keeps the engine_calls row and refunds the credits
     // a question about the screen is help, not the record: no credit_prices row for "help", so it costs nothing
@@ -49,9 +57,10 @@ export const ask = defineAct({
     // is saved through the posting form's draft act; no tool call of the model's can reach it (SPEC §The assistant · 7)
     const answer: typeof eng.answer = kind === "cut" ? answerByRules : kind === "draft" ? (req) => draftJobFor(draftBrief(input.question), actor, req.signal) : eng.answer;
     const read: (ToolResult | null)[] = [];
+    const limit = kind === "cut" ? ASK_LIMITS.cut : ASK_LIMITS.answer;
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, kind, { q: input.question, screen, adapter: kind === "cut" ? "rules" : eng.name }, async (signal) => {
       const r = await answer({
-        question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), signal,
+        question: input.question, screen, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body, ...(h.role === "assistant" ? { sources: (h.sources ?? []) as Source[] } : {}) })), signal,
         tools: TOOLS.filter((t) => !WRITES.has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })), // the model reads; writes (a draft, a cut) answer only to the member's own phrasing
         call: async (name, args) => { const t = toolByName(name); const out = t ? await t.run(args, actor) : null; read.push(out); return out; },
       });
@@ -61,19 +70,32 @@ export const ask = defineAct({
       if (r.sources.length === 0) return { outcome: "refused" as const, reason: "The record is too thin to answer that.", usage: r.usage };
       if (read.length > 0 && read.every((x) => !x || x.thin)) return { outcome: "refused" as const, reason: r.text || "The record is too thin to answer that.", usage: r.usage };
       return r;
-    });
+    }, limit);
     const result = m.result;
-    if (result.outcome !== "answered") throw new Refused(result.outcome === "refused" ? result.reason : "No answer was reached, and nothing was made up. Try again or ask it differently.", "cannot-answer");
-    if (!threadId) {
-      threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80), screen }).execute();
+    const isNew = !threadId;
+    const id = threadId ?? uuidv7();
+    /** The question and what was said back, kept in the conversation: an answer in this transaction, a refusal after it rolls back. */
+    const keep = async (t: typeof tx, body: string, sources: Source[], credits: number) => {
+      if (isNew) await t.insertInto("assistant_threads").values({ id, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80), screen }).execute();
+      await t.insertInto("assistant_turns").values([
+        { id: uuidv7(), thread_id: id, role: "member", body: input.question },
+        { id: uuidv7(), thread_id: id, role: "assistant", body, sources: JSON.stringify(sources), engine_call_id: m.callId, credits },
+      ]).execute();
+    };
+    if (result.outcome !== "answered") {
+      // every reply shown is kept in the conversation, a refusal too, and a refusal is never charged: the metered wrapper refunded it. Two
+      // replies were shown and lost on reload, because a refusal (a thin record, a job the asker may not see) rolled the whole act back (25 T-18)
+      const timedOut = (result as { outcome: string; reason?: string }).reason === "timeout" && (result as { outcome: string }).outcome === "error";
+      const said = result.outcome === "refused" ? result.reason : timedOut ? `No answer came within ${Math.max(1, Math.round(limit / 1000))} seconds, so I stopped.` : "No answer was reached, and nothing was made up.";
+      const free = m.price > 0 ? " No credit was taken." : "";
+      const again = result.outcome === "refused" ? "" : " Try again, or ask something narrower.";
+      throw new Refused(`${said}${free}${again}`, timedOut ? "timeout" : "cannot-answer", { afterRollback: () => runTx((t) => keep(t, `${said}${free}${again}`, [], 0)), href: `/assistant/${id}` });
     }
-    await tx.insertInto("assistant_turns").values([
-      { id: uuidv7(), thread_id: threadId, role: "member", body: input.question },
-      { id: uuidv7(), thread_id: threadId, role: "assistant", body: result.text, sources: JSON.stringify(result.sources), engine_call_id: m.callId, credits: m.credits },
-    ]).execute();
-    await emit({ name: "assistant.answered", subjectType: "assistant_thread", subjectId: threadId, data: { adapter: eng.name, sources: result.sources.length, credits: m.credits } });
+    threadId = id;
+    const sources = unique(result.sources); // one chip per row, however many tool calls read it (25 T-17)
+    await keep(tx, result.text, sources, m.credits);
+    await emit({ name: "assistant.answered", subjectType: "assistant_thread", subjectId: threadId, data: { adapter: eng.name, sources: sources.length, credits: m.credits } });
     // the status line is plain text (ActForm prints it as is): one short line, the answer's markdown rendered only in the thread (verify-CD D-SHOULD-7)
-    return did(`${statusLine(result.text)}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources: result.sources, text: result.text } });
+    return did(`${statusLine(result.text)}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources, text: result.text } });
   },
 });
