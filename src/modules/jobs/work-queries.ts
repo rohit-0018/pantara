@@ -117,7 +117,7 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
       sql<number>`count(*) filter (where company_id = ${companyId} and state = 'open')`.as("open_posted"),
     ]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).executeTakeFirst(),
   ]);
-  const held = list.rows.filter((r) => r.mine);
+  const held = list.rows.filter((r) => r.mine || r.offered); // a job offered by a hand-on sits with what you hold: accepting makes it yours (review 23 R-7)
   const issued = list.rows.filter((r) => !r.mine && r.company_id === companyId);
   // with nothing held and something posted, the page opens on what you posted rather than on an empty side
   const side: Side = opts.side === "issued" || (opts.side !== "held" && held.length === 0 && issued.length > 0) ? "issued" : "held";

@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { requestsFor, vouchDetails, heldForMe, jobInvitationsFor } from "./queries";
 import { societyInvitesFor } from "@/modules/societies/queries";
+import { HAND_ON_DAYS } from "@/modules/jobs/schema";
 
 export type Party = { id: string; name: string; handle: string };
 type JobRef = { id: string; code: string; title: string };
@@ -27,7 +28,9 @@ export async function waitingOn(companyId: string): Promise<WaitingItem[]> {
     // a holder asks to hand one of this company's jobs on: the poster agrees or refuses; once agreed, the receiver accepts or declines (gap P2-11)
     db().selectFrom("hand_ons as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as fr", "fr.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
       .select(["h.id", "h.created_at", "h.reason", "j.id as job_id", "j.code", "j.title", "fr.id as from_id", "fr.name as from_name", "fr.handle as from_handle", "t.id as to_id", "t.name as to_name", "t.handle as to_handle"])
-      .select("h.to_company_id").where((eb) => eb.or([eb.and([eb("j.company_id", "=", companyId), eb("h.state", "=", "proposed")]), eb.and([eb("h.to_company_id", "=", companyId), eb("h.state", "=", "poster_agreed")])])).execute(),
+      // only while the job is still with the company that proposed it, and an agreement only until it lapses: never a stale Accept (review 23 R-3)
+      .select("h.to_company_id").where("j.state", "=", "accepted").whereRef("j.holder_company_id", "=", "h.from_company_id")
+      .where((eb) => eb.or([eb.and([eb("j.company_id", "=", companyId), eb("h.state", "=", "proposed")]), eb.and([eb("h.to_company_id", "=", companyId), eb("h.state", "=", "poster_agreed"), eb("h.decided_at", ">=", new Date(Date.now() - HAND_ON_DAYS * 86400_000))])])).execute(),
     // different terms proposed on one of this company's jobs
     db().selectFrom("counter_offers as o").innerJoin("jobs as j", "j.id", "o.job_id").innerJoin("companies as b", "b.id", "o.by_company_id")
       .select(["o.id", "o.created_at", sql<string | null>`o.price::text`.as("price"), "o.currency", "o.deadline", "o.note", "j.id as job_id", "j.code", "j.title", sql<string>`j.price::text`.as("job_price"), "j.currency as job_currency", "b.id as from_id", "b.name as from_name", "b.handle as from_handle"])

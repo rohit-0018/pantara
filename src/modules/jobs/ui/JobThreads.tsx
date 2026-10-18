@@ -12,7 +12,7 @@ import { questionsOf, offersOf, invitationsOf, handOnsOf } from "../queries";
 import { stateWord } from "@/ui/labels";
 
 export async function JobThreads({ job, actor, tz }: { job: { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; currency: string }; actor: Actor | null; tz: Fmt | string }) {
-  const [questions, offers, invitations, handOns] = await Promise.all([questionsOf(job.id), offersOf(job.id, actor), actor?.companyId === job.company_id ? invitationsOf(job.id) : [], handOnsOf(job.id)]);
+  const [questions, offers, invitations, handOns] = await Promise.all([questionsOf(job.id), offersOf(job.id, actor), actor?.companyId === job.company_id ? invitationsOf(job.id) : [], handOnsOf(job.id, actor)]);
   const poster = !!actor?.companyId && actor.companyId === job.company_id;
   const gate = allowed(actor, "company.act", null);
   const holderHere = !!actor?.companyId && actor.companyId === job.holder_company_id;
@@ -62,8 +62,10 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
           <div className="grid gap-2">{handOns.map((h) => (
             <div key={h.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
               <div>{h.from_name} → {h.to_name} <Pill className="ml-1">{stateWord("hand_on", h.state)}</Pill><div className="text-ink-2 mt-1">{h.reason}</div></div>
-              {h.state === "proposed" && poster && <div className="flex gap-2"><ActForm gate={gate} action={A.decideHandOnAction} submit="Agree" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate} action={A.decideHandOnAction} submit="Refuse" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
-              {h.state === "poster_agreed" && actor?.companyId === h.to_company_id && <div className="flex gap-2"><ActForm gate={gate} action={A.respondHandOnAction} submit="Accept the job" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.respondHandOnAction} submit="Decline" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
+              {h.state === "proposed" && poster && h.live && <div className="flex gap-2"><ActForm gate={gate} action={A.decideHandOnAction} submit="Agree" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate} action={A.decideHandOnAction} submit="Refuse" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
+              {h.state === "poster_agreed" && h.live && actor?.companyId === h.to_company_id && <div className="flex gap-2"><ActForm gate={gate} action={A.respondHandOnAction} submit="Accept the job" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.respondHandOnAction} submit="Decline" tone="line"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>}
+              {/* the holder takes back what it proposed, the poster an agreement nobody answered (review 23 R-2) */}
+              {((h.state === "proposed" || h.state === "poster_agreed") && actor?.companyId === h.from_company_id || h.state === "poster_agreed" && poster) && <ActForm gate={gate} action={A.withdrawHandOnAction} submit={poster && actor?.companyId !== h.from_company_id ? "Withdraw my agreement" : "Withdraw"} tone="line"><input type="hidden" name="handOnId" value={h.id} /></ActForm>}
             </div>
           ))}</div>
         </section>

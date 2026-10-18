@@ -6,6 +6,7 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { tellCompany } from "./accept";
+import { closeHandOns } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
 
@@ -163,6 +164,7 @@ export const withdraw = defineAct({
     if (job.state !== "open") throw new Refused(job.holder_company_id ? "Somebody holds this job. Ask them to hand it back, or raise it in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be withdrawn.`, "not-open");
     await tx.updateTable("jobs").set({ state: "withdrawn", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
     await tx.updateTable("job_invitations").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "sent").execute();
+    await closeHandOns(tx, job, "The poster withdrew the job."); // none should be open on an open job; nothing is left waiting if one is (review 23 R-2)
     await emit({ name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason } });
     return did("Withdrawn. The job stays readable with the reason on it; re-post it any time.", { href: `/jobs/${job.code}` });
   },
