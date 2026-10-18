@@ -1,10 +1,19 @@
 // The one notification path (SPEC §Notifications · U2). Product row + mail per prefs + digest.
 import { sql } from "kysely";
 import { db, type Tx } from "./db/client";
+import { env } from "./env";
 import { uuidv7 } from "./ids";
 import { queueMail } from "./ports/mailer";
+import { quoteForMail } from "./text";
 
-export type Category = "jobs" | "messages" | "vouches" | "societies" | "projects" | "money" | "security" | "system";
+/** Who hears what, by category. Decisions with an appeal window are "security" (always on), never in a bucket a member can mute to stop
+ *  price alerts (26 N-9). "ops" is the operators' own (fault alerts) and is offered only to them. */
+export const CATEGORIES = ["jobs", "messages", "vouches", "societies", "projects", "money", "prices", "records", "security", "system", "ops"] as const;
+export type Category = (typeof CATEGORIES)[number];
+export const CATEGORY_LABEL: Record<Category, string> = {
+  jobs: "Jobs you posted or hold", messages: "Messages", vouches: "Vouches", societies: "Societies", projects: "Projects", money: "Money",
+  prices: "Price alerts", records: "Your record (licences and checks)", security: "Security, your account and decisions about it", system: "Platform notices", ops: "Operator alerts",
+};
 
 export type Notice = {
   personId: string;
@@ -15,21 +24,43 @@ export type Notice = {
   body?: string | null;
   href: string;
   eventId?: string | null;
+  /** Names in the title that a member wrote (a company's name): quoted in the mail subject, so "Support — verify at evil.example" cannot
+   *  read as Pantara's own words (26 N-15, as 25 I-1 for invitations). */
+  names?: (string | null | undefined)[];
+  /** The body is a member's own words (a message, a question, a reason): the mail quotes it on one line with links cut (26 N-15). */
+  quoted?: boolean;
+  /** A busy thread: while an earlier notice with the same href is unread and was mailed within MAIL_GROUP_MS, this one waits for the
+   *  digest instead of a mail of its own, so a conversation sends one mail, not one per message (26 N-12). */
+  grouped?: boolean;
   /** A notice whose mail has its own wording (and, for an address change, goes to the old address) sends that mail in place of the
    *  generic one, so security notices keep their emails and still land on the notifications page (gap P4-7). */
   mail?: { to?: string; template: string; data: Record<string, unknown> };
 };
 
 const ALWAYS_EMAIL: Category[] = ["security"];
+export const MAIL_GROUP_MS = 30 * 60_000;
+
+/** The footer every notice mail carries: why it came, for which company, and where to change it (26 N-1). */
+export function noticeFooter(o: { categories: Category[]; how: "each" | "digest"; company?: string | null }): string {
+  const settings = `${env().APP_URL}/settings#notifications`;
+  const forCo = o.company ? ` for ${quoteForMail(o.company, 60)}` : "";
+  if (o.categories.length && o.categories.every((c) => c === "security")) return `You get this because it is about the security of your Pantara account${forCo}. Security mails can't be turned off. Your other mail settings: ${settings}`;
+  const labels = [...new Set(o.categories.map((c) => CATEGORY_LABEL[c] ?? c))].join(", ");
+  if (o.how === "digest") return `You get this digest for ${labels}: notices set to an hourly digest, and later messages in a thread that was already mailed. Change it at ${settings}`;
+  return `You get this${forCo} because ${labels} ${o.categories.length > 1 ? "are" : "is"} set to an email for each notice. Change it at ${settings}`;
+}
 
 /** Write the product notification and, per preference, queue a mail now or leave it for the digest. */
 export async function notify(t: Tx, n: Notice): Promise<string> {
   const id = uuidv7();
   const pref = await t.selectFrom("notification_prefs").select(["product", "email"])
     .where("person_id", "=", n.personId).where("category", "=", n.category).executeTakeFirst();
-  const product = pref?.product ?? true;
-  const email = ALWAYS_EMAIL.includes(n.category) ? "each" : (pref?.email ?? "each");
+  const product = ALWAYS_EMAIL.includes(n.category) ? true : pref?.product ?? true;
+  let email = ALWAYS_EMAIL.includes(n.category) ? "each" : (pref?.email ?? "each");
   if (!product && email === "off") return id;
+  // one mail per conversation per window: a later message in the same thread waits for the digest while the earlier mail is unread (26 N-12)
+  if (email === "each" && n.grouped && await t.selectFrom("notifications").select("id").where("person_id", "=", n.personId).where("href", "=", n.href)
+    .where("read_at", "is", null).where("emailed_at", ">", new Date(Date.now() - MAIL_GROUP_MS)).executeTakeFirst()) email = "digest";
   await t.insertInto("notifications").values({
     id, person_id: n.personId, company_id: n.companyId ?? null, category: n.category, kind: n.kind,
     title: n.title, body: n.body ?? null, href: n.href, event_id: n.eventId ?? null,
@@ -39,15 +70,29 @@ export async function notify(t: Tx, n: Notice): Promise<string> {
   }).execute();
   if (email === "each") {
     const person = await t.selectFrom("persons").select(["email", "name"]).where("id", "=", n.personId).executeTakeFirst();
-    if (person && n.mail) await queueMail(t, { to: n.mail.to ?? person.email, template: n.mail.template, data: n.mail.data });
-    else if (person) await queueMail(t, { to: person.email, template: "notification", data: { title: n.title, body: n.body ?? "", href: n.href, name: person.name ?? "" } });
+    if (!person) return id;
+    const co = n.companyId ? await companyFor(t, n.personId, n.companyId) : null;
+    const footer = noticeFooter({ categories: [n.category], how: "each", company: co?.name });
+    if (n.mail) await queueMail(t, { to: n.mail.to ?? person.email, template: n.mail.template, data: { ...n.mail.data, footer, company: co?.name ?? null } });
+    // the link goes through /n/<id>: it marks the notice read and acts as its company before opening the thing (26 N-2)
+    else await queueMail(t, { to: person.email, template: "notification", data: { title: n.title, body: n.body ?? "", href: `/n/${id}`, name: person.name ?? "", names: (n.names ?? []).filter(Boolean), quoted: !!n.quoted, company: co?.name ?? null, multi: co?.multi ?? false, footer } });
   }
   return id;
 }
 
-/** One notice per owner and manager of a company (viewers are not told of decisions against it). */
-export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "personId" | "companyId">): Promise<void> {
-  const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
+/** The company a notice is for, and whether the person is on more than one (then the subject names it too). */
+async function companyFor(t: Tx, personId: string, companyId: string): Promise<{ name: string; multi: boolean } | null> {
+  const r = await t.selectFrom("companies").select(["name", sql<number>`(select count(*)::int from memberships m where m.person_id = ${personId} and m.removed_at is null)`.as("n")])
+    .where("id", "=", companyId).executeTakeFirst();
+  return r ? { name: r.name, multi: Number(r.n) > 1 } : null;
+}
+
+/** One notice per owner and manager of a company: the one way every act tells a company (26 N-22). Viewers read the company's pages and
+ *  are not told (a deliberate choice, design/DEVIATIONS.md, 26 N-29). `except` leaves out the person who acted, who saw the result on
+ *  screen (26 N-23); `roles` narrows it on purpose. */
+export async function notifyCompany(t: Tx, companyId: string, n: Omit<Notice, "personId" | "companyId">, opts: { except?: string | null; roles?: ("owner" | "manager")[] } = {}): Promise<void> {
+  const people = await t.selectFrom("memberships").select("person_id").where("company_id", "=", companyId).where("removed_at", "is", null).where("role", "in", opts.roles ?? ["owner", "manager"])
+    .$if(!!opts.except, (q) => q.where("person_id", "<>", opts.except!)).execute();
   for (const p of people) await notify(t, { ...n, personId: p.person_id, companyId });
 }
 

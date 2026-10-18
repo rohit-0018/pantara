@@ -3,17 +3,25 @@ import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
+import { actAs } from "@/modules/accounts/acts/sessions";
 import { ReadInput, SetPrefInput, CATEGORY_LABEL } from "../schema";
 
+/** Open a notice: mark it read and, when it is for another company the person is on, act as that company first, so a link to that company's
+ *  message, invoice or request opens it rather than a 404 (26 N-2). The switch goes by Switch's own rule (actAs): only a company the person
+ *  is an active member of, and only one that may act; otherwise the session stays as it is. Reading is never held back by the terms. */
 export const read = defineAct({
   name: "notifications.read",
   input: ReadInput,
-  requires: "verified",
-  async run({ input, actor, tx }) {
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
-    const n = await tx.selectFrom("notifications").select(["id", "href", "read_at"]).where("id", "=", input.id).where("person_id", "=", actor.personId).executeTakeFirst();
+    const n = await tx.selectFrom("notifications").select(["id", "href", "read_at", "company_id"]).where("id", "=", input.id).where("person_id", "=", actor.personId).executeTakeFirst();
     if (!n) throw new Refused("That notification is not yours or no longer exists.", "not-found");
     if (!n.read_at) await tx.updateTable("notifications").set({ read_at: new Date() }).where("id", "=", n.id).execute();
+    if (n.company_id && n.company_id !== actor.companyId) {
+      const switched = await actAs(tx, actor, n.company_id, emit).catch((e) => { if (e instanceof Refused) return null; throw e; });
+      if (switched) return did(`Read. You are acting as ${switched.name} now.`, { href: n.href });
+    }
     return did("Read.", { href: n.href });
   },
 });

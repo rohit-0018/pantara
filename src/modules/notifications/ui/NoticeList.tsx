@@ -1,6 +1,5 @@
 // The notifications as a feed of days: each one a row with its category's mark, bold with a brand tick while unread, the line that
 // says what happened, and the time. An unread row opens through the read act, which marks it read and follows its href.
-import Link from "next/link";
 import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { cx } from "@/ui/proto";
@@ -14,10 +13,10 @@ type Row = Awaited<ReturnType<typeof inbox>>[number];
 const tok = (k: string) => ({ room: `var(--color-${k}-room)`, deep: `var(--color-${k}-deep)`, solid: `var(--color-${k})` });
 export const CATEGORY_HUE: Record<string, { room: string; deep: string; solid: string }> = {
   jobs: tok("d-pr"), money: tok("verified"), messages: tok("d-fe"), vouches: tok("d-cp"), societies: tok("d-gr"),
-  projects: tok("d-le"), security: tok("disputed"), system: tok("open"), network: tok("d-in"), wire: tok("d-sc"),
+  projects: tok("d-le"), security: tok("disputed"), system: tok("open"), prices: tok("d-sc"), records: tok("verified"), ops: tok("disputed"), network: tok("d-in"), wire: tok("d-sc"),
 };
 const hueOf = (c: string) => CATEGORY_HUE[c] ?? tok("open");
-const ICON = { jobs: "work", messages: "inbox", vouches: "check", societies: "all", projects: "work", security: "bell", system: "bell", network: "all", wire: "wire" } as const;
+const ICON = { jobs: "work", messages: "inbox", vouches: "check", societies: "all", projects: "work", security: "bell", system: "bell", prices: "bell", records: "check", ops: "bell", network: "all", wire: "wire" } as const;
 
 function Mark({ category }: { category: string }) {
   const h = hueOf(category);
@@ -67,12 +66,13 @@ function Notice({ n, tz }: { n: Row; tz: Fmt }) {
       <span className="grid gap-0.5 min-w-0">
         <span className={cx("text-[14px] leading-snug [overflow-wrap:anywhere]", unread ? "font-[750] text-ink" : "font-medium text-ink-2")}>{n.title}</span>
         {n.body && <span className="text-[13px] text-ink-2 leading-snug line-clamp-2 [overflow-wrap:anywhere]">{n.body}</span>}
-        <span className="text-[11.5px] text-ink-3"><span className="font-semibold" style={{ color: h.deep }}>{stateWord("category", n.category)}</span> · <time dateTime={new Date(n.created_at).toISOString()}>{time}</time></span>
+        <span className="text-[11.5px] text-ink-3"><span className="font-semibold" style={{ color: h.deep }}>{stateWord("category", n.category)}</span>{n.company && <> · for <span className="font-semibold text-ink-2">{n.company}</span></>} · <time dateTime={new Date(n.created_at).toISOString()}>{time}</time></span>
       </span>
     </>
   );
   const row = "grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-center px-4 md:px-5 py-3.5";
-  if (!unread) return <Link href={n.href} className={cx(row, "hover:bg-paper")}>{body}<span aria-hidden className="text-ink-3 text-[15px]">→</span></Link>;
+  // through /n/<id>, which acts as the notice's company first (26 N-2); a plain link, never prefetched, since opening it switches company
+  if (!unread) return <a href={`/n/${n.id}`} className={cx(row, "hover:bg-paper")}>{body}<span aria-hidden className="text-ink-3 text-[15px]">→</span></a>;
   return (
     <div className={cx(row, "bg-brand-soft/40")} style={{ boxShadow: "inset 3px 0 0 var(--color-brand)" }}>
       {body}

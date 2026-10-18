@@ -4,7 +4,7 @@ const WORDS: Record<string, Record<string, string>> = {
   hold: { pending: "Not funded", held: "Held", released: "Released", refunded: "Refunded", split: "Split", frozen: "Frozen by a dispute", cancelled: "Cancelled" },
   invoice: { draft: "Draft", issued: "Issued", paid: "Paid", void: "Void" },
   rail: { manual: "Bank transfer", stripe: "Card", usdc: "USDC" },
-  category: { money: "Money", messages: "Messages", vouches: "Vouches", societies: "Societies", jobs: "Jobs", system: "System", security: "Security", network: "Network", wire: "Wire" },
+  category: { money: "Money", messages: "Messages", vouches: "Vouches", societies: "Societies", jobs: "Jobs", system: "System", security: "Security", prices: "Prices", records: "Record", ops: "Operator", network: "Network", wire: "Wire" },
   payout: { requested: "Requested", sent: "Sent", settled: "Settled", failed: "Failed" },
   plan: { pending: "Pending payment", active: "Active", past_due: "Payment overdue", cancelled: "Cancelled" },
   studio: { draft: "Draft", refused: "Refused", posted: "Posted" },

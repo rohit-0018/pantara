@@ -7,10 +7,12 @@ import { CATEGORIES } from "./schema";
 const stillMember = sql<boolean>`(notifications.company_id is null or exists (select 1 from memberships m where m.person_id = notifications.person_id and m.company_id = notifications.company_id and m.removed_at is null))`;
 
 export async function inbox(personId: string, opts: { before?: Date; limit?: number; category?: string } = {}) {
-  let q = db().selectFrom("notifications").select(["id", "category", "kind", "title", "body", "href", "read_at", "created_at"])
-    .where("person_id", "=", personId).where("in_product", "=", true).where(stillMember).orderBy("created_at", "desc").limit(opts.limit ?? 50);
-  if (opts.before) q = q.where("created_at", "<", opts.before);
-  if (opts.category) q = q.where("category", "=", opts.category);
+  // the company a notice is for, named on its row (26 N-2)
+  let q = db().selectFrom("notifications").leftJoin("companies", "companies.id", "notifications.company_id")
+    .select(["notifications.id", "notifications.category", "notifications.kind", "notifications.title", "notifications.body", "notifications.href", "notifications.read_at", "notifications.created_at", "notifications.company_id", "companies.name as company"])
+    .where("notifications.person_id", "=", personId).where("notifications.in_product", "=", true).where(stillMember).orderBy("notifications.created_at", "desc").limit(opts.limit ?? 50);
+  if (opts.before) q = q.where("notifications.created_at", "<", opts.before);
+  if (opts.category) q = q.where("notifications.category", "=", opts.category);
   return q.execute();
 }
 
@@ -33,9 +35,11 @@ export async function countsOf(personId: string): Promise<Counts> {
   return Object.assign([...by.values()], { capped: sum(all) >= COUNT_CAP, unreadCapped: sum(unread) >= COUNT_CAP });
 }
 
+/** The person's choice per category; "ops" (fault alerts) is offered to operators only (26 N-9). */
 export async function prefsOf(personId: string) {
-  const rows = await db().selectFrom("notification_prefs").selectAll().where("person_id", "=", personId).execute();
-  return CATEGORIES.map((category) => {
+  const [rows, me] = await Promise.all([db().selectFrom("notification_prefs").selectAll().where("person_id", "=", personId).execute(),
+    db().selectFrom("persons").select("is_operator").where("id", "=", personId).executeTakeFirst()]);
+  return CATEGORIES.filter((c) => c !== "ops" || me?.is_operator).map((category) => {
     const r = rows.find((x) => x.category === category);
     return { category, product: r?.product ?? true, email: (r?.email ?? "each") as "each" | "digest" | "off" };
   });

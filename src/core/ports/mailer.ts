@@ -16,17 +16,29 @@ export interface Mailer {
 
 const templates: Record<string, (data: Record<string, unknown>) => Rendered> = {};
 const lifetimes: Record<string, number> = {};
-/** `opts.expiresAfterMs`: a mail that carries a short-lived code is dropped, not sent late, once the code it carries has expired (24 L-6). */
-export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered, opts: { expiresAfterMs?: number } = {}) {
+const footers: Record<string, (data: Record<string, unknown>) => string> = {};
+/** `opts.expiresAfterMs`: a mail that carries a short-lived code is dropped, not sent late, once the code it carries has expired (24 L-6).
+ *  `opts.footer`: why this mail came, for a mail sent outside the notification path (a code, an invitation, an export). */
+export function registerTemplate(name: string, render: (data: Record<string, unknown>) => Rendered, opts: { expiresAfterMs?: number; footer?: (data: Record<string, unknown>) => string } = {}) {
   templates[name] = render;
   if (opts.expiresAfterMs) lifetimes[name] = opts.expiresAfterMs;
+  if (opts.footer) footers[name] = opts.footer;
+}
+
+/** Every mail ends with why it came and where to change it (26 N-1): the footer the notification path wrote into the mail, else the
+ *  template's own, else the account one. */
+export const ACCOUNT_FOOTER = () => `You get this because it is about your Pantara account. Security mails can't be turned off; your other mail settings are at ${env().APP_URL}/settings#notifications`;
+function footerOf(mail: Mail): string {
+  const own = mail.data.footer;
+  return typeof own === "string" && own ? own : (footers[mail.template] ?? ACCOUNT_FOOTER)(mail.data);
 }
 
 export function render(mail: Mail): Rendered {
   const t = templates[mail.template];
   if (!t) throw new Error(`no mail template ${mail.template}`);
   const r = t(mail.data);
-  return { ...r, subject: oneLine(r.subject) }; // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
+  // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
+  return { ...r, subject: oneLine(r.subject), text: `${r.text}\n\n-- \n${footerOf(mail)}\nPantara` };
 }
 
 export const consoleMailer: Mailer = {
