@@ -71,7 +71,7 @@ describe("held funds on the manual rail", () => {
     const hold = await holdForJob(jobId);
     expect(hold).toMatchObject({ state: "pending", amount: 100000n, payer_company_id: poster.co.id, payee_company_id: holder.co.id, rail: "manual" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).execute()).map((n) => n.kind)).toContain("hold.created");
-    expect(await db().selectFrom("notifications").select("href").where("person_id", "=", poster.p.id).where("kind", "=", "hold.created").executeTakeFirst()).toEqual({ href: `/jobs/${code}` }); // the job shows the funding state; /money#fund forgets it once paid (24 T-10)
+    expect(await db().selectFrom("notifications").select(["href", "body"]).where("person_id", "=", poster.p.id).where("kind", "=", "hold.created").executeTakeFirst()).toEqual({ href: `/jobs/${code}`, body: expect.stringMatching(/^Fund it on Money; the job page links there/) }); // the job shows the funding state; /money#fund forgets it once paid (24 T-10); one place to fund, said the same on both (27 R-5)
     expect(await fundHold({ holdId: hold!.id }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-allowed" });
     const f = await fundHold({ holdId: hold!.id }, { actor: poster.actor });
     expect(f.ok).toBe(true);
