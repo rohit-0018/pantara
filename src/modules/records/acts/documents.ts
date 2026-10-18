@@ -74,6 +74,9 @@ export const confirmLicence = defineAct({
     if (l.confirmed_at) throw new Refused("It is already confirmed.", "already-confirmed");
     const mine = await tx.selectFrom("memberships").select("id").where("person_id", "=", actor.personId).where("company_id", "=", l.company_id).where("removed_at", "is", null).executeTakeFirst();
     if (mine) throw new Refused("A licence is confirmed by somebody outside the company it belongs to.", "self-confirm");
+    // a demonstration company's word is not a confirmation of a real company's licence (26 C-3; SPEC L61, L577)
+    const demoSide = await tx.selectFrom("companies").select(["id", "demo"]).where("id", "in", [l.company_id, ...(actor.companyId ? [actor.companyId] : [])]).execute();
+    if (actor.companyId && demoSide.find((c) => c.id === actor.companyId)?.demo && !demoSide.find((c) => c.id === l.company_id)?.demo) throw new Refused("A demonstration company cannot confirm a real company's licence.", "demo-confirmer");
     const trust = await tx.selectFrom("identity_checks").select("id").where("person_id", "=", actor.personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst();
     if (!trust) throw new Refused("Pass an identity check before confirming somebody's licence; the confirmation names you.", "unverified-confirmer");
     try {

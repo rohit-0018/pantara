@@ -4,6 +4,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { betaQuantile } from "@/core/stats";
 import { realJob } from "@/modules/jobs/queries";
+import { countedLicences } from "@/core/trust";
 
 export type Components = {
   identity: { points: number; emailProven: boolean; identityPassed: boolean; entityPassed: boolean };
@@ -28,7 +29,7 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const identityPoints = (emailProven ? 8 : 0) + (co.kind === "individual" ? (identityPassed ? 12 : 0) : (identityPassed ? 6 : 0) + (entityPassed ? 6 : 0));
 
   const fields = await q.selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).executeTakeFirst();
-  const licence = await q.selectFrom("licences").select("id").where("company_id", "=", companyId).where("confirmed_at", "is not", null).executeTakeFirst();
+  const licence = await countedLicences(q, companyId).select("id").executeTakeFirst(); // a demo company's confirmation never counts for a real company (26 C-3)
   const document = await q.selectFrom("documents").select("id").where("company_id", "=", companyId).executeTakeFirst();
   const grounds = { description: !!co.description && co.description.length >= 40, location: !!co.location, fields: !!fields, licence: !!licence, document: !!document, personal_profile: co.personal_profile_attached && owners.some((o) => !!o.bio) };
   const profilePoints = Object.values(grounds).filter(Boolean).length * 5;
