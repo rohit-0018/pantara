@@ -117,7 +117,7 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
   await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
   await pb.goto("/inbox");
-  await expect(pb.getByText("1 new")).toBeVisible();
+  await expect(pb.getByText("1 new").first()).toBeVisible();
   await expect(pb.getByText(/\d+ requests? waiting on you · \d+ unread · \d+ job rooms?, opened when a job was accepted/)).toBeVisible(); // Figure 8 counters
   await pb.getByText("Can we talk about the next vault?").click();
   await expect(pb.getByText("released")).toBeVisible();

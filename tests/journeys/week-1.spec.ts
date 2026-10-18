@@ -80,7 +80,7 @@ test("identity check: the member starts it, the operator records it, the member 
   await theirs.getByRole("button", { name: "Record passed" }).first().click();
   await expect(theirs.getByText(/Identity check · .* · passed by ops@journey.test/)).toBeVisible();
   await theirs.goto("/ops/audit");
-  await expect(theirs.getByText("verification.recordResult")).toBeVisible();
+  await expect(theirs.getByText("Recorded a check").first()).toBeVisible(); // the audit names the act in words (26 V-21)
 
   await mine.goto("/notifications");
   await expect(mine.getByText("Identity check passed")).toBeVisible();
