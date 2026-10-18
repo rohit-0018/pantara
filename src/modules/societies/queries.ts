@@ -5,6 +5,7 @@ import type { Actor } from "@/core/session";
 import { evaluateDoor } from "./doors";
 import { planFor, biggerPlan, capSays } from "@/core/plans";
 import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
+import { isRunner } from "./roles";
 
 export const SOCIETY_PAGE = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +33,7 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
   const s = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id").selectAll("s").select(["d.description as door_description", sql<boolean>`s.demo or o.demo`.as("demo")]).where("s.slug", "=", slug).executeTakeFirst();
   if (!s) return null;
   const me = viewer?.companyId ? await db().selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).where("left_at", "is", null).executeTakeFirst() : null;
-  const runner = me?.role === "owner" || me?.role === "admin";
+  const runner = isRunner(me?.role);
   const members = await db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.role", "m.joined_at", "c.name", "c.handle", "c.score"]).where("m.society_id", "=", s.id).where("m.left_at", "is", null).orderBy("m.joined_at").execute();
   const verdict = viewer?.companyId && !me ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
   const lastApplication = viewer?.companyId ? await db().selectFrom("society_applications").select(["id", "state", "reason", "decided_at"]).where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).orderBy("created_at", "desc").executeTakeFirst() : null;

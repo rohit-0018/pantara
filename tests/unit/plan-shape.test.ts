@@ -14,3 +14,11 @@ describe("a plan's caps and features, read in one place (26 Q-10, Q-11)", () => 
     expect(featuresOf({ fee_bps: "abc", seo_scan: "yes" })).toMatchObject({ fee_bps: DEFAULT_FEE_BPS, seo_scan: false });
   });
 });
+
+import { isRunner, RUNNER_ROLES } from "@/modules/societies/roles";
+describe("who runs a room, said once (26 Q-13)", () => {
+  it("the owner company and its admins run a room; a member, nobody or an unknown role does not", () => {
+    expect(RUNNER_ROLES).toEqual(["owner", "admin"]);
+    expect(["owner", "admin", "member", null, undefined, ""].map(isRunner)).toEqual([true, true, false, false, false, false]);
+  });
+});

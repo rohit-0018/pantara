@@ -11,6 +11,7 @@ import { evaluateDoor } from "../doors";
 import { underCap } from "@/core/plans";
 import { fmtDate } from "@/core/when";
 import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, RemoveInput, PostInput, InviteIdInput } from "../schema";
+import { isRunner, RUNNER_ROLES } from "../roles";
 
 const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === "society_last_owner" || String((e as { message?: string }).message ?? e).includes("at least one owner");
 // a vote door left unset asks for one vote: a new room has one member, and more votes than members could never be reached (walkthrough 22 F, C-8)
@@ -20,7 +21,7 @@ async function runs(tx: Tx, actor: Actor, societyId: string) {
   const s = await tx.selectFrom("societies").selectAll().where("id", "=", societyId).forUpdate().executeTakeFirst();
   if (!s) throw new Refused("No such room.", "not-found");
   const m = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
-  if (!m || (m.role !== "owner" && m.role !== "admin")) throw new Refused("Only the people running this room can do that.", "not-runner");
+  if (!m || !isRunner(m.role)) throw new Refused("Only the people running this room can do that.", "not-runner");
   may(actor, "company.edit", null);
   return { s, role: m.role };
 }
@@ -105,7 +106,7 @@ export const apply = defineAct({
     }
     // the runners decide; behind a vote door every member company decides, so each is asked for its vote (26 N-14)
     const vote = s.door_kind === "vote";
-    const deciders = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).$if(!vote, (q) => q.where("role", "in", ["owner", "admin"])).where("left_at", "is", null).execute();
+    const deciders = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).$if(!vote, (q) => q.where("role", "in", [...RUNNER_ROLES])).where("left_at", "is", null).execute();
     for (const r of deciders) {
       await notifyCompany(tx, r.company_id, { category: "societies", kind: "society.applied", title: vote ? `${actor.companyName ?? "A company"} asks to join ${s.name}: your vote` : `${actor.companyName ?? "A company"} applied to ${s.name}`, body: vote ? "The room's door is a members' vote. Vote for or against it from the room's queue." : null, href: `/societies/${s.slug}`, names: [actor.companyName, s.name], eventId: null });
     }

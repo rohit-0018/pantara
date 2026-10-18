@@ -6,6 +6,7 @@ import { db } from "@/core/db/client";
 import { requestsFor, vouchDetails, heldForMe, jobInvitationsFor } from "./queries";
 import { societyInvitesFor } from "@/modules/societies/queries";
 import { HAND_ON_DAYS } from "@/modules/jobs/schema";
+import { RUNNER_ROLES } from "@/modules/societies/roles";
 
 export type Party = { id: string; name: string; handle: string };
 type JobRef = { id: string; code: string; title: string };
@@ -57,7 +58,7 @@ export async function waitingOn(companyId: string, cap = WAITING_CAP): Promise<W
     db().selectFrom("society_applications as a").innerJoin("societies as s", "s.id", "a.society_id").innerJoin("companies as co", "co.id", "a.company_id")
       .innerJoin("society_members as me", (j) => j.onRef("me.society_id", "=", "a.society_id").on("me.company_id", "=", companyId).on("me.left_at", "is", null))
       .select(["a.id", "a.created_at", "a.reason", "s.name as society_name", "s.slug", "co.id as from_id", "co.name as from_name", "co.handle as from_handle"])
-      .where("a.state", "=", "waiting").where("me.role", "in", ["owner", "admin"]).select(total).orderBy("a.created_at").limit(cap).execute(),
+      .where("a.state", "=", "waiting").where("me.role", "in", [...RUNNER_ROLES]).select(total).orderBy("a.created_at").limit(cap).execute(),
   ]);
   // the three read through their own module's query are bounded there; the oldest `cap` of each show here too
   const oldest = <T extends { created_at: Date | string }>(rows: T[]) => [...rows].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()).slice(0, cap);
