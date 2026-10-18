@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { pair } from "../queries";
+import { pair, concentrationWords } from "../queries";
 import { openTo } from "../acts/access";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -58,5 +58,15 @@ describe("the pair page opened to others", () => {
     expect(await pair(a.co.id, b.co.handle, null)).toBeNull();
     await openTo({ otherCompanyId: a.co.id, audience: "public" }, { actor: b.actor });
     expect(await pair(a.co.id, b.co.handle, null)).toMatchObject({ access: "public", party: false });
+  });
+});
+
+describe("the concentration warning (26 C-19)", () => {
+  it("is said of the side it is true for: both sides, one side by name, or nothing", () => {
+    expect(concentrationWords({ mine: 0.17, theirs: 1 }, "Kestrel Audits", "R26 Works", true)).toBe("Most of R26 Works's confirmed work is with you; you work with others too.");
+    expect(concentrationWords({ mine: 0.17, theirs: 1 }, "Kestrel Audits", "R26 Works", true)).not.toContain("each other");
+    expect(concentrationWords({ mine: 0.8, theirs: 0.1 }, "A", "B", false)).toBe("Most of A's confirmed work is with B; B works with others too.");
+    expect(concentrationWords({ mine: 0.7, theirs: 0.9 }, "A", "B", false)).toBe("The two trade mostly with each other and little else.");
+    expect(concentrationWords({ mine: 0.2, theirs: 0.3 }, "A", "B", false)).toBeNull();
   });
 });
