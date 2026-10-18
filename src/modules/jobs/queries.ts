@@ -329,7 +329,8 @@ export function workSql(companyId: string, now: number) {
     side: sql<"held" | "issued" | null>`(case when ${mine} or ${offered} then 'held' when w.company_id = ${me} then 'issued' end)`,
     // bandOf in SQL: first match wins
     band: sql<string>`(case when w.state = 'disputed' then 'frozen' when w.state = 'confirmed' then 'owed' when ${overdue} then 'overdue'
-      when w.state in ('open', 'accepted', 'delivered') and w.deadline is not null then (case when w.deadline < ${new Date(now + 7 * 86400_000)} then 'week' else 'later' end) else 'rest' end)`,
+      when w.state in ('open', 'accepted', 'delivered') and w.deadline is not null then (case when w.deadline < ${new Date(now + 7 * 86400_000)} then 'week' else 'later' end)
+      when w.state in ('open', 'accepted', 'delivered') then (case when ${move} and not ${fundWait} then 'move' else 'undated' end) else 'rest' end)`, // 26 V-2
   };
 }
 

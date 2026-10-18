@@ -7,7 +7,7 @@ import { planFor } from "@/core/plans";
 import { workBase, workRow, workSql, WORK_ORDER, type WorkFilters, type WorkRow } from "./queries";
 
 export type Side = "held" | "issued";
-export type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
+export type BandId = "overdue" | "move" | "week" | "later" | "undated" | "frozen" | "owed" | "rest";
 
 const DAY = 86400_000;
 const RUNNING = new Set(["open", "accepted", "delivered"]);
@@ -16,22 +16,26 @@ const DONE = new Set(["confirmed", "paid"]);
 /** The bands in the order the page draws them. Time bands rule in ink by weight; the two state bands keep their state's hue. */
 export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string | null; hue: string }[] = [
   { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed; each one is costing you now.", hue: "var(--color-disputed)" },
+  // a running job with no deadline that waits on this company's move has a band of its own, not "everything else" (26 V-2)
+  { id: "move", label: () => "Your move, no deadline", gloss: "No clock runs on these, but nothing moves until you do.", hue: "var(--color-brand)" },
   { id: "week", label: () => "This week", gloss: null, hue: "var(--color-ink)" },
   { id: "later", label: () => "Later", gloss: null, hue: "var(--color-ink-3)" },
+  { id: "undated", label: () => "No deadline", gloss: "Still running, waiting on somebody else, with no date set.", hue: "var(--color-ink-3)" },
   { id: "frozen", label: () => "Frozen", gloss: "The two sides disagree. Nothing moves until an operator decides.", hue: "var(--color-disputed)" },
   { id: "owed", label: () => "Ticked, not paid", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
-  { id: "rest", label: (s) => (s === "held" ? "Everything else you hold" : "Everything else you posted"), gloss: "Settled, ended, or not on a deadline clock.", hue: "var(--color-ink-4)" },
+  { id: "rest", label: () => "Settled or ended", gloss: "Paid, withdrawn, expired or handed back. Nothing is left to do.", hue: "var(--color-ink-4)" },
 ];
 /** A move the page pushes: delivering before the poster has funded is allowed, never urged (it is at the holder's own risk). */
 export const ready = (r: Pick<WorkRow, "move" | "fundWait">) => !!r.move && !r.fundWait;
 export const isBand = (v: string | undefined): v is BandId => !!v && BANDS.some((b) => b.id === v);
 
-/** First match wins: a disputed job is stopped, not late; a ticked job is owed, not late; then time. */
-export function bandOf(r: Pick<WorkRow, "state" | "deadline" | "overdue">, now: number): BandId {
+/** First match wins: a disputed job is stopped, not late; a ticked job is owed, not late; then time; an undated running job by whose move it is. */
+export function bandOf(r: Pick<WorkRow, "state" | "deadline" | "overdue" | "move" | "fundWait">, now: number): BandId {
   if (r.state === "disputed") return "frozen";
   if (r.state === "confirmed") return "owed";
   if (r.overdue) return "overdue";
   if (RUNNING.has(r.state) && r.deadline) return new Date(r.deadline).getTime() < now + 7 * DAY ? "week" : "later";
+  if (RUNNING.has(r.state)) return ready(r) ? "move" : "undated";
   return "rest";
 }
 
@@ -133,6 +137,8 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   const f = figs.map((x) => ({ side: x.side, band: x.band as BandId, currency: x.currency, n: Number(x.n), minor: BigInt(x.minor ?? 0), ready: Number(x.ready), owedN: Number(x.owed_n), owedMinor: BigInt(x.owed_minor) }));
   const heldCount = f.filter((x) => x.side === "held").reduce((t, x) => t + x.n, 0); // a job offered by a hand-on sits with what you hold: accepting makes it yours (review 23 R-7)
   const issuedCount = f.filter((x) => x.side === "issued").reduce((t, x) => t + x.n, 0);
+  // the side switch counts what is still live: a withdrawn, expired, handed-back or paid job is nobody's to wait on (26 V-2)
+  const live = (s: Side) => f.filter((x) => x.side === s && x.band !== "rest").reduce((t, x) => t + x.n, 0);
   // with nothing held and something posted, the page opens on what you posted rather than on an empty side
   const side: Side = opts.side === "issued" || (opts.side !== "held" && heldCount === 0 && issuedCount > 0) ? "issued" : "held";
   const mine = f.filter((x) => x.side === side);
@@ -164,7 +170,7 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   const near = first ?? (nearest ? toRow(nearest) : null);
   return {
     side, band, now, all: rows as WorkRow[], counts, page, more: !!band && counts[band] > off + BAND_PAGE, pageSize: BAND_PAGE, groups, nearest: near, firstToAct: first,
-    heldCount, issuedCount, sideCount: side === "held" ? heldCount : issuedCount,
+    heldCount, issuedCount, heldLive: live("held"), issuedLive: live("issued"), sideCount: side === "held" ? heldCount : issuedCount,
     overdue: counts.overdue,
     yours: mine.reduce((t, x) => t + x.ready, 0),
     owed: byCurrency(mine.map((x) => ({ currency: x.currency, minor: x.owedMinor, n: x.owedN }))),

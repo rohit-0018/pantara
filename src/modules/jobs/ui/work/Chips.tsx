@@ -14,8 +14,8 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
     <div className="grid gap-2.5">
       <div className="flex gap-2 flex-wrap items-center">
         <span role="group" aria-label="Side" className="inline-flex gap-1 p-1 rounded-full bg-surface">
-          <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} count={b.heldCount}>You are doing</Chip>
-          <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedCount}>You are waiting on</Chip>
+          <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} count={b.heldLive}>You are doing</Chip>
+          <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedLive}>You are waiting on</Chip>
         </span>
         {b.side === "issued" && <Chip href="/jobs/new">Post a job</Chip>}
         <Chip href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")} file>Export CSV</Chip>
@@ -36,7 +36,8 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
       </div>
       <nav aria-label="Bands" className="flex gap-2 flex-wrap">
         <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.sideCount}>Everything</Chip>
-        {BANDS.filter((x) => b.counts[x.id] > 0 || b.band === x.id).map((x) => (
+        {/* a band that holds the whole side would repeat "Everything" with the same count (26 V-2) */}
+        {BANDS.filter((x) => (b.counts[x.id] > 0 && (b.band || b.counts[x.id] < b.sideCount)) || b.band === x.id).map((x) => (
           <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]}>
             <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}
           </Chip>
