@@ -8,6 +8,7 @@ import { FieldMark, StateMark, Money, Deplete, Label, cx } from "@/ui/proto";
 import type { WorkRow } from "../../queries";
 import type { ProjectTag } from "../../work-queries";
 import { Moves } from "./Moves";
+import { Counterparty } from "./Counterparty";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86400_000;
@@ -68,7 +69,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
           {move && <span className="font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
           {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
           {counts.length > 0 && <Link className="text-[12px] underline text-ink-2" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
-          {other && <span className="text-[12px] text-ink-2 truncate">{other.label} <Link href={`/record/${other.handle}`} className="hover:underline font-semibold text-ink">{other.name}</Link></span>}
+          {other && <Counterparty {...other} />}
         </div>
       )}
       <Moves r={r} actor={actor} />
