@@ -8,7 +8,7 @@ import { JobSituation } from "../ui/JobSituation";
 const tz = { timezone: "Europe/London", dateFormat: "d MMM yyyy" } as never;
 const job = (over: Record<string, unknown> = {}) => ({ code: "J-FEAAAC2", state: "paid", price: 120000n, currency: "GBP", deadline: null, poster_name: "R26 Works", holder_name: "Kestrel Audits", viewerIsPoster: false, viewerIsHolder: false, withdrawn_reason: null, paymentTerms: { hold: "on_accept" }, ...over });
 const facts = { repostCode: null, disputedBy: null, disputedAt: null, invoiceNumber: null, iConfirmed: false, posterTicked: true, holderTicked: true, confirmedBy: [], endedAt: null };
-const hold = { state: "released", amount: 120000n, currency: "GBP", payee_minor: 117000n, fee_minor: 3000n, rail_release_ref: "r", releasePending: false };
+const hold = { state: "released", amount: 120000n, currency: "GBP", payee_minor: 117000n, fee_minor: 3000n, rail_release_ref: "r" as string | null, releasePending: false };
 const say = (j: ReturnType<typeof job>, h: typeof hold | null) => renderToStaticMarkup(<JobSituation job={j} hold={h} facts={facts} tz={tz} />);
 
 describe("a job's sentence tells a stranger nothing about its money (26 C-9; DEVIATIONS 2026-10-17)", () => {
