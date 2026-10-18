@@ -25,7 +25,7 @@ async function company() {
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"); // a real 1 × 1 PNG: images are re-encoded on the way in (25 I-5)
 
 describe("messages", () => {
   it("the contact rule is enforced when a message is sent: anyone, worked_with, nobody; a held message is released when the recipient opens up", async () => {

@@ -1,5 +1,7 @@
 // Files: who may read one, and how one is taken in (type sniffed, size ceiling, hashed, key never reveals the owner) (SPEC §A company record · U1; design/07 §Files).
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { join } from "node:path";
 import { sql } from "kysely";
 import { db, type Tx } from "./db/client";
 import { uuidv7 } from "./ids";
@@ -20,12 +22,85 @@ export function sniffMime(body: Buffer): string | null {
   return null;
 }
 
-/** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. */
+/** The widest and tallest image taken, in pixels; a 30000 × 30000 PNG of 109 KB is a decompression bomb, not a photo (25 I-5). */
+export const MAX_IMAGE_SIDE = 8000;
+
+type SharpImage = { metadata(): Promise<{ width?: number; height?: number }>; autoOrient(): SharpImage; png(o?: object): SharpImage; jpeg(o?: object): SharpImage; webp(o?: object): SharpImage; toBuffer(): Promise<Buffer> };
+type SharpFn = (input: Buffer, opts?: { limitInputPixels?: number; failOn?: "none" | "truncated" | "error" | "warning"; animated?: boolean }) => SharpImage;
+let sharpFn: SharpFn | null | undefined;
+/** sharp ships with Next (an optional dependency it installs for image optimisation), not at the top of node_modules: found from the app's
+ *  own root, else from Next's. Missing (an install without it), images are checked by their structure instead and kept as sent. */
+export function loadSharp(): SharpFn | null {
+  if (sharpFn !== undefined) return sharpFn;
+  const roots = [join(process.cwd(), "package.json"), join(process.cwd(), "node_modules", "next", "package.json")];
+  sharpFn = null;
+  for (const root of roots) { try { sharpFn = createRequire(root)("sharp") as SharpFn; break; } catch { /* next root */ } }
+  return sharpFn;
+}
+export function setSharpForTests(f: SharpFn | null | undefined) { sharpFn = f; }
+
+const UNREADABLE = "That image could not be read: the file is damaged, or it is something else with an image's first bytes. Export it again as PNG, JPEG or WebP.";
+const tooBig = (w: number, h: number) => new Refused(`Images are capped at ${MAX_IMAGE_SIDE} × ${MAX_IMAGE_SIDE} pixels; this one is ${w} × ${h}. Make it smaller and try again.`, "file-too-big");
+
+/** An image's width and height read from its header, after checking the file is built as its type says (PNG chunks end at IEND, a JPEG
+ *  reaches a frame header, a WebP's RIFF length is its own). The check used when sharp is not installed: no decode, no stripping. */
+export function imageSize(b: Buffer, mime: string): { width: number; height: number } | null {
+  try {
+    if (mime === "image/png") {
+      if (b.subarray(12, 16).toString("latin1") !== "IHDR") return null;
+      let at = 8, ended = false;
+      while (at + 12 <= b.length) { const len = b.readUInt32BE(at); const type = b.subarray(at + 4, at + 8).toString("latin1"); if (!/^[A-Za-z]{4}$/.test(type)) return null; at += 12 + len; if (type === "IEND") { ended = true; break; } }
+      return ended && at <= b.length ? { width: b.readUInt32BE(16), height: b.readUInt32BE(20) } : null;
+    }
+    if (mime === "image/jpeg") {
+      let at = 2;
+      while (at + 9 < b.length) {
+        if (b[at] !== 0xff) return null;
+        const marker = b[at + 1]!;
+        if (marker === 0xff) { at++; continue; }
+        if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { height: b.readUInt16BE(at + 5), width: b.readUInt16BE(at + 7) };
+        at += 2 + b.readUInt16BE(at + 2);
+      }
+      return null;
+    }
+    if (mime === "image/webp") {
+      if (b.readUInt32LE(4) + 8 > b.length + 1 || b.length < 30) return null;
+      const chunk = b.subarray(12, 16).toString("latin1");
+      if (chunk === "VP8 ") return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+      if (chunk === "VP8L") { const v = b.readUInt32LE(21); return { width: (v & 0x3fff) + 1, height: ((v >> 14) & 0x3fff) + 1 }; }
+      if (chunk === "VP8X") return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+      return null;
+    }
+  } catch { return null; }
+  return null;
+}
+
+/** An image taken in is decoded and written afresh: what is stored is pixels, never the bytes sent. That drops every byte after the image
+ *  (a PNG with HTML glued on), all metadata (EXIF GPS, camera serials) once the orientation is applied, and anything over the size cap (25 I-5). */
+export async function reencodeImage(body: Buffer, mime: string): Promise<Buffer> {
+  const sharp = loadSharp();
+  if (!sharp) {
+    const size = imageSize(body, mime);
+    if (!size || !size.width || !size.height) throw new Refused(UNREADABLE, "file-type");
+    if (size.width > MAX_IMAGE_SIDE || size.height > MAX_IMAGE_SIDE) throw tooBig(size.width, size.height);
+    return body;
+  }
+  const open = () => sharp(body, { limitInputPixels: MAX_IMAGE_SIDE * MAX_IMAGE_SIDE, failOn: "error" });
+  const meta = await open().metadata().catch(() => null);
+  if (!meta?.width || !meta.height) throw new Refused(UNREADABLE, "file-type");
+  if (meta.width > MAX_IMAGE_SIDE || meta.height > MAX_IMAGE_SIDE) throw tooBig(meta.width, meta.height);
+  const img = open().autoOrient(); // sharp writes no metadata unless asked
+  const out = mime === "image/png" ? img.png({ compressionLevel: 9 }) : mime === "image/jpeg" ? img.jpeg({ quality: 88, mozjpeg: true }) : img.webp({ quality: 88 });
+  return out.toBuffer().catch(() => { throw new Refused(UNREADABLE, "file-type"); });
+}
+
+/** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. An image is stored re-encoded. */
 export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[] }): Promise<{ id: string; mime: string; bytes: number }> {
   if (!body.length) throw new Refused("The file is empty.", "file-empty");
   if (body.length > MAX_FILE_BYTES) throw new Refused(`Files are capped at ${MAX_FILE_BYTES / 1024 / 1024} MB.`, "file-too-big");
   const mime = sniffMime(body);
   if (!mime || (opts.allow && !opts.allow.includes(mime))) throw new Refused(`Only ${(opts.allow ?? SNIFF.map(([m]) => m)).map((m) => m.split("/")[1]).join(", ")} files are taken, judged by their bytes, not their name.`, "file-type");
+  if (mime.startsWith("image/")) body = await reencodeImage(body, mime);
   const id = uuidv7();
   const key = `${new Date().toISOString().slice(0, 7)}/${uuidv7()}`;
   await storage().put(key, body, mime);
