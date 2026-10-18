@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Input } from "@/ui/prim";
 import { Chip, StateMark, cx } from "@/ui/proto";
-import { CURRENCIES } from "@/core/money";
+import { cryptoOn, currenciesOn } from "@/core/rail-words";
 
 type SP = Record<string, string | undefined>;
 type Opt = { id: string; name: string };
@@ -78,7 +78,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
         ); })}
       </Row>
       <Row label="Pays in">
-        {PAYS.map(([v, l]) => <Chip key={v} href={off({ pay: v || undefined })} active={(sp.pay ?? "") === v}>{l}</Chip>)}
+        {PAYS.filter(([v]) => v !== "usdc" || cryptoOn()).map(([v, l]) => <Chip key={v} href={off({ pay: v || undefined })} active={(sp.pay ?? "") === v}>{l}</Chip>)}
       </Row>
       </div>
 
@@ -91,7 +91,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
           {/* amounts in different currencies never compare: a price range is read in one, and a price order ranks each currency on its own */}
           <Row label="Currency">
             <Chip href={off({ cur: undefined })} active={!sp.cur}>Any</Chip>
-            {CURRENCIES.map((c) => <Chip key={c} href={off({ cur: c })} active={sp.cur === c}>{c}</Chip>)}
+            {currenciesOn().map((c) => <Chip key={c} href={off({ cur: c })} active={sp.cur === c}>{c}</Chip>)}
           </Row>
           <form method="get" action="/market" className="flex gap-2 items-end flex-wrap" aria-label="Price range">
             <Keep sp={sp} except={["min", "max", "cur"]} />

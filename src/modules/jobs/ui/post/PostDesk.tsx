@@ -65,8 +65,9 @@ function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: T
   return { row: whole ?? null, of: field.name };
 }
 
-export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, fiatLabel = "bank transfer, from any bank or neobank" }: {
+export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, fiatLabel = "bank transfer, from any bank or neobank", crypto = true, currencies = CURRENCIES }: {
   /** the host's fiat rail in words (core/rail-words): card only where it is taken */ fiatLabel?: string;
+  /** RAIL_CRYPTO: USDC offered as a currency and a way to pay only while the rail is on (26 Q-5) */ crypto?: boolean; currencies?: readonly string[];
   action: FormAction; submit: string; values: FormValues; fields: FieldOpt[]; jobTypes: TypeOpt[]; societies: { id: string; name: string }[];
   hidden?: Record<string, string>; secondary?: React.ReactNode; typical: TypicalRow[]; code?: string;
 }) {
@@ -99,7 +100,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
         </Step>
         <Step n={3} title="Price and deadline">
           <div className="grid sm:grid-cols-[minmax(0,1fr)_120px] xl:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] gap-4">
-            <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={CURRENCIES} />
+            <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} />
             <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
           </div>
           {/* not a live region: the suggestion was read out alongside a refusal as if it were the error (25 X-4) */}
@@ -121,7 +122,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <fieldset className="grid gap-2 content-start">
               <legend className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Paid in</legend>
               <div className="flex gap-2 flex-wrap">
-                {(["fiat", "usdc", "other"] as const).map((k) => (
+                {(["fiat", "usdc", "other"] as const).filter((k) => k !== "usdc" || crypto).map((k) => (
                   <label key={k} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
                     <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="accent-brand" />{k === "fiat" ? fiatLabel.charAt(0).toUpperCase() + fiatLabel.slice(1) : k === "usdc" ? "USDC" : "Agreed otherwise"}
                   </label>

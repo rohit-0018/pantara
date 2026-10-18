@@ -341,6 +341,22 @@ describe("held funds on the manual rail", () => {
     expect(await db().selectFrom("events").select("name").where("subject_id", "=", holder.co.id).where("name", "=", "payout_destination.removed").execute()).toHaveLength(1);
     expect(await removePayoutDestination({ destinationId: dest }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-found" }); // already gone
   });
+
+  it("RAIL_CRYPTO=off takes USDC off new jobs, new payment kinds and new payout destinations; a job already in USDC may still be edited (26 Q-5)", async () => {
+    await fields();
+    const me = await company();
+    const usdcJob = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "USDC", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["usdc"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
+    const e = env(); const was = e.RAIL_CRYPTO; e.RAIL_CRYPTO = "off";
+    try {
+      const body = { title: "Index the bridge", description: "", fieldId: "PR", price: "100000", deadline: tomorrow(), criteria: [{ text: "Done" }], visibility: "public" as const };
+      expect(await post({ ...body, currency: "USDC", paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: me.actor })).toMatchObject({ ok: false, code: "rail-off" });
+      expect(await post({ ...body, currency: "GBP", paymentTerms: { hold: "none", kinds: ["fiat", "usdc"], upfrontPct: 0 } }, { actor: me.actor })).toMatchObject({ ok: false, code: "rail-off" });
+      const gbp = shows(await post({ ...body, currency: "GBP", paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: me.actor }));
+      expect(await edit({ jobId: gbp.jobId, currency: "USDC" }, { actor: me.actor })).toMatchObject({ ok: false, code: "rail-off" });
+      expect(await edit({ jobId: usdcJob.jobId, price: "120000" }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: "0x1111111111111111111111111111111111111111" }, { actor: me.actor })).toMatchObject({ ok: false, code: "rail-off" });
+    } finally { e.RAIL_CRYPTO = was; }
+  });
 });
 
 describe("stripe webhooks", () => {

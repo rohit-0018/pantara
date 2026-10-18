@@ -10,6 +10,7 @@ import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
 import { AddDestinationInput, DestinationIdInput, RequestPayoutInput, RecordPayoutInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
+import { cryptoOffSays } from "@/core/rail-words";
 
 export const addPayoutDestination = defineAct({
   name: "money.addPayoutDestination",
@@ -17,6 +18,7 @@ export const addPayoutDestination = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "company.money", null);
+    const noCrypto = cryptoOffSays(input.currency); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
     const id = uuidv7();
     const masked = input.details.length > 4 ? `…${input.details.slice(-4)}` : "…";
     const railName = input.currency === "USDC" ? "usdc" : input.rail; // a wallet is not a bank account: the operator and the ledger must see USDC

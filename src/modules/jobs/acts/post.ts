@@ -8,6 +8,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { closeHandOns, closeWaiting } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
+import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
 
@@ -24,6 +25,7 @@ export function bodyOf(raw: Record<string, unknown>): Body {
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
+  const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
@@ -131,6 +133,8 @@ export const edit = defineAct({
     // under a restriction a job already open keeps its price, dates and terms editable, and may be narrowed; rewriting what it says or
     // widening who sees it is posting again, which the restriction stops (24 A-2)
     if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
+    const noCrypto = (changed.currency || changed.paymentTerms) && cryptoOffSays(changed.currency ? after.currency : "", after.paymentTerms.kinds.filter((k) => !((before.paymentTerms as { kinds?: string[] }).kinds ?? []).includes(k)));
+    if (noCrypto) throw new Refused(noCrypto, "rail-off"); // a new USDC price or kind while the rail is off; what the job already says may stay (26 Q-5)
     if (changed.price || changed.currency || changed.paymentTerms) {
       // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
       // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)

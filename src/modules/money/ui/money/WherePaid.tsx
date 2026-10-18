@@ -1,7 +1,8 @@
 // Payouts: what is ready to pay out and the one form that asks for it, the accounts it can go to, a new account behind one quiet
 // control, and what you have asked for (legacy/src/components/WhereYouArePaid.tsx). Every form keeps its act and its gate.
 import Link from "next/link";
-import { fmt, CURRENCIES } from "@/core/money";
+import { fmt } from "@/core/money";
+import { currenciesOn } from "@/core/rail-words";
 import { fmtDate, type Fmt } from "@/core/when";
 import { Label, Money } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
@@ -22,7 +23,7 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
   const addForm = (
     <ActForm gate={gates.add} action={addDestinationAction} submit="Add the account" tone="line" className="grid gap-2">
       <Field label="Name it"><Input name="label" maxLength={80} required /></Field>
-      <Field label="Currency"><Select name="currency" defaultValue="GBP">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+      <Field label="Currency"><Select name="currency" defaultValue="GBP">{currenciesOn().map((c) => <option key={c}>{c}</option>)}</Select></Field>
       <Field label="Account details (sort code and account number, or IBAN)"><Input name="details" maxLength={200} required /></Field>
       <input type="hidden" name="rail" value="manual" />
     </ActForm>
