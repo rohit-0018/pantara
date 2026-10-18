@@ -64,6 +64,9 @@ try {
       for (const r of rows) console.log(`- ${root.table}: ${String(r.label).slice(0, 80)}`);
       await remove(tx, root.table, "id", rows.map((r) => r.id));
     }
+    // the feature seed's old placeholder line on Dev Co's jobs, shown on the public market (26 C-24): replaced by the seed's finished copy
+    const reworded = (await tx`update jobs set description = replace(description, 'Sample job on this local build, to try the feature with.', 'Done means the checks below are met and both sides tick it.') where description like '%Sample job on this local build%'`).count;
+    if (reworded) counts.set("jobs reworded (placeholder line)", reworded);
     for (const [k, n] of counts) console.log(`  ${k}: ${n}`);
     if (!apply) throw new Error("dry-run");
   });
