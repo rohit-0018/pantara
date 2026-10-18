@@ -76,7 +76,7 @@ export function MarketWall({ rows, solids, typical, actor, tz, facts }: { rows: 
                 <span className="flex items-center gap-3 pl-8 sm:pl-0 sm:contents"><StateMark state={j.state} size="sm" />
                 <span className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</span>
                 <Money minor={j.price} currency={j.currency} size={15} /></span>
-                <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline">{j.poster_name}</Link>{line && <> · {line}</>} · <span className="font-mono">{j.code}</span></span>
+                <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline">{j.poster_name}</Link>{line && <> · {line}</>} · <span className="font-mono whitespace-nowrap">{j.code}</span></span>
               </li>
             ); })}
           </ul>

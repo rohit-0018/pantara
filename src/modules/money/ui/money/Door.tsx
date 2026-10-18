@@ -47,14 +47,14 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
                 {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
                 <div className="grid gap-0.5 min-w-0">
                   <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
-                  <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
+                  <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
                   {/* each rail's own instruction; a card payment carries no reference to quote */}
-                  {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
-                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink">{h.rail_ref}</span> to the address under Show instructions again; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show instructions again; an operator confirms receipt.</span>}
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
-                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone={i === 0 && !h.rail_ref ? "brand" : "dark"}
+                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone="dark" /* the same action, the same button on every row (26 V-45) */
                     submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
                     <input type="hidden" name="holdId" value={h.id} />
                   </ActForm>

@@ -12,7 +12,7 @@ export function Projects({ rolls, side }: { rolls: ProjectRoll[]; side: Side }) 
       <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         {rolls.map((p) => (
           <Link key={p.code} href={`/projects/${p.code}`} className="rounded-[20px] bg-brand-deep text-oink p-5 grid gap-3 content-start hover:bg-brand-deep2 transition-colors" style={{ boxShadow: `inset 5px 0 0 ${p.hue}` }}>
-            <span className="flex items-baseline gap-2 pl-2 flex-wrap min-w-0"><span className="font-mono text-[11.5px] text-oink-2">{p.code}</span><span className="text-[15px] font-semibold tracking-[-0.02em]">{p.title}</span></span>
+            <span className="flex items-baseline gap-2 pl-2 flex-wrap min-w-0"><span className="font-mono text-[11.5px] text-oink-2 whitespace-nowrap">{p.code}</span><span className="text-[15px] font-semibold tracking-[-0.02em]">{p.title}</span></span>
             <span className="flex gap-[3px] pl-2" aria-label={`${p.total} jobs in the project`} role="img">
               {p.segments.map((s) => <span key={s.code} title={s.code} className="flex-1 h-2 rounded-[2px]" style={{ background: segment(s.state), outline: s.mine ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1 }} />)}
             </span>

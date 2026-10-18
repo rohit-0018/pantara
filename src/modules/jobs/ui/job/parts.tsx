@@ -22,10 +22,11 @@ export function WhatIsLeft({ rows, end }: { rows: { key: string; label: React.Re
       <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}><b className="font-display font-[800] text-[15px]" style={{ color: "var(--room-ink)" }}>{left}</b> {left === 1 ? "thing" : "things"} left before {end}</p>
       <ol className="grid gap-1.5">
         {rows.map((r) => (
-          <li key={r.key} className="grid grid-cols-[14px_minmax(0,1fr)_auto] gap-2.5 items-baseline text-[13px] leading-[1.45]">
+          // on a phone who it waits on sits under the label rather than squeezing it into a column (26 V-10)
+          <li key={r.key} className="grid grid-cols-[14px_minmax(0,1fr)] sm:grid-cols-[14px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 items-baseline text-[13px] leading-[1.45]">
             <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
             <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
-            <span className="text-[11.5px] font-mono text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : "to check"}</span>
+            <span className="col-start-2 sm:col-start-auto text-[12px] sm:text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : "to check"}</span>
           </li>
         ))}
       </ol>
@@ -78,7 +79,7 @@ export function Party({ label, name, handle, score, confirmed }: { label: string
       <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate">{name}</span></Link>
       <div className="flex items-center gap-2.5">
         {score !== null && <span aria-hidden className="h-[5px] w-[60px] rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-verified" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></span>}
-        <span className="font-mono text-[11.5px] text-ink-3">{score !== null ? `score ${score} · ` : "score not shown to you · "}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed, either side</span>
+        <span className="text-[12px] text-ink-3">{score !== null ? `score ${score} · ` : "score not shown to you · "}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed, either side</span>
       </div>
     </div>
   );
@@ -111,7 +112,7 @@ export function JobRow({ j }: { j: RowJob }) {
       <FieldMark id={j.field_id} hue={{ solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep }} size={28} />
       <div className="min-w-0 grid gap-0.5">
         <Link href={`/jobs/${j.code}`} className="text-[13.5px] font-semibold truncate hover:underline">{j.title}</Link>
-        <span className="text-[11.5px] text-ink-3"><span className="font-mono">{j.code}</span>{j.holder_name && <> · {j.holder_name}</>}</span>
+        <span className="text-[11.5px] text-ink-3"><span className="font-mono whitespace-nowrap">{j.code}</span>{j.holder_name && <> · {j.holder_name}</>}</span>
       </div>
       <div className="flex items-center gap-2.5 flex-wrap justify-end"><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={14} /></div>
     </div>
@@ -122,7 +123,7 @@ export function JobRow({ j }: { j: RowJob }) {
 export function ProjectRoll({ code, title, jobs, at, total, done }: { code: string; title: string; jobs: { code: string; state: string; here: boolean }[]; at: number; total: number; done: number }) {
   return (
     <Link href={`/projects/${code}`} className="relative overflow-hidden grid gap-3 rounded-[20px] bg-brand-deep text-oink px-6 py-5 hover:bg-brand-deep2">
-      <span className="flex items-center gap-2.5 flex-wrap"><span className="font-mono text-[11.5px] text-oink-2">{code}</span><span className="text-[17px] font-semibold tracking-[-0.02em]">{title}</span></span>
+      <span className="flex items-center gap-2.5 flex-wrap"><span className="font-mono text-[11.5px] text-oink-2 whitespace-nowrap">{code}</span><span className="text-[17px] font-semibold tracking-[-0.02em]">{title}</span></span>
       <span className="flex gap-[3px]">
         {jobs.map((x) => <span key={x.code} title={x.code} className="flex-1 h-2 rounded-[2px]" style={{ outline: x.here ? "2px solid var(--color-oink)" : undefined, outlineOffset: 1, background: ["confirmed", "paid"].includes(x.state) ? "var(--color-verified)" : ["accepted", "delivered"].includes(x.state) ? "var(--color-brand)" : "var(--color-oink-3)" }} />)}
       </span>
@@ -174,18 +175,21 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     { name: back ? "Back with the payer" : "Reached the holder", done: back ? "Returned to the payer, with its reference." : `It reached ${holder}${invoice ? `; invoice ${invoice}` : ""}.`, now: "", who: "" },
   ];
   return (
-    <ol className="grid sm:grid-cols-5 gap-[3px] rounded-[14px] overflow-hidden" aria-label="Where the money is">
+    // one step a row, its name in a column of its own: five 120px columns wrapped copy to eight lines and broke the badges' line (26 V-11)
+    <ol className="grid gap-[3px] rounded-[14px] overflow-hidden" aria-label="Where the money is">
       {steps.map((st, i) => {
         const done = i < at, now = i === at;
         const hue = now ? (s === "frozen" ? stateHue("disputed") : stateHue(i === 1 ? "delivered" : i === 2 ? "accepted" : "open")) : done ? stateHue("confirmed") : null;
         return (
-          <li key={st.name} className="grid gap-1 content-start px-3 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
-            <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px]">{st.name}</span></div>
-            <p className="text-[12px] leading-[1.35]">{done ? st.done : now ? st.now : "Not yet."}</p>
+          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start px-3.5 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
+            <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px] leading-tight">{st.name}</span></div>
+            <div className="grid gap-1 min-w-0">
+            <p className="text-[12.5px] leading-[1.4]">{done ? st.done : now ? st.now : "Not yet."}</p>
             {now && st.who && <span className="text-[11.5px] font-bold">Whose move: {st.who}</span>}
             {now && amt && i > 0 && (i === 3 && hold?.payee_minor != null && !back
               ? <span className="text-[12px]"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
               : <span className="text-[12px]">{amt}</span>)}
+            </div>
           </li>
         );
       })}

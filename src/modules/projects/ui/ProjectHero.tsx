@@ -16,7 +16,7 @@ export function ProjectHero({ p }: { p: ProjectView }) {
       <div className="grid gap-3.5 max-w-[680px] min-w-0">
         <div className="flex gap-2 flex-wrap items-center text-[13px] text-oink-2">
           <span className="inline-flex items-center rounded-full bg-brand px-3 h-7 text-[12px] font-semibold text-ink">Project</span>
-          <span className="font-mono">{p.code}</span>
+          <span className="font-mono whitespace-nowrap">{p.code}</span>
           <span className="pl-2.5 border-l border-oline">{stateWord("project", p.state)}</span>
         </div>
         <h1 className="font-display font-[800] text-[32px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">{p.title}</h1>
@@ -25,8 +25,8 @@ export function ProjectHero({ p }: { p: ProjectView }) {
       </div>
       <div className="grid sm:grid-cols-3 gap-6">
         <Fig value={sums(p.totals.cost)} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}{p.unseen > 0 && ` you can see (${p.unseen} not visible to you)`}</span>} />
-        <Fig value={sums(p.totals.committed)} label="Committed (accepted or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
-        <Fig value={sums(p.totals.remaining)} label="Remaining (not yet confirmed)" size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={sums(p.totals.committed)} label="Of it, committed (taken or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={sums(p.totals.remaining)} label="Of it, still to be confirmed" sub={<span className="text-oink-2">committed jobs count here until both sides tick them</span>} size={26} className="[&>span:first-child]:whitespace-normal" />
       </div>
       {p.jobs.length > 0 && (
         <div className="grid gap-2.5">

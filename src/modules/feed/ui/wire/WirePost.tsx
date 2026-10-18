@@ -74,7 +74,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="flex items-center gap-2 min-w-0">
                 {job && <FieldMark id={job.field_id} hue={{ solid: job.hue_solid, room: job.hue_room, deep: job.hue_deep }} size={20} />}
-                <span className="font-mono text-[12px] text-ink-2">{p.job_code}</span>
+                <span className="font-mono text-[12px] text-ink-2 whitespace-nowrap">{p.job_code}</span>
               </span>
               {p.job_state && <StateMark state={p.job_state} size="sm" />}
             </div>
@@ -106,15 +106,10 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
               ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
               : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
             {!full && openJob && actor?.companyId && gate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
-            {p.job_code && <span className="ml-auto font-mono text-[11.5px] text-ink-3">on {p.job_code}</span>}
-          </div>
-        )}
-
-        {full && !p.tombstone && actor?.companyId && (
-          <div className="grid gap-3 pt-1">
-            {openJob && (gate.ok || gate.why) && <div id="offer" className="rounded-[20px] bg-held-room p-4 scroll-mt-20"><ActForm gate={gate} action={A.offerAction} submit="Offer to fill it" tone="brand" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Your offer" placeholder="Your offer: what you would do, by when" className="py-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[180px] bg-surface" maxLength={1000} required /></ActForm></div>}
-            {gate.ok && (
-              <details className="group [&>summary::-webkit-details-marker]:hidden">
+            {p.job_code && <span className="ml-auto text-[11.5px] text-ink-3">on <span className="font-mono whitespace-nowrap">{p.job_code}</span></span>}
+            {/* More sits on the row with Like, not stacked under it; opened, it takes the row below (26 V-23) */}
+            {full && actor?.companyId && gate.ok && (
+              <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
                 <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
                 <div className="mt-2 grid gap-3 rounded-[20px] bg-paper p-4">
                   <ActForm gate={gate} action={A.quoteAction} submit="Quote" tone="line" className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" aria-label="Your words on it" placeholder="Your words on it" className="py-2 flex-1 min-w-[180px]" maxLength={2000} required /></ActForm>
@@ -124,6 +119,12 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
                 </div>
               </details>
             )}
+          </div>
+        )}
+
+        {full && !p.tombstone && actor?.companyId && (
+          <div className="grid gap-3 pt-1">
+            {openJob && (gate.ok || gate.why) && <div id="offer" className="rounded-[20px] bg-held-room p-4 scroll-mt-20"><ActForm gate={gate} action={A.offerAction} submit="Offer to fill it" tone="brand" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Your offer" placeholder="Your offer: what you would do, by when" className="py-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[180px] bg-surface" maxLength={1000} required /></ActForm></div>}
             {!gate.ok && gate.why && <WhyNot why={gate.why} />}
           </div>
         )}
@@ -150,7 +151,9 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 /** A post's words as its page's heading: the first sentence large, the rest under it, so nothing is said twice. */
 function Headline({ body }: { body: string | null }) {
   if (body === null) return <h1 className="font-display font-[800] text-[22px] tracking-[-0.03em] text-ink-3">This post was removed.</h1>;
-  const m = /^([\s\S]{1,200}?[.!?])(\s+[\s\S]*)?$/.exec(body.trim());
+  // only a short first sentence is the heading; a long one read as a wall of headline (26 V-23)
+  const m = /^([\s\S]{1,90}?[.!?])(\s+[\s\S]*)?$/.exec(body.trim());
+  if (!m && body.trim().length > 90) return <div className="grid gap-2"><h1 className="sr-only">A post on the Wire</h1><p className="text-[17px] leading-[1.55] whitespace-pre-wrap break-words">{body.trim()}</p></div>;
   const head = m ? m[1]! : body.trim();
   const rest = m ? (m[2] ?? "").trim() : "";
   return (
@@ -166,7 +169,7 @@ export function DayRule({ label, n, first }: { label: string; n: number; first?:
   return (
     <div className={`flex items-baseline justify-between gap-3 px-4 md:px-6 ${first ? "pt-5 pb-1" : "pt-7 pb-1"}`}>
       <span className="text-[11px] font-bold uppercase tracking-[0.17em]" style={{ color: label === "Today" ? WIRE_HUE.deep : "var(--color-ink-3)" }}>{label}</span>
-      <span className="font-mono text-[11px] text-ink-3">{n} post{n === 1 ? "" : "s"}</span>
+      <span className="text-[11px] text-ink-3">{n} post{n === 1 ? "" : "s"}</span>
     </div>
   );
 }

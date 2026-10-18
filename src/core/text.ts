@@ -56,3 +56,11 @@ export function quoteForMail(s: unknown, max = 80): string {
 
 /** A mail subject on one line: no CR, LF, tab or line separator can start a new header, whoever wrote the text in it (25 I-10). */
 export const oneLine = (s: string) => s.replace(/[\r\n\t\u2028\u2029\u0085]+/g, " ").replace(/\s{2,}/g, " ").trim();
+
+/** A preview of at most `max` characters, cut at a word and ended with an ellipsis when cut, never mid-word (26 V-12). */
+export function clip(s: string | null | undefined, max: number): string {
+  const t = oneLine(s ?? "");
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max); const at = cut.lastIndexOf(" ");
+  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,.;:·-]+$/, "")}…`;
+}

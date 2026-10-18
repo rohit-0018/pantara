@@ -2,6 +2,7 @@
 import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
+import { clip } from "@/core/text";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
@@ -63,22 +64,22 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
   if (f.state) jq = jq.where("jobs.state", "=", f.state);
   if (f.since) jq = jq.where("jobs.posted_at", ">=", f.since);
   if (f.societyId) jq = jq.where("jobs.society_id", "=", f.societyId);
-  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy(sql`jobs.code = ${code ?? ""}`, "desc").orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${STATE_LABEL[j.state] ?? j.state} · ${j.description.slice(0, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank), demo: !!j.demo, exact: !!j.exact })) : [];
+  const jobs: Hit[] = kinds.has("jobs") ? (await jq.orderBy(sql`jobs.code = ${code ?? ""}`, "desc").orderBy("rank", "desc").limit(10).execute()).map((j) => ({ kind: "job" as const, id: j.id, title: `${j.code} · ${j.title}`, snippet: `${STATE_LABEL[j.state] ?? j.state} · ${clip(j.description, 120)}`, href: `/jobs/${j.code}`, rank: Number(j.rank), demo: !!j.demo, exact: !!j.exact })) : [];
   // inside a room, the room itself is the one society; the date narrows rooms by when they opened (25 T-22, T-23)
   const societies: Hit[] = kinds.has("societies") ? (await db().selectFrom("societies as s").innerJoin("companies as o", "o.id", "s.owner_company_id").select(["s.id", "s.slug", "s.name", "s.purpose", "s.member_count", sql<boolean>`s.demo or o.demo`.as("demo"), sql<boolean>`lower(s.name) = ${lower}`.as("exact"), sql<number>`ts_rank(to_tsvector('english', s.name || ' ' || s.purpose), ${tsq})`.as("rank")])
     .where(sql<boolean>`to_tsvector('english', s.name || ' ' || s.purpose) @@ ${tsq}`).where(f.societyId ? sql<boolean>`s.id = ${f.societyId}` : sql<boolean>`true`).where(f.since ? sql<boolean>`s.created_at >= ${f.since}` : sql<boolean>`true`)
-    .orderBy(sql`lower(s.name) = ${lower}`, "desc").orderBy("rank", "desc").limit(10).execute()).map((s) => ({ kind: "society" as const, id: s.id, title: s.name, snippet: `${s.member_count === 1 ? "1 company" : `${s.member_count} companies`} in it · ${s.purpose.slice(0, 120)}`, href: `/societies/${s.slug}`, rank: Number(s.rank), demo: !!s.demo, exact: !!s.exact })) : [];
+    .orderBy(sql`lower(s.name) = ${lower}`, "desc").orderBy("rank", "desc").limit(10).execute()).map((s) => ({ kind: "society" as const, id: s.id, title: s.name, snippet: `${s.member_count === 1 ? "1 company" : `${s.member_count} companies`} in it · ${clip(s.purpose, 120)}`, href: `/societies/${s.slug}`, rank: Number(s.rank), demo: !!s.demo, exact: !!s.exact })) : [];
   // messages: the searcher's own rooms only, never held ones (mirrors messages.searchMessages)
   const messages: Hit[] = kinds.has("messages") && viewer?.companyId ? (await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", viewer.companyId!).on("me.left_at", "is", null)).innerJoin("companies as co", "co.id", "m.company_id").leftJoin("conversations as c", "c.id", "m.conversation_id").leftJoin("societies as so", "so.id", "c.society_id")
     .select(["m.id", "m.conversation_id", "m.body", "co.name", "c.society_id", "so.slug as society_slug", sql<number>`ts_rank(m.search, ${tsq})`.as("rank")]).where(sql<boolean>`m.search @@ ${tsq}`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(sql<boolean>`(me.joined_at is null or m.created_at >= me.joined_at)`) // 24 E-4
     .where(f.societyId ? sql<boolean>`c.society_id = ${f.societyId}` : sql<boolean>`true`).where(f.since ? sql<boolean>`m.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
-    .map((m) => ({ kind: "message" as const, id: m.id, title: m.name, snippet: m.body.slice(0, 140), href: m.society_slug ? `/societies/${m.society_slug}#room` : `/inbox/${m.conversation_id}`, rank: Number(m.rank) })) : [];
+    .map((m) => ({ kind: "message" as const, id: m.id, title: m.name, snippet: clip(m.body, 140), href: m.society_slug ? `/societies/${m.society_slug}#room` : `/inbox/${m.conversation_id}`, rank: Number(m.rank) })) : [];
   // posts: the Wire is for members (mirrors feed.feed: no removed posts)
   // the Wire is not inside any room: a search held to one finds no posts (25 T-22)
   const posts: Hit[] = kinds.has("posts") && viewer && !f.societyId ? (await db().selectFrom("posts as p").innerJoin("companies as c", "c.id", "p.company_id")
     .select(["p.id", "p.body", "p.topic", "c.name", sql<boolean>`p.demo or c.demo`.as("demo"), sql<number>`ts_rank(to_tsvector('english', p.body), ${tsq})`.as("rank")])
     .where(sql<boolean>`to_tsvector('english', p.body) @@ ${tsq}`).where("p.deleted_at", "is", null).where("c.state", "=", "active")
     .where(f.field ? sql<boolean>`p.field_id = ${f.field}` : sql<boolean>`true`).where(f.since ? sql<boolean>`p.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
-    .map((p) => ({ kind: "post" as const, id: p.id, title: `${p.name}${p.topic ? ` · #${p.topic}` : ""}`, snippet: p.body.slice(0, 140), href: `/wire/${p.id}`, rank: Number(p.rank), demo: !!p.demo })) : [];
+    .map((p) => ({ kind: "post" as const, id: p.id, title: `${p.name}${p.topic ? ` · #${p.topic}` : ""}`, snippet: clip(p.body, 140), href: `/wire/${p.id}`, rank: Number(p.rank), demo: !!p.demo })) : [];
   return { companies, jobs, societies, messages, posts, total: companies.length + jobs.length + societies.length + messages.length + posts.length };
 }

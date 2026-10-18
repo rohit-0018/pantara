@@ -64,7 +64,7 @@ export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
         <ul className="grid gap-2">
           {r.licences.map((l) => (
             <li key={l.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
+              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
               <Pill hue={l.confirmed_at ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : undefined}>licence</Pill>
             </li>
           ))}
@@ -90,7 +90,7 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
   return (
     <section className="grid gap-3">
       <H sub="Vouches do not move the public score.">Vouches</H>
-      <div className="grid md:grid-cols-2 gap-3">
+      <div className={shown.length > 0 ? "grid md:grid-cols-2 gap-3" : "grid gap-3"}>{/* one card fills the row like its siblings (26 V-26) */}
         <div className={card}>
           <Label>Vouched for them</Label>
           {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
@@ -129,7 +129,7 @@ export function Voices({ x, tz, all, moreHref }: { x: RecordExtras; tz: Fmt | st
   if (x.voices.length === 0) return null;
   const rows = all ? x.voices : x.voices.slice(0, SHOWN_VOICES);
   return (
-    <section className="grid gap-3 lg:max-w-[calc(100%-364px)]">
+    <section className="grid gap-3">
       <H sub={`${x.acceptances} ${x.acceptances === 1 ? "acceptance" : "acceptances"} from ${x.voices.length} different ${x.voices.length === 1 ? "company" : "companies"}. Only the company that posted a job ticks it, and writes the line beside the tick.`}>What the people who paid for it wrote</H>
       <ul className="grid gap-2">
         {rows.map((v) => (
@@ -155,7 +155,7 @@ export function AcceptedFromOthers({ x, tz, all, moreHref }: { x: RecordExtras; 
   if (x.accepted.length === 0) return null;
   const rows = all ? x.accepted : x.accepted.slice(0, SHOWN_ACCEPTED);
   return (
-    <section className="grid gap-3 lg:max-w-[calc(100%-364px)]">
+    <section className="grid gap-3">
       <H sub="The other direction: what they wrote when they ticked somebody else's work.">Work they accepted from other people</H>
       <ul className="grid gap-2">
         {rows.map((a) => (
@@ -163,7 +163,7 @@ export function AcceptedFromOthers({ x, tz, all, moreHref }: { x: RecordExtras; 
             <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[13px] font-bold shrink-0" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>✓</span>
             <div className="grid gap-0.5 min-w-0 flex-1">
               <span className="text-[13.5px] truncate">{a.note ? a.note : <Link className="hover:underline" href={`/jobs/${a.code}`}>{a.title}</Link>}</span>
-              <span className="text-[12px] text-ink-2 truncate"><span className="font-mono">{a.code}</span> · <Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link></span>
+              <span className="text-[12px] text-ink-2 truncate"><span className="font-mono whitespace-nowrap">{a.code}</span> · <Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link></span>
             </div>
             <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDate(a.at, tz)}</span>
           </li>

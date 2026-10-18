@@ -42,7 +42,8 @@ export default async function Thread({ params, searchParams }: { params: Promise
   const now = Date.now();
   return (
     <div className="grid gap-5 pt-2 items-start min-w-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="order-last lg:order-none min-w-0"><ConversationList all={all} rows={rows} kind={kind} archived={archived} hits={[]} openId={t.id} tz={tz} now={now} me={actor.companyId} /></div>
+      {/* on a phone the conversation is the page; the list stays one tap away (← Inbox), not repeated under it (26 V-9) */}
+      <div className="hidden lg:block min-w-0"><ConversationList all={all} rows={rows} kind={kind} archived={archived} hits={[]} openId={t.id} tz={tz} now={now} me={actor.companyId} /></div>
       <ThreadPane t={t} me={actor.companyId} tz={tz} marks={marks} fields={fields} gate={gate} keep={{ archived, kind }} />
       {/* reading is an act fired once the thread is shown, not a side effect of rendering it (SPEC §Messages · U3) */}
       <MarkRead conversationId={t.id} unread={all.find((c) => c.id === t.id)?.unread ?? 0} />

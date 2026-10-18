@@ -27,10 +27,11 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
   const d = r.score?.components.delivery;
   const share = r.concentration > 0 ? (Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`) : null;
   return (
-    <section className="grid gap-6 lg:grid-cols-[1fr_340px] items-start">
+    // the side column only when it has something in it: an empty one pushed the wall's empty state off-centre (26 V-26)
+    <section className={columns.length > 0 || (showScore && d && d.confirmed > 0) || (self && credentials !== null) || x.rooms.length > 0 ? "grid gap-6 lg:grid-cols-[1fr_340px] items-start" : "grid gap-6"}>
       <div className="grid gap-3 min-w-0">
         <H sub={<>Deliveries · {r.deliveriesTotal} confirmed{share && <> · {share}</>}. Every row was ticked by the company that posted the job.</>}>The wall</H>
-        {rows.length === 0 ? <EmptyState title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
+        {rows.length === 0 ? <EmptyState wide title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
           <ul className="grid gap-2">
             {rows.map((j) => (
               <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-4 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ boxShadow: "inset 4px 0 0 var(--color-verified)" }}>
@@ -40,7 +41,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
-                    <span className="font-mono font-semibold" style={{ color: j.hue_deep }}>{j.code}</span>
+                    <span className="font-mono font-semibold whitespace-nowrap" style={{ color: j.hue_deep }}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span>accepted by <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>
@@ -82,7 +83,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
         )}
         {self && credentials !== null && (
           <div className="rounded-[20px] bg-surface p-5 grid gap-2">
-            <div className="flex items-baseline justify-between gap-2"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">Portable credential</h3><span className="font-mono text-[12px] text-ink-3">{credentials} valid</span></div>
+            <div className="flex items-baseline justify-between gap-2"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">Portable credential</h3><span className="text-[12px] text-ink-3">{credentials === 0 ? "none valid" : `${credentials} valid`}</span></div>
             <p className="text-[13px] text-ink-2 leading-[1.5]">A signed page that proves the facts you tick, for anyone outside Pantara. What you do not tick is not on it.</p>
             <Link className="text-[13px] font-semibold hover:underline" href="/settings#record">Make or revoke one →</Link>
           </div>

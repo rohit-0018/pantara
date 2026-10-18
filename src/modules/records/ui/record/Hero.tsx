@@ -36,7 +36,7 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
               {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
               {!c.in_directory && self && <Chip tone="quiet">not listed</Chip>}
               {checks.map((k) => <Chip key={k} hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>{k}</Chip>)}
-              {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono">{l.number}</span></Chip>)}
+              {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></Chip>)}
             </div>
           </div>
         </div>
@@ -59,7 +59,7 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
         {views}
         {r.score ? (
           <>
-            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span className="font-mono">likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} />
+            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span>Likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed.</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} />
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">How this score is made ↓</a>
           </>

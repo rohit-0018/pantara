@@ -10,6 +10,15 @@ import { memberStateAction } from "@/app/_actions/ops";
 import { stateWord, eventWords, actionWords } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
+// its own tab title, like every other page (26 V-40)
+export async function generateMetadata({ params }: { params: Promise<{ company: string }> }) {
+  await operatorOnly(); // a company's name never reaches a non-operator's tab
+  const { company: given } = await params;
+  const id = (await companyIdFromHandleOrId(given)) ?? given;
+  const c = /^[0-9a-f-]{36}$/.test(id) ? await companyForOps(id) : null;
+  return { title: c ? `${c.name} · Members` : "Members" };
+}
+
 export default async function MemberDetail({ params }: { params: Promise<{ company: string }> }) {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too

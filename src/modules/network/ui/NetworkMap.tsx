@@ -41,11 +41,13 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
                 <title>{`${n.name} · ${RING_SAYS[n.ring]}`}</title>
                 <circle cx={n.x} cy={n.y} r={Math.max(r, 26)} fill="transparent" />{/* an unseen hit circle: 24px across or more on a phone-wide map (25 X-14) */}
                 {dot}
-                {label && <text x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill="var(--color-oink-2)">{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
+                {label && <text className="max-sm:hidden" x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill="var(--color-oink-2)">{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
               </Link>
             );
           })}
         </svg>
+        {/* on a phone the names would be 5px: the map draws the shape and the list under it names everybody (26 V-17) */}
+        <p className="sm:hidden text-[12.5px]" style={{ color: "var(--color-oink-2)" }}>Names are in the list below; tap a dot to open a record.</p>
         <div className="flex gap-x-5 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--color-oink-2)" }}>
           <span className="inline-flex items-center gap-2"><span aria-hidden className="w-6 h-[3px] rounded-full bg-oink" />a job between you, thicker with more</span>
           <span className="inline-flex items-center gap-2"><span aria-hidden className="w-6 border-t-2 border-dashed border-oink-2" />a vouch, until a job makes it solid</span>
@@ -74,12 +76,12 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
         </div>
         <div className="grid gap-1.5">
           <Label tone="var(--color-oink-2)">Everybody on the map · {nodes.length - 1}</Label>
-          <ul className="grid gap-0.5 max-h-[340px] overflow-y-auto pr-1">
+          <ul className="grid gap-0.5 sm:max-h-[340px] sm:overflow-y-auto pr-1">
             {nodes.filter((n) => n.ring > 0).slice(0, 40).map((n) => (
               <li key={n.id}>
                 <Link href={`/record/${n.handle}`} className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 hover:bg-brand-deep2">
                   <span className="grid min-w-0"><span className="text-[13px] font-semibold truncate">{n.name}</span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{n.kind === "dotted" ? "vouched for, no job yet" : RING_SAYS[n.ring]}</span></span>
-                  {n.jobs > 0 && <span className="font-mono text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
+                  {n.jobs > 0 && <span className="text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
                 </Link>
               </li>
             ))}

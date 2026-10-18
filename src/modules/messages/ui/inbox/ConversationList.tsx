@@ -25,14 +25,18 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
   const qs = [kind ? `kind=${kind}` : "", archived ? "archived=1" : ""].filter(Boolean).join("&");
   return (
     <div className="grid gap-3 min-w-0">
+      {/* nothing to filter or search on a new account: the empty state says what goes here (26 V-49) */}
+      {(all.length > 0 || archived || q) && <>
+      {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29) */}
       <nav className="flex gap-2 items-center flex-wrap" aria-label="Kind">
-        {KINDS.map(([k, label]) => <Chip key={k} href={keep(k)} active={kind === k} count={unreadOf(k) || undefined}>{label}</Chip>)}
+        {KINDS.map(([k, label]) => { const u = unreadOf(k); return <Chip key={k} href={keep(k)} active={kind === k}>{label}{u > 0 && <span className="font-medium text-[11.5px]">{u} new</span>}</Chip>; })}
         <Chip href={archived ? "/inbox" : "/inbox?archived=1"} tone="quiet">{archived ? "Back to inbox" : "Archived"}</Chip>
       </nav>
       <form method="get" action="/inbox" className="flex gap-2">
         <input name="q" aria-label="Search your messages" defaultValue={q ?? ""} placeholder="Search your messages" maxLength={120} className="min-w-0 flex-1 h-10 rounded-full bg-surface px-4 text-[13px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand" />
         <button className="h-10 rounded-full bg-sunk px-4 text-[13px] font-semibold hover:bg-line" type="submit">Search</button>
       </form>
+      </>}
       {q && (
         <ul className="grid gap-1 text-[13px] rounded-[20px] bg-surface p-4" aria-label="Search results">
           {hits.length === 0 ? <li className="text-ink-3">Nothing matches.</li> : hits.map((h) => (
@@ -40,7 +44,8 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
           ))}
         </ul>
       )}
-      <ul className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden max-h-[440px] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-260px)]" aria-label="Conversations">
+      {/* a phone reads the list as part of the page, not a box scrolling inside it; a wide screen keeps it beside the pane (26 V-9) */}
+      <ul className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
         {rows.length === 0 && all.length > 0 && <li className="px-3.5 py-3 text-[13px] text-ink-2">{archived ? "Nothing archived." : "No conversations in this view."}</li>}
         {rows.map((c) => {
           const on = c.id === openId;
@@ -55,9 +60,9 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                 <span className="grid gap-0.5 min-w-0">
                   <span className="flex items-baseline justify-between gap-2 min-w-0">
                     <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
-                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5">{c.job_code}</span>}{name}
+                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5 whitespace-nowrap">{c.job_code}</span>}{name}
                     </span>
-                    <span className={cx("font-mono text-[11px] shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
+                    <span className={cx("text-[11px] tabular-nums shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-2 min-w-0">
                     <span className={cx("text-[13px] truncate", on ? "text-oink-2" : c.unread ? "text-ink font-medium" : "text-ink-2")}>{line}</span>

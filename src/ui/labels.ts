@@ -48,8 +48,24 @@ export function cronWords(cron: string): string {
 
 /** An event name in words, for trails an operator reads. */
 export function eventWords(name: string): string {
-  const KNOWN: Record<string, string> = { "appeal.filed": "filed an appeal", "settings.changed": "changed settings", "race.opted_in": "joined the Race boards", "race.opted_out": "left the Race boards", "society.admitted": "was admitted to a society", "job.posted": "posted a job", "job.accepted": "accepted a job", "job.delivered": "marked a job delivered", "job.confirmed": "confirmed a job", "job.withdrawn": "withdrew a job", "job.handed_back": "handed a job back", "hold.held": "funded a hold", "member.state_changed": "state changed by an operator" };
-  return KNOWN[name] ?? name.replace(/^[a-z]+\./, (p) => `${p.slice(0, -1)}: `).replace(/_/g, " ");
+  const KNOWN: Record<string, string> = { "appeal.filed": "filed an appeal", "settings.changed": "changed settings", "race.opted_in": "joined the Race boards", "race.opted_out": "left the Race boards", "society.admitted": "was admitted to a society", "job.posted": "posted a job", "job.accepted": "accepted a job", "job.delivered": "marked a job delivered", "job.confirmed": "confirmed a job", "job.withdrawn": "withdrew a job", "job.handed_back": "handed a job back", "hold.held": "funded a hold", "member.state_changed": "state changed by an operator",
+    "company.changed": "edited the company", "record.changed": "changed the record", "post.replied": "replied on the Wire", "feed.posted": "posted on the Wire", "message.sent": "sent a message", "vouch.offered": "offered a vouch", "vouch.confirmed": "confirmed a vouch", "member.joined": "joined the company",
+    "session.opened": "signed in", "session.ended": "signed out", "terms.accepted": "accepted the terms", "ticket.opened": "opened a support ticket", "report.filed": "filed a report", "project.created": "created a project", "price_alert.set": "set a price alert", "price.alert_set": "set a price alert",
+    "security.password_reset": "reset the password", "security.email_changed": "changed the sign-in email", "security.new_device": "signed in on a new device", "studio.posted": "posted from the Studio", "request.made": "sent a request", "job.disputed": "disputed a job", "job.paid": "was paid for a job" };
+  // anything unnamed still reads as words: "price_alert.set" → "price alert set", never the raw key (26 V-18)
+  if (KNOWN[name]) return KNOWN[name];
+  const [noun = "", ...rest] = name.split(".");
+  return `${noun} ${rest.join(" ")}`.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().trim();
+}
+
+/** An audit row's extra fields in words: ids and empty values left out, keys spelled out, true/false as yes/no (26 V-21). */
+export function dataWords(data: unknown): string {
+  if (!data || typeof data !== "object") return "";
+  const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{24,}$/i;
+  return Object.entries(data as Record<string, unknown>)
+    .filter(([k, v]) => v !== null && v !== undefined && v !== "" && !/(^id$|Id$|_id$)/.test(k) && !(typeof v === "string" && ID.test(v)) && typeof v !== "object")
+    .map(([k, v]) => `${k.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}: ${v === true ? "yes" : v === false ? "no" : String(v).replace(/_/g, " ")}`)
+    .join(" · ");
 }
 
 /** An operator's act, in words, for the audit log. */

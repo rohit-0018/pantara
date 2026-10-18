@@ -22,10 +22,14 @@ export function WhoAccepted({ r }: { r: RecordView }) {
       <H level={3}>Who accepted it</H>
       <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-3">
         <div className="flex items-end gap-[3px] h-[52px]" role="group" aria-label={`${rows.length} companies accepted work, the most from one is ${top.n}`}>
-          {drawn.map((w, i) => <Link key={w.handle} href={`/record/${w.handle}`} title={`${w.name} · ${w.n}`} className="flex-1 min-w-[4px] max-w-[48px] rounded-t-[8px] rounded-b-[2px] hover:opacity-90" style={{ height: `${Math.max(14, Math.round((w.n / top.n) * 100))}%`, background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} />)}
+          {drawn.map((w, i) => <Link key={w.handle} href={`/record/${w.handle}`} title={`${w.name} · ${w.n}`} aria-label={`${w.name}: ${w.n}`} className="flex-1 min-w-[4px] max-w-[48px] rounded-t-[8px] rounded-b-[2px] hover:opacity-90" style={{ height: `${Math.max(14, Math.round((w.n / top.n) * 100))}%`, background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} />)}
         </div>
+        {/* every bar is named: a single company drew one unlabelled black block (26 V-13) */}
+        <ul className="flex gap-x-4 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
+          {drawn.slice(0, 6).map((w, i) => <li key={w.handle} className="flex items-center gap-1.5"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} /><Link className="hover:underline" href={`/record/${w.handle}`}>{w.name}</Link> <b className="text-ink">{w.n}</b></li>)}
+          {drawn.length > 6 && <li>and {drawn.length - 6} more</li>}
+        </ul>
         <p className="text-[13px] text-ink-2">Biggest single relationship: <b className="text-ink">{top.n}</b> of {shown}, <b className="text-ink">{Math.round((top.n / shown) * 100)}%</b>.{rows.length > drawn.length && <> The {rows.length - drawn.length} smallest are not drawn.</>}</p>
-        <p className="text-[12.5px] text-ink-3">Most often: <Link className="underline" href={`/record/${top.handle}`}>{top.name}</Link></p>
       </div>
     </section>
   );
@@ -48,7 +52,7 @@ export function Facts({ r, x }: { r: RecordView; x: RecordExtras }) {
     <div className="flex flex-wrap gap-y-3">
       {items.map((i) => (
         <div key={i.label} className="grid gap-0.5 pr-5 mr-5 last:mr-0" style={{ boxShadow: "inset -1px 0 0 var(--color-line)" }}>
-          <span className="font-mono font-bold text-[19px] leading-none">{i.n}</span>
+          <span className="font-display font-[800] text-[19px] leading-none">{i.n}</span>
           <span className="text-[12px] text-ink-2">{i.label}</span>
         </div>
       ))}

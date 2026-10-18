@@ -117,5 +117,5 @@ export function Figure({ value, label, n, thin, source }: { value: React.ReactNo
 }
 
 export function DemoMark() {
-  return <span className="ml-1 inline-flex items-center rounded-full bg-delivered-room text-delivered-deep px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]">Demonstration</span>;
+  return <span className="ml-1 inline-flex items-center align-middle whitespace-nowrap rounded-full bg-delivered-room text-delivered-deep px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]">Demonstration</span>;
 }

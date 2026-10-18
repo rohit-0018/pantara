@@ -63,7 +63,7 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
               <div className="flex items-start gap-3 min-w-0">
                 <FieldMark id={n.field_id} hue={{ solid: n.hue_solid, room: n.hue_room, deep: n.hue_deep }} size={30} />
                 <div className="grid gap-0.5 min-w-0">
-                  <Label tone="var(--color-ink-2)">Next up · <span className="font-mono normal-case tracking-normal">{n.code}</span></Label>
+                  <Label tone="var(--color-ink-2)">Next up · <span className="font-mono normal-case tracking-normal whitespace-nowrap">{n.code}</span></Label>
                   <Link href={`/jobs/${n.code}`} className="font-display font-[800] text-[19px] md:text-[21px] tracking-[-0.03em] leading-tight hover:underline [overflow-wrap:anywhere]" style={{ color: "var(--color-brand-ink)" }}>{n.title}</Link>
                 </div>
               </div>

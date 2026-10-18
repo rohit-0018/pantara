@@ -49,7 +49,7 @@ function Card({ it, wide, between, acceptGate, gate, tz, now }: { it: WaitingIte
       <div className="flex items-center justify-between gap-2.5">
         <span className="text-[11.5px] font-bold">{c.label}</span>
         <span className="flex items-center gap-2 text-[11.5px]">
-          {c.code && <Link href={`/jobs/${c.code}`} className="font-mono hover:underline">{c.code}</Link>}
+          {c.code && <Link href={`/jobs/${c.code}`} className="font-mono hover:underline whitespace-nowrap">{c.code}</Link>}
           <span className="font-mono" title={fmtDate(it.at, tz)}>{since(it.at, now)}</span>
         </span>
       </div>

@@ -18,9 +18,10 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
     <article className="rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ background: h.room, color: h.deep }}>
       <div className="relative h-[104px] grid place-items-center" style={{ background: h.solid }}>
         {s.seats.length === 0 ? <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-semibold" style={ink}>Nobody inside yet</span> : (
-          <span className="flex items-center">
-            {s.seats.map((m, i) => <Seat key={m.handle} name={m.name} ring={h.solid} ink={h.deep} className={i ? "-ml-2" : ""} />)}
-            {extra > 0 && <span className="-ml-2 grid place-items-center rounded-[9px] bg-surface text-[11.5px] font-bold" style={{ width: 34, height: 34, color: h.deep, outline: `2px solid ${h.solid}` }}>+{extra}</span>}
+          // side by side with a small gap: overlapped by 8px they hid each other's initials (26 V-27)
+          <span className="flex items-center gap-1 flex-wrap justify-center px-3">
+            {s.seats.map((m) => <Seat key={m.handle} name={m.name} ring={h.solid} ink={h.deep} />)}
+            {extra > 0 && <span className="grid place-items-center rounded-[9px] bg-surface text-[11.5px] font-bold" style={{ width: 34, height: 34, color: h.deep, outline: `2px solid ${h.solid}` }}>+{extra}</span>}
           </span>
         )}
       </div>

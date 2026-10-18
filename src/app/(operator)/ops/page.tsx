@@ -49,13 +49,16 @@ export default async function OpsHome() {
     { label: "Mail not delivered", n: c.failedMail, href: "/ops/platform", says: "Emails the mail service refused. They are retried, then stop." },
     { label: "Background tasks failed", n: c.failedJobs, href: "/ops/platform", says: "Scheduled work that ran out of retries: reconciling, expiring, sending." },
   ];
-  const yours = queues.filter((q) => q.label !== "Faults" && q.label !== "Mail not delivered" && q.label !== "Background tasks failed").reduce((a, q) => a + q.n, 0);
+  const HEALTH = new Set(["Faults", "Mail not delivered", "Background tasks failed"]);
+  // the headline counts the queues a person answers; the platform's own health is its own group, so the cards under each heading add up to it (26 V-38)
+  const people = queues.filter((q) => !HEALTH.has(q.label)); const health = queues.filter((q) => HEALTH.has(q.label));
+  const yours = people.reduce((a, q) => a + q.n, 0);
   const live = (b.jobs.open ?? 0) + (b.jobs.accepted ?? 0) + (b.jobs.delivered ?? 0) + (b.jobs.disputed ?? 0);
   return (
     <div className="grid gap-8">
       <PRoom tone="dark" lit>
         <Label>Operator · counted from the database just now</Label>
-        <h1 className="font-display font-[800] text-[40px] md:text-[64px] leading-[0.92] tracking-[-0.045em] mt-3 max-w-[16ch]">
+        <h1 className="font-display font-[800] text-[40px] md:text-[64px] leading-[1.02] tracking-[-0.045em] mt-4 max-w-[16ch]">
           {yours === 0 ? <>Nothing is waiting on you.</> : <><span className="text-brand">{yours} {yours === 1 ? "thing waits" : "things wait"}</span> on a person.</>}
         </h1>
         <p className="mt-4 text-[15px] max-w-[60ch]" style={{ color: "var(--room-ink-2)" }}>Jobs, ticks and records run by themselves. Money does not: it is held only after you confirm a transfer arrived, and it reaches anyone only after you send it and record the reference. {me?.email ? <>Signed in as {me.email}.</> : null}</p>
@@ -89,18 +92,20 @@ export default async function OpsHome() {
         <Journey counts={b.jobs} />
       </section>
 
-      <section className="grid gap-4">
-        <H sub="Each queue, what it is for, and how many are in it. The coloured ones have something in them.">Waiting on you</H>
+      {([["Waiting on you", `Each queue a person answers, ${yours} in all: the number at the top.`, people], ["The platform's own health", "What broke on its own. Not counted at the top; clear it when you can.", health]] as const).map(([title, sub, list]) => (
+      <section key={title} className="grid gap-4">
+        <H sub={sub}>{title}</H>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
-          {queues.map((q) => (
+          {list.map((q) => (
             <Link key={q.label} href={q.href} className={cx("rounded-[20px] p-4 grid gap-1 content-start hover:opacity-95", q.n > 0 ? "bg-brand-soft" : "bg-sunk")}>
               <div className="flex items-baseline justify-between gap-2"><span className="font-semibold text-[14px]">{q.label}</span><span className="font-display font-[800] text-[26px] leading-none">{q.n}</span></div>
               <p className="text-[12.5px] text-ink-2 leading-[1.35]">{q.says}</p>
-              <span className="text-[12px] font-semibold mt-1 underline">{q.n > 0 ? "Open the queue" : "Nothing waiting"}</span>
+              <span className={cx("text-[12px] mt-1", q.n > 0 ? "font-semibold underline" : "text-ink-3")}>{q.n > 0 ? "Open the queue" : "Nothing waiting"}</span>
             </Link>
           ))}
         </div>
       </section>
+      ))}
 
       <section className="grid gap-4">
         <H sub="The five newest faults nobody has cleared, repeats counted once. Open one to read it, mark it seen or clear it." right={<Link href="/ops/faults" className="rounded-full bg-sunk px-3 py-1 text-[12.5px] font-semibold">All faults</Link>}>Newest faults</H>
@@ -108,7 +113,7 @@ export default async function OpsHome() {
           <div className="rounded-[20px] bg-surface divide-y divide-line">
             {b.latest.map((f) => (
               <Link key={f.code} href={`/ops/faults?code=${f.code}`} className="grid md:grid-cols-[110px_1fr_auto] gap-x-4 gap-y-1 px-4 py-3 hover:bg-sunk">
-                <span className="font-mono text-[12.5px] font-semibold">{f.code}</span>
+                <span className="font-mono text-[12.5px] font-semibold whitespace-nowrap">{f.code}</span>
                 <span className="text-[13px] min-w-0 break-words">{f.message}<span className="text-ink-3"> · {f.route}{f.count > 1 ? ` · ${f.count} times` : ""}</span></span>
                 <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDateTime(f.at, me?.settings)}{f.seen_at ? " · seen" : ""}</span>
               </Link>

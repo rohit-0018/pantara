@@ -69,7 +69,7 @@ export default async function Faults({ searchParams }: { searchParams: Promise<{
                   <p className="mt-1 text-[14px] text-ink break-words max-w-[90ch]">{words(f)}</p>
                   {f.job && <p className="mt-1"><Link href={`/jobs/${f.job.code}`} className="underline font-semibold">Open job {f.job.code}</Link> <span className="text-ink-3">· {f.job.title}</span></p>}
                   <div className="mt-1 text-[12px] text-ink-3 flex gap-x-2 flex-wrap">
-                    <Mono>{f.code}</Mono>
+                    <Mono className="whitespace-nowrap">{f.code}</Mono>
                     <span>{f.count > 1 ? `${fmtDateTime(f.first, when)} → ${fmtDateTime(f.at, when)}` : fmtDateTime(f.at, when)}</span>
                     {f.person_email && <span>· {f.person_email}</span>}
                     {f.request_id && <span>· request {f.request_id}</span>}

@@ -64,7 +64,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
     <section className="grid gap-4 rounded-[28px] bg-surface p-4 md:p-6 min-w-0" aria-label="Filters">
       <form method="get" action="/market" className="flex gap-2 items-center min-w-0" role="search">
         <Keep sp={sp} except={["q"]} />
-        <Input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search titles and descriptions" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
+        <Input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
         <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-5 h-11 text-[14px] font-semibold">Search</button>
       </form>
 

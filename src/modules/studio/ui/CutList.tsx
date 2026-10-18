@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmtDateTime } from "@/core/when";
-import { Band, Label, Money } from "@/ui/proto";
+import { Band, Label, Money, Empty } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { deletePlanAction } from "@/app/_actions/studio";
 import { QUIET_HUE, type StudioDesk } from "../studio-queries";
@@ -35,7 +35,7 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
     <article className="rounded-[20px] bg-surface p-5 grid gap-3 min-w-0 content-start" style={{ boxShadow: `inset 4px 0 0 ${cutHue(c.state).solid}` }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="flex items-center gap-2 flex-wrap"><CutMark state={c.state} /><Label>{c.path === "template" ? "Written-up trade" : c.path ? "Cut by the model" : "Cut"}</Label></span>
-        <span className="font-mono text-[11.5px] text-ink-3">{fmtDateTime(c.updated_at, actor.settings)}</span>
+        <span className="text-[11.5px] text-ink-3">{fmtDateTime(c.updated_at, actor.settings)}</span>
       </div>
       <Link className="font-display font-[800] tracking-[-0.03em] leading-[1.1] text-[18px] hover:underline break-words" href={refused ? "#" : `/studio/${c.id}`}>{c.objective.slice(0, 120)}</Link>
       {refused ? (
@@ -64,7 +64,8 @@ function CutCard({ c, d, actor }: { c: Cut; d: StudioDesk; actor: Actor }) {
 }
 
 export function CutList({ d, actor }: { d: StudioDesk; actor: Actor }) {
-  if (!d.cuts.length) return null;
+  // a new account sees where its cuts will go, not nothing at all (26 V-49)
+  if (!d.cuts.length) return <Band title="Your cuts" count={0}><Empty title="No cuts yet">Describe the work above and the Studio cuts it into priced jobs. Each cut stays here as a draft you can change, until you post it as a project.</Empty></Band>;
   return (
     <Band title="Your cuts" count={d.cuts.length} sub="Newest first. A draft is yours to change; a posted one is a project.">
       <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">

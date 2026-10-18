@@ -189,6 +189,6 @@ export const claudeEngine: DecisionEngine = {
       const base = refusal(req.objective, req.templates, fits(req.objective, req.templates), "the model could not name work the registry prices");
       return { ...base, reason: parsed?.refusal ?? base.reason, usage }; // the model's own sentence says why; the base would say it again
     }
-    return { outcome: "answered", path: "model", from: parsed.title ? `${parsed.title} · ${model}` : model, confidence: 0.5, rows: parsed.rows, usage };
+    return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "your description", /* the model id stays in usage, never in a member's line (26 V-15) */ confidence: 0.5, rows: parsed.rows, usage };
   },
 };

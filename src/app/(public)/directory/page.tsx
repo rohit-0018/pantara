@@ -62,11 +62,11 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           <button className="rounded-full bg-brand text-ink px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
         </form>
         <div className="grid gap-2.5">
-          <div className="flex gap-1.5 items-center overflow-x-auto md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
+          <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
             <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
             {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
           </div>
-          <div className="flex gap-1.5 items-center overflow-x-auto md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Show and order">
+          <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Show and order">
             <Chip href={href("available", "1")} active={sp.available === "1"}>Available now</Chip>
             <Chip href={href("recent", "90")} active={!!sp.recent}>Delivered in the last 90 days</Chip>
             <span aria-hidden className="w-px h-6 bg-line mx-1" />

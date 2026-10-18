@@ -831,4 +831,22 @@ describe("My Work and Home at volume (25 F-2, F-13)", () => {
     expect(ph.owed).toEqual({});
     expect((await workFigures(holder.co.id)).owed).toEqual({ GBP: 10_000n });
   });
+
+  it("a job with no deadline that waits on your move sits in its own band, and the side switch leaves out withdrawn jobs (26 V-2)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const fund = await posted(poster.actor); await accept({ jobId: fund.jobId }, { actor: holder.actor }); // the poster's move: fund it
+    const waits = await posted(poster.actor, { paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }); await accept({ jobId: waits.jobId }, { actor: holder.actor }); // waits on the holder to deliver
+    const open = await posted(poster.actor); // waits on a company to accept
+    const gone = await posted(poster.actor); expect((await withdraw({ jobId: gone.jobId, reason: "Budget moved" }, { actor: poster.actor })).ok).toBe(true);
+    await db().updateTable("jobs").set({ deadline: null }).where("id", "in", [fund.jobId, waits.jobId, open.jobId, gone.jobId]).execute();
+
+    const b = await workBoard(poster.co.id, {}, { side: "issued" });
+    const bandOfJob = (id: string) => b.groups.find((g) => g.rows.some((r) => r.id === id))?.id;
+    expect(bandOfJob(fund.jobId)).toBe("move");
+    expect(bandOfJob(open.jobId)).toBe("undated"); expect(bandOfJob(waits.jobId)).toBe("undated");
+    expect(bandOfJob(gone.jobId)).toBe("rest");
+    expect(b.counts.move).toBe(b.yours); // every job the hero counts as waiting on you is drawn under "Your move"
+    expect(b.issuedCount).toBe(4); expect(b.issuedLive).toBe(3); expect(b.sideCount).toBe(4); // "You are waiting on" counts live jobs; "Everything" still draws all
+  });
 });

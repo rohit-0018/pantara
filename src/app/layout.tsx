@@ -5,6 +5,7 @@ import "./globals.css";
 import { viewer } from "@/core/session";
 import { Shell, SkipLink, type Standing } from "@/ui/Shell"; // SkipLink: the first stop on every page (25 X-3)
 import { MenuEscape } from "@/ui/MenuEscape"; // Escape shuts a details menu (25 X-8)
+import { RouteProgress } from "@/ui/RouteProgress"; // a cue the moment a link is pressed (26 V-7)
 import { stateReason } from "@/core/authz";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
@@ -29,7 +30,7 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const html = (inner: React.ReactNode) => (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><SkipLink />{inner}<MenuEscape /></body>
+      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /></body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fmtLong } from "@/core/when";
+import { fmtDate } from "@/core/when";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
@@ -22,7 +22,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   if (!actor) redirect(`/enter?to=/money/invoices/${number}`);
   const inv = await invoiceByNumber(number, actor.companyId, actor.operator);
   if (!inv) notFound();
-  const when = (d: Date | null) => d ? fmtLong(d, actor.settings) : "—";
+  const when = (d: Date | null) => d ? fmtDate(d, actor.settings) : "—"; // the member's own format, as on every other page (26 V-24)
   const total = inv.amount + inv.vat_minor;
   return (
     <div className="grid gap-6 pt-2 max-w-[820px]">
@@ -31,7 +31,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">
             <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : "Invoice"}</Label>
-            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all">{inv.number}</h1>
+            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
           </div>
           <Chip>{stateWord("invoice", inv.state)}</Chip>
         </div>

@@ -234,8 +234,8 @@ export default async function Home() {
               <Label>{g.group}</Label>
               <div className="grid md:grid-cols-4 gap-x-6 gap-y-3">
                 {g.items.map(({ path, g: guide }) => (
-                  <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
-                    <b className="text-[13.5px]">{guide!.name}</b>
+                  <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
+                    <b className="text-[13.5px]">{guide!.name}</b>{/* content-start: a row stretched to its tallest card no longer spread the title from its line (26 V-37) */}
                     <span className="text-[12.5px] text-ink-2 leading-[1.35]">{firstClause(guide!.what)}</span>
                   </Link>
                 ))}

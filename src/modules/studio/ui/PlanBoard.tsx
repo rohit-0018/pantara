@@ -122,7 +122,7 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
           <div className="px-1.5 pt-1 grid gap-0.5">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className={`font-display font-[800] text-[18px] tracking-[-0.02em] ${l.words ? "capitalize" : ""}`}>{l.title}</h3>
-              <span className="font-mono text-[12px] text-ink-2">{l.rows.length} · {subtotal(l.rows) || "no price"}</span>
+              <span className="text-[12px] text-ink-2 tabular-nums">{l.rows.length} {l.rows.length === 1 ? "job" : "jobs"} · {subtotal(l.rows) || "no price"}</span>
             </div>
             {l.words && <p className="text-[12px] text-ink-2 leading-[1.35]">{l.words}</p>}
           </div>

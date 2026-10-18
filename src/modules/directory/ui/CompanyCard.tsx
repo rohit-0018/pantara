@@ -21,10 +21,12 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
     <article className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0" style={{ boxShadow: `inset 5px 0 0 ${lead?.hue_solid ?? "var(--color-line)"}` }}>
       <div className="grid gap-0.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0">{c.name}{c.demo && <DemoMark />}</Link>
+          <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0">{c.name}</Link>
           {listed ? <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>Shortlisted</Pill> : c.available ? <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill> : null}
         </div>
-        <div className="text-[12.5px] text-ink-2 truncate">@{c.handle}{c.trade && ` · ${c.trade}`}{c.location && ` · ${c.location}`}{c.size && ` · ${c.size === "1" ? "1 person" : `${c.size} people`}`}</div>
+        {/* the mark on its own line on every card, not inline on some and wrapped on others; the meta wraps instead of hiding the size (26 V-33) */}
+        {c.demo && <span className="-ml-1"><DemoMark /></span>}
+        <div className="text-[12.5px] text-ink-2 break-words">@{c.handle}{c.trade && ` · ${c.trade}`}{c.location && ` · ${c.location}`}{c.size && ` · ${c.size === "1" ? "1 person" : `${c.size} people`}`}</div>
       </div>
       {c.headline && <p className="text-[13.5px] leading-[1.45] line-clamp-2">{c.headline}</p>}
       <div className="grid grid-cols-2 gap-[2px] rounded-[14px] overflow-hidden">

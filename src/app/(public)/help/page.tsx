@@ -124,10 +124,10 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
             {mine.map((t) => (
               <article key={t.id} className="rounded-[20px] bg-surface p-5 text-[13.5px]">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="font-semibold text-[14.5px]"><Mono>{t.reference}</Mono> · {t.subject}</div>
+                  <div className="font-semibold text-[14.5px]"><Mono className="whitespace-nowrap">{t.reference}</Mono> · {t.subject}</div>
                   <Pill>{stateWord("ticket", t.state)}</Pill>
                 </div>
-                <div className="text-ink-3 text-[12.5px] mt-1">Last change {fmtDate(t.updated_at, actor?.settings)}{t.fault_code && <> · fault <Mono>{t.fault_code}</Mono></>}</div>
+                <div className="text-ink-3 text-[12.5px] mt-1">Last change {fmtDate(t.updated_at, actor?.settings)}{t.fault_code && <> · fault <Mono className="whitespace-nowrap">{t.fault_code}</Mono></>}</div>
                 {t.answers.length > 0
                   ? t.answers.map((a, i) => <p key={i} className="mt-3 rounded-[14px] bg-sunk px-4 py-3 text-ink">{a.body} <span className="block text-ink-3 text-[12px] mt-1">Pantara support · {fmtDate(a.at, actor?.settings)}</span></p>)
                   : <p className="mt-3 text-ink-2">Not answered yet. The answer comes to your email and shows here.</p>}

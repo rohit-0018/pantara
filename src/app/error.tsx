@@ -31,7 +31,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
       <p className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">This page did not load</p>
       <h1 className="font-display font-[800] text-[28px] tracking-[-0.03em] mt-2">{stale ? "The connection dropped for a moment" : "Something on this page failed"}</h1>
       <p className="text-[14px] text-ink-2 mt-3">{stale ? "Pantara may have just been updated. Load the page again; nothing you did was lost." : "The rest of Pantara is unaffected and nothing you did was lost. Loading the page again usually fixes it."}</p>
-      {code && <p className="text-[13px] mt-3">If it keeps happening, write to support and quote <span className="font-mono font-semibold">{code}</span>.</p>}
+      {code && <p className="text-[13px] mt-3">If it keeps happening, write to support and quote <span className="font-mono font-semibold whitespace-nowrap">{code}</span>.</p>}
       <div className="mt-5 flex gap-3 flex-wrap">
         <button onClick={() => window.location.reload()} className="rounded-full bg-brand text-ink px-5 py-2.5 text-[14px] font-semibold">Load the page again</button>
         {/* a plain link on purpose: after a deploy only a full page load brings the new build; <Link> would keep the stale one */}
