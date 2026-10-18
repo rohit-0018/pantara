@@ -42,6 +42,7 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
       <p className="text-[12.5px] text-ink-3">Cannot scan it? Type this key into the app instead: <span className="font-mono break-all select-all">{setup.secret}</span></p>
       <ActForm action={confirm2faAction} submit="Confirm" onDone={(o) => { if (o.ok && o.shows) setCodes((o.shows as { recoveryCodes: string[] }).recoveryCodes); }} follow={false}>
         <Field label="Six digits it shows"><Input name="code" inputMode="numeric" maxLength={6} /></Field>
+        <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
       </ActForm>
     </div>
   );

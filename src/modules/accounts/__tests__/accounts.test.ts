@@ -8,7 +8,7 @@ import { requestReset, resetPassword } from "../acts/reset";
 import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
 import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
 import { socialLinksOf } from "../queries";
-import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa } from "../acts/credentials";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "../acts/credentials";
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -394,7 +394,7 @@ describe("credentials", () => {
     const qr = (setup.shows as { qr: string }).qr;
     expect(qr).toMatch(/^<svg [^>]*viewBox="0 0 \d+ \d+"/); expect(qr).not.toContain(secret); expect(setup.shows).not.toHaveProperty("uri");
     const totp = new TOTP({ secret, digits: 6, period: 30 });
-    const conf = await confirm2fa({ code: totp.generate() }, { actor: verified });
+    const conf = await confirm2fa({ code: totp.generate(), password: PW }, { actor: verified });
     expect(conf.ok).toBe(true);
     if (!conf.ok) throw new Error("confirm failed");
     const codes = (conf.shows as { recoveryCodes: string[] }).recoveryCodes;
@@ -420,6 +420,25 @@ describe("credentials", () => {
     const ticket3 = (again3.ok && again3.shows && "ticket" in again3.shows && again3.shows.ticket)!;
     const reused = await signInWithRecovery({ ticket: ticket3, recoveryCode: codes[0]!, device }, { actor: null });
     expect(reused.ok).toBe(false);
+  });
+
+  it("turning the second factor on asks for the password, and turning it on or off is a security notice by email (24 A-6)", async () => {
+    // @spec §Settings · 2, U2; §Notifications · U2
+    const a = await verifiedJoined();
+    const setup = await enable2fa({}, { actor: a.actor });
+    if (!setup.ok) throw new Error("setup failed");
+    const totp = new TOTP({ secret: (setup.shows as { secret: string }).secret, digits: 6, period: 30 });
+    // a stolen session without the password cannot lock the owner out
+    expect(await confirm2fa({ code: totp.generate(), password: "not-the-password-at-all" }, { actor: a.actor })).toMatchObject({ ok: false, code: "wrong-password" });
+    expect(await confirm2fa({ code: totp.generate(), password: "" }, { actor: a.actor })).toMatchObject({ ok: false, code: "input" });
+    expect((await db().selectFrom("persons").select("totp_enabled_at").where("id", "=", a.personId).executeTakeFirstOrThrow()).totp_enabled_at).toBeNull();
+    expect((await confirm2fa({ code: totp.generate(), password: PW }, { actor: a.actor })).ok).toBe(true);
+    const on = await db().selectFrom("notifications").select(["href", "category"]).where("person_id", "=", a.personId).where("kind", "=", "security.2fa_enabled").executeTakeFirstOrThrow();
+    expect(on).toEqual({ href: "/settings#security", category: "security" });
+    expect((await outbox(a.email)).filter((m) => m.template === "notification").map((m) => (m.data as { title: string }).title)).toContain("A second factor was turned on for your Pantara account");
+    expect((await disable2fa({ password: PW }, { actor: a.actor })).ok).toBe(true);
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", a.personId).where("kind", "=", "security.2fa_disabled").execute()).toHaveLength(1);
+    expect((await outbox(a.email)).filter((m) => m.template === "notification").map((m) => (m.data as { title: string }).title)).toContain("The second factor was turned off for your Pantara account");
   });
 });
 

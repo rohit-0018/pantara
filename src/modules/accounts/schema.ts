@@ -51,4 +51,6 @@ export const AcceptTermsInput = z.object({ termsVersionId: z.string().uuid() });
 export const ConsentInput = z.object({ key: z.enum(["analytics", "product_mail"]), allowed: z.boolean() });
 export const SwitchCompanyInput = z.object({ companyId: z.string().uuid() });
 export const TotpConfirmInput = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
+/** Turning the second factor on asks for the password too, as turning it off does: a stolen session alone cannot lock the owner out (24 A-6). */
+export const TotpEnableInput = TotpConfirmInput.extend({ password: z.string().min(1, "Enter your current password.").max(200) });
 export const RecoveryInput = z.object({ ticket: z.string().min(10).max(200), recoveryCode: z.string().trim().min(8).max(32) });
