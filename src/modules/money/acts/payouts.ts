@@ -65,6 +65,8 @@ export const requestPayout = defineAct({
   },
 });
 
+const PAYOUT_NEXT: Record<string, string[]> = { requested: ["sent", "settled", "failed"], sent: ["settled", "failed"] };
+
 export const recordPayout = defineAct({
   name: "money.recordPayout",
   input: RecordPayoutInput,
@@ -74,8 +76,11 @@ export const recordPayout = defineAct({
     const p = await tx.selectFrom("payouts").selectAll().where("id", "=", input.payoutId).forUpdate().executeTakeFirst();
     if (!p) throw new Refused("No such payout.", "not-found");
     if (p.state === "settled" || p.state === "failed") throw new Refused(`That payout is already ${p.state}.`, "already-decided");
+    // forward only: a sent payout is not sent again over its reference. Requested → settled stays, the one step a bank transfer takes (24 L-20)
+    if (!PAYOUT_NEXT[p.state]?.includes(input.state)) throw new Refused(`That payout is already ${p.state}${p.rail_ref ? ` with reference ${p.rail_ref}` : ""}; it can only be marked ${PAYOUT_NEXT[p.state]?.join(" or ") ?? "nothing"} now.`, "bad-transition");
     await tx.updateTable("payouts").set({ state: input.state, rail_ref: input.reference, error: input.state === "failed" ? input.reference : null }).where("id", "=", p.id).execute();
     if (input.state === "settled") {
+      await sql`select pg_advisory_xact_lock(hashtext(${p.company_id}))`.execute(tx); // every debit of a company account takes the payout lock (24 L-20)
       await book(tx, `payout:${p.id}`, p.currency, [
         { account: ACCOUNT.company(p.company_id), companyId: p.company_id, amount: -BigInt(p.amount), kind: "payout" },
         { account: ACCOUNT.external(p.rail), amount: BigInt(p.amount), kind: "payout" },

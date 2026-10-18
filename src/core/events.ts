@@ -27,28 +27,30 @@ export async function writeEvent(t: Tx, actor: Who, e: EventInput, requestId: st
 }
 
 type Handler = (e: Emitted, t: Tx) => Promise<void>;
+type After = (e: Emitted) => Promise<void>;
+type Named<H> = { key: string; h: H };
 // Kept on globalThis: Next bundles instrumentation, routes and actions separately, and a registry that lives in one
 // module instance is empty in another (the week-2 journey found no hold listener in the server-action bundle).
-const g = globalThis as unknown as { __pantaraInTx?: Map<string, Handler[]>; __pantaraAfter?: Map<string, ((e: Emitted) => Promise<void>)[]> };
-const inTx: Map<string, Handler[]> = (g.__pantaraInTx ??= new Map());
-const afterCommit: Map<string, ((e: Emitted) => Promise<void>)[]> = (g.__pantaraAfter ??= new Map());
+const g = globalThis as unknown as { __pantaraInTxNamed?: Map<string, Named<Handler>[]>; __pantaraAfterNamed?: Map<string, Named<After>[]> };
+const inTx: Map<string, Named<Handler>[]> = (g.__pantaraInTxNamed ??= new Map());
+const afterCommit: Map<string, Named<After>[]> = (g.__pantaraAfterNamed ??= new Map());
 
-/** Runs inside the emitting transaction (e.g. score recompute, job room creation). */
-export function onEvent(name: string, h: Handler) {
-  const list = inTx.get(name) ?? [];
-  if (list.some((x) => x.toString() === h.toString())) return; // the same listener registered twice (HMR, two bundles) runs once
-  inTx.set(name, [...list, h]);
+/** One listener per (event, key): registering the same key again (HMR, a second bundle) replaces it in place, so an edited listener never
+ *  runs beside its old copy, and two different listeners with the same source text both run (24 L-23). Order is registration order. */
+function put<H>(m: Map<string, Named<H>[]>, name: string, key: string, h: H) {
+  const list = m.get(name) ?? [];
+  const at = list.findIndex((x) => x.key === key);
+  m.set(name, at < 0 ? [...list, { key, h }] : list.map((x, i) => (i === at ? { key, h } : x)));
 }
+
+/** Runs inside the emitting transaction (e.g. score recompute, job room creation). `key` names the listener, e.g. "money.ensureHold". */
+export function onEvent(name: string, key: string, h: Handler) { put(inTx, name, key, h); }
 
 /** Runs after the transaction committed (e.g. notifications, enqueue jobs). */
-export function afterEvent(name: string, h: (e: Emitted) => Promise<void>) {
-  const list = afterCommit.get(name) ?? [];
-  if (list.some((x) => x.toString() === h.toString())) return;
-  afterCommit.set(name, [...list, h]);
-}
+export function afterEvent(name: string, key: string, h: After) { put(afterCommit, name, key, h); }
 
 export async function dispatchInTx(e: Emitted, t: Tx) {
-  for (const h of inTx.get(e.name) ?? []) await h(e, t);
+  for (const { h } of inTx.get(e.name) ?? []) await h(e, t);
 }
 
 /** From outside an act (a background job, a listener): write the event, run its in-transaction listeners now and its
@@ -61,7 +63,7 @@ export async function emitEvent(t: Tx, actor: Who, e: EventInput): Promise<Emitt
 }
 
 export async function dispatchAfterCommit(e: Emitted) {
-  for (const h of afterCommit.get(e.name) ?? []) {
+  for (const { h } of afterCommit.get(e.name) ?? []) {
     try { await h(e); } catch (err) { console.error(`after-commit handler for ${e.name} failed`, err); }
   }
 }

@@ -3,7 +3,7 @@
 import { onEvent, emitEvent } from "@/core/events";
 import { activateNow } from "./acts/plans";
 
-onEvent("plan.payment_received", async (e, tx) => {
+onEvent("plan.payment_received", "premium.activate", async (e, tx) => {
   const d = e.data as { subscriptionId?: string; ref?: string };
   if (!d.subscriptionId) return;
   await activateNow(tx, d.subscriptionId, d.ref ?? null, (ev) => emitEvent(tx, null, ev), null);

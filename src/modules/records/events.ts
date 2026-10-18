@@ -8,17 +8,17 @@ async function forCompanies(e: Emitted, tx: Tx, ids: (string | null | undefined)
 }
 const d = (e: Emitted) => (e.data ?? {}) as Record<string, string | undefined>;
 
-onEvent("job.confirmed", (e, tx) => forCompanies(e, tx, [d(e).posterCompanyId, d(e).holderCompanyId]));
-onEvent("job.paid", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
-onEvent("job.handed_back", (e, tx) => forCompanies(e, tx, [d(e).holderCompanyId]));
-onEvent("dispute.decided", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
-onEvent("identity.passed", async (e, tx) => {
+onEvent("job.confirmed", "records.score", (e, tx) => forCompanies(e, tx, [d(e).posterCompanyId, d(e).holderCompanyId]));
+onEvent("job.paid", "records.score", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
+onEvent("job.handed_back", "records.score", (e, tx) => forCompanies(e, tx, [d(e).holderCompanyId]));
+onEvent("dispute.decided", "records.score", async (e, tx) => { const j = await tx.selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", e.subjectId).executeTakeFirst(); await forCompanies(e, tx, [j?.company_id, j?.holder_company_id]); });
+onEvent("identity.passed", "records.score", async (e, tx) => {
   const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
   await forCompanies(e, tx, ids);
 });
 // person.verified: a confirmed email is 8 points, and a new record otherwise read 0 / "not counted" until something else moved it
 for (const name of ["company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "record.changed", "person.profile_changed", "person.verified", "password.reset"]) {
-  onEvent(name, async (e, tx) => {
+  onEvent(name, "records.score", async (e, tx) => {
     const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
     await forCompanies(e, tx, ids);
   });

@@ -5,7 +5,7 @@ import { onEvent } from "@/core/events";
 import { notify } from "@/core/notify";
 import { uuidv7 } from "@/core/ids";
 
-onEvent("request.decided", async (e, tx) => {
+onEvent("request.decided", "jobs.inviteOfferer", async (e, tx) => {
   const d = e.data as { kind?: string; decision?: string; subjectType?: string; subjectId?: string; fromCompanyId?: string };
   if (d.kind !== "offer" || d.decision !== "accept" || d.subjectType !== "job" || !d.subjectId || !d.fromCompanyId) return;
   const job = await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "state", "holder_company_id"]).where("id", "=", d.subjectId).forUpdate().executeTakeFirst();

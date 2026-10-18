@@ -3,7 +3,7 @@ import { onEvent } from "@/core/events";
 import { notify } from "@/core/notify";
 import { mayWrite, unarchive } from "./acts/conversations";
 
-onEvent("settings.changed", async (e, tx) => {
+onEvent("settings.changed", "messages.releaseHeld", async (e, tx) => {
   const d = (e.data ?? {}) as { contact_rule?: string };
   if (!d.contact_rule) return;
   const companies = await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("role", "=", "owner").where("removed_at", "is", null).execute();
@@ -24,7 +24,7 @@ onEvent("settings.changed", async (e, tx) => {
 
 // a job between two companies opens the way for anything one held from the other: on acceptance for rules that
 // need a counterparty, on confirmation for "worked with" (the rule itself decides, through mayWrite)
-for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, async (e, tx) => {
+for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, "messages.releaseBetween", async (e, tx) => {
   const d = (e.data ?? {}) as { posterCompanyId?: string; holderCompanyId?: string };
   if (!d.posterCompanyId || !d.holderCompanyId) return;
   for (const [from, to] of [[d.posterCompanyId, d.holderCompanyId], [d.holderCompanyId, d.posterCompanyId]] as const) {

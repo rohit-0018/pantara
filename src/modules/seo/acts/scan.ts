@@ -15,7 +15,7 @@ export const scan = defineAct({
   name: "seo.scan",
   input: ScanInput,
   requires: "company",
-  rate: { gate: "support.ticket", subject: (_, a) => a.companyId ?? a.personId },
+  rate: { gate: "seo.scan", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const running = await tx.selectFrom("visibility_scans").select("id").where("company_id", "=", actor.companyId!).where("state", "in", ["queued", "running"]).executeTakeFirst();

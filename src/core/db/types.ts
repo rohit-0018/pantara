@@ -947,6 +947,7 @@ export interface SavedSearches {
   name: string;
   params: Generated<Json>;
   person_id: string;
+  seen_until: Timestamp | null;
 }
 
 export interface Schedules {

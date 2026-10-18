@@ -233,7 +233,7 @@ export const report = defineAct({
   name: "messages.report",
   input: ReportConversationInput,
   requires: "company",
-  rate: { gate: "support.ticket", subject: (_, a) => a.personId },
+  rate: { gate: "reports", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const { c } = await memberOf(tx, actor, input.conversationId);

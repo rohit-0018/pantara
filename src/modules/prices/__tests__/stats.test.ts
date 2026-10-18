@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { enqueue, runOnce } from "@/core/jobs";
-import "../jobs";
+import { ALERT_BATCH } from "../jobs";
 import { stats, jobsBehind, movement, alertsOf, viewsOf } from "../queries";
 import { saveView, setAlert, removeAlert } from "../acts/views";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -66,5 +66,24 @@ describe("prices", () => {
     expect(behind.jobs.map((j) => j.title)).not.toContain("Private work");
     const own = await jobsBehind("PR", { days: 30 }, poster);
     expect(own.jobs.map((j) => j.code)).toContain(code); expect(own.hidden).toBe(0);
+  });
+
+  it("evaluates alerts in batches through the queue cursor, each firing once (review 24 L-14)", async () => {
+    await db().insertInto("fields").values({ id: "PB", name: "Batch Field", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 9 }).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
+    for (const price of [10000, 20000, 30000]) {
+      const id = uuidv7(); const now = Date.now();
+      await db().insertInto("jobs").values({ id, code: `J-PB${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.id, holder_company_id: b.id, title: "x", field_id: "PB", price, currency: "EUR", state: "confirmed", posted_at: new Date(now - 72 * 3600_000), accepted_at: new Date(now - 48 * 3600_000), confirmed_at: new Date(now - 3600_000) }).execute();
+    }
+    const n = ALERT_BATCH + 3;
+    await db().insertInto("price_alerts").values(Array.from({ length: n }, () => ({ id: uuidv7(), company_id: a.id, person_id: p.id, field_id: "PB", currency: "EUR", direction: "above", threshold: 100 }))).execute();
+    const job = await enqueue("alerts.evaluate"); await runOnce(20_000, "t");
+    const row = await db().selectFrom("jobs_queue").select(["done_at", "payload"]).where("id", "=", job).executeTakeFirstOrThrow();
+    expect(row.done_at).not.toBeNull();
+    expect((row.payload as { _cursor?: unknown })._cursor).toBeTruthy();
+    const fired = () => db().selectFrom("notifications").select("id").where("person_id", "=", p.id).where("kind", "=", "price.alert").execute();
+    expect((await fired()).length).toBe(n);
+    await enqueue("alerts.evaluate"); await runOnce(20_000, "t");
+    expect((await fired()).length).toBe(n);
   });
 });

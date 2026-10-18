@@ -40,27 +40,27 @@ async function ensureHold(e: Emitted, tx: Tx) {
   await tellCompany(tx, job.company_id, { kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: `Fund it from the job page (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: `/jobs/${job.code}` }); // the job shows whether it is funded yet; /money#fund drops it once paid in (24 T-10)
 }
 
-onEvent("job.posted", ensureHold);
-onEvent("job.accepted", ensureHold);
-onEvent("job.edited", ensureHold);
+onEvent("job.posted", "money.ensureHold", ensureHold);
+onEvent("job.accepted", "money.ensureHold", ensureHold);
+onEvent("job.edited", "money.ensureHold", ensureHold);
 // a job handed on keeps its hold; the payee follows the new holder
-onEvent("job.handed_on", async (e, tx) => {
+onEvent("job.handed_on", "money.followHolder", async (e, tx) => {
   const job = await tx.selectFrom("jobs").select("holder_company_id").where("id", "=", e.subjectId).executeTakeFirstOrThrow();
   if (job.holder_company_id) await tx.updateTable("holds").set({ payee_company_id: job.holder_company_id }).where("job_id", "=", e.subjectId).where("state", "in", ["pending", "held"]).execute();
 });
 
-onEvent("job.confirmed", async (e, tx) => {
+onEvent("job.confirmed", "money.release", async (e, tx) => {
   const hold = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).executeTakeFirst();
   if (hold) await releaseIntent(tx, hold.id, emitWith(tx, e));
 });
 
 for (const name of ["job.handed_back", "job.withdrawn", "job.expired"]) {
-  onEvent(name, async (e, tx) => {
+  onEvent(name, "money.refund", async (e, tx) => {
     const hold = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).executeTakeFirst();
     if (hold) await refundIntent(tx, hold.id, emitWith(tx, e), ({ "job.handed_back": "the holder handed the job back", "job.withdrawn": "the poster withdrew the job", "job.expired": "the job expired with nobody holding it" } as Record<string, string>)[name] ?? name.replace("job.", "").replace(/_/g, " "));
   });
 }
 
-onEvent("job.disputed", async (e, tx) => {
+onEvent("job.disputed", "money.freeze", async (e, tx) => {
   await tx.updateTable("holds").set({ state: "frozen" }).where("job_id", "=", e.subjectId).where("state", "=", "held").execute();
 });

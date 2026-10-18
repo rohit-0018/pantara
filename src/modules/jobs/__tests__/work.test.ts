@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
-import "../jobs";
+import { SEARCH_BATCH } from "../jobs";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post, edit } from "../acts/post";
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "../acts/accept";
@@ -736,5 +736,31 @@ describe("C.md group C fixes (2026-10-17)", () => {
     expect(await codes({ currency: "GBP", sort: "price_asc" })).toEqual([gbp7.code, gbp11.code]);
     expect(await codes({ sort: "price_asc", preferCurrency: "GBP" })).toEqual([gbp7.code, gbp11.code, usd8.code]); // $800 never sits between £700 and £1,100
     expect(await codes({ sort: "price_desc", preferCurrency: "USD" })).toEqual([usd8.code, gbp11.code, gbp7.code]);
+  });
+});
+
+describe("saved searches at scale (review 24 L-14)", () => {
+  it("runs in batches through the queue cursor, and a search announces a posting once even when its clock-based mark is lost", async () => {
+    await fields();
+    const poster = await company(); const me = await company();
+    const tag = `zb${Date.now().toString(36)}`;
+    const s = shows(await saveSearch({ name: "Batched", params: { q: tag } }, { actor: me.actor }));
+    await db().insertInto("saved_searches").values(Array.from({ length: SEARCH_BATCH }, (_, i) => ({ id: crypto.randomUUID(), company_id: me.co.id, person_id: me.p.id, name: `filler ${i}`, params: JSON.stringify({ q: `${tag}none${i}` }), last_run_at: new Date(0) }))).execute();
+    await new Promise((r) => setTimeout(r, 20));
+    await posted(poster.actor, { title: `${tag} first` });
+    const job = await enqueue("searches.evaluate"); await runOnce(20_000, "test");
+    const row = await db().selectFrom("jobs_queue").select(["done_at", "payload"]).where("id", "=", job).executeTakeFirstOrThrow();
+    expect(row.done_at).not.toBeNull();
+    expect((row.payload as { _cursor?: unknown })._cursor).toBeTruthy(); // it took more than one step
+    expect((await db().selectFrom("saved_searches").select("id").where("person_id", "=", me.p.id).where("last_run_at", "<", new Date(Date.now() - 60_000)).execute()).length).toBe(0); // every one ran
+    expect((await notices(me.p.id)).filter((k) => k === "search.matched").length).toBe(1);
+    // the watermark is the newest posting told, not last_run_at: losing the clock mark tells nobody again
+    await db().updateTable("saved_searches").set({ last_run_at: new Date(0) }).where("id", "=", s.searchId).execute();
+    await enqueue("searches.evaluate"); await runOnce(20_000, "test");
+    expect((await notices(me.p.id)).filter((k) => k === "search.matched").length).toBe(1);
+    await new Promise((r) => setTimeout(r, 20));
+    await posted(poster.actor, { title: `${tag} second` });
+    await enqueue("searches.evaluate"); await runOnce(20_000, "test");
+    expect((await notices(me.p.id)).filter((k) => k === "search.matched").length).toBe(2);
   });
 });

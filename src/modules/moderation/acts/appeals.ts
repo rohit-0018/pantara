@@ -14,7 +14,7 @@ export const reportCompany = defineAct({
   name: "moderation.reportCompany",
   input: ReportCompanyInput,
   requires: "company",
-  rate: { gate: "support.ticket", subject: (_, a) => a.personId },
+  rate: { gate: "reports", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
@@ -33,7 +33,7 @@ export const appeal = defineAct({
   // (SPEC §A company record · 11, gap P1-8). So this act alone runs as "verified" and names its company: the one acted as, or a
   // suspended one the person is an owner or manager on. The company gate's other refusals (removed, closed) are kept here.
   requires: "verified",
-  rate: { gate: "support.ticket", subject: (_, a) => a.personId },
+  rate: { gate: "appeals", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     const companyId = input.companyId ?? actor.companyId;
     if (!companyId) throw new Refused("Pick a company first.", "no-company");

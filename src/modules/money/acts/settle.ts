@@ -11,11 +11,12 @@ import { emitEvent } from "@/core/events";
 import type { Tx } from "@/core/db/client";
 import { RecordRefInput, DecideDisputeInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
-import { tellCompany } from "./fund";
+import { tellCompany, lockJobOfHold } from "./fund";
 
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 
 async function lockHold(tx: Tx, holdId: string) {
+  await lockJobOfHold(tx, holdId); // job, then hold: the order job acts take them in, so a release and a job act never deadlock (24 L-15)
   const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.state as job_state", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
   if (!h) throw new Refused("No such hold.", "not-found");
   return h;
@@ -104,6 +105,10 @@ export const recordRelease = defineAct({
   requires: "operator",
   async run({ input, actor, tx }) {
     may(actor, "operator", null);
+    const was = await lockHold(tx, input.holdId);
+    // a second operator confirming the same release changes nothing and audits nothing; a different reference is refused (24 L-21)
+    if (was.rail_release_ref === input.reference) return did(`${was.code} release was already confirmed with reference ${input.reference}; nothing changed.`, { href: "/ops/money" });
+    if (was.rail_release_ref) throw new Refused(`Already confirmed with reference ${was.rail_release_ref}.`, "already-confirmed");
     const h = await finaliseRelease(tx, input.holdId, input.reference, actor.personId);
     await audit(tx, actor, "money.recordRelease", "hold", h.id, input.reference, { payeeMinor: h.payee_minor?.toString() });
     return did(`${h.code} release confirmed with reference ${input.reference}; it is in the holder's balance.`, { href: "/ops/money" });
@@ -116,6 +121,9 @@ export const recordRefund = defineAct({
   requires: "operator",
   async run({ input, actor, tx }) {
     may(actor, "operator", null);
+    const was = await lockHold(tx, input.holdId);
+    if (was.rail_release_ref === input.reference) return did(`${was.code} refund was already recorded with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // 24 L-21
+    if (was.rail_release_ref) throw new Refused(`Already recorded with reference ${was.rail_release_ref}.`, "already-confirmed");
     const h = await finaliseRefund(tx, input.holdId, input.reference);
     await audit(tx, actor, "money.recordRefund", "hold", h.id, input.reference, {});
     return did(`${h.code} refund recorded with reference ${input.reference}.`, { href: "/ops/money" });
