@@ -9,7 +9,7 @@ import { join } from "../acts/join";
 import { signIn, signInSecond, signInWithRecovery } from "../acts/sign-in";
 import { verifyEmail, resendCode, correctEmail } from "../acts/verify";
 import { requestReset, resetPassword } from "../acts/reset";
-import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
+import { endSession, endOtherSessions, switchCompany, signOut } from "../acts/sessions";
 import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
 import { socialLinksOf, recoveryCodesLeft } from "../queries";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "../acts/credentials";
@@ -362,6 +362,22 @@ describe("settings, terms, consent", () => {
     // later tests' members accepted the version they joined under: this material version must not outlive the test, in the table or the 30 s cache
     await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v2).execute();
     (await import("@/core/act")).forgetTermsCache();
+  });
+});
+
+describe("accounts.signOut (26 Q-24)", () => {
+  it("ends this session only, records why, and the token opens nothing afterwards; nobody signed in is told to sign in", async () => {
+    // @spec §Settings · 3; GUIDELINES §66
+    const a = await joined();
+    const second = await signIn({ email: a.email, password: PW, device: { ...device, ip: freshIp() } }, { actor: null });
+    const otherToken = (second.ok && second.shows && "sessionToken" in second.shows && second.shows.sessionToken) as string;
+    expect(await signOut({}, { actor: null })).toMatchObject({ ok: false, code: "nobody" });
+    expect(await signOut({}, { actor: a.actor })).toMatchObject({ ok: true, says: "Signed out.", href: "/welcome" });
+    const row = await db().selectFrom("sessions").select(["revoked_at", "revoked_reason"]).where("id", "=", a.actor.sessionId).executeTakeFirstOrThrow();
+    expect(row.revoked_at).not.toBeNull(); expect(row.revoked_reason).toBe("signed out");
+    expect(await actorForToken(a.token)).toBeNull();
+    expect(await actorForToken(otherToken)).not.toBeNull(); // the other device stays signed in
+    expect(await db().selectFrom("events").select("name").where("subject_id", "=", a.actor.sessionId).where("name", "=", "session.ended").execute()).toHaveLength(1);
   });
 });
 

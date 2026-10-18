@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { post, saveDraft, edit, withdraw, repost, saveTemplate, postFromTemplate, deleteTemplate } from "../acts/post";
+import { post, saveDraft, deleteDraft, edit, withdraw, repost, saveTemplate, postFromTemplate, deleteTemplate } from "../acts/post";
+import { saveSearch, deleteSearch } from "../acts/saved";
 import { invite } from "../acts/accept";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { market, jobByCode, historyOf, draftsOf, templatesOf } from "../queries";
@@ -255,3 +256,25 @@ describe("market", () => {
     expect((await jobByCode(codes[1]!, actor))?.viewerIsPoster).toBe(true);
   });
 });
+
+describe("discarding a draft and a saved search (26 Q-24)", () => {
+  it("each removes only the company's own row, says when it was already gone, and refuses a viewer", async () => {
+    // GUIDELINES §66: what it writes and each refusal
+    const { co, actor } = await poster(); const other = await poster();
+    const viewer = await actorFor(actor.personId, co.id, "viewer");
+    const d = shows(await saveDraft({ body: { title: "Half written" } }, { actor })) as { draftId: string };
+    expect(await deleteDraft({ draftId: d.draftId }, { actor: viewer })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await deleteDraft({ draftId: d.draftId }, { actor: other.actor })).toMatchObject({ ok: true, says: "That draft was already gone." }); // another company's id deletes nothing
+    expect(await draftsOf(co.id)).toHaveLength(1);
+    expect(await deleteDraft({ draftId: d.draftId }, { actor })).toMatchObject({ ok: true, says: "Draft discarded." });
+    expect(await draftsOf(co.id)).toHaveLength(0);
+    expect(await deleteDraft({ draftId: d.draftId }, { actor })).toMatchObject({ ok: true, says: "That draft was already gone." });
+    const sId = (shows(await saveSearch({ name: "Bridges", params: { q: "bridge" } }, { actor })) as { searchId: string }).searchId;
+    expect(await deleteSearch({ searchId: sId }, { actor: viewer })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await deleteSearch({ searchId: sId }, { actor: other.actor })).ok).toBe(true);
+    expect(await db().selectFrom("saved_searches").select("id").where("id", "=", sId).execute()).toHaveLength(1); // not theirs to remove
+    expect(await deleteSearch({ searchId: sId }, { actor })).toMatchObject({ ok: true, says: "Search removed." });
+    expect(await db().selectFrom("saved_searches").select("id").where("id", "=", sId).execute()).toHaveLength(0);
+  });
+});
+

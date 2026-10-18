@@ -10,7 +10,7 @@ import { storage } from "@/core/ports/storage";
 import "../events";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 import { uploadDocument, uploadImage, declareLicence, confirmLicence } from "../acts/documents";
-import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers } from "../acts/looks";
+import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers, unpinJob, unhideJob, attachPersonalProfile } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary } from "../queries";
 import { confirmerWords } from "../schema";
@@ -356,3 +356,30 @@ describe("images taken in (25 I-5)", () => {
     } finally { setSharpForTests(undefined); }
   });
 });
+
+describe("record looks: unpin, unhide, personal profiles (26 Q-24)", () => {
+  it("unpin and unhide remove only the company's own row and say so; personal profiles toggle; a viewer is refused each", async () => {
+    // @spec §How a record looks · 2, 3; GUIDELINES §66
+    await fields();
+    const poster = await company(); const me = await company(); const other = await company();
+    const j = await settle(poster, me);
+    const viewer = await actorFor(me.p.id, me.co.id, "viewer");
+    for (const o of [await unpinJob({ jobId: j.jobId }, { actor: viewer }), await unhideJob({ jobId: j.jobId }, { actor: viewer }), await attachPersonalProfile({ on: true }, { actor: viewer })])
+      expect(o).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await pinJob({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect(await unpinJob({ jobId: j.jobId }, { actor: other.actor })).toMatchObject({ ok: true }); // another company's unpin touches only its own rows
+    expect(await db().selectFrom("record_pins").select("job_id").where("company_id", "=", me.co.id).execute()).toHaveLength(1);
+    expect(await unpinJob({ jobId: j.jobId }, { actor: me.actor })).toMatchObject({ ok: true, says: "Unpinned." });
+    expect(await db().selectFrom("record_pins").select("job_id").where("company_id", "=", me.co.id).execute()).toHaveLength(0);
+    expect((await hideJob({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect(await unhideJob({ jobId: j.jobId }, { actor: me.actor })).toMatchObject({ ok: true, says: "Shown again." });
+    expect(await db().selectFrom("record_hidden_jobs").select("job_id").where("company_id", "=", me.co.id).execute()).toHaveLength(0);
+    expect(await attachPersonalProfile({ on: true }, { actor: me.actor })).toMatchObject({ ok: true, says: "Personal profiles are shown alongside the company record." });
+    expect((await db().selectFrom("companies").select("personal_profile_attached").where("id", "=", me.co.id).executeTakeFirstOrThrow()).personal_profile_attached).toBe(true);
+    expect(await attachPersonalProfile({ on: false }, { actor: me.actor })).toMatchObject({ ok: true, says: "Personal profiles are kept separate." });
+    expect((await db().selectFrom("companies").select("personal_profile_attached").where("id", "=", me.co.id).executeTakeFirstOrThrow()).personal_profile_attached).toBe(false);
+    const ev = await db().selectFrom("events").select("data").where("subject_id", "=", me.co.id).where("name", "=", "record.changed").execute();
+    expect(ev.map((e) => Object.keys(e.data as object)[0])).toEqual(expect.arrayContaining(["unpinned", "unhidden", "personalProfileAttached"]));
+  });
+});
+

@@ -16,7 +16,7 @@ export const takeReport = defineAct({
     may(actor, "operator", null);
     const r = await tx.selectFrom("reports").select(["id", "state"]).where("id", "=", input.reportId).forUpdate().executeTakeFirst();
     if (!r) throw new Refused("No such report.", "not-found");
-    if (r.state !== "open" && r.state !== "appealed") throw new Refused(`Already ${r.state}.`, "not-open");
+    if (r.state !== "open" && r.state !== "appealed") throw new Refused(`Already ${r.state.replaceAll("_", " ")}.`, "not-open"); // words, never the stored code
     await tx.updateTable("reports").set({ state: "in_review", owner_person_id: actor.personId }).where("id", "=", r.id).execute();
     await audit(tx, actor, "admin.takeReport", "report", r.id, null, {});
     return did("Yours to review.", { href: "/ops/reports" });

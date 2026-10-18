@@ -3,7 +3,7 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { typicalPrice, viewsOf } from "../queries";
 import { consensusDoor, priceBoard } from "../consensus-queries";
-import { saveView } from "../acts/views";
+import { saveView, deleteView } from "../acts/views";
 import { spOfView, statsOfView } from "../view-params";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -64,3 +64,19 @@ describe("the Prices view", () => {
     expect(statsOfView(v.params)).toMatchObject({ field: "FE", days: 90, sizeMin: 100000n, sizeMax: 250050n });
   });
 });
+
+describe("prices.deleteView (26 Q-24)", () => {
+  it("removes the company's own view, says when it was already gone, leaves another company's alone, and refuses a viewer", async () => {
+    // GUIDELINES §66: what it writes and each refusal
+    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
+    const q = await makePerson(); const other = await actorFor(q.id, (await makeCompany(q.id)).id, "owner");
+    const { viewId } = shows(await saveView({ name: "Front end", params: { field: "FE", days: "90" } }, { actor })) as { viewId: string };
+    expect(await deleteView({ viewId }, { actor: await actorFor(p.id, co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await deleteView({ viewId }, { actor: other })).toMatchObject({ ok: true, says: "That view was already gone." });
+    expect(await viewsOf(co.id)).toHaveLength(1);
+    expect(await deleteView({ viewId }, { actor })).toMatchObject({ ok: true, says: "View removed." });
+    expect(await viewsOf(co.id)).toHaveLength(0);
+    expect(await deleteView({ viewId }, { actor })).toMatchObject({ ok: true, says: "That view was already gone." });
+  });
+});
+

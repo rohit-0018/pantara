@@ -11,6 +11,7 @@ import { markFaultSeen, clearFault } from "../acts/faults";
 import { setMemberState } from "../acts/members";
 import { makeInviteLink, revokeInviteLink } from "../acts/invites";
 import { setPlatformText } from "../acts/settings";
+import { takeReport } from "../acts/reports";
 import { updateProfile } from "@/modules/accounts/acts/settings";
 import { faults, platformText, dbReachable, hostSettings, inviteLinks, auditLog, companyForOps, opsCounts, platformStatus } from "../queries";
 import { updateCompany } from "@/modules/companies/acts/company";
@@ -165,3 +166,22 @@ describe("invite links", () => {
     expect(note).not.toContain("s3cretPassw0rd");
   });
 });
+
+describe("admin.takeReport (26 Q-24)", () => {
+  it("an operator takes an open or appealed report into review, named as its owner and audited; a taken, unknown or member's take is refused", async () => {
+    // @spec §Administration · 5, 7; GUIDELINES §66
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const p = await makePerson(); const co = await makeCompany(p.id); const member = await actorFor(p.id, co.id, "owner");
+    const report = async (state = "open") => { const id = crypto.randomUUID(); await db().insertInto("reports").values({ id, kind: "company", subject_id: co.id, by_company_id: co.id, by_person_id: p.id, reason: "Looks off.", state }).execute(); return id; };
+    const r = await report();
+    expect(await takeReport({ reportId: r }, { actor: member })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await takeReport({ reportId: crypto.randomUUID() }, { actor: op })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await takeReport({ reportId: r }, { actor: op })).toMatchObject({ ok: true, says: "Yours to review." });
+    expect(await db().selectFrom("reports").select(["state", "owner_person_id"]).where("id", "=", r).executeTakeFirstOrThrow()).toEqual({ state: "in_review", owner_person_id: op.personId });
+    expect(await db().selectFrom("admin_actions").select(["actor_person_id"]).where("action", "=", "admin.takeReport").where("subject_id", "=", r).execute()).toEqual([{ actor_person_id: op.personId }]);
+    expect(await takeReport({ reportId: r }, { actor: op })).toMatchObject({ ok: false, code: "not-open", says: "Already in review." });
+    expect((await takeReport({ reportId: await report("appealed") }, { actor: op })).ok).toBe(true); // an appeal is taken the same way
+    expect(await takeReport({ reportId: await report("decided") }, { actor: op })).toMatchObject({ ok: false, code: "not-open" });
+  });
+});
+

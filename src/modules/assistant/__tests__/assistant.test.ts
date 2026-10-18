@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { setEngineForTests, metered } from "@/core/ports/engine";
 import { ask, statusLine, ASK_LIMITS } from "../acts/ask";
+import { askHelp } from "../acts/help";
 import { TOOLS, companyNamed } from "../tools";
 import { answerSystem, historyMessages } from "@/core/engine/claude";
 import { draftTerms } from "@/core/engine/draft";
@@ -92,6 +93,18 @@ describe("the assistant", () => {
     const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
     const refund = await db().selectFrom("credit_ledger").select("balance_after").where("engine_call_id", "=", r.callId).where("reason", "=", "refund:answer").executeTakeFirstOrThrow();
     expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
+  });
+
+  it("assistant.help answers from the screen guide for anyone signed in, with no company and no credit; an unknown screen is refused; a guest must sign in (26 Q-24)", async () => {
+    // @spec §The assistant · 10; GUIDELINES §66
+    const op = await actorFor((await makePerson({ operator: true })).id); // an operator, between companies
+    const before = await db().selectFrom("credit_ledger").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirstOrThrow();
+    const ok = await askHelp({ question: "What can I do here?", screen: "/market" }, { actor: op });
+    expect(ok).toMatchObject({ ok: true, shows: { href: "/market" } });
+    expect((await db().selectFrom("credit_ledger").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirstOrThrow()).n).toEqual(before.n); // no credits, nothing written
+    expect(await askHelp({ question: "what is the airspeed of a swallow", screen: null }, { actor: op })).toMatchObject({ ok: false, code: "no-screen" });
+    expect(await askHelp({ question: "?", screen: null }, { actor: op })).toMatchObject({ ok: false, code: "input" });
+    expect(await askHelp({ question: "What can I do here?", screen: "/market" }, { actor: null })).toMatchObject({ ok: false, code: "nobody" });
   });
 
   it("screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused", async () => {

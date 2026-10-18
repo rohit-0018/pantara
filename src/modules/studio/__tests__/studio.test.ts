@@ -4,7 +4,7 @@ import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type CutTemplate, type Registry } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
 import { parseDecomposition } from "@/core/engine/claude";
-import { decompose, savePlan, postPlan } from "../acts/plan";
+import { decompose, savePlan, postPlan, deletePlan } from "../acts/plan";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
@@ -226,3 +226,19 @@ describe("the Studio", () => {
     void uuidv7;
   });
 });
+
+describe("studio.deletePlan (26 Q-24)", () => {
+  it("discards a draft plan of the company's own; refuses a posted plan, another company's, and a viewer", async () => {
+    // GUIDELINES §66: what it writes and each refusal
+    const me = await seeded(); const other = await seeded();
+    const plan = async (state: string) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: me.co.id, person_id: me.p.id, objective: "Ship the bridge", state }).execute(); return id; };
+    const draft = await plan("draft"); const posted = await plan("posted");
+    expect(await deletePlan({ planId: draft }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await deletePlan({ planId: draft }, { actor: await actorFor(me.p.id, me.co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await deletePlan({ planId: posted }, { actor: me.actor })).toMatchObject({ ok: false, code: "posted" });
+    expect(await deletePlan({ planId: draft }, { actor: me.actor })).toMatchObject({ ok: true, says: "Plan discarded." });
+    expect((await db().selectFrom("studio_plans").select("id").where("company_id", "=", me.co.id).execute()).map((r) => r.id)).toEqual([posted]);
+    expect(await deletePlan({ planId: draft }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+});
+
