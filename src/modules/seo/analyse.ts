@@ -111,8 +111,9 @@ export function scanFailure(e: unknown): string {
   if ((e as { name?: string })?.name === "AbortError" || /abort|timeout|ETIMEDOUT/i.test(m + code)) return "The site did not answer within 10 seconds.";
   if (/CERT|SSL|TLS/.test(m + code)) return "The site's security certificate could not be trusted.";
   if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|refused|reset|unreachable/i.test(m + code)) return "The site could not be reached.";
-  return "Something went wrong while scanning.";
+  return SCAN_UNKNOWN;
 }
+export const SCAN_UNKNOWN = "Something went wrong while scanning.";
 
 const meta = (html: string, name: string) => new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']*)["']`, "i").exec(html)?.[1] ?? new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${name}["']`, "i").exec(html)?.[1] ?? null;
 

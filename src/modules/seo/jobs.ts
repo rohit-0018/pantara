@@ -6,7 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
-import { fetchSite, extract, checklist, propose, scanFailure } from "./analyse";
+import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } from "./analyse";
 
 registerJob("seo.scan", async (payload) => {
   const id = String(payload.scanId);
@@ -22,8 +22,10 @@ registerJob("seo.scan", async (payload) => {
     await tx((t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${findings.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" }));
   } catch (e) {
     // the member reads a sentence and a code to quote; the raw error is in the log and the fault (26 Q-3)
-    const code = await recordFault({ route: "job:seo.scan", message: `seo scan ${id} failed: ${String(e)}`, stack: e instanceof Error ? e.stack ?? null : null, personId: s.requested_by });
-    await db().updateTable("visibility_scans").set({ state: "failed", error: `${scanFailure(e)} Fault ${code}.`, done_at: new Date() }).where("id", "=", id).execute();
+    // a site that is down, private or misspelt is the member's answer, not the platform's fault: only an unexplained failure is recorded
+    const says = scanFailure(e);
+    const code = says === SCAN_UNKNOWN ? await recordFault({ route: "job:seo.scan", message: `seo scan ${id} failed: ${String(e)}`, stack: e instanceof Error ? e.stack ?? null : null, personId: s.requested_by }) : null;
+    await db().updateTable("visibility_scans").set({ state: "failed", error: code ? `${says} Fault ${code}.` : says, done_at: new Date() }).where("id", "=", id).execute();
     // a scan that fails costs nothing: the credits it took come back once, however often the job retries
     if (s.credits > 0) await tx(async (t) => {
       const reason = `refund:visibility:${id}`;

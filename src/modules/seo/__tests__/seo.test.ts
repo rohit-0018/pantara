@@ -53,9 +53,9 @@ describe("SEO & GEO", () => {
       await new Promise((r) => setTimeout(r, 100));
       const failed = (await scansOf(co.id)).find((x) => x.id === bad.scanId)!;
       expect(failed.state).toBe("failed");
-      expect(failed.error).toMatch(/^The site could not be reached\. Fault [A-Z0-9-]+\.$/); // a sentence and a code, never the raw error (26 Q-3)
+      expect(failed.error).toBe("The site could not be reached."); // a sentence, never the raw error; a site that is down is no platform fault, so no code (26 Q-3)
       expect(failed.error).not.toContain("connection refused");
-      expect((await db().selectFrom("faults").select("message").where("message", "like", `seo scan ${bad.scanId}%`).executeTakeFirstOrThrow()).message).toContain("connection refused");
+      expect(await db().selectFrom("faults").select("message").where("message", "like", `seo scan ${bad.scanId}%`).executeTakeFirst()).toBeUndefined(); // an unreachable site is not the platform's fault
       const refund = await db().selectFrom("credit_ledger").select("delta").where("reason", "=", `refund:visibility:${bad.scanId}`).execute();
       expect(refund.map((r) => r.delta)).toEqual([12]); // a failed scan costs nothing: the 12 come back
       // the refund's running balance is the ledger's sum, not the newest row's (26 Q-16)
