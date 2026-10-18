@@ -220,7 +220,7 @@ describe("held funds on the manual rail", () => {
     expect(t.n).toBe(0);
     expect(t.sample).not.toContain(split.code);
     expect((await stats({ field: "DZ" })).flatMap((r) => r.sample)).not.toContain(split.code);
-    expect((await jobsBehind("DZ")).map((j) => j.code)).not.toContain(split.code);
+    expect((await jobsBehind("DZ")).jobs.map((j) => j.code)).not.toContain(split.code);
 
     const refund = await disputed();
     expect((await decideDispute({ holdId: refund.hold.id, decision: "refund", reason: "SECRETREASON nothing delivered" }, { actor: op })).ok).toBe(true);
