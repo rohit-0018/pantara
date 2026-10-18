@@ -5,7 +5,15 @@ import { credentialByToken } from "@/modules/records/queries";
 import { credentialLines, CREDENTIAL_FOOT } from "@/modules/records/credential-lines";
 import { Room, Display, Lead, Meta, Pill } from "@/ui/prim";
 
-export const metadata = { title: "Credential" };
+/** The credential's own title for a shared link (P5-7): whose it is and whether it holds, read live like the page; never indexed, the token is the key. */
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const c = /^[A-Za-z0-9_-]{10,64}$/.test(token) ? await credentialByToken(token) : null;
+  if (!c) return { title: "Credential", robots: { index: false } };
+  const title = `${c.name} · ${c.status === "valid" ? "verified credential" : `credential ${c.status.replace("-", " ")}`}`;
+  const description = `A Pantara credential for ${c.name}, checked against the live record each time it is opened.`;
+  return { title, description, robots: { index: false }, openGraph: { title, description, siteName: "Pantara", type: "website" } };
+}
 
 // Checkable by somebody with no account (SPEC §A company record · 8, U4). The facts are read live from the record at the moment of checking.
 export default async function Credential({ params }: { params: Promise<{ token: string }> }) {

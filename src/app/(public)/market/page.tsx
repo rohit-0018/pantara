@@ -20,7 +20,7 @@ import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import Link from "next/link";
 import { readParams, fieldCode, dayEdge } from "@/core/params";
 
-export const metadata = { title: "Market" };
+export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; society?: string };
 
