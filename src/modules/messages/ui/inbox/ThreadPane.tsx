@@ -10,6 +10,7 @@ import type { thread } from "../../queries";
 import type { threadMarks } from "../../inbox-queries";
 import { clockOf } from "./since";
 import { threadHref, type ThreadKeep } from "../../thread-href";
+import { isSystemNote } from "../../schema";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
@@ -33,9 +34,9 @@ function Body({ text }: { text: string }) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
+export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
   // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
-  const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim())?.body ?? "";
+  const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim() && !isSystemNote(m.body))?.body ?? ""; // a person's words, never a cut's notice (24 T-8)
   const others = t.members.filter((m) => m.company_id !== me);
   const title = t.title ?? others.map((o) => o.name).join(", ");
   const lastMine = [...t.messages].reverse().find((m) => m.company_id === me && m.state !== "held");
@@ -115,7 +116,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: T
             <ActForm gate={gate()} action={toJobAction} submit="Post it" tone="dark" className="mt-3 grid md:grid-cols-2 gap-3">
               <input type="hidden" name="conversationId" value={t.id} />
               <Field label="Title"><Input name="title" required maxLength={160} /></Field>
-              <Field label="Field"><Select name="fieldId">{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+              <Field label="Field" hint={fields.some((f) => !f.open) ? "A field marked not open yet cannot be posted in until an operator opens it." : undefined}><Select name="fieldId" defaultValue={fields.find((f) => f.open)?.id}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select></Field>{/* as on Post work: a closed field is refused only after submit otherwise (24 T-6) */}
               <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
               <Field label="Currency"><Select name="currency" defaultValue="GBP">{["GBP", "EUR", "USD", "USDC"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>

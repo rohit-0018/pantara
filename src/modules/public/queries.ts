@@ -7,7 +7,7 @@ import { likeTerm } from "@/core/text";
 import { marketWhere } from "@/modules/jobs/queries";
 
 export async function fieldCatalogue() {
-  return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
+  return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep", "open"]).orderBy("position").execute(); // open: a form can mark a field not open for posting yet (24 T-6)
 }
 
 /** Public companies: listed, active, never demo unless asked. */
