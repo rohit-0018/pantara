@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { CURRENCIES } from "@/core/money";
+import { CURRENCIES, MAX_PRICE_MINOR } from "@/core/money";
+import { futureDate } from "@/modules/jobs/schema";
 
-const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
+const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v))
+  .refine((v) => v <= MAX_PRICE_MINOR, "The price can be at most 10,000,000."); // a row left at 0 is unpriced, refused at posting; the ceiling holds here (25 I-4)
 
 export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000), /** a written-up trade picked as it stands: cut from it, the same every time */ template: z.string().trim().max(80).optional() });
 export const PlanRow = z.object({
@@ -20,6 +22,6 @@ export const PlanRow = z.object({
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional() });
-export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: z.coerce.date().optional().nullable(),
+export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });
