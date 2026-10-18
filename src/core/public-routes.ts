@@ -49,6 +49,37 @@ export function isPublic(pathname: string): boolean {
   return false;
 }
 
+/** The first segment of every route that needs a session. An address under none of them and not public is not a page at all: it
+ *  renders Not found, signed out too, rather than a sign-in wall in front of nothing (26 V-19). A test holds this to src/app. */
+export const PRIVATE_SEGMENTS = ["assistant", "directory", "inbox", "jobs", "market", "money", "network", "notifications", "premium", "prices", "projects", "race", "record", "search", "seo", "settings", "societies", "studio", "wire", "with", "work", "ops", "api"] as const;
+
+/** Whether an address could be a private page: its first segment is one of PRIVATE_SEGMENTS. */
+export function isPrivate(pathname: string): boolean {
+  const first = pathname.split("/")[1] ?? "";
+  return (PRIVATE_SEGMENTS as readonly string[]).includes(first);
+}
+
 export const SESSION_COOKIE = "pantara.session";
 /** The private page a request asked for, set by the proxy on requests that carry a session cookie. */
 export const PATH_HEADER = "x-pantara-path";
+/** The address of every request, set by the proxy (never the caller's), so Not found can say what was not found (26 V-22). */
+export const URL_HEADER = "x-pantara-url";
+
+/** What an address asked for, in words, for Not found: "job J-ZZZZZZZ", "the record @no-such-handle" (26 V-22). */
+export function askedFor(pathname: string): { what: string; key: string | null } {
+  const [, a = "", b, c] = pathname.split("/").map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
+  const key = (v: string | undefined) => (v && v.length <= 60 ? v : null);
+  if (a === "jobs" && b && b !== "new") return { what: "job", key: key(b) };
+  if (a === "record" && b) return { what: c === "history" ? "record history for" : "record", key: key(b) && `@${b}` };
+  if (a === "money" && b === "invoices" && c) return { what: "invoice", key: key(c) };
+  if (a === "projects" && b) return { what: "project", key: key(b) };
+  if (a === "societies" && b) return { what: "society", key: key(b) };
+  if (a === "with" && b) return { what: "pair page with", key: key(b) && `@${b}` };
+  if (a === "c" && b) return { what: "credential", key: null };
+  if (a === "invite" && b) return { what: "invitation", key: null };
+  if (a === "wire" && b) return { what: "Wire post", key: null };
+  if ((a === "inbox" || a === "assistant") && b) return { what: "conversation", key: null };
+  if (a === "studio" && b) return { what: "Studio plan", key: null };
+  if (a === "ops" && b === "members" && c) return { what: "company", key: key(c) };
+  return { what: "page", key: null };
+}

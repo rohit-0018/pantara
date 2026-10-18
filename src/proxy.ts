@@ -1,7 +1,7 @@
 // The request gate: a redirect layer only, never the security boundary (design/03 §Request lifecycle). It also writes each response's
 // Content-Security-Policy, with a nonce made for that request alone (25 I-2).
 import { NextResponse, type NextRequest } from "next/server";
-import { isPublic, SESSION_COOKIE, PATH_HEADER } from "./core/public-routes";
+import { isPublic, isPrivate, SESSION_COOKIE, PATH_HEADER, URL_HEADER } from "./core/public-routes";
 import { isDevBuild as dev } from "./core/env";
 
 /** Scripts run only with this request's nonce, which Next reads from the request's CSP header and puts on every script it writes;
@@ -22,12 +22,13 @@ export function proxy(req: NextRequest) {
   const policy = contentSecurityPolicy(nonce);
   const forward = new Headers(req.headers);
   forward.set("content-security-policy", policy); // read by Next's renderer for the nonce, never sent on
+  forward.set(URL_HEADER, pathname); // Not found names what it did not find (26 V-22)
   const pass = () => {
     const res = NextResponse.next({ request: { headers: forward } });
     res.headers.set("Content-Security-Policy", policy);
     return res;
   };
-  if (isPublic(pathname)) return pass();
+  if (isPublic(pathname) || !isPrivate(pathname)) return pass(); // an unknown address is Not found, not a sign-in wall (26 V-19)
   if (req.cookies.get(SESSION_COOKIE)?.value) {
     // a cookie is not a session: it may have been ended elsewhere. The page's address goes along (set here, so never the caller's) for
     // the member template to send a stale cookie to sign in and back, rather than to "Not found" (design/22 A19)

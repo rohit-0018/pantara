@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { NextRequest } from "next/server";
+import { readdirSync } from "node:fs";
 import { proxy, contentSecurityPolicy } from "@/proxy";
+import { isPublic, isPrivate, askedFor } from "@/core/public-routes";
 
 describe("the request gate", () => {
   it("sends a private address with no cookie to sign in, and passes the page's own address along with a cookie (design/22 A19)", () => {
@@ -9,6 +11,28 @@ describe("the request gate", () => {
     const on = proxy(new NextRequest("http://localhost/money?tab=payouts&_rsc=1x2", { headers: { cookie: "pantara.session=stale", "x-pantara-path": "/forged" } }));
     expect(on.headers.get("location")).toBeNull();
     expect(on.headers.get("x-middleware-request-x-pantara-path")).toBe("/money?tab=payouts"); // set by the gate, never the caller's
+  });
+});
+
+describe("an address that is no page (26 V-19)", () => {
+  it("passes through to Not found signed out instead of sending a stranger to sign in; a private page still goes to sign in", () => {
+    for (const path of ["/nope-nope", "/welcomex", "/jobz/J-PRAAACT"]) expect(proxy(new NextRequest(`http://localhost${path}`)).headers.get("location")).toBeNull();
+    expect(proxy(new NextRequest("http://localhost/settings")).headers.get("location")).toBe("http://localhost/enter?to=%2Fsettings");
+    expect(proxy(new NextRequest("http://localhost/jobs/new")).headers.get("location")).toBe("http://localhost/enter?to=%2Fjobs%2Fnew");
+    expect(proxy(new NextRequest("http://localhost/ops/faults")).headers.get("location")).toBe("http://localhost/enter?to=%2Fops%2Ffaults");
+  });
+
+  it("tells Not found what was asked for, from the address the gate stamps on every request (26 V-22)", () => {
+    expect(proxy(new NextRequest("http://localhost/jobs/J-ZZZZZZZ", { headers: { "x-pantara-url": "/forged" } })).headers.get("x-middleware-request-x-pantara-url")).toBe("/jobs/J-ZZZZZZZ");
+    expect(askedFor("/jobs/J-ZZZZZZZ")).toEqual({ what: "job", key: "J-ZZZZZZZ" });
+    expect(askedFor("/record/no-such-handle-zz/history")).toEqual({ what: "record history for", key: "@no-such-handle-zz" });
+    expect(askedFor("/money/invoices/INV-9999-99999")).toEqual({ what: "invoice", key: "INV-9999-99999" });
+    expect(askedFor("/nope-nope")).toEqual({ what: "page", key: null });
+  });
+
+  it("every route folder in src/app is public or private, so no real page is ever treated as unknown", () => {
+    const dirs = ["(member)", "(operator)", "(public)"].flatMap((g) => readdirSync(`src/app/${g}`, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name));
+    for (const d of [...dirs, "api", "f"]) expect(isPublic(`/${d}`) || isPrivate(`/${d}`) || isPublic(`/${d}/x`), d).toBe(true);
   });
 });
 
