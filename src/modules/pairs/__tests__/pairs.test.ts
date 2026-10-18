@@ -63,7 +63,7 @@ describe("the pair page opened to others", () => {
 
 describe("the concentration warning (26 C-19)", () => {
   it("is said of the side it is true for: both sides, one side by name, or nothing", () => {
-    expect(concentrationWords({ mine: 0.17, theirs: 1 }, "Kestrel Audits", "R26 Works", true)).toBe("Most of R26 Works's confirmed work is with you; you work with others too.");
+    expect(concentrationWords({ mine: 0.17, theirs: 1 }, "Kestrel Audits", "R26 Works", true)).toBe("Most of R26 Works' confirmed work is with you; you work with others too.");
     expect(concentrationWords({ mine: 0.17, theirs: 1 }, "Kestrel Audits", "R26 Works", true)).not.toContain("each other");
     expect(concentrationWords({ mine: 0.8, theirs: 0.1 }, "A", "B", false)).toBe("Most of A's confirmed work is with B; B works with others too.");
     expect(concentrationWords({ mine: 0.7, theirs: 0.9 }, "A", "B", false)).toBe("The two trade mostly with each other and little else.");
