@@ -1,6 +1,7 @@
 // What a page reads from its address. Anybody can type a query string, so nothing in it reaches a query unread (G.md D2: `?q=%00`
 // on /market threw "invalid byte sequence for encoding UTF8: 0x00" and paged an operator, on demand, for any guest).
 import { wallToInstant } from "./when";
+import { CURRENCIES } from "./money";
 
 /** Postgres text cannot hold a NUL byte and no control character means anything in an address, so they are dropped, as the act
  *  pipeline drops NUL from input (core/act.ts noNul). A repeated key (`?q=a&q=b`) arrives as an array: the first one counts. An
@@ -55,4 +56,10 @@ export function dayEdge(v: string | undefined, timeZone: string, edge: "start" |
 /** A row id, or nothing: Postgres refuses anything else compared with a uuid column. */
 export function uuid(v: string | undefined): string | undefined {
   return v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : undefined;
+}
+
+/** A currency the post form takes (`?currency=USD` from a carried price, 27 S-12), or nothing. */
+export function postCurrency(v: string | undefined): (typeof CURRENCIES)[number] | undefined {
+  const c = v?.toUpperCase();
+  return (CURRENCIES as readonly string[]).includes(c ?? "") ? (c as (typeof CURRENCIES)[number]) : undefined;
 }

@@ -35,7 +35,7 @@ export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFo
               </div>
               <div className="text-[12px] text-ink-3 self-end">{<>sample: {r.sample.slice(0, 3).map((c) => <span key={c}><Link href={`/jobs/${c}`} className="font-mono text-[12px] hover:underline whitespace-nowrap">{c}</Link> </span>)}<Link className="underline" href={hrefFor(r.fieldId)}>open the jobs</Link></>}</div>
             </div>
-            {member && r.p50 !== null && <Link className="text-[12.5px] font-semibold underline justify-self-start" href={`/jobs/new?price=${toDecimalString(r.p50)}&field=${r.fieldId}`}>Carry {m!.symbol}{m!.figure}{m!.unit} into a job</Link>}
+            {member && r.p50 !== null && <Link className="text-[12.5px] font-semibold underline justify-self-start" href={`/jobs/new?price=${toDecimalString(r.p50)}&field=${r.fieldId}&currency=${r.currency}` /* the figure's currency travels with it (27 S-12) */}>Carry {m!.symbol}{m!.figure}{m!.unit} into a job</Link>}
           </article>
         );
       })}

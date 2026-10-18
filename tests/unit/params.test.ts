@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clean, readParams, fieldCode, num, date, uuid, dayEdge } from "@/core/params";
+import { clean, readParams, fieldCode, num, date, uuid, dayEdge, postCurrency } from "@/core/params";
 
 describe("reading a page's address", () => {
   it("drops NUL and control characters, takes the first of a repeated key and treats empty as absent", async () => {
@@ -36,5 +36,12 @@ describe("reading a page's address", () => {
     expect(dayEdge("2026-10-17", "Asia/Kolkata", "start")!.toISOString()).toBe("2026-10-16T18:30:00.000Z");
     expect(dayEdge(undefined, "UTC", "end")).toBeUndefined();
     expect(dayEdge("junk", "UTC", "end")).toBeUndefined();
+  });
+
+  it("a carried price's currency is read only when the post form takes it (27 S-12)", () => {
+    expect(postCurrency("USD")).toBe("USD");
+    expect(postCurrency("usdc")).toBe("USDC");
+    expect(postCurrency("CHF")).toBeUndefined();
+    expect(postCurrency(undefined)).toBeUndefined();
   });
 });

@@ -13,12 +13,13 @@ import { Display, Lead, Button } from "@/ui/prim";
 import { PRoom } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { postAction } from "@/app/_actions/jobs";
-import { readParams, uuid } from "@/core/params";
+import { readParams, uuid, postCurrency } from "@/core/params";
 import { toDecimalString } from "@/core/money";
+import { currenciesOn } from "@/core/rail-words";
 
 export const metadata = { title: "Post a job" };
 
-export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string; society?: string; invite?: string }> }) {
+export default async function NewJob({ searchParams }: { searchParams: Promise<{ draft?: string; template?: string; price?: string; field?: string; currency?: string; society?: string; invite?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/jobs/new");
@@ -29,7 +30,9 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   const draft = uuid(sp.draft) ? await draftById(sp.draft!, actor.companyId) : null;
   const template = sp.template ? templates.find((t) => t.id === sp.template) : null;
   const values = safeValues(draft?.body ?? template?.body ?? {}) as FormValues;
-  if (sp.price && !values.price) values.price = sp.price;
+  // a carried price keeps its currency: a USD median is not £650. One in a currency the form does not take is not carried at all (27 S-12)
+  const carried = postCurrency(sp.currency);
+  if (sp.price && !values.price && (!sp.currency || (carried && currenciesOn().includes(carried)))) { values.price = sp.price; if (carried) values.currency = carried; }
   if (sp.field && !values.fieldId) values.fieldId = sp.field;
   if (!values.currency) values.currency = actor.settings.currency; // the member's currency, from settings, unless the draft or template says otherwise
   if (sp.society && rooms.some((r) => r.id === sp.society)) { values.visibility = "society"; values.societyId = sp.society; }
