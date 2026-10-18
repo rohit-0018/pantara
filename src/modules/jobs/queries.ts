@@ -408,6 +408,12 @@ export function acceptVerdict(actor: Actor, job: { company_id: string; field_id:
 export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }): Promise<AcceptGate> {
   return acceptVerdict(actor, job, await trustOf(db(), actor.personId, actor.companyId));
 }
+/** The accept gate for several jobs on one read of the member's trust: the same for every one of them (25 F-14). */
+export async function acceptGatesFor<J extends { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }>(actor: Actor, jobs: J[]): Promise<AcceptGate[]> {
+  if (!jobs.length) return [];
+  const t = await trustOf(db(), actor.personId, actor.companyId);
+  return jobs.map((j) => acceptVerdict(actor, j, t));
+}
 
 /** What the situation sentence on a job page needs beyond the job: its re-post, who disputed it. */
 export async function situationFacts(jobId: string) {

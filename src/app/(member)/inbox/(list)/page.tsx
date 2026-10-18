@@ -7,7 +7,7 @@ import { allowed, sayOnce } from "@/core/authz";
 import { unreadMessages, roomCount, conversationsPage, searchMessages } from "@/modules/messages/queries";
 import { waitingOn, openBetween, reachOf, REQUEST_PAGE_KINDS } from "@/modules/messages/inbox-queries";
 import { companyByHandle } from "@/modules/companies/queries";
-import { acceptGateFor } from "@/modules/jobs/queries";
+import { acceptGatesFor } from "@/modules/jobs/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { Empty } from "@/ui/proto";
 import { InboxHead } from "@/modules/messages/ui/inbox/InboxHead";
@@ -32,7 +32,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const rows = kind ? all.filter((c) => c.kind === kind) : all;
   const [between, acceptGates] = await Promise.all([
     openBetween(me, waiting.flatMap((w) => (w.from ? [w.from.id] : []))),
-    Promise.all(waiting.flatMap((w) => (w.kind === "invitation" ? [acceptGateFor(actor, w.job).then((g) => [w.id, g] as const)] : []))).then((p) => new Map(p)),
+    (async () => { const inv = waiting.flatMap((w) => (w.kind === "invitation" ? [w] : [])); const g = await acceptGatesFor(actor, inv.map((w) => w.job)); return new Map(inv.map((w, i) => [w.id, g[i]!])); })(), // one trust read for all (25 F-14)
   ]);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -40,11 +40,11 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   // eslint-disable-next-line react-hooks/purity -- the ages are a snapshot of the moment the page was rendered
   const now = Date.now();
   const oldest = waiting.length ? since(waiting[0]!.at, now) : null;
-  const requests = waiting.filter((w) => REQUEST_PAGE_KINDS.has(w.kind)).length; // what /inbox/requests lists
+  const requests = waiting.filter((w) => REQUEST_PAGE_KINDS.has(w.kind)).length + Object.entries(waiting.more).reduce((t, [k, v]) => t + (REQUEST_PAGE_KINDS.has(k as never) ? v : 0), 0); // what /inbox/requests lists, shown or not
   const writing = target && target.company.id !== me ? target.company : null;
   return (
     <div className="grid gap-7 pt-2 min-w-0">
-      <InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.length} requests={requests} unread={unread} rooms={rooms} archived={archived} />
+      <InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.total} requests={requests} unread={unread} rooms={rooms} archived={archived} />
       {/* a conversation could only be started from a company's record; this is the inbox's own door to a new one (walkthrough 2026-10-17) */}
       <details className="rounded-[20px] bg-surface px-5 py-3" open={!!sp.with && !writing}>
         <summary className="cursor-pointer font-semibold text-[14px]">New message</summary>

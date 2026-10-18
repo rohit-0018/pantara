@@ -6,7 +6,7 @@ import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { societyInvitesFor } from "@/modules/societies/queries";
 import { requestsFor, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
-import { acceptGateFor } from "@/modules/jobs/queries";
+import { acceptGatesFor } from "@/modules/jobs/queries";
 import { waitingOn } from "@/modules/messages/inbox-queries";
 import { Pill, ButtonLink } from "@/ui/prim";
 import { PRoom, Money } from "@/ui/proto";
@@ -39,10 +39,11 @@ export default async function Requests() {
   if (!actor) redirect("/enter?to=/inbox/requests");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const [societyInvites, invitations, jobAsks] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId)]);
+  const [societyInvites, invitations, jobAsks] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200)]); // this page lists every hand-on and counter-offer the inbox counts
   // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
   const handOns = jobAsks.flatMap((w) => (w.kind === "hand_on" ? [w] : [])); const counters = jobAsks.flatMap((w) => (w.kind === "counter_offer" ? [w] : []));
-  const acceptGates = new Map(await Promise.all(invitations.map(async (i) => [i.id, await acceptGateFor(actor, i)] as const)));
+  const gates = await acceptGatesFor(actor, invitations); // one trust read for every invitation (25 F-14)
+  const acceptGates = new Map(invitations.map((i, n) => [i.id, gates[n]!]));
   const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));
   const open = rows.filter((r) => r.state === "open");
   const tz = actor.settings;
