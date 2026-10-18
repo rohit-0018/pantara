@@ -89,7 +89,7 @@ export const decideAppeal = defineAct({
     }
     await audit(tx, actor, "admin.decideAppeal", "appeal", a.id, input.reason, { decision: input.decision, reportId: a.report_id });
     const ev = await emit({ name: "appeal.decided", subjectType: "appeal", subjectId: a.id, data: { decision: input.decision } });
-    await notify(tx, { personId: a.by_person_id, companyId: a.company_id, category: "system", kind: "appeal.decided", title: `Your appeal was ${input.decision}`, body: input.reason, href: `/help#${shortRef("AP", a.id)}`, eventId: ev.id });
+    await notify(tx, { personId: a.by_person_id, companyId: a.company_id, category: "system", kind: "appeal.decided", title: `Your appeal was ${input.decision}`, body: input.reason, href: `/help?for=${a.company_id}#${shortRef("AP", a.id)}` /* Help opens that company's cases even while the session acts as another (24 T-4) */, eventId: ev.id });
     return did(lifted ? `Appeal upheld; ${lifted} is active again and they are told why.` : `Appeal ${input.decision}; they are told why.`, { href: "/ops/reports" });
   },
 });
