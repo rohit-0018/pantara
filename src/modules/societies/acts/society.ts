@@ -12,6 +12,7 @@ import { underCap } from "@/core/plans";
 import { fmtDate } from "@/core/when";
 import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, RemoveInput, PostInput, InviteIdInput } from "../schema";
 import { isRunner, RUNNER_ROLES } from "../roles";
+import { LIVE_STATES } from "../events";
 
 const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === "society_last_owner" || String((e as { message?: string }).message ?? e).includes("at least one owner");
 // a vote door left unset asks for one vote: a new room has one member, and more votes than members could never be reached (walkthrough 22 F, C-8)
@@ -94,6 +95,13 @@ export const apply = defineAct({
     if (member) throw new Refused("You are already in this room.", "already-member");
     const waiting = await tx.selectFrom("society_applications").select("id").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("state", "=", "waiting").executeTakeFirst();
     if (waiting) throw new Refused("Your application is in the queue.", "already-waiting");
+    // a runner's re-admit is the room's yes already: accepting it puts the company straight in, whatever the door (28 K-7)
+    const back = await tx.selectFrom("society_invites").select("id").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("state", "=", "sent").where("readmit", "=", true).executeTakeFirst();
+    if (back) {
+      await admit(tx, s, actor.companyId!, null, null, actor.personId);
+      await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: actor.companyId, readmitted: true } });
+      return did(`You are back in ${s.name}.`, { href: `/societies/${s.slug}` });
+    }
     const verdict = await evaluateDoor(tx, s.door_kind, actor.companyId!, s.id, s.door_params as Record<string, unknown>);
     if (!verdict.clears) throw new Refused(`${verdict.says} ${verdict.wouldPass}`.trim(), "door");
     const id = uuidv7();
@@ -189,18 +197,24 @@ export const removeMember = defineAct({
   },
 });
 
-/** A runner lets a removed company back in (25 T-1): it is a member again at once, and told. */
+/** A runner lets a removed company back in (25 T-1). It is an invitation the company accepts from the room's page, which puts it straight in
+ *  whatever the door: a company is never made a member of a room, or put back in its conversation, without saying yes; and only a live
+ *  company can be asked, as for any invitation (28 K-7). */
 export const readmit = defineAct({
   name: "societies.readmit",
   input: MemberInput,
   requires: "company",
+  rate: { gate: "invites", subject: (_, a) => a.companyId! },
   async run({ input, actor, tx, emit }) {
     const { s } = await runs(tx, actor, input.societyId);
     const seat = await tx.selectFrom("society_members").select(["removed_at"]).where("society_id", "=", s.id).where("company_id", "=", input.companyId).executeTakeFirst();
     if (!seat?.removed_at) throw new Refused("That company was not removed from this room; it can apply at the door.", "not-removed");
-    await admit(tx, s, input.companyId, actor.personId, null);
-    await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, by: actor.personId, readmitted: true } });
-    return did(`Let back in. They are a member again and are told; removed on ${fmtDate(seat.removed_at)}.`, { href: `/societies/${s.slug}` });
+    const target = await tx.selectFrom("companies").select(["name", "state"]).where("id", "=", input.companyId).executeTakeFirstOrThrow();
+    if (!(LIVE_STATES as readonly string[]).includes(target.state)) throw new Refused(`${target.name} is ${target.state}; it cannot be let back in now.`, "not-active");
+    await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId, readmit: true }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, readmit: true, decided_by: null, decided_at: null })).execute();
+    await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, readmit: true } });
+    await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.invited", title: `${s.name} lets you back in`, body: "A runner lifted your removal. Join from the room's page and you are in; or decline the invitation.", href: `/societies/${s.slug}`, names: [s.name] });
+    return did(`Invited back; removed on ${fmtDate(seat.removed_at)}. They are a member again once they accept.`, { href: `/societies/${s.slug}` });
   },
 });
 
@@ -252,7 +266,7 @@ export const inviteCompany = defineAct({
     const target = await tx.selectFrom("companies").select("state").where("id", "=", input.companyId).executeTakeFirst();
     if (!target) throw new Refused("No such company.", "not-found");
     if (target.state !== "active") throw new Refused(`That company is ${target.state}; it cannot be invited now.`, "not-active");
-    await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId })).execute();
+    await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ readmit: sql<boolean>`society_invites.state = 'sent' and society_invites.readmit`, state: "sent", invited_by: actor.personId })).execute(); // a re-admit still open stays one (28 K-7)
     await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId } });
     await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.invited", title: `${s.name} invites you`, body: s.purpose.slice(0, 160), href: `/societies/${s.slug}` });
     return did("Invited; they can apply and the door lets them through to the queue.", { href: `/societies/${s.slug}` });

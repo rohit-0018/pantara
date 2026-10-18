@@ -37,7 +37,8 @@ const evaluators: Record<string, Evaluator> = {
 async function removedFrom(q: Kysely<DB>, companyId: string, societyId: string): Promise<DoorVerdict | null> {
   const seat = await q.selectFrom("society_members").select(["removed_at", "removed_reason"]).where("society_id", "=", societyId).where("company_id", "=", companyId).where("left_at", "is not", null).where("removed_at", "is not", null).executeTakeFirst();
   if (!seat) return null;
-  const inv = await q.selectFrom("society_invites").select("id").where("society_id", "=", societyId).where("company_id", "=", companyId).where("state", "=", "sent").executeTakeFirst();
+  const inv = await q.selectFrom("society_invites").select(["id", "readmit"]).where("society_id", "=", societyId).where("company_id", "=", companyId).where("state", "=", "sent").executeTakeFirst();
+  if (inv?.readmit) return { clears: true, auto: true, says: "A runner let you back in.", wouldPass: "" }; // their yes puts them straight in (28 K-7)
   if (inv) return null; // a runner invited them back: the door judges them as anybody else
   const why = seat.removed_reason ? `: ${seat.removed_reason.replace(/[.!?\s]+$/, "")}` : "";
   return { clears: false, auto: false, removed: true, says: `A runner removed you from this room${why}.`, wouldPass: "Only a runner can let you back in: ask one of them for an invitation." };

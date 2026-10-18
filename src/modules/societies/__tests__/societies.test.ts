@@ -275,8 +275,18 @@ describe("societies", () => {
     shows(await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "Second time." }, { actor: owner.actor }));
     expect(await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: kicked.actor })).toMatchObject({ ok: false, code: "not-runner" });
     expect(await readmit({ societyId: room.societyId, companyId: waiter.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-removed" });
+    // the re-admit is an invitation: nothing changes until the company says yes, which puts it straight in (28 K-7)
     expect((await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await societyBySlug(slug, kicked.actor))!.me).toBeNull();
+    expect((await societies(kicked.actor)).rows.find((r) => r.slug === slug)!.verdict).toMatchObject({ clears: true, auto: true });
+    expect((await db().selectFrom("notifications").select("title").where("person_id", "=", kicked.p.id).where("kind", "=", "society.invited").orderBy("created_at", "desc").executeTakeFirstOrThrow()).title).toContain("lets you back in");
+    expect((await apply({ societyId: room.societyId }, { actor: kicked.actor })).says).toContain("You are back in");
     expect((await societyBySlug(slug, kicked.actor))!.me).toBe("member");
+    // a company that is no longer live cannot be let back in
+    shows(await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "Third time." }, { actor: owner.actor }));
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", kicked.co.id).execute();
+    expect(await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-active" });
+    await db().updateTable("companies").set({ state: "active" }).where("id", "=", kicked.co.id).execute();
     // T-2: an application waiting in a vote room is said on the directory card, not offered again
     const vslug = `vq-${crypto.randomUUID().slice(0, 8)}`;
     const vroom = shows(await create({ slug: vslug, name: "Vote queue", purpose: "A vote room to test the waiting card.", door: { kind: "vote", threshold: 2 } }, { actor: (await company("Voter")).actor }));

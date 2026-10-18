@@ -33,11 +33,11 @@ export function Roster({ s, gate, me, tz }: { s: SocietyRoom; gate: Gate; me: st
       ))}</ul>
       {s.runner && s.removed.length > 0 && (
         <div className="rounded-[20px] bg-surface p-5 grid gap-2.5">
-          <H sub="They stay out until a runner lets them back in, or invites them.">Removed · {s.removed.length}</H>
+          <H sub="They stay out until a runner invites them back; they are in again once they accept.">Removed · {s.removed.length}</H>
           {s.removed.map((r) => (
             <div key={r.company_id} className="rounded-[14px] bg-sunk p-3 grid gap-1.5 text-[13px]">
               <span><Link className="font-semibold underline" href={`/record/${r.handle}`}>{r.name}</Link>{r.removed_at && <> · removed {fmtDate(r.removed_at, tz)}</>}{r.removed_reason && <> · {r.removed_reason}</>}</span>
-              <ActForm gate={gate} action={A.readmitSocietyMemberAction} submit="Let them back in" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={r.company_id} /></ActForm>
+              <ActForm gate={gate} action={A.readmitSocietyMemberAction} submit="Invite them back in" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={r.company_id} /></ActForm>
             </div>
           ))}
         </div>
