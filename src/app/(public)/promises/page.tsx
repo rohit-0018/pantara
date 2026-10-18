@@ -5,6 +5,8 @@ import { Room, Display, Lead, Meta } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { ActForm } from "@/ui/ActForm";
 import { acceptTermsAction } from "@/app/_actions/settings";
+import { cardOn } from "@/core/rail-words";
+import { custodyGeneral } from "@/modules/jobs/ui/job/parts";
 
 export const metadata = { title: "Terms", description: "What Pantara promises its members, and the terms every account accepts.", openGraph: { title: "Terms · Pantara", description: "What Pantara promises its members, and the terms every account accepts.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -40,6 +42,13 @@ export default async function Promises() {
           </ActForm>
         )}
         <div className="mt-4"><Md body={terms.body_md} /></div>
+        {/* the draft's Money section describes the regulated holder that replaces the manual rail; until then the job pages' words are the
+            true ones, said here beside it rather than by rewriting the draft before counsel reads it (26 C-13; DEVIATIONS 2026-10-17) */}
+        {terms.version.includes("draft") && (
+          <div className="mt-4 rounded-[14px] bg-sunk px-4 py-3 text-[13.5px] leading-[1.5] text-ink-2">
+            <b className="text-ink">How held money sits today.</b> {custodyGeneral("GBP", cardOn())} Held USDC sits at Pantara&apos;s treasury address. The Money section above describes the regulated provider that takes this over; counsel is reviewing it before launch.
+          </div>
+        )}
       </Room>
       {policy && (
         <Room tone="sunk">
