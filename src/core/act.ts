@@ -14,6 +14,7 @@ import { deliverQueued } from "./ports/mailer";
 import { takeOp } from "./op";
 import { cleanText } from "./text";
 import { termsNow, forgetTerms } from "./terms";
+import { DEFAULT_FMT } from "./when";
 
 export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
 /** `field`: the form field the refusal is about ("price", "criteria.1"), so the form can mark and focus it (25 X-4). */
@@ -45,7 +46,7 @@ export type CallOpts = { actor?: Actor | null; requestId?: string; opId?: string
 export const GUEST: Actor = {
   personId: "", email: "", personName: null, verified: false, operator: false, sessionId: "",
   companyId: null, companyHandle: null, companyName: null, companyState: null, companyStateReason: null, role: null,
-  settings: { timezone: "Europe/London", currency: "GBP", dateFormat: "dd MMM yyyy" }, termsAcceptedVersionId: null,
+  settings: { ...DEFAULT_FMT, currency: "GBP" }, termsAcceptedVersionId: null,
 };
 
 export function did<S>(says: string, extra: { href?: string; shows?: S } = {}): Did<S> {

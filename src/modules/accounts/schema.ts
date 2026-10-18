@@ -1,6 +1,7 @@
 // Input schemas and length ceilings for the accounts module (SPEC §Security · U5).
 import { z } from "zod";
 import { CURRENCIES } from "@/core/money";
+import { DATE_FORMATS } from "@/core/when";
 
 export const email = z.string().trim().toLowerCase().email().max(254);
 export const password = z.string().min(12, "Use at least 12 characters.").max(200);
@@ -38,7 +39,7 @@ export const EndSessionInput = z.object({ sessionId: z.string().uuid() });
 export const SettingsInput = z.object({
   timezone: z.string().max(64).optional(),
   currency: z.enum(CURRENCIES).optional(),
-  dateFormat: z.enum(["dd MMM yyyy", "yyyy-MM-dd", "MM/dd/yyyy", "dd/MM/yyyy"]).optional(),
+  dateFormat: z.enum(DATE_FORMATS).optional(),
   contactRule: z.enum(["anyone", "worked_with", "nobody"]).optional(),
 });
 export const ProfileInput = z.object({
