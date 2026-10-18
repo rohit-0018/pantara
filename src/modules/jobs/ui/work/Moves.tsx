@@ -64,7 +64,7 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
     if (r.state === "accepted" && !takeBackRefusal(r, null)) more.push( // overdue past the grace: the poster's remedy, as on the job page (27 S-2)
       <ActForm key="takeback" action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded; it counts as not delivered on their record)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
     );
-    if (["withdrawn", "handed_back", "expired"].includes(r.state)) more.push(
+    if (["withdrawn", "handed_back", "expired"].includes(r.state) && allowed(actor, "job.post", null).ok) more.push( // not offered while restricted (27 R-4)
       <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{r.no_criteria && <Field label="What 'done' means, one per line (re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>,
     );
   }

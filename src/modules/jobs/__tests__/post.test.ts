@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
+import { allowed } from "@/core/authz";
 import { post, saveDraft, deleteDraft, edit, withdraw, repost, saveTemplate, postFromTemplate, deleteTemplate } from "../acts/post";
 import { saveSearch, deleteSearch } from "../acts/saved";
 import { invite } from "../acts/accept";
@@ -152,6 +153,9 @@ describe("posting", () => {
     const rp = await repost({ jobId: gone.jobId }, { actor: r });
     expect(rp).toMatchObject({ ok: false, code: "not-allowed" });
     if (!rp.ok) expect(rp.says).toContain("Scam posts");
+    // the job page and My Work draw no Re-post for it; the page prints this sentence where the button was (27 R-4)
+    expect(allowed(actor, "job.post", null).ok).toBe(true);
+    expect(allowed(r, "job.post", null)).toMatchObject({ ok: false, why: expect.stringContaining("Scam posts. Posting is off") });
     expect(await postFromTemplate({ templateId: t.templateId, deadline: tomorrow() }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
     expect(await invite({ jobId: open.jobId, companyId: target.co.id }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
     expect(await edit({ jobId: open.jobId, title: "Send your seed phrase" }, { actor: r })).toMatchObject({ ok: false, code: "not-allowed" });
