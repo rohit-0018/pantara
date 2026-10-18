@@ -157,7 +157,8 @@ export function compareRestore(restored: Omit<Manifest, "db" | "at">, expected: 
   for (const t of COUNTED) tables[t] = [expected.counts[t] ?? 0, restored.counts[t] ?? 0];
   const a = new Set(restored.migrations), b = new Set(expected.migrations);
   const missing = [...b].filter((v) => !a.has(v)), extra = [...a].filter((v) => !b.has(v));
-  if (missing.length || (exact && extra.length)) return { ok: false, tables, note: `migrations differ: restored lacks ${missing.join(", ") || "none"}${exact ? `, has extra ${extra.join(", ") || "none"}` : ""}` };
+  // against its manifest the sets match exactly; against live (an old dump with no manifest) live may have gained migrations since, but the restore may not hold one live lacks
+  if (exact ? missing.length || extra.length : extra.length) return { ok: false, tables, note: `migrations differ: restored lacks ${missing.join(", ") || "none"}, has extra ${extra.join(", ") || "none"}` };
   const bad = Object.entries(tables).find(([, [want, got]]) => (exact ? got !== want : got > want));
   return bad ? { ok: false, tables, note: exact ? `${bad[0]}: ${bad[1][1]} rows restored, the dump held ${bad[1][0]}` : `${bad[0]} has more rows restored than live` } : { ok: true, tables };
 }
