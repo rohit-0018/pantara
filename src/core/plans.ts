@@ -2,17 +2,14 @@
 import type { Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { Refused } from "./errors";
+import { capsOf, featuresOf, type Caps, type Features } from "./plan-shape";
 
-export type Caps = { open_jobs: number; projects: number; rooms: number };
-export type Features = { fee_bps: number; seo_scan: boolean; reach_depth: number };
+export { capsOf, featuresOf, DEFAULT_CAPS, DEFAULT_FEATURES, DEFAULT_FEE_BPS, type Caps, type Features } from "./plan-shape";
 export type Plan = { code: string; name: string; monthlyMinor: bigint; currency: string; creditsMonthly: number; caps: Caps; features: Features };
-
-const DEFAULT_CAPS: Caps = { open_jobs: 10, projects: 3, rooms: 2 };
-const DEFAULT_FEATURES: Features = { fee_bps: 250, seo_scan: false, reach_depth: 2 };
 
 export async function planFor(q: Kysely<DB>, companyId: string): Promise<Plan> {
   const r = await q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select(["plans.code", "plans.name", "plans.monthly_minor", "plans.currency", "plans.credits_monthly", "plans.caps", "plans.features"]).where("companies.id", "=", companyId).executeTakeFirstOrThrow();
-  return { code: r.code, name: r.name, monthlyMinor: BigInt(r.monthly_minor), currency: r.currency, creditsMonthly: r.credits_monthly, caps: { ...DEFAULT_CAPS, ...(r.caps as Partial<Caps>) }, features: { ...DEFAULT_FEATURES, ...(r.features as Partial<Features>) } };
+  return { code: r.code, name: r.name, monthlyMinor: BigInt(r.monthly_minor), currency: r.currency, creditsMonthly: r.credits_monthly, caps: capsOf(r.caps), features: featuresOf(r.features) };
 }
 
 export type Adding = { n: number; say: (a: { plan: string; max: number; current: number; fit: number; bigger: string }) => string };
@@ -20,7 +17,7 @@ export type Adding = { n: number; say: (a: { plan: string; max: number; current:
 /** The cheapest plan that lifts a cap past `max`, by name ("move to Operator"): no plan is called Premium, that is the page (25 T-6). */
 export async function biggerPlan(q: Kysely<DB>, cap: keyof Caps, max: number): Promise<string> {
   const rows = await q.selectFrom("plans").select(["name", "caps"]).orderBy("monthly_minor").execute();
-  const up = rows.find((r) => Number((r.caps as Partial<Caps>)[cap] ?? DEFAULT_CAPS[cap]) > max);
+  const up = rows.find((r) => capsOf(r.caps)[cap] > max);
   return up ? up.name : "a bigger plan";
 }
 

@@ -3,6 +3,7 @@ import { PLATFORM_TEXTS } from "@/modules/admin/acts/settings";
 import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { plans } from "@/modules/premium/queries";
+import { capsOf, featuresOf, DEFAULT_FEE_BPS } from "@/core/plan-shape";
 import { updatePlanAction, setPlatformTextAction } from "@/app/_actions/ops";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
@@ -49,17 +50,17 @@ export default async function HostSettings() {
       <div className="mt-8">
         <Meta>Plans · what each costs and allows</Meta>
         <p className="text-[13px] text-ink-3 mt-1">Prices are in pence. Companies on a plan feel a change on their next act; nothing is cached.</p>
-        <div className="grid gap-3 mt-3">{all.map((p) => { const caps = p.caps as { open_jobs?: number; projects?: number; rooms?: number }; const f = p.features as { fee_bps?: number; seo_scan?: boolean }; return (
+        <div className="grid gap-3 mt-3">{all.map((p) => { const caps = capsOf(p.caps); const f = featuresOf(p.features); return (
           <Card key={p.code} tone="sunk">
             <ActForm action={updatePlanAction} submit={`Save ${p.name}`} tone="dark" follow={false} className="grid md:grid-cols-4 gap-2 items-end">
               <input type="hidden" name="code" value={p.code} />
               <Field label="Name"><Input name="name" defaultValue={p.name} maxLength={40} /></Field>
               <Field label={`Monthly, in ${p.currency === "GBP" ? "pence" : "cents"} (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
               <Field label="Credits a month"><Input name="creditsMonthly" inputMode="numeric" defaultValue={String(p.credits_monthly)} /></Field>
-              <Field label="Fee, in basis points (250 = 2.5%)"><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps ?? 250)} /></Field>
-              <Field label="Open jobs at once"><Input name="openJobs" inputMode="numeric" defaultValue={String(caps.open_jobs ?? 10)} /></Field>
-              <Field label="Projects"><Input name="projects" inputMode="numeric" defaultValue={String(caps.projects ?? 3)} /></Field>
-              <Field label="Rooms"><Input name="rooms" inputMode="numeric" defaultValue={String(caps.rooms ?? 2)} /></Field>
+              <Field label={`Fee, in basis points (${DEFAULT_FEE_BPS} = ${DEFAULT_FEE_BPS / 100}%)`}><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps)} /></Field>
+              <Field label="Open jobs at once"><Input name="openJobs" inputMode="numeric" defaultValue={String(caps.open_jobs)} /></Field>
+              <Field label="Projects"><Input name="projects" inputMode="numeric" defaultValue={String(caps.projects)} /></Field>
+              <Field label="Rooms"><Input name="rooms" inputMode="numeric" defaultValue={String(caps.rooms)} /></Field>
               <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO scans</label>
             </ActForm>
           </Card>); })}</div>

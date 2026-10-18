@@ -14,6 +14,7 @@ import { fmtDate } from "@/core/when";
 import { notifyCompany } from "@/core/notify";
 import { platformText } from "@/modules/admin/queries";
 import { creditBalance, settleCreditsToPlan } from "@/core/ports/engine";
+import { capsOf, featuresOf } from "@/core/plan-shape";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
 export const subscribe = defineAct({
@@ -136,8 +137,8 @@ export const updatePlan = defineAct({
     may(actor, "operator", null);
     const p = await tx.selectFrom("plans").selectAll().where("code", "=", input.code).forUpdate().executeTakeFirst();
     if (!p) throw new Refused("No such plan.", "not-found");
-    const caps = { ...(p.caps as Record<string, number>), ...(input.openJobs !== undefined ? { open_jobs: input.openJobs } : {}), ...(input.projects !== undefined ? { projects: input.projects } : {}), ...(input.rooms !== undefined ? { rooms: input.rooms } : {}) };
-    const features = { ...(p.features as Record<string, unknown>), ...(input.feeBps !== undefined ? { fee_bps: input.feeBps } : {}), ...(input.seoScan !== undefined ? { seo_scan: input.seoScan } : {}) };
+    const caps = { ...capsOf(p.caps), ...(input.openJobs !== undefined ? { open_jobs: input.openJobs } : {}), ...(input.projects !== undefined ? { projects: input.projects } : {}), ...(input.rooms !== undefined ? { rooms: input.rooms } : {}) };
+    const features = { ...featuresOf(p.features), ...(input.feeBps !== undefined ? { fee_bps: input.feeBps } : {}), ...(input.seoScan !== undefined ? { seo_scan: input.seoScan } : {}) };
     await tx.updateTable("plans").set({
       name: input.name ?? p.name, monthly_minor: input.monthlyMinor ?? BigInt(p.monthly_minor), credits_monthly: input.creditsMonthly ?? p.credits_monthly,
       caps: JSON.stringify(caps), features: JSON.stringify(features),

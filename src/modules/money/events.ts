@@ -5,6 +5,7 @@ import { env } from "@/core/env";
 import { fiatWords } from "@/core/rail-words";
 import { uuidv7 } from "@/core/ids";
 import { fmt } from "@/core/money";
+import { planFor } from "@/core/plans";
 import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent } from "./acts/settle";
 
@@ -32,8 +33,7 @@ async function ensureHold(e: Emitted, tx: Tx) {
     return;
   }
   if (BigInt(job.price) <= 0n) return; // nothing to fund: no hold and no "Fund £0" notice (26 N-20)
-  const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.features").where("companies.id", "=", job.company_id).executeTakeFirst();
-  const feeBps = Number((plan?.features as { fee_bps?: number } | undefined)?.fee_bps ?? 250);
+  const feeBps = (await planFor(tx, job.company_id)).features.fee_bps; // the payer's plan, snapshotted into the hold (design/08, 26 Q-10)
   const id = uuidv7();
   const railName = job.currency === "USDC" ? "usdc" : env().RAIL_FIAT; // a USDC job is funded in USDC; everything else on the fiat rail
   await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: railName }).execute();
