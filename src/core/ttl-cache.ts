@@ -24,3 +24,6 @@ export function ttlCache<T>(key: string, read: () => Promise<T>, ttl = FIGURES_T
 
 /** Test hook: turn the cache on (or back to its default with null) and forget what it holds. */
 export function ttlCacheForTests(state: boolean | null) { forced = state; store.clear(); }
+
+/** Forget one key now: a write that changes what the key holds (accepting terms) is read fresh on the next ask. */
+export function ttlForget(key: string) { store.delete(key); }

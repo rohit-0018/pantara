@@ -1,7 +1,7 @@
 // accounts.updateSettings / updateProfile / addSocialLink / removeSocialLink / acceptTerms / setConsent
 // SPEC §Settings · 1, 5 (timezone, currency, date format), 4 (contact rule); §Account · 10; §Terms · 1–3, 5
 import { z } from "zod";
-import { defineAct, did } from "@/core/act";
+import { defineAct, did, forgetTermsCache } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
@@ -82,6 +82,7 @@ export const acceptTerms = defineAct({
     if (!v) throw new Refused("That version of the terms does not exist.", "no-version");
     await tx.insertInto("terms_acceptances").values({ id: uuidv7(), person_id: actor.personId, terms_version_id: v.id }).execute();
     await emit({ name: "terms.accepted", subjectType: "person", subjectId: actor.personId, data: { version: v.version, kind: v.kind } });
+    forgetTermsCache(); // the gate and /promises read the current versions afresh on the next request (26 Q-14)
     return did(`You accepted version ${v.version}.`, { href: "/" });
   },
 });

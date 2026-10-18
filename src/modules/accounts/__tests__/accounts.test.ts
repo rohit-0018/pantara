@@ -365,6 +365,34 @@ describe("settings, terms, consent", () => {
   });
 });
 
+describe("one terms cache (26 Q-14)", () => {
+  it("the gate and the page read the same cached versions; under tests the cache is off, so a new version shows at once", async () => {
+    // @spec §Terms · 3, U2; design/26-gaps/quality Q-14
+    const { ttlCacheForTests } = await import("@/core/ttl-cache");
+    const { currentMaterialTerms } = await import("@/core/act");
+    const { termsCurrent } = await import("../queries");
+    const v = uuidv7();
+    try {
+      await db().insertInto("terms_versions").values({ id: v, kind: "terms", version: "8.0-q14", body_md: "# v", material: true, published_at: new Date(Date.now() + 2000) }).execute();
+      expect((await currentMaterialTerms())?.id).toBe(v); // no forgetTermsCache needed: off in tests
+      expect((await termsCurrent("terms"))?.id).toBe(v);
+      ttlCacheForTests(true);
+      expect((await currentMaterialTerms())?.id).toBe(v);
+      await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v).execute();
+      expect((await currentMaterialTerms())?.id).toBe(v); // cached: both reads come from the one entry...
+      expect((await termsCurrent("terms"))?.id).toBe(v);
+      const a = await verifiedJoined();
+      await db().updateTable("terms_versions").set({ material: true }).where("id", "=", v).execute();
+      expect((await acceptTerms({ termsVersionId: v }, { actor: a.actor })).ok).toBe(true); // ...and accepting clears it
+      await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v).execute();
+      expect((await currentMaterialTerms())?.id).not.toBe(v);
+    } finally {
+      ttlCacheForTests(null);
+      await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v).execute();
+    }
+  });
+});
+
 describe("credentials", () => {
   it("changes the password with the current one and signs other devices out", async () => {
     // @spec §Settings · 2

@@ -2,7 +2,7 @@
 import { cache } from "react";
 import { db } from "@/core/db/client";
 import { currentMaterialTerms } from "@/core/act";
-import { ttlCache } from "@/core/ttl-cache";
+import { termsNow } from "@/core/terms";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
   const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id"])
@@ -37,9 +37,9 @@ export const companiesOf = cache(async (personId: string) => {
     .where("memberships.person_id", "=", personId).where("memberships.removed_at", "is", null).orderBy("memberships.created_at").execute();
 });
 
-/** The newest published version of a kind, kept 30 s like the act gate's own read: every page's frame asks (25 F-12). */
+/** The newest published version of a kind, from the act gate's own cached read so the two never disagree (25 F-12, 26 Q-14). */
 export async function termsCurrent(kind: "terms" | "data_policy" = "terms") {
-  return ttlCache(`terms:${kind}`, () => db().selectFrom("terms_versions").selectAll().where("kind", "=", kind).orderBy("published_at", "desc").limit(1).executeTakeFirst(), 30_000);
+  return (await termsNow())[kind] ?? undefined;
 }
 
 /** Kept for the request (React cache): the frame and /settings ask the same (25 F-12). */

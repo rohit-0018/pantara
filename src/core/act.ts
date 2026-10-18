@@ -13,6 +13,7 @@ import { uuidv7 } from "./ids";
 import { deliverQueued } from "./ports/mailer";
 import { takeOp } from "./op";
 import { cleanText } from "./text";
+import { termsNow, forgetTerms } from "./terms";
 
 export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
 /** `field`: the form field the refusal is about ("price", "criteria.1"), so the form can mark and focus it (25 X-4). */
@@ -151,17 +152,13 @@ async function replayOf<S>(personId: string, opId: string): Promise<Outcome<S> |
   return (prior.data as { _result?: Outcome<S> })?._result ?? { ok: false, refused: true, says: "That was already done.", code: "duplicate" };
 }
 
-let termsCache: { id: string | null; at: Date | null; until: number } = { id: null, at: null, until: 0 };
-const publishedAt = new Map<string, Date>();
-/** The newest material terms version and when it was published, or null; re-read every 30 s so a newly published version bites within a minute. */
+const publishedAt = new Map<string, Date>(); // a version's publication time never changes once written
+/** The newest material terms version and when it was published, or null: the one terms cache (core/terms, 26 Q-14). */
 export async function currentMaterialTerms(): Promise<{ id: string; at: Date } | null> {
-  if (Date.now() < termsCache.until) return termsCache.id && termsCache.at ? { id: termsCache.id, at: termsCache.at } : null;
-  const v = await db().selectFrom("terms_versions").select(["id", "published_at"]).where("kind", "=", "terms").where("material", "=", true).orderBy("published_at", "desc").limit(1).executeTakeFirst();
-  termsCache = { id: v?.id ?? null, at: v?.published_at ?? null, until: Date.now() + 30_000 };
-  return v ? { id: v.id, at: v.published_at } : null;
+  return (await termsNow()).material;
 }
-/** Test hook: forget the cached version so a test that publishes terms sees them at once. */
-export function forgetTermsCache() { termsCache = { id: null, at: null, until: 0 }; publishedAt.clear(); }
+/** Forget the cached terms so the next read is fresh (accepting terms; a test that publishes a version). */
+export function forgetTermsCache() { forgetTerms(); publishedAt.clear(); }
 
 /** A material change to the terms must be accepted before acting again; reading is never blocked (SPEC §Terms · 3, U2).
  *  Accepting any version published at or after the material one counts: a later wording change does not un-accept it. */
