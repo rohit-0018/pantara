@@ -131,7 +131,7 @@ describe("projects", () => {
       expect(v.deps).toEqual([]);
       expect(v.totals.cost).toEqual({ GBP: 1000n });
       expect(v.timeline.every((t) => t.code === a.code)).toBe(true);
-      expect(JSON.stringify(v.jobs)).not.toMatch(/room only|C direct/);
+      expect(JSON.stringify(v.jobs, (_k, x) => (typeof x === "bigint" ? String(x) : x))).not.toMatch(/room only|C direct/);
     }
     expect((await projectByCode(p.code, offered.actor))!.jobs.map((j) => j.code)).toEqual([a.code, c.code]);
     const { projectBoard } = await import("../project-queries");

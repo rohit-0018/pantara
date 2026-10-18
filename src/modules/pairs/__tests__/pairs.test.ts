@@ -5,6 +5,7 @@ import { openTo } from "../acts/access";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import "@/modules/money/events"; // the hold a job creates on acceptance
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
