@@ -386,13 +386,11 @@ describe("stripe webhooks", () => {
     expect(h).toMatchObject({ state: "held", rail_ref: "pi_1" });
     expect((await db().selectFrom("ledger_entries").select("id").where("hold_id", "=", hold.id).execute()).length).toBe(2);
     await balanced();
-    // a chargeback while the money is still held books nothing (nothing has left custody); after release the payee owes what they received and the fee returns
+    // after release the payee owes what they received and the fee returns (a chargeback while held: "card chargebacks (27 M-4 to M-7)")
     const dispute = (id: string) => storeWebhook("stripe", id, "charge.dispute.created", JSON.stringify({ id, type: "charge.dispute.created", data: { object: { id: `dp_${id}`, payment_intent: "pi_1", metadata: { hold_id: hold.id } } } }));
-    await processWebhook((await dispute("evt_d1")).id);
-    expect((await db().selectFrom("ledger_entries").select("id").where("hold_id", "=", hold.id).execute()).length).toBe(2);
     await db().updateTable("holds").set({ state: "released", rail_release_ref: "tr_1", payee_minor: 97500n, fee_minor: 2500n, released_at: new Date() }).where("id", "=", hold.id).execute();
     await processWebhook((await dispute("evt_d2")).id);
-    const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", "chargeback:evt_d2").execute();
+    const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", `chargeback:${hold.id}`).execute();
     expect(cb.map((e) => [e.account.split(":")[0], BigInt(e.amount)])).toEqual(expect.arrayContaining([["external", 100000n], ["company", -97500n], ["platform", -2500n]]));
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: -97500n });
     await balanced();
@@ -612,9 +610,9 @@ describe("reliability review 24 (money)", () => {
     await new Promise((r) => setTimeout(r, 100));
     const booking = processWebhook(cb.id);
     await new Promise((r) => setTimeout(r, 300));
-    expect((await db().selectFrom("ledger_entries").select("id").where("ref", "=", "chargeback:evt_cb").execute()).length).toBe(0); // waiting on the lock
+    expect((await db().selectFrom("ledger_entries").select("id").where("ref", "=", `chargeback:${hold.id}`).execute()).length).toBe(0); // waiting on the lock
     release(); await locker; await booking;
-    expect((await db().selectFrom("ledger_entries").select("id").where("ref", "=", "chargeback:evt_cb").execute()).length).toBe(3);
+    expect((await db().selectFrom("ledger_entries").select("id").where("ref", "=", `chargeback:${hold.id}`).execute()).length).toBe(3);
     await balanced();
 
     const dest = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: poster.actor })).destinationId;
@@ -788,11 +786,187 @@ describe("a dispute with nothing held (27 S-1)", () => {
     await deliver({ jobId }, { actor: holder.actor });
     await dispute({ jobId, reason: "Half the events are missing" }, { actor: poster.actor });
     await fundHold({ holdId: hold.id }, { actor: poster.actor });
-    await confirmReceipt({ holdId: hold.id, reference: "R-LATE" }, { actor: op });
-    expect((await holdForJob(jobId))!.state).toBe("held");
-    expect((await opsMoney()).disputedJobs).toEqual([expect.objectContaining({ id: jobId, hold_state: "held" })]);
+    const rec = await confirmReceipt({ holdId: hold.id, reference: "R-LATE" }, { actor: op });
+    expect(rec.ok && rec.says).toContain("The job is disputed, so it is frozen for your decision.");
+    expect((await holdForJob(jobId))!.state).toBe("frozen"); // frozen the moment it is held (27 M-2)
+    expect((await opsMoney()).disputes.map((h) => h.id)).toContain(hold.id);
     expect((await decideDispute({ jobId, decision: "release", reason: "All there" }, { actor: op })).ok).toBe(true);
     expect((await holdForJob(jobId))).toMatchObject({ state: "released", job_state: "confirmed" });
+    await balanced();
+  });
+});
+
+describe("money stress (27 M-1 to M-7)", () => {
+  const chargeback = async (holdId: string, ev: string) => { const w = await storeWebhook("stripe", ev, "charge.dispute.created", JSON.stringify({ id: ev, type: "charge.dispute.created", data: { object: { id: `dp_${ev}`, metadata: { hold_id: holdId } } } })); await processWebhook(w.id); };
+  const ledgerOf = async (companyId: string) => BigInt((await db().selectFrom("ledger_entries").select((eb) => eb.fn.sum<string>("amount").as("s")).where("company_id", "=", companyId).executeTakeFirst())?.s ?? "0");
+  const custody = async (holdId: string) => BigInt((await db().selectFrom("ledger_entries").select((eb) => eb.fn.sum<string>("amount").as("s")).where("hold_id", "=", holdId).where("account", "like", "custody:%").executeTakeFirst())?.s ?? "0");
+  /** Funded by the operator and delivered: the repro's starting point. */
+  async function funded() {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    await confirmReceipt({ holdId: hold.id, reference: "BANK-1" }, { actor: op });
+    await deliver({ jobId }, { actor: holder.actor });
+    return { poster, holder, op, jobId, code, hold };
+  }
+  async function settled() {
+    const s = await funded();
+    await confirm({ jobId: s.jobId }, { actor: s.holder.actor }); await confirm({ jobId: s.jobId }, { actor: s.poster.actor });
+    await recordRelease({ holdId: s.hold.id, reference: "REL-1" }, { actor: s.op });
+    return s;
+  }
+
+  it("money paid in after both sides confirmed is released at once, never stuck in custody (M-1)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    await deliver({ jobId }, { actor: holder.actor });
+    await confirm({ jobId }, { actor: holder.actor });
+    const c = await confirm({ jobId }, { actor: poster.actor });
+    expect(c.ok && c.says).toContain("Once the poster pays it in, it goes straight to the holder.");
+    const hold = (await holdForJob(jobId))!;
+    expect(hold.state).toBe("pending");
+    const f = await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    expect(f.ok && f.says).toContain("Both sides already confirmed the work, so it goes to the holder as soon as it is in.");
+    const rec = await confirmReceipt({ holdId: hold.id, reference: "BANK-C" }, { actor: op });
+    expect(rec.ok && rec.says).toContain("released to the holder");
+    expect(await holdForJob(jobId)).toMatchObject({ state: "released", job_state: "confirmed", payee_company_id: holder.co.id });
+    expect(await custody(hold.id)).toBe(0n);
+    expect((await recordRelease({ holdId: hold.id, reference: "REL-C" }, { actor: op })).ok).toBe(true);
+    expect(await holdForJob(jobId)).toMatchObject({ state: "released", job_state: "paid", rail_release_ref: "REL-C" });
+    expect(await ledgerOf(holder.co.id)).toBe(100000n - feeFor(100000n, hold.fee_bps));
+    await balanced();
+  });
+
+  it("a Stripe payment landing after both sides confirmed releases at once too (M-1)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    await deliver({ jobId }, { actor: holder.actor });
+    await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
+    const hold = (await holdForJob(jobId))!;
+    const w = await storeWebhook("stripe", "evt_m1", "checkout.session.completed", JSON.stringify({ id: "evt_m1", type: "checkout.session.completed", data: { object: { id: "cs_m1", payment_intent: "pi_m1", amount_total: Number(hold.amount), currency: "gbp", metadata: { hold_id: hold.id } } } }));
+    await processWebhook(w.id);
+    expect(await holdForJob(jobId)).toMatchObject({ state: "released", rail_ref: "pi_m1" });
+    expect(await custody(hold.id)).toBe(0n);
+    await balanced();
+  });
+
+  it("money paid in while the job is disputed is frozen at once, so the dispute can be decided by the hold (M-2)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor);
+    await deliver({ jobId }, { actor: holder.actor });
+    await dispute({ jobId, reason: "Not done" }, { actor: poster.actor });
+    const hold = (await holdForJob(jobId))!;
+    expect(await decideDispute({ holdId: hold.id, decision: "refund", reason: "Operator decides" }, { actor: op })).toMatchObject({ ok: false, code: "not-frozen" });
+    const f = await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    expect(f.ok && f.says).toContain("The job is disputed, so it stays frozen until an operator decides.");
+    expect((await confirmReceipt({ holdId: hold.id, reference: "BANK-B" }, { actor: op })).ok).toBe(true);
+    expect(await holdForJob(jobId)).toMatchObject({ state: "frozen", job_state: "disputed" });
+    expect((await decideDispute({ holdId: hold.id, decision: "refund", reason: "Operator decides" }, { actor: op })).ok).toBe(true);
+    expect(await holdForJob(jobId)).toMatchObject({ state: "refunded", job_state: "handed_back" });
+    await balanced();
+  });
+
+  it("a dispute on a job with no hold is decided by the job (M-3, fixed by 27 S-1)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const op = await operator();
+    const { jobId } = await postAndAccept(poster.actor, holder.actor, { paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } });
+    await deliver({ jobId }, { actor: holder.actor });
+    expect((await dispute({ jobId, reason: "Not done" }, { actor: poster.actor })).ok).toBe(true);
+    expect(await holdForJob(jobId)).toBeNull();
+    expect(await confirm({ jobId }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-delivered" });
+    expect((await decideDispute({ jobId, decision: "refund", reason: "Nothing usable" }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("jobs").select("state").where("id", "=", jobId).executeTakeFirstOrThrow()).state).toBe("handed_back");
+  });
+
+  it("two chargeback events for one released hold book once, keyed by the hold (M-4)", async () => {
+    const { holder, hold } = await settled();
+    const before = await ledgerOf(holder.co.id);
+    expect(before).toBe(97500n);
+    await chargeback(hold.id, "evt_E1"); expect(await ledgerOf(holder.co.id)).toBe(0n);
+    await chargeback(hold.id, "evt_E2"); expect(await ledgerOf(holder.co.id)).toBe(0n);
+    const refs = await db().selectFrom("ledger_entries").select("ref").distinct().where("hold_id", "=", hold.id).where("kind", "=", "chargeback").execute();
+    expect(refs.map((r) => r.ref)).toEqual([`chargeback:${hold.id}`]);
+    const n = await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "hold.charged_back").execute();
+    expect(n.length).toBe(1);
+    await balanced();
+  });
+
+  it("a chargeback on a split hold takes the payer's refunded share back too, so custody and the platform net to zero (M-5)", async () => {
+    const { poster, holder, op, jobId, hold } = await funded();
+    await dispute({ jobId, reason: "Half done" }, { actor: poster.actor });
+    await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "40000", reason: "Half done" }, { actor: op });
+    await recordRelease({ holdId: hold.id, reference: "REL-G" }, { actor: op });
+    expect(await ledgerOf(poster.co.id)).toBe(60000n);
+    await chargeback(hold.id, "evt_G");
+    const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", `chargeback:${hold.id}`).execute();
+    const fee = feeFor(40000n, hold.fee_bps);
+    expect(cb.map((e) => [e.account.replace(poster.co.id, "PAYER").replace(holder.co.id, "PAYEE"), BigInt(e.amount)])).toEqual(expect.arrayContaining([
+      ["external:manual", 100000n], ["company:PAYEE", -(40000n - fee)], ["platform:fees", -fee], ["company:PAYER", -60000n],
+    ]));
+    expect(await ledgerOf(poster.co.id)).toBe(0n);
+    expect(await ledgerOf(holder.co.id)).toBe(0n);
+    expect(await custody(hold.id)).toBe(0n);
+    const fees = await db().selectFrom("ledger_entries").select((eb) => eb.fn.sum<string>("amount").as("s")).where("hold_id", "=", hold.id).where("account", "=", "platform:fees").executeTakeFirst();
+    expect(BigInt(fees?.s ?? "0")).toBe(0n);
+    await balanced();
+  });
+
+  it("a chargeback while held takes the money out of custody and ends the hold; confirming later releases nothing (M-6)", async () => {
+    const { poster, holder, op, jobId, hold } = await funded();
+    await chargeback(hold.id, "evt_H");
+    expect(await holdForJob(jobId)).toMatchObject({ state: "refunded", rail_release_ref: "chargeback:dp_evt_H" });
+    expect(await custody(hold.id)).toBe(0n);
+    expect((await db().selectFrom("ledger_entries").select("id").where("ref", "=", `chargeback:${hold.id}`).execute()).length).toBe(2);
+    expect((await confirm({ jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await confirm({ jobId }, { actor: poster.actor })).ok).toBe(true);
+    expect(await recordRelease({ holdId: hold.id, reference: "REL-H" }, { actor: op })).toMatchObject({ ok: false });
+    expect(await recordRefund({ holdId: hold.id, reference: "RF-H" }, { actor: op })).toMatchObject({ ok: false, code: "charged-back" });
+    expect(await ledgerOf(holder.co.id)).toBe(0n);
+    expect((await opsMoney()).refunds.map((h) => h.id)).not.toContain(hold.id);
+    for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).where("kind", "=", "hold.charged_back").execute()).length).toBe(1);
+    await balanced();
+  });
+
+  it("a chargeback on a frozen hold ends it too, so a later decision moves nothing (M-6)", async () => {
+    const { poster, op, jobId, hold } = await funded();
+    await dispute({ jobId, reason: "Not done" }, { actor: poster.actor });
+    await chargeback(hold.id, "evt_HF");
+    expect((await holdForJob(jobId))!.state).toBe("refunded");
+    expect(await decideDispute({ holdId: hold.id, decision: "release", reason: "All there" }, { actor: op })).toMatchObject({ ok: false, code: "not-frozen" });
+    expect(await custody(hold.id)).toBe(0n);
+    await balanced();
+  });
+
+  it("a chargeback after release, before the operator confirmed it, is never sent on to the payee (M-6)", async () => {
+    const { poster, holder, op, jobId, hold } = await funded();
+    await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
+    expect((await holdForJob(jobId))!.state).toBe("released");
+    await chargeback(hold.id, "evt_U");
+    expect(await recordRelease({ holdId: hold.id, reference: "REL-U" }, { actor: op })).toMatchObject({ ok: false, code: "charged-back" });
+    expect((await opsMoney()).releases.map((h) => h.id)).not.toContain(hold.id);
+    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(0n);
+    expect(await custody(hold.id)).toBe(0n);
+    await balanced();
+  });
+
+  it("a chargeback after the payee paid out leaves it owing, said in words, and payouts wait (M-7)", async () => {
+    const { holder, op, hold, code } = await settled();
+    const d = shows(await addPayoutDestination({ rail: "manual", label: "Bank", currency: "GBP", details: "GB00BANK12345678" }, { actor: holder.actor })).destinationId;
+    const avail = await tx((t) => availableBalance(t, holder.co.id, "GBP"));
+    const p = shows(await requestPayout({ destinationId: d, amount: avail.toString() }, { actor: holder.actor })).payoutId;
+    await recordPayout({ payoutId: p, reference: "PAY-F", state: "settled" }, { actor: op });
+    await chargeback(hold.id, "evt_F");
+    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(-97500n);
+    const r = await requestPayout({ destinationId: d, amount: "1" }, { actor: holder.actor });
+    expect(r).toMatchObject({ ok: false, code: "owes" });
+    expect(!r.ok && r.says).toContain("You owe £975 after a chargeback.");
+    expect(!r.ok && r.says).not.toContain("−");
+    const n = await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "hold.charged_back").executeTakeFirstOrThrow();
+    expect(n.title).toBe(`You owe £975 after a chargeback on ${code}`);
     await balanced();
   });
 });

@@ -114,3 +114,22 @@ describe("premium", () => {
   });
 
 });
+
+describe("one pending plan change (27 M-8)", () => {
+  it("two Subscribe presses at once make one pending change; the second hands it back; another plan waits for it to be withdrawn", async () => {
+    const me = await company();
+    const both = await Promise.all([subscribe({ plan: "operator" }, { actor: me.actor }), subscribe({ plan: "operator" }, { actor: me.actor })]);
+    expect(both.every((r) => r.ok)).toBe(true);
+    const subs = await db().selectFrom("subscriptions").select(["id", "state", "rail_ref"]).where("company_id", "=", me.co.id).execute();
+    expect(subs).toEqual([expect.objectContaining({ state: "pending" })]);
+    expect(both.map((r) => (shows(r) as { subscriptionId: string }).subscriptionId)).toEqual([subs[0]!.id, subs[0]!.id]);
+    expect(both.some((r) => r.ok && r.says.includes("is already waiting for its payment"))).toBe(true);
+    const plans = await db().selectFrom("plans").select("code").where("code", "not in", ["standard", "operator"]).execute();
+    if (plans[0]) expect(await subscribe({ plan: plans[0].code }, { actor: me.actor })).toMatchObject({ ok: false, code: "pending" });
+    // the database refuses a second pending change however it is written (0042)
+    await expect(db().insertInto("subscriptions").values({ id: crypto.randomUUID(), company_id: me.co.id, plan_code: "operator", state: "pending", rail: "manual" }).execute()).rejects.toThrow(/subscriptions_one_pending_idx/);
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect((await activateSubscription({ subscriptionId: subs[0]!.id, reference: "SUB-1" }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("admin_actions").select("id").where("action", "=", "admin.activateSubscription").where("subject_id", "=", me.co.id).execute()).length).toBe(1);
+  });
+});
