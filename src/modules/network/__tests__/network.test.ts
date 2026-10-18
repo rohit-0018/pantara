@@ -9,6 +9,7 @@ import { handleOf } from "../schema";
 import { pair } from "@/modules/pairs/queries";
 import { openTo } from "@/modules/pairs/acts/access";
 import { requestsFor, requestsSentBy } from "@/modules/messages/queries";
+import { respondToRequest } from "@/modules/messages/acts/conversations";
 import { offer, confirm as confirmVouch } from "@/modules/vouches/acts/vouch";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -179,5 +180,28 @@ describe("the network", () => {
     expect((await reach(a!.co.id, 3)).map((x) => x.hops)).toEqual([1, 2, 3]);
     expect(reachSays(2)).toContain("up to two steps out");
     expect(reachSays(3)).toContain("up to three steps out");
+  });
+
+  it("an introduction's note obeys each recipient's contact rule: the request arrives, the words only where they are welcome (27 S-9)", async () => {
+    // @spec §Messages L345-347, L353 · U1 × §The network · 5
+    await fields();
+    const me = await company("Me"); const a = await company("A"); const b = await company("B");
+    await job(me, a); await job(a, b);
+    await db().updateTable("persons").set({ contact_rule: "nobody" }).where("id", "=", b.p.id).execute();
+    const asked = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "Buy our audit." }, { actor: me.actor });
+    expect(asked.ok && asked.says).toContain("B gets the request without your note");
+    const first = (await requestsFor(a.co.id))[0]!;
+    expect(first).toMatchObject({ kind: "introduction", body: "Buy our audit." }); // A takes messages from anyone
+    expect((await respondToRequest({ requestId: first.id, decision: "accept" }, { actor: a.actor })).ok).toBe(true);
+    const onward = (await requestsFor(b.co.id))[0]!;
+    expect(onward).toMatchObject({ kind: "introduction", state: "open", body: null }); // B is asked, but never reads the text
+    const note = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", b.p.id).where("kind", "=", "request.introduction").executeTakeFirstOrThrow();
+    expect(note.body).not.toContain("Buy our audit");
+    // the middle party's own rule strips the note at the first step
+    await db().updateTable("persons").set({ contact_rule: "nobody" }).where("id", "=", a.p.id).execute();
+    await db().updateTable("persons").set({ contact_rule: "anyone" }).where("id", "=", b.p.id).execute();
+    const again = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "Second try." }, { actor: me.actor });
+    expect(again.ok && again.says).toContain("Your note was left off");
+    expect((await requestsFor(a.co.id)).find((r) => r.state === "open")).toMatchObject({ kind: "introduction", body: null });
   });
 });

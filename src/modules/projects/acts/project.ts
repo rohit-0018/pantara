@@ -128,6 +128,9 @@ export const removeDependency = defineAct({
   },
 });
 
+/** Days a company that declined a project is left alone before it may be invited into it again (27 S-9). */
+export const REINVITE_DAYS = 30;
+
 export const inviteCompany = defineAct({
   name: "projects.inviteCompany",
   input: InviteInput,
@@ -138,6 +141,10 @@ export const inviteCompany = defineAct({
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
     if (!target || target.state !== "active") throw new Refused("That company cannot join right now.", "bad-company");
+    // a company that said no is not asked again, with a fresh note, for a while (27 S-9; SPEC §Messages · U1 consent)
+    const no = await tx.selectFrom("events").select("at").where("name", "=", "project.declined").where("subject_type", "=", "project").where("subject_id", "=", p.id).where("actor_company_id", "=", target.id).orderBy("at", "desc").executeTakeFirst();
+    const again = no ? new Date(new Date(no.at).getTime() + REINVITE_DAYS * 86400_000) : null;
+    if (again && again > new Date()) throw new Refused(`${target.name} declined ${p.title}. It can be asked again from ${again.toISOString().slice(0, 10)}, or it can ask you to join.`, "declined");
     await tx.insertInto("project_members").values({ project_id: p.id, company_id: target.id, part: input.part, invited_by: actor.personId })
       .onConflict((oc) => oc.columns(["project_id", "company_id"]).doUpdateSet({ part: input.part, state: "invited", invited_by: actor.personId })).execute();
     const ev = await emit({ name: "project.invited", subjectType: "project", subjectId: p.id, data: { companyId: target.id, part: input.part } });

@@ -19,3 +19,8 @@ export async function mayWrite(tx: Tx, fromCompanyId: string, toCompanyId: strin
 export function offerRefusal(name: string, rule: Rule, where = ""): string {
   return rule === "nobody" ? `${name} takes messages from nobody right now, so a job cannot be offered to them${where}.` : `${name} takes messages only from companies they have worked with, so a job cannot be offered to them${where}.`;
 }
+
+/** Why a request's free-text note was left off under the recipient's rule (27 S-9): the request still arrives, the words do not. */
+export function noteWhy(rule: Rule, name = "they"): string {
+  return rule === "nobody" ? `${name} take messages from nobody right now` : `${name} take messages only from companies they have worked with`;
+}

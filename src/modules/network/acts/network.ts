@@ -4,6 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
+import { mayWrite, noteWhy } from "@/modules/messages/contact";
 import { AskIntroductionInput, AvailabilityInput } from "../schema";
 
 export const askIntroduction = defineAct({
@@ -20,12 +21,17 @@ export const askIntroduction = defineAct({
     if (!(await worked(input.viaCompanyId, input.toCompanyId))) throw new Refused("They have not worked with that company; the path on the map is drawn from real jobs only.", "no-path");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "introduction").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", input.viaCompanyId).where("subject_id", "=", input.toCompanyId).where("state", "=", "open").executeTakeFirst();
     if (open) throw new Refused("That request is already waiting for them.", "already");
+    // the middle party's contact rule decides whether the note travels; the request itself still arrives (27 S-9; SPEC §Messages · U1)
+    const toVia = await mayWrite(tx, actor.companyId!, input.viaCompanyId);
+    const toTarget = await mayWrite(tx, actor.companyId!, input.toCompanyId);
+    const body = toVia.ok ? input.body || null : null;
     const id = uuidv7();
-    await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: actor.companyId!, to_company_id: input.viaCompanyId, via_company_id: input.toCompanyId, subject_type: "company", subject_id: input.toCompanyId, body: input.body }).execute();
+    await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: actor.companyId!, to_company_id: input.viaCompanyId, via_company_id: input.toCompanyId, subject_type: "company", subject_id: input.toCompanyId, body }).execute();
     const ev = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: input.viaCompanyId, to: input.toCompanyId } });
     const target = await tx.selectFrom("companies").select("name").where("id", "=", input.toCompanyId).executeTakeFirstOrThrow();
-    await notifyCompany(tx, input.viaCompanyId, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company"} asks you for an introduction to ${target.name}`, body: input.body, href: `/inbox/requests#${id}`, names: [actor.companyName, target.name], quoted: true, eventId: ev.id });
-    return did("Asked. It arrives in their inbox as one request; if they pass it on and the company you want to reach says yes, a room with the three of you opens.", { href: `/inbox/requests#sent-${id}`, shows: { requestId: id } } /* lands on the request as sent, under Sent by you (25 T-13) */);
+    await notifyCompany(tx, input.viaCompanyId, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company"} asks you for an introduction to ${target.name}`, body: body ?? "Open the request to agree or decline.", href: `/inbox/requests#${id}`, names: [actor.companyName, target.name], quoted: !!body, eventId: ev.id });
+    const held = !input.body ? "" : !toVia.ok ? ` Your note was left off: ${noteWhy(toVia.rule)}.` : !toTarget.ok ? ` If they pass it on, ${target.name} gets the request without your note: ${noteWhy(toTarget.rule)}.` : "";
+    return did(`Asked. It arrives in their inbox as one request; if they pass it on and the company you want to reach says yes, a room with the three of you opens.${held}`, { href: `/inbox/requests#sent-${id}`, shows: { requestId: id } } /* lands on the request as sent, under Sent by you (25 T-13) */);
   },
 });
 

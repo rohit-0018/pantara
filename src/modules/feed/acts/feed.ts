@@ -8,6 +8,7 @@ import { fileReport } from "@/core/reports";
 import type { Tx } from "@/core/db/client";
 import { pastDeadline, PAST_DEADLINE, canReach } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
+import { mayWrite, noteWhy } from "@/modules/messages/contact";
 import { PostInput, ReplyInput, QuoteInput, PostIdInput, EditInput, OfferInput, TopicInput, ReportInput } from "../schema";
 
 async function live(tx: Tx, id: string) {
@@ -22,7 +23,7 @@ export const post = defineAct({
   requires: "company",
   rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.act", null);
+    may(actor, "feed.post", null); // restricted: no Wire posts (27 S-5)
     if (input.jobId) {
       const j = await tx.selectFrom("jobs").select(["company_id", "state", "visibility", "direct", "deadline"]).where("id", "=", input.jobId).executeTakeFirst();
       if (!j || j.company_id !== actor.companyId || j.visibility !== "public" || j.direct || j.state !== "open") throw new Refused("Only your own open, public job can be posted to the feed.", "bad-job");
@@ -42,7 +43,7 @@ export const reply = defineAct({
   requires: "company",
   rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.act", null);
+    may(actor, "feed.post", null); // restricted: no Wire posts (27 S-5)
     const parent = await tx.selectFrom("posts").selectAll().where("id", "=", input.parentId).executeTakeFirst();
     if (!parent) throw new Refused("No such post.", "not-found");
     const root = parent.parent_id ?? parent.id;
@@ -84,7 +85,7 @@ export const quote = defineAct({
   requires: "company",
   rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.act", null);
+    may(actor, "feed.post", null); // restricted: no Wire posts (27 S-5)
     const q = await live(tx, input.quoteOfId);
     const id = uuidv7();
     await tx.insertInto("posts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, quote_of_id: q.id }).execute();
@@ -97,8 +98,9 @@ export const offer = defineAct({
   name: "feed.offer",
   input: OfferInput,
   requires: "company",
+  rate: { gate: "messages.send.hour", subject: (_, a) => a.personId }, // each offer carries a free-text note to the poster (27 S-9)
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.act", null);
+    may(actor, "feed.post", null); // restricted: no Wire posts (27 S-5)
     const p = await live(tx, input.postId);
     if (!p.job_id) throw new Refused("That post carries no job to offer on.", "no-job");
     if (p.company_id === actor.companyId) throw new Refused("It is your own job.", "self");
@@ -109,11 +111,14 @@ export const offer = defineAct({
     if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "offer").where("from_company_id", "=", actor.companyId!).where("subject_id", "=", p.job_id).where("state", "=", "open").executeTakeFirst();
     if (open) throw new Refused("Your offer is already with them.", "already");
+    // the poster's contact rule decides whether the note travels: the offer itself still arrives, without the words (27 S-9; SPEC §Messages · U1)
+    const rule = await mayWrite(tx, actor.companyId!, p.company_id);
+    const body = rule.ok ? input.body : null;
     const id = uuidv7();
-    await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body: input.body }).execute();
-    await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id } });
-    await notifyCompany(tx, p.company_id, { category: "jobs" /* an offer of work (26 N-21) */, kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}`, names: [actor.companyName], quoted: true });
-    return did(`Your offer on ${job.code} reached the poster as a request.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
+    await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body }).execute();
+    await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id, noteHeld: !rule.ok } });
+    await notifyCompany(tx, p.company_id, { category: "jobs" /* an offer of work (26 N-21) */, kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: body ? body.slice(0, 160) : "Open the request to accept or decline it.", href: `/inbox/requests#${id}`, names: [actor.companyName], quoted: !!body });
+    return did(rule.ok ? `Your offer on ${job.code} reached the poster as a request.` : `Your offer on ${job.code} reached the poster as a request, without your note: ${noteWhy(rule.rule)}.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
   },
 });
 

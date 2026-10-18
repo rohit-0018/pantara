@@ -6,6 +6,7 @@ import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
 import { wireExtras } from "../wire-queries";
 import { requestsFor } from "@/modules/messages/queries";
 import { wireOffersOn } from "@/modules/jobs/queries";
+import { sha256 } from "@/core/secret";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co") {
@@ -135,5 +136,38 @@ describe("the feed", () => {
     expect(list.find((p) => p.id === rp.postId)!.demo).toBe(false);
     expect(list.find((p) => p.id === fp.postId)!.demo).toBe(true);
     expect((await postWithReplies(fp.postId, real.actor))!.demo).toBe(true);
+  });
+
+  it("a restricted company reads and likes the Wire but posts, replies, quotes and offers nothing, and is told why (27 S-5)", async () => {
+    // @spec §Administration L519 (the restriction's stated effect)
+    await fields();
+    const a = await company("A"); const r = await company("R");
+    const j = shows(await postJob({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const root = shows(await post({ body: "Who can index this?", jobId: j.jobId }, { actor: a.actor }));
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "Spam on the Wire." }).where("id", "=", r.co.id).execute();
+    const ra = await actorFor(r.p.id, r.co.id, "owner");
+    for (const out of [await post({ body: "Still here." }, { actor: ra }), await reply({ parentId: root.postId, body: "Me!" }, { actor: ra }), await quote({ quoteOfId: root.postId, body: "Look." }, { actor: ra }), await offer({ postId: root.postId, body: "We can." }, { actor: ra })]) {
+      expect(out).toMatchObject({ ok: false });
+      if (!out.ok) expect(out.says).toContain("Spam on the Wire");
+    }
+    expect((await like({ postId: root.postId }, { actor: ra })).ok).toBe(true); // reading and liking stay
+    expect(await db().selectFrom("posts").select("id").where("company_id", "=", r.co.id).execute()).toEqual([]);
+    expect(await requestsFor(a.co.id)).toEqual([]);
+  });
+
+  it("a Wire offer obeys the poster's contact rule (the offer arrives without the note) and counts against the hourly message budget (27 S-9)", async () => {
+    // @spec §Messages L345-347, L353 · U1; §Security L544
+    await fields();
+    const a = await company("A"); const b = await company("B"); const c = await company("C");
+    const j = shows(await postJob({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
+    const jp = shows(await post({ body: "Who can index this?", jobId: j.jobId }, { actor: a.actor }));
+    await db().updateTable("persons").set({ contact_rule: "worked_with" }).where("id", "=", a.p.id).execute();
+    const o = await offer({ postId: jp.postId, body: "Visit our site for cheap tokens." }, { actor: b.actor });
+    expect(o.ok && o.says).toContain("without your note");
+    expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "offer", from_name: "B", body: null });
+    const n = await db().selectFrom("notifications").select("body").where("person_id", "=", a.p.id).where("kind", "=", "request.offer").executeTakeFirstOrThrow();
+    expect(n.body).not.toContain("cheap tokens");
+    await db().insertInto("rate_attempts").values(Array.from({ length: 120 }, () => ({ gate: "messages.send.hour", subject_hash: sha256(`messages.send.hour:${c.p.id}`) }))).execute();
+    expect(await offer({ postId: jp.postId, body: "We can." }, { actor: c.actor })).toMatchObject({ ok: false, code: "rate-limited" });
   });
 });

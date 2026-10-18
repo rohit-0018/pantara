@@ -168,10 +168,12 @@ export const respondToRequest = defineAct({
       const target = r.via_company_id ?? r.subject_id;
       const t = await tx.selectFrom("companies").select(["name", "handle"]).where("id", "=", target).executeTakeFirstOrThrow();
       const asker = await tx.selectFrom("companies").select("name").where("id", "=", r.from_company_id).executeTakeFirstOrThrow();
+      // the asker's note reaches the target only under the target's contact rule (27 S-9; SPEC §Messages · U1)
+      const body = r.body && (await mayWrite(tx, r.from_company_id, target)).ok ? r.body : null;
       const id = uuidv7();
-      await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: r.from_company_id, to_company_id: target, via_company_id: actor.companyId!, subject_type: "request", subject_id: r.id, body: r.body }).execute();
+      await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: r.from_company_id, to_company_id: target, via_company_id: actor.companyId!, subject_type: "request", subject_id: r.id, body }).execute();
       const made = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: actor.companyId, to: target, agreedRequest: r.id } });
-      await notifyCompany(tx, target, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: r.body, href: `/inbox/requests#${id}`, names: [actor.companyName, asker.name], quoted: true, eventId: made.id });
+      await notifyCompany(tx, target, { category: "messages", kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: body ?? "Open the request to accept or decline.", href: `/inbox/requests#${id}`, names: [actor.companyName, asker.name], quoted: !!body, eventId: made.id });
       await notifyCompany(tx, r.from_company_id, { category: "messages", kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: `/record/${t.handle}`, names: [actor.companyName, t.name], eventId: ev.id });
       return did(`Agreed. ${t.name} is asked now; a room with the three of you opens when they accept.`, { href: "/inbox/requests" });
     }

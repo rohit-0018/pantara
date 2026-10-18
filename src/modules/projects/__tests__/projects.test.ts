@@ -4,7 +4,7 @@ import "../events";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "../acts/project";
+import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite, REINVITE_DAYS } from "../acts/project";
 import { projectByCode, projectsOf, invitationsFor } from "../queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -177,5 +177,21 @@ describe("projects", () => {
     expect(block).toMatchObject({ total: 1, unseen: 2, cost: { GBP: 1000n } });
     expect(block.segments.map((s) => s.code)).toEqual([a.code]);
     expect((await projectBoard(me.co.id, me.actor)).yours.find((x) => x.code === p.code)).toMatchObject({ total: 3, unseen: 0 });
+  });
+
+  it("a company that declined is not invited again, with a new note, until the wait is over (27 S-9)", async () => {
+    // @spec §Messages L353 consent × §Projects · 7
+    await fields();
+    const me = await company(); const them = await company();
+    const p = shows(await create({ title: "Launch", jobIds: [] }, { actor: me.actor }));
+    expect((await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Review" }, { actor: me.actor })).ok).toBe(true);
+    expect((await respondToInvite({ projectId: p.id, decision: "decline" }, { actor: them.actor })).ok).toBe(true);
+    const invites = () => db().selectFrom("notifications").select("id").where("person_id", "=", them.p.id).where("kind", "=", "project.invited").execute();
+    expect((await invites()).length).toBe(1);
+    expect(await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Review, cheaper" }, { actor: me.actor })).toMatchObject({ ok: false, code: "declined" });
+    expect((await invites()).length).toBe(1); // no second notice
+    expect((await db().selectFrom("project_members").select(["state", "part"]).where("project_id", "=", p.id).where("company_id", "=", them.co.id).executeTakeFirstOrThrow())).toEqual({ state: "left", part: "Review" });
+    await db().updateTable("events").set({ at: new Date(Date.now() - (REINVITE_DAYS + 1) * 86400_000) }).where("name", "=", "project.declined").where("subject_id", "=", p.id).execute();
+    expect((await inviteCompany({ projectId: p.id, companyId: them.co.id, part: "Review" }, { actor: me.actor })).ok).toBe(true);
   });
 });
