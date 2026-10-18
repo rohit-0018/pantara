@@ -205,6 +205,10 @@ describe("held funds on the manual rail", () => {
     await recordRelease({ holdId: hold.id, reference: "TRF-S" }, { actor: op });
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).execute()).map((n) => n.kind)).toContain("dispute.decided");
+    // in money, never the raw enum (26 N-19)
+    const decided = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", holder.p.id).where("kind", "=", "dispute.decided").executeTakeFirstOrThrow();
+    expect(decided.title).toBe(`${code}: the dispute was decided`);
+    expect(decided.body).toMatch(/^£600 goes to .+ and £400 back to .+\. The reason given: Six of ten criteria met\.$/);
     await balanced();
   });
 
@@ -308,6 +312,7 @@ describe("held funds on the manual rail", () => {
     expect(stored.rail_ref).not.toBe("12-34-56 12345678"); // at rest the account details are ciphertext (security review M6)
     expect((await opsMoney()).payouts.map((x) => [x.id, x.destination])).toEqual([[p, "12-34-56 12345678"]]); // the operator who sends it reads them
     expect((await recordPayout({ payoutId: p, reference: "PO-1", state: "settled" }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "payout.settled").executeTakeFirstOrThrow()).title).toBe("Your payout of £900 was paid out"); // a sentence, not "payout settled" (26 N-19)
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
     await balanced();
   });

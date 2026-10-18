@@ -104,6 +104,8 @@ describe("projects", () => {
     expect((await projectByCode(p.code, them.actor))?.isMember).toBe(true);
     expect(await respondToInvite({ projectId: p.id, decision: "decline" }, { actor: them.actor })).toMatchObject({ ok: false, code: "already-decided" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", them.p.id).execute()).map((n) => n.kind)).toContain("project.invited");
+    // the inviter hears the answer (26 N-18)
+    expect(await db().selectFrom("notifications").select(["title", "body", "href"]).where("person_id", "=", me.p.id).where("kind", "=", "project.joined").execute()).toEqual([{ title: `${them.actor.companyName} joined Launch`, body: "Their part: Security review", href: `/projects/${p.code}` }]);
   });
   it("a step that waits on another says so to whoever could take it, before and after accepting; a company holding a step sees the project listed", async () => {
     // @spec §Projects · 2 (see which jobs are blocked), 4, 9 (titles beside codes); QA D8

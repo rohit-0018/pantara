@@ -62,6 +62,12 @@ describe("reports and appeals", () => {
     expect((await decideReport({ reportId: r.reportId, decision: "upheld", reason: "Invoices with no delivery behind them, pending appeal." }, { actor: op })).ok).toBe(true);
     const restricted = await actorFor(b.p.id, b.co.id, "owner");
     expect(restricted.companyState).toBe("restricted");
+    // the notice says it is restricted and what that stops; a decision with an appeal window is always told (security), and its link opens
+    // this company's appeal whatever its place on Help (26 N-9, N-10, N-27)
+    expect(await db().selectFrom("notifications").select(["title", "body", "category", "href"]).where("person_id", "=", b.p.id).where("kind", "=", "report.upheld_against").executeTakeFirstOrThrow()).toEqual({
+      title: "A report about your company was upheld: it is restricted", category: "security", href: `/help?appeal=${r.reportId}&for=${b.co.id}#appeal-${b.co.id}`,
+      body: expect.stringMatching(/^Invoices with no delivery behind them, pending appeal\. While it is restricted .* cannot post jobs or Wire posts\. .*You can appeal it from Help \(report RP-/),
+    });
     const refusal = allowed(restricted, "job.post", null);
     expect(refusal.ok).toBe(false);
     if (!refusal.ok) { expect(refusal.why).toContain("pending appeal. Posting is off"); expect(refusal.why).not.toContain(".."); } // G.md D12: one full stop

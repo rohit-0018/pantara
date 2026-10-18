@@ -36,6 +36,7 @@ describe("societies", () => {
     expect(gauge.gauge).toEqual({ value: 20, needs: 50 });
     expect((await societies(low.actor)).rows.find((s) => s.slug === "serious-builders")!.verdict!.clears).toBe(false);
     expect((await apply({ societyId: room.societyId }, { actor: high.actor })).says).toContain("You are in");
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", high.p.id).where("kind", "=", "society.admitted").execute()).toEqual([]); // their own press let them in; not told again (26 N-23)
     expect((await societyBySlug("serious-builders", high.actor))!.me).toBe("member");
     expect(await apply({ societyId: room.societyId }, { actor: high.actor })).toMatchObject({ ok: false, code: "already-member" });
 
@@ -67,6 +68,8 @@ describe("societies", () => {
     expect((await evaluateDoor(db(), "vote", guest.co.id, room.societyId, { threshold: 1 })).says).toBe("Members vote; one vote in favour admits you.");
     const voter = await company("Voter");
     const app = shows(await apply({ societyId: room.societyId }, { actor: voter.actor })) as { applicationId: string };
+    // behind a vote door every member company is asked for its vote, not only the runners (26 N-14)
+    expect((await db().selectFrom("notifications").select("title").where("person_id", "=", high.p.id).where("kind", "=", "society.applied").execute()).map((n) => n.title)).toEqual(["Voter asks to join Serious builders: your vote"]);
     expect(await vote({ applicationId: app.applicationId, vote: true }, { actor: voter.actor })).toMatchObject({ ok: false, code: "not-member" });
     expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).says).toContain("1 of 2");
     expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: high.actor })).says).toContain("admitted");

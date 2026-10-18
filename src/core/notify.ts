@@ -46,11 +46,11 @@ export const MAIL_GROUP_MS = 30 * 60_000;
 /** The footer every notice mail carries: why it came, for which company, and where to change it (26 N-1). */
 export function noticeFooter(o: { categories: Category[]; how: "each" | "digest"; company?: string | null }): string {
   const settings = `${env().APP_URL}/settings#notifications`;
-  const forCo = o.company ? ` for ${quoteForMail(o.company, 60)}` : "";
-  if (o.categories.length && o.categories.every((c) => c === "security")) return `You get this because it is about the security of your Pantara account${forCo}. Security mails can't be turned off. Your other mail settings: ${settings}`;
+  const forCo = o.company ? ` It is for ${quoteForMail(o.company, 60)}.` : "";
+  if (o.categories.length && o.categories.every((c) => c === "security")) return `You get this because it is about the security of your Pantara account. Security mails can't be turned off.${forCo} Your other mail settings: ${settings}`;
   const labels = [...new Set(o.categories.map((c) => CATEGORY_LABEL[c] ?? c))].join(", ");
   if (o.how === "digest") return `You get this digest for ${labels}: notices set to an hourly digest, and later messages in a thread that was already mailed. Change it at ${settings}`;
-  return `You get this${forCo} because ${labels} ${o.categories.length > 1 ? "are" : "is"} set to an email for each notice. Change it at ${settings}`;
+  return `You get this because ${labels} ${o.categories.length > 1 ? "are" : "is"} set to an email for each notice.${forCo} Change it at ${settings}`;
 }
 
 /** Write the product notification and, per preference, queue a mail now or leave it for the digest. */

@@ -35,6 +35,9 @@ describe("prices", () => {
     await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
     const fired = () => db().selectFrom("notifications").select("kind").where("person_id", "=", p.id).where("kind", "=", "price.alert").execute();
     expect((await fired()).length).toBe(1);
+    // the page's words, not "p50", under its own category, and the link keeps the alert's currency (26 N-8, N-9)
+    expect(await db().selectFrom("notifications").select(["title", "href", "category"]).where("person_id", "=", p.id).where("kind", "=", "price.alert").executeTakeFirstOrThrow())
+      .toEqual({ title: "The median price for Protocol Engineering is now £200, above the £150 you set", href: "/prices?field=PR&currency=GBP", category: "prices" });
     expect((await alertsOf(a.id))[0]).toMatchObject({ id: al.alertId, last_value: 20000n });
     await enqueue("alerts.evaluate"); await runOnce(10_000, "t");
     expect((await fired()).length).toBe(1); // still crossed: no second notification

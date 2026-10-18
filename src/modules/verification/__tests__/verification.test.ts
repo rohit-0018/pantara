@@ -60,8 +60,14 @@ describe("verification", () => {
     expect(await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed" }, { actor: op })).toMatchObject({ ok: false, code: "input", says: expect.stringMatching(/why it did not pass/) });
     expect(await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "  " }, { actor: op })).toMatchObject({ ok: false, code: "input" });
     expect((await checksFor(me.id, null))[0]).toMatchObject({ state: "started" });
-    await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "Document expired" }, { actor: op });
-    expect((await db().selectFrom("notifications").select("body").where("person_id", "=", me.id).where("kind", "=", "identity.failed").executeTakeFirstOrThrow()).body).toBe("Document expired");
+    await recordResult({ checkId: (a.shows as { checkId: string }).checkId, result: "failed", notes: "Document expired", internal: "Looked forged; compare with case 41" }, { actor: op });
+    // the notice and its mail carry a fixed sentence; the reason is read on Settings, and the operator's own remark only in the audit (26 N-11)
+    const failed = await db().selectFrom("notifications").select("body").where("person_id", "=", me.id).where("kind", "=", "identity.failed").executeTakeFirstOrThrow();
+    expect(failed.body).toContain("The reason is on your Settings page");
+    expect(failed.body).not.toContain("Document expired");
+    const mailed = (await outbox(me.email)).filter((m) => m.template === "notification").map((m) => JSON.stringify(m.data)).join(" ");
+    expect(mailed).not.toContain("Document expired"); expect(mailed).not.toContain("forged");
+    expect((await db().selectFrom("admin_actions").select("reason").where("subject_id", "=", me.id).orderBy("at", "desc").executeTakeFirstOrThrow()).reason).toBe("Looked forged; compare with case 41");
     const rows = await checksFor(me.id, null);
     expect(rows[0]).toMatchObject({ state: "failed", notes: "Document expired" });
     expect((await startCheck({ kind: "person" }, { actor })).ok).toBe(true);

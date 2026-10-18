@@ -96,7 +96,8 @@ describe("member states", () => {
     expect(detail).toMatchObject({ state: "suspended", state_reason: "Fake invoices reported twice" });
     expect(detail!.actions[0]).toMatchObject({ action: "admin.setMemberState", reason: "Fake invoices reported twice" });
     const told = await db().selectFrom("notifications").selectAll().where("person_id", "=", owner.id).executeTakeFirstOrThrow();
-    expect(told.body).toBe("Fake invoices reported twice");
+    expect(told.body).toBe("Fake invoices reported twice. While it is suspended nobody can act as it. You can appeal from Help."); // what the state stops, said with it (26 N-10)
+    expect(told.href).toBe(`/help?for=${co.id}#appeal-${co.id}`); // this company's appeal, wherever it sits on Help (26 N-27)
 
     const asOwner = await actorFor(owner.id, co.id, "owner");
     const blocked = await updateCompany({ name: "New name" }, { actor: asOwner });
