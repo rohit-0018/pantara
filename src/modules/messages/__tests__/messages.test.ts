@@ -4,7 +4,7 @@ import { fileForViewer } from "@/core/files";
 import "../events";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "../acts/conversations";
 import { myCases } from "@/modules/moderation/queries";
-import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
+import { conversationsFor, conversationsPage, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
@@ -219,5 +219,17 @@ describe("messages", () => {
     let refused = null;
     for (let i = 0; i < 12; i++) { const r = await send({ conversationId: c.conversationId, body: `Message ${i}` }, { actor: poster.actor }); if (!r.ok) { refused = r; break; } }
     expect(refused).toMatchObject({ ok: false, code: "rate-limited" });
+  });
+
+  it("the inbox pages by keyset: every conversation is reached, latest first, none twice (P3-8)", async () => {
+    // @spec §Messages · 345
+    const me = await company();
+    const others = [await company(), await company(), await company(), await company()];
+    for (const o of others) shows(await open({ toCompanyId: o.co.id, body: "Hello" }, { actor: me.actor }));
+    const all = (await conversationsFor(me.co.id)).map((c) => c.id);
+    expect(all.length).toBe(4);
+    const seen: string[] = []; let before: string | undefined;
+    for (let i = 0; i < 4; i++) { const p = await conversationsPage(me.co.id, { limit: 3, before }); seen.push(...p.rows.map((r) => r.id)); if (!p.next) break; before = p.next; }
+    expect(seen).toEqual(all);
   });
 });

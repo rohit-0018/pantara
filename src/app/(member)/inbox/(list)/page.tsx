@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { unreadMessages, roomCount, conversationsFor, searchMessages } from "@/modules/messages/queries";
+import { unreadMessages, roomCount, conversationsPage, searchMessages } from "@/modules/messages/queries";
 import { waitingOn, openBetween, reachOf } from "@/modules/messages/inbox-queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { acceptGateFor } from "@/modules/jobs/queries";
@@ -20,14 +20,14 @@ import { readParams } from "@/core/params";
 
 export const metadata = { title: "Inbox" };
 
-export default async function Inbox({ searchParams }: { searchParams: Promise<{ with?: string; q?: string; archived?: string; kind?: string }> }) {
+export default async function Inbox({ searchParams }: { searchParams: Promise<{ with?: string; q?: string; archived?: string; kind?: string; before?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
   const me = actor.companyId;
   const archived = sp.archived === "1";
-  const [all, waiting, unread, rooms, target, hits, reach] = await Promise.all([conversationsFor(me, { archived }), waitingOn(me), unreadMessages(me), roomCount(me), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), me) : [], reachOf(me)]);
+  const [{ rows: all, next }, waiting, unread, rooms, target, hits, reach] = await Promise.all([conversationsPage(me, { archived, before: sp.before }), waitingOn(me), unreadMessages(me), roomCount(me), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), me) : [], reachOf(me)]);
   const kind = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? sp.kind : "";
   const rows = kind ? all.filter((c) => c.kind === kind) : all;
   const [between, acceptGates] = await Promise.all([
@@ -56,7 +56,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
         {sp.with && !target && <p className="mt-2 text-[13px] text-disputed-deep">No company has the handle {sp.with}. Find it on Companies; the handle is on its record, after the @.</p>}
       </details>
       <div className="grid gap-5 items-start lg:grid-cols-[360px_minmax(0,1fr)]">
-        <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} />
+        <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} next={next} paged={!!sp.before} />
         {writing ? <WritePane company={writing} gate={gate()} />
           : waiting.length > 0 ? <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
           : rows.length === 0 ? <EmptyState title={archived ? "Nothing archived" : "No conversations yet"} what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} />

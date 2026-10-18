@@ -49,17 +49,30 @@ export async function canOpen(conversationId: string, companyId: string): Promis
   return !!(await db().selectFrom("conversation_members").select("conversation_id").where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst());
 }
 
-export async function conversationsFor(companyId: string, opts: { archived?: boolean } = {}) {
-  const rows = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
+export const INBOX_PAGE = 200;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function conversationsFor(companyId: string, opts: { archived?: boolean; before?: string } = {}) {
+  return (await conversationsPage(companyId, opts)).rows;
+}
+
+/** A page of the inbox, latest first; `before` is the last conversation's id on the previous page, so every conversation can be reached (keyset, P3-8). */
+export async function conversationsPage(companyId: string, opts: { archived?: boolean; before?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(opts.limit ?? INBOX_PAGE, INBOX_PAGE));
+  const before = opts.before && UUID.test(opts.before) ? opts.before : null;
+  const got = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
     .leftJoin("jobs as j", "j.id", "c.job_id")
     .select(["c.id", "c.kind", "c.title", "c.last_message_at", "c.created_at", "me.muted", "me.archived", "me.last_read_at", "j.code as job_code", "j.state as job_state"])
     .where("me.company_id", "=", companyId).where("me.archived", "=", opts.archived ?? false).where("me.left_at", "is", null)
     // a direct conversation whose only messages are held shows to nobody but the sender (it has no delivered message yet)
     .where((eb) => eb.or([eb("c.kind", "<>", "direct"), eb("c.last_message_at", "is not", null), eb.exists(eb.selectFrom("messages as mm").select("mm.id").whereRef("mm.conversation_id", "=", "c.id").where("mm.company_id", "=", companyId))]))
     // a room with no delivered message yet sorts by when it was opened, not above everything (nulls sort first in Postgres)
-    .orderBy(sql`coalesce(c.last_message_at, c.created_at)`, "desc").limit(200).execute();
+    .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from conversations b where b.id = ${before}::uuid and (coalesce(c.last_message_at, c.created_at), c.id) < (coalesce(b.last_message_at, b.created_at), b.id))`))
+    .orderBy(sql`coalesce(c.last_message_at, c.created_at)`, "desc").orderBy("c.id", "desc").limit(limit + 1).execute();
+  const rows = got.slice(0, limit);
+  const next = got.length > limit ? rows[rows.length - 1]!.id : null;
   const ids = rows.map((r) => r.id);
-  if (!ids.length) return [];
+  if (!ids.length) return { rows: [], next };
   const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle"]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).execute();
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held")
@@ -67,7 +80,7 @@ export async function conversationsFor(companyId: string, opts: { archived?: boo
   const last = await db().selectFrom("messages").select(["conversation_id", "body", "created_at", "company_id"]).where("conversation_id", "in", ids).where("state", "<>", "held").orderBy("created_at", "desc").execute();
   const seen = new Set<string>(); const lastBy = new Map<string, { body: string; created_at: Date; company_id: string }>();
   for (const l of last) if (!seen.has(l.conversation_id)) { seen.add(l.conversation_id); lastBy.set(l.conversation_id, l); }
-  return rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null }));
+  return { rows: rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null })), next };
 }
 
 export async function unreadMessages(companyId: string): Promise<number> {

@@ -16,8 +16,9 @@ export function titleOf(c: { kind: string; title: string | null; job_code?: stri
   return c.title ?? c.others.map((o) => o.name).join(", ");
 }
 
-export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me }: {
+export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me, next, paged }: {
   all: Row[]; rows: Row[]; kind: string; archived: boolean; q?: string; hits: Hit[]; openId?: string; tz: Fmt; now: number; me: string;
+  /** the last conversation on this page when older ones follow; `paged` when this is not the first page (P3-8) */ next?: string | null; paged?: boolean;
 }) {
   const keep = (k: string) => (k ? `/inbox?kind=${k}${archived ? "&archived=1" : ""}` : archived ? "/inbox?archived=1" : "/inbox");
   const unreadOf = (k: string) => all.filter((c) => c.unread > 0 && (!k || c.kind === k)).length;
@@ -72,6 +73,12 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
           );
         })}
       </ul>
+      {(next || paged) && (
+        <nav className="flex gap-4 justify-center text-[13px] font-semibold" aria-label="Pages">
+          {paged && <Link href={keep(kind)} className="underline">← Latest</Link>}
+          {next && <Link href={`${keep(kind)}${keep(kind).includes("?") ? "&" : "?"}before=${next}`} className="underline">Older conversations →</Link>}
+        </nav>
+      )}
     </div>
   );
 }

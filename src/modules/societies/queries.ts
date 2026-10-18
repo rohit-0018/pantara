@@ -4,16 +4,24 @@ import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "./doors";
 
-export async function societies(viewer: Actor | null) {
-  const rows = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id")
-    .select(["s.id", "s.slug", "s.name", "s.purpose", "s.door_kind", "s.door_params", "s.member_count", "s.created_at", "s.demo", "d.description as door_description", "o.name as owner_name"]).orderBy("s.member_count", "desc").orderBy("s.name").limit(200).execute();
+export const SOCIETY_PAGE = 200;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Every room, a page at a time: most members first, then by name; `after` is the last room's id on the previous page (keyset, P3-8). */
+export async function societies(viewer: Actor | null, page: { after?: string; limit?: number } = {}) {
+  const limit = Math.max(1, Math.min(page.limit ?? SOCIETY_PAGE, SOCIETY_PAGE));
+  let q = db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id")
+    .select(["s.id", "s.slug", "s.name", "s.purpose", "s.door_kind", "s.door_params", "s.member_count", "s.created_at", "s.demo", "d.description as door_description", "o.name as owner_name"]).orderBy("s.member_count", "desc").orderBy("s.name").orderBy("s.id");
+  if (page.after && UUID.test(page.after)) { const after = page.after; q = q.where(sql<boolean>`exists (select 1 from societies c where c.id = ${after}::uuid and (s.member_count < c.member_count or (s.member_count = c.member_count and (s.name > c.name or (s.name = c.name and s.id > c.id)))))`); }
+  const got = await q.limit(limit + 1).execute();
+  const rows = got.slice(0, limit);
   const mine = viewer?.companyId ? new Set((await db().selectFrom("society_members").select("society_id").where("company_id", "=", viewer.companyId).where("left_at", "is", null).execute()).map((m) => m.society_id)) : new Set<string>();
   const out = [];
   for (const s of rows) {
     const verdict = viewer?.companyId && !mine.has(s.id) ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
     out.push({ ...s, member: mine.has(s.id), verdict });
   }
-  return out;
+  return { rows: out, next: got.length > limit ? rows[rows.length - 1]!.id : null };
 }
 
 export async function societyBySlug(slug: string, viewer: Actor | null) {
