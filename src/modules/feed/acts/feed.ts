@@ -24,7 +24,7 @@ export const post = defineAct({
   name: "feed.post",
   input: PostInput,
   requires: "company",
-  rate: { gate: "feed.post", subject: (_, a) => a.personId },
+  rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     if (input.jobId) {
@@ -44,7 +44,7 @@ export const reply = defineAct({
   name: "feed.reply",
   input: ReplyInput,
   requires: "company",
-  rate: { gate: "feed.post", subject: (_, a) => a.personId },
+  rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const parent = await tx.selectFrom("posts").selectAll().where("id", "=", input.parentId).executeTakeFirst();
@@ -83,7 +83,7 @@ export const quote = defineAct({
   name: "feed.quote",
   input: QuoteInput,
   requires: "company",
-  rate: { gate: "feed.post", subject: (_, a) => a.personId },
+  rate: { gate: "feed.post", subject: (_, a) => a.companyId ?? a.personId }, // per member, and a member is a company (SPEC §Feed L391, gap P3-9)
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const q = await live(tx, input.quoteOfId);

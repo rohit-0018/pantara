@@ -67,7 +67,7 @@ export const confirmLicence = defineAct({
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
-    const l = await tx.selectFrom("licences").innerJoin("companies", "companies.id", "licences.company_id").selectAll("licences").select("companies.name").where("licences.id", "=", input.licenceId).forUpdate("licences").executeTakeFirst();
+    const l = await tx.selectFrom("licences").innerJoin("companies", "companies.id", "licences.company_id").selectAll("licences").select(["companies.name", "companies.handle"]).where("licences.id", "=", input.licenceId).forUpdate("licences").executeTakeFirst();
     if (!l) throw new Refused("No such licence.", "not-found");
     if (l.confirmed_at) throw new Refused("It is already confirmed.", "already-confirmed");
     const mine = await tx.selectFrom("memberships").select("id").where("person_id", "=", actor.personId).where("company_id", "=", l.company_id).where("removed_at", "is", null).executeTakeFirst();
@@ -84,7 +84,7 @@ export const confirmLicence = defineAct({
     const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", l.company_id).where("removed_at", "is", null).where("role", "=", "owner").execute();
     // named the way the record names them; never their email address, which would also land in the mail's subject (walkthrough B23)
     const who = confirmerWords(actor.personName, actor.companyName) ?? "A verified member";
-    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${who} confirmed your ${l.kind.toUpperCase()} licence`, href: "/record", eventId: ev.id });
+    for (const o of owners) await notify(tx, { personId: o.person_id, companyId: l.company_id, category: "system", kind: "licence.confirmed", title: `${who} confirmed your ${l.kind.toUpperCase()} licence`, href: `/record/${l.handle}#licences`, eventId: ev.id });
     return did(`Confirmed. ${l.name}'s record names you as the confirmer.`, { href: `/record` });
   },
 });

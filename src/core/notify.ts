@@ -14,6 +14,9 @@ export type Notice = {
   body?: string | null;
   href: string;
   eventId?: string | null;
+  /** A notice whose mail has its own wording (and, for an address change, goes to the old address) sends that mail in place of the
+   *  generic one, so security notices keep their emails and still land on the notifications page (gap P4-7). */
+  mail?: { to?: string; template: string; data: Record<string, unknown> };
 };
 
 const ALWAYS_EMAIL: Category[] = ["security"];
@@ -35,7 +38,8 @@ export async function notify(t: Tx, n: Notice): Promise<string> {
   }).execute();
   if (email === "each") {
     const person = await t.selectFrom("persons").select(["email", "name"]).where("id", "=", n.personId).executeTakeFirst();
-    if (person) await queueMail(t, { to: person.email, template: "notification", data: { title: n.title, body: n.body ?? "", href: n.href, name: person.name ?? "" } });
+    if (person && n.mail) await queueMail(t, { to: n.mail.to ?? person.email, template: n.mail.template, data: n.mail.data });
+    else if (person) await queueMail(t, { to: person.email, template: "notification", data: { title: n.title, body: n.body ?? "", href: n.href, name: person.name ?? "" } });
   }
   return id;
 }

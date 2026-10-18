@@ -10,7 +10,7 @@ import { Refused } from "@/core/errors";
 import { within, peek, record } from "@/core/rate";
 import { dummyHash, verifyPassword, decrypt, hashCode, sha256 } from "@/core/secret";
 import { openSession, type DeviceInfo } from "@/core/session";
-import { queueMail } from "@/core/ports/mailer";
+import { notify } from "@/core/notify";
 import { uuidv7, token as mintToken } from "@/core/ids";
 import { SignInInput, SignInSecondInput, RecoveryInput } from "../schema";
 
@@ -23,11 +23,13 @@ async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0][
   const membership = await tx.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("m.company_id").where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("c.state", "in", ["active", "restricted"]).orderBy("m.created_at").executeTakeFirst();
   const { token, sessionId } = await openSession(tx, personId, membership?.company_id ?? null, device);
   const known = await tx.selectFrom("sessions").select("id").where("person_id", "=", personId).where("ua", "=", device.ua.slice(0, 300)).where("id", "<>", sessionId).executeTakeFirst();
+  const ev = await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80), newDevice: !known } });
   if (!known) {
-    const p = await tx.selectFrom("persons").select("email").where("id", "=", personId).executeTakeFirstOrThrow();
-    await queueMail(tx, { to: p.email, template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country } });
+    // through the one notification path, so it also stands on the notifications page; the mail keeps its own words (gap P4-7)
+    const where = `${device.ua ? describe(device.ua) : "a new device"}${device.country ? ` (${device.country})` : ""}`;
+    await notify(tx, { personId, category: "security", kind: "security.new_device", title: "A new sign-in to Pantara", body: `From ${where}. If that was not you, end it here and change your password.`, href: "/settings#sessions", eventId: ev.id,
+      mail: { template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country } } });
   }
-  await emit({ name: "session.opened", subjectType: "session", subjectId: sessionId, data: { personId, device: device.ua.slice(0, 80), newDevice: !known } });
   const href = safePath(to);
   return did<SignInShows>("Signed in.", { href, shows: { sessionToken: token, personId } });
 }

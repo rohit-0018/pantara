@@ -108,7 +108,7 @@ export const respondToHandOn = defineAct({
     await handOver(tx, job.id, h, now);
     await tx.updateTable("hand_ons").set({ state: "agreed", answered_by: actor.personId, answered_at: now }).where("id", "=", h.id).execute();
     const ev = await emit({ name: "job.handed_on", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, fromCompanyId: h.from_company_id, toCompanyId: h.to_company_id, reason: h.reason } });
-    await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: "/work", eventId: ev.id }); // everyone at the receiver hears, not only who clicked
+    await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id }); // everyone at the receiver hears, not only who clicked
     await tellCompany(tx, h.from_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} is no longer yours`, body: `${actor.companyName ?? "The new company"} holds it from now.`, href: `/jobs/${job.code}`, eventId: ev.id });
     await tellCompany(tx, job.company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to ${actor.companyName ?? "a new company"}`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     return did(`${job.code} is yours. It is on your work list now.`, { href: "/work", shows: { code: job.code } });

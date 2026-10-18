@@ -11,14 +11,14 @@ import { ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
 import { MarkRead } from "@/modules/messages/ui/inbox/MarkRead";
 import { readParams } from "@/core/params";
 
-export default async function Thread({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ archived?: string; kind?: string }> }) {
+export default async function Thread({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ archived?: string; kind?: string; before?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/inbox/${id}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
-  const t = await thread(id, actor.companyId);
+  const t = await thread(id, actor.companyId, { before: sp.before && /^[0-9a-f-]{36}$/.test(sp.before) ? sp.before : null });
   if (!t) notFound();
   const archived = sp.archived === "1";
   const kind = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? sp.kind : "";

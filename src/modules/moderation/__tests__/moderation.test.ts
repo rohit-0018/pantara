@@ -5,6 +5,7 @@ import { myCases } from "../queries";
 import { decideReport } from "@/modules/admin/acts/reports";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { allowed } from "@/core/authz";
+import { shortRef } from "@/core/ids";
 import { post } from "@/modules/feed/acts/feed";
 import { report as reportPost } from "@/modules/feed/acts/feed";
 import { postWithReplies } from "@/modules/feed/queries";
@@ -43,6 +44,9 @@ describe("reports and appeals", () => {
     expect((await postWithReplies(pid, null))!.tombstone).toBe(false);
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ state: "decided", decision: "upheld" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("appeal.decided");
+    // each decision opens its own case on Help (gap P4-8)
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", b.p.id).where("kind", "=", "appeal.decided").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("AP", ap.appealId)}`);
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", a.p.id).where("kind", "=", "report.decided").orderBy("created_at").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("RP", r.reportId)}`);
     expect((await db().selectFrom("admin_actions").select("action").execute()).map((x) => x.action)).toEqual(expect.arrayContaining(["admin.decideReport", "admin.decideAppeal"]));
   });
 
@@ -92,5 +96,24 @@ describe("reports and appeals", () => {
     expect(withProof).toMatchObject({ ok: true, says: expect.stringContaining("and evidence") });
     const row = await db().selectFrom("reports").select("evidence").where("id", "=", shows(withProof).reportId).executeTakeFirstOrThrow();
     expect(row.evidence).toEqual({ evidence: "https://example.test/screenshot.png" });
+  });
+
+  it("a suspended company appeals its suspension from its detached session, and an upheld appeal lifts it", async () => {
+    // @spec §A company record · 11 (gap P1-8): the company gate refused every act and pointed at a support ticket
+    const b = await company("Suspended"); const other = await company("Bystander");
+    const viewer = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: viewer.id, company_id: b.co.id, role: "viewer" }).execute();
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect((await setMemberState({ companyId: b.co.id, state: "suspended", reason: "Identity documents under review." }, { actor: op })).ok).toBe(true);
+    const detached = await actorFor(b.p.id); // a suspension takes the company off the person's sessions
+    const body = "The documents were renewed last week; the new ones are attached.";
+    expect(await appeal({ about: "Our suspension", body }, { actor: detached })).toMatchObject({ ok: false, code: "no-company" });
+    expect(await appeal({ companyId: other.co.id, about: "Their suspension", body }, { actor: detached })).toMatchObject({ ok: false, code: "not-yours" });
+    expect(await appeal({ companyId: b.co.id, about: "Our suspension", body }, { actor: await actorFor(viewer.id) })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await appeal({ companyId: other.co.id, about: "Not suspended", body }, { actor: await actorFor(other.p.id) })).toMatchObject({ ok: false, code: "not-acting" }); // an active company appeals as itself
+    const ap = shows(await appeal({ companyId: b.co.id, about: "Our suspension", body }, { actor: detached }));
+    expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ id: ap.appealId, state: "open" });
+    expect((await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "The renewed documents check out." }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("companies").select("state").where("id", "=", b.co.id).executeTakeFirstOrThrow()).state).toBe("active");
   });
 });

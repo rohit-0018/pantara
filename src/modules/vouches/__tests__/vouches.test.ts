@@ -95,4 +95,38 @@ describe("vouches", () => {
     const after = await computeScore(db(), targets[0]!.co.id);
     expect(after.score - before.score).toBe(after.components.delivery.points - before.components.delivery.points); // the only thing that moved was a confirmed job, never the vouch
   });
+
+  it("one vouch per pair in either direction; the confirming side may withdraw it too; the database holds the unordered pair", async () => {
+    // @spec §Vouches L126, L136 (gaps P1-5, P1-6)
+    await fields();
+    const a = await company(); const b = await company();
+    const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect(await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).toMatchObject({ ok: false, code: "already-pair" });
+    expect(await withdraw({ vouchId: v.vouchId }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-yours" }); // an open offer is only the offerer's to withdraw
+    expect((await confirm({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
+    const back = await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2025 }, { actor: b.actor });
+    expect(back).toMatchObject({ ok: false, code: "already-pair" });
+    expect(back.says).toContain("already vouch for each other");
+    expect((await pairVouch(a.co.id, b.co.id)).length).toBe(1);
+    // the index is on least/greatest, so a reverse row cannot be written even past the act
+    await expect(db().insertInto("vouches").values({ id: crypto.randomUUID(), from_company_id: b.co.id, to_company_id: a.co.id, field_id: "PR", year: 2026, offered_by_person_id: b.p.id }).execute()).rejects.toThrow(/vouches_pair_live_idx/);
+    // the receiving company takes its statement back: gone from both records
+    expect((await withdraw({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
+    expect(await vouchesOn(b.co.id)).toEqual([]);
+    expect(await vouchesBy(a.co.id)).toEqual([]);
+    // with nothing live, the other direction is free
+    expect((await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).ok).toBe(true);
+  });
+
+  it("offers to different companies at once cannot pass the monthly ceiling together", async () => {
+    // @spec §Vouches L127, L136 (gap P1-7)
+    await fields();
+    const a = await company();
+    const targets = await Promise.all(Array.from({ length: MONTHLY_CEILING + 3 }, () => company()));
+    for (const t of targets.slice(0, MONTHLY_CEILING - 1)) expect((await offer({ toCompanyId: t.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).ok).toBe(true);
+    const race = await Promise.all(targets.slice(MONTHLY_CEILING - 1).map((t) => offer({ toCompanyId: t.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })));
+    expect(race.filter((r) => r.ok).length).toBe(1);
+    expect(race.filter((r) => !r.ok).map((r) => (r as { code: string }).code)).toEqual(["ceiling", "ceiling", "ceiling"]);
+    expect((await db().selectFrom("vouches").select("id").where("from_company_id", "=", a.co.id).execute()).length).toBe(MONTHLY_CEILING);
+  });
 });

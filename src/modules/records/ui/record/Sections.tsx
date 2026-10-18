@@ -58,7 +58,7 @@ export function Projects({ x }: { x: RecordExtras }) {
 
 export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   return (
-    <section className="grid gap-3">
+    <section id="licences" className="grid gap-3 scroll-mt-20">{/* a confirmed licence's notice lands here (gap P4-8) */}
       <H>Attached</H>
       {!r.documents.length && !r.licences.length ? <div className={card}><Label>Documents and licences</Label><p className="text-[13px] text-ink-2 mt-2">None shown.</p></div> : (
         <ul className="grid gap-2">
@@ -93,7 +93,7 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
       <div className="grid md:grid-cols-2 gap-3">
         <div className={card}>
           <Label>Vouched for them</Label>
-          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id}><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}</li>)}</ul>}
+          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
         </div>
         {shown.length > 0 && (
           <div className={card}>

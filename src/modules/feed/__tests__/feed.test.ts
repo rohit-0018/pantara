@@ -104,4 +104,18 @@ describe("the feed", () => {
     await db().updateTable("jobs").set({ state: "withdrawn" }).where("id", "=", j.jobId).execute();
     expect(await offer({ postId: jp.postId, body: "We can." }, { actor: out.actor })).toMatchObject({ ok: false, code: "not-open" });
   });
+
+  it("the posting limit is per member company, so a second colleague does not get a fresh allowance", async () => {
+    // @spec §The feed L382, L391 (gap P3-9)
+    const a = await company("A");
+    const colleague = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: colleague.id, company_id: a.co.id, role: "manager" }).execute();
+    const asColleague = await actorFor(colleague.id, a.co.id, "manager");
+    let n = 0;
+    for (let i = 0; i < 25; i++) { const r = await post({ body: `from the owner ${i}` }, { actor: a.actor }); if (!r.ok) break; n++; }
+    expect(n).toBe(20);
+    expect(await post({ body: "a colleague tries" }, { actor: asColleague })).toMatchObject({ ok: false, code: "rate-limited" });
+    expect(await reply({ parentId: crypto.randomUUID(), body: "a reply too" }, { actor: asColleague })).toMatchObject({ ok: false, code: "rate-limited" });
+    expect((await post({ body: "another company is free" }, { actor: (await company("B")).actor })).ok).toBe(true);
+  });
 });

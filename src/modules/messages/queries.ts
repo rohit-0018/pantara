@@ -77,18 +77,25 @@ export async function unreadMessages(companyId: string): Promise<number> {
   return Number(r?.n ?? 0);
 }
 
-/** One thread, for a member of it: held messages show only to their sender. */
-export async function thread(conversationId: string, companyId: string) {
+/** How many messages a thread shows at once; older ones are a page away (gap P3-5). */
+export const THREAD_PAGE = 500;
+/** A conversation for one of its member companies: the newest THREAD_PAGE messages, shown oldest first, or the page before message
+ *  `before`. A thread past the page used to stop at its 500th message and hide the newest (gap P3-5); `older` is the cursor for the
+ *  page before this one, or null at the start. Held messages show only to their sender. */
+export async function thread(conversationId: string, companyId: string, opts: { before?: string | null } = {}) {
   const me = await db().selectFrom("conversation_members").selectAll().where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst();
   if (!me) return null;
   const c = await db().selectFrom("conversations").selectAll().where("id", "=", conversationId).executeTakeFirstOrThrow();
   const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle"]).where("m.conversation_id", "=", conversationId).where("m.left_at", "is", null).execute();
-  const messages = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
+  const page = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
     .select(["m.id", "m.body", "m.state", "m.held_reason", "m.created_at", "m.company_id", "m.file_id", "co.name as company_name", "p.name as person_name", "f.mime", "f.bytes"])
-    .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null).orderBy("m.created_at").limit(500).execute())
-    .filter((m) => m.state !== "held" || m.company_id === companyId);
+    .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null)
+    .$if(!!opts.before, (q) => q.where(sql<boolean>`(m.created_at, m.id) < (select created_at, id from messages where id = ${opts.before!} and conversation_id = ${conversationId})`))
+    .orderBy("m.created_at", "desc").orderBy("m.id", "desc").limit(THREAD_PAGE + 1).execute());
+  const older = page.length > THREAD_PAGE ? page[THREAD_PAGE - 1]!.id : null;
+  const messages = page.slice(0, THREAD_PAGE).reverse().filter((m) => m.state !== "held" || m.company_id === companyId);
   const job = c.job_id ? await db().selectFrom("jobs").select(["code", "title", "state"]).where("id", "=", c.job_id).executeTakeFirst() : null;
-  return { ...c, me, members, messages, job };
+  return { ...c, me, members, messages, job, older, paged: !!opts.before };
 }
 
 /** Searchable by their owner only (SPEC §Messages · 10, U7). */

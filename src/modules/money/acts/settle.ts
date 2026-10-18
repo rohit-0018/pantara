@@ -82,8 +82,8 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
     const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
     await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   }
-  await tellCompany(tx, payee, { kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: "/money", eventId: ev.id });
-  await tellCompany(tx, h.payer_company_id, { kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: "/money", eventId: ev.id });
+  await tellCompany(tx, payee, { kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
+  await tellCompany(tx, h.payer_company_id, { kind: "job.paid", title: `${h.code} settled`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
   if (actorPersonId === null) return h;
   return h;
 }
@@ -94,7 +94,7 @@ export async function finaliseRefund(tx: Tx, holdId: string, railRef: string) {
   if (h.state !== "refunded") throw new Refused(`That hold is ${h.state}, not awaiting a refund.`, "not-refunding");
   await tx.updateTable("holds").set({ rail_release_ref: railRef }).where("id", "=", h.id).execute();
   const ev = await emitEvent(tx, null, { name: "hold.refunded", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, railRef } });
-  await tellCompany(tx, h.payer_company_id, { kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: "/money", eventId: ev.id });
+  await tellCompany(tx, h.payer_company_id, { kind: "hold.refunded", title: `${fmt(h.amount, h.currency)} returned for ${h.code}`, body: h.decision_reason, href: `/jobs/${h.code}`, eventId: ev.id });
   return h;
 }
 

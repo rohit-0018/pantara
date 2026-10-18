@@ -34,7 +34,7 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
     { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" }, // paid in from outside: the payer's own balance is untouched
   ], { jobId: h.job_id, holdId: h.id });
   const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef } });
-  await tellCompany(tx, h.payer_company_id, { kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: "/money", eventId: ev.id });
+  await tellCompany(tx, h.payer_company_id, { kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id });
   const payee = h.payee_company_id ?? h.holder_company_id;
   if (payee) await tellCompany(tx, payee, { kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
   return h;

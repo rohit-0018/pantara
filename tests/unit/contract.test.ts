@@ -237,3 +237,17 @@ describe("authz", () => {
     }
   });
 });
+
+describe("notifications", () => {
+  it("every notice links to the thing itself, never a bare section page", () => {
+    // @spec §Notifications L486, L494 (gap P4-8): "/money" or "/help" leaves the reader to find the item
+    const BARE = new Set(["/", "/work", "/money", "/inbox", "/inbox/requests", "/help", "/record", "/settings", "/jobs", "/societies", "/network", "/feed", "/notifications"]);
+    const call = /\b(?:notify|notifyCompany|tellCompany|tell)\([^(){};]*\{(?:(?!\);)[\s\S]){0,1200}?href:\s*"([^"]+)"/g;
+    const found: string[] = [];
+    for (const f of walk(SRC)) {
+      const src = readFileSync(f, "utf8");
+      for (const m of src.matchAll(call)) if (BARE.has(m[1]!)) found.push(`${f.slice(SRC.length)}: ${m[1]}`);
+    }
+    expect(found).toEqual([]);
+  });
+});
