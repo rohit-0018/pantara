@@ -120,6 +120,14 @@ export async function clearSessionCookie() {
   (await cookies()).set(SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
 }
 
+/** The half-signed-in state between the password and the second factor rides in an httpOnly cookie that lives five minutes and is sent
+ *  only to /enter: never in the address, where history, logs and the Referer header would keep it (SPEC L555; 25 T-28). */
+export const SECOND_COOKIE = "pantara.second";
+export const secondCookieOptions = () => ({ ...cookieOptions(), path: "/enter", maxAge: 5 * 60 });
+export async function setSecondTicket(ticket: string) { (await cookies()).set(SECOND_COOKIE, ticket, secondCookieOptions()); }
+export async function readSecondTicket(): Promise<string | undefined> { return (await cookies()).get(SECOND_COOKIE)?.value || undefined; }
+export async function clearSecondTicket() { (await cookies()).set(SECOND_COOKIE, "", { ...secondCookieOptions(), maxAge: 0 }); }
+
 type HeaderBag = { get(name: string): string | null };
 
 /** The device and, only from the proxy TRUST_PROXY names, the client address and country; anywhere else those headers could be typed

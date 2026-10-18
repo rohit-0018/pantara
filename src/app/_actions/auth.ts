@@ -3,7 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 // Three-line wrappers: read the form, call the act, set or clear the cookie, return what it said.
 import { redirect } from "next/navigation";
 import type { Outcome } from "@/core/act";
-import { deviceFromRequest, setSessionCookie, clearSessionCookie, viewer } from "@/core/session";
+import { deviceFromRequest, setSessionCookie, clearSessionCookie, viewer, setSecondTicket, readSecondTicket, clearSecondTicket } from "@/core/session";
 import { join } from "@/modules/accounts/acts/join";
 import { signIn, signInSecond, signInWithRecovery } from "@/modules/accounts/acts/sign-in";
 import { verifyEmail, resendCode, correctEmail } from "@/modules/accounts/acts/verify";
@@ -31,17 +31,20 @@ export async function signInAction(_: Outcome | null, data: FormData): Promise<O
   if (out.ok && out.shows && typeof out.shows === "object") {
     const s = out.shows as { sessionToken?: string; needs?: string; ticket?: string };
     if (s.sessionToken) await setSessionCookie(s.sessionToken);
-    if (s.needs === "2fa" && s.ticket) return { ...withoutSecrets(out), href: `/enter/second?ticket=${encodeURIComponent(s.ticket)}${str(data, "to") ? `&to=${encodeURIComponent(str(data, "to")!)}` : ""}` };
+    // the ticket goes in an httpOnly cookie for /enter, never the address (25 T-28)
+    if (s.needs === "2fa" && s.ticket) { await setSecondTicket(s.ticket); return { ...withoutSecrets(out), href: `/enter/second${str(data, "to") ? `?to=${encodeURIComponent(str(data, "to")!)}` : ""}` }; }
   }
   return withoutSecrets(out);
 }
 
 export async function signInSecondAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data);
   const recovery = str(data, "recoveryCode");
+  const ticket = await readSecondTicket(); // from the cookie only: a ticket is never read from the address or the form (25 T-28)
+  if (!ticket) return { ok: false, refused: true, says: "That sign-in step expired. Start again from the sign-in page.", code: "bad-ticket", href: "/enter" };
   const out = recovery
-    ? await signInWithRecovery({ ticket: str(data, "ticket"), recoveryCode: recovery, to: str(data, "to"), device: await deviceFromRequest() }, { actor: null })
-    : await signInSecond({ ticket: str(data, "ticket"), code: str(data, "code"), to: str(data, "to"), device: await deviceFromRequest() }, { actor: null });
-  if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
+    ? await signInWithRecovery({ ticket, recoveryCode: recovery, to: str(data, "to"), device: await deviceFromRequest() }, { actor: null })
+    : await signInSecond({ ticket, code: str(data, "code"), to: str(data, "to"), device: await deviceFromRequest() }, { actor: null });
+  if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) { await setSessionCookie((out.shows as { sessionToken: string }).sessionToken); await clearSecondTicket(); }
   return withoutSecrets(out);
 }
 

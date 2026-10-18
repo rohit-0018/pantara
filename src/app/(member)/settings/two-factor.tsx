@@ -3,15 +3,15 @@ import { useState } from "react";
 import type { Outcome } from "@/core/act";
 import { ActForm } from "@/ui/ActForm";
 import { Button, Field, Input, Meta } from "@/ui/prim";
-import { enable2faAction, confirm2faAction, disable2faAction } from "@/app/_actions/settings";
+import { enable2faAction, confirm2faAction, disable2faAction, recoveryCodesAction } from "@/app/_actions/settings";
 
-export function TwoFactor({ enabled }: { enabled: boolean }) {
+export function TwoFactor({ enabled, codesLeft = 0 }: { enabled: boolean; /** unused recovery codes (25 T-29) */ codesLeft?: number }) {
   const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   if (codes) {
     return (
       <div>
-        <Meta>Second factor on · recovery codes</Meta>
+        <Meta>Recovery codes</Meta>
         <p className="text-[13px] text-ink-2 mt-2">Shown once. Each works one time if you lose the authenticator.</p>
         <ul className="font-mono text-[13px] grid grid-cols-2 gap-1 mt-3 max-w-[320px]">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
@@ -19,10 +19,20 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
   }
   if (enabled) {
     return (
-      <ActForm action={disable2faAction} submit="Turn the second factor off" tone="line" className="max-w-[320px]">
-        <Meta>Second factor · on</Meta>
-        <div className="mt-2"><Field label="Your password"><Input name="password" type="password" /></Field></div>
-      </ActForm>
+      <div className="grid gap-5">
+        <div className="grid gap-2 max-w-[420px]">
+          <Meta>Second factor · on</Meta>
+          {/* how many recovery codes are left, and new ones without turning the factor off and on (25 T-29) */}
+          <p className={`text-[13px] ${codesLeft <= 2 ? "text-disputed-deep font-semibold" : "text-ink-2"}`}>{codesLeft === 0 ? "No recovery codes left: make new ones, or a lost authenticator locks you out." : `${codesLeft} of 10 recovery codes left${codesLeft <= 2 ? ": make new ones soon" : ""}.`}</p>
+          <ActForm action={recoveryCodesAction} submit="Make new recovery codes" tone="line" follow={false} onDone={(o) => { if (o.ok && o.shows) setCodes((o.shows as { recoveryCodes: string[] }).recoveryCodes); }}
+            confirm={codesLeft ? `Make ten new codes? The ${codesLeft} you have stop working.` : undefined}>
+            <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
+          </ActForm>
+        </div>
+        <ActForm action={disable2faAction} submit="Turn the second factor off" tone="line" className="max-w-[320px]">
+          <div><Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field></div>
+        </ActForm>
+      </div>
     );
   }
   if (!setup) {

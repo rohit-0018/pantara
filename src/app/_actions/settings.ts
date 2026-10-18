@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
-import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "@/modules/accounts/acts/credentials";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "@/modules/accounts/acts/credentials";
 import { endSession, endOtherSessions, switchCompany } from "@/modules/accounts/acts/sessions";
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership } from "@/modules/companies/acts/members";
@@ -32,6 +32,7 @@ export async function resendEmailChangeAction(_: Outcome | null, __: FormData): 
 export async function cancelEmailChangeAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return cancelEmailChange({}); }
 export async function enable2faAction(): Promise<Outcome> { return enable2fa({}); }
 export async function confirm2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirm2fa({ code: str(d, "code"), password: str(d, "password") }); }
+export async function recoveryCodesAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return regenerateRecoveryCodes({ password: str(d, "password") }); }
 export async function disable2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disable2fa({ password: str(d, "password") }); }
 export async function endSessionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return endSession({ sessionId: str(d, "sessionId") }); }
 export async function endOthersAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return endOtherSessions({}); }

@@ -16,6 +16,12 @@ export async function settingsFor(personId: string) {
   return { ...p, consents: Object.fromEntries(consents.map((c) => [c.key, c.allowed])), links };
 }
 
+/** How many recovery codes are still unused (25 T-29). */
+export async function recoveryCodesLeft(personId: string): Promise<number> {
+  const r = await db().selectFrom("recovery_codes").select((eb) => eb.fn.countAll<number>().as("n")).where("person_id", "=", personId).where("used_at", "is", null).executeTakeFirstOrThrow();
+  return Number(r.n);
+}
+
 export async function socialLinksOf(companyId: string | null, personId: string) {
   return db().selectFrom("social_links").select(["id", "kind", "url", "company_id", "person_id"])
     .where((eb) => eb.or([...(companyId ? [eb("company_id", "=", companyId)] : []), eb("person_id", "=", personId)])).orderBy("created_at").execute();
