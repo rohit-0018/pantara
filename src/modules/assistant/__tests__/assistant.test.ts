@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { setEngineForTests } from "@/core/ports/engine";
+import { setEngineForTests, metered } from "@/core/ports/engine";
 import { ask, statusLine, ASK_LIMITS } from "../acts/ask";
 import { TOOLS, companyNamed } from "../tools";
 import { answerSystem, historyMessages } from "@/core/engine/claude";
@@ -75,6 +75,23 @@ describe("the assistant", () => {
     expect(p2.ok).toBe(true); if (p2.ok) expect(said(p2)).toContain("median of £20");
     const cmp = await ask({ question: `Compare @${me.co.handle} and @${other.co.handle}` }, { actor: me.actor });
     expect(cmp.ok).toBe(true); if (cmp.ok) expect(said(cmp)).toContain("2 confirmed deliveries".replace("2", "3"));
+  });
+
+  it("two metered calls of one kind at once each claim their own spend row; a refund's running balance is the ledger's (26 Q-17)", async () => {
+    await fields();
+    const me = await company("Metered");
+    const who = { companyId: me.co.id, personId: me.p.id };
+    let release!: () => void; const slow = new Promise<void>((r) => { release = r; });
+    const a = metered(who, "answer", { q: "a" }, async () => { await slow; return { outcome: "answered" as const }; });
+    await new Promise((r) => setTimeout(r, 50));
+    const b = await metered(who, "answer", { q: "b" }, async () => ({ outcome: "answered" as const })); // finishes first
+    release(); const done = await a;
+    const spends = await db().selectFrom("credit_ledger").select(["engine_call_id"]).where("company_id", "=", me.co.id).where("reason", "=", "spend:answer").execute();
+    expect(spends.map((x) => x.engine_call_id).sort()).toEqual([b.callId, done.callId].sort()); // the first to finish no longer takes both
+    const r = await metered(who, "answer", { q: "c" }, async () => ({ outcome: "error" as const }));
+    const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
+    const refund = await db().selectFrom("credit_ledger").select("balance_after").where("engine_call_id", "=", r.callId).where("reason", "=", "refund:answer").executeTakeFirstOrThrow();
+    expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
   });
 
   it("screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused", async () => {

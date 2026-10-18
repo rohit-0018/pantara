@@ -107,13 +107,14 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000,
 ): Promise<Metered<T>> {
   const callId = uuidv7();
-  const { price, balance } = await runTx(async (tx) => {
+  const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = await creditPrice(tx, kind);
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan.`, "no-credits");
-    if (price > 0) await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
-    return { price, balance };
+    const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
+    if (spendId) await tx.insertInto("credit_ledger").values({ id: spendId, company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
+    return { price, balance, spendId };
   });
   const ac = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -139,12 +140,18 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
     refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? ((result as { reason?: string }).reason === "timeout" ? "timed out" : "engine error") : null,
   }).execute();
+  if (spendId) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("id", "=", spendId).execute();
   if (price > 0 && result.outcome !== "answered") {
-    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: price, balance_after: balance, reason: `refund:${kind}`, engine_call_id: callId }).execute();
-    return balance;
+    // the running balance from the ledger's sum under the company lock, not the one read before the call: other calls moved it since (26 Q-17)
+    await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx);
+    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
+    const now = (sum.rows[0]?.bal ?? 0) + price;
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: price, balance_after: now, reason: `refund:${kind}`, engine_call_id: callId }).execute();
+    return now;
   }
-  if (price > 0) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("company_id", "=", who.companyId).where("reason", "=", `spend:${kind}`).where("engine_call_id", "is", null).execute();
-  return balance - price;
+  if (!price) return balance;
+  const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
+  return sum.rows[0]?.bal ?? balance - price;
   });
   return { result, callId, credits: result.outcome === "answered" ? price : 0, balance: after, price };
 }
