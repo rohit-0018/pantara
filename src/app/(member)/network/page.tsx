@@ -62,7 +62,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   return (
     <div className="grid gap-8 pt-2">
       <Door
-        act={{ label: "Find a path to somebody", href: "#path" }}
+        act={{ label: "Find a path to somebody", href: "#path" }} exportable={edges.length > 0 || filtered}
         figures={[
           { figure: byHop[0]!, label: "companies you have worked with" },
           { figure: platform.alone, label: "companies on the platform with no line yet" },
@@ -76,7 +76,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         ]}
       />
 
-      <div className="grid gap-2">
+      {/* nothing to narrow on a network with no lines (26 V-48) */}
+      {(edges.length > 0 || filtered) && <div className="grid gap-2">
         <div className="flex gap-1.5 items-center overflow-x-auto md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
           <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
           {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
@@ -92,7 +93,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           </form>
         </details>
         {filtered && <Link href="/network" className="underline text-[12.5px] w-fit">Clear filters</Link>}
-      </div>
+      </div>}
 
       {edges.length === 0 ? (filtered
         // under a filter an empty map says so, not that the member has no network at all (25 T-14)
@@ -141,7 +142,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       <section className="grid gap-3.5 md:grid-cols-2 items-start">
         <div id="path" className={`${panel} scroll-mt-20`}>
           <Label>Shortest path</Label>
-          <form method="get" className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="Shortest path to (handle)"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
+          <form method="get" className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="To the company with the handle"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
           {sp.path && (path ? (
             <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
               {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}{c.handle ? <Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link> : <span className="rounded-full px-3 h-8 inline-flex items-center text-ink-3" style={{ background: "var(--color-sunk)" }}>{c.name}</span>/* not in the directory: not named (24 E-17) */}</li>)}
@@ -167,10 +168,11 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <div className="grid gap-1 pt-2">
             <Label>Availability · shown on the market</Label>
             <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="grid gap-2">
-              <label className="flex gap-2 text-[13px]"><input type="checkbox" name="available" defaultChecked={!!avail?.available} /> Available for work</label>
+              {/* the same pills the job form uses, not raw browser boxes (26 V-42) */}
+              <label className="justify-self-start inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="available" defaultChecked={!!avail?.available} className="accent-brand" /> Available for work</label>
               <Field label="Note"><Input name="note" defaultValue={avail?.note ?? ""} maxLength={300} /></Field>
               <Field label="Until (optional)"><Input name="until" type="date" defaultValue={avail?.until ? new Date(avail.until).toISOString().slice(0, 10) : ""} /></Field>
-              <div className="flex gap-x-3 gap-y-1 flex-wrap text-[12.5px]">{fields.map((f) => <label key={f.id} className="flex gap-1"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} />{f.name}</label>)}</div>
+              <div className="flex gap-2 flex-wrap" role="group" aria-label="Fields you take on">{fields.map((f) => <label key={f.id} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="fields" value={f.id} defaultChecked={avail?.fields?.includes(f.id) ?? false} className="accent-brand" />{f.name}</label>)}</div>
             </ActForm>
           </div>
         </div>

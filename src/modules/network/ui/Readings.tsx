@@ -43,7 +43,8 @@ export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros
   return (
     <div className={panel}>
       <Label>Reach, by distance</Label>
-      <StackBar height={14} parts={rows} />
+      {/* an empty bar was a blank band: with nobody in reach it says so instead (26 V-48) */}
+      {rows.some((r) => r.value > 0) ? <StackBar height={14} parts={rows} /> : <p className="text-[13px] text-ink-2">Nobody in reach yet. Every company you finish a job with is one step out, and the companies they worked with are the next.</p>}
       <span className="text-[12.5px] text-ink-3">{reachSays(depth)}{depth < 3 && <> <Link href="/premium" className="underline">A bigger plan reaches a step further.</Link></>}</span>
       {intros.length === 0 ? <p className="text-[13px] text-ink-3">Nobody beyond your first degree yet.</p> : (
         <div className="grid gap-2">

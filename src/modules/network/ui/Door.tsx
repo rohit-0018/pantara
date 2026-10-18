@@ -8,7 +8,7 @@ export const NETWORK_HUE: Hue = { solid: "var(--color-d-it)", room: "var(--color
 
 export type Way = { href: string; name: string; figure: number | string; label: string; accent?: string };
 
-export function Door({ figures, ways, act }: { figures: { figure: number; label: string }[]; ways: Way[]; act: { label: string; href: string } }) {
+export function Door({ figures, ways, act, exportable = true }: { figures: { figure: number; label: string }[]; ways: Way[]; act: { label: string; href: string }; /** false with no lines: an export of nothing is not offered (26 V-48) */ exportable?: boolean }) {
   return (
     <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-7">
       <div className="grid justify-items-center text-center gap-3">
@@ -20,7 +20,7 @@ export function Door({ figures, ways, act }: { figures: { figure: number; label:
         <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={act.href}>{act.label}</ButtonLink>
-          <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>
+          {exportable && <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>}
         </div>
       </div>
       <div className="flex justify-center gap-8 md:gap-16 flex-wrap text-center">
