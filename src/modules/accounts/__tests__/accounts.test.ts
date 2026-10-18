@@ -388,7 +388,8 @@ describe("one terms cache (26 Q-14)", () => {
       expect((await currentMaterialTerms())?.id).not.toBe(v);
     } finally {
       ttlCacheForTests(null);
-      await db().updateTable("terms_versions").set({ material: false }).where("id", "=", v).execute();
+      await db().deleteFrom("terms_acceptances").where("terms_version_id", "=", v).execute();
+      await db().deleteFrom("terms_versions").where("id", "=", v).execute(); // later tests' members join under the version they always did
     }
   });
 });
