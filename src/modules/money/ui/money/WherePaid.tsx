@@ -18,7 +18,8 @@ const PAYOUT_TONE: Record<string, string> = { failed: "var(--color-disputed-deep
 const card = "rounded-[20px] bg-surface p-5 grid gap-3 content-start text-ink min-w-0";
 
 export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard; tz: Fmt | string; canManage: boolean; gates: { remove: Gate[]; add: Gate; request: Gate }; /** the page has no other bright button in view */ primary: boolean }) {
-  const avail = Object.entries(d.available).filter(([, v]) => v !== 0n);
+  const avail = Object.entries(d.available).filter(([, v]) => v > 0n);
+  const owes = Object.entries(d.available).filter(([, v]) => v < 0n); // after a chargeback: owed, never shown as a minus to pay out (27 M-7)
   const asked = sums(d.payoutsRequested);
   const addForm = (
     <ActForm gate={gates.add} action={addDestinationAction} submit="Add the account" tone="line" className="grid gap-2">
@@ -34,6 +35,7 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
         <div className="rounded-[24px] p-6 grid gap-2 content-start" style={{ background: MONEY_HUE.room, color: MONEY_HUE.deep }}>
           <h2 id="payouts-h" className="font-display font-[800] text-[22px] tracking-[-0.03em]">Ready to pay out</h2>
           <div className="flex gap-4 flex-wrap items-baseline">{avail.length ? avail.map(([c, v]) => <Money key={c} minor={v} currency={c} size={44} weight={800} />) : <Money minor={0n} currency={d.lead?.currency ?? "GBP"} size={44} weight={800} />}</div>
+          {owes.length > 0 && <p className="text-[14px] font-semibold leading-[1.45]">You owe {owes.map(([c, v]) => fmt(-v, c)).join(" and ")} after a chargeback. Payouts in {owes.length > 1 ? "those currencies" : owes[0]![0]} wait until your balance is back above zero; work paid to you clears it first.</p>}
           <p className="text-[13.5px] leading-[1.45]">What is yours in Pantara: paid to you, and any share of a split credited back{asked ? <>, less {asked} you have already asked for</> : ""}. Each account pays out in its own currency.</p>
         </div>
         <div className={card}>

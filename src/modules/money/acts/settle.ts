@@ -110,6 +110,7 @@ export const recordRelease = defineAct({
     const was = await lockHold(tx, input.holdId);
     // a second operator confirming the same release changes nothing and audits nothing; a different reference is refused (24 L-21)
     if (was.rail_release_ref === input.reference) return did(`${was.code} release was already confirmed with reference ${input.reference}; nothing changed.`, { href: "/ops/money" });
+    if (was.rail_release_ref?.startsWith("chargeback:")) throw new Refused("The payer's bank charged the payment back before this release was confirmed; nothing is to be sent.", "charged-back"); // 27 M-6
     if (was.rail_release_ref) throw new Refused(`Already confirmed with reference ${was.rail_release_ref}.`, "already-confirmed");
     const h = await finaliseRelease(tx, input.holdId, input.reference, actor.personId);
     await audit(tx, actor, "money.recordRelease", "hold", h.id, input.reference, { payeeMinor: h.payee_minor?.toString() });
@@ -125,6 +126,7 @@ export const recordRefund = defineAct({
     may(actor, "operator", null);
     const was = await lockHold(tx, input.holdId);
     if (was.rail_release_ref === input.reference) return did(`${was.code} refund was already recorded with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // 24 L-21
+    if (was.rail_release_ref?.startsWith("chargeback:")) throw new Refused("The payer's bank already took this money back through a chargeback; nothing is to be sent.", "charged-back"); // 27 M-6
     if (was.rail_release_ref) throw new Refused(`Already recorded with reference ${was.rail_release_ref}.`, "already-confirmed");
     const h = await finaliseRefund(tx, input.holdId, input.reference);
     await audit(tx, actor, "money.recordRefund", "hold", h.id, input.reference, {});

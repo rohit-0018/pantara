@@ -49,7 +49,8 @@ export function Road({ d }: { d: MoneyBoard }) {
     ] },
     // paid to you = ready to pay out + payouts asked for + sent to your bank, so each part is named
     { name: "In your bank", says: "Sent on to an account you named.", tone: TONE.available, lines: [
-      { href: "/money?tab=payouts#tabs", label: "ready to pay out", by: d.available, exact: true },
+      { href: "/money?tab=payouts#tabs", label: "ready to pay out", by: Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n)), exact: true },
+      { href: "/money?tab=payouts#tabs", label: "you owe after a chargeback", by: Object.fromEntries(Object.entries(d.available).filter(([, v]) => v < 0n).map(([c, v]) => [c, -v])), exact: true, only: true }, // 27 M-7
       { href: "/money?tab=payouts#tabs", label: "payout requested", by: asked, exact: true, only: true },
       { href: "/money?tab=payouts#tabs", label: "payout on its way to your bank", by: going, exact: true, only: true },
       { href: "/money?tab=payouts#tabs", label: "sent to your bank", by: banked },

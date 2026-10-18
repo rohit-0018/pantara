@@ -64,6 +64,8 @@ export const requestPayout = defineAct({
     if (input.amount <= 0n) throw new Refused("Say how much.", "input");
     await sql`select pg_advisory_xact_lock(hashtext(${actor.companyId!}))`.execute(tx); // two requests at once cannot both pass the balance check
     const available = await availableBalance(tx, actor.companyId!, dest.currency);
+    // below zero after a chargeback the company owes it: said so, and nothing pays out until the balance is back above zero (27 M-7)
+    if (available < 0n) throw new Refused(`You owe ${fmt(-available, dest.currency)} after a chargeback. Payouts in ${dest.currency} start again once your balance is back above zero; work paid to you clears it first.`, "owes");
     if (input.amount > available) throw new Refused(`Only ${fmt(available, dest.currency)} is available in ${dest.currency}; a ${dest.currency} destination pays out only ${dest.currency} (no conversion).`, "insufficient");
     const id = uuidv7();
     await tx.insertInto("payouts").values({ id, company_id: actor.companyId!, amount: input.amount, currency: dest.currency, rail: dest.rail, destination_id: dest.id }).execute();

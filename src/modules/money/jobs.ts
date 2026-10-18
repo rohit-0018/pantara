@@ -11,7 +11,9 @@ import { emitEvent } from "@/core/events";
 import { recordFault } from "@/core/faults";
 import { isRefused } from "@/core/errors";
 import "./events";
-import { toDecimalString } from "@/core/money";
+import { toDecimalString, fmt } from "@/core/money";
+import { notifyCompany } from "@/core/notify";
+import { book, ACCOUNT } from "./acts/ledger";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
 
@@ -46,6 +48,62 @@ async function unmatched(t: Tx, w: { id: string; event_id: string }, ref: string
   await emitEvent(t, null, { name: "payment.unmatched", subjectType: holdId ? "hold" : "webhook", subjectId: holdId ?? w.id, data: { ref, why, eventId: w.event_id, refund: refundable } });
   if (refundable) await enqueue("money.refundPayment", { ref, why, holdId, webhookId: w.id }, { tx: t });
   afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `${why}: payment ${ref} ${refundable ? "is being refunded automatically" : "has no payment intent; refund it by hand"}`, requestId: w.event_id }); });
+}
+
+/** What a chargeback leaves in holds.decision_reason when it took the money back while Pantara still held it. */
+export const CHARGEBACK_LINE = "chargeback: the payer's bank pulled the card payment back";
+
+/** A card chargeback (review 13 C7; 27 M-4 to M-7). Booked once per hold under `chargeback:<hold>`, whatever the event id. The bank takes
+ *  the whole charge back, so the whole charge leaves Pantara:
+ *  - still in custody (held or frozen): it leaves custody as a refund would, and the hold ends refunded, so no later release can credit
+ *    the payee with money the bank already took (M-6);
+ *  - released or split: the payee's share and the fee come back from the payee and fees, and a split's share credited to the payer comes
+ *    back from the payer, so custody nets to zero (M-5). A release not yet confirmed is closed under the chargeback's reference, so the
+ *    rail is never asked to send it and no operator confirms it;
+ *  - a company left below zero owes it, said in those words, and its payouts wait until its balance is back above zero (M-7). */
+async function chargeBack(t: Tx, holdId: string, disputeRef: string, emit: (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, fault: (f: { route: string; message: string }) => Promise<void>) {
+  await lockJobOfHold(t, holdId);
+  const h = await t.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
+  if (!h) return fault({ route: "webhook:stripe", message: `chargeback names hold ${holdId}, which does not exist; nothing booked` });
+  const ref = `chargeback:${h.id}`;
+  if (await t.selectFrom("ledger_entries").select("id").where("ref", "=", ref).executeTakeFirst()) return; // the same chargeback told again under another event (27 M-4)
+  const amount = BigInt(h.amount);
+  const inCustody = h.state === "held" || h.state === "frozen";
+  const released = (h.state === "released" || h.state === "split") && !!h.payee_company_id;
+  if (!inCustody && !released) return fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: ${h.state === "refunded" ? "it was already refunded, so the payer may have it twice" : "nothing was paid in through Pantara"}; nothing booked` });
+  const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = released ? amount - payee - fee : 0n;
+  // every debit of a company account takes that company's payout lock, in one order so two chargebacks never wait on each other (24 L-20)
+  const debited = released ? [...new Set([h.payee_company_id!, ...(back > 0n ? [h.payer_company_id] : [])])].sort() : [];
+  for (const c of debited) await sql`select pg_advisory_xact_lock(hashtext(${c}))`.execute(t);
+  if (inCustody) {
+    await t.updateTable("holds").set({ state: "refunded", decision_reason: CHARGEBACK_LINE, released_at: new Date(), rail_release_ref: `chargeback:${disputeRef}` }).where("id", "=", h.id).execute();
+    await book(t, ref, h.currency, [
+      { account: ACCOUNT.custody(h.rail), amount: -amount, kind: "chargeback" },
+      { account: ACCOUNT.external(h.rail), amount, kind: "chargeback" },
+    ], { holdId: h.id, jobId: h.job_id });
+  } else {
+    await book(t, ref, h.currency, [
+      { account: ACCOUNT.external(h.rail), amount, kind: "chargeback" },
+      { account: ACCOUNT.company(h.payee_company_id!), companyId: h.payee_company_id, amount: -payee, kind: "chargeback" },
+      ...(fee > 0n ? [{ account: ACCOUNT.fees, amount: -fee, kind: "chargeback" as const }] : []),
+      ...(back > 0n ? [{ account: ACCOUNT.company(h.payer_company_id), companyId: h.payer_company_id, amount: -back, kind: "chargeback" as const }] : []),
+    ], { holdId: h.id, jobId: h.job_id });
+    if (!h.rail_release_ref) await t.updateTable("holds").set({ rail_release_ref: `chargeback:${disputeRef}` }).where("id", "=", h.id).execute();
+  }
+  const ev = await emit({ name: "hold.charged_back", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: amount.toString(), currency: h.currency, was: h.state, disputeRef, payeeMinor: payee.toString(), feeMinor: fee.toString(), back: back.toString() } });
+  const balanceOf = async (c: string) => BigInt((await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from ledger_entries where company_id = ${c} and currency = ${h.currency}`.execute(t)).rows[0]?.bal ?? "0");
+  const told = async (c: string, took: bigint) => {
+    const bal = await balanceOf(c);
+    const title = bal < 0n ? `You owe ${fmt(-bal, h.currency)} after a chargeback on ${h.code}` : `${fmt(took, h.currency)} was taken back from your balance after a chargeback on ${h.code}`;
+    await notifyCompany(t, c, { category: "money", kind: "hold.charged_back", title, body: `The payer's bank pulled the card payment back, so it comes out of your Pantara balance.${bal < 0n ? " Payouts wait until your balance is back above zero." : ""}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
+  };
+  if (inCustody) {
+    for (const c of [h.payer_company_id, h.payee_company_id].filter((x): x is string => !!x)) await notifyCompany(t, c, { category: "money", kind: "hold.charged_back", title: `${h.code}: the ${fmt(amount, h.currency)} paid in was charged back`, body: "The payer's bank pulled the card payment back, so nothing is held for this job any more and nothing will be released.", href: `/jobs/${h.code}`, eventId: ev.id });
+  } else {
+    if (payee > 0n) await told(h.payee_company_id!, payee);
+    if (back > 0n) await told(h.payer_company_id, back);
+  }
+  await fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} (${h.code}) while ${h.state}: ${fmtMinor(amount)} ${h.currency} pulled back ${inCustody ? "from custody; nothing will be released" : `after release${back > 0n ? `, ${fmtMinor(back)} of it from the payer's split share` : ""}`}` });
 }
 
 /** A stored webhook row becomes a hold transition; idempotent by (rail, event_id) and by the hold's state (review 13 A4). */
@@ -94,20 +152,7 @@ export async function processWebhook(webhookId: string) {
       const h = holdId ? await t.selectFrom("holds").select("rail_ref").where("id", "=", holdId).executeTakeFirst() : null;
       if (holdId && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
-      // a chargeback after release: the bank pulls the money back out, and the payee owes it (review 13 C7)
-      const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
-      if (h?.payee_company_id && (h.state === "released" || h.state === "split") && h.rail_release_ref) {
-        const { book, ACCOUNT } = await import("./acts/ledger");
-        const payee = BigInt(h.payee_minor ?? 0); const fee = BigInt(h.fee_minor ?? 0);
-        // the lock requestPayout holds: a payout asked for at this moment sees the debit, or waits for it, never passes beside it (24 L-20)
-        await sql`select pg_advisory_xact_lock(hashtext(${h.payee_company_id}))`.execute(t);
-        await book(t, `chargeback:${w.event_id}`, h.currency, [
-          { account: ACCOUNT.external(h.rail), amount: payee + fee, kind: "chargeback" },
-          { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -payee, kind: "chargeback" },
-          ...(fee > 0n ? [{ account: ACCOUNT.fees, amount: -fee, kind: "chargeback" as const }] : []),
-        ], { holdId: h.id, jobId: h.job_id });
-        await fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id}: ${fmtMinor(payee + fee)} ${h.currency} pulled back after release` });
-      } else if (h) await fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: nothing has left custody, nothing booked` }); // the money is still held; the operator decides
+      if (holdId) await chargeBack(t, holdId, String(obj.id ?? w.event_id), emit, fault);
     }
     await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
   }).catch(async (e) => {

@@ -16,7 +16,7 @@ const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) =
 
 export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Gate[]; canPayOut: boolean }) {
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
-  const ready = sums(d.available);
+  const ready = sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n))); // an owed balance is never offered as a payout (27 M-7)
   const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
     : ticks ? <>{plural(ticks, "delivered job")} {ticks === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
     : d.heldForYouNow.length ? <><b>{sums(d.direction.heldForYouNow)}</b> is held for you, before the fee. It is yours when both sides tick the work.</>
