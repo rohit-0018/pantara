@@ -697,8 +697,35 @@ describe("C.md group C fixes (2026-10-17)", () => {
     expect(h.find((e) => e.name === "job.counter_decided")!.actor_company).toBe(`Company ${poster.co.handle}`);
     const accepted = h.find((e) => e.name === "job.accepted")!;
     expect(accepted.actor_company).toBe(`Company ${offerer.co.handle}`);
-    expect(accepted.actor_email).toBe(offerer.p.email);
+    expect(accepted).not.toHaveProperty("actor_email"); // never an email, to anyone (24 E-7)
     expect(await db().selectFrom("holds").select("state").where("job_id", "=", jobId).executeTakeFirst()).toEqual({ state: "pending" }); // the hold still opens on acceptance
+  });
+
+  it("a job's history and ticks name people only to its two sides and operators; an operator's act reads Pantara; no email is ever selected (24 E-7)", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const outsider = await company();
+    await db().updateTable("persons").set({ name: "Pat Poster" }).where("id", "=", poster.p.id).execute();
+    await db().updateTable("persons").set({ name: "Hal Holder" }).where("id", "=", holder.p.id).execute();
+    const staff = await makePerson({ operator: true });
+    await db().updateTable("persons").set({ name: "Ops Person" }).where("id", "=", staff.id).execute();
+    const { jobId } = await posted(poster.actor);
+    expect((await accept({ jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await tickCriterion({ jobId, criterion: 0, on: true }, { actor: holder.actor })).ok).toBe(true);
+    await db().insertInto("events").values({ id: crypto.randomUUID(), name: "job.dispute_decided", subject_type: "job", subject_id: jobId, actor_person_id: staff.id, actor_company_id: null, data: {} }).execute();
+    const opsActor = await actorFor(staff.id);
+    const posted_ = (h: Awaited<ReturnType<typeof historyOf>>) => h.find((e) => e.name === "job.posted")!;
+    const decided = (h: Awaited<ReturnType<typeof historyOf>>) => h.find((e) => e.name === "job.dispute_decided")!;
+    for (const v of [null, outsider.actor]) {
+      const h = await historyOf(jobId, v);
+      expect(posted_(h)).toMatchObject({ who: `Company ${poster.co.handle}`, actor_name: null });
+      expect(decided(h)).toMatchObject({ who: "Pantara", actor_name: null });
+      expect(h.every((e) => !("actor_email" in e))).toBe(true);
+      expect((await criterionTicksOf(jobId, v)).every((t) => t.person === null)).toBe(true);
+    }
+    expect(posted_(await historyOf(jobId, holder.actor)).actor_name).toBe("Pat Poster");
+    expect(decided(await historyOf(jobId, poster.actor))).toMatchObject({ who: "Pantara", actor_name: null }); // the staff member is not named to the parties
+    expect(decided(await historyOf(jobId, opsActor)).actor_name).toBe("Ops Person");
+    expect((await criterionTicksOf(jobId, poster.actor))[0]!.person).toBe("Hal Holder");
   });
 
   it("the work list's dates take in the whole of the last day in the member's zone; the counterparty filter finds a handle or a name in part", async () => {

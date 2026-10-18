@@ -148,11 +148,25 @@ export async function jobByCode(code: string, viewer: Viewer) {
   return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
 }
 
-/** Everything that happened to a job, with dates and actors (SPEC §A job · 2, U6). */
-export async function historyOf(jobId: string) {
-  return db().selectFrom("events").leftJoin("persons as p", "p.id", "events.actor_person_id").leftJoin("companies as c", "c.id", "events.actor_company_id")
-    .select(["events.id", "events.at", "events.name", "events.data", "p.name as actor_name", "p.email as actor_email", "c.name as actor_company", "c.handle as actor_handle"])
+/** Whether a viewer reads the names of the people on a job: its two parties and operators; anyone else reads companies only (24 E-7). */
+export function namesPeopleOn(viewer: Viewer, job: { company_id: string; holder_company_id: string | null }): boolean {
+  return !!viewer?.operator || (!!viewer?.companyId && (viewer.companyId === job.company_id || viewer.companyId === job.holder_company_id));
+}
+
+/** Everything that happened to a job, with dates and actors (SPEC §A job · 2, U6). `who` is what the page shows: the company; an operator's
+ *  act reads "Pantara"; a person's name (`actor_name`) only to the two parties and operators; never an email (24 E-7). */
+export async function historyOf(jobId: string, viewer: Viewer = null) {
+  const job = await db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", jobId).executeTakeFirst();
+  const named = !!job && namesPeopleOn(viewer, job);
+  const rows = await db().selectFrom("events").leftJoin("persons as p", "p.id", "events.actor_person_id").leftJoin("companies as c", "c.id", "events.actor_company_id")
+    .select(["events.id", "events.at", "events.name", "events.data", "events.actor_person_id", "p.name as person_name", "p.is_operator", "c.name as company_name", "c.handle as actor_handle"])
     .where("events.subject_type", "=", "job").where("events.subject_id", "=", jobId).orderBy("events.at", "asc").execute();
+  return rows.map(({ actor_person_id, person_name, is_operator, company_name, ...e }) => {
+    const staff = !company_name && !!is_operator; // an operator's act carries no company
+    const actor_name = named && (!staff || !!viewer?.operator) ? person_name : null;
+    const actor_company = company_name ?? (staff ? "Pantara" : null);
+    return { ...e, actor_company, actor_name, who: actor_company ?? actor_name ?? (actor_person_id ? "A member" : "Pantara") };
+  });
 }
 
 export async function draftsOf(companyId: string) {
@@ -211,8 +225,12 @@ export async function handOnsOf(jobId: string, viewer: Pick<Actor, "companyId" |
   return (await q.execute()).map((h) => ({ ...h, live: h.job_state === "accepted" && h.holder_company_id === h.from_company_id && !(h.state === "poster_agreed" && handOnLapsed(h.decided_at)) }));
 }
 /** Each side's tick on each criterion, with who ticked it. */
-export async function criterionTicksOf(jobId: string) {
-  return db().selectFrom("criterion_ticks as t").innerJoin("persons as p", "p.id", "t.by_person_id").select(["t.criterion", "t.by_company_id", "t.at", "p.name as person"]).where("t.job_id", "=", jobId).orderBy("t.criterion").execute();
+/** Each side's ticks; who ticked is named only to the two parties and operators (24 E-7). */
+export async function criterionTicksOf(jobId: string, viewer: Viewer = null) {
+  const job = await db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("id", "=", jobId).executeTakeFirst();
+  const named = !!job && namesPeopleOn(viewer, job);
+  const rows = await db().selectFrom("criterion_ticks as t").innerJoin("persons as p", "p.id", "t.by_person_id").select(["t.criterion", "t.by_company_id", "t.at", "p.name as person"]).where("t.job_id", "=", jobId).orderBy("t.criterion").execute();
+  return rows.map((r) => ({ ...r, person: named ? r.person : null }));
 }
 
 export async function confirmationsOf(jobId: string) {
