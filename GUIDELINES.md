@@ -24,7 +24,7 @@ the design in the same change and say so in `design/14-decisions.md`.
 
 ## 2. Writing data
 
-- Every write is an act: `defineAct({ name, input, requires, rate?, run })` in
+- Every member-initiated write is an act: `defineAct({ name, input, requires, rate?, run })` in
   `modules/<x>/acts/`. No `insertInto/updateTable/deleteFrom` anywhere else (a test greps),
   with three documented exceptions: `src/core`; a module's `jobs.ts` (background handlers,
   registered through `core/jobs`, idempotent, never called from a request); and a module's

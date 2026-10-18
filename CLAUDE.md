@@ -14,7 +14,9 @@ Running: `source ~/.nvm/nvm.sh && nvm use 24`; Docker Postgres 16 (`docker compo
 The prototype: `cd legacy && npm run dev` → http://localhost:3300.
 
 Rules that are easy to forget:
-- No write outside `src/modules/*/acts/**` (`defineAct`), no `process.env` outside
+- A member-initiated write goes through an act (`src/modules/*/acts/**`, `defineAct`); background jobs
+  (`modules/*/jobs.ts`), event listeners (`events.ts`) and core infrastructure (`src/core`) may write in their
+  own `tx()` (GUIDELINES §2; the contract test enforces exactly this, 26 Q-28). No `process.env` outside
   `src/core/env.ts`, no import from `legacy/` into `src/`.
 - Every act calls `may()`; every list query applies visibility in SQL.
 - Nothing generated in a query; demo rows carry `demo=true`.
