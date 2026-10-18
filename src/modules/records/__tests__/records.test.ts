@@ -5,7 +5,7 @@ import { db, tx } from "@/core/db/client";
 import { betaQuantile, betaCdf } from "@/core/stats";
 import { visible, viewerKindFor } from "@/core/visibility";
 import { noteRecordView } from "@/core/views";
-import { sniffMime, loadSharp, setSharpForTests, imageSize, MAX_IMAGE_SIDE } from "@/core/files";
+import { sniffMime, loadSharp, setSharpForTests, imageSize, MAX_IMAGE_SIDE, reencodeImage, IMAGE_JOBS } from "@/core/files";
 import { storage } from "@/core/ports/storage";
 import "../events";
 import "@/modules/money/events"; // the hold a job creates on acceptance
@@ -381,6 +381,45 @@ describe("images taken in (25 I-5)", () => {
       const poly = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("<html>".repeat(20))]);
       expect(await uploadImage({ kind: "photo", file: poly }, { actor: me.actor })).toMatchObject({ ok: false, code: "file-type" });
       expect((await uploadImage({ kind: "photo", file: PNG }, { actor: me.actor })).ok).toBe(true);
+    } finally { setSharpForTests(undefined); }
+  });
+});
+
+describe("images taken in without holding the DB (28 K-2, K-9)", () => {
+  /** A stand-in for sharp that counts encodes and how many run at once. */
+  function fakeSharp(ms = 20) {
+    const seen = { encodes: 0, now: 0, most: 0 };
+    const img: any = { metadata: async () => ({ width: 1, height: 1 }), autoOrient: () => img, png: () => img, jpeg: () => img, webp: () => img,
+      toBuffer: async () => { seen.encodes++; seen.now++; seen.most = Math.max(seen.most, seen.now); await new Promise((r) => setTimeout(r, ms)); seen.now--; return Buffer.from(PNG); } };
+    return { fn: (() => img) as any, seen };
+  }
+
+  it("an upload's image is encoded once, before the act's transaction, and no more than a few at once in the process", async () => {
+    const me = await company();
+    const f = fakeSharp();
+    setSharpForTests(f.fn);
+    try {
+      shows(await uploadImage({ kind: "logo", file: PNG }, { actor: me.actor }));
+      expect(f.seen.encodes).toBe(1); // prepared before the transaction; takeFile did not encode it again
+      await Promise.all(Array.from({ length: 6 }, () => reencodeImage(PNG, "image/png")));
+      expect(f.seen.most).toBeLessThanOrEqual(IMAGE_JOBS);
+      expect(f.seen.encodes).toBe(7);
+    } finally { setSharpForTests(undefined); }
+  });
+
+  it("uploads are capped at 20 an hour a person, documents and images together", async () => {
+    const me = await company();
+    for (let i = 0; i < 20; i++) shows(await uploadDocument({ kind: "certificate", title: `Cert ${i}`, file: PDF }, { actor: me.actor }));
+    expect(await uploadDocument({ kind: "certificate", title: "One more", file: PDF }, { actor: me.actor })).toMatchObject({ ok: false, code: "rate-limited" });
+    expect(await uploadImage({ kind: "logo", file: PNG }, { actor: me.actor })).toMatchObject({ ok: false, code: "rate-limited" });
+  });
+
+  it("without sharp, production refuses an image in words rather than keep it as sent; a PDF is still taken", async () => {
+    const me = await company();
+    setSharpForTests(null, true);
+    try {
+      expect(await uploadImage({ kind: "photo", file: PNG }, { actor: me.actor })).toMatchObject({ ok: false, code: "images-off", says: expect.stringContaining("Images cannot be taken right now") });
+      expect((await uploadDocument({ kind: "certificate", title: "Cert", file: PDF }, { actor: me.actor })).ok).toBe(true);
     } finally { setSharpForTests(undefined); }
   });
 });

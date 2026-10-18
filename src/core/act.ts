@@ -37,6 +37,9 @@ export type ActDef<I, S> = {
   input: z.ZodType<I, z.ZodTypeDef, unknown>;
   requires: Requires;
   rate?: { gate: Gate; subject?: (input: I, actor: Actor) => string | null };
+  /** Slow work on the input that needs no DB (decoding an image), done after the gates and before the transaction opens, so it never holds
+   *  a pooled connection (28 K-2). May throw Refused. */
+  prepare?: (input: I, actor: Actor) => Promise<I>;
   run: (ctx: ActContext<I>) => Promise<Did<S>>;
 };
 
@@ -104,6 +107,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     // 5. transaction
     const emitted: Emitted[] = [];
     try {
+      const ready = def.prepare ? await def.prepare(input, who) : input;
       const result = await runTx(async (t) => {
         const emit = async (e: EventInput) => {
           const ev = await writeEvent(t, actor, e, requestId, emitted.length === 0 ? opId : null);
@@ -111,7 +115,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
           await dispatchInTx(ev, t);
           return ev;
         };
-        const out = await def.run({ input, actor: who, tx: t, emit, requestId });
+        const out = await def.run({ input: ready, actor: who, tx: t, emit, requestId });
         if (opId && emitted[0]) {
           await t.updateTable("events").set({ data: JSON.stringify({ ...(emitted[0].data ?? {}), _result: kept(out) }) }).where("id", "=", emitted[0].id).execute();
         }

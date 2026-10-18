@@ -8,6 +8,8 @@ import { uuidv7 } from "./ids";
 import { storage } from "./ports/storage";
 import { Refused } from "./errors";
 import type { Actor } from "./session";
+import { env } from "./env";
+import { log } from "./log";
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SNIFF: [string, (b: Buffer) => boolean][] = [
@@ -26,18 +28,35 @@ export function sniffMime(body: Buffer): string | null {
 export const MAX_IMAGE_SIDE = 8000;
 
 type SharpImage = { metadata(): Promise<{ width?: number; height?: number }>; autoOrient(): SharpImage; png(o?: object): SharpImage; jpeg(o?: object): SharpImage; webp(o?: object): SharpImage; toBuffer(): Promise<Buffer> };
-type SharpFn = (input: Buffer, opts?: { limitInputPixels?: number; failOn?: "none" | "truncated" | "error" | "warning"; animated?: boolean }) => SharpImage;
+type SharpFn = ((input: Buffer, opts?: { limitInputPixels?: number; failOn?: "none" | "truncated" | "error" | "warning"; animated?: boolean }) => SharpImage) & { concurrency?: (n: number) => number };
 let sharpFn: SharpFn | null | undefined;
+let strictOverride: boolean | undefined;
 /** sharp ships with Next (an optional dependency it installs for image optimisation), not at the top of node_modules: found from the app's
- *  own root, else from Next's. Missing (an install without it), images are checked by their structure instead and kept as sent. */
+ *  own root, else from Next's. Missing (an install without it), it is said in the log once; outside production images are then checked by
+ *  their structure and kept as sent, and production refuses them (28 K-9). Found, libvips gets one thread per image (28 K-2). */
 export function loadSharp(): SharpFn | null {
   if (sharpFn !== undefined) return sharpFn;
   const roots = [join(process.cwd(), "package.json"), join(process.cwd(), "node_modules", "next", "package.json")];
   sharpFn = null;
   for (const root of roots) { try { sharpFn = createRequire(root)("sharp") as SharpFn; break; } catch { /* next root */ } }
+  if (sharpFn) sharpFn.concurrency?.(1);
+  else log.warn({ production: imagesNeedSharp() }, imagesNeedSharp() ? "sharp is not installed: image uploads are refused until it is (28 K-9)" : "sharp is not installed: images are kept as sent, metadata and all (28 K-9)");
   return sharpFn;
 }
-export function setSharpForTests(f: SharpFn | null | undefined) { sharpFn = f; }
+/** `strict`: act as production does without sharp (refuse images), for a test. */
+export function setSharpForTests(f: SharpFn | null | undefined, strict?: boolean) { sharpFn = f; strictOverride = strict; }
+const imagesNeedSharp = () => strictOverride ?? env().APP_ENV === "production";
+
+/** At most this many images are decoded at once in this process: each takes up to a couple of seconds of libvips time, and a loop of
+ *  large uploads must not take every core (28 K-2). The rest wait their turn, outside any DB transaction. */
+export const IMAGE_JOBS = 2;
+let running = 0;
+const waiting: (() => void)[] = [];
+async function oneOfFew<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= IMAGE_JOBS) await new Promise<void>((go) => waiting.push(go));
+  running++;
+  try { return await work(); } finally { running--; waiting.shift()?.(); }
+}
 
 const UNREADABLE = "That image could not be read: the file is damaged, or it is something else with an image's first bytes. Export it again as PNG, JPEG or WebP.";
 const tooBig = (w: number, h: number) => new Refused(`Images are capped at ${MAX_IMAGE_SIDE} × ${MAX_IMAGE_SIDE} pixels; this one is ${w} × ${h}. Make it smaller and try again.`, "file-too-big");
@@ -79,6 +98,7 @@ export function imageSize(b: Buffer, mime: string): { width: number; height: num
  *  (a PNG with HTML glued on), all metadata (EXIF GPS, camera serials) once the orientation is applied, and anything over the size cap (25 I-5). */
 export async function reencodeImage(body: Buffer, mime: string): Promise<Buffer> {
   const sharp = loadSharp();
+  if (!sharp && imagesNeedSharp()) throw new Refused("Images cannot be taken right now: the part of Pantara that cleans them is missing on this server. Support has been told in the log; try again later, or send a PDF.", "images-off");
   if (!sharp) {
     const size = imageSize(body, mime);
     if (!size || !size.width || !size.height) throw new Refused(UNREADABLE, "file-type");
@@ -86,21 +106,40 @@ export async function reencodeImage(body: Buffer, mime: string): Promise<Buffer>
     return body;
   }
   const open = () => sharp(body, { limitInputPixels: MAX_IMAGE_SIDE * MAX_IMAGE_SIDE, failOn: "error" });
-  const meta = await open().metadata().catch(() => null);
+  const meta = await open().metadata().catch(() => null); // the header only: cheap, so not queued
   if (!meta?.width || !meta.height) throw new Refused(UNREADABLE, "file-type");
   if (meta.width > MAX_IMAGE_SIDE || meta.height > MAX_IMAGE_SIDE) throw tooBig(meta.width, meta.height);
-  const img = open().autoOrient(); // sharp writes no metadata unless asked
-  const out = mime === "image/png" ? img.png({ compressionLevel: 9 }) : mime === "image/jpeg" ? img.jpeg({ quality: 88, mozjpeg: true }) : img.webp({ quality: 88 });
-  return out.toBuffer().catch(() => { throw new Refused(UNREADABLE, "file-type"); });
+  return oneOfFew(() => {
+    const img = open().autoOrient(); // sharp writes no metadata unless asked
+    const out = mime === "image/png" ? img.png({ compressionLevel: 9 }) : mime === "image/jpeg" ? img.jpeg({ quality: 88, mozjpeg: true }) : img.webp({ quality: 88 });
+    return out.toBuffer().catch(() => { throw new Refused(UNREADABLE, "file-type"); });
+  });
 }
 
-/** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. An image is stored re-encoded. */
-export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[] }): Promise<{ id: string; mime: string; bytes: number }> {
+/** A file checked and, if an image, re-encoded, before any transaction opens (28 K-2): decoding a large image took 1.7 s inside the act's
+ *  transaction, so ten at once held every pooled connection. An act calls this from its `prepare` step; takeFile then stores it as it is. */
+const prepared = new WeakMap<Buffer, string>();
+export async function prepareFile<B extends Buffer>(body: B, allow?: string[]): Promise<B> {
+  const mime = checkFile(body, allow);
+  const out = (mime.startsWith("image/") ? await reencodeImage(body, mime) : body) as B;
+  prepared.set(out, mime);
+  return out;
+}
+
+function checkFile(body: Buffer, allow?: string[]): string {
   if (!body.length) throw new Refused("The file is empty.", "file-empty");
   if (body.length > MAX_FILE_BYTES) throw new Refused(`Files are capped at ${MAX_FILE_BYTES / 1024 / 1024} MB.`, "file-too-big");
   const mime = sniffMime(body);
-  if (!mime || (opts.allow && !opts.allow.includes(mime))) throw new Refused(`Only ${(opts.allow ?? SNIFF.map(([m]) => m)).map((m) => m.split("/")[1]).join(", ")} files are taken, judged by their bytes, not their name.`, "file-type");
-  if (mime.startsWith("image/")) body = await reencodeImage(body, mime);
+  if (!mime || (allow && !allow.includes(mime))) throw new Refused(`Only ${(allow ?? SNIFF.map(([m]) => m)).map((m) => m.split("/")[1]).join(", ")} files are taken, judged by their bytes, not their name.`, "file-type");
+  return mime;
+}
+
+/** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. An image is stored re-encoded: by
+ *  prepareFile before the transaction (28 K-2), or here for a caller that did not prepare it. */
+export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[] }): Promise<{ id: string; mime: string; bytes: number }> {
+  let mime = prepared.get(body);
+  if (mime && opts.allow && !opts.allow.includes(mime)) mime = undefined; // prepared for a wider list: judged again
+  if (!mime) { mime = checkFile(body, opts.allow); if (mime.startsWith("image/")) body = await reencodeImage(body, mime); }
   const id = uuidv7();
   const key = `${new Date().toISOString().slice(0, 7)}/${uuidv7()}`;
   await storage().put(key, body, mime);
