@@ -13,7 +13,7 @@ export function Closing({ s }: { s: WorkBoard["standing"] }) {
       </div>
       <div className="rounded-[20px] bg-surface p-6 grid gap-3 content-start">
         <Label>A cap on how many jobs you can have open</Label>
-        <p className="text-[13px] text-ink-2 leading-[1.5]">{s.plan} lets you keep <b className="text-ink">{s.openCap}</b> posted jobs open at once. A bigger plan lifts it: <Link href="/premium" className="underline">Premium</Link>.</p>
+        <p className="text-[13px] text-ink-2 leading-[1.5]">{s.plan} lets you keep <b className="text-ink">{s.openCap}</b> posted jobs open at once. A bigger plan lifts it: see <Link href="/premium" className="underline">Plans</Link>.{/* no plan is called Premium (26 C-21) */}</p>
         <StackBar total={s.openCap} parts={[{ label: "Open now", value: Math.min(s.openPosted, s.openCap), hue: "var(--color-brand)" }, { label: "Room left", value: left, hue: "var(--color-line)" }]} />
         <p className="text-[11.5px] text-ink-3">You have <b className="text-ink-2">{s.confirmed}</b> confirmed {s.confirmed === 1 ? "delivery" : "deliveries"} on your record.</p>
       </div>
