@@ -1,5 +1,6 @@
 // The act contract: every write goes through defineAct (design/03 §The act contract, GUIDELINES §2).
 import { z } from "zod";
+import { sql } from "kysely";
 import { tx as runTx, type Tx } from "./db/client";
 import { Refused, isRefused } from "./errors";
 import { recordFault } from "./faults";
@@ -198,9 +199,10 @@ async function companyChanged(requires: Requires, actor: Actor | null): Promise<
   if (!actor || (requires !== "company" && requires !== "verified")) return null;
   const as = formCompany();
   if (!as || as === actor.companyId) return null;
-  const was = await db().selectFrom("companies as c")
-    .leftJoin("memberships as m", (j) => j.onRef("m.company_id", "=", "c.id").on("m.person_id", "=", actor.personId).on("m.removed_at", "is", null))
-    .select(["c.name", "m.id as seat"]).where("c.id", "=", as).executeTakeFirst();
+  // `__as` is any id the caller typed: the company is named only to a person who holds, or held, a seat on it; to anybody else it is
+  // "another company", so this refusal never turns an id into a name (28 K-4)
+  const was = await db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id")
+    .select(["c.name", sql<boolean>`bool_or(m.removed_at is null)`.as("seat")]).where("m.company_id", "=", as).where("m.person_id", "=", actor.personId).groupBy("c.name").executeTakeFirst();
   const a = was?.name ?? "another company", b = actor.companyId ? actor.companyName ?? "another company" : null;
   const go = `Reload the page to continue${b ? ` as ${b}` : ""}`;
   const says = was && !was.seat
