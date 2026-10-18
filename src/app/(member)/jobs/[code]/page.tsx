@@ -423,7 +423,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <div className="grid gap-3">
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}
                 {job.state === "open" && (
-                  <ActForm action={withdrawAction} submit="Withdraw" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                  <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
                 )}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && (
                   <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
