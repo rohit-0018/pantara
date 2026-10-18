@@ -48,7 +48,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await expect(pb.getByText(/· \d+ credit/).first()).toBeVisible();
   await pb.getByLabel("Follow up").fill("tell me a joke about bridges");
   await pb.getByRole("button", { name: /^Ask/ }).click();
-  await expect(pb.getByText(/I cannot answer that from the record/)).toBeVisible();
+  await expect(pb.getByText(/I cannot answer that from the record/).first()).toBeVisible(); // in the status line and, kept, in the thread (25 T-18)
   // help on every screen: the door carries the page, the card says what it is for, the question is free
   await pb.goto("/money");
   await pb.getByRole("link", { name: "Ask about this page" }).first().click();
