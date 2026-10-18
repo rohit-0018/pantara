@@ -166,7 +166,7 @@ test("seo: a scan of a private address is refused by the guard and the failure i
   const run = await pb.request.get("/api/internal/jobs/run", { headers: { authorization: `Bearer ${CRON}` } });
   expect(run.status()).toBe(200);
   await pb.goto("/seo");
-  await expect(pb.getByText(/The scan failed: .*not public.* Nothing was guessed in its place\./)).toBeVisible();
+  await expect(pb.getByText(/The scan failed\. That address is not a public website, so it was not scanned\. Fault PT-[A-Z0-9]{6}\. Nothing was guessed in its place\./)).toBeVisible(); // a sentence and a code, never the raw error (26 Q-3)
   await expect(pb.getByText(/score \d+\/100/)).toHaveCount(0);
   await b.close();
 });
