@@ -102,7 +102,8 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={CURRENCIES} />
             <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
           </div>
-          <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap" aria-live="polite">
+          {/* not a live region: the suggestion was read out alongside a refusal as if it were the error (25 X-4) */}
+          <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap">
             {!t ? <span>Pick a field in step 1 and what that work settled at here shows up.</span>
               : t.row?.p50 ? <>
                 <span><b className="text-ink">{t.of}</b> settles at <b className="text-ink">{fmt(t.row.p50, unit)}</b> here; the middle half ran {fmt(t.row.p25!, unit)} to {fmt(t.row.p75!, unit)}, from {t.row.n} jobs.</span>
