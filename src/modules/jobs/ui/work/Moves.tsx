@@ -17,6 +17,7 @@ export function moveLabel(move: string): string {
   if (move === "decide an offer") return "Decide the offer";
   if (move === "answer a question") return "Answer the question";
   if (move === "decide a hand-on") return "Decide the hand-on";
+  if (move === "accept a hand-on") return "Answer the hand-on";
   if (move.startsWith("fund ")) return "Fund it";
   return move.charAt(0).toUpperCase() + move.slice(1);
 }
@@ -24,7 +25,7 @@ export function moveLabel(move: string): string {
 /** Where a move that is not a form on the card is made. */
 export function moveHref(r: Pick<WorkRow, "code" | "move">): string {
   if (r.move?.startsWith("fund ")) return "/money#fund";
-  if (r.move === "decide an offer" || r.move === "answer a question") return `/jobs/${r.code}#threads`;
+  if (r.move === "decide an offer" || r.move === "answer a question" || r.move === "accept a hand-on") return `/jobs/${r.code}#threads`;
   return `/jobs/${r.code}`;
 }
 
@@ -60,7 +61,7 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
       <ActForm key="withdraw" action={A.withdrawAction} submit="Withdraw" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
     );
     if (["withdrawn", "handed_back", "expired"].includes(r.state)) more.push(
-      <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field></ActForm>,
+      <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{r.no_criteria && <Field label="What 'done' means, one per line (re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>,
     );
   }
   if (!primary && more.length === 0) return null;

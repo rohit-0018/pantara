@@ -8,7 +8,7 @@ import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
 import { likeTerm } from "@/core/text";
-import type { PaymentTerms } from "./schema";
+import { handOnLapsed, HAND_ON_DAYS, type PaymentTerms } from "./schema";
 import { pastDeadline, PAST_DEADLINE } from "./reach";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
@@ -187,9 +187,13 @@ export async function invitationsOf(jobId: string) {
 export async function invitationFor(jobId: string, companyId: string) {
   return db().selectFrom("job_invitations").select(["id", "state"]).where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst();
 }
-export async function handOnsOf(jobId: string) {
-  return db().selectFrom("hand_ons as h").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
-    .select(["h.id", "h.state", "h.reason", "h.created_at", "h.to_company_id", "f.name as from_name", "t.name as to_name"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc").execute();
+/** Hand-ons of a job, for the poster, the two companies of each one and operators only (review 23 R-8). `live` is false once the job moved
+ *  on from that holder or the agreement lapsed, so no stale Accept is offered (R-3). */
+export async function handOnsOf(jobId: string, viewer: Pick<Actor, "companyId" | "operator"> | null) {
+  let q = db().selectFrom("hand_ons as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
+    .select(["h.id", "h.state", "h.reason", "h.created_at", "h.decided_at", "h.from_company_id", "h.to_company_id", "f.name as from_name", "t.name as to_name", "j.state as job_state", "j.holder_company_id"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc");
+  if (!viewer?.operator) q = q.where((eb) => viewer?.companyId ? eb.or([eb("j.company_id", "=", viewer.companyId), eb("h.from_company_id", "=", viewer.companyId), eb("h.to_company_id", "=", viewer.companyId)]) : eb.lit(false));
+  return (await q.execute()).map((h) => ({ ...h, live: h.job_state === "accepted" && h.holder_company_id === h.from_company_id && !(h.state === "poster_agreed" && handOnLapsed(h.decided_at)) }));
 }
 /** Each side's tick on each criterion, with who ticked it. */
 export async function criterionTicksOf(jobId: string) {
@@ -221,8 +225,10 @@ export const WORK_PAGE = 500;
 
 /** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3).
  *  `limit`/`offset` page it; `more` says rows follow, so nothing past the page drops silently (P2-15). */
-export async function workList(companyId: string, filters: WorkFilters = {}, page: { limit?: number; offset?: number } = {}) {
+export async function workList(companyId: string, filters: WorkFilters = {}, page: { limit?: number; offset?: number; /** false leaves out jobs only offered by a hand-on (the export) */ offered?: boolean } = {}) {
   const limit = Math.max(1, Math.min(page.limit ?? WORK_PAGE, 5000)); const offset = Math.max(0, page.offset ?? 0);
+  // a hand-on the poster agreed and this company has yet to answer: the job is not its own yet, but accepting it is its move (review 23 R-7)
+  const offeredTo = sql<boolean>`(jobs.state = 'accepted' and exists (select 1 from hand_ons hx where hx.job_id = jobs.id and hx.state = 'poster_agreed' and hx.to_company_id = ${companyId} and hx.from_company_id = jobs.holder_company_id and hx.decided_at >= ${new Date(Date.now() - HAND_ON_DAYS * 86400_000)}))`;
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (j) => j.onRef("cf.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("counter_offers").select(["job_id", sql<number>`count(*)`.as("offers")]).where("state", "=", "proposed").groupBy("job_id").as("co"), (j) => j.onRef("co.job_id", "=", "jobs.id"))
@@ -230,10 +236,10 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
     .leftJoin(db().selectFrom("hand_ons").select(["job_id", sql<number>`count(*)`.as("hand_ons")]).where("state", "=", "proposed").groupBy("job_id").as("ho"), (j) => j.onRef("ho.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "currency as hold_currency"]).where("state", "=", "pending").as("hp"), (j) => j.onRef("hp.job_id", "=", "jobs.id"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id",
-      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency"])
+      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle", "cf.confirmed_by", "co.offers", "qq.questions", "ho.hand_ons", "hp.hold_amount", "hp.hold_currency", offeredTo.as("offered"), sql<boolean>`jsonb_array_length(jobs.criteria) = 0`.as("no_criteria")])
     // a handed-back job keeps its last holder in the row (records and the pair page count it from there), but it is no longer theirs:
     // it leaves the holder's list and export and stays on the poster's (C.md C11 counted it under "You are doing")
-    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")])]))
+    .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")]), ...(page.offered === false ? [] : [offeredTo])]))
     .where("jobs.state", "<>", "draft");
   if (filters.state) q = q.where("jobs.state", "=", filters.state);
   if (filters.field) q = q.where("jobs.field_id", "=", filters.field);
@@ -257,7 +263,9 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
     let move: string | null = null;
     const unfunded = r.hold_amount !== null && r.hold_amount !== undefined; // a pending hold: the poster pays before the holder is owed anything
     const fund = unfunded ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null;
-    if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
+    const offered = !!r.offered && !mine && r.company_id !== companyId;
+    if (offered) move = "accept a hand-on";
+    else if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
     else if (r.state === "accepted" && !mine && Number(r.hand_ons ?? 0) > 0) move = "decide a hand-on"; // a decision somebody waits on comes before paying in
     else if (r.state === "accepted" && !mine && fund) move = fund;
     else if (r.state === "accepted" && mine) move = "deliver";
@@ -274,7 +282,7 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
     const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
     // the holder may deliver before the money is in, but nothing tells them to: the card and the door wait on the funding
     const fundWait = unfunded && mine && r.state === "accepted" ? `${r.poster_name} to ${fund}` : null;
-    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
+    return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offered, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   });
   return {
     rows, more, offset, limit,

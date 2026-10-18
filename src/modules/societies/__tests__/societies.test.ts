@@ -184,6 +184,30 @@ describe("societies", () => {
     expect((await db().selectFrom("society_applications").select("state").where("id", "=", app2.applicationId).executeTakeFirstOrThrow()).state).toBe("refused");
   });
 
+  it("a yes vote never refuses, and a threshold above the room's size leaves the application to a runner (review 23 R-4)", async () => {
+    // @spec §Societies L309, L311
+    const owner = await company("Lone owner");
+    const room = shows(await create({ slug: "small-vote-room", name: "Small vote room", purpose: "A room with fewer members than votes needed.", door: { kind: "vote", threshold: 2 } }, { actor: owner.actor }));
+    const x = await company("Small applicant");
+    const app = shows(await apply({ societyId: room.societyId }, { actor: x.actor })) as { applicationId: string };
+    // the runner alone votes yes: 1 of 2 with one member is not a refusal
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).says).toContain("a runner decides");
+    expect((await db().selectFrom("society_applications").select("state").where("id", "=", app.applicationId).executeTakeFirstOrThrow()).state).toBe("waiting");
+    const m1 = await company("Small member");
+    await setDoor({ societyId: room.societyId, door: { kind: "open" } }, { actor: owner.actor });
+    expect((await apply({ societyId: room.societyId }, { actor: m1.actor })).ok).toBe(true);
+    await setDoor({ societyId: room.societyId, door: { kind: "vote", threshold: 3 } }, { actor: owner.actor });
+    const y = await company("Small applicant two");
+    const app2 = shows(await apply({ societyId: room.societyId }, { actor: y.actor })) as { applicationId: string };
+    // two members, three needed, one against: not a majority, and the vote could never decide it, so it waits for the runner
+    expect((await vote({ applicationId: app2.applicationId, vote: false }, { actor: m1.actor })).says).toContain("a runner decides");
+    expect((await vote({ applicationId: app2.applicationId, vote: true }, { actor: owner.actor })).says).toContain("a runner decides");
+    expect((await db().selectFrom("society_applications").select("state").where("id", "=", app2.applicationId).executeTakeFirstOrThrow()).state).toBe("waiting");
+    const page = (await societyBySlug("small-vote-room", owner.actor))!;
+    expect(page.members.length < page.threshold && page.queue.some((q) => q.id === app2.applicationId)).toBe(true); // the queue tells the runner (Running.tsx)
+    expect((await decideApplication({ applicationId: app2.applicationId, decision: "admit" }, { actor: owner.actor })).ok).toBe(true);
+  });
+
   it("the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)", async () => {
     // @spec §Societies · 306
     const tag = `pg${Date.now().toString(36)}`;

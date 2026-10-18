@@ -23,7 +23,7 @@ export async function GET(req: Request) {
       try {
         ctl.enqueue(enc.encode(["code", "title", "state", "side", "counterparty", "price", "currency", "deadline", "posted", "accepted", "delivered", "overdue"].join(",") + "\n"));
         for (let offset = 0; offset < EXPORT_CAP; offset += EXPORT_CHUNK) {
-          const list = await workList(companyId, filters, { limit: EXPORT_CHUNK, offset });
+          const list = await workList(companyId, filters, { limit: EXPORT_CHUNK, offset, offered: false });
           ctl.enqueue(enc.encode(list.rows.map((r) => [r.code, r.title, r.state, r.mine ? "holder" : "poster", r.mine ? r.poster_name : r.holder_name ?? "", fmt(r.price, r.currency), r.currency, r.deadline?.toISOString() ?? "", r.posted_at?.toISOString() ?? "", r.accepted_at?.toISOString() ?? "", r.delivered_at?.toISOString() ?? "", r.overdue ? "yes" : "no"].map(esc).join(",") + "\n").join("")));
           if (!list.more) break;
         }

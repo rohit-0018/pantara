@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { reportCompany, appeal, decideAppeal } from "../acts/appeals";
-import { myCases } from "../queries";
+import { myCases, suspendedToAppeal } from "../queries";
 import { decideReport } from "@/modules/admin/acts/reports";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { allowed } from "@/core/authz";
@@ -115,5 +115,19 @@ describe("reports and appeals", () => {
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ id: ap.appealId, state: "open" });
     expect((await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "The renewed documents check out." }, { actor: op })).ok).toBe(true);
     expect((await db().selectFrom("companies").select("state").where("id", "=", b.co.id).executeTakeFirstOrThrow()).state).toBe("active");
+  });
+
+  it("a person whose session is on an active company still finds and appeals for a suspended one they run (review 23 R-1)", async () => {
+    const live = await company("Live"); const off = await company("Off"); const seen = await company("Seen only");
+    await db().insertInto("memberships").values([{ id: crypto.randomUUID(), person_id: live.p.id, company_id: off.co.id, role: "manager" }, { id: crypto.randomUUID(), person_id: live.p.id, company_id: seen.co.id, role: "viewer" }]).execute();
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    for (const c of [off, seen]) expect((await setMemberState({ companyId: c.co.id, state: "suspended", reason: "Under review." }, { actor: op })).ok).toBe(true);
+    const onLive = await actorFor(live.p.id, live.co.id, "owner"); // sign-in attaches the active company
+    expect((await suspendedToAppeal(live.p.id, live.co.id)).map((c) => c.id)).toEqual([off.co.id]); // a viewer seat is not one to appeal from
+    expect(await suspendedToAppeal(live.p.id, off.co.id)).toEqual([]);
+    // the Help form for that company carries its id, so the appeal lands on it and not on the session's company
+    const ap = shows(await appeal({ companyId: off.co.id, about: "Our suspension", body: "The review is finished; here is why." }, { actor: onLive }));
+    expect((await myCases(off.co.id)).appeals.map((a) => a.id)).toEqual([ap.appealId]);
+    expect((await myCases(live.co.id)).appeals).toEqual([]);
   });
 });

@@ -6,11 +6,13 @@ import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post, edit } from "../acts/post";
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "../acts/accept";
 import { ask, answer } from "../acts/questions";
-import { handBack, proposeHandOn, decideHandOn, respondToHandOn, deliver, confirm, dispute, tickCriterion } from "../acts/move";
+import { handBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn, deliver, confirm, dispute, tickCriterion } from "../acts/move";
 import { fundHold } from "@/modules/money/acts/fund";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
-import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor } from "../queries";
+import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor, handOnsOf } from "../queries";
+import { workBoard } from "../work-queries";
+import { waitingOn } from "@/modules/messages/inbox-queries";
 import { marketCount, savedCards } from "../market-queries";
 import { repost, withdraw } from "../acts/post";
 import { marketHref } from "../search-href";
@@ -483,6 +485,68 @@ describe("saved jobs, saved searches, expiry", () => {
     expect(await notices(holder.p.id)).toContain("job.hand_on_declined");
     expect(await notices(poster.p.id)).toContain("job.hand_on_declined");
     expect((await proposeHandOn({ jobId: open.jobId, toCompanyId: outsider.co.id, reason: "Or them." }, { actor: holder.actor })).ok).toBe(true); // a declined hand-on leaves room for another
+  });
+
+  it("an agreed hand-on never blocks the holder: either side withdraws it, it closes when the job moves, and it lapses after 7 days (review 23 R-2, R-3, R-7, R-8)", async () => {
+    // @spec §A job · 7, U5
+    await fields();
+    const poster = await company(); const holder = await company(); const third = await company(); const fourth = await company(); const stranger = await company();
+    const j = await posted(poster.actor);
+    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    const state = async (id: string) => (await db().selectFrom("hand_ons").select("state").where("id", "=", id).executeTakeFirstOrThrow()).state;
+    const ago = (days: number) => new Date(Date.now() - days * 86400_000);
+    // agreed: the receiver has a move on its work list and an inbox card; only the parties and the receiver see the hand-on (R-7, R-8)
+    const h1 = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: third.co.id, reason: "They have the indexer." }, { actor: holder.actor }));
+    expect(await withdrawHandOn({ handOnId: h1.handOnId }, { actor: poster.actor })).toMatchObject({ ok: false, code: "already-decided" }); // the poster refuses a proposal; it withdraws only an agreement
+    await decideHandOn({ handOnId: h1.handOnId, decision: "agree" }, { actor: poster.actor });
+    const row = (await workList(third.co.id)).rows.find((r) => r.id === j.jobId)!;
+    expect(row).toMatchObject({ offered: true, move: "accept a hand-on", mine: false });
+    expect((await workBoard(third.co.id, {})).all.map((r) => r.id)).toContain(j.jobId);
+    expect((await workList(third.co.id, {}, { offered: false })).rows.find((r) => r.id === j.jobId)).toBeUndefined(); // not in the export
+    expect((await waitingOn(third.co.id)).some((w) => w.kind === "hand_on" && w.id === h1.handOnId)).toBe(true);
+    expect((await handOnsOf(j.jobId, third.actor)).map((h) => [h.id, h.live])).toEqual([[h1.handOnId, true]]);
+    expect(await handOnsOf(j.jobId, stranger.actor)).toEqual([]);
+    expect(await handOnsOf(j.jobId, null)).toEqual([]);
+    expect((await historyOf(j.jobId)).some((e) => e.name === "job.hand_on_decided")).toBe(true); // the page filters these to the two sides (BETWEEN_TWO)
+    expect(await withdrawHandOn({ handOnId: h1.handOnId }, { actor: stranger.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await withdrawHandOn({ handOnId: h1.handOnId }, { actor: third.actor })).toMatchObject({ ok: false, code: "not-found" }); // the receiver declines instead
+    // the poster takes its agreement back: the receiver hears, its Accept is gone, and the holder may propose again
+    expect((await withdrawHandOn({ handOnId: h1.handOnId }, { actor: poster.actor })).ok).toBe(true);
+    expect(await state(h1.handOnId)).toBe("withdrawn");
+    expect(await notices(third.p.id)).toContain("job.hand_on_withdrawn");
+    expect(await respondToHandOn({ handOnId: h1.handOnId, decision: "accept" }, { actor: third.actor })).toMatchObject({ ok: false, code: "already-decided" });
+    expect((await workList(third.co.id)).rows.find((r) => r.id === j.jobId)).toBeUndefined();
+    // the holder takes back its own proposal, waiting on the poster or on the receiver
+    const h2 = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: third.co.id, reason: "Again." }, { actor: holder.actor }));
+    expect((await withdrawHandOn({ handOnId: h2.handOnId }, { actor: holder.actor })).ok).toBe(true);
+    const h3 = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: third.co.id, reason: "Once more." }, { actor: holder.actor }));
+    await decideHandOn({ handOnId: h3.handOnId, decision: "agree" }, { actor: poster.actor });
+    // left unanswered past 7 days it lapses: no Accept, no move, and it no longer blocks a new proposal
+    await db().updateTable("hand_ons").set({ decided_at: ago(8) }).where("id", "=", h3.handOnId).execute();
+    expect(await respondToHandOn({ handOnId: h3.handOnId, decision: "accept" }, { actor: third.actor })).toMatchObject({ ok: false, code: "lapsed" });
+    expect((await handOnsOf(j.jobId, third.actor)).find((h) => h.id === h3.handOnId)!.live).toBe(false);
+    expect((await workList(third.co.id)).rows.find((r) => r.id === j.jobId)).toBeUndefined();
+    expect((await waitingOn(third.co.id)).some((w) => w.kind === "hand_on")).toBe(false);
+    const h4 = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: fourth.co.id, reason: "They have time." }, { actor: holder.actor }));
+    expect(await state(h3.handOnId)).toBe("withdrawn");
+    // the job moves (delivered here): every open hand-on closes and the receiver keeps no stale Accept (R-2, R-3)
+    await decideHandOn({ handOnId: h4.handOnId, decision: "agree" }, { actor: poster.actor });
+    expect((await deliver({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect(await state(h4.handOnId)).toBe("withdrawn");
+    expect(await notices(fourth.p.id)).toContain("job.hand_on_withdrawn");
+    expect((await waitingOn(fourth.co.id)).some((w) => w.kind === "hand_on")).toBe(false);
+    expect((await handOnsOf(j.jobId, fourth.actor)).every((h) => !h.live)).toBe(true);
+    // handing back closes them too; the hourly sweep lapses an agreement nobody touched
+    const k = await posted(poster.actor);
+    await accept({ jobId: k.jobId }, { actor: holder.actor });
+    const k1 = shows(await proposeHandOn({ jobId: k.jobId, toCompanyId: third.co.id, reason: "Capacity." }, { actor: holder.actor }));
+    await decideHandOn({ handOnId: k1.handOnId, decision: "agree" }, { actor: poster.actor });
+    await db().updateTable("hand_ons").set({ decided_at: ago(8) }).where("id", "=", k1.handOnId).execute();
+    await enqueue("jobs.expire"); await runOnce(10_000, "test");
+    expect(await state(k1.handOnId)).toBe("withdrawn");
+    const k2 = shows(await proposeHandOn({ jobId: k.jobId, toCompanyId: fourth.co.id, reason: "Capacity." }, { actor: holder.actor }));
+    expect((await handBack({ jobId: k.jobId, reason: "Cannot do it after all." }, { actor: holder.actor })).ok).toBe(true);
+    expect(await state(k2.handOnId)).toBe("withdrawn");
   });
 
   it("a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it", async () => {

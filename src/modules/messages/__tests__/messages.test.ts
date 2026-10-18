@@ -15,6 +15,7 @@ import { jobByCode } from "@/modules/jobs/queries";
 import { counterOffer } from "@/modules/jobs/acts/accept";
 import { apply as applyToRoom } from "@/modules/societies/acts/society";
 import { sha256 } from "@/core/secret";
+import { threadHref } from "../thread-href";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -120,6 +121,22 @@ describe("messages", () => {
     // an offer names its job on the request (S-3)
     await db().insertInto("requests").values({ id: crypto.randomUUID(), kind: "offer", from_company_id: b.co.id, to_company_id: a.co.id, subject_type: "job", subject_id: job.id, body: "We can." }).execute();
     expect((await requestsFor(a.co.id)).find((x) => x.kind === "offer")).toMatchObject({ job_code: job.code, job_title: "Index the bridge" });
+  });
+
+  it("thread paging keeps the side list's archived and kind filters (review 23 R-9)", () => {
+    expect(threadHref("c1", { archived: true, kind: "job" }, "m9")).toBe("/inbox/c1?archived=1&kind=job&before=m9");
+    expect(threadHref("c1", { archived: true, kind: "job" })).toBe("/inbox/c1?archived=1&kind=job");
+    expect(threadHref("c1", { archived: false, kind: "" }, "m9")).toBe("/inbox/c1?before=m9");
+    expect(threadHref("c1")).toBe("/inbox/c1");
+  });
+
+  it("an accepted request's notice never links to /record/null: the handle comes from the company row (review 23 R-6)", async () => {
+    const from = await company(); const to = await company();
+    const id = crypto.randomUUID();
+    await db().insertInto("requests").values({ id, kind: "invitation", from_company_id: from.co.id, to_company_id: to.co.id, subject_type: "company", subject_id: to.co.id, body: "Join us." }).execute();
+    expect((await respondToRequest({ requestId: id, decision: "accept" }, { actor: { ...to.actor, companyHandle: null } })).ok).toBe(true);
+    const hrefs = (await db().selectFrom("notifications").select("href").where("person_id", "=", from.p.id).where("kind", "=", "request.accepted").execute()).map((n) => n.href);
+    expect(hrefs).toEqual([`/record/${to.co.handle}`]);
   });
 
   it("an introduction is agreed by the middle party, then accepted by the company introduced, before the three share a room; nobody's contact rule holds a message there", async () => {

@@ -25,7 +25,10 @@ export async function editAction(_: Outcome | null, d: FormData): Promise<Outcom
   return edit({ ...body, deadline: await deadlineIn(d), jobId: str(d, "jobId") });
 }
 export async function withdrawAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdraw({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> { return repost({ jobId: str(d, "jobId"), deadline: await deadlineIn(d) }); }
+export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const criteria = d.getAll("criteria").flatMap((v) => String(v).split("\n")).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })); // one per line (review 23 R-5)
+  return repost({ jobId: str(d, "jobId"), deadline: await deadlineIn(d), criteria: criteria.length ? criteria : undefined });
+}
 export async function saveTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveTemplate({ jobId: str(d, "jobId"), name: str(d, "name") }); }
 export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteTemplate({ templateId: str(d, "templateId") }); }
 export async function postFromTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> {
@@ -36,7 +39,7 @@ export async function postFromTemplateAction(_: Outcome | null, d: FormData): Pr
 // ── the moves a job allows; the same actions serve /jobs/[code] and /work (SPEC §The work list · 5, U2) ──
 import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite, respondToInvitation } from "@/modules/jobs/acts/accept";
 import { ask, answer } from "@/modules/jobs/acts/questions";
-import { handBack, proposeHandOn, decideHandOn, respondToHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
+import { handBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
 
 export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
@@ -55,6 +58,7 @@ export async function handBackAction(_: Outcome | null, d: FormData): Promise<Ou
 export async function proposeHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { { const toCompanyId = await companyIdOf(str(d, "toCompanyId")); return toCompanyId ? proposeHandOn({ jobId: str(d, "jobId"), toCompanyId, reason: str(d, "reason") }) : NO_COMPANY; } }
 export async function decideHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return decideHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
 export async function respondHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return respondToHandOn({ handOnId: str(d, "handOnId"), decision: str(d, "decision") }); }
+export async function withdrawHandOnAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdrawHandOn({ handOnId: str(d, "handOnId") }); }
 export async function deliverAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deliver({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function tickCriterionAction(_: Outcome | null, d: FormData): Promise<Outcome> { return tickCriterion({ jobId: str(d, "jobId"), criterion: Number(str(d, "criterion")), on: str(d, "on") === "1" }); }
 export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }

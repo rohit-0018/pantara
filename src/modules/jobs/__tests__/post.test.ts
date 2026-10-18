@@ -149,8 +149,13 @@ describe("posting", () => {
     await db().updateTable("jobs").set({ criteria: JSON.stringify([]) }).where("id", "=", out.jobId).execute();
     const t = shows(await saveTemplate({ jobId: out.jobId, name: "Empty criteria" }, { actor }));
     expect(await postFromTemplate({ templateId: t.templateId, deadline: tomorrow() }, { actor })).toMatchObject({ ok: false, code: "input", says: "Say what 'done' means: at least one criterion." });
+    // an edit that leaves the stored empty list in place says what is missing (review 23 R-5); the edit form always posts the criteria field
+    expect(await edit({ jobId: out.jobId, deadline: new Date(Date.now() + 2 * 86400_000) }, { actor })).toMatchObject({ ok: false, code: "input", says: "Say what 'done' means: at least one criterion." });
     await withdraw({ jobId: out.jobId, reason: "Rewriting it" }, { actor });
     expect(await repost({ jobId: out.jobId }, { actor })).toMatchObject({ ok: false, code: "input" });
+    // re-post takes criteria, so such a job can go out again (review 23 R-5)
+    const again = shows(await repost({ jobId: out.jobId, criteria: [{ text: "Report delivered" }] }, { actor }));
+    expect((await jobByCode(again.code, actor))!.criteria).toEqual([{ text: "Report delivered" }]);
   });
 
   it("a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's", async () => {

@@ -75,7 +75,7 @@ export const confirm = defineAct({
     await tx.updateTable("requests").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).execute();
     const ev = await emit({ name: "vouch.confirmed", subjectType: "vouch", subjectId: v.id, data: { fromCompanyId: v.from_company_id, toCompanyId: v.to_company_id, fieldId: v.field_id } });
     const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", v.from_company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
-    for (const p of people) await notify(tx, { personId: p.person_id, companyId: v.from_company_id, category: "vouches", kind: "vouch.confirmed", title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: `/record/${actor.companyHandle}`, eventId: ev.id });
+    for (const p of people) await notify(tx, { personId: p.person_id, companyId: v.from_company_id, category: "vouches", kind: "vouch.confirmed", title: `${actor.companyName ?? "They"} confirmed your vouch`, body: "It shows on both records now. It never moves the score.", href: actor.companyHandle ? `/record/${actor.companyHandle}` : "/inbox/requests", eventId: ev.id }); // never /record/null (review 23 R-6)
     return did("Confirmed. It shows on both records, drawn dotted on the network. It does not move the score.", { href: "/inbox/requests" });
   },
 });
