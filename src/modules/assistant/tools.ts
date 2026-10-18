@@ -17,7 +17,7 @@ import { toMinor } from "@/core/money";
 import { fmtDate, wallToInstant } from "@/core/when";
 import { guideFor, guideByName, guideByTask, sayGuide } from "./guide";
 import { decompose } from "@/modules/studio/acts/plan";
-import { workList, jobByCode } from "@/modules/jobs/queries";
+import { workList, jobByCode, situationFacts } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
@@ -128,7 +128,12 @@ export const TOOLS: Tool[] = [
       if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.${isJobCode(code) ? "" : ` A job code is J-, two letters and five characters, like ${JOB_CODE_EXAMPLE}.`}` };
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
-      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
+      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail_release_ref"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
+      // money is said only to a party and only when some was held: a hold never funded was cancelled, not refunded (27 S-14)
+      const held = !!hold && !["pending", "cancelled"].includes(hold.state);
+      const back = j.state === "handed_back" && !j.decided_by_operator ? (await situationFacts(j.id)).takenBack : false;
+      const refund = !held ? "" : hold!.state === "refunded" ? (hold!.rail_release_ref ? "; the money was returned to the poster" : "; the refund to the poster is pending") : "";
+      const moneyMoves = held ? "; the money is being released" : "";
       const who = j.viewerIsPoster ? "you posted it" : j.viewerIsHolder ? "you took it" : `${j.poster_name} posted it`;
       const holder = j.holder_name ? `taken by ${j.viewerIsHolder ? "you" : j.holder_name}` : "nobody has taken it yet"; // "hold" is for money (26 C-7)
       const next: Record<string, string> = {
@@ -136,12 +141,14 @@ export const TOOLS: Tool[] = [
         accepted: hold?.state === "pending" ? (j.viewerIsPoster ? "fund the hold on Money; the holder works meanwhile" : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",
         delivered: j.viewerIsPoster ? "confirm it is done, or dispute" : "wait for the poster's tick",
         // an operator-decided dispute reaches confirmed/paid/handed_back without both ticking or the holder giving it up (0024)
-        confirmed: j.decided_by_operator ? "an operator decided the dispute; the money is being released" : "both ticked; the money is being released",
-        paid: j.decided_by_operator ? "closed by an operator's decision on the dispute; the invoices are on Money" : "settled; the invoices are on Money",
-        disputed: "frozen until an operator decides", handed_back: j.decided_by_operator ? "an operator decided the dispute for a refund" : "the holder gave it up; the refund is pending", withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
+        confirmed: j.decided_by_operator ? `an operator decided the dispute${moneyMoves}` : `both ticked${moneyMoves}`,
+        paid: j.decided_by_operator ? `closed by an operator's decision on the dispute${party ? "; the invoices are on Money" : ""}` : `settled${party ? "; the invoices are on Money" : ""}`,
+        disputed: held ? "the money is frozen until an operator decides" : "an operator decides it",
+        handed_back: j.decided_by_operator ? `an operator decided the dispute for the poster${refund}` : `${back ? "the poster took it back undelivered" : "the holder gave it back"}${refund}`, withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
       };
       const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}` : "";
-      return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[j.state] ?? j.state}: ${who}, ${holder}${money}. Next: ${next[j.state] ?? "nothing"}.` };
+      const shown = !party && j.state === "paid" ? "confirmed" : j.state; // settled is money: outside the two sides a paid job reads as confirmed, as the job page does (26 C-9)
+      return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[shown] ?? shown}: ${who}, ${holder}${money}. Next: ${next[shown] ?? "nothing"}.` };
     },
   },
   {

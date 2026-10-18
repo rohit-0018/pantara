@@ -4,7 +4,7 @@ import { uuidv7 } from "@/core/ids";
 import { toolByName } from "../tools";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
-import { deliver, confirm } from "@/modules/jobs/acts/move";
+import { deliver, confirm, handBack } from "@/modules/jobs/acts/move";
 import type { Actor } from "@/core/session";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -53,6 +53,24 @@ describe("the assistant tells only what the record shows the asker", () => {
     expect((await run("job_status", { code: j.code }, holder.actor)).text).toContain("987.65");
     const told = (await run("job_status", { code: j.code }, third.actor)).text;
     expect(told).toContain(j.code); expect(told).not.toContain("987.65"); expect(told).not.toMatch(/\bheld\b|pending/);
+  });
+
+  it("a handed-back job mentions a refund only when money was held, and only to its two sides (27 S-14)", async () => {
+    await fields();
+    const poster = await company("Poster"); const holder = await company("Holder"); const third = await company("Third");
+    const post1 = async (hold: string) => shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold, kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const none = await post1("none");
+    await accept({ jobId: none.jobId }, { actor: holder.actor }); await handBack({ jobId: none.jobId, reason: "Out of capacity" }, { actor: holder.actor });
+    for (const a of [poster.actor, holder.actor, third.actor]) {
+      const t = (await run("job_status", { code: none.code }, a)).text;
+      expect(t).toContain("Next: the holder gave it back."); expect(t).not.toMatch(/refund/i);
+    }
+    const held = await post1("none");
+    await accept({ jobId: held.jobId }, { actor: holder.actor }); await handBack({ jobId: held.jobId, reason: "Out of capacity" }, { actor: holder.actor });
+    await db().insertInto("holds").values({ id: uuidv7(), job_id: held.jobId, payer_company_id: poster.co.id, payee_company_id: holder.co.id, amount: 1000, currency: "GBP", rail: "manual", state: "refunded" }).execute();
+    expect((await run("job_status", { code: held.code }, poster.actor)).text).toContain("Next: the holder gave it back; the refund to the poster is pending.");
+    const told = (await run("job_status", { code: held.code }, third.actor)).text;
+    expect(told).toContain("Next: the holder gave it back."); expect(told).not.toMatch(/refund/i);
   });
 
   it("price sources never name a direct job to a company that is not on it (P4-3)", async () => {
