@@ -310,4 +310,13 @@ describe("societies", () => {
     expect(refused).toMatchObject({ ok: false, code: "cap" });
     if (!refused.ok) { expect(refused.says).toBe(says); expect(refused.says).not.toContain("Premium"); }
   });
+
+  it("a room run by a demo company is marked as a demonstration in the directory and on its page (25 T-20)", async () => {
+    const fake = await company("Demo runner");
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", fake.co.id).execute();
+    const slug = `dm-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Demo room", purpose: "A room run by a demonstration company.", door: { kind: "open" } }, { actor: fake.actor }));
+    expect((await societies(null)).rows.find((r) => r.id === room.societyId)!.demo).toBe(true);
+    expect((await societyBySlug(slug, null))!.demo).toBe(true);
+  });
 });

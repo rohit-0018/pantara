@@ -50,11 +50,14 @@ export const reply = defineAct({
     const parent = await tx.selectFrom("posts").selectAll().where("id", "=", input.parentId).executeTakeFirst();
     if (!parent) throw new Refused("No such post.", "not-found");
     const root = parent.parent_id ?? parent.id;
+    // a removed post takes no new replies: the ones it had stay under the note, and the thread ends there (25 T-9; SPEC L377)
+    const top = root === parent.id ? parent : await tx.selectFrom("posts").select("deleted_at").where("id", "=", root).executeTakeFirst();
+    if (parent.deleted_at || top?.deleted_at) throw new Refused("That post was removed, so it takes no new replies. The replies it had stay.", "removed");
     const id = uuidv7();
     await tx.insertInto("posts").values({ id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, parent_id: root }).execute();
     await tx.updateTable("posts").set((eb) => ({ reply_count: eb("reply_count", "+", 1) })).where("id", "=", root).execute();
     await emit({ name: "post.replied", subjectType: "post", subjectId: root, data: { replyId: id } });
-    if (parent.company_id !== actor.companyId && !parent.deleted_at) await tellCompany(tx, parent.company_id, { kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}` });
+    if (parent.company_id !== actor.companyId) await tellCompany(tx, parent.company_id, { kind: "post.replied", title: `${actor.companyName ?? "A company"} replied to your post`, body: input.body.slice(0, 160), href: `/wire/${root}` });
     return did("Replied.", { href: `/wire/${root}`, shows: { postId: id } });
   },
 });

@@ -31,7 +31,8 @@ describe("search", () => {
     const { conversationId } = shows(await openConversation({ toCompanyId: b.co.id, body: `${tag} private words` }, { actor: a.actor })) as { conversationId: string };
     for (const [who, v] of [["guest", null], ["outsider", outsider.actor], ["member b", b.actor], ["owner a", a.actor]] as const) {
       const r = await search(tag, v);
-      const allowedJobs = new Set((await market({ q: tag }, v)).rows.map((j) => j.id));
+      // a room's job is off the open market and shows there only under the room filter (25 T-4); search answers both
+      const allowedJobs = new Set([...(await market({ q: tag }, v)).rows, ...(await market({ q: tag, societyId: room.societyId }, v)).rows].map((j) => j.id));
       for (const h of r.jobs) expect(allowedJobs.has(h.id), `${who} saw job ${h.title}`).toBe(true);
       const allowedCos = new Set((await directory({ q: tag }, v?.companyId ?? null)).map((c) => c.id));
       for (const h of r.companies) expect(allowedCos.has(h.id), `${who} saw company ${h.title}`).toBe(true);

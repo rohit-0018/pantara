@@ -91,7 +91,8 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.priceMax !== undefined) c.push(eb("jobs.price", "<=", params.priceMax.toString()));
     if (params.dueBefore) c.push(eb("jobs.deadline", "<=", params.dueBefore));
     if (params.paymentKind) c.push(sql<boolean>`jobs.payment_terms->'kinds' ? ${params.paymentKind}`);
-    if (params.societyId) c.push(eb("jobs.society_id", "=", params.societyId));
+    // a room's job is the room's, not the open market's: it shows only when the room is chosen, and its card says so (25 T-4; SPEC L318)
+    if (params.societyId) c.push(eb("jobs.society_id", "=", params.societyId)); else c.push(eb("jobs.visibility", "<>", "society"));
     if (params.q) c.push(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
     if (params.fits && viewer?.companyId) c.push(sql<boolean>`(exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId})`);
     if (params.recut) c.push(eb("jobs.reposted_from", "is not", null));
@@ -402,4 +403,10 @@ export async function lastSettled(viewer: Viewer, limit = 6) {
     .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false) // both ticked, not an operator's decision (0024)
     .orderBy(sql`coalesce(jobs.paid_at, jobs.confirmed_at) desc nulls last`).orderBy("jobs.id", "desc").limit(limit).execute();
   return rows.map((r) => ({ ...r, price: BigInt(r.price), hoursToTick: r.hours_to_tick === null ? null : Math.max(0, Math.round(Number(r.hours_to_tick))) }));
+}
+
+/** Offers to fill a job made from the Wire and still open: the poster's job page names who offered and points to the request (25 T-10, SPEC L376). */
+export async function wireOffersOn(jobId: string, posterCompanyId: string) {
+  return db().selectFrom("requests as r").innerJoin("companies as c", "c.id", "r.from_company_id").select(["r.id", "r.created_at", "c.name", "c.handle"])
+    .where("r.kind", "=", "offer").where("r.subject_type", "=", "job").where("r.subject_id", "=", jobId).where("r.to_company_id", "=", posterCompanyId).where("r.state", "=", "open").orderBy("r.created_at").execute();
 }

@@ -330,6 +330,14 @@ await step("devco-real", async () => {
   return `${Number(r[0]?.numUpdatedRows ?? 0)} of Dev Co's jobs marked real; prices snapshotted`;
 });
 
+// ── A demo company's rooms and Wire posts are demonstration rows, as its jobs are: every screen marks them (25 T-20) ──
+await step("demo-marks", async () => {
+  const demoCos = db().selectFrom("companies").select("id").where("demo", "=", true);
+  const rooms = await db().updateTable("societies").set({ demo: true }).where("owner_company_id", "in", demoCos).where("demo", "=", false).executeTakeFirst();
+  const posts = await db().updateTable("posts").set({ demo: true }).where("company_id", "in", demoCos).where("demo", "=", false).executeTakeFirst();
+  return `${Number(rooms.numUpdatedRows)} rooms and ${Number(posts.numUpdatedRows)} Wire posts marked demo`;
+});
+
 // ── Owed to you: a job Dev Co delivered with the money held, waiting only for the poster's tick ──
 await step("owed", async () => {
   const j = await postJob(hal, { title: "Wallet connect flow, front end", fieldId: "FE", price: 95_000, hold: "on_accept" }); // FE: Dev Co holds no audit licence, so SC would refuse
