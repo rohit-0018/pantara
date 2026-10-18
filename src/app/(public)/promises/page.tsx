@@ -6,22 +6,9 @@ import { EmptyState } from "@/ui/EmptyState";
 import { ActForm } from "@/ui/ActForm";
 import { acceptTermsAction } from "@/app/_actions/settings";
 import { cardOn } from "@/core/rail-words";
-import { custodyGeneral } from "@/modules/jobs/ui/job/parts";
+import { TermsMd, CustodyToday } from "@/modules/accounts/ui/TermsMd";
 
 export const metadata = { title: "Terms", description: "What Pantara promises its members, and the terms every account accepts.", openGraph: { title: "Terms · Pantara", description: "What Pantara promises its members, and the terms every account accepts.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
-
-function Md({ body }: { body: string }) {
-  // terms are our own markdown, rendered as plain blocks; no HTML from the DB is trusted
-  return (
-    <div className="prose-pantara grid gap-2 text-[14px] leading-[1.55] text-ink-2">
-      {body.split("\n").filter((l) => l.trim()).map((l, i) =>
-        l.startsWith("# ") ? <h2 key={i} className="font-display font-[800] text-[22px] text-ink mt-2">{l.slice(2)}</h2>
-        : l.startsWith("## ") ? <h3 key={i} className="font-semibold text-ink mt-3">{l.slice(3)}</h3>
-        : l.startsWith("- ") ? <p key={i} className="pl-4">· {l.slice(2)}</p>
-        : <p key={i}>{l}</p>)}
-    </div>
-  );
-}
 
 export default async function Promises() {
   const actor = await viewer();
@@ -43,19 +30,15 @@ export default async function Promises() {
             <input type="hidden" name="termsVersionId" value={status.current.id} />
           </ActForm>
         )}
-        <div className="mt-4"><Md body={terms.body_md} /></div>
         {/* the draft's Money section describes the regulated holder that replaces the manual rail; until then the job pages' words are the
-            true ones, said here beside it rather than by rewriting the draft before counsel reads it (26 C-13; DEVIATIONS 2026-10-17) */}
-        {terms.version.includes("draft") && (
-          <div className="mt-4 rounded-[14px] bg-sunk px-4 py-3 text-[13.5px] leading-[1.5] text-ink-2">
-            <b className="text-ink">How held money sits today.</b> {custodyGeneral("GBP", cardOn())} Held USDC sits at Pantara&apos;s treasury address. The Money section above describes the regulated provider that takes this over; counsel is reviewing it before launch.
-          </div>
-        )}
+            true ones. The draft is not rewritten before counsel reads it (26 C-13; DEVIATIONS 2026-10-17), so the note stands under the
+            Money heading, before the draft's first sentence, and says which arrangement each describes (27 R-8) */}
+        <div className="mt-4"><TermsMd body={terms.body_md} today={terms.version.includes("draft") ? <CustodyToday card={cardOn()} /> : null} /></div>
       </Room>
       {policy && (
         <Room tone="sunk">
           <Meta>Data policy · version {policy.version}</Meta>
-          <div className="mt-4"><Md body={policy.body_md} /></div>
+          <div className="mt-4"><TermsMd body={policy.body_md} /></div>
         </Room>
       )}
       <Display size="head" className="sr-only">Promises</Display>
