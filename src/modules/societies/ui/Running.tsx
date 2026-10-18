@@ -27,6 +27,7 @@ export function Running({ s, gate, fields, tz }: { s: SocietyRoom; gate: Gate; f
         {s.queue.length > 0 && (
           <div className="grid gap-2">
             <Label>Applications · {s.queue.length}</Label>
+            {s.door_kind === "vote" && s.members.length < s.threshold && <p className="text-[12.5px] text-ink-2">The room has {plural(s.members.length, "member")}, fewer than the {plural(s.threshold, "vote")} needed, so the vote cannot admit anyone. Decide each application here, or lower the votes needed.</p>}
             {s.queue.map((q) => (
               <div key={q.id} className="rounded-[14px] bg-sunk p-3 grid gap-2 text-[13px]">
                 <span><Link className="font-semibold underline" href={`/record/${q.handle}`}>{q.name}</Link>{q.score !== null && <> · score {q.score}</>} · {fmtDate(q.created_at, tz)}{s.door_kind === "vote" && <> · {q.yes} of {s.threshold} votes</>}</span>

@@ -157,12 +157,15 @@ export const vote = defineAct({
       return did(`${yes} of ${needs} votes: admitted.`, { href: `/societies/${s.slug}` });
     }
     // a members' vote decides both ways (SPEC §Societies L309, L311): once the votes against leave too few members to reach the
-    // threshold, or a majority of the room has voted against, the application is refused with the reason, not left waiting for a runner
-    const reachable = yes + (members - yes - no) >= needs;
-    if (!reachable || no * 2 > members) {
+    // threshold, or a majority of the room has voted against, the application is refused with the reason, not left waiting for a runner.
+    // Only a vote against ever refuses, and only when the room could have reached the threshold: with fewer members than votes needed
+    // the vote cannot decide, so the application waits for a runner, and the queue says so (review 23 R-4)
+    const impossible = members >= needs && yes + (members - yes - no) < needs;
+    if (!input.vote && no > 0 && (impossible || no * 2 > members)) {
       await refuse(tx, emit, s, a, actor.personId, `The members voted ${no} against and ${yes} for; ${needs} ${needs === 1 ? "vote" : "votes"} in favour ${needs === 1 ? "was" : "were"} needed.`);
       return did(`Vote recorded: ${no} against with ${members} in the room, so the application is refused and they are told why.`, { href: `/societies/${s.slug}` });
     }
+    if (members < needs) return did(`Vote recorded: ${yes} of ${needs}. The room has ${members} ${members === 1 ? "member" : "members"}, fewer than the votes needed, so a runner decides this application.`, { href: `/societies/${s.slug}` });
     return did(`Vote recorded: ${yes} of ${needs}.`, { href: `/societies/${s.slug}` });
   },
 });
