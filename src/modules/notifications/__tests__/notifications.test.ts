@@ -70,4 +70,19 @@ describe("notifications", () => {
     await runOnce(10_000, "test");
     expect((await outbox(me.email)).length).toBe(2);
   });
+
+  it("two digest runs at once mail each notice once (24 L-8)", async () => {
+    // @spec §Notifications · 5; design/24-gaps/reliability L-8
+    const me = await makePerson();
+    const actor = await actorFor(me.id);
+    expect((await setPref({ category: "jobs", product: true, email: "digest" }, { actor })).ok).toBe(true);
+    await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "j", title: "Alpha", href: "/a" }));
+    await tx((t) => notify(t, { personId: me.id, category: "jobs", kind: "j", title: "Beta", href: "/b" }));
+    expect((await outbox(me.email)).length).toBe(0);
+    await enqueue("notifications.digest"); await enqueue("notifications.digest");
+    await Promise.all([runOnce(10_000, "one"), runOnce(10_000, "two")]);
+    const digests = (await outbox(me.email)).filter((m) => m.template === "digest");
+    expect(digests).toHaveLength(1);
+    expect((digests[0]!.data as { items: { title: string }[] }).items.map((i) => i.title)).toEqual(["Alpha", "Beta"]);
+  });
 });

@@ -13,8 +13,12 @@ registerJob("notifications.digest", async () => {
   for (const [, items] of byPerson) {
     const first = items[0]!;
     await tx(async (t) => {
-      await queueMail(t, { to: first.email, template: "digest", data: { name: first.name ?? "", items: items.map((i) => ({ title: i.title, body: i.body ?? "", href: i.href })) } });
-      await t.updateTable("notifications").set({ digested_at: new Date() }).where("id", "in", items.map((i) => i.id)).execute();
+      // claim before mailing: only rows this run marked go in its mail, so two runs at once never mail the same notice twice (24 L-8)
+      const mine = new Set((await t.updateTable("notifications").set({ digested_at: new Date() }).where("id", "in", items.map((i) => i.id))
+        .where("digested_at", "is", null).where("emailed_at", "is", null).returning("id").execute()).map((r) => r.id));
+      const claimed = items.filter((i) => mine.has(i.id));
+      if (!claimed.length) return;
+      await queueMail(t, { to: first.email, template: "digest", data: { name: first.name ?? "", items: claimed.map((i) => ({ title: i.title, body: i.body ?? "", href: i.href })) } });
     });
   }
 });
