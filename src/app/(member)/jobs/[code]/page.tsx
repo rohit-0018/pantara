@@ -15,7 +15,7 @@ import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
 import { JobControls } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
-import { Card, Section, WhatIsLeft, Timeline, Party, TickRow, JobRow, ProjectRoll, MoneyRoad, custodySentence, custodyGeneral, type Step } from "@/modules/jobs/ui/job/parts";
+import { Card, Section, WhatIsLeft, Timeline, Party, TickRow, JobRow, ProjectRoll, MoneyRoad, custodySentence, type Step } from "@/modules/jobs/ui/job/parts";
 import { holdForJob, invoiceForJob } from "@/modules/money/queries";
 import { canOpen, otherInThread } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
@@ -85,7 +85,6 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const cutFrom = cutId && actor?.companyId && (await canOpen(cutId, actor.companyId)) ? cutId : null;
   const cutWith = cutFrom && actor?.companyId ? await otherInThread(cutFrom, actor.companyId) : null; // the thread is named by who it is with
 
-  const sh = stateHue(job.state);
   const field = fields.find((f) => f.id === job.field_id);
   const fieldHue = { solid: field?.hue_solid ?? job.hue_deep, room: job.hue_room, deep: job.hue_deep };
   const holdsFunds = job.paymentTerms.hold !== "none";
@@ -95,6 +94,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const party = job.viewerIsPoster || job.viewerIsHolder;
   const seeMoney = party || !!actor?.operator; // the hold is the two sides' business, and the operator's
   const seeBetween = seeMoney;
+  // what a reader outside the two sides is shown: no hold, no release, no "Settled" step; a paid job reads as both ticked (26 C-9;
+  // DEVIATIONS 2026-10-17 "whether a job is funded is shown to the two sides only")
+  const moneyShown = holdsFunds && seeMoney;
+  const shownState = !seeMoney && job.state === "paid" ? "confirmed" : job.state;
+  const sh = stateHue(shownState);
   const closedTicks = (job.state === "confirmed" || job.state === "paid") && !decided; // a decided dispute met nothing by ticks
   const live = ["open", "accepted", "delivered"].includes(job.state);
   const holder = job.holder_name ?? "the holder";
@@ -105,7 +109,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // ── what is left before it pays, at the door: every criterion, the delivery, the two ticks, the release ──
   const holderName = () => job.holder_name ?? "the holder";
   // a decided dispute has nothing left to tick: what remains is the operator's confirmation, said in the money road (verify C/D)
-  const listLeft = !decided && (["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && holdsFunds));
+  const listLeft = !decided && (["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && moneyShown));
   // each criterion carries a tick from each side; it is met when both have ticked it (a confirmation ticks every one on its side)
   const tickOf = (i: number, companyId: string | null) => ticks.find((t) => t.criterion === i && t.by_company_id === companyId) ?? null;
   const crit = job.criteria.map((c, i) => ({ text: c.text, holder: tickOf(i, job.holder_company_id), poster: tickOf(i, job.company_id) }));
@@ -118,7 +122,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, who: job.holder_name ?? "nobody yet" },
     { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, who: job.holder_name ?? "nobody yet" },
     { key: "p", label: "The poster ticks that it is done", done: !!posterTick, who: job.poster_name },
-    ...(holdsFunds ? [{ key: "r", label: "The held money is released", done: job.state === "paid" }] : []),
+    ...(moneyShown ? [{ key: "r", label: "The held money is released", done: job.state === "paid" }] : []),
   ];
 
   // ── the act at the door: which one is this reader's, and it lands on it ──
@@ -155,9 +159,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
   // ── who it waits on, said once ──
   const waitingOn = job.state === "open" ? "A company to accept it. Nobody has taken it, so there is no tick to wait for."
-    : job.state === "accepted" ? (hold?.state === "pending" ? `${job.poster_name} to fund the hold` : `${holder} to deliver`)
+    : job.state === "accepted" ? (seeMoney && hold?.state === "pending" ? `${job.poster_name} to fund the hold` : `${holder} to deliver`)
     : job.state === "delivered" ? (!holderTick && !posterTick ? "Both sides' ticks" : !holderTick ? `${possessive(holder)} tick` : `${possessive(job.poster_name)} tick`)
-    : job.state === "confirmed" && holdsFunds ? "The held money to reach the holder"
+    : job.state === "confirmed" && moneyShown ? "The held money to reach the holder"
     : job.state === "disputed" ? "An operator to decide the dispute"
     : null;
 
@@ -165,13 +169,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const ifNothing = job.state === "open" ? (job.deadline ? `If nobody accepts it by ${day(job.deadline)}, it expires. The poster is told and can re-post it with a new deadline.` : "It stays open until somebody accepts it or the poster withdraws it. It has no deadline, so it never expires.")
     : job.state === "accepted" ? (job.deadline ? "Nothing moves on its own. Past the deadline it shows as overdue on both work lists, and it stays with the holder until it is delivered or handed back." : "Nothing moves on its own. It stays with the holder until it is delivered or handed back.")
     : job.state === "delivered" ? "Nothing moves on its own. Silence ticks for nobody: it waits until both sides confirm, or the poster disputes it."
-    : job.state === "confirmed" ? (holdsFunds ? "Nothing more is asked of either side. The release goes through the rail, and both sides are told when it lands." : "Nothing. Both sides confirmed and it is closed.")
+    : shownState === "confirmed" ? (moneyShown && job.state === "confirmed" ? "Nothing more is asked of either side. The release goes through the rail, and both sides are told when it lands." : "Nothing. Both sides confirmed and it is closed.")
     : job.state === "disputed" ? "It stays frozen until an operator decides: release, refund or split."
     : job.state === "paid" ? "Nothing. It is closed and settled."
     : `Nothing. It has left the road.${job.viewerIsPoster ? " Re-posting it starts a new job." : ""}`;
 
   // ── what happened, and when: the five steps, then how it left the road if it did ──
-  const takenNote = job.paymentTerms.hold === "on_accept" ? "A company accepted it. Accepting asks the poster to fund the hold, and the clock runs to the deadline."
+  const takenNote = !seeMoney ? "A company accepted it." : job.paymentTerms.hold === "on_accept" ? "A company accepted it. Accepting asks the poster to fund the hold, and the clock runs to the deadline."
     : job.paymentTerms.hold === "on_post" ? "A company accepted it. The money was held from posting." : "A company accepted it. No money is held through Pantara.";
   const steps: Step[] = [
     { label: "Posted", at: day(job.posted_at), who: job.poster_name, note: `Visible to ${visibleTo}.`, done: !!job.posted_at, state: "open" },
@@ -180,7 +184,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     decided
       ? { label: "Decided by an operator", at: day(decided.at), who: "Pantara", note: seeMoney ? `The dispute was decided: ${String((decided.data as { decision?: string } | null)?.decision ?? "")}. ${String((decided.data as { reason?: string } | null)?.reason ?? "")}`.trim() : "An operator decided a dispute between the two sides.", done: true, state: "confirmed", tick: false }
       : { label: "Confirmed", at: day(job.confirmed_at), who: confirmations.map((c) => c.name).join(" and ") || null, note: "Both sides confirm against the criteria. Two ticks close the job, and that is what writes the record.", done: !!job.confirmed_at, state: "confirmed", tick: true },
-    ...(holdsFunds ? [{ label: "Settled", at: day(job.paid_at), who: job.holder_name, note: "The held money reaches the holder.", done: !!job.paid_at, state: "paid" }] : []),
+    ...(moneyShown ? [{ label: "Settled", at: day(job.paid_at), who: job.holder_name, note: "The held money reaches the holder.", done: !!job.paid_at, state: "paid" }] : []),
     ...(!ON_ROAD.has(job.state) ? [{ label: STATE_LABEL[job.state] ?? job.state, at: day(job.state === "disputed" ? facts.disputedAt : ended), who: job.state === "disputed" ? facts.disputedBy : null, note: job.state === "disputed" ? "An operator decides: release, refund or split; both sides are told." : job.state === "expired" ? "The deadline passed with nobody holding it." : job.state === "handed_back" ? "The holder gave it back." : "The poster took it down.", done: true, state: job.state }] : []),
   ];
 
@@ -189,7 +193,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <PRoom tone="hue" hue={sh} id="job">
         <div className="grid gap-6 min-w-0">
           <div className="flex gap-2.5 flex-wrap items-center">
-            {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={job.state} holdsFunds={holdsFunds} className="" /> : <StateMark state={job.state} />}
+            {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} className="" /> : <StateMark state={shownState} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
             {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
@@ -202,7 +206,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words">{job.title}</h1>
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
               {job.withdrawn_reason && !decided && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
-              <JobSituation job={job} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, offeredTo, wireOffers, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />
+              <JobSituation job={{ ...job, state: shownState }} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={!!acceptGate && !acceptGate.ok} facts={{ ...facts, offeredTo, wireOffers, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />
               {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · {job.state === "handed_back" ? "it stays open for what was said; they no longer hold the job" : "it opened on acceptance, with both parties"}</p>}
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {job.state === "handed_back" && !decided ? "handed back by" : "taken by" /* the company doing the work; "held" is for money (26 C-7) */} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
@@ -304,13 +308,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   </div>
                 ))}
             </Card>
-            {holdsFunds && (
+            {moneyShown && ( /* custody is the two sides' business (26 C-9) */
               <Card tone="sunk" className="grid gap-2.5">
                 <div className="flex justify-between gap-3 flex-wrap items-center">
                   <Label>Custody{hold && seeMoney ? ` · ${stateWord("rail", hold.rail)}` : ""}</Label>
                   {hold && seeMoney && <span className="inline-flex items-center gap-1.5 min-h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold"><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: heldNow > 0n ? "var(--color-open)" : "var(--color-verified)" }} /><Money minor={hold.amount} currency={hold.currency} size={12.5} /> {stateWord("hold", hold.state).toLowerCase()}</span>}
                 </div>
-                <p className="text-[13px] text-ink-2 leading-[1.5]">{seeMoney ? custodySentence(hold && hold.state !== "pending" ? hold.rail : null, job.currency, cardOn()) : custodyGeneral(job.currency, cardOn())}</p>
+                <p className="text-[13px] text-ink-2 leading-[1.5]">{custodySentence(hold && hold.state !== "pending" ? hold.rail : null, job.currency, cardOn())}</p>
               </Card>
             )}
           </Section>
