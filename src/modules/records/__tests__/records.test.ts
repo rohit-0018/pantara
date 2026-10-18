@@ -144,6 +144,7 @@ describe("documents, licences, credentials", () => {
     expect(r.licences[0]).toMatchObject({ kind: "sra", number: "123456" });
     expect(r.licences[0]!.confirmed_at).toBeInstanceOf(Date);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("licence.confirmed");
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", me.p.id).where("kind", "=", "licence.confirmed").executeTakeFirstOrThrow()).href).toBe(`/record/${me.co.handle}#licences`); // gap P4-8
     // the confirmer is named with the company they acted for; with no person name on file the company stands in (walkthrough B3)
     const outsiderCo = await db().selectFrom("companies").select("name").where("id", "=", outsider.co.id).executeTakeFirstOrThrow();
     expect(r.licences[0]).toMatchObject({ confirmed_by_name: null, confirmed_by_company: outsiderCo.name });

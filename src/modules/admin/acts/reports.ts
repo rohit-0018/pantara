@@ -35,7 +35,7 @@ export const decideReport = defineAct({
     if (input.decision === "upheld" && r.kind === "post") await tx.updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", r.subject_id).where("deleted_at", "is", null).execute();
     await audit(tx, actor, "admin.decideReport", "report", r.id, input.reason, { decision: input.decision, kind: r.kind, subjectId: r.subject_id });
     const ev = await emit({ name: "report.decided", subjectType: "report", subjectId: r.id, data: { decision: input.decision, kind: r.kind } });
-    await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: "/help", eventId: ev.id });
+    await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: `/help#${shortRef("RP", r.id)}`, eventId: ev.id });
     if (input.decision === "upheld" && r.kind === "company" && r.subject_company_id) {
       // the decision the operator chose says "the company is restricted": so it is, with the reason on its record (QA row 29)
       await tx.updateTable("companies").set({ state: "restricted", state_reason: input.reason }).where("id", "=", r.subject_company_id).where("state", "=", "active").execute();

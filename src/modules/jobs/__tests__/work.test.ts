@@ -192,6 +192,7 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     expect(members.find((m) => m.company_id === third.co.id)?.left_at).toBeNull();
     expect(members.find((m) => m.company_id === holder.co.id)?.left_at).toBeInstanceOf(Date); // the previous holder left the room, not merely filed it
     expect(await notices(third.p.id)).toContain("job.handed_on");
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", third.p.id).where("kind", "=", "job.handed_on").executeTakeFirstOrThrow()).href).toBe(`/jobs/${code}`); // the job, not /work (gap P4-8)
     expect((await handBack({ jobId, reason: "Too much, sorry" }, { actor: third.actor })).ok).toBe(true);
     const j = await jobByCode(code, poster.actor);
     expect(j).toMatchObject({ state: "handed_back", withdrawn_reason: "Too much, sorry" });

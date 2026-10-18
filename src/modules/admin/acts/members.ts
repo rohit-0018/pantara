@@ -46,7 +46,7 @@ export async function changeMemberState(
   const ev = await emit({ name: "company.state_changed", subjectType: "company", subjectId: co.id, data: { from: co.state, to: state, reason } });
   const owners = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", co.id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
   for (const o of owners) {
-    await notify(tx, { personId: o.person_id, companyId: co.id, category: "security", kind: `company.${state}`, title: TOLD[state]!, body: reason, href: "/help", eventId: ev.id });
+    await notify(tx, { personId: o.person_id, companyId: co.id, category: "security", kind: `company.${state}`, title: TOLD[state]!, body: reason, href: "/help#appeal", eventId: ev.id });
   }
   return { name: co.name, from: co.state };
 }

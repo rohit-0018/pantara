@@ -83,7 +83,7 @@ export const recordPayout = defineAct({
     }
     await audit(tx, actor, "money.recordPayout", "payout", p.id, input.reference, { state: input.state, amount: p.amount.toString() });
     const ev = await emit({ name: `payout.${input.state}`, subjectType: "company", subjectId: p.company_id, data: { payoutId: p.id, reference: input.reference } });
-    await tellCompany(tx, p.company_id, { kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money", eventId: ev.id });
+    await tellCompany(tx, p.company_id, { kind: `payout.${input.state}`, title: `${fmt(p.amount, p.currency)} payout ${input.state}`, body: input.state === "failed" ? input.reference : `Reference ${input.reference}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
     return did(`Payout ${input.state}.`, { href: "/ops/money" });
   },
 });

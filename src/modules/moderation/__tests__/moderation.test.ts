@@ -5,6 +5,7 @@ import { myCases } from "../queries";
 import { decideReport } from "@/modules/admin/acts/reports";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { allowed } from "@/core/authz";
+import { shortRef } from "@/core/ids";
 import { post } from "@/modules/feed/acts/feed";
 import { report as reportPost } from "@/modules/feed/acts/feed";
 import { postWithReplies } from "@/modules/feed/queries";
@@ -43,6 +44,9 @@ describe("reports and appeals", () => {
     expect((await postWithReplies(pid, null))!.tombstone).toBe(false);
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ state: "decided", decision: "upheld" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("appeal.decided");
+    // each decision opens its own case on Help (gap P4-8)
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", b.p.id).where("kind", "=", "appeal.decided").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("AP", ap.appealId)}`);
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", a.p.id).where("kind", "=", "report.decided").orderBy("created_at").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("RP", r.reportId)}`);
     expect((await db().selectFrom("admin_actions").select("action").execute()).map((x) => x.action)).toEqual(expect.arrayContaining(["admin.decideReport", "admin.decideAppeal"]));
   });
 

@@ -142,7 +142,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Reports and appeals</h2>
           <div className="rounded-[20px] bg-surface divide-y divide-line text-[13.5px]">
             {cases.reports.map((r) => (
-              <div key={r.id} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5">
+              <div key={r.id} id={shortRef("RP", r.id)} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5 scroll-mt-20 target:bg-sunk">
                 <div className="min-w-0">
                   <div className="font-semibold">{r.against ? "Decision against you" : "Report"} · <Mono>{shortRef("RP", r.id)}</Mono> · {r.kind}</div>
                   <p className="text-ink-2 break-words">{r.reason}</p>
@@ -155,7 +155,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
               </div>
             ))}
             {cases.appeals.map((a) => (
-              <div key={a.id} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5">
+              <div key={a.id} id={shortRef("AP", a.id)} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5 scroll-mt-20 target:bg-sunk">
                 <div className="min-w-0"><div className="font-semibold">Appeal · {a.about}</div>{a.decision_reason && <p className="text-ink-3">Operator: {a.decision_reason}</p>}</div>
                 <div><Pill>{a.state === "decided" ? appealOutcome(a.decision) : stateWord("appeal", a.state)}</Pill></div>
               </div>

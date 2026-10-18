@@ -77,7 +77,7 @@ export const decideHandOn = defineAct({
     }
     await tx.deleteFrom("criterion_ticks").where("job_id", "=", job.id).where("by_company_id", "=", h.from_company_id).execute(); // the new holder ticks for itself (review C4)
     const ev = await emit({ name: "job.handed_on", subjectType: "job", subjectId: job.id, data: { code: job.code, handOnId: h.id, fromCompanyId: h.from_company_id, toCompanyId: h.to_company_id, reason: h.reason } });
-    await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: "/work", eventId: ev.id });
+    await tellCompany(tx, h.to_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} was handed on to you`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     await tellCompany(tx, h.from_company_id, { category: "jobs", kind: "job.handed_on", title: `${job.code} is no longer yours`, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Agreed. The new company holds it from now.", { href: `/jobs/${job.code}` });
   },

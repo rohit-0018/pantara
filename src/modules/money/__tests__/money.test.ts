@@ -124,6 +124,8 @@ describe("held funds on the manual rail", () => {
     expect(paid).toEqual([jobId]);
     expect(committed).toEqual([jobId]); // and the after-commit listeners ran once the transaction closed
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).execute()).map((n) => n.kind)).toContain("job.paid");
+    // the notice opens the invoice itself, not the Money page (gap P4-8)
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", holder.p.id).where("kind", "=", "job.paid").executeTakeFirstOrThrow()).href).toBe(`/money/invoices/${inv.find((i) => i.kind === "work")!.number}`);
     expect((await db().selectFrom("admin_actions").select("action").orderBy("at").execute()).map((a) => a.action)).toEqual(expect.arrayContaining(["money.confirmReceipt", "money.recordRelease"]));
     await balanced();
     expect(await recordRelease({ holdId: hold!.id, reference: "TRF-2" }, { actor: op })).toMatchObject({ ok: true });

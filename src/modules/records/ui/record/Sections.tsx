@@ -58,7 +58,7 @@ export function Projects({ x }: { x: RecordExtras }) {
 
 export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
   return (
-    <section className="grid gap-3">
+    <section id="licences" className="grid gap-3 scroll-mt-20">{/* a confirmed licence's notice lands here (gap P4-8) */}
       <H>Attached</H>
       {!r.documents.length && !r.licences.length ? <div className={card}><Label>Documents and licences</Label><p className="text-[13px] text-ink-2 mt-2">None shown.</p></div> : (
         <ul className="grid gap-2">

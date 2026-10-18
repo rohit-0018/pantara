@@ -175,13 +175,13 @@ export const respondToRequest = defineAct({
       // the middle party agreed (SPEC §The network · 5). The company to be introduced is asked in turn: nobody is put in a room they did
       // not choose, and the room then holds three companies who each said yes (walkthrough 22 F, S-6)
       const target = r.via_company_id ?? r.subject_id;
-      const t = await tx.selectFrom("companies").select("name").where("id", "=", target).executeTakeFirstOrThrow();
+      const t = await tx.selectFrom("companies").select(["name", "handle"]).where("id", "=", target).executeTakeFirstOrThrow();
       const asker = await tx.selectFrom("companies").select("name").where("id", "=", r.from_company_id).executeTakeFirstOrThrow();
       const id = uuidv7();
       await tx.insertInto("requests").values({ id, kind: "introduction", from_company_id: r.from_company_id, to_company_id: target, via_company_id: actor.companyId!, subject_type: "request", subject_id: r.id, body: r.body }).execute();
       const made = await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "introduction", via: actor.companyId, to: target, agreedRequest: r.id } });
       await tellCompany(tx, target, { kind: "request.introduction", title: `${actor.companyName ?? "A company you worked with"} would like to introduce ${asker.name} to you`, body: r.body, href: `/inbox/requests#${id}`, eventId: made.id });
-      await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: "/inbox/requests", eventId: ev.id });
+      await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} agreed to introduce you to ${t.name}`, body: `${t.name} is asked now; a room with the three of you opens when they accept.`, href: `/record/${t.handle}`, eventId: ev.id });
       return did(`Agreed. ${t.name} is asked now; a room with the three of you opens when they accept.`, { href: "/inbox/requests" });
     }
     if (r.kind === "introduction" && input.decision === "accept") {
@@ -195,7 +195,7 @@ export const respondToRequest = defineAct({
       return did("Accepted. A room with the three of you is open.", { href: `/inbox/${id}` });
     }
     if (r.kind === "offer" && input.decision === "accept") return did("Accepted. They are invited to take the job and it is theirs the moment they accept it.", { href: "/inbox/requests" }); // jobs/events.ts writes the invitation and tells them
-    if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: "/inbox/requests", eventId: ev.id });
+    if (input.decision === "accept") await tellCompany(tx, r.from_company_id, { kind: "request.accepted", title: `${actor.companyName ?? "They"} accepted your ${r.kind}`, href: `/record/${actor.companyHandle}`, eventId: ev.id });
     return did(input.decision === "accept" ? "Accepted." : "Declined.", { href: "/inbox/requests" });
   },
 });
