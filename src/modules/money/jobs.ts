@@ -14,6 +14,7 @@ import "./events";
 import { toDecimalString, fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
 import { book, ACCOUNT } from "./acts/ledger";
+import { availableBalance } from "./acts/payouts";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
 
@@ -60,7 +61,9 @@ export const CHARGEBACK_LINE = "chargeback: the payer's bank pulled the card pay
  *  - released or split: the payee's share and the fee come back from the payee and fees, and a split's share credited to the payer comes
  *    back from the payer, so custody nets to zero (M-5). A release not yet confirmed is closed under the chargeback's reference, so the
  *    rail is never asked to send it and no operator confirms it;
- *  - a company left below zero owes it, said in those words, and its payouts wait until its balance is back above zero (M-7). */
+ *  - a company left below zero owes it, said in those words, and its payouts wait until its balance is back above zero (M-7); payouts it
+ *    asked for before and not yet sent are failed until the rest is covered (M-9);
+ *  - refunded with the refund not yet sent: the refund is closed under the chargeback's reference, never sent as well (M-10). */
 async function chargeBack(t: Tx, holdId: string, disputeRef: string, emit: (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, fault: (f: { route: string; message: string }) => Promise<void>) {
   await lockJobOfHold(t, holdId);
   const h = await t.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
@@ -70,6 +73,15 @@ async function chargeBack(t: Tx, holdId: string, disputeRef: string, emit: (ev: 
   const amount = BigInt(h.amount);
   const inCustody = h.state === "held" || h.state === "frozen";
   const released = (h.state === "released" || h.state === "split") && !!h.payee_company_id;
+  // refunded, but the refund not yet sent (a hand-back, a refund decision): the bank already gave the payer the money back, so the refund
+  // is closed under the chargeback's reference and recordRefund refuses `charged-back`. Custody was emptied by the refund, nothing books (27 M-10)
+  if (h.state === "refunded" && !h.rail_release_ref) {
+    await t.updateTable("holds").set({ rail_release_ref: `chargeback:${disputeRef}`, decision_reason: CHARGEBACK_LINE }).where("id", "=", h.id).execute();
+    const ev = await emit({ name: "hold.charged_back", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: amount.toString(), currency: h.currency, was: h.state, disputeRef, refundClosed: true } });
+    await notifyCompany(t, h.payer_company_id, { category: "money", kind: "hold.charged_back", title: `${h.code}: your bank returned the ${fmt(amount, h.currency)} through a chargeback`, body: "The refund Pantara owed you for this job is closed, because the bank already gave the payment back. Nothing more will be sent.", href: `/jobs/${h.code}`, eventId: ev.id });
+    return fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} (${h.code}) while its refund was still to be sent: the refund is closed under the chargeback; do not send it` });
+  }
+  if (h.state === "refunded" && h.rail_release_ref?.startsWith("chargeback:")) return; // the same chargeback told again (27 M-4, M-10)
   if (!inCustody && !released) return fault({ route: "webhook:stripe", message: `chargeback on hold ${h.id} while ${h.state}: ${h.state === "refunded" ? "it was already refunded, so the payer may have it twice" : "nothing was paid in through Pantara"}; nothing booked` });
   const payee = BigInt(h.payee_minor ?? 0), fee = BigInt(h.fee_minor ?? 0), back = released ? amount - payee - fee : 0n;
   // every debit of a company account takes that company's payout lock, in one order so two chargebacks never wait on each other (24 L-20)
@@ -90,6 +102,20 @@ async function chargeBack(t: Tx, holdId: string, disputeRef: string, emit: (ev: 
     ], { holdId: h.id, jobId: h.job_id });
     if (!h.rail_release_ref) await t.updateTable("holds").set({ rail_release_ref: `chargeback:${disputeRef}` }).where("id", "=", h.id).execute();
   }
+  // a payout asked for before the chargeback and not yet sent no longer has the money behind it: the newest are failed until what is left
+  // is covered, each said in words, so no operator sends money the company now owes (27 M-9). Sent payouts already left
+  const heldBack: { companyId: string; id: string; amount: bigint }[] = [];
+  for (const c of debited) {
+    let available = await availableBalance(t, c, h.currency);
+    if (available >= 0n) continue;
+    const open = await t.selectFrom("payouts").select(["id", "amount"]).where("company_id", "=", c).where("currency", "=", h.currency).where("state", "=", "requested").orderBy("created_at", "desc").orderBy("id", "desc").forUpdate().execute();
+    for (const p of open) {
+      if (available >= 0n) break;
+      await t.updateTable("payouts").set({ state: "failed", error: `held back: chargeback on ${h.code}` }).where("id", "=", p.id).execute();
+      heldBack.push({ companyId: c, id: p.id, amount: BigInt(p.amount) });
+      available += BigInt(p.amount);
+    }
+  }
   const ev = await emit({ name: "hold.charged_back", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: amount.toString(), currency: h.currency, was: h.state, disputeRef, payeeMinor: payee.toString(), feeMinor: fee.toString(), back: back.toString() } });
   const balanceOf = async (c: string) => BigInt((await sql<{ bal: string }>`select coalesce(sum(amount), 0)::text as bal from ledger_entries where company_id = ${c} and currency = ${h.currency}`.execute(t)).rows[0]?.bal ?? "0");
   const told = async (c: string, took: bigint) => {
@@ -97,6 +123,10 @@ async function chargeBack(t: Tx, holdId: string, disputeRef: string, emit: (ev: 
     const title = bal < 0n ? `You owe ${fmt(-bal, h.currency)} after a chargeback on ${h.code}` : `${fmt(took, h.currency)} was taken back from your balance after a chargeback on ${h.code}`;
     await notifyCompany(t, c, { category: "money", kind: "hold.charged_back", title, body: `The payer's bank pulled the card payment back, so it comes out of your Pantara balance.${bal < 0n ? " Payouts wait until your balance is back above zero." : ""}`, href: "/money?tab=payouts#payouts", eventId: ev.id });
   };
+  for (const p of heldBack) {
+    const pev = await emit({ name: "payout.failed", subjectType: "company", subjectId: p.companyId, data: { payoutId: p.id, reference: `chargeback:${disputeRef}`, chargeback: true } });
+    await notifyCompany(t, p.companyId, { category: "money", kind: "payout.failed", title: `Your payout of ${fmt(p.amount, h.currency)} was held back after a chargeback on ${h.code}`, body: "The payer's bank pulled the card payment back, so that money is no longer on your balance and the payout was not sent. Ask again once your balance covers it.", href: "/money?tab=payouts#payouts", eventId: pev.id });
+  }
   if (inCustody) {
     for (const c of [h.payer_company_id, h.payee_company_id].filter((x): x is string => !!x)) await notifyCompany(t, c, { category: "money", kind: "hold.charged_back", title: `${h.code}: the ${fmt(amount, h.currency)} paid in was charged back`, body: "The payer's bank pulled the card payment back, so nothing is held for this job any more and nothing will be released.", href: `/jobs/${h.code}`, eventId: ev.id });
   } else {

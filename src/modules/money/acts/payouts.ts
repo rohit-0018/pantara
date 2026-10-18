@@ -87,6 +87,13 @@ export const recordPayout = defineAct({
     if (p.state === "settled" || p.state === "failed") throw new Refused(`That payout is already ${p.state}.`, "already-decided");
     // forward only: a sent payout is not sent again over its reference. Requested → settled stays, the one step a bank transfer takes (24 L-20)
     if (!PAYOUT_NEXT[p.state]?.includes(input.state)) throw new Refused(`That payout is already ${p.state}${p.rail_ref ? ` with reference ${p.rail_ref}` : ""}; it can only be marked ${PAYOUT_NEXT[p.state]?.join(" or ") ?? "nothing"} now.`, "bad-transition");
+    // nothing leaves for a company that owes after a chargeback: a request made before the chargeback waits too (27 M-9, I14). A sent
+    // payout already left, so marking it settled stays allowed; the payout counts as pending in availableBalance, so 0 means fully covered
+    if (p.state === "requested" && input.state !== "failed") {
+      await sql`select pg_advisory_xact_lock(hashtext(${p.company_id}))`.execute(tx);
+      const available = await availableBalance(tx, p.company_id, p.currency);
+      if (available < 0n) throw new Refused(`This company owes ${fmt(-available, p.currency)} after a chargeback, so this payout cannot be sent. Mark it failed, or wait until its balance is back above zero.`, "owes");
+    }
     await tx.updateTable("payouts").set({ state: input.state, rail_ref: input.reference, error: input.state === "failed" ? input.reference : null }).where("id", "=", p.id).execute();
     if (input.state === "settled") {
       await sql`select pg_advisory_xact_lock(hashtext(${p.company_id}))`.execute(tx); // every debit of a company account takes the payout lock (24 L-20)

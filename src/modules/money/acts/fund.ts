@@ -36,6 +36,8 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
     if (h.rail_ref === railRef) return { ...h, already: true, released: false, frozen: false };
     throw new Refused(`It is already recorded as held, with reference ${h.rail_ref ?? "none"}; nothing changed.`, "already-held");
   }
+  // the same payment told again after it already moved the hold on (released or frozen at once, 27 M-1, M-2): already, not a refusal (27 R2-3)
+  if (h.held_at && h.rail_ref === railRef) return { ...h, already: true, released: false, frozen: false };
   if (h.state !== "pending") throw new Refused(`That hold is ${h.state}; it cannot be funded now.`, "not-pending");
   const now = new Date();
   await tx.updateTable("holds").set({ state: "held", held_at: now, rail_ref: railRef, payee_company_id: h.payee_company_id ?? h.holder_company_id }).where("id", "=", h.id).execute();
@@ -112,7 +114,7 @@ export const confirmReceipt = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
     const h = await markHeld(tx, input.holdId, input.reference, emit);
-    if (h.already) return did(`${h.code} is already recorded as held with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // a second operator's press: no second audit row (24 L-21)
+    if (h.already) return did(`${h.code}: that payment is already recorded with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // a second operator's press: no second audit row (24 L-21)
     await audit(tx, actor, "money.confirmReceipt", "hold", h.id, input.reference, { amount: h.amount.toString(), currency: h.currency });
     return did(`${fmt(h.amount, h.currency)} recorded as held for ${h.code}.${h.released ? " Both sides had already confirmed the work, so it is released to the holder; confirm the release under Releases." : h.frozen ? " The job is disputed, so it is frozen for your decision." : ""}`, { href: "/ops/money" });
   },
