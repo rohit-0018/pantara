@@ -6,7 +6,7 @@ import { open, send, read, mute, archive, respondToRequest, toJob, report } from
 import { myCases } from "@/modules/moderation/queries";
 import { conversationsFor, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
-import { post } from "@/modules/jobs/acts/post";
+import { post, withdraw } from "@/modules/jobs/acts/post";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
 import "@/modules/jobs/events";
 import { post as wirePost, offer } from "@/modules/feed/acts/feed";
@@ -47,7 +47,7 @@ describe("messages", () => {
     expect((await thread(conversationId, b.co.id))!.messages.length).toBe(1);
     // worked together → allowed even under worked_with
     await updateSettings({ contactRule: "worked_with" }, { actor: b.actor });
-    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: b.actor }));
+    const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: b.actor }));
     await accept({ jobId: j.jobId }, { actor: a.actor }); await deliver({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
     expect((await send({ conversationId, body: "Now we have worked together." }, { actor: a.actor })).says).toBe("Sent.");
   });
@@ -56,7 +56,7 @@ describe("messages", () => {
     // @spec §Messages · 2, 3, 9, 11, U3, U4, U6
     await fields();
     const poster = await company(); const holder = await company();
-    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     await accept({ jobId: j.jobId }, { actor: holder.actor });
     const rooms = await conversationsFor(poster.co.id);
     expect(rooms.length).toBe(1);
@@ -104,7 +104,7 @@ describe("messages", () => {
     expect(job.description).toContain("Can you index our bridge for 900?");
     expect(job.description).toContain(`between ${a.co.name} and ${b.co.name}`);
     expect(job.description).not.toContain(conversationId);
-    const terms = shows(await toJob({ conversationId, title: "Index the bridge again", description: "900 for the bridge, two weeks.", fieldId: "PR", price: "90000" }, { actor: a.actor }));
+    const terms = shows(await toJob({ conversationId, title: "Index the bridge again", description: "900 for the bridge, two weeks.", fieldId: "PR", price: "90000", criteria: ["Bridge indexed"] }, { actor: a.actor }));
     expect((await jobByCode(terms.code, b.actor))!.description).toMatch(/^900 for the bridge, two weeks\./);
     expect(await db().selectFrom("job_invitations").select("state").where("job_id", "=", job.id).where("company_id", "=", b.co.id).executeTakeFirst()).toEqual({ state: "sent" });
     expect((await thread(conversationId, b.co.id))!.messages.at(-1)!.body).toContain(`/jobs/${terms.code}`); // the line the thread draws as a link
@@ -171,7 +171,7 @@ describe("messages", () => {
     // @spec §The feed · 4, U1; §A job · 4; §Messages · 2
     await fields();
     const poster = await company(); const offerer = await company();
-    const j = shows(await post({ title: "Index the vault", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const j = shows(await post({ title: "Index the vault", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     const wp = shows(await wirePost({ body: "Who can index the vault?", jobId: j.jobId }, { actor: poster.actor }));
     shows(await offer({ postId: wp.postId, body: "We can, by Friday." }, { actor: offerer.actor }));
     const r = (await requestsFor(poster.co.id)).find((x) => x.kind === "offer")!;
@@ -186,6 +186,49 @@ describe("messages", () => {
     const list = await conversationsFor(poster.co.id);
     expect(list[0]!.id).toBe(c.conversationId);
     expect(list[1]!.kind).toBe("job");
+  });
+
+  it("an offer from the wire goes only on an open job, and the poster cannot accept one whose job moved on (gap P3-7)", async () => {
+    // @spec §The feed · 4, U1
+    await fields();
+    const poster = await company(); const early = await company(); const late = await company(); const taker = await company();
+    const mk = async (title: string) => { const j = shows(await post({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor })); return { ...j, postId: shows(await wirePost({ body: `Who can do ${title}?`, jobId: j.jobId }, { actor: poster.actor })).postId as string }; };
+    const j = await mk("Index the vault");
+    expect((await offer({ postId: j.postId, body: "We can." }, { actor: early.actor })).ok).toBe(true);
+    expect((await accept({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
+    const refused = await offer({ postId: j.postId, body: "Us too." }, { actor: late.actor });
+    expect(refused).toMatchObject({ ok: false, code: "not-open" });
+    if (!refused.ok) expect(refused.says).toContain("somebody holds it");
+    const r = (await requestsFor(poster.co.id)).find((x) => x.kind === "offer" && x.subject_id === j.jobId)!;
+    const no = await respondToRequest({ requestId: r.id, decision: "accept" }, { actor: poster.actor });
+    expect(no).toMatchObject({ ok: false, code: "not-open" });
+    expect(await db().selectFrom("requests").select("state").where("id", "=", r.id).executeTakeFirst()).toEqual({ state: "open" }); // nothing says "accepted" over an invitation never written
+    expect((await respondToRequest({ requestId: r.id, decision: "decline" }, { actor: poster.actor })).ok).toBe(true);
+    const w = await mk("Withdrawn one");
+    expect((await withdraw({ jobId: w.jobId, reason: "Not needed now" }, { actor: poster.actor })).ok).toBe(true);
+    expect(await offer({ postId: w.postId, body: "We can." }, { actor: late.actor })).toMatchObject({ ok: false, code: "not-open" });
+    const d = await mk("Deadline one");
+    await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 1000) }).where("id", "=", d.jobId).execute();
+    expect(await offer({ postId: d.postId, body: "We can." }, { actor: late.actor })).toMatchObject({ ok: false, code: "past-deadline" });
+  });
+
+  it("cutting a job from a thread honours the other side's contact rule and works only between two companies (gap P3-1)", async () => {
+    // @spec §Messages · 4, 6, 7, U1
+    await fields();
+    const a = await company(); const b = await company(); const c = await company();
+    await updateSettings({ contactRule: "nobody" }, { actor: b.actor });
+    const { conversationId } = shows(await open({ toCompanyId: b.co.id, body: "Can you index our bridge?" }, { actor: a.actor })) as { conversationId: string };
+    const held = await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor });
+    expect(held).toMatchObject({ ok: false, code: "contact-rule" });
+    expect(await db().selectFrom("job_invitations").select("id").where("company_id", "=", b.co.id).execute()).toEqual([]);
+    await updateSettings({ contactRule: "anyone" }, { actor: b.actor });
+    // a room of three is no pair: there is no one other side to offer the job to
+    const room = crypto.randomUUID();
+    await db().insertInto("conversations").values({ id: room, kind: "direct", title: "Introduction" }).execute();
+    await db().insertInto("conversation_members").values([a.co.id, b.co.id, c.co.id].map((company_id) => ({ conversation_id: room, company_id }))).execute();
+    expect(await toJob({ conversationId: room, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor })).toMatchObject({ ok: false, code: "not-direct" });
+    expect(await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: [] }, { actor: a.actor })).toMatchObject({ ok: false, code: "input" }); // what done means is required (gap P1-12)
+    expect((await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor })).ok).toBe(true);
   });
 
   it("a conversation can be reported: the report names the other side, carries their last messages, and the reporter follows it from Help", async () => {
@@ -209,7 +252,7 @@ describe("messages", () => {
     const c = shows(await open({ toCompanyId: holder.co.id, body: "We would like to work with you." }, { actor: poster.actor }));
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // held: the holder sees nothing yet
     await read({ conversationId: c.conversationId }, { actor: holder.actor }); // read while empty: a release later must still count as unread
-    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
     expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // "worked with" means confirmed, not accepted
     await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });

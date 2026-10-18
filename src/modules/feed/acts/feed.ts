@@ -6,7 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { fileReport } from "@/core/reports";
 import type { Tx } from "@/core/db/client";
-import { pastDeadline, PAST_DEADLINE } from "@/modules/jobs/reach";
+import { pastDeadline, PAST_DEADLINE, canReach } from "@/modules/jobs/reach";
+import { STATE_LABEL } from "@/modules/jobs/schema";
 import { PostInput, ReplyInput, QuoteInput, PostIdInput, EditInput, OfferInput, TopicInput, ReportInput } from "../schema";
 
 async function live(tx: Tx, id: string) {
@@ -102,11 +103,15 @@ export const offer = defineAct({
     const p = await live(tx, input.postId);
     if (!p.job_id) throw new Refused("That post carries no job to offer on.", "no-job");
     if (p.company_id === actor.companyId) throw new Refused("It is your own job.", "self");
+    // an offer is on a job that can still be taken, by a company that may see it (gap P3-7)
+    const job = await tx.selectFrom("jobs").select(["id", "code", "state", "holder_company_id", "deadline", "visibility", "society_id", "direct", "company_id"]).where("id", "=", p.job_id).executeTakeFirstOrThrow();
+    if (!(await canReach(tx, actor.companyId!, job))) throw new Refused("That job is not open to you.", "not-found");
+    if (job.state !== "open" || job.holder_company_id) throw new Refused(`${job.code} is no longer open: ${job.holder_company_id ? "somebody holds it" : `it is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}`}. Offers go only on open jobs.`, "not-open");
+    if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "offer").where("from_company_id", "=", actor.companyId!).where("subject_id", "=", p.job_id).where("state", "=", "open").executeTakeFirst();
     if (open) throw new Refused("Your offer is already with them.", "already");
     const id = uuidv7();
     await tx.insertInto("requests").values({ id, kind: "offer", from_company_id: actor.companyId!, to_company_id: p.company_id, subject_type: "job", subject_id: p.job_id, body: input.body }).execute();
-    const job = await tx.selectFrom("jobs").select("code").where("id", "=", p.job_id).executeTakeFirstOrThrow();
     await emit({ name: "request.made", subjectType: "request", subjectId: id, data: { kind: "offer", jobId: p.job_id, postId: p.id } });
     await tellCompany(tx, p.company_id, { kind: "request.offer", title: `${actor.companyName ?? "A company"} offers to fill ${job.code}`, body: input.body.slice(0, 160), href: `/inbox/requests#${id}` });
     return did(`Your offer on ${job.code} reached the poster as a request.`, { href: `/wire/${p.parent_id ?? p.id}`, shows: { requestId: id } });
