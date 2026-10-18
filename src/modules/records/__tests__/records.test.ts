@@ -14,6 +14,7 @@ import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudie
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary } from "../queries";
 import { confirmerWords } from "../schema";
+import { causeFor, scoreParts } from "../ui/record/Score";
 import { computeScore } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
@@ -383,3 +384,21 @@ describe("record looks: unpin, unhide, personal profiles (26 Q-24)", () => {
   });
 });
 
+describe("the score's words agree with its figures (26 V-14)", () => {
+  it("a job the company posted is told as one it posted, never as work confirmed for it; paying under three says it scores from the third", async () => {
+    await fields();
+    const poster = await company(); const holder = await company();
+    await settle(poster, holder);
+    const mine = (await recordFor(poster.co.handle, poster.actor))!;
+    const cause = mine.scoreHistory.find((h) => h.cause_name === "job.confirmed");
+    expect(cause).toBeTruthy();
+    expect(causeFor(cause!.cause_name!, cause!.cause_data, mine.company.id)).toBe("a job they posted, confirmed by both sides");
+    expect(mine.score!.components!.delivery.confirmed).toBe(0); // nothing they did was confirmed: the cause line must not say so
+    const theirs = (await recordFor(holder.co.handle, holder.actor))!;
+    const hc = theirs.scoreHistory.find((h) => h.cause_name === "job.confirmed")!;
+    expect(causeFor(hc.cause_name!, hc.cause_data, theirs.company.id)).toBe("a job they did, confirmed by both sides");
+    const paying = scoreParts(mine.score!.components!, mine.company.kind).parts.find((p) => p.key === "paying")!;
+    expect(paying.pts).toBe(0);
+    expect(paying.facts[0]!.label).toMatch(/scores from the third \(2 to go\)$/);
+  });
+});

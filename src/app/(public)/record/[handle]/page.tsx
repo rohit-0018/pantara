@@ -13,7 +13,7 @@ import { WhoAccepted, Facts, OwnerDoors, Figures } from "@/modules/records/ui/re
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
-import { Label } from "@/ui/proto";
+import { Label, Chip } from "@/ui/proto";
 import { ButtonLink, Figure, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
@@ -93,8 +93,9 @@ export default async function Record({ params, searchParams }: { params: Promise
       {(self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
           <Label>Seeing it as {previewAs ?? "yourself"}</Label>
-          {(["public", "member", "counterparty"] as const).map((k) => <Link key={k} href={`/record/${c.handle}?as=${k}`} className={`rounded-full px-3 py-1 ${previewAs === k ? "bg-line" : "bg-sunk"}`}>{k}</Link>)}
-          <Link href={`/record/${c.handle}`} className="rounded-full px-3 py-1 bg-sunk">yourself</Link>
+          {/* the lens in use is the dark chip, like every other filter (26 V-44) */}
+          {(["public", "member", "counterparty"] as const).map((k) => <Chip key={k} href={`/record/${c.handle}?as=${k}`} active={previewAs === k}>{k === "public" ? "A stranger" : k === "member" ? "A member" : "A counterparty"}</Chip>)}
+          <Chip href={`/record/${c.handle}`} active={!previewAs}>Yourself</Chip>
           <ButtonLink href="/settings#record" tone="line" size="sm">Change what shows</ButtonLink>
         </div>
       )}

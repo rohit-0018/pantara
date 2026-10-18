@@ -25,6 +25,14 @@ export const CAUSE: Record<string, string> = {
 };
 /** A cause with no entry above still reads as words: "company.fields_changed" → "company fields changed", never the raw code. */
 export const causeWords = (name: string) => CAUSE[name] ?? name.replace(/[._]/g, " ");
+/** The cause as this record saw it: a confirmed job this company posted moves paying, not delivery, so it is never told as work
+ *  confirmed for them beside "0 confirmed jobs" (26 V-14). */
+export function causeFor(name: string, data: unknown, companyId: string): string {
+  const d = (data ?? {}) as { posterCompanyId?: string; holderCompanyId?: string };
+  if ((name === "job.confirmed" || name === "job.paid") && d.posterCompanyId === companyId) return name === "job.paid" ? "a job they posted, settled" : "a job they posted, confirmed by both sides";
+  if (name === "job.confirmed" && d.holderCompanyId === companyId) return "a job they did, confirmed by both sides";
+  return causeWords(name);
+}
 
 type Step = { what: string; gain: number; href: string; act: string; effort?: number };
 export type Part = { key: "identity" | "profile" | "delivery" | "paying"; name: string; pts: number; of: number; hue: string; earns: string; facts: { label: string; ok: boolean }[]; next: Step | null; nextNote?: string };
@@ -75,7 +83,8 @@ export function scoreParts(c: Components, kind: string): { parts: Part[]; steps:
       facts: [{ label: `${de.confirmed} confirmed ${de.confirmed === 1 ? "job" : "jobs"}, for ${de.counterparties} ${de.counterparties === 1 ? "company" : "companies"}`, ok: de.confirmed > 0 }, { label: de.failures ? `${de.failures} handed back or lost a dispute, each counted in full against` : "None handed back or lost", ok: de.failures === 0 }], next: deStep,
       nextNote: "A repeat client's 2nd job counts half, the 3rd a third." },
     { key: "paying", name: "Paying on time", pts: pa.points, of: 25, hue: "var(--color-gold)", earns: "Share of confirmed jobs they posted whose money was released within 3 days. Counts from the third.",
-      facts: [{ label: pa.posted ? `${pa.onTime} of ${pa.posted} paid on time` : "No posted job confirmed yet", ok: pa.posted >= 3 && pa.onTime === pa.posted }], next: paStep },
+      // under three it scores nothing, and says so beside the count, so "0 points" never reads against "2 of 2 paid on time" (26 V-14)
+      facts: [{ label: pa.posted ? `${pa.onTime} of ${pa.posted} posted ${pa.posted === 1 ? "job" : "jobs"} paid on time${pa.posted < 3 ? `; it scores from the third (${3 - pa.posted} to go)` : ""}` : "No posted job confirmed yet", ok: pa.posted >= 3 && pa.onTime === pa.posted }], next: paStep },
   ];
   const steps = [...idSteps.map((s) => ({ ...s, part: "Who they are" })), ...prSteps.map((s) => ({ ...s, part: "What the record says" })), ...(deStep ? [{ ...deStep, part: "Work others confirmed" }] : []), ...(paStep ? [{ ...paStep, part: "Paying on time" }] : [])]
     .filter((s) => s.gain > 0).sort((a, z) => z.gain / (z.effort ?? 1) - a.gain / (a.effort ?? 1)); // points per job it takes first
@@ -112,7 +121,7 @@ function PartCard({ p, self, listed }: { p: Part; self: boolean; listed: boolean
     <div className="rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0" style={{ boxShadow: `inset 4px 0 0 ${p.hue}` }}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">{p.name}</h3>
-        <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none whitespace-nowrap">{p.pts}<span className="text-[14px] text-ink-3"> of {p.of}</span></span>
+        <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none whitespace-nowrap">{p.pts}<span className="text-[14px] text-ink-3"> of {p.of} points</span></span>
       </div>
       <div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></div>
       <p className="text-[13px] text-ink-2 leading-[1.45]">{p.earns}</p>
@@ -188,8 +197,8 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
             <span className="font-display font-[800] text-[18px] leading-none" style={{ color: x.delta > 0 ? "var(--color-verified-deep)" : x.delta < 0 ? "var(--color-disputed-deep)" : "var(--color-ink-2)" }}>{plus(x.delta)}</span>
             <span className="text-[13px] min-w-0">
               {/* the first count holds everything on the record until then; the event only set it off, so the points are not credited to it (walkthrough B6) */}
-              {x.first ? <><b>The first count</b><span className="text-ink-2"> · everything on the record until then{x.cause_name && <>, worked out when this came in: {causeWords(x.cause_name)}</>}</span></>
-                : <b>{x.cause_name ? causeWords(x.cause_name) : "recounted"}</b>}
+              {x.first ? <><b>The first count</b><span className="text-ink-2"> · everything on the record until then{x.cause_name && <>, worked out when this came in: {causeFor(x.cause_name, x.cause_data, r.company.id)}</>}</span></>
+                : <b>{x.cause_name ? causeFor(x.cause_name, x.cause_data, r.company.id) : "recounted"}</b>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}`).join(", ")}</span>}
               {r.viewerKind === "self" && (x.cause_data as { code?: string } | null)?.code && <span className="font-mono text-[12px] text-ink-2"> · {(x.cause_data as { code?: string }).code}</span>}
             </span>
