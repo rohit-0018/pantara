@@ -23,7 +23,7 @@ describe("the Wire's extras", () => {
     await follow({ topic: `tag:${tag}` }, { actor: b.actor });
 
     const rows = await feed({ kind: "topic", topic: tag }, b.actor);
-    const x = await wireExtras(rows);
+    const x = await wireExtras(rows, b.actor);
     expect(x.jobs.get(j.jobId)).toMatchObject({ field_id: "PR", hue_solid: "#2f6fed", offers: 0 });
     expect(x.replies.get(root.postId)!.map((r) => r.body)).toEqual(["One", "Two"]);
 

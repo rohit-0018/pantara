@@ -102,6 +102,12 @@ export const offer = defineAct({
     const p = await live(tx, input.postId);
     if (!p.job_id) throw new Refused("That post carries no job to offer on.", "no-job");
     if (p.company_id === actor.companyId) throw new Refused("It is your own job.", "self");
+    // the job as it stands now, not as it was posted: one edited into a room or turned into a direct offer is unknown outside it, and one
+    // taken, withdrawn or past its deadline takes no offers (P3-2, P3-7; SPEC §Societies · U5)
+    const j = await tx.selectFrom("jobs").select(["visibility", "direct", "state", "deadline", "holder_company_id"]).where("id", "=", p.job_id).executeTakeFirst();
+    if (!j || j.visibility !== "public" || j.direct) throw new Refused("No such job.", "not-found");
+    if (j.state !== "open" || j.holder_company_id) throw new Refused("That job is no longer open, so it takes no offers.", "not-open");
+    if (pastDeadline(j.deadline)) throw new Refused(`That job takes no offers: ${PAST_DEADLINE.charAt(0).toLowerCase()}${PAST_DEADLINE.slice(1)}`, "past-deadline");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "offer").where("from_company_id", "=", actor.companyId!).where("subject_id", "=", p.job_id).where("state", "=", "open").executeTakeFirst();
     if (open) throw new Refused("Your offer is already with them.", "already");
     const id = uuidv7();

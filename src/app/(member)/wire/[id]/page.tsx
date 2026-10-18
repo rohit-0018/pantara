@@ -17,7 +17,7 @@ export default async function Post({ params }: { params: Promise<{ id: string }>
   if (!actor) redirect(`/enter?to=/wire/${id}`);
   const p = await postWithReplies(id, actor);
   if (!p) notFound();
-  const extras = await wireExtras([p]);
+  const extras = await wireExtras([p], actor);
   const served = servedAt();
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   return (
