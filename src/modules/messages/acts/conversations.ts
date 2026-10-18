@@ -14,7 +14,7 @@ import { pastDeadline } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { fileReport } from "@/core/reports";
 import { mayWrite, offerRefusal, type Rule } from "../contact";
-import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput, ReportConversationInput } from "../schema";
+import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInput, ToJobInput, ReportConversationInput, cutNotice, isSystemNote } from "../schema";
 
 // the contact rule lives in ../contact so jobs can apply it to direct offers without importing this file (24 A-4)
 export { mayWrite };
@@ -215,7 +215,7 @@ export const toJob = defineAct({
     const allowed = await mayWrite(tx, actor.companyId!, other.company_id);
     if (!allowed.ok) throw new Refused(offerRefusal(other.name, allowed.rule, " from here"), "contact-rule");
     // the terms come across in words: what the form carried from the thread, or else the last thing said in it (never the thread's id)
-    const said = input.description ? null : await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    const said = input.description ? null : (await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(50).execute()).find((m) => !isSystemNote(m.body)); // a person's words, never an earlier cut's notice (24 T-8)
     const terms = (input.description || said?.body || "").trim();
     const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other.name}.`;
     const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
@@ -223,7 +223,7 @@ export const toJob = defineAct({
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
     await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
     await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: other.company_id, fromConversation: c.id } });
-    await writeMessage(tx, actor, c, `Posted as job ${out.code} and offered to you directly: /jobs/${out.code}`, null, null);
+    await writeMessage(tx, actor, c, cutNotice(out.code), null, null);
     await tellCompany(tx, other.company_id, { kind: "job.invited", title: `${actor.companyName ?? "They"} turned your conversation into ${out.code}`, href: `/jobs/${out.code}` });
     return did(`Posted as ${out.code} with the terms carried across.`, { href: `/jobs/${out.code}`, shows: out });
   },

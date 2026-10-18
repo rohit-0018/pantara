@@ -6,3 +6,7 @@ export const MuteInput = z.object({ conversationId: z.string().uuid(), on: z.boo
 export const ReportConversationInput = z.object({ conversationId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });
 export const RespondRequestInput = z.object({ requestId: z.string().uuid(), decision: z.enum(["accept", "decline"]) });
 export const ToJobInput = z.object({ conversationId: z.string().uuid(), title: z.string().trim().min(3).max(160), description: z.string().trim().max(6000).optional(), fieldId: z.string().trim().min(2).max(8), price: z.union([z.bigint(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v)), currency: z.enum(["GBP", "EUR", "USD", "USDC"]).default("GBP"), deadline: z.coerce.date().optional().nullable(), criteria: z.array(z.string().trim().min(1).max(300)).min(1, "Say what 'done' means: at least one criterion.").max(20) });
+
+/** The lines the platform writes into a thread on a company's behalf (a job cut from it, an introduction accepted): never "the terms agreed" (24 T-8). */
+export const cutNotice = (code: string) => `Posted as job ${code} and offered to you directly: /jobs/${code}`;
+export const isSystemNote = (body: string) => /^Posted as job J-[A-Z0-9]+ and offered to you directly: \/jobs\/J-[A-Z0-9]+$/.test(body.trim()) || /^Introduction accepted(\.|: )/.test(body);
