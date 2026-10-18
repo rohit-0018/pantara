@@ -38,7 +38,7 @@ export const EditInput = JobBody.partial().extend({ jobId: z.string().uuid() });
 export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()).refine((b) => JSON.stringify(b).length <= 20_000, "A draft holds at most 20,000 characters.") });
 export const DeleteDraftInput = z.object({ draftId: z.string().uuid() });
 export const WithdrawInput = z.object({ jobId: z.string().uuid(), reason: z.string().trim().min(3, "Say why; it is recorded.").max(1000) });
-export const RepostInput = z.object({ jobId: z.string().uuid(), deadline: futureDate.optional().nullable() });
+export const RepostInput = z.object({ jobId: z.string().uuid(), deadline: futureDate.optional().nullable(), criteria: z.array(Criterion).max(20).optional() }); // criteria for a job posted before they were required (review 23 R-5)
 export const SaveTemplateInput = z.object({ jobId: z.string().uuid(), name: z.string().trim().min(1).max(120) });
 export const DeleteTemplateInput = z.object({ templateId: z.string().uuid() });
 export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: minor.optional() });

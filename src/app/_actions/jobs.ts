@@ -25,7 +25,10 @@ export async function editAction(_: Outcome | null, d: FormData): Promise<Outcom
   return edit({ ...body, deadline: await deadlineIn(d), jobId: str(d, "jobId") });
 }
 export async function withdrawAction(_: Outcome | null, d: FormData): Promise<Outcome> { return withdraw({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
-export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> { return repost({ jobId: str(d, "jobId"), deadline: await deadlineIn(d) }); }
+export async function repostAction(_: Outcome | null, d: FormData): Promise<Outcome> {
+  const criteria = d.getAll("criteria").flatMap((v) => String(v).split("\n")).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })); // one per line (review 23 R-5)
+  return repost({ jobId: str(d, "jobId"), deadline: await deadlineIn(d), criteria: criteria.length ? criteria : undefined });
+}
 export async function saveTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return saveTemplate({ jobId: str(d, "jobId"), name: str(d, "name") }); }
 export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { return deleteTemplate({ templateId: str(d, "templateId") }); }
 export async function postFromTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> {

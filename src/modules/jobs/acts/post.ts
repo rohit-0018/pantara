@@ -183,7 +183,9 @@ export const repost = defineAct({
     const already = await tx.selectFrom("jobs").select("code").where("reposted_from", "=", job.id).where("state", "in", ["open", "accepted", "delivered"]).executeTakeFirst();
     if (already) throw new Refused(`It is already re-posted as ${already.code}.`, "already-reposted");
     const deadline = input.deadline ?? (job.deadline && job.deadline > new Date() ? job.deadline : null);
-    const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
+    // a job posted before criteria were required re-posts with the ones given now; without any it is refused with DONE_MISSING (review 23 R-5)
+    const criteria = input.criteria?.length ? input.criteria : job.criteria;
+    const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
     const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
     await emit({ name: "job.reposted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, from: job.code, direct: job.direct } });
