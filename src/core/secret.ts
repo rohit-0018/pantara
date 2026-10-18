@@ -77,8 +77,15 @@ export function isWeakPassword(p: string): boolean {
   return OWN.has(low) || WEAK_PASSWORDS.has(low) || (core.length >= 4 && WEAK_PASSWORDS.has(core)) || /^(.)\1{11,}$/.test(p);
 }
 
-/** A value that may be ciphertext from encrypt() or, from before encryption was switched on, plain; opened either way. */
+/** encrypt()'s shape: a 12-byte iv, a 16-byte tag and the body, each base64, joined by dots. */
+const CIPHER = /^[A-Za-z0-9+/]{16}\.[A-Za-z0-9+/]{22}==\.[A-Za-z0-9+/]*={0,2}$/;
+export const looksEncrypted = (v: string) => CIPHER.test(v);
+
+/** A value that may be ciphertext from encrypt() or, from before encryption was switched on, plain. Plain is returned only when the value
+ *  is not in the cipher's shape; ciphertext that will not open (APP_KEY changed) is null, never passed on as if it were the plain value:
+ *  callers say so and raise it (26 Q-18). */
 export function openSecret(v: string | null | undefined): string | null {
   if (!v) return null;
-  try { return decrypt(v); } catch { return v; }
+  if (!looksEncrypted(v)) return v;
+  try { return decrypt(v); } catch { return null; }
 }

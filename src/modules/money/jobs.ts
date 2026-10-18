@@ -19,7 +19,12 @@ registerJob("money.release", async (payload) => {
   const h = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", holdId).executeTakeFirst();
   if (!h || h.rail_release_ref || (h.state !== "released" && h.state !== "split")) return;
   const dest = h.payee_company_id ? await db().selectFrom("payout_destinations").select("rail_ref").where("company_id", "=", h.payee_company_id).where("rail", "=", h.rail).where("currency", "=", h.currency).where("removed_at", "is", null).orderBy("created_at", "desc").executeTakeFirst() : null;
-  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: openSecret(dest?.rail_ref) });
+  const destRef = openSecret(dest?.rail_ref);
+  if (dest?.rail_ref && !destRef) { // ciphertext that will not open is never sent to the rail as an account (26 Q-18)
+    await recordFault({ route: "job:money.release", message: `hold ${h.id}: the payee's payout destination cannot be decrypted (APP_KEY changed?); release left for an operator` });
+    return;
+  }
+  const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef });
   if (r.status === "done") await tx((t) => finaliseRelease(t, h.id, r.ref, null));
   else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
 });

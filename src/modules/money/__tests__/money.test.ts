@@ -20,7 +20,7 @@ import { addPayoutDestination, removePayoutDestination, requestPayout, recordPay
 import { ledgerBalanced } from "../acts/ledger";
 import { storeWebhook } from "../acts/webhooks";
 import { processWebhook, sweepWebhooks } from "../jobs";
-import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST } from "../queries";
+import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListPage, MONEY_LIST, UNOPENED } from "../queries";
 import { moneyBoard } from "../money-queries";
 import { jobByCode } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -311,6 +311,11 @@ describe("held funds on the manual rail", () => {
     const stored = await db().selectFrom("payout_destinations").select("rail_ref").where("id", "=", gbp).executeTakeFirstOrThrow();
     expect(stored.rail_ref).not.toBe("12-34-56 12345678"); // at rest the account details are ciphertext (security review M6)
     expect((await opsMoney()).payouts.map((x) => [x.id, x.destination])).toEqual([[p, "12-34-56 12345678"]]); // the operator who sends it reads them
+    // stored under another key it is said so, never shown as ciphertext posing as the account (26 Q-18)
+    const [iv, tag, body] = stored.rail_ref.split(".");
+    await db().updateTable("payout_destinations").set({ rail_ref: `${iv}.${tag!.slice(0, 5)}${tag![5] === "A" ? "B" : "A"}${tag!.slice(6)}.${body}` }).where("id", "=", gbp).execute();
+    expect((await opsMoney()).payouts.find((x) => x.id === p)!.destination).toBe(UNOPENED);
+    await db().updateTable("payout_destinations").set({ rail_ref: stored.rail_ref }).where("id", "=", gbp).execute();
     expect((await recordPayout({ payoutId: p, reference: "PO-1", state: "settled" }, { actor: op })).ok).toBe(true);
     expect((await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "payout.settled").executeTakeFirstOrThrow()).title).toBe("Your payout of £900 was paid out"); // a sentence, not "payout settled" (26 N-19)
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
