@@ -4,7 +4,7 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { planFor } from "@/core/plans";
-import { workList, type WorkFilters, type WorkRow } from "./queries";
+import { workList, WORK_PAGE, type WorkFilters, type WorkRow } from "./queries";
 
 export type Side = "held" | "issued";
 export type BandId = "overdue" | "week" | "later" | "frozen" | "owed" | "rest";
@@ -107,10 +107,10 @@ async function projectsFor(rows: WorkRow[]): Promise<{ rolls: ProjectRoll[]; tag
 }
 
 /** Everything My Work draws, for one side and an optional band, under the same filters the page has always read. */
-export async function workBoard(companyId: string, filters: WorkFilters, opts: { side?: string; band?: string } = {}) {
+export async function workBoard(companyId: string, filters: WorkFilters, opts: { side?: string; band?: string; page?: number } = {}) {
   const now = Date.now();
   const [list, plan, standing] = await Promise.all([
-    workList(companyId, filters),
+    workList(companyId, filters, { offset: (Math.max(1, opts.page ?? 1) - 1) * WORK_PAGE }),
     planFor(db(), companyId),
     db().selectFrom("jobs").select([
       sql<number>`count(*) filter (where holder_company_id = ${companyId} and state in ('confirmed','paid'))`.as("confirmed"),
@@ -135,7 +135,7 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   const nearest = firstToAct ?? all.find((r) => RUNNING.has(r.state)) ?? null;
   const { rolls, tagOf } = await projectsFor(all);
   return {
-    side, band, now, all, counts, groups, nearest, firstToAct: firstToAct ?? null,
+    side, band, now, all, counts, page: Math.max(1, opts.page ?? 1), more: list.more, pageSize: WORK_PAGE, groups, nearest, firstToAct: firstToAct ?? null,
     heldCount: held.length, issuedCount: issued.length,
     overdue: counts.overdue,
     yours: all.filter(ready).length,
