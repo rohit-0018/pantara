@@ -58,15 +58,15 @@ async function remove(tx: postgres.TransactionSql, table: string, column: string
 
 try {
   await sql.begin(async (tx) => {
+    // the feature seed's old placeholder line on Dev Co's jobs, shown on the public market (26 C-24): replaced by the seed's finished copy
+    const reworded = (await tx`update jobs set description = replace(description, 'Sample job on this local build, to try the feature with.', 'Done means the checks below are met and both sides tick it.') where description like '%Sample job on this local build%'`).count;
+    if (reworded) counts.set("jobs reworded (placeholder line)", reworded);
     await tx`set local session_replication_role = replica`; // local only: lets the append-only ledger/audit triggers step aside for test rows
     for (const root of ROOTS) {
       const rows = await tx.unsafe(`select id, ${q(root.column)} as label from ${q(root.table)} where ${q(root.column)} ~ $1`, [PREFIX]);
       for (const r of rows) console.log(`- ${root.table}: ${String(r.label).slice(0, 80)}`);
       await remove(tx, root.table, "id", rows.map((r) => r.id));
     }
-    // the feature seed's old placeholder line on Dev Co's jobs, shown on the public market (26 C-24): replaced by the seed's finished copy
-    const reworded = (await tx`update jobs set description = replace(description, 'Sample job on this local build, to try the feature with.', 'Done means the checks below are met and both sides tick it.') where description like '%Sample job on this local build%'`).count;
-    if (reworded) counts.set("jobs reworded (placeholder line)", reworded);
     for (const [k, n] of counts) console.log(`  ${k}: ${n}`);
     if (!apply) throw new Error("dry-run");
   });
