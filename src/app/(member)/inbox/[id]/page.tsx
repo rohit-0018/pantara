@@ -1,4 +1,5 @@
 // One conversation, in the Inbox's split pane: the list beside it on a wide screen, the conversation first on a phone.
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
@@ -10,6 +11,16 @@ import { ConversationList } from "@/modules/messages/ui/inbox/ConversationList";
 import { ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
 import { MarkRead } from "@/modules/messages/ui/inbox/MarkRead";
 import { readParams } from "@/core/params";
+
+/** Named for who it is with, so a tab and a screen reader's page announcement say which conversation (25 X-5). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const actor = /^[0-9a-f-]{36}$/.test(id) ? await viewer() : null;
+  const t = actor?.companyId ? await thread(id, actor.companyId) : null;
+  if (!t || !actor?.companyId) return { title: "Inbox" };
+  const title = t.title ?? t.members.filter((m) => m.company_id !== actor.companyId).map((m) => m.name).join(", ");
+  return { title: title ? `${title} · Inbox` : "Inbox" };
+}
 
 export default async function Thread({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ archived?: string; kind?: string; before?: string }> }) {
   const { id } = await params;

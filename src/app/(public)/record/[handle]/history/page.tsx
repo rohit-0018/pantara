@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fmtDate, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +8,13 @@ import { PRoom, H, Label, Dial, Area } from "@/ui/proto";
 import { RECORD_HUE } from "@/modules/records/ui/record/Hero";
 import { Moves, scoreParts } from "@/modules/records/ui/record/Score";
 import { EmptyState } from "@/ui/EmptyState";
+
+/** Named for whose record it is (25 X-5). */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  const { handle } = await params;
+  const r = await recordFor(handle.toLowerCase(), await viewer());
+  return { title: r ? `History · ${r.company.name}` : "History" };
+}
 
 export default async function History({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;

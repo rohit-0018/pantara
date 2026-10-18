@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { instantToWall } from "@/core/when";
@@ -11,6 +12,12 @@ import { PRoom } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { editAction } from "@/app/_actions/jobs";
 import { STATE_LABEL } from "@/modules/jobs/schema";
+
+/** "Edit J-PRAAACT", not just "Pantara" (25 X-5). */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code } = await params;
+  return { title: /^J-[A-Z0-9]{2,8}$/i.test(code) ? `Edit ${code.toUpperCase()}` : "Edit a job" };
+}
 
 export default async function EditJob({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

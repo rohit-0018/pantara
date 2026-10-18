@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -9,6 +10,16 @@ import { Band } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { replyAction } from "@/app/_actions/feed";
+
+/** Named for who said it and how it starts (25 X-5). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const actor = /^[0-9a-f-]{36}$/.test(id) ? await viewer() : null;
+  const p = actor ? await postWithReplies(id, actor) : null;
+  if (!p) return { title: "Wire" };
+  const body = p.body?.trim().replace(/\s+/g, " ") ?? "";
+  return { title: body ? `${p.company_name}: ${body.length > 60 ? `${body.slice(0, 60)}…` : body} · Wire` : `A removed post · Wire` };
+}
 
 export default async function Post({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

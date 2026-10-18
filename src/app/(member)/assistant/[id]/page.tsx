@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
@@ -10,6 +11,14 @@ import { Field, Textarea } from "@/ui/prim";
 import { PRoom, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { askAction } from "@/app/_actions/assistant";
+
+/** Named for the conversation's title (25 X-5). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const actor = /^[0-9a-f-]{36}$/.test(id) ? await viewer() : null;
+  const t = actor?.companyId ? await thread(id, actor.companyId, actor.personId) : null;
+  return { title: t?.title ? `${t.title} · Assistant` : "Assistant" };
+}
 
 // One conversation: the thread as a chat, the box to follow up at its foot, the cost said once beside the button.
 export default async function AssistantThread({ params }: { params: Promise<{ id: string }> }) {
