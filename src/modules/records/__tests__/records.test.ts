@@ -138,6 +138,15 @@ describe("documents, licences, credentials", () => {
     await expect(db().updateTable("licences").set({ confirmed_by_person_id: colleague.id, confirmed_at: new Date() }).where("id", "=", lic.licenceId).execute()).rejects.toThrow(/member of the company/);
     const unchecked = await company({ checked: false });
     expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: unchecked.actor })).toMatchObject({ ok: false, code: "unverified-confirmer" });
+    // a viewer reads only, and a suspended company confirms nothing in its name (24 A-1, A-3)
+    const viewerCo = await company(); const v = await makePerson();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: v.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: v.id, company_id: viewerCo.co.id, role: "viewer" }).execute();
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: await actorFor(v.id, viewerCo.co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    const paused = await company();
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", paused.co.id).execute();
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: await actorFor(paused.p.id, paused.co.id, "owner") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await db().selectFrom("licences").select("confirmed_at").where("id", "=", lic.licenceId).executeTakeFirstOrThrow()).confirmed_at).toBeNull();
     const outsider = await company();
     expect((await confirmLicence({ licenceId: lic.licenceId }, { actor: outsider.actor })).ok).toBe(true);
     const r = (await recordFor(me.co.handle, null))!;

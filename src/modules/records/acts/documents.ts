@@ -67,6 +67,8 @@ export const confirmLicence = defineAct({
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
+    // the confirmation names the company the session acts for: a viewer reads only, and a dead company confirms nothing (24 A-1, A-3)
+    if (actor.companyId) { may(actor, "company.act", null); may(actor, "company.live", null); }
     const l = await tx.selectFrom("licences").innerJoin("companies", "companies.id", "licences.company_id").selectAll("licences").select(["companies.name", "companies.handle"]).where("licences.id", "=", input.licenceId).forUpdate("licences").executeTakeFirst();
     if (!l) throw new Refused("No such licence.", "not-found");
     if (l.confirmed_at) throw new Refused("It is already confirmed.", "already-confirmed");

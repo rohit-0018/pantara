@@ -291,6 +291,21 @@ describe("sessions", () => {
     expect(out.ok).toBe(true);
     expect((await actorForToken(a.token))!.companyId).toBe(other.id);
   });
+
+  it("never switches back onto a suspended, removed or closed company, as sign-in would not (24 A-1)", async () => {
+    // @spec §People · 7; §Security · U1
+    const a = await joined();
+    for (const state of ["suspended", "removed", "closed"] as const) {
+      const other = await makeCompany(a.personId, { name: `Gone ${state}` });
+      await db().updateTable("companies").set({ state, state_reason: "Fake invoices" }).where("id", "=", other.id).execute();
+      const out = await switchCompany({ companyId: other.id }, { actor: a.actor });
+      expect(out).toMatchObject({ ok: false, code: `company-${state}` });
+      expect((await actorForToken(a.token))!.companyId).toBe(a.companyId);
+    }
+    const restricted = await makeCompany(a.personId);
+    await db().updateTable("companies").set({ state: "restricted", state_reason: "Late twice" }).where("id", "=", restricted.id).execute();
+    expect((await switchCompany({ companyId: restricted.id }, { actor: a.actor })).ok).toBe(true); // restricted still acts, with posting off
+  });
 });
 
 describe("settings, terms, consent", () => {
@@ -547,6 +562,18 @@ describe("last owner", () => {
     expect((await removeSocialLink({ id: a.id }, { actor: me })).ok).toBe(true);
     expect((await removeSocialLink({ id: b.id }, { actor: me })).ok).toBe(true);
     expect(await socialLinksOf(co.id, owner.id)).toEqual([]);
+  });
+
+  it("a suspended company's links are neither added nor removed; the person's own still are (24 A-1)", async () => {
+    // @spec §Account · 13; §Security · U1
+    const owner = await makePerson(); const co = await makeCompany(owner.id, { name: "Paused" });
+    const live = shows(await addSocialLink({ kind: "website", url: "https://paused.example", onCompany: true }, { actor: await actorFor(owner.id, co.id, "owner") })) as { id: string };
+    await db().updateTable("companies").set({ state: "suspended", state_reason: "Fake invoices" }).where("id", "=", co.id).execute();
+    const me = await actorFor(owner.id, co.id, "owner");
+    expect(await addSocialLink({ kind: "website", url: "https://scam.example", onCompany: true }, { actor: me })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await removeSocialLink({ id: live.id }, { actor: me })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await addSocialLink({ kind: "github", url: "https://github.com/me", onCompany: false }, { actor: me })).ok).toBe(true);
+    expect((await socialLinksOf(co.id, owner.id)).map((l) => l.url).sort()).toEqual(["https://github.com/me", "https://paused.example"]);
   });
 
 });

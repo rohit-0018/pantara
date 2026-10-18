@@ -16,6 +16,7 @@ export const startCheck = defineAct({
     const onCompany = input.kind !== "person";
     if (onCompany) {
       may(actor, "company.act", null);
+      may(actor, "company.live", null); // 24 A-1
       may(actor, "company.edit", null);
     } else {
       may(actor, "person.self", null);

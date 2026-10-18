@@ -54,6 +54,8 @@ export const switchCompany = defineAct({
       .select(["memberships.company_id", "companies.name", "companies.state"])
       .where("person_id", "=", actor.personId).where("company_id", "=", input.companyId).where("removed_at", "is", null).executeTakeFirst();
     if (!m) throw new Refused("You are not on that company's account.", "not-member");
+    // the same filter sign-in's finish() uses: a suspended, removed or closed company cannot be switched back onto (24 A-1)
+    if (m.state !== "active" && m.state !== "restricted") throw new Refused(`${m.name} is ${m.state}; you cannot act as it. Help has the appeal.`, "company-" + m.state);
     await tx.updateTable("sessions").set({ company_id: m.company_id }).where("id", "=", actor.sessionId).execute();
     await emit({ name: "session.switched", subjectType: "session", subjectId: actor.sessionId, data: { companyId: m.company_id } });
     return did(`You are now acting as ${m.name}.`, { href: "/" });
