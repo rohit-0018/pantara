@@ -13,3 +13,11 @@ export async function myCases(companyId: string) {
   ]);
   return { reports, appeals };
 }
+
+/** The suspended companies this person may appeal for besides the one the session is on: a suspension detaches sessions, and sign-in
+ *  attaches the first active company, so a person running one active and one suspended company finds the suspended one here (review 23 R-1). */
+export async function suspendedToAppeal(personId: string, sessionCompanyId: string | null) {
+  return db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.handle"])
+    .where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("m.role", "<>", "viewer").where("c.state", "=", "suspended")
+    .$if(!!sessionCompanyId, (q) => q.where("c.id", "<>", sessionCompanyId!)).orderBy("m.created_at").execute();
+}
