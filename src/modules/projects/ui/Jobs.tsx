@@ -28,7 +28,8 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
           <ul className="grid gap-1.5 text-[13px]">{blocked.map((j) => <li key={j.id}>{named(j.code)} <span className="text-ink-2">cannot start until</span> {j.blockedBy.map((c, i) => <span key={c}>{i > 0 && ", "}{named(c)}</span>)} <span className="text-ink-2">{j.blockedBy.length === 1 ? "is" : "are"} confirmed</span></li>)}</ul>
         </div>
       )}
-      {p.jobs.length === 0 ? <p className="text-[13px] text-ink-2">No jobs yet.</p> : (
+      {p.unseen > 0 && <p className="text-[13px] text-ink-2">{p.unseen} step{p.unseen === 1 ? "" : "s"} not visible to you: {p.unseen === 1 ? "it is" : "they are"} offered to a room or a company you are not part of, so {p.unseen === 1 ? "it is" : "they are"} not shown or counted here.</p>}
+      {p.jobs.length === 0 ? <p className="text-[13px] text-ink-2">{p.unseen ? "No step you can see." : "No jobs yet."}</p> : (
         <ol className="grid gap-3.5 md:grid-cols-2 items-start">{p.jobs.map((j, i) => (
           <li key={j.id} className="grid min-w-0">
             <JobCard code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: { solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep } }}
@@ -47,6 +48,7 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
                 {j.derived === "blocked" && <span className="rounded-full bg-line px-2.5 py-0.5 text-[11.5px] font-semibold">Blocked · waits on an earlier job</span>}
               </div>
               {j.waitsOn.length > 0 && <div className="text-[12.5px] text-ink-2">waits on {j.waitsOn.map((c) => `${c} “${titleOf.get(c) ?? ""}”`).join(", ")}{j.blockedBy.length > 0 && <>, not confirmed yet: {j.blockedBy.join(", ")}</>}</div>}
+              {j.unseenBlockers > 0 && <div className="text-[12.5px] text-ink-2">waits on {j.unseenBlockers} step{j.unseenBlockers === 1 ? "" : "s"} you cannot see, not confirmed yet</div>}
               {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
             </JobCard>
           </li>

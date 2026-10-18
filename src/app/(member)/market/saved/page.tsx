@@ -31,7 +31,7 @@ export default async function Saved() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/market/saved");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Saved" />;
-  const [jobs, searches, fields] = await Promise.all([savedCards(actor.companyId), searchesOf(actor.companyId), fieldCatalogue()]);
+  const [jobs, searches, fields] = await Promise.all([savedCards(actor.companyId, actor), searchesOf(actor.companyId), fieldCatalogue()]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const fieldName = (id: string) => fields.find((f) => f.id === id)?.name ?? id;

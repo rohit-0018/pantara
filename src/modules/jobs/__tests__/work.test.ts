@@ -10,7 +10,7 @@ import { handBack, proposeHandOn, decideHandOn, deliver, confirm, dispute, tickC
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
 import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor } from "../queries";
-import { marketCount } from "../market-queries";
+import { marketCount, savedCards } from "../market-queries";
 import { repost, withdraw } from "../acts/post";
 import { marketHref } from "../search-href";
 import { dayEdge } from "@/core/params";
@@ -275,10 +275,10 @@ describe("saved jobs, saved searches, expiry", () => {
     const tag = `zs${Date.now().toString(36)}`;
     const first = await posted(poster.actor, { title: `${tag} first` });
     expect((await saveJob({ jobId: first.jobId }, { actor: me.actor })).ok).toBe(true);
-    expect((await savedOf(me.co.id)).map((j) => j.code)).toEqual([first.code]);
-    expect((await savedOf(poster.co.id)).length).toBe(0);
+    expect((await savedOf(me.co.id, me.actor)).map((j) => j.code)).toEqual([first.code]);
+    expect((await savedOf(poster.co.id, poster.actor)).length).toBe(0);
     expect((await unsaveJob({ jobId: first.jobId }, { actor: me.actor })).ok).toBe(true);
-    expect((await savedOf(me.co.id)).length).toBe(0);
+    expect((await savedOf(me.co.id, me.actor)).length).toBe(0);
 
     const s = shows(await saveSearch({ name: "Tagged", params: { q: tag } }, { actor: me.actor }));
     expect((await searchesOf(me.co.id)).map((x) => x.id)).toEqual([s.searchId]);
@@ -301,6 +301,41 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await db().selectFrom("counter_offers").select("state").where("job_id", "=", stale.jobId).execute()).map((r) => r.state)).toEqual(["superseded"]);
     expect(await notices(poster.p.id)).toContain("job.expired");
     expect((await workList(poster.co.id)).ended.map((r) => r.code)).toContain(stale.code);
+  });
+
+  it("a saved job moved into a room drops off the saver's list; a saved search stops for a person removed from the company and names only jobs they may see", async () => {
+    // P2-5, P2-6 (SPEC §The market · 6, 7, U1, U3, U4; §Societies · U5)
+    await fields();
+    const poster = await company(); const me = await company();
+    const societyId = crypto.randomUUID();
+    await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("societies").values({ id: societyId, slug: `room-${societyId.slice(-6)}`, name: "Room", purpose: "A room for the test.", owner_company_id: poster.co.id, door_kind: "open" }).execute();
+    await db().insertInto("society_members").values({ society_id: societyId, company_id: poster.co.id, role: "owner" }).execute();
+    const j = await posted(poster.actor);
+    await saveJob({ jobId: j.jobId }, { actor: me.actor });
+    expect((await savedOf(me.co.id, me.actor)).map((x) => x.code)).toEqual([j.code]);
+    expect((await savedCards(me.co.id, me.actor)).map((x) => x.code)).toEqual([j.code]);
+    expect((await edit({ jobId: j.jobId, visibility: "society", societyId }, { actor: poster.actor })).ok).toBe(true);
+    expect(await savedOf(me.co.id, me.actor)).toEqual([]);
+    expect(await savedCards(me.co.id, me.actor)).toEqual([]);
+
+    const tag = `zr${Date.now().toString(36)}`;
+    const staff = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: staff.id, company_id: me.co.id, role: "manager" }).execute();
+    const staffActor = await actorFor(staff.id, me.co.id, "manager");
+    shows(await saveSearch({ name: "Mine", params: { q: tag } }, { actor: me.actor }));
+    shows(await saveSearch({ name: "Theirs", params: { q: tag } }, { actor: staffActor }));
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test"); // first run: nothing new yet
+    await db().updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", staff.id).where("company_id", "=", me.co.id).execute();
+    await new Promise((r) => setTimeout(r, 20));
+    const open = await posted(poster.actor, { title: `${tag} members only`, visibility: "members" });
+    const room = await posted(poster.actor, { title: `${tag} room only`, visibility: "society", societyId });
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test");
+    expect((await notices(staff.id)).filter((k) => k === "search.matched")).toEqual([]);
+    const mine = await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "search.matched").execute();
+    expect(mine.length).toBe(1);
+    expect(mine[0]!.body).toContain(open.code);
+    expect(mine[0]!.body).not.toContain(room.code);
   });
 
   it("a viewer reads only: saving a job and asking a question are refused with the role named", async () => {

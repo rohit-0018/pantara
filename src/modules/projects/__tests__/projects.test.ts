@@ -96,9 +96,48 @@ describe("projects", () => {
     expect(took.ok).toBe(true);
     if (took.ok) expect(took.says).toContain(`waits on ${a.code} "A entity", not confirmed yet. Hold it, but the work cannot start`);
     // held, never invited: the project is still the taker's to see in the list
-    const board = await projectBoard(taker.co.id);
+    const board = await projectBoard(taker.co.id, taker.actor);
     expect(board.theirs.map((x) => x.code)).toEqual([p.code]);
     expect(board.figures.projects).toBe(1);
     expect((await projectByCode(p.code, taker.actor))!.timeline.find((t) => t.code === b.code && t.what === "accepted")).toMatchObject({ title: "B instrument" });
+  });
+
+  it("a holder of one step, an invited company and a direct invitee each see only the steps their visibility allows; the rest are counted, never named or priced", async () => {
+    // P2-12 (SPEC §Projects · 2; §Societies · U5; §Posting work · 5)
+    await fields();
+    const me = await company(); const holder = await company(); const invited = await company(); const offered = await company();
+    const societyId = crypto.randomUUID();
+    await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("societies").values({ id: societyId, slug: `room-${societyId.slice(-6)}`, name: "Room", purpose: "A room for the test.", owner_company_id: me.co.id, door_kind: "open" }).execute();
+    await db().insertInto("society_members").values({ society_id: societyId, company_id: me.co.id, role: "owner" }).execute();
+    const base = { description: "", fieldId: "PR", currency: "GBP", deadline: tomorrow(), criteria: [], paymentTerms: { hold: "none" as const, kinds: ["fiat" as const], upfrontPct: 0 } };
+    const a = await job(me.actor, "A public", "1000");
+    const b = shows(await post({ ...base, title: "B room only", price: "2000", visibility: "society", societyId }, { actor: me.actor }));
+    const c = shows(await post({ ...base, title: "C direct", price: "4000", visibility: "members", inviteCompanyId: offered.co.id }, { actor: me.actor }));
+    const p = shows(await create({ title: "Mixed", jobIds: [a.jobId, b.jobId, c.jobId] }, { actor: me.actor }));
+    await setDependency({ projectId: p.id, jobId: a.jobId, dependsOnJobId: b.jobId }, { actor: me.actor });
+    expect((await accept({ jobId: a.jobId }, { actor: holder.actor })).ok).toBe(true);
+    await inviteCompany({ projectId: p.id, companyId: invited.co.id, part: "Review" }, { actor: me.actor });
+    await inviteCompany({ projectId: p.id, companyId: offered.co.id, part: "Build" }, { actor: me.actor });
+
+    const own = (await projectByCode(p.code, me.actor))!;
+    expect(own.jobs.map((j) => j.code)).toEqual([a.code, b.code, c.code]);
+    expect(own.unseen).toBe(0);
+    for (const who of [holder, invited]) {
+      const v = (await projectByCode(p.code, who.actor))!;
+      expect(v.jobs.map((j) => j.code)).toEqual([a.code]);
+      expect(v.unseen).toBe(2);
+      expect(v.jobs[0]).toMatchObject({ derived: "blocked", waitsOn: [], blockedBy: [], unseenBlockers: 1 });
+      expect(v.deps).toEqual([]);
+      expect(v.totals.cost).toEqual({ GBP: 1000n });
+      expect(v.timeline.every((t) => t.code === a.code)).toBe(true);
+      expect(JSON.stringify(v.jobs)).not.toMatch(/room only|C direct/);
+    }
+    expect((await projectByCode(p.code, offered.actor))!.jobs.map((j) => j.code)).toEqual([a.code, c.code]);
+    const { projectBoard } = await import("../project-queries");
+    const block = (await projectBoard(holder.co.id, holder.actor)).theirs.find((x) => x.code === p.code)!;
+    expect(block).toMatchObject({ total: 1, unseen: 2, cost: { GBP: 1000n } });
+    expect(block.segments.map((s) => s.code)).toEqual([a.code]);
+    expect((await projectBoard(me.co.id, me.actor)).yours.find((x) => x.code === p.code)).toMatchObject({ total: 3, unseen: 0 });
   });
 });

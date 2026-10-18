@@ -84,9 +84,9 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
 }
 
 /** The company's saved jobs with what a job card draws (field hue, poster, dates): the same rows as savedOf, newest saved first. */
-export async function savedCards(companyId: string) {
+export async function savedCards(companyId: string, viewer: Viewer) {
   const rows = await db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.posted_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "s.at"])
-    .where("s.company_id", "=", companyId).orderBy("s.at", "desc").execute();
+    .where("s.company_id", "=", companyId).where(visibleTo(viewer)).orderBy("s.at", "desc").execute(); // current visibility, as savedOf (P2-5)
   return rows.map((r) => ({ ...r, price: BigInt(r.price) }));
 }

@@ -26,7 +26,10 @@ registerJob("jobs.expire", async () => {
 
 registerJob("searches.evaluate", async () => {
   // a saved search is re-run as its saver; new matches since the last run become one notification (SPEC §The market · 7, U4)
-  const searches = await db().selectFrom("saved_searches").selectAll().execute();
+  // only a saver still in the company: a person removed from it stops hearing about its members-only and room jobs (P2-6). The search is
+  // kept, not deleted, so it comes back if they are taken on again; market() below reads as them, so an alert names only what they may see now
+  const searches = await db().selectFrom("saved_searches").selectAll("saved_searches")
+    .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.id").whereRef("m.person_id", "=", "saved_searches.person_id").whereRef("m.company_id", "=", "saved_searches.company_id").where("m.removed_at", "is", null))).execute();
   const now = new Date();
   for (const s of searches) {
     const p = s.params as SavedSearchParams;

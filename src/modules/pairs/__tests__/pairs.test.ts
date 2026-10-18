@@ -1,0 +1,47 @@
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { pair } from "../queries";
+import { openTo } from "../acts/access";
+import { post } from "@/modules/jobs/acts/post";
+import { accept } from "@/modules/jobs/acts/accept";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+async function company(name: string) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
+}
+async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }]).onConflict((oc) => oc.doNothing()).execute(); }
+const body = (title: string, extra: Record<string, unknown> = {}) => ({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [], paymentTerms: { hold: "none" as const, kinds: ["fiat" as const], upfrontPct: 0 }, visibility: "public" as const, ...extra });
+
+describe("the pair page opened to others", () => {
+  it("lists to a third party only the jobs it could open anywhere else, and never their funding", async () => {
+    // P3-3 (SPEC §Two companies together · U4; §Societies · U5; DEVIATIONS 2026-10-17 funding to the two sides only)
+    await fields();
+    const me = await company("Me"); const them = await company("Them"); const stranger = await company("Stranger");
+    const societyId = crypto.randomUUID();
+    await db().insertInto("door_kinds").values({ kind: "open", evaluator: "open", description: "Anyone may join." }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("societies").values({ id: societyId, slug: `room-${societyId.slice(-6)}`, name: "Room", purpose: "A room for the test.", owner_company_id: me.co.id, door_kind: "open" }).execute();
+    await db().insertInto("society_members").values([{ society_id: societyId, company_id: me.co.id, role: "owner" }, { society_id: societyId, company_id: them.co.id, role: "member" }]).execute();
+    const pub = shows(await post(body("Open work"), { actor: me.actor }));
+    const room = shows(await post(body("Room work", { visibility: "society", societyId }), { actor: me.actor }));
+    const direct = shows(await post(body("Direct work", { visibility: "members", inviteCompanyId: them.co.id }), { actor: me.actor }));
+    const funded = shows(await post(body("Held work", { paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } }), { actor: me.actor }));
+    for (const j of [pub, room, direct, funded]) expect((await accept({ jobId: j.jobId }, { actor: them.actor })).ok).toBe(true);
+    await openTo({ otherCompanyId: them.co.id, audience: "public" }, { actor: me.actor });
+    await openTo({ otherCompanyId: me.co.id, audience: "public" }, { actor: them.actor });
+
+    const inside = (await pair(me.co.id, them.co.handle, me.actor))!;
+    expect(inside.jobs.map((j) => j.code).sort()).toEqual([pub.code, room.code, direct.code, funded.code].sort());
+    expect(inside.waiting.find((w) => w.code === funded.code)!.what).toMatch(/^to fund £/);
+
+    for (const v of [stranger.actor, null]) {
+      const out = (await pair(me.co.id, them.co.handle, v))!;
+      expect(out.jobs.map((j) => j.code).sort()).toEqual([pub.code, funded.code].sort());
+      expect(out.counts.all).toBe(2);
+      expect(out.jobs.every((j) => j.hold_amount === null)).toBe(true);
+      expect(out.waiting.some((w) => w.what.includes("fund"))).toBe(false);
+      expect(out.waiting.find((w) => w.code === funded.code)).toMatchObject({ what: "under way", waitsOnMe: false, waitsOnThem: false });
+    }
+  });
+});

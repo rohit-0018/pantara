@@ -22,7 +22,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   if (!actor) redirect("/enter?to=/wire");
   const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : fieldCode(sp.field) ? { kind: "field" as const, fieldId: fieldCode(sp.field)! } : sp.lens === "following" ? { kind: "following" as const } : { kind: "all" as const };
   const [rows, fields, follows, jobs, counts, flank] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor.companyId ? followsOf(actor.companyId) : [], actor.companyId ? postedBy(actor.companyId) : [], lensCounts(actor), wireFlank(actor)]);
-  const extras = await wireExtras(rows);
+  const extras = await wireExtras(rows, actor);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const days = dayRules(rows, actor.settings, counts.served);

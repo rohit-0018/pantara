@@ -17,7 +17,7 @@ export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
-  const [b, jobs] = await Promise.all([projectBoard(actor.companyId), postedBy(actor.companyId)]);
+  const [b, jobs] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId)]);
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const grid = "grid gap-3.5 md:grid-cols-2 xl:grid-cols-3";

@@ -11,12 +11,13 @@ import { visibleTo } from "@/modules/jobs/queries";
 export type WireJob = { id: string; field_id: string; field_name: string; hue_solid: string; hue_room: string; hue_deep: string; deadline: Date | null; posted_at: Date | null; accepted_at: Date | null; offers: number; views: number };
 export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; person_name: string | null };
 
-/** The job each post carries, drawn as a card, and the first two replies under each post with how many more there are. */
-export async function wireExtras(posts: { id: string; job_id: string | null }[]): Promise<{ jobs: Map<string, WireJob>; replies: Map<string, ReplyPeek[]> }> {
+/** The job each post carries, drawn as a card, and the first two replies under each post with how many more there are.
+ *  The job is read through the visibility rule as it stands now; one the viewer may not see draws no card (P3-2). */
+export async function wireExtras(posts: { id: string; job_id: string | null }[], viewer: Actor | null): Promise<{ jobs: Map<string, WireJob>; replies: Map<string, ReplyPeek[]> }> {
   const jobIds = [...new Set(posts.map((p) => p.job_id).filter((v): v is string => !!v))];
   const ids = posts.map((p) => p.id);
   const [jobs, offers, views, replies] = await Promise.all([
-    jobIds.length ? db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select(["jobs.id", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at"]).where("jobs.id", "in", jobIds).execute() : [],
+    jobIds.length ? db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select(["jobs.id", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at"]).where("jobs.id", "in", jobIds).where(visibleTo(viewer)).execute() : [],
     jobIds.length ? db().selectFrom("requests").select(["subject_id", sql<number>`count(*)`.as("n")]).where("kind", "=", "offer").where("subject_type", "=", "job").where("subject_id", "in", jobIds).groupBy("subject_id").execute() : [],
     jobIds.length ? db().selectFrom("job_views").select(["job_id", sql<number>`coalesce(sum(count), 0)`.as("n")]).where("job_id", "in", jobIds).groupBy("job_id").execute() : [],
     ids.length ? db().selectFrom("posts as r").innerJoin("companies as c", "c.id", "r.company_id").leftJoin("persons as pe", "pe.id", "r.person_id")

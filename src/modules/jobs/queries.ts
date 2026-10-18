@@ -198,9 +198,10 @@ export async function isSaved(jobId: string, companyId: string | null) {
   if (!companyId) return false;
   return !!(await db().selectFrom("saved_jobs").select("job_id").where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst());
 }
-export async function savedOf(companyId: string) {
+/** A saved job is read through the visibility rule as it stands now: one the poster since moved into a room the saver is not in drops off (P2-5). */
+export async function savedOf(companyId: string, viewer: Viewer) {
   return db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "s.at"]).where("s.company_id", "=", companyId).orderBy("s.at", "desc").execute();
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "f.name as field_name", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "s.at"]).where("s.company_id", "=", companyId).where(visibleTo(viewer)).orderBy("s.at", "desc").execute();
 }
 export async function searchesOf(companyId: string) {
   return db().selectFrom("saved_searches").selectAll().where("company_id", "=", companyId).orderBy("created_at", "desc").execute();

@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import type { Actor } from "@/core/session";
+import { visibleTo } from "@/modules/jobs/queries";
 
 const RANK = { parties: 0, members: 1, public: 2 } as const;
 export type Audience = keyof typeof RANK;
@@ -21,12 +22,15 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   const party = !!viewer?.companyId && (viewer.companyId === meId || viewer.companyId === other.id);
   const readable = party || viewer?.operator || access === "public" || (access === "members" && !!viewer);
   if (!readable) return null;
-  const jobs = (await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
-    .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (jn) => jn.onRef("cf.job_id", "=", "j.id"))
-    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount"]).where("state", "=", "pending").as("hp"), (jn) => jn.onRef("hp.job_id", "=", "j.id"))
-    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "j.holder_company_id", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.withdrawn_reason", "hp.hold_amount", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
-    .where((eb) => eb.or([eb.and([eb("j.company_id", "=", meId), eb("j.holder_company_id", "=", other.id)]), eb.and([eb("j.company_id", "=", other.id), eb("j.holder_company_id", "=", meId)])]))
-    .orderBy(sql`coalesce(j.confirmed_at, j.accepted_at, j.posted_at) desc`).execute()).map((j) => ({ ...j, price: BigInt(j.price), posterIsMe: j.company_id === meId }));
+  const insider = party || !!viewer?.operator;
+  const jobs = (await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
+    .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (jn) => jn.onRef("cf.job_id", "=", "jobs.id"))
+    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount"]).where("state", "=", "pending").as("hp"), (jn) => jn.onRef("hp.job_id", "=", "jobs.id"))
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.company_id", "jobs.holder_company_id", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.withdrawn_reason", "hp.hold_amount", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
+    .where((eb) => eb.or([eb.and([eb("jobs.company_id", "=", meId), eb("jobs.holder_company_id", "=", other.id)]), eb.and([eb("jobs.company_id", "=", other.id), eb("jobs.holder_company_id", "=", meId)])]))
+    // a third party reads only the jobs it could open anywhere else: never a room-only job outside the room, never a direct offer (P3-3, §Societies · U5)
+    .$if(!insider, (qb) => qb.where(visibleTo(viewer)))
+    .orderBy(sql`coalesce(jobs.confirmed_at, jobs.accepted_at, jobs.posted_at) desc`).execute()).map((j) => ({ ...j, hold_amount: insider ? j.hold_amount : null, price: BigInt(j.price), posterIsMe: j.company_id === meId }));
   const done = jobs.filter((j) => j.state === "confirmed" || j.state === "paid");
   const dates = jobs.flatMap((j) => [j.accepted_at, j.confirmed_at].filter((d): d is Date => !!d)).sort((x, y) => x.getTime() - y.getTime());
   const currencies = [...new Set(jobs.map((j) => j.currency))];
@@ -36,6 +40,8 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   const handedBack = jobs.filter((j) => j.state === "handed_back").length;
   const waiting = jobs.filter((j) => ["open", "accepted", "delivered", "disputed"].includes(j.state)).map((j) => {
     const unfunded = j.state === "accepted" && j.hold_amount !== null && j.hold_amount !== undefined; // the poster pays before the holder owes delivery
+    // funding is the two sides' business (DEVIATIONS 2026-10-17): a third party sees an accepted job as under way, waiting on nobody named (P3-3)
+    if (!insider && j.state === "accepted") return { code: j.code, title: j.title, state: j.state, waitsOnMe: false, waitsOnThem: false, what: "under way" };
     const onHolder = j.state === "accepted" && !unfunded;
     const onPoster = j.state === "open" || unfunded;
     const onBoth = j.state === "delivered";
