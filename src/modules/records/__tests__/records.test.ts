@@ -330,6 +330,41 @@ describe("a demo company's licence confirmation (26 C-3)", () => {
   });
 });
 
+describe("a rule change is its own history row, never blamed on a job (27 R-3)", () => {
+  it("the first count after a rule changed splits the move: the job's points to the job, the rule's to a recount that says why", async () => {
+    await fields();
+    const me = await company(); const demo = await company(); const poster = await company();
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
+    const lic = shows(await declareLicence({ kind: "sra", number: "R3-1" }, { actor: me.actor }));
+    await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: demo.p.id, confirmed_by_company_id: demo.co.id }).where("id", "=", lic.licenceId).execute();
+    // as it stood before 26 C-3: counted under rules 1 (no rules key), the demo confirmation worth a profile ground
+    const { rules: _r, ...was } = (await computeScore(db(), me.co.id, 1)).components; void _r;
+    const old = (await computeScore(db(), me.co.id, 1)).score;
+    expect(old - (await computeScore(db(), me.co.id)).score).toBe(5);
+    await db().updateTable("companies").set({ score: old, score_components: JSON.stringify(was) }).where("id", "=", me.co.id).execute();
+    await db().insertInto("score_history").values({ id: crypto.randomUUID(), company_id: me.co.id, score: old, components: JSON.stringify(was), cause_event_id: null, at: new Date(Date.now() - 60_000) }).execute();
+    const j = await settle(poster, me);
+    const view = (await recordFor(me.co.handle, me.actor))!;
+    const h = view.scoreHistory; // newest first
+    const recount = h.find((x) => x.components.recomputed);
+    expect(recount).toMatchObject({ cause_name: null, components: { recomputed: "a demonstration company's confirmation no longer counts", rules: 2 } });
+    const i = h.indexOf(recount!);
+    expect(recount!.score - h[i + 1]!.score).toBe(-5);
+    expect(recount!.components.profile.points - h[i + 1]!.components.profile.points).toBe(-5);
+    const job = h.find((x) => x.cause_name === "job.confirmed" && (x.cause_data as { code?: string }).code === j.code)!;
+    expect(job).toBeTruthy();
+    expect(job.score - h[h.indexOf(job) + 1]!.score).toBeGreaterThan(0); // confirming work only adds
+    expect(job.components.profile.points).toBe(was.profile.points);
+    expect((await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score).toBe(h[0]!.score);
+    // counted under the new rules now: the next move is one row again
+    const before = h.length;
+    await settle(poster, me);
+    const after = (await recordFor(me.co.handle, me.actor))!.scoreHistory;
+    expect(after.length - before).toBeLessThanOrEqual(1);
+    expect(after.filter((x) => x.components.recomputed).length).toBe(1);
+  });
+});
+
 describe("a new record", () => {
   it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
     // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming

@@ -14,7 +14,16 @@ export type Components = {
   selfCap: boolean;
   /** Figure 5: where the score could sit with 90% confidence; narrows as confirmed work grows. The score itself is the cautious end. */
   band?: { lo: number; hi: number };
+  /** The rules this was counted under (SCORE_RULES); missing on rows counted before rules were versioned, which is rules 1. */
+  rules?: number;
+  /** On a history row written because the rules changed, not because of anything the company or its work did: the change, in words (27 R-3). */
+  recomputed?: string;
 };
+
+/** The scoring rules now in force. Raised whenever a rule changes what counts, with a sentence in RULE_CHANGES, so the first count under
+ *  the new rules is written as its own history row and never credited to (or blamed on) the event that happened to set it off (27 R-3). */
+export const SCORE_RULES = 2;
+export const RULE_CHANGES: Record<number, string> = { 2: "a demonstration company's confirmation no longer counts" }; // 26 C-3
 
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
 
@@ -27,7 +36,7 @@ export function scoreSplit(c: Pick<Components, "identity" | "profile"> & Partial
   return { checked, said, delivery: c.delivery?.points ?? 0, paying: c.paying?.points ?? 0, supplied: idp + prp };
 }
 
-export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ score: number; components: Components }> {
+export async function computeScore(q: Kysely<DB>, companyId: string, rules = SCORE_RULES): Promise<{ score: number; components: Components }> {
   const co = await q.selectFrom("companies").select(["kind", "description", "location", "personal_profile_attached", "demo"]).where("id", "=", companyId).executeTakeFirstOrThrow();
   const owners = await q.selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id").select(["persons.id", "persons.verified_at", "persons.bio"]).where("memberships.company_id", "=", companyId).where("memberships.removed_at", "is", null).execute();
   const checks = await q.selectFrom("identity_checks").select(["kind", "person_id", "company_id"]).where("state", "=", "passed")
@@ -38,7 +47,8 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
   const identityPoints = (emailProven ? 8 : 0) + (co.kind === "individual" ? (identityPassed ? 12 : 0) : (identityPassed ? 6 : 0) + (entityPassed ? 6 : 0));
 
   const fields = await q.selectFrom("company_fields").select("field_id").where("company_id", "=", companyId).executeTakeFirst();
-  const licence = await countedLicences(q, companyId).select("id").executeTakeFirst(); // a demo company's confirmation never counts for a real company (26 C-3)
+  // a demo company's confirmation never counts for a real company (26 C-3; rules 2). Rules 1 is kept only to split a recount from its event
+  const licence = await (rules >= 2 ? countedLicences(q, companyId) : q.selectFrom("licences").where("company_id", "=", companyId).where("confirmed_at", "is not", null)).select("id").executeTakeFirst();
   const document = await q.selectFrom("documents").select("id").where("company_id", "=", companyId).executeTakeFirst();
   const grounds = { description: !!co.description && co.description.length >= 40, location: !!co.location, fields: !!fields, licence: !!licence, document: !!document, personal_profile: co.personal_profile_attached && owners.some((o) => !!o.bio) };
   const profilePoints = Object.values(grounds).filter(Boolean).length * 5;
@@ -77,6 +87,6 @@ export async function computeScore(q: Kysely<DB>, companyId: string): Promise<{ 
     identity: { points: identityPoints, emailProven, identityPassed, entityPassed },
     profile: { points: profilePoints, grounds },
     delivery: { points: deliveryPoints, alpha: Math.round(alpha * 1000) / 1000, beta, q05: Math.round(q05 * 10000) / 10000, confirmed: done.length, failures: beta - 2, counterparties: perCounterparty.size },
-    paying: { points: payingPoints, onTime, posted: posted.length }, selfCap,
+    paying: { points: payingPoints, onTime, posted: posted.length }, selfCap, rules,
   } };
 }

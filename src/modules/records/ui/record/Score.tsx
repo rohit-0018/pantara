@@ -200,7 +200,7 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
             <span className="text-[13px] min-w-0">
               {/* the first count holds everything on the record until then; the event only set it off, so the points are not credited to it (walkthrough B6) */}
               {x.first ? <><b>The first count</b><span className="text-ink-2"> · everything on the record until then{x.cause_name && <>, worked out when this came in: {causeFor(x.cause_name, x.cause_data, r.company.id)}</>}</span></>
-                : <b>{x.cause_name ? causeFor(x.cause_name, x.cause_data, r.company.id) : "recounted"}</b>}
+                : <b>{x.cause_name ? causeFor(x.cause_name, x.cause_data, r.company.id) : x.components.recomputed ? `recounted under a rule change: ${x.components.recomputed}` : "recounted"}</b>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}`).join(", ")}</span>}
               {/* the job behind a change is named wherever the reader may see it on the wall, not only to the company itself (26 C-27) */}
               {(() => { const code = (x.cause_data as { code?: string } | null)?.code; return code && (r.viewerKind === "self" || onWall.has(code)) ? <span className="font-mono text-[12px] text-ink-2"> · <Link className="underline" href={`/jobs/${code}`}>{code}</Link></span> : null; })()}
