@@ -82,7 +82,7 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
         <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
         {control}
       </label>
-      {hint && !error && <span id={hintId} className="block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
+      {hint && !error && <span id={hintId} className="field-hint block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
       {error && <span id={errId} className="block text-[12.5px] text-disputed-deep mt-1" role="alert">{error}</span>}
     </div>
   );
