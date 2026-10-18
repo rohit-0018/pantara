@@ -153,6 +153,12 @@ export async function deviceFromRequest(): Promise<DeviceInfo> {
   return deviceFromHeaders(await headers(), env().TRUST_PROXY);
 }
 
+/** Who a rate limit counts for a request: the person, else the client address only the trusted proxy may name, else one shared "guest"
+ *  bucket. A header the caller types cannot mint a fresh bucket per request (26 Q-19). */
+export function rateSubject(personId: string | null | undefined, h: HeaderBag): string {
+  return personId || deviceFromHeaders(h, env().TRUST_PROXY).ip || "guest";
+}
+
 /** The viewer's country as two letters, from the edge in front of the app, and only when TRUST_PROXY says one is there: Vercel's header,
  *  or behind a forwarding proxy Cloudflare's, CloudFront's or a plain X-Country-Code (Render adds none of its own, so a record read
  *  "country unknown" for every view there, walkthrough B9). A country is all that is kept; never an address. */

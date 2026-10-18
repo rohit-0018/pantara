@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { coarseNetwork, countryCode, countryName, deviceFromHeaders, deviceLabel } from "@/core/session";
+import { coarseNetwork, countryCode, countryName, deviceFromHeaders, deviceLabel, rateSubject } from "@/core/session";
+import { env } from "@/core/env";
 
 const bag = (h: Record<string, string>) => ({ get: (k: string) => h[k.toLowerCase()] ?? null });
 const CHROME_LINUX = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -33,5 +34,17 @@ describe("where a session began (SPEC §Settings · 3, design/22 A5)", () => {
     expect(deviceFromHeaders(h, "off")).toEqual({ ua: CHROME_LINUX, ip: null, country: null });
     expect(deviceFromHeaders(h, "vercel")).toEqual({ ua: CHROME_LINUX, ip: null, country: null }); // no x-vercel-id: not Vercel's proxy
     expect(deviceFromHeaders(bag({ "x-vercel-id": "x", "x-real-ip": "1.2.3.4", "x-vercel-ip-country": "FR" }), "vercel")).toEqual({ ua: "", ip: "1.2.3.4", country: "FR" });
+  });
+
+  it("a guest's fault reports are counted by the trusted address, never by an x-real-ip the caller types (26 Q-19)", () => {
+    const e = env(); const was = e.TRUST_PROXY;
+    try {
+      e.TRUST_PROXY = "off";
+      expect(rateSubject(null, bag({ "x-real-ip": "6.6.6.1" }))).toBe("guest"); // a rotated header no longer mints a fresh bucket
+      expect(rateSubject(null, bag({ "x-real-ip": "6.6.6.2" }))).toBe("guest");
+      e.TRUST_PROXY = "forwarded";
+      expect(rateSubject(null, bag({ "x-forwarded-for": "6.6.6.3, 82.13.44.201" }))).toBe("82.13.44.201");
+      expect(rateSubject("person-1", bag({ "x-forwarded-for": "82.13.44.201" }))).toBe("person-1");
+    } finally { e.TRUST_PROXY = was; }
   });
 });
