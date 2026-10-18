@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { fileForViewer } from "@/core/files";
+import { fileForViewer, fileCachePolicy, fileCaching } from "@/core/files";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 async function image(companyId: string, kind: "logo" | "photo") {
@@ -25,5 +25,24 @@ describe("a record's logo and photo files", () => {
     expect((await fileForViewer(photo, owner))?.id).toBe(photo); // the company itself
     const operator = await actorFor((await makePerson({ operator: true })).id);
     expect((await fileForViewer(photo, operator))?.id).toBe(photo);
+  });
+
+  it("a logo anybody may see is kept a day; one some may not see is asked about every time; a document is never kept (25 F-18)", async () => {
+    const op = await makePerson(); const co = await makeCompany(op.id);
+    const logo = await image(co.id, "logo"); const photo = await image(co.id, "photo");
+    const row = async (id: string) => (await db().selectFrom("files").select(["kind", "owner_company_id"]).where("id", "=", id).executeTakeFirstOrThrow());
+    expect(await fileCachePolicy(await row(logo))).toBe("shared");
+    await db().insertInto("record_visibility").values({ company_id: co.id, field: "photo", audience: "members" }).execute();
+    expect(await fileCachePolicy(await row(photo))).toBe("gated");
+    expect(await fileCachePolicy({ kind: "document", owner_company_id: co.id })).toBe("none");
+    expect(await fileCachePolicy({ kind: "attachment", owner_company_id: null })).toBe("none");
+    expect(await fileCachePolicy({ kind: "photo", owner_company_id: null })).toBe("shared");
+
+    // the headers follow the policy; the browser's copy is "not modified" only for a kept kind (the route asks fileForViewer first)
+    expect(fileCaching("shared", logo, null)).toEqual({ notModified: false, headers: { "cache-control": "private, max-age=86400, immutable", etag: `"${logo}"` } });
+    expect(fileCaching("shared", logo, `W/"${logo}"`).notModified).toBe(true);
+    expect(fileCaching("gated", photo, `"${photo}"`)).toEqual({ notModified: true, headers: { "cache-control": "private, no-cache", etag: `"${photo}"` } });
+    expect(fileCaching("gated", photo, `"${logo}"`).notModified).toBe(false);
+    expect(fileCaching("none", logo, `"${logo}"`)).toEqual({ notModified: false, headers: { "cache-control": "private, no-store" } });
   });
 });
