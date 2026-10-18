@@ -2,6 +2,7 @@
 import { cache } from "react";
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
+import { demoConfirmer } from "@/core/trust";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
@@ -114,7 +115,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
 }
 
 export async function credentialByToken(token: string) {
-  const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.company_id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.score_components", "co.state", "co.kind"]).where("c.token", "=", token).executeTakeFirst();
+  const c = await db().selectFrom("credentials as c").innerJoin("companies as co", "co.id", "c.company_id").select(["c.id", "c.company_id", "c.fields", "c.created_at", "c.expires_at", "c.revoked_at", "co.handle", "co.name", "co.score", "co.score_components", "co.state", "co.kind", "co.demo"]).where("c.token", "=", token).executeTakeFirst();
   if (!c) return null;
   const status = c.revoked_at ? "revoked" : c.expires_at && c.expires_at < new Date() ? "expired" : c.state !== "active" ? "company-inactive" : "valid";
   // a revoked, expired or inactive credential shows its status and whose it is, never the live record: revoking must stop the facts (24 A-5)
@@ -123,7 +124,7 @@ export async function credentialByToken(token: string) {
   const [deliveries, cfields, licences, checks] = await Promise.all([
     !fields.includes("deliveries") ? none : db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("holder_company_id", "=", c.company_id).where(deliverySql()).executeTakeFirst(), // the record's count (0024, 24 E-8, 26 Q-12)
     !fields.includes("fields") ? [] : db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select("f.name").where("cf.company_id", "=", c.company_id).where("cf.kind", "=", "worked").execute(),
-    !fields.includes("licences") ? [] : db().selectFrom("licences").select(["kind", "number", "confirmed_at"]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).execute(),
+    !fields.includes("licences") ? [] : db().selectFrom("licences").select(["kind", "number", "confirmed_at", demoConfirmer.as("by_demo")]).where("company_id", "=", c.company_id).where("confirmed_at", "is not", null).orderBy("created_at").execute(), // marked as the record marks it (27 S-11)
     // "identity" is the person check of somebody on the account (as the score reads it), and for a company its entity check beside it
     // (walkthrough B5: it printed only the entity check, never the person's)
     !fields.includes("identity") ? [] : db().selectFrom("identity_checks as ic").select(["ic.kind", "ic.checked_at"]).where("ic.state", "=", "passed").where((eb) => eb.or([
@@ -141,7 +142,7 @@ export async function credentialByToken(token: string) {
       ...(fields.includes("score") ? { score: c.score, scoreSelfStated: comp?.identity && comp.profile ? scoreSplit({ identity: comp.identity, profile: comp.profile }).said : comp?.profile?.points ?? 0 } : {}), // the record's own split (26 C-8)
       ...(fields.includes("deliveries") ? { deliveries: Number(deliveries?.n ?? 0) } : {}),
       ...(fields.includes("fields") ? { fields: cfields.map((f) => f.name) } : {}),
-      ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}`) } : {}),
+      ...(fields.includes("licences") ? { licences: licences.map((l) => `${l.kind.toUpperCase()} ${l.number}${l.by_demo && !c.demo ? " · a demonstration company's confirmation, not counted" : ""}`) } : {}),
       ...(fields.includes("identity") ? { identity: { personPassedAt: passed("person"), entityPassedAt: c.kind === "individual" ? undefined : passed("entity") } } : {}),
     },
   };

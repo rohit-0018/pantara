@@ -428,4 +428,17 @@ describe("the score's words agree with its figures (26 V-14)", () => {
     expect(paying.pts).toBe(0);
     expect(paying.facts[0]!.label).toMatch(/scores from the third \(2 to go\)$/);
   });
+
+  it("a credential marks a licence a demonstration company confirmed as not counted, as the record does (27 S-11)", async () => {
+    // @spec §A company record L63, L78 × DEVIATIONS 2026-10-18
+    await fields();
+    const me = await company(); const real = await company(); const demo = await company();
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
+    await db().insertInto("licences").values([
+      { id: crypto.randomUUID(), company_id: me.co.id, kind: "sra", number: "SRA-REAL", confirmed_at: new Date(), confirmed_by_person_id: real.p.id, confirmed_by_company_id: real.co.id },
+      { id: crypto.randomUUID(), company_id: me.co.id, kind: "fca", number: "FCA-DEMO", confirmed_at: new Date(), confirmed_by_person_id: demo.p.id, confirmed_by_company_id: demo.co.id },
+    ]).execute();
+    const c = shows(await makeCredential({ fields: ["name", "licences"] }, { actor: me.actor }));
+    expect([...(await credentialByToken(c.token))!.facts.licences!].sort()).toEqual(["FCA FCA-DEMO · a demonstration company's confirmation, not counted", "SRA SRA-REAL"]);
+  });
 });
