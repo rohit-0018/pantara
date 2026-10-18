@@ -26,3 +26,13 @@ export function faultCode(): string {
 export function isRefused(e: unknown): e is Refused {
   return e instanceof Refused;
 }
+
+/** A database error matched on what Postgres sets, SQLSTATE plus the constraint (or, for a bare raise, the exact message), never a
+ *  substring of the text: "loop" or "last_owner" inside some other error must not turn it into a refusal (26 Q-27). */
+export function isDbError(e: unknown, m: { code: string; constraint?: string; message?: string }): boolean {
+  const x = e as { code?: unknown; constraint?: unknown; message?: unknown } | null;
+  if (!x || typeof x !== "object" || x.code !== m.code) return false;
+  if (m.constraint !== undefined && x.constraint !== m.constraint) return false;
+  if (m.message !== undefined && x.message !== m.message) return false;
+  return true;
+}

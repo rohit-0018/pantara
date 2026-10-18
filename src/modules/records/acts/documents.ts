@@ -1,7 +1,7 @@
 // records.uploadDocument / uploadImage / declareLicence / confirmLicence — SPEC §A company record · 5, 6, U1, U2
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
-import { Refused } from "@/core/errors";
+import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { takeFile } from "@/core/files";
@@ -79,7 +79,7 @@ export const confirmLicence = defineAct({
     try {
       await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_by_company_id: actor.companyId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
     } catch (e) {
-      if (String(e).includes("licences_self_confirm")) throw new Refused("You are on that company's account, so you cannot confirm its licence.", "self-confirm");
+      if (isDbError(e, { code: "23514", constraint: "licences_self_confirm" })) throw new Refused("You are on that company's account, so you cannot confirm its licence.", "self-confirm");
       throw e;
     }
     const ev = await emit({ name: "licence.confirmed", subjectType: "company", subjectId: l.company_id, data: { licenceId: l.id, kind: l.kind, byPersonId: actor.personId } });

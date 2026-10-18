@@ -1,6 +1,6 @@
 // projects.create / addJob / removeJob / reorder / setDependency / removeDependency / inviteCompany / respondToInvite — SPEC §Projects · 1, 3, 4, 7, U1, U3
 import { defineAct, did } from "@/core/act";
-import { Refused } from "@/core/errors";
+import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
@@ -102,7 +102,7 @@ export const setDependency = defineAct({
     try {
       await tx.insertInto("project_dependencies").values({ project_id: p.id, job_id: input.jobId, depends_on_job_id: input.dependsOnJobId }).onConflict((oc) => oc.doNothing()).execute();
     } catch (e) {
-      if (String(e).includes("loop")) throw new Refused("That would make a loop. Pick a job that does not already wait on this one.", "cycle");
+      if (isDbError(e, { code: "23514", constraint: "project_dependencies_cycle" })) throw new Refused("That would make a loop. Pick a job that does not already wait on this one.", "cycle");
       throw e;
     }
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { dependency: [input.jobId, input.dependsOnJobId] } });

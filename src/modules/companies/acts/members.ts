@@ -2,7 +2,7 @@
 // SPEC §People inside a company · 1–8, U1–U5
 import "../../accounts/mail";
 import { defineAct, did } from "@/core/act";
-import { Refused } from "@/core/errors";
+import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7, token as mintToken } from "@/core/ids";
 import { sha256 } from "@/core/secret";
@@ -11,6 +11,9 @@ import { queueMail } from "@/core/ports/mailer";
 import { revokeCompanySessions, type Role } from "@/core/session";
 import { notify, notifyCompany } from "@/core/notify";
 import { InviteMemberInput, WithdrawInviteInput, AcceptInviteInput, ChangeRoleInput, RemoveMemberInput, TransferOwnershipInput } from "../schema";
+
+/** The 0001 trigger raises exactly this when a change would leave a company with no owner (26 Q-27). */
+const LAST_OWNER = { code: "P0001", message: "last_owner" };
 
 export const inviteMember = defineAct({
   name: "companies.inviteMember",
@@ -91,7 +94,7 @@ export const changeRole = defineAct({
     try {
       await tx.updateTable("memberships").set({ role: input.role }).where("id", "=", m.id).execute();
     } catch (e) {
-      if (String(e).includes("last_owner")) throw new Refused("A company must keep at least one owner. Make somebody else an owner first.", "last-owner");
+      if (isDbError(e, LAST_OWNER)) throw new Refused("A company must keep at least one owner. Make somebody else an owner first.", "last-owner");
       throw e;
     }
     const ev = await emit({ name: "member.role_changed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id, from: m.role, to: input.role } });
@@ -115,7 +118,7 @@ export const removeMember = defineAct({
     try {
       await tx.updateTable("memberships").set({ removed_at: new Date() }).where("id", "=", m.id).execute();
     } catch (e) {
-      if (String(e).includes("last_owner")) throw new Refused("A company must keep at least one owner.", "last-owner");
+      if (isDbError(e, LAST_OWNER)) throw new Refused("A company must keep at least one owner.", "last-owner");
       throw e;
     }
     await revokeCompanySessions(tx, m.person_id, actor.companyId!, "removed from the company");

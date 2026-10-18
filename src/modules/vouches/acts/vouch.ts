@@ -1,7 +1,7 @@
 // vouches.offer / confirm / ignore / withdraw — SPEC §Vouches · 1–7, 9, U1–U4
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
-import { Refused } from "@/core/errors";
+import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
@@ -68,7 +68,7 @@ export const confirm = defineAct({
     try {
       await tx.updateTable("vouches").set({ state: "confirmed", confirmed_at: new Date(), confirmed_by_person_id: actor.personId }).where("id", "=", v.id).execute();
     } catch (e) {
-      if (String(e).includes("vouches_confirmer")) throw new Refused("Only somebody on the receiving company confirms a vouch.", "confirmer");
+      if (isDbError(e, { code: "23514", constraint: "vouches_confirmer" })) throw new Refused("Only somebody on the receiving company confirms a vouch.", "confirmer");
       throw e;
     }
     await tx.updateTable("requests").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).execute();
