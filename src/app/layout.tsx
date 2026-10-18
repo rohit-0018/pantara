@@ -46,11 +46,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */
 async function shellData() {
   const actor = await viewer();
-  const unread = actor ? await unreadCount(actor.personId) : 0;
-  // the rail's badges: work in hand and unread messages, for the company acted as
-  const [work, inbox] = actor?.companyId ? await Promise.all([workInHand(actor.companyId), unreadMessages(actor.companyId)]) : [0, 0];
-  const terms = actor ? (await termsStatus(actor.personId)).mustReaccept : false;
-  const all = actor ? await companiesOf(actor.personId) : [];
+  // one round of reads after the session, not five in a row (25 F-12); the rail's badges are work in hand and unread messages, for the company acted as
+  const [unread, work, inbox, terms, all] = await Promise.all([
+    actor ? unreadCount(actor.personId) : 0,
+    actor?.companyId ? workInHand(actor.companyId) : 0,
+    actor?.companyId ? unreadMessages(actor.companyId) : 0,
+    actor ? termsStatus(actor.personId).then((t) => t.mustReaccept) : false,
+    actor ? companiesOf(actor.personId) : [],
+  ]);
   const companies = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
   // a restricted company is acted as and carries its reason; a suspended or removed one detaches the session, so it is found by membership
   const off = actor && !actor.companyId && !actor.operator ? all.find((c) => c.state === "suspended" || c.state === "removed") : undefined;

@@ -1,4 +1,5 @@
 // The record read, resolver-driven (SPEC §A company record, §How a record looks · U1, U2, U3, U6).
+import { cache } from "react";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -7,10 +8,10 @@ import { computeScore, type Components } from "./score";
 import { sectionOrder } from "./schema";
 import { realJob } from "@/modules/jobs/queries";
 
-export type RecordView = NonNullable<Awaited<ReturnType<typeof recordFor>>>;
+export type RecordView = NonNullable<Awaited<ReturnType<typeof recordRead>>>;
 
-/** null means "not found for this viewer". Fields the viewer may not see are absent (null), never blanked client-side. */
-export async function recordFor(handle: string, viewer: Actor | null, previewAs?: ViewerKind | null) {
+/** The company behind a handle for this viewer, and what the viewer may see of it: the first step of recordFor and recordHead. */
+async function companyFor(handle: string, viewer: Actor | null, previewAs?: ViewerKind | null) {
   let company = await db().selectFrom("companies").selectAll().where("handle", "=", handle).executeTakeFirst();
   let redirectedFrom: string | null = null;
   if (!company) {
@@ -28,6 +29,24 @@ export async function recordFor(handle: string, viewer: Actor | null, previewAs?
   if (!self && !listed) return null;
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);
+  return { company, redirectedFrom, kind, self, map, can };
+}
+
+/** What a shared link says of a record: the stranger's view of its name and one line, without reading the whole record (25 F-11). */
+export const recordHead = cache(async (handle: string) => {
+  const r = await companyFor(handle, null, null);
+  if (!r) return null;
+  const c = r.company;
+  return { name: c.name, demo: c.demo, in_directory: c.in_directory, headline: r.can("headline") ? c.headline : null, trade: r.can("trade") ? c.trade : null, location: r.can("location") ? c.location : null };
+});
+
+/** null means "not found for this viewer". Fields the viewer may not see are absent (null), never blanked client-side.
+ *  Kept for the request (React cache), so a page and its metadata asking the same read it once (25 F-11). */
+export const recordFor = cache(recordRead);
+async function recordRead(handle: string, viewer: Actor | null, previewAs?: ViewerKind | null) {
+  const found = await companyFor(handle, viewer, previewAs);
+  if (!found) return null;
+  const { company, redirectedFrom, kind, self, map, can } = found;
   const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, views, viewOpt, history, tallyAccepted] = await Promise.all([
     db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute(),
     db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst(),

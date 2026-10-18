@@ -148,7 +148,7 @@ async function replayOf<S>(personId: string, opId: string): Promise<Outcome<S> |
 let termsCache: { id: string | null; at: Date | null; until: number } = { id: null, at: null, until: 0 };
 const publishedAt = new Map<string, Date>();
 /** The newest material terms version and when it was published, or null; re-read every 30 s so a newly published version bites within a minute. */
-async function currentMaterialTerms(): Promise<{ id: string; at: Date } | null> {
+export async function currentMaterialTerms(): Promise<{ id: string; at: Date } | null> {
   if (Date.now() < termsCache.until) return termsCache.id && termsCache.at ? { id: termsCache.id, at: termsCache.at } : null;
   const v = await db().selectFrom("terms_versions").select(["id", "published_at"]).where("kind", "=", "terms").where("material", "=", true).orderBy("published_at", "desc").limit(1).executeTakeFirst();
   termsCache = { id: v?.id ?? null, at: v?.published_at ?? null, until: Date.now() + 30_000 };

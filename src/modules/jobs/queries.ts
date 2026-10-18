@@ -1,4 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
+import { cache } from "react";
 import { sql, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
@@ -159,7 +160,8 @@ export async function market(params: MarketParams, viewer: Viewer) {
   return { rows: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
 }
 
-export async function jobByCode(code: string, viewer: Viewer) {
+/** One job as this viewer may see it. Kept for the request (React cache): the page and its metadata read it once (25 F-11). */
+export const jobByCode = cache(async (code: string, viewer: Viewer) => {
   const job = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .leftJoin("job_types as jt", "jt.code", "jobs.job_type_code")
     .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
@@ -168,7 +170,7 @@ export async function jobByCode(code: string, viewer: Viewer) {
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
   return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
-}
+});
 
 /** Whether a viewer reads the names of the people on a job: its two parties and operators; anyone else reads companies only (24 E-7). */
 export function namesPeopleOn(viewer: Viewer, job: { company_id: string; holder_company_id: string | null }): boolean {

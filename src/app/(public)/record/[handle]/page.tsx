@@ -6,7 +6,7 @@ import { viewer, countryFrom } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
-import { recordFor, credentialsOf, liveComponents } from "@/modules/records/queries";
+import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { recordExtras } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
 import { WhoAccepted, Facts, OwnerDoors, Figures } from "@/modules/records/ui/record/Strips";
@@ -28,11 +28,11 @@ import { readParams } from "@/core/params";
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
   const { handle } = await params;
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) return { title: "Record" };
-  const r = await recordFor(handle.toLowerCase(), null, null);
+  const r = await recordHead(handle.toLowerCase()); // the stranger's name and line only, not the whole record (25 F-11)
   if (!r) return { title: "Record" };
-  const line = [r.company.headline ?? r.company.trade, r.company.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
-  const name = `${r.company.name}${r.company.demo ? " (demo)" : ""}`; // a demonstration company says so in a shared link too (24 E-16)
-  return { title: name /* the layout template adds " · Pantara" */, description: line, ...(r.company.in_directory ? {} : { robots: { index: false } }) /* out of the directory: out of search engines too */, openGraph: { title: name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: name, description: line } };
+  const line = [r.headline ?? r.trade, r.location].filter(Boolean).join(" · ") || "A company record on Pantara: confirmed work, counter-signed.";
+  const name = `${r.name}${r.demo ? " (demo)" : ""}`; // a demonstration company says so in a shared link too (24 E-16)
+  return { title: name /* the layout template adds " · Pantara" */, description: line, ...(r.in_directory ? {} : { robots: { index: false } }) /* out of the directory: out of search engines too */, openGraph: { title: name, description: line, type: "profile" } /* the image comes from opengraph-image.tsx beside this page */, twitter: { card: "summary_large_image", title: name, description: line } };
 }
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };

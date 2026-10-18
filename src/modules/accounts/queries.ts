@@ -1,5 +1,8 @@
 // Reads for the accounts module.
+import { cache } from "react";
 import { db } from "@/core/db/client";
+import { currentMaterialTerms } from "@/core/act";
+import { ttlCache } from "@/core/ttl-cache";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
   const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id"])
@@ -21,26 +24,29 @@ export async function socialLinksOf(companyId: string | null, personId: string) 
     .where((eb) => eb.or([...(companyId ? [eb("company_id", "=", companyId)] : []), eb("person_id", "=", personId)])).orderBy("created_at").execute();
 }
 
-export async function companiesOf(personId: string) {
+/** Kept for the request (React cache): the frame and /settings ask the same (25 F-12). */
+export const companiesOf = cache(async (personId: string) => {
   return db().selectFrom("memberships").innerJoin("companies", "companies.id", "memberships.company_id")
     .select(["companies.id", "companies.handle", "companies.name", "companies.state", "companies.state_reason", "companies.kind", "memberships.role"])
     .where("memberships.person_id", "=", personId).where("memberships.removed_at", "is", null).orderBy("memberships.created_at").execute();
-}
+});
 
+/** The newest published version of a kind, kept 30 s like the act gate's own read: every page's frame asks (25 F-12). */
 export async function termsCurrent(kind: "terms" | "data_policy" = "terms") {
-  return db().selectFrom("terms_versions").selectAll().where("kind", "=", kind).orderBy("published_at", "desc").limit(1).executeTakeFirst();
+  return ttlCache(`terms:${kind}`, () => db().selectFrom("terms_versions").selectAll().where("kind", "=", kind).orderBy("published_at", "desc").limit(1).executeTakeFirst(), 30_000);
 }
 
-export async function termsStatus(personId: string) {
-  const current = await termsCurrent("terms");
-  const accepted = await db().selectFrom("terms_acceptances").innerJoin("terms_versions", "terms_versions.id", "terms_acceptances.terms_version_id")
-    .select(["terms_versions.id", "terms_versions.version", "terms_versions.published_at", "terms_acceptances.at"]).where("person_id", "=", personId).where("terms_versions.kind", "=", "terms")
-    .orderBy("terms_acceptances.at", "desc").limit(1).executeTakeFirst();
-  // the same rule as the act gate (core/act.ts): the latest material version, satisfied by any version published at or after it
-  const gate = await db().selectFrom("terms_versions").select(["id", "published_at"]).where("kind", "=", "terms").where("material", "=", true).orderBy("published_at", "desc").limit(1).executeTakeFirst();
-  const mustReaccept = !!current && !!gate && !(accepted && (accepted.id === gate.id || accepted.published_at >= gate.published_at));
+/** Kept for the request (React cache): the frame and /settings ask the same (25 F-12). */
+export const termsStatus = cache(async (personId: string) => {
+  const [current, accepted, gate] = await Promise.all([termsCurrent("terms"),
+    db().selectFrom("terms_acceptances").innerJoin("terms_versions", "terms_versions.id", "terms_acceptances.terms_version_id")
+      .select(["terms_versions.id", "terms_versions.version", "terms_versions.published_at", "terms_acceptances.at"]).where("person_id", "=", personId).where("terms_versions.kind", "=", "terms")
+      .orderBy("terms_acceptances.at", "desc").limit(1).executeTakeFirst(),
+    // the same rule as the act gate (core/act.ts), from the act gate's own 30 s read: the latest material version, satisfied by any version published at or after it
+    currentMaterialTerms()]);
+  const mustReaccept = !!current && !!gate && !(accepted && (accepted.id === gate.id || accepted.published_at >= gate.at));
   return { current, accepted, mustReaccept };
-}
+});
 
 export async function exportStatus(personId: string) {
   return db().selectFrom("data_exports").select(["id", "state", "file_id", "requested_at", "done_at", "error"]).where("person_id", "=", personId).orderBy("requested_at", "desc").limit(1).executeTakeFirst();
