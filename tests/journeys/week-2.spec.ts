@@ -112,7 +112,7 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await page.goto("/studio");
   await page.locator('textarea[name="objective"]').fill("open a vegan bakery in Lisbon");
   await page.getByRole("button", { name: /Cut it into jobs/ }).click();
-  await expect(page.getByText(/Nothing in the written-up trades/)).toBeVisible();
+  await expect(page.getByText(/does not match any kind of work set up here/)).toBeVisible(); // plain words (26 C-5)
   await page.locator('textarea[name="objective"]').fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("button", { name: /Cut it into jobs/ }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
