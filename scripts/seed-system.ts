@@ -24,6 +24,7 @@ for (const t of [TERMS_V1, DATA_POLICY_V1]) {
   await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material })
     .onConflict((oc) => oc.columns(["kind", "version"]).doUpdateSet({ body_md: t.body_md })).execute();
 }
+// cron hours are Europe/London wall-clock time (src/core/jobs.ts due(), 24 L-25)
 const schedules = [
   { name: "sessions.sweep", cron: "15 3 * * *", kind: "core.sweep" },
   { name: "mail.retry", cron: "*/5 * * * *", kind: "core.mail" },
@@ -38,7 +39,8 @@ const schedules = [
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
 ];
 for (const s of schedules) {
-  await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}" }).onConflict((oc) => oc.column("name").doNothing()).execute();
+  // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)
+  await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}", last_run_at: new Date() }).onConflict((oc) => oc.column("name").doNothing()).execute();
 }
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
