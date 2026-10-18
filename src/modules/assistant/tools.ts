@@ -148,22 +148,21 @@ export const TOOLS: Tool[] = [
     async run(_i, actor) {
       const d = await dashboard(actor.companyId!);
       const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "nothing";
-      const who = (rows: typeof d.owed, from: boolean) => rows.length ? ` (${rows.length} job${rows.length === 1 ? "" : "s"}: ${rows.slice(0, 4).map((h) => `${h.code} ${from ? "from" : "to"} ${from ? h.payer_name : h.payee_name ?? "the holder"}`).join(", ")}${rows.length > 4 ? ", …" : ""})` : "";
+      const who = (rows: typeof d.owed, from: boolean, n: number) => n ? ` (${n} job${n === 1 ? "" : "s"}: ${rows.slice(0, 4).map((h) => `${h.code} ${from ? "from" : "to"} ${from ? h.payer_name : h.payee_name ?? "the holder"}`).join(", ")}${n > 4 ? ", …" : ""})` : "";
       // in the Money page's own words and sets: money already held is never "owed", and what reaches you is after the fee
-      const by = (rows: typeof d.owed, pick: (h: (typeof d.owed)[number]) => bigint) => { const t: Record<string, bigint> = {}; for (const h of rows) t[h.currency] = (t[h.currency] ?? 0n) + pick(h); return t; };
-      const tick = d.paidInHeld.filter((h) => h.state === "held" && h.job_state === "delivered" && !(h.ticked_by ?? []).includes(h.payer_company_id));
+      // the lists are capped; every figure and count is over all the holds (25 F-3)
       const parts = [
-        `To fund: ${sums(d.direction.toFund)}${who(d.toFund, false)}`,
-        tick.length > 0 && `Waiting on your tick: ${sums(by(tick, (h) => h.amount))}${who(tick, false)}, already paid in and held`,
+        `To fund: ${sums(d.direction.toFund)}${who(d.toFund, false, d.n.toFund)}`,
+        d.n.toTick > 0 && `Waiting on your tick: ${sums(d.sums.toTick)}${who(d.toTick, false, d.n.toTick)}, already paid in and held`,
         `You paid in, held: ${sums(d.direction.paidInHeld)}`,
-        `Owed to you: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true)}${d.heldForYouNow.length ? ", before the fee" : ""}`,
-        d.beingSent.length > 0 && `Released, being confirmed: ${sums(by(d.beingSent, (h) => (h.iAmPayer ? h.amount : h.payeeMinor ?? h.amount)))}`,
-        `Paid to you: ${sums(d.direction.received)}${d.received.length ? ", after the fee" : ""}`,
+        `Owed to you: ${sums(d.direction.heldForYouNow)}${who(d.heldForYouNow, true, d.n.heldForYouNow)}${d.n.heldForYouNow ? ", before the fee" : ""}`,
+        d.n.beingSent > 0 && `Released, being confirmed: ${sums(d.sums.beingSent)}`,
+        `Paid to you: ${sums(d.direction.received)}${d.n.received ? ", after the fee" : ""}`,
         `Paid by you: ${sums(d.direction.paidOut)}`,
         `Ready to pay out: ${sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v !== 0n)))}`,
         Object.keys(d.payoutsRequested).length > 0 && `Payout requested, not yet in your bank: ${sums(d.payoutsRequested)}`,
       ].filter(Boolean);
-      return { rows: d.holds.length, thin: d.holds.length === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.holds.length ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
+      return { rows: d.n.all, thin: d.n.all === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.n.all ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
     },
   },
   {

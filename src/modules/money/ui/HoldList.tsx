@@ -11,18 +11,21 @@ import { waitingOn } from "./money/waiting";
 
 const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
 
-export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone, pick, invoices = {} }: {
+export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone, pick, invoices = {}, total, more }: {
   id: string; title: string; rows: HoldRow[]; tz: Fmt | string;
   /** Why it is empty, and the one step that would fill it. */ empty: { say: string; next?: { label: string; href: string } };
   fields?: Record<string, FieldHue>; figure?: Record<string, bigint>; tone: { solid: string; deep: string };
   /** Which amount a line shows: the price, or what reaches the payee after the fee. */ pick?: (r: HoldRow) => bigint;
   invoices?: Record<string, string>;
+  /** Every hold behind the figure; the list shows at most a page of them (25 F-3). */ total?: number;
+  /** Where the rest are: "see all" under a capped list, or the next page of a paged one. */ more?: { href: string; label: string } | null;
 }) {
+  const n = total ?? rows.length;
   const figs = Object.entries(figure ?? {}).filter(([, v]) => v !== 0n);
   return (
     <section id={id} className="grid gap-3 content-start scroll-mt-20 min-w-0">
       <div className="flex items-end justify-between gap-3 flex-wrap pl-3 min-h-[32px]" style={{ boxShadow: `inset 3px 0 0 ${tone.solid}` }}>
-        <h2 className="font-display font-[800] text-[20px] md:text-[22px] tracking-[-0.03em] leading-[1.05]">{title} · {rows.length}</h2>
+        <h2 className="font-display font-[800] text-[20px] md:text-[22px] tracking-[-0.03em] leading-[1.05]">{title} · {n}</h2>
         {figs.length > 0 && <span className="flex gap-3 items-baseline flex-wrap">{figs.map(([c, v]) => <Money key={c} minor={v} currency={c} size={22} weight={800} tone={tone.deep} />)}</span>}
       </div>
       {rows.length === 0 ? (
@@ -72,6 +75,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
           );
         })}</ul>
       )}
+      {more && <Link className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2" href={more.href}>{more.label}</Link>}
     </section>
   );
 }

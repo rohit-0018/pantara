@@ -15,12 +15,12 @@ type Gate = { ok: true } | { ok: false; why: string };
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
 export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Gate[]; canPayOut: boolean }) {
-  const toTick = d.paidIn.filter((h) => h.state === "held" && h.job_state === "delivered" && !(h.ticked_by ?? []).includes(h.payer_company_id)); // ticked already: it waits on the holder
+  const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
   const ready = sums(d.available);
   const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
-    : toTick.length ? <>{plural(toTick.length, "delivered job")} {toTick.length === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
+    : ticks ? <>{plural(ticks, "delivered job")} {ticks === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
     : d.heldForYouNow.length ? <><b>{sums(d.direction.heldForYouNow)}</b> is held for you, before the fee. It is yours when both sides tick the work.</>
-    : d.holds.length ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>
+    : d.n.all ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>
     : <>Every payment here travels the same road: paid in, held until both sides tick, paid, then sent to your bank.</>;
   const next = d.toFund.length ? null
     : toTick[0] ? { label: `Confirm ${toTick[0].code} is done`, href: `/jobs/${toTick[0].code}` }
@@ -39,7 +39,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
       </div>
       {d.toFund.length > 0 && (
         <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20">
-          <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.toFund.length}</h2>
+          <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.n.toFund}</h2>
           <ul className="grid">{d.toFund.map((h: HoldRow, i) => {
             const f = d.fields[h.job_id];
             return (
@@ -62,6 +62,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
               </li>
             );
           })}</ul>
+          {d.n.toFund > d.toFund.length && <Link className="justify-self-start pl-3 text-[13.5px] font-semibold underline underline-offset-2" href="/money?list=toFund#fund">See all {d.n.toFund}</Link>}
         </section>
       )}
       <Road d={d} />
