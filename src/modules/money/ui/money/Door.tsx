@@ -54,7 +54,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
-                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone={i === 0 && !h.rail_ref ? "brand" : "dark"}
+                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone="dark" /* the same action, the same button on every row (26 V-45) */
                     submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
                     <input type="hidden" name="holdId" value={h.id} />
                   </ActForm>

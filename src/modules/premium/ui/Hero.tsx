@@ -18,7 +18,7 @@ function Meter({ label, used, cap, over, sub }: { label: string; used: number; c
   return (
     <div className="rounded-[18px] bg-surface text-ink px-4 py-3.5 grid gap-2 content-start min-w-0">
       <span className="text-[12.5px] font-semibold text-ink-2">{label}</span>
-      <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em]" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}>{used}<span className="text-[14px] text-ink-3 font-semibold"> of {cap}</span></span>
+      <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em]" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}>{used.toLocaleString("en-GB")}<span className="text-[14px] text-ink-3 font-semibold"> of {cap.toLocaleString("en-GB")}</span></span>
       <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: over ? "var(--color-disputed)" : "var(--color-verified)" }} /></span>
       {sub && <span className="text-[11.5px] text-ink-2">{sub}</span>}
     </div>

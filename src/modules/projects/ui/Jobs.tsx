@@ -38,10 +38,14 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
               note={j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}
               by={j.holder_name ? `held by ${j.holder_name}` : "nobody holds it yet"} byHref={j.holder_handle ? `/record/${j.holder_handle}` : undefined}
               className={j.mine ? "outline outline-2 outline-ink" : undefined}
-              action={p.isOwner ? <>
-                <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.title.slice(0, 48)}</option>)}</Select></ActForm>
+              action={p.isOwner ? <details className="w-full text-[13px]">{/* the owner's link controls folded, so every card is not select + Waits on + Unlink + Remove (26 V-31) */}
+                <summary className="cursor-pointer font-semibold text-ink-2 w-fit">Links and removal</summary>
+                <div className="mt-2 grid gap-2">
+                <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5 w-full min-w-0">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.title.slice(0, 48)}</option>)}</Select></ActForm>
                 <ActForm gate={gate()} action={removeJobAction} submit="Remove" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
-              </> : undefined}>
+                {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
+                </div>
+              </details> : undefined}>
               <div className="flex items-center gap-2 flex-wrap text-[12px]">
                 <span className="font-mono text-ink-2">#{i + 1}</span>
                 {j.mine && <span className="rounded-full bg-ink text-paper px-2 py-0.5 text-[11px] font-semibold">yours</span>}
@@ -49,7 +53,6 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
               </div>
               {j.waitsOn.length > 0 && <div className="text-[12.5px] text-ink-2">waits on {j.waitsOn.map((c) => `${c} “${titleOf.get(c) ?? ""}”`).join(", ")}{j.blockedBy.length > 0 && <>, not confirmed yet: {j.blockedBy.join(", ")}</>}</div>}
               {j.unseenBlockers > 0 && <div className="text-[12.5px] text-ink-2">waits on {j.unseenBlockers} step{j.unseenBlockers === 1 ? "" : "s"} you cannot see, not confirmed yet</div>}
-              {p.isOwner && j.waitsOn.length > 0 && <div className="flex gap-2 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
             </JobCard>
           </li>
         ))}</ol>

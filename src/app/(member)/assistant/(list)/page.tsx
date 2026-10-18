@@ -45,7 +45,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
       : ["How do I post a job?", "What is the market?", "How does money get held?", "What does the operator overview show?"];
   const box = (
     <Field label="Your question" hint={guide ? (q ? `Questions about this screen are free; questions about your record cost ${q.credits} credit${q.credits === 1 ? "" : "s"} (${q.balance} left this month).` : "Questions about this screen are free. Questions about a record need a company to act as.") : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${creditWords(q.credits)}, drafting a job ${creditWords(q.draft)}, a cut (cut: …) ${creditWords(q.cut)}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
-      <Textarea name="question" required minLength={3} maxLength={2000} rows={3} placeholder="Say what you want, or ask it anything" className="bg-surface text-ink text-[15px]" />
+      <Textarea id="ask" name="question" required minLength={3} maxLength={2000} rows={3} placeholder="Say what you want, or ask it anything" className="bg-surface text-ink text-[15px]" />
     </Field>
   );
   return (
@@ -85,12 +85,15 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
       )}
       {about && !guide && <PRoom tone="sunk"><p className="text-[14px]">No screen answers to that address. Open the page you mean and use &ldquo;Ask about this page&rdquo;.</p></PRoom>}
 
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
         <PRoom>
           <H sub={inCompany ? "Each one keeps its answers and the rows they came from." : "Questions about a screen are answered on the spot and not kept."}>Your conversations</H>
           {list.length > 0
             ? <div className="grid gap-2 mt-4">{list.map((t) => <Link key={t.id} href={`/assistant/${t.id}`} className="rounded-[20px] bg-sunk px-4 py-3 hover:bg-line grid gap-0.5"><span className="font-semibold text-[14px]">{t.title}</span><span className="text-[12px] text-ink-3">{fmtDate(t.created_at, actor.settings)}</span></Link>)}</div>
-            : <p className="mt-4 text-[13.5px] text-ink-2">{inCompany ? "None yet. Ask above and the conversation starts here." : "Nothing is kept for an account with no company."}</p>}
+            : <div className="mt-4 rounded-[20px] bg-sunk px-5 py-6 grid gap-3 justify-items-start">{/* a door, not one line in a tall white card (26 V-46) */}
+                <p className="text-[13.5px] text-ink-2">{inCompany ? "None yet. Your first question starts the first conversation, and it stays here with the rows each answer came from." : "Nothing is kept for an account with no company."}</p>
+                {inCompany && <a href="#ask" className="inline-flex items-center min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold">Ask your first question</a>}
+              </div>}
         </PRoom>
         <div className="grid gap-5 content-start">
           <PRoom tone="sunk">

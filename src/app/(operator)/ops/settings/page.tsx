@@ -27,9 +27,10 @@ export default async function HostSettings() {
       {missing.length > 0 && <p className="mt-4 text-[13.5px] font-semibold">Missing and required in production: {missing.map((m) => m.name).join(", ")}.</p>}
       <div className="grid md:grid-cols-2 gap-2 mt-5">
         {settings.map((s) => (
-          <div key={s.name} className="flex items-center justify-between rounded-[12px] bg-sunk px-3 py-2 text-[13px]">
-            <Mono>{s.name}</Mono>
-            <span><Pill>{s.present ? "set" : "missing"}</Pill>{s.required && <Pill className="ml-1">required</Pill>}</span>
+          // a required key that is missing is drawn in the dispute colour, not like a set one (26 V-39)
+          <div key={s.name} className={`flex items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-[13px] ${s.required && !s.present ? "bg-disputed-room text-disputed-deep" : "bg-sunk"}`}>
+            <Mono className="[overflow-wrap:anywhere] min-w-0">{s.name}</Mono>
+            <span className="shrink-0"><Pill hue={s.present ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : s.required ? { room: "var(--color-disputed)", deep: "#fff" } : undefined}>{s.present ? "Set" : "Missing"}</Pill>{s.required && <Pill className="ml-1">Required</Pill>}</span>
           </div>
         ))}
       </div>
@@ -40,7 +41,7 @@ export default async function HostSettings() {
           <input type="hidden" name="key" value="bank_details" />
           <Field label="Account details, as the payer should read them"><Textarea name="value" defaultValue={bank ?? ""} rows={3} maxLength={1000} placeholder="Pantara Ltd · sort code 12-34-56 · account 12345678 · IBAN GB00 …" /></Field>
         </ActForm>
-        <Meta className="mt-6">{PLATFORM_TEXTS.usdc_address.label}</Meta>
+        <Meta className="mt-10">{PLATFORM_TEXTS.usdc_address.label}</Meta>{/* air after the save button above (26 V-39) */}
         <p className="text-[13px] text-ink-3 mt-1">{PLATFORM_TEXTS.usdc_address.hint}</p>
         <ActForm action={setPlatformTextAction} submit="Save USDC address" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
           <input type="hidden" name="key" value="usdc_address" />

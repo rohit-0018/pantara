@@ -24,7 +24,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   const consent = (
     <>
       <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1 accent-brand" /> Allow non-essential analytics (off unless you say so).</label>
-      <p className="text-[12.5px] text-ink-3">By joining you accept the <Link href="/promises" className="underline">terms{terms ? ` (version ${terms.version})` : ""}</Link>. The version and the moment are recorded.</p>
+      <p className="text-[12.5px] text-ink-3">By joining you accept the <Link href="/promises" className="underline">terms{terms ? (terms.version.includes("draft") ? " (a draft while a lawyer reviews it)" : ` (version ${terms.version})`) : ""}</Link>. The version and the moment are recorded.</p>
     </>
   );
   // from a colleague's invitation: say who asked, to which company and as what, and ask for no company of their own (design/22 A9)

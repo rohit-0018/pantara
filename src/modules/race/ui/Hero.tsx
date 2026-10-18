@@ -59,7 +59,7 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
       <p className="text-[13.5px] -mt-2" style={{ color: "var(--color-oink-2)" }}><b className="text-oink">{board.name}:</b> {board.gloss}</p>
       {me && !me.optedIn && (
         <div className="flex items-center gap-3 flex-wrap rounded-[20px] px-5 py-4" style={{ background: "var(--color-brand-deep2)" }}>
-          <span className="text-[14px] min-w-0 flex-1">You are not on the boards. Joining shows your confirmed work here; nothing else is read.</span>
+          <span className="text-[14px] min-w-0 basis-full sm:basis-0 sm:flex-1">You are not on the boards. Joining shows your confirmed work here; nothing else is read.</span>
           {canAct.ok ? <ActForm action={optInAction} submit="Join the boards" tone="brand" className="[&>div]:mt-0"><span /></ActForm> : <Why why={canAct.why} />}
         </div>
       )}

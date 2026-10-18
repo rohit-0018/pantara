@@ -25,19 +25,20 @@ export default async function Credential({ params }: { params: Promise<{ token: 
     <div className="grid gap-5 pt-2 max-w-[640px] mx-auto">
       <Room tone={c.status === "valid" ? "paper" : "soft"}>
         <Meta>Pantara credential · <Pill>{c.status === "valid" ? "valid" : c.status.replace("-", " ")}</Pill></Meta>
-        <Display className="mt-1">{c.name}</Display>
-        <Lead className="mt-2">Issued {fmtDate(c.issuedAt)}{c.expiresAt && <> · valid until {fmtDate(c.expiresAt)}</>} · checked just now against the live record.</Lead>
+        <Display className="mt-2">{c.name}</Display>
+        <Lead className="mt-3">Issued {fmtDate(c.issuedAt)}{c.expiresAt && <> · valid until {fmtDate(c.expiresAt)}</>} · checked just now against the live record.</Lead>
         {c.status !== "valid" && <p className="mt-4 text-[14px] font-semibold">This credential is {c.status.replace("-", " ")}, so its facts are no longer shown here.</p>}
-        <dl className="mt-5 grid gap-3 text-[14px]">
+        {/* each fact its own card with the figure at one size, and air before the footer (26 V-35) */}
+        <dl className="mt-6 grid sm:grid-cols-2 gap-3 text-[14px]">
           {credentialLines(c).map((l) => (
-            <div key={l.label}>
-              <dt className="text-ink-3 text-[12px] uppercase tracking-wide">{l.label}</dt>
-              <dd className={l.label === "Score" ? "font-display font-[800] text-[32px]" : ""}>{l.value}</dd>
+            <div key={l.label} className="rounded-[16px] bg-sunk px-4 py-3.5 grid gap-1 content-start">
+              <dt className="text-ink-3 text-[11.5px] uppercase tracking-[0.08em] font-semibold">{l.label}</dt>
+              <dd className={/^\d/.test(String(l.value)) ? "font-display font-[800] text-[26px] leading-none" : "font-semibold text-[15px]"}>{l.value}</dd>
               <dd className="text-[12.5px] text-ink-2">{l.source}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-5 text-[12.5px] text-ink-3">{CREDENTIAL_FOOT} <Link className="underline" href={`/record/${c.handle}`}>Open the public record</Link>.</p>
+        <p className="mt-7 pt-4 border-t border-line text-[12.5px] text-ink-3">{CREDENTIAL_FOOT} <Link className="underline" href={`/record/${c.handle}`}>Open the public record</Link>.</p>
         <p className="mt-3 text-[13px]"><a className="font-semibold underline" href={`/c/${token}/file`} download>Download as a file (PDF)</a> <span className="text-ink-3">· it names this link, which checks it</span></p>
       </Room>
     </div>

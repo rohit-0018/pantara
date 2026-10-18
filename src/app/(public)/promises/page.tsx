@@ -30,7 +30,9 @@ export default async function Promises() {
   return (
     <div className="grid gap-6 pt-2 max-w-[760px] mx-auto">
       <Room>
-        <Meta>Terms · version {terms.version}{terms.version.includes("draft") && " · awaiting counsel"}</Meta>
+        <Meta>Terms · version {terms.version}</Meta>
+        {/* a draft on purpose until counsel signs off (DEVIATIONS 2026-10-14); said plainly, not as "awaiting counsel" (26 V-36) */}
+        {terms.version.includes("draft") && <p className="mt-3 rounded-[14px] bg-delivered-room text-delivered-deep px-4 py-3 text-[13.5px] font-semibold">This is a draft while a lawyer reviews it. When the final terms are published, you are asked to accept them before you act again.</p>}
         {status?.accepted && <Lead className="mt-2">You accepted version {status.accepted.version} on {fmtDate(status.accepted.at, actor?.settings)}.</Lead>}
         {status && !status.accepted && status.current && !status.mustReaccept && <Lead className="mt-2">You have not accepted version {status.current.version} yet.</Lead>}
         {status && status.current && (status.mustReaccept || !status.accepted) && (

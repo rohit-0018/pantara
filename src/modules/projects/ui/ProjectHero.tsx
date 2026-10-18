@@ -25,8 +25,8 @@ export function ProjectHero({ p }: { p: ProjectView }) {
       </div>
       <div className="grid sm:grid-cols-3 gap-6">
         <Fig value={sums(p.totals.cost)} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}{p.unseen > 0 && ` you can see (${p.unseen} not visible to you)`}</span>} />
-        <Fig value={sums(p.totals.committed)} label="Committed (accepted or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
-        <Fig value={sums(p.totals.remaining)} label="Remaining (not yet confirmed)" size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={sums(p.totals.committed)} label="Of it, committed (taken or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={sums(p.totals.remaining)} label="Of it, still to be confirmed" sub={<span className="text-oink-2">committed jobs count here until both sides tick them</span>} size={26} className="[&>span:first-child]:whitespace-normal" />
       </div>
       {p.jobs.length > 0 && (
         <div className="grid gap-2.5">

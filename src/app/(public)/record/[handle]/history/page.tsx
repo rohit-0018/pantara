@@ -26,7 +26,7 @@ export default async function History({ params }: { params: Promise<{ handle: st
   const trend = [...h].reverse().map((x) => x.score);
   const parts = r.score?.components ? scoreParts(r.score.components, r.company.kind).parts : [];
   return (
-    <div className="grid gap-8 pt-2 max-w-[880px] min-w-0">
+    <div className="grid gap-8 pt-2 min-w-0">{/* full width like the record it belongs to (26 V-34) */}
       <PRoom tone="hue" hue={RECORD_HUE} className="grid gap-6 md:grid-cols-[1fr_auto] items-center">
         <div className="grid gap-3 min-w-0">
           <Label>What moved the score</Label>

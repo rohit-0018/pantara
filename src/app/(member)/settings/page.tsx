@@ -86,7 +86,7 @@ export default async function Settings() {
             <Field label="Date format"><Select name="dateFormat" defaultValue={me.date_format}>{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           </ActForm>
         </Well>
-        <Well label={<>Email · {me.email}{me.email_pending && <> · changing to {me.email_pending}</>}</>}>
+        <Well label={<>Email · <span className="normal-case tracking-normal">{me.email}{me.email_pending && <> · changing to {me.email_pending}</>}</span></>}>{/* an address is never uppercased (26 V-41) */}
           {me.email_pending ? (
             <div className="grid gap-3">
               <ActForm action={A.confirmEmailAction} submit="Confirm new address" tone="dark" className="grid gap-3 max-w-[320px]"><Field label="Code sent to the new address"><Input name="code" inputMode="numeric" maxLength={6} /></Field></ActForm>
@@ -97,7 +97,7 @@ export default async function Settings() {
               </div>
             </div>
           ) : (
-            <ActForm action={A.emailAction} submit="Change email" tone="quiet" className="grid md:grid-cols-2 gap-3">
+            <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3">
               <Field label="New email"><Input name="email" type="email" /></Field>
               <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
             </ActForm>
