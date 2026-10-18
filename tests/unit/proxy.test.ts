@@ -31,8 +31,9 @@ describe("an address that is no page (26 V-19)", () => {
   });
 
   it("every route folder in src/app is public or private, so no real page is ever treated as unknown", () => {
+    const top = readdirSync("src/app", { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[(_]|^fonts$/.test(d.name)).map((d) => d.name);
     const dirs = ["(member)", "(operator)", "(public)"].flatMap((g) => readdirSync(`src/app/${g}`, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name));
-    for (const d of [...dirs, "api", "f"]) expect(isPublic(`/${d}`) || isPrivate(`/${d}`) || isPublic(`/${d}/x`), d).toBe(true);
+    for (const d of [...dirs, ...top]) expect(isPublic(`/${d}`) || isPrivate(`/${d}`) || isPublic(`/${d}/x`), d).toBe(true);
   });
 });
 
