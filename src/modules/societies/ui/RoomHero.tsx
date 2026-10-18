@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { PRoom, Label, Fig, Chip, compact } from "@/ui/proto";
-import { ButtonLink } from "@/ui/prim";
+import { ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
@@ -23,7 +23,7 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
             <Chip hue={{ solid: h.solid, room: "var(--color-surface)", deep: h.deep }}><DoorMark kind={s.door_kind} ink={h.deep} />door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</Chip>
             <span className="text-[13px]">{s.door_description}</span>
           </div>
-          <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">{s.name}</h1>
+          <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">{s.name}{s.demo && <DemoMark />}</h1>
           <p className="text-[15px] leading-[1.45]">{s.purpose}</p>
           {s.owner && <div className="flex gap-2.5 items-center"><Label tone={h.deep}>Run by</Label><Seat name={s.owner.name} ring={h.solid} ink={h.deep} size={24} /><Link href={`/record/${s.owner.handle}`} className="text-[13px] font-semibold hover:underline">{s.owner.name}</Link></div>}
           {s.me && (

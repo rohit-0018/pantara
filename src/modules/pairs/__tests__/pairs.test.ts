@@ -4,6 +4,7 @@ import { pair } from "../queries";
 import { openTo } from "../acts/access";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
+import { isPublic } from "@/core/public-routes";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 
@@ -44,5 +45,18 @@ describe("the pair page opened to others", () => {
       expect(out.waiting.some((w) => w.what.includes("fund"))).toBe(false);
       expect(out.waiting.find((w) => w.code === funded.code)).toMatchObject({ what: "under way", waitsOnMe: false, waitsOnThem: false });
     }
+  });
+
+  it("a page both sides open to anyone reads signed out; one side short of that keeps a stranger out (25 T-15)", async () => {
+    // @spec §Two companies together L425
+    const a = await company("Side A"); const b = await company("Side B");
+    expect(isPublic(`/with/${b.co.handle}`)).toBe(true); // the route lets a stranger reach the page; the page decides
+    expect(await pair(a.co.id, b.co.handle, null)).toBeNull();
+    await openTo({ otherCompanyId: b.co.id, audience: "public" }, { actor: a.actor });
+    expect(await pair(a.co.id, b.co.handle, null)).toBeNull(); // the narrower choice wins
+    await openTo({ otherCompanyId: a.co.id, audience: "members" }, { actor: b.actor });
+    expect(await pair(a.co.id, b.co.handle, null)).toBeNull();
+    await openTo({ otherCompanyId: a.co.id, audience: "public" }, { actor: b.actor });
+    expect(await pair(a.co.id, b.co.handle, null)).toMatchObject({ access: "public", party: false });
   });
 });

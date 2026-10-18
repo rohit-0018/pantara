@@ -89,7 +89,10 @@ export const changeRole = defineAct({
       throw e;
     }
     await emit({ name: "member.role_changed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id, from: m.role, to: input.role } });
-    return did(`Role changed to ${input.role}.`);
+    // a clear result, naming who and what the role now lets them do (25 T-27)
+    const who = m.person_id === actor.personId ? "You are" : `${(await tx.selectFrom("persons").select(["name", "email"]).where("id", "=", m.person_id).executeTakeFirst().then((p) => p?.name ?? p?.email)) ?? "They"} is`;
+    const can = ({ owner: "can do anything on the account", manager: "can post, accept and message, not change who is on the account", viewer: "can read, not post, accept or message" } as Record<string, string>)[input.role] ?? "";
+    return did(`Role changed: ${who} ${input.role === "owner" ? "an" : "a"} ${input.role} now, and ${can}.`, { href: "/settings#people" });
   },
 });
 
@@ -109,7 +112,7 @@ export const removeMember = defineAct({
     }
     await revokeCompanySessions(tx, m.person_id, actor.companyId!, "removed from the company");
     await emit({ name: "member.removed", subjectType: "company", subjectId: actor.companyId!, data: { personId: m.person_id } });
-    return did("Removed. Their access to this company ended now; their other companies are untouched.");
+    return did("Removed. Their access to this company ended now; their other companies are untouched.", { href: "/settings#people" });
   },
 });
 

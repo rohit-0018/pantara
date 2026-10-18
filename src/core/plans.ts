@@ -15,7 +15,17 @@ export async function planFor(q: Kysely<DB>, companyId: string): Promise<Plan> {
   return { code: r.code, name: r.name, monthlyMinor: BigInt(r.monthly_minor), currency: r.currency, creditsMonthly: r.credits_monthly, caps: { ...DEFAULT_CAPS, ...(r.caps as Partial<Caps>) }, features: { ...DEFAULT_FEATURES, ...(r.features as Partial<Features>) } };
 }
 
-export type Adding = { n: number; say: (a: { plan: string; max: number; current: number; fit: number }) => string };
+export type Adding = { n: number; say: (a: { plan: string; max: number; current: number; fit: number; bigger: string }) => string };
+
+/** The cheapest plan that lifts a cap past `max`, by name ("move to Operator"): no plan is called Premium, that is the page (25 T-6). */
+export async function biggerPlan(q: Kysely<DB>, cap: keyof Caps, max: number): Promise<string> {
+  const rows = await q.selectFrom("plans").select(["name", "caps"]).orderBy("monthly_minor").execute();
+  const up = rows.find((r) => Number((r.caps as Partial<Caps>)[cap] ?? DEFAULT_CAPS[cap]) > max);
+  return up ? up.name : "a bigger plan";
+}
+
+/** The sentence a full cap says, before a form is filled in as after it is sent (25 T-6). */
+export const capSays = (plan: string, max: number, what: string, current: number, bigger: string) => `${plan} allows ${max} ${what}; you have ${current}. Close one, or move to ${bigger} on Plans.`;
 
 /** Refuse with the cap and the plan named (design/06 §20 tests). `adding` checks room for several at once (a Studio plan, a scan's
  *  picks) before any is written, and says how many it needs and how many fit. Sentences carry no paths: the page links Premium. */
@@ -23,14 +33,15 @@ export async function underCap(q: Kysely<DB>, companyId: string, cap: keyof Caps
   const plan = await planFor(q, companyId);
   const max = plan.caps[cap];
   if (current + (adding?.n ?? 1) <= max) return;
-  if (adding) throw new Refused(adding.say({ plan: plan.name, max, current, fit: Math.max(0, max - current) }), "cap");
-  throw new Refused(`${plan.name} allows ${max} ${what}; you have ${current}. Close one, or move to a bigger plan (Premium).`, "cap");
+  const bigger = await biggerPlan(q, cap, max);
+  if (adding) throw new Refused(adding.say({ plan: plan.name, max, current, fit: Math.max(0, max - current), bigger }), "cap");
+  throw new Refused(capSays(plan.name, max, what, current, bigger), "cap");
 }
 
-/** "This plan posts 7 jobs; Standard allows 10 open at once and you have 8 open, so 2 fit. Post fewer rows, close some, or move to a bigger plan (Premium)." */
+/** "This plan posts 7 jobs; Standard allows 10 open at once and you have 8 open, so 2 fit. Post fewer rows, close some, or move to Operator on Plans." */
 export const openJobsNeeded = (lead: string, n: number, fewer: string): Adding => ({
   n,
-  say: ({ plan, max, current, fit }) => `${lead} ${n} job${n === 1 ? "" : "s"}; ${plan} allows ${max} open at once and you have ${current} open, so ${fit === 0 ? "none fit" : fit === 1 ? "1 fits" : `${fit} fit`}. ${fewer}, close some, or move to a bigger plan (Premium).`,
+  say: ({ plan, max, current, fit, bigger }) => `${lead} ${n} job${n === 1 ? "" : "s"}; ${plan} allows ${max} open at once and you have ${current} open, so ${fit === 0 ? "none fit" : fit === 1 ? "1 fits" : `${fit} fit`}. ${fewer}, close some, or move to ${bigger} on Plans.`,
 });
 
 /** How many jobs a company has open now: what the open-jobs cap counts. */

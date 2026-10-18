@@ -13,7 +13,7 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
   .leftJoin(db().selectFrom("jobs").select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state"]).where(visibleTo(viewer)).as("j"), (jn) => jn.onRef("j.id", "=", "p.job_id")).leftJoin("posts as q", "q.id", "p.quote_of_id").leftJoin("companies as qc", "qc.id", "q.company_id")
   // the delivered badge counts counter-signed work only, never an operator-decided dispute (0024)
   .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).groupBy("holder_company_id").as("d"), (jn) => jn.onRef("d.holder_company_id", "=", "c.id"))
-  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", "p.reply_count", "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", "p.demo",
+  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", "p.reply_count", "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
     "c.name as company_name", "c.handle as company_handle", "c.score as company_score", "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
     "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle"]);
 

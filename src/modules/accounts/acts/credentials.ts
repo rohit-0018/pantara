@@ -1,4 +1,4 @@
-// accounts.changePassword / changeEmail / confirmEmailChange / enable2fa / confirm2fa / disable2fa
+// accounts.changePassword / changeEmail / confirmEmailChange / enable2fa / confirm2fa / disable2fa / regenerateRecoveryCodes
 // SPEC §Account · 8 (change email, re-verify), §Settings · 2 (password, second factor), U2 (recovery codes)
 import "../mail";
 import { z } from "zod";
@@ -141,14 +141,37 @@ export const confirm2fa = defineAct({
     if (!p.totp_secret_enc) throw new Refused("Press \"Turn on a second factor\" first, then enter the six digits.", "no-setup");
     const totp = new TOTP({ secret: decrypt(p.totp_secret_enc), digits: 6, period: 30 });
     if (totp.validate({ token: input.code, window: 1 }) === null) throw new Refused("That code is not right. Check the time on your device.", "wrong-code");
-    const codes = Array.from({ length: 10 }, () => randomBytes(5).toString("hex"));
-    await tx.deleteFrom("recovery_codes").where("person_id", "=", actor.personId).execute();
-    await tx.insertInto("recovery_codes").values(codes.map((c) => ({ person_id: actor.personId, code_hash: sha256(c) }))).execute();
+    const codes = await freshCodes(tx, actor.personId);
     await tx.updateTable("persons").set({ totp_enabled_at: new Date() }).where("id", "=", actor.personId).execute();
     const ev = await emit({ name: "2fa.enabled", subjectType: "person", subjectId: actor.personId });
     // a security notice, always mailed, so an owner whose session was taken hears of it (24 A-6)
     await notify(tx, { personId: actor.personId, category: "security", kind: "security.2fa_enabled", title: "A second factor was turned on for your Pantara account", body: "Signing in now needs a code from an authenticator. If that was not you, reset your password and reach support right away.", href: "/settings#security", eventId: ev.id });
-    return did("Second factor on. Keep these ten recovery codes somewhere safe; they are shown once.", { shows: { recoveryCodes: codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`) } });
+    return did("Second factor on. Keep these ten recovery codes somewhere safe; they are shown once.", { shows: { recoveryCodes: codes } });
+  },
+});
+
+/** Ten new recovery codes; every earlier one, used or not, stops working. Shown once, stored hashed. */
+async function freshCodes(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string): Promise<string[]> {
+  const codes = Array.from({ length: 10 }, () => randomBytes(5).toString("hex"));
+  await tx.deleteFrom("recovery_codes").where("person_id", "=", personId).execute();
+  await tx.insertInto("recovery_codes").values(codes.map((c) => ({ person_id: personId, code_hash: sha256(c) }))).execute();
+  return codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`);
+}
+
+/** New recovery codes without turning the second factor off and on (25 T-29; SPEC L604): the password first, as for turning it on or off. */
+export const regenerateRecoveryCodes = defineAct({
+  name: "accounts.regenerateRecoveryCodes",
+  input: z.object({ password: z.string().min(1, "Enter your current password.").max(200) }),
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    await checkPassword(tx, actor.personId, input.password);
+    const p = await tx.selectFrom("persons").select("totp_enabled_at").where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    if (!p.totp_enabled_at) throw new Refused("The second factor is off, so there are no recovery codes to renew.", "off");
+    const codes = await freshCodes(tx, actor.personId);
+    const ev = await emit({ name: "recovery_codes.renewed", subjectType: "person", subjectId: actor.personId });
+    await notify(tx, { personId: actor.personId, category: "security", kind: "security.recovery_renewed", title: "New recovery codes were made for your Pantara account", body: "The earlier codes no longer work. If that was not you, reset your password and reach support right away.", href: "/settings#security", eventId: ev.id });
+    return did("Ten new recovery codes. The earlier ones no longer work; these are shown once.", { shows: { recoveryCodes: codes } });
   },
 });
 

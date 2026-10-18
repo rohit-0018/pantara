@@ -1,4 +1,4 @@
-// societies.create / setDoor / apply / decideApplication / vote / removeMember / transferRunning / leave / inviteCompany / declineInvite / post — SPEC §Societies · 2–14, U1–U7
+// societies.create / setDoor / apply / decideApplication / vote / removeMember / readmit / transferRunning / leave / inviteCompany / declineInvite / post — SPEC §Societies · 2–14, U1–U7
 import { sql } from "kysely";
 import { defineAct, did, type ActContext } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -9,7 +9,8 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "../doors";
 import { underCap } from "@/core/plans";
-import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, PostInput, InviteIdInput } from "../schema";
+import { fmtDate } from "@/core/when";
+import { CreateInput, SetDoorInput, SocietyIdInput, DecideInput, VoteInput, MemberInput, RemoveInput, PostInput, InviteIdInput } from "../schema";
 
 const lastOwner = (e: unknown) => (e as { constraint?: string }).constraint === "society_last_owner" || String((e as { message?: string }).message ?? e).includes("at least one owner");
 // a vote door left unset asks for one vote: a new room has one member, and more votes than members could never be reached (walkthrough 22 F, C-8)
@@ -30,7 +31,7 @@ async function runs(tx: Tx, actor: Actor, societyId: string) {
 }
 
 async function admit(tx: Tx, s: { id: string; slug: string; name: string; conversation_id: string | null }, companyId: string, byPersonId: string | null, applicationId: string | null) {
-  await tx.insertInto("society_members").values({ society_id: s.id, company_id: companyId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ left_at: null, joined_at: new Date(), role: "member" })).execute();
+  await tx.insertInto("society_members").values({ society_id: s.id, company_id: companyId }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ left_at: null, joined_at: new Date(), role: "member", removed_at: null, removed_by: null, removed_reason: null })).execute(); // back in: a removal is lifted
   if (applicationId) await tx.updateTable("society_applications").set({ state: "admitted", decided_by: byPersonId, decided_at: new Date() }).where("id", "=", applicationId).execute();
   if (s.conversation_id) await tx.insertInto("conversation_members").values({ conversation_id: s.conversation_id, company_id: companyId }).onConflict((oc) => oc.columns(["conversation_id", "company_id"]).doUpdateSet({ archived: false, left_at: null })).execute();
   await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
@@ -49,7 +50,7 @@ async function refuse(tx: Tx, emit: ActContext<unknown>["emit"], s: { id: string
   const people = await tx.selectFrom("memberships").select("person_id").where("company_id", "=", a.company_id).where("removed_at", "is", null).where("role", "in", ["owner", "manager"]).execute();
   const door = s.door_params as { min?: number } | null;
   const change = ({ score_min: `your score reaches ${door?.min ?? "the bar"}`, field: "your record shows confirmed work in the room's field", invite: "a runner invites you", vote: "a runner invites you or the room changes its door", open: "you ask again" } as Record<string, string>)[s.door_kind] ?? "you ask again";
-  for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: `${reason ? `${reason} ` : ""}You can apply again when ${change}.`, href: `/societies/${s.slug}` });
+  for (const p of people) await notify(tx, { personId: p.person_id, companyId: a.company_id, category: "societies", kind: "society.refused", title: `${s.name} did not admit you`, body: `${reason ? `${reason.trim().replace(/[.!?]+$/, "")}. ` : ""}You can apply again when ${change}.` /* a sentence of its own (25 T-7) */, href: `/societies/${s.slug}` });
 }
 
 export const create = defineAct({
@@ -172,19 +173,38 @@ export const vote = defineAct({
 
 export const removeMember = defineAct({
   name: "societies.removeMember",
-  input: MemberInput,
+  input: RemoveInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const { s } = await runs(tx, actor, input.societyId);
     if (input.companyId === actor.companyId) throw new Refused("Leave the room instead of removing yourself.", "self");
+    // the removal is kept on the seat (who, when, why): the door refuses them until a runner invites or re-admits them (25 T-1)
+    let gone;
     try {
-      await tx.updateTable("society_members").set({ left_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).execute();
+      gone = await tx.updateTable("society_members").set({ left_at: new Date(), removed_at: new Date(), removed_by: actor.personId, removed_reason: input.reason }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).executeTakeFirst();
     } catch (e) { if (lastOwner(e)) throw new Refused("That is the last owner; hand the running of the room over first.", "last-owner"); throw e; }
+    if (!Number(gone.numUpdatedRows)) throw new Refused("That company is not in the room.", "not-member");
     if (s.conversation_id) await tx.updateTable("conversation_members").set({ left_at: new Date() }).where("conversation_id", "=", s.conversation_id).where("company_id", "=", input.companyId).execute();
+    await tx.updateTable("society_invites").set({ state: "withdrawn", decided_by: actor.personId, decided_at: new Date() }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("state", "=", "sent").execute(); // an old invitation is not a way back
     await tx.updateTable("societies").set((eb) => ({ member_count: eb.selectFrom("society_members").select((x) => x.fn.countAll<number>().as("n")).where("society_id", "=", s.id).where("left_at", "is", null) })).where("id", "=", s.id).execute();
-    await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, removed: true, reason: input.reason ?? null } });
-    await tell(tx, input.companyId, { kind: "society.removed", title: `You were removed from ${s.name}`, body: input.reason ? `The reason given: ${input.reason}` : "No reason was given.", href: `/societies/${s.slug}` });
-    return did("Removed; they are told.", { href: `/societies/${s.slug}` });
+    await emit({ name: "society.left", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, removed: true, reason: input.reason } });
+    await tell(tx, input.companyId, { kind: "society.removed", title: `You were removed from ${s.name}`, body: `The reason given: ${input.reason.replace(/[.!?]+$/, "")}. You stay out until a runner invites you back.`, href: `/societies/${s.slug}` });
+    return did("Removed; they are told the reason, and they stay out until a runner lets them back in.", { href: `/societies/${s.slug}` });
+  },
+});
+
+/** A runner lets a removed company back in (25 T-1): it is a member again at once, and told. */
+export const readmit = defineAct({
+  name: "societies.readmit",
+  input: MemberInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const { s } = await runs(tx, actor, input.societyId);
+    const seat = await tx.selectFrom("society_members").select(["removed_at"]).where("society_id", "=", s.id).where("company_id", "=", input.companyId).executeTakeFirst();
+    if (!seat?.removed_at) throw new Refused("That company was not removed from this room; it can apply at the door.", "not-removed");
+    await admit(tx, s, input.companyId, actor.personId, null);
+    await emit({ name: "society.admitted", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, by: actor.personId, readmitted: true } });
+    return did(`Let back in. They are a member again and are told; removed on ${fmtDate(seat.removed_at)}.`, { href: `/societies/${s.slug}` });
   },
 });
 
@@ -270,11 +290,18 @@ export const post = defineAct({
     if (!s?.conversation_id) throw new Refused("No such room.", "not-found");
     const member = await tx.selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
     if (!member) throw new Refused("Only members post inside the room.", "not-member");
+    // a reply answers a live post in this same room; a reply to a reply goes under the post it answers, one level deep (25 T-3)
+    let replyTo: string | null = null;
+    if (input.replyTo) {
+      const parent = await tx.selectFrom("messages").select(["id", "reply_to", "deleted_at"]).where("id", "=", input.replyTo).where("conversation_id", "=", s.conversation_id).executeTakeFirst();
+      if (!parent || parent.deleted_at) throw new Refused("That post is not in the room any more.", "no-parent");
+      replyTo = parent.reply_to ?? parent.id;
+    }
     const id = uuidv7();
-    await tx.insertInto("messages").values({ id, conversation_id: s.conversation_id, company_id: actor.companyId!, person_id: actor.personId, body: input.body }).execute();
+    await tx.insertInto("messages").values({ id, conversation_id: s.conversation_id, company_id: actor.companyId!, person_id: actor.personId, body: input.body, reply_to: replyTo }).execute();
     await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", s.conversation_id).execute();
     await tx.updateTable("conversation_members").set({ archived: false }).where("conversation_id", "=", s.conversation_id).where("company_id", "<>", actor.companyId!).where("archived", "=", true).where("left_at", "is", null).execute(); // out of the archive, as any new message
-    await emit({ name: "society.posted", subjectType: "society", subjectId: s.id, data: { messageId: id } });
-    return did("Posted to the room.", { href: `/societies/${s.slug}#room` });
+    await emit({ name: "society.posted", subjectType: "society", subjectId: s.id, data: { messageId: id, replyTo } });
+    return did(replyTo ? "Replied in the room." : "Posted to the room.", { href: `/societies/${s.slug}#room`, shows: { messageId: id } });
   },
 });

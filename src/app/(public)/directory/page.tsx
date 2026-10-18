@@ -28,7 +28,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const actor = await viewer();
   const pageNo = Math.max(1, num(sp.page) ?? 1);
   const [{ rows, more }, fields, listed, posted] = await Promise.all([
-    companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo === "1", deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
+    companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo !== "0", /* shown and marked, as the market shows its demo jobs (25 T-20) */ deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
     actor?.companyId ? shortlistOf(actor.companyId, actor) : [],
     actor?.companyId ? postedBy(actor.companyId) : [],
@@ -86,8 +86,9 @@ export default async function Directory({ searchParams }: { searchParams: Promis
       </PRoom>
       <div className="flex items-baseline justify-between gap-3 flex-wrap text-[13px]">
         <span>{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{more && " shown, more follow"}{filtered && <> · <Link href="/directory" className="underline">clear every filter</Link></>}</span>
-        {/* demo rows stay out of the directory unless asked (SPEC §Platform · 2): one link shows them, marked */}
-        <Link href={href("demo", "1")} className="underline">{sp.demo === "1" ? "Hide demo companies" : "Show demo companies"}</Link>
+        {/* demo companies are listed and marked, as the market lists its demo jobs, so a company met on the Wire or in a room can be found
+            (SPEC §Platform L577, 25 T-20); one link hides them */}
+        <Link href={href("demo", "0")} className="underline">{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
       </div>
       {rows.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory" } : { label: "Be the first", href: "/join" }} />

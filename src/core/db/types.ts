@@ -624,6 +624,7 @@ export interface Messages {
   held_reason: string | null;
   id: string;
   person_id: string;
+  reply_to: string | null;
   search: Generated<string | null>;
   state: Generated<string>;
 }
@@ -1067,6 +1068,9 @@ export interface SocietyMembers {
   company_id: string;
   joined_at: Generated<Timestamp>;
   left_at: Timestamp | null;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  removed_reason: string | null;
   role: Generated<string>;
   society_id: string;
 }

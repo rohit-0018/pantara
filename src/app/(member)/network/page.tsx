@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { reach, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
+import { reach, reachDepth, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
 import { networkEdges, capabilityOfNetwork, platformLines, layoutMap, concentration } from "@/modules/network/network-queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -38,9 +38,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const handle = sp.path ? handleOf(sp.path) : ""; // "@sol-okafor" as people copy it from a record, or a pasted /record/ address (25 T-12)
   const target = handle ? await companyByHandle(handle) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
+  const depth = await reachDepth(actor.companyId); // the plan says how far reach goes, and the page says the same (25 T-25)
   const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
     networkEdges(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
-    reach(actor.companyId), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
+    reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
     capabilityOfNetwork(actor.companyId), platformLines(),
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
@@ -132,7 +133,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       )}
 
       <section id="reach" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start scroll-mt-20">
-        <Distance byHop={byHop} intros={intros} />
+        <Distance byHop={byHop} intros={intros} depth={depth} />
         <Capability rows={able} gaps={holes} />
         <Spread c={spread} />
       </section>

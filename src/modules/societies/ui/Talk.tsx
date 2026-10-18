@@ -8,6 +8,19 @@ import type { SocietyRoom } from "../society-queries";
 import { Seat } from "./door";
 
 type Gate = { ok: true } | { ok: false; why: string };
+type Post = Omit<SocietyRoom["room"][number], "replies">;
+
+function Said({ m, s, tz, small = false }: { m: Post; s: SocietyRoom; tz: Fmt; small?: boolean }) {
+  return (
+    <div className="grid grid-cols-[26px_minmax(0,1fr)] gap-3">
+      <Seat name={m.company_name} ring={s.hue.solid} ink={s.hue.deep} size={small ? 20 : 24} />
+      <div className="grid gap-1 min-w-0">
+        <span className="flex gap-2 items-baseline flex-wrap text-[13px]"><b>{m.company_name}</b>{m.person_name && <span className="text-ink-2">{m.person_name}</span>}<span className="text-[11.5px] text-ink-3">{fmtDateTime(m.created_at, tz)}</span></span>
+        <p className={`${small ? "text-[14px]" : "text-[15px]"} leading-[1.55] whitespace-pre-wrap`}>{m.body}</p>
+      </div>
+    </div>
+  );
+}
 
 export function Talk({ s, gate, tz }: { s: SocietyRoom; gate: Gate; tz: Fmt }) {
   return (
@@ -18,12 +31,14 @@ export function Talk({ s, gate, tz }: { s: SocietyRoom; gate: Gate; tz: Fmt }) {
           <div className="rounded-[20px] bg-surface overflow-hidden">
             {s.room.length === 0 ? <p className="text-[13px] text-ink-2 p-6">Nothing posted yet.</p> : (
               <div className="grid gap-6 p-6">{s.room.map((m) => (
-                <div key={m.id} className="grid grid-cols-[26px_minmax(0,1fr)] gap-3">
-                  <Seat name={m.company_name} ring={s.hue.solid} ink={s.hue.deep} size={24} />
-                  <div className="grid gap-1 min-w-0">
-                    <span className="flex gap-2 items-baseline flex-wrap text-[13px]"><b>{m.company_name}</b>{m.person_name && <span className="text-ink-2">{m.person_name}</span>}<span className="text-[11.5px] text-ink-3">{fmtDateTime(m.created_at, tz)}</span></span>
-                    <p className="text-[15px] leading-[1.55] whitespace-pre-wrap">{m.body}</p>
-                  </div>
+                <div key={m.id} className="grid gap-3">
+                  <Said m={m} s={s} tz={tz} />
+                  {/* replies under the post they answer, and a Reply box for each post (25 T-3) */}
+                  {m.replies.length > 0 && <div className="grid gap-3 pl-[38px]" style={{ boxShadow: "inset 2px 0 0 var(--color-line)" }}>{m.replies.map((r) => <div key={r.id} className="pl-3"><Said m={r} s={s} tz={tz} small /></div>)}</div>}
+                  <details className="pl-[38px] [&>summary::-webkit-details-marker]:hidden">
+                    <summary className="cursor-pointer list-none w-fit text-[12.5px] font-semibold text-ink-2 hover:underline">Reply{m.replies.length ? ` · ${m.replies.length}` : ""}</summary>
+                    <ActForm gate={gate} action={A.roomPostAction} submit="Reply" tone="line" follow={false} className="mt-2 grid gap-2 [&>div]:mt-0"><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="replyTo" value={m.id} /><Textarea name="body" aria-label={`Reply to ${m.company_name}`} placeholder="Your reply" rows={2} required maxLength={4000} /></ActForm>
+                  </details>
                 </div>
               ))}</div>
             )}

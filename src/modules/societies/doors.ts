@@ -2,7 +2,7 @@
 import type { Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 
-export type DoorVerdict = { clears: boolean; says: string; wouldPass: string; auto: boolean; gauge?: { value: number; needs: number } };
+export type DoorVerdict = { clears: boolean; says: string; wouldPass: string; auto: boolean; gauge?: { value: number; needs: number }; /** a runner removed this company (25 T-1) */ removed?: boolean };
 export type Params = Record<string, unknown>;
 type Evaluator = (q: Kysely<DB>, companyId: string, societyId: string, params: Params) => Promise<DoorVerdict>;
 
@@ -33,7 +33,20 @@ const evaluators: Record<string, Evaluator> = {
 
 export function registerDoor(kind: string, e: Evaluator) { evaluators[kind] = e; }
 
+/** A company a runner removed stays out until a runner lets it back in: an invitation (or a re-admit) is the only way past the door, whatever
+ *  kind it is (SPEC §Societies L315; 25 T-1: an open or score door let a removed company straight back in). */
+async function removedFrom(q: Kysely<DB>, companyId: string, societyId: string): Promise<DoorVerdict | null> {
+  const seat = await q.selectFrom("society_members").select(["removed_at", "removed_reason"]).where("society_id", "=", societyId).where("company_id", "=", companyId).where("left_at", "is not", null).where("removed_at", "is not", null).executeTakeFirst();
+  if (!seat) return null;
+  const inv = await q.selectFrom("society_invites").select("id").where("society_id", "=", societyId).where("company_id", "=", companyId).where("state", "=", "sent").executeTakeFirst();
+  if (inv) return null; // a runner invited them back: the door judges them as anybody else
+  const why = seat.removed_reason ? `: ${seat.removed_reason.replace(/[.!?\s]+$/, "")}` : "";
+  return { clears: false, auto: false, removed: true, says: `A runner removed you from this room${why}.`, wouldPass: "Only a runner can let you back in: ask one of them for an invitation." };
+}
+
 export async function evaluateDoor(q: Kysely<DB>, kind: string, companyId: string, societyId: string, params: Params): Promise<DoorVerdict> {
+  const out = await removedFrom(q, companyId, societyId);
+  if (out) return out;
   const e = evaluators[kind];
   if (!e) return { clears: false, auto: false, says: `Nobody has written an evaluator for a "${kind}" door.`, wouldPass: "An operator registers the evaluator; the door is saved." };
   return e(q, companyId, societyId, params);

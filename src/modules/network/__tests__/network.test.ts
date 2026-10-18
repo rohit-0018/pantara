@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "@/core/db/client";
-import { edgesFor, reach, shortestPath, gaps, availableNow } from "../queries";
+import { edgesFor, reach, reachDepth, shortestPath, gaps, availableNow } from "../queries";
+import { reachSays } from "../ui/Readings";
 import { askIntroduction, setAvailability } from "../acts/network";
 import { handleOf } from "../schema";
 import { pair } from "@/modules/pairs/queries";
@@ -164,5 +165,19 @@ describe("the network", () => {
     expect(handleOf("  @@Sol-Okafor ")).toBe("sol-okafor");
     expect(handleOf("https://pantara.app/record/kestrel-audits?tab=history")).toBe("kestrel-audits");
     expect(handleOf("harbor-mint")).toBe("harbor-mint");
+  });
+
+  it("reach goes as far as the plan says: Standard two steps, Operator three, and the page says the same (25 T-25)", async () => {
+    // @spec SCOPE §08.1 Premium (network reach by plan)
+    await fields();
+    const [a, b, c, d] = await Promise.all(["Chain A", "Chain B", "Chain C", "Chain D"].map((n) => company(n)));
+    await job(a!, b!); await job(b!, c!); await job(c!, d!); // a line of confirmed open work: A–B–C–D
+    expect(await reachDepth(a!.co.id)).toBe(2);
+    expect((await reach(a!.co.id, await reachDepth(a!.co.id))).map((x) => [x.name, x.hops])).toEqual([["Chain B", 1], ["Chain C", 2]]);
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", a!.co.id).execute();
+    expect(await reachDepth(a!.co.id)).toBe(3);
+    expect((await reach(a!.co.id, 3)).map((x) => x.hops)).toEqual([1, 2, 3]);
+    expect(reachSays(2)).toContain("up to two steps out");
+    expect(reachSays(3)).toContain("up to three steps out");
   });
 });

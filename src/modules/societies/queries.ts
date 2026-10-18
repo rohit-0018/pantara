@@ -3,6 +3,7 @@ import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { evaluateDoor } from "./doors";
+import { planFor, biggerPlan, capSays } from "@/core/plans";
 import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
 
 export const SOCIETY_PAGE = 200;
@@ -12,21 +13,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function societies(viewer: Actor | null, page: { after?: string; limit?: number } = {}) {
   const limit = Math.max(1, Math.min(page.limit ?? SOCIETY_PAGE, SOCIETY_PAGE));
   let q = db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id")
-    .select(["s.id", "s.slug", "s.name", "s.purpose", "s.door_kind", "s.door_params", "s.member_count", "s.created_at", "s.demo", "d.description as door_description", "o.name as owner_name"]).orderBy("s.member_count", "desc").orderBy("s.name").orderBy("s.id");
+    .select(["s.id", "s.slug", "s.name", "s.purpose", "s.door_kind", "s.door_params", "s.member_count", "s.created_at", sql<boolean>`s.demo or o.demo`.as("demo") /* a demo company's room is a demonstration (25 T-20) */, "d.description as door_description", "o.name as owner_name"]).orderBy("s.member_count", "desc").orderBy("s.name").orderBy("s.id");
   if (page.after && UUID.test(page.after)) { const after = page.after; q = q.where(sql<boolean>`exists (select 1 from societies c where c.id = ${after}::uuid and (s.member_count < c.member_count or (s.member_count = c.member_count and (s.name > c.name or (s.name = c.name and s.id > c.id)))))`); }
   const got = await q.limit(limit + 1).execute();
   const rows = got.slice(0, limit);
   const mine = viewer?.companyId ? new Set((await db().selectFrom("society_members").select("society_id").where("company_id", "=", viewer.companyId).where("left_at", "is", null).execute()).map((m) => m.society_id)) : new Set<string>();
+  // an application already in a room's queue is said on its card, as on the room's page, not offered again (25 T-2)
+  const waiting = viewer?.companyId && rows.length ? new Set((await db().selectFrom("society_applications").select("society_id").where("company_id", "=", viewer.companyId).where("state", "=", "waiting").where("society_id", "in", rows.map((r) => r.id)).execute()).map((a) => a.society_id)) : new Set<string>();
   const out = [];
   for (const s of rows) {
     const verdict = viewer?.companyId && !mine.has(s.id) ? await evaluateDoor(db(), s.door_kind, viewer.companyId, s.id, s.door_params as Record<string, unknown>) : null;
-    out.push({ ...s, member: mine.has(s.id), verdict });
+    out.push({ ...s, member: mine.has(s.id), waiting: waiting.has(s.id), verdict });
   }
   return { rows: out, next: got.length > limit ? rows[rows.length - 1]!.id : null };
 }
 
 export async function societyBySlug(slug: string, viewer: Actor | null) {
-  const s = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").selectAll("s").select("d.description as door_description").where("s.slug", "=", slug).executeTakeFirst();
+  const s = await db().selectFrom("societies as s").innerJoin("door_kinds as d", "d.kind", "s.door_kind").innerJoin("companies as o", "o.id", "s.owner_company_id").selectAll("s").select(["d.description as door_description", sql<boolean>`s.demo or o.demo`.as("demo")]).where("s.slug", "=", slug).executeTakeFirst();
   if (!s) return null;
   const me = viewer?.companyId ? await db().selectFrom("society_members").select("role").where("society_id", "=", s.id).where("company_id", "=", viewer.companyId).where("left_at", "is", null).executeTakeFirst() : null;
   const runner = me?.role === "owner" || me?.role === "admin";
@@ -44,14 +47,21 @@ export async function societyBySlug(slug: string, viewer: Actor | null) {
   // the room's messages are readable only by members (SPEC · 10, U4)
   // a company that has left the room is spoken of as such, its people unnamed (24 E-15)
   const stillIn = sql<boolean>`exists (select 1 from conversation_members cm where cm.conversation_id = m.conversation_id and cm.company_id = m.company_id and cm.left_at is null)`;
+  // companies a runner removed, for the runners: each can be let back in (25 T-1)
+  const removed = runner ? await db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id")
+    .select(["m.company_id", "m.removed_at", "m.removed_reason", "c.name", "c.handle"]).where("m.society_id", "=", s.id).where("m.left_at", "is not", null).where("m.removed_at", "is not", null).orderBy("m.removed_at", "desc").limit(50).execute() : [];
   const room = me && s.conversation_id ? await db().selectFrom("messages as m").innerJoin("companies as c", "c.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id")
-    .select(["m.id", "m.body", "m.created_at", sql<string>`case when ${stillIn} then c.name else 'A company that left' end`.as("company_name"), sql<string | null>`case when ${stillIn} then c.handle end`.as("handle"), sql<string | null>`case when ${stillIn} then p.name end`.as("person_name")]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
+    .select(["m.id", "m.body", "m.created_at", "m.reply_to", sql<string>`case when ${stillIn} then c.name else 'A company that left' end`.as("company_name"), sql<string | null>`case when ${stillIn} then c.handle end`.as("handle"), sql<string | null>`case when ${stillIn} then p.name end`.as("person_name")]).where("m.conversation_id", "=", s.conversation_id).where("m.deleted_at", "is", null).orderBy("m.created_at", "desc").limit(100).execute() : [];
   // jobs scoped to the room, for members only (SPEC · 11, U5)
   const jobs = me ? await db().selectFrom("jobs as j").innerJoin("companies as c", "c.id", "j.company_id").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.state", "j.deadline", "c.name as poster_name", "f.name as field_name", "f.hue_room", "f.hue_deep"]).where("j.society_id", "=", s.id).where("j.visibility", "=", "society").where("j.direct", "=", false) /* an offer to one member is not the room's */.where("j.state", "in", ["open", "accepted", "delivered"]).orderBy("j.posted_at", "desc").limit(50).execute() : [];
   const produced = await produced_(s.id, viewer);
   // each company's score follows its own audience, the same rule as its record (SPEC §How a record looks · 5)
   const scored = async <T extends { company_id: string; score: number | null }>(rows: T[]) => { const r = await redactForViewer(db(), viewer, rows.map((x) => ({ id: x.company_id, score: x.score }))); return rows.map((x, i) => ({ ...x, score: r[i]!.score })); };
-  return { ...s, me: me?.role ?? null, runner, members: await scored(members), verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: room.reverse(), jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 1) };
+  // replies sit under the post they answer, oldest first (25 T-3); a reply whose post is gone or out of the window stands on its own
+  const posts = room.reverse();
+  const ids = new Set(posts.map((m) => m.id));
+  const threads = posts.filter((m) => !m.reply_to || !ids.has(m.reply_to)).map((m) => ({ ...m, replies: posts.filter((r) => r.reply_to === m.id) }));
+  return { ...s, me: me?.role ?? null, runner, members: await scored(members), removed, verdict, myApplication, queue: (await scored(queue)).map((q) => ({ ...q, yes: Number(q.yes ?? 0), n: Number(q.n ?? 0) })), room: threads, jobs: jobs.map((j) => ({ ...j, price: BigInt(j.price) })), produced, threshold: Number((s.door_params as { threshold?: number }).threshold ?? 1) };
 }
 
 /** What the room has actually produced: confirmed work by its members (SPEC · 13, U7), counting only the jobs this viewer may see and no demo
@@ -82,4 +92,11 @@ export async function societyInvitesFor(companyId: string) {
     .select(["i.id", "i.created_at", "s.slug", "s.name", "s.purpose", "p.name as invited_by"]).where("i.company_id", "=", companyId).where("i.state", "=", "sent")
     // already applied: it is in their queue now, not an invitation to answer
     .where(sql<boolean>`not exists (select 1 from society_applications a where a.society_id = i.society_id and a.company_id = i.company_id and a.state = 'waiting')`).orderBy("i.created_at", "desc").execute();
+}
+
+/** Whether the company may open another room under its plan; when not, the same sentence the act refuses with, said before the form (25 T-6). */
+export async function roomCap(companyId: string): Promise<string | null> {
+  const [plan, mine] = await Promise.all([planFor(db(), companyId), db().selectFrom("societies").select((eb) => eb.fn.countAll<number>().as("n")).where("owner_company_id", "=", companyId).executeTakeFirstOrThrow()]);
+  const n = Number(mine.n);
+  return n < plan.caps.rooms ? null : capSays(plan.name, plan.caps.rooms, "rooms you run", n, await biggerPlan(db(), "rooms", plan.caps.rooms));
 }

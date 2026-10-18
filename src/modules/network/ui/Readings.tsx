@@ -30,16 +30,21 @@ export function Capability({ rows, gaps }: { rows: Awaited<ReturnType<typeof cap
   );
 }
 
-export function Distance({ byHop, intros }: { byHop: number[]; intros: { id: string; handle: string; name: string; viaName: string | null }[] }) {
+const STEPS = ["one step", "two steps", "three steps"];
+/** "up to two steps out": the plan's reach, said as the plan table says it (25 T-25). */
+export const reachSays = (depth: number) => `Counted over real jobs only, up to ${STEPS[Math.min(3, Math.max(1, depth)) - 1]} out, as your plan reaches. A vouch is not a step.`;
+
+export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros: { id: string; handle: string; name: string; viaName: string | null }[]; /** the plan's reach_depth */ depth?: number }) {
+  const rows = [
+    { label: "worked with you", value: byHop[0] ?? 0, hue: "var(--color-d-it)" },
+    { label: "one introduction away", value: byHop[1] ?? 0, hue: "var(--color-d-fe)" },
+    { label: "two introductions away", value: byHop[2] ?? 0, hue: "var(--color-d-tk)" },
+  ].slice(0, depth);
   return (
     <div className={panel}>
       <Label>Reach, by distance</Label>
-      <StackBar height={14} parts={[
-        { label: "worked with you", value: byHop[0] ?? 0, hue: "var(--color-d-it)" },
-        { label: "one introduction away", value: byHop[1] ?? 0, hue: "var(--color-d-fe)" },
-        { label: "two introductions away", value: byHop[2] ?? 0, hue: "var(--color-d-tk)" },
-      ]} />
-      <span className="text-[12.5px] text-ink-3">Counted over real jobs only, up to three steps out. A vouch is not a step.</span>
+      <StackBar height={14} parts={rows} />
+      <span className="text-[12.5px] text-ink-3">{reachSays(depth)}{depth < 3 && <> <Link href="/premium" className="underline">A bigger plan reaches a step further.</Link></>}</span>
       {intros.length === 0 ? <p className="text-[13px] text-ink-3">Nobody beyond your first degree yet.</p> : (
         <div className="grid gap-2">
           <Label>Who would have to make it</Label>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf } from "@/modules/accounts/queries";
+import { sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PRoom, H, Chip, Label } from "@/ui/proto";
@@ -110,7 +110,7 @@ export default async function Settings() {
           <Field label="Current password"><Input name="current" type="password" autoComplete="current-password" /></Field>
           <Field label="New password" hint="At least 12 characters. Every other device is signed out."><Input name="next" type="password" minLength={12} autoComplete="new-password" /></Field>
         </ActForm>
-        <Well><TwoFactor enabled={!!me.totp_enabled_at} /></Well>
+        <Well><TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? await recoveryCodesLeft(actor.personId) : 0} /></Well>
       </SettingsRoom>
 
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">

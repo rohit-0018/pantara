@@ -43,8 +43,8 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
         {s.member && <Link href={`/societies/${s.slug}`} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">Open the room →</Link>}
         {!s.member && (
           <div className="rounded-[14px] bg-surface p-3 grid gap-1.5 text-[12.5px] text-ink">
-            {s.verdict ? <>
-              <span className="font-semibold">{s.verdict.clears ? (s.verdict.auto ? "You clear the door" : "You may apply") : "You do not clear the door yet"}</span>
+            {s.waiting ? <span className="font-semibold">Your application is in the queue; the room decides.</span> /* said here as on the room's page (25 T-2) */ : s.verdict ? <>
+              <span className="font-semibold">{s.verdict.clears ? (s.verdict.auto ? "You clear the door" : "You may apply") : s.verdict.removed ? "A runner removed you" : "You do not clear the door yet"}</span>
               {s.verdict.gauge && <span className="text-ink-2">needs {s.verdict.gauge.needs}, you have {s.verdict.gauge.value}</span>}
               {!s.verdict.clears && <span className="text-ink-2">{s.verdict.wouldPass}</span>}
               {s.verdict.clears && <ActForm gate={gate} action={applyAction} submit={s.verdict.auto ? "Join" : "Apply"} tone="dark" follow={false} className="[&>div]:mt-1"><input type="hidden" name="societyId" value={s.id} /></ActForm>}

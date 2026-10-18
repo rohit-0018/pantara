@@ -5,6 +5,7 @@ import { feed, postWithReplies, followsOf } from "../queries";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
 import { wireExtras } from "../wire-queries";
 import { requestsFor } from "@/modules/messages/queries";
+import { wireOffersOn } from "@/modules/jobs/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co") {
@@ -41,6 +42,10 @@ describe("the feed", () => {
     expect(t.replies.map((x) => x.body)).toEqual(["Nice.", "Agreed, replying to the reply."]);
     expect((await feed({ kind: "all" }, null)).map((p) => p.id)).not.toContain(root.postId); // ... but the top list hides it
     expect(await like({ postId: root.postId }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-found" });
+    // a removed post takes no new replies, neither on it nor under one of its replies (25 T-9)
+    expect(await reply({ parentId: root.postId, body: "Late reply." }, { actor: b.actor })).toMatchObject({ ok: false, code: "removed" });
+    expect(await reply({ parentId: r1.postId, body: "Under a reply." }, { actor: b.actor })).toMatchObject({ ok: false, code: "removed" });
+    expect((await postWithReplies(root.postId, null))!.replies.length).toBe(2);
   });
 
   it("an offer on a job post reaches the poster as a request; topics narrow the feed; a report enters the queue; posting is rate-limited", async () => {
@@ -63,6 +68,8 @@ describe("the feed", () => {
     expect((await offer({ postId: jp.postId, body: "We can, by Friday." }, { actor: b.actor })).ok).toBe(true);
     expect(await offer({ postId: jp.postId, body: "Again" }, { actor: b.actor })).toMatchObject({ ok: false, code: "already" });
     expect((await requestsFor(a.co.id))[0]).toMatchObject({ kind: "offer", subject_id: j.jobId, body: "We can, by Friday.", from_name: "B" });
+    expect((await wireOffersOn(j.jobId, a.co.id)).map((o) => o.name)).toEqual(["B"]); // the job page names the offer waiting (25 T-10)
+    expect(await wireOffersOn(j.jobId, b.co.id)).toEqual([]);
     const fe = shows(await post({ body: "Front-end only.", fieldId: "FE" }, { actor: b.actor }));
     expect((await feed({ kind: "topic", topic: "indexers" }, null)).map((p) => p.id)).toEqual([jp.postId]);
     expect((await feed({ kind: "field", fieldId: "FE" }, null)).map((p) => p.id)).toEqual([fe.postId]);
@@ -117,5 +124,16 @@ describe("the feed", () => {
     expect(await post({ body: "a colleague tries" }, { actor: asColleague })).toMatchObject({ ok: false, code: "rate-limited" });
     expect(await reply({ parentId: crypto.randomUUID(), body: "a reply too" }, { actor: asColleague })).toMatchObject({ ok: false, code: "rate-limited" });
     expect((await post({ body: "another company is free" }, { actor: (await company("B")).actor })).ok).toBe(true);
+  });
+
+  it("a post by a demo company carries the demonstration mark on the Wire and on its page, as the record does (25 T-20)", async () => {
+    // @spec §Platform L577
+    const real = await company("Real"); const fake = await company("Fake");
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", fake.co.id).execute();
+    const rp = shows(await post({ body: "A real post." }, { actor: real.actor })); const fp = shows(await post({ body: "A demo post." }, { actor: fake.actor }));
+    const list = await feed({ kind: "all" }, real.actor);
+    expect(list.find((p) => p.id === rp.postId)!.demo).toBe(false);
+    expect(list.find((p) => p.id === fp.postId)!.demo).toBe(true);
+    expect((await postWithReplies(fp.postId, real.actor))!.demo).toBe(true);
   });
 });

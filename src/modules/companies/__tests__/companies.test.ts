@@ -76,6 +76,7 @@ describe("people inside a company", () => {
     expect(demoteSelf.ok).toBe(false);
     const up = await changeRole({ personId: colleague.id, role: "manager" }, { actor: ownerActor });
     expect(up.ok).toBe(true);
+    expect(up.says).toMatch(/^Role changed: .+ is a manager now, and can post, accept and message/); // names who and what it lets them do (25 T-27)
     const rm = await removeMember({ personId: colleague.id }, { actor: ownerActor });
     expect(rm.ok).toBe(true);
     // that company only (SPEC §People · U4): the device acting as it moves to their other company instead of being signed out

@@ -10,4 +10,7 @@ export const DecideInput = z.object({ applicationId: z.string().uuid(), decision
 export const InviteIdInput = z.object({ inviteId: z.string().uuid() });
 export const VoteInput = z.object({ applicationId: z.string().uuid(), vote: z.boolean() });
 export const MemberInput = z.object({ societyId: z.string().uuid(), companyId: z.string().uuid(), reason: z.string().trim().max(1000).optional() });
-export const PostInput = z.object({ societyId: z.string().uuid(), body: z.string().trim().min(1).max(4000) });
+// removing a member is lasting and says why: the company is told the reason and the door keeps it out until a runner lets it back (25 T-1)
+export const RemoveInput = z.object({ societyId: z.string().uuid(), companyId: z.string().uuid(), reason: z.string().trim().min(3, "Write why they are removed; they are told the reason.").max(1000) });
+// a post may answer another post in the room (25 T-3)
+export const PostInput = z.object({ societyId: z.string().uuid(), body: z.string().trim().min(1).max(4000), replyTo: z.string().uuid().optional() });

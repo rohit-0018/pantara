@@ -70,6 +70,21 @@ export async function creditBalance(tx: Tx, companyId: string): Promise<number> 
   return r.rows[0]?.bal ?? 0;
 }
 
+/** A company moving down to a plan with a smaller monthly grant gives back what this month granted above it, never more than it still holds:
+ *  Operator's 2000 spent down to 1998, then back on Standard, leaves 358 of 360, not "1998 of 360" (25 T-24). The month's grants are summed
+ *  from the ledger (the base grant and any upgrade top-up); the same lock as the top-up, so a model call cannot interleave. */
+export async function settleCreditsToPlan(tx: Tx, companyId: string, planCode: string): Promise<number> {
+  await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);
+  const month = new Date().toISOString().slice(0, 7);
+  const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", planCode).executeTakeFirstOrThrow();
+  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", companyId).where((eb) => eb.or([eb("reason", "like", `grant:${month}%`), eb("reason", "like", `settle:${month}%`)])).executeTakeFirstOrThrow();
+  const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
+  const bal = sum.rows[0]?.bal ?? 0;
+  const back = Math.min(Math.max(0, Number(grants.n) - plan.credits_monthly), Math.max(0, bal));
+  if (back > 0) await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: -back, balance_after: bal - back, reason: `settle:${month}:${planCode}` }).execute();
+  return bal - back;
+}
+
 /** What a company has to spend this month, read-only: the ledger plus the grant the first metered call will write. */
 export async function creditsAvailable(q: Tx | Db, companyId: string): Promise<number> {
   const month = new Date().toISOString().slice(0, 7);

@@ -41,8 +41,36 @@ describe("premium", () => {
     expect(after.plan.code).toBe("operator");
     expect((await post(body(), { actor: await actorFor(me.p.id, me.co.id, "owner") })).ok).toBe(true); // the cap lifted on the next act, no cache
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.changed");
-    expect((await cancel({ subscriptionId }, { actor: me.actor })).ok).toBe(true);
+    // cancelling keeps the paid month: the plan runs to the end of its period, then Standard, with Standard's credits (25 T-24)
+    const cancelled = await cancel({ subscriptionId }, { actor: me.actor });
+    expect(cancelled.ok).toBe(true);
+    expect(cancelled.says).toMatch(/^Cancelled\. You keep Operator until .+, the end of the month you paid for; then you are on Standard/);
+    expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
+    expect(await cancel({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "already-cancelled" });
+    await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: -2, balance_after: 1998, reason: "spend:test" }).execute(); // two questions asked on Operator
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1998);
+    await db().updateTable("subscriptions").set({ period_end: new Date(Date.now() - 1000) }).where("id", "=", subscriptionId).execute();
+    await enqueue("premium.expire"); await runOnce(10_000, "test");
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
+    expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("cancelled"); // ended as asked, not owed
+    const after2 = await premiumOf(me.co.id);
+    expect(after2.credits).toBe(358); // 360 less the two spent, never "1998 of 360"
+    expect(after2.credits).toBeLessThanOrEqual(after2.plan.creditsMonthly);
+  });
+
+  it("choosing Standard mid-month is a cancel: the paid month runs out first; a second upgrade the same month tops the credits up again (25 T-24)", async () => {
+    const me = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
+    const first = (shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string }).subscriptionId;
+    shows(await activateSubscription({ subscriptionId: first, reference: "BANK-A" }, { actor: op }));
+    const back = await subscribe({ plan: "standard" }, { actor: me.actor });
+    expect(back.says).toContain("You keep Operator until");
+    expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
+    await db().updateTable("subscriptions").set({ period_end: new Date(Date.now() - 1000) }).where("id", "=", first).execute();
+    await enqueue("premium.expire"); await runOnce(10_000, "test");
+    expect(await premiumOf(me.co.id)).toMatchObject({ plan: { code: "standard" }, credits: 360 });
+    const second = (shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string }).subscriptionId;
+    shows(await activateSubscription({ subscriptionId: second, reference: "BANK-B" }, { actor: op }));
+    expect(await creditsAvailable(db(), me.co.id)).toBe(2000);
   });
 
   it("a Stripe checkout for a plan activates it through the webhook; a period that ends unpaid goes past due and the company is back on Standard", async () => {
@@ -60,6 +88,7 @@ describe("premium", () => {
     await enqueue("premium.expire"); await runOnce(10_000, "test");
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
     expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("past_due");
+    expect(await creditsAvailable(db(), me.co.id)).toBeLessThanOrEqual(360); // back on Standard's grant (25 T-24)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.expired");
   });
   it("the operator sets a plan's caps, price and fee; a company on it feels the new cap on its next act; a member cannot", async () => {

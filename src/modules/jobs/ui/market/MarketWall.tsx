@@ -50,7 +50,7 @@ export function MarketCard({ j, solids, typical, actor, tz, facts }: { j: Row; s
     <JobCard code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j, solids) }} price={j.price} currency={j.currency}
       deadline={j.deadline} from={j.posted_at} note={j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"} href={`/jobs/${j.code}`}
       by={<>{j.poster_name}{j.poster_score !== null && <span className="font-normal text-ink-3"> · score {j.poster_score}</span>}</>} byHref={`/record/${j.poster_handle}`}
-      tags={<>{looks > 0 && <span>· {looks} {looks === 1 ? "company" : "companies"} looked</span>}{j.demo && <Demo />}</>}
+      tags={<>{looks > 0 && <span>· {looks} {looks === 1 ? "company" : "companies"} looked</span>}{j.visibility === "society" && <span className="font-semibold" title="Posted to a room: only its members see it; it is not on the open market">· room members only</span>}{j.demo && <Demo />}</>}
       action={<MarketMoves job={{ ...j, holder_company_id: j.holder_company_id, company_id: j.poster_company_id }} actor={actor} saved={facts.saved.has(j.id)} needsCheck={facts.identityOnly.has(j.id)} blocked={facts.blocked.has(j.id)} />}>
       {brief && <p className="text-[13.5px] leading-[1.45] text-ink-2 line-clamp-3">{brief}</p>}
       {line && <p className="text-[12px] text-ink-3">{line}</p>}

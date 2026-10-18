@@ -15,6 +15,7 @@ export const PUBLIC_ROUTES = [
   "/market",
   "/record/",
   "/c/",
+  "/with/", // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
   "/f/",
   "/api/health",

@@ -11,13 +11,15 @@ import { verifyEmail, resendCode, correctEmail } from "../acts/verify";
 import { requestReset, resetPassword } from "../acts/reset";
 import { endSession, endOtherSessions, switchCompany } from "../acts/sessions";
 import { updateSettings, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "../acts/settings";
-import { socialLinksOf } from "../queries";
-import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa } from "../acts/credentials";
+import { socialLinksOf, recoveryCodesLeft } from "../queries";
+import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "../acts/credentials";
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { DEAD_INVITE } from "@/modules/companies/invites";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { accept } from "@/modules/jobs/acts/accept";
-import { actorForToken } from "@/core/session";
+import { actorForToken, secondCookieOptions, SECOND_COOKIE } from "@/core/session";
+import { readFileSync } from "node:fs";
+import { join as joinPath } from "node:path";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
 import { actorFor, makePerson, makeCompany, outbox, lastCodeFor, shows } from "../../../../tests/setup/helpers";
@@ -431,6 +433,31 @@ describe("credentials", () => {
     const ticket3 = (again3.ok && again3.shows && "ticket" in again3.shows && again3.shows.ticket)!;
     const reused = await signInWithRecovery({ ticket: ticket3, recoveryCode: codes[0]!, device }, { actor: null });
     expect(reused.ok).toBe(false);
+    // how many codes are left, and ten new ones behind the password; the old ones stop working (25 T-29)
+    expect(await recoveryCodesLeft(a.personId)).toBe(9);
+    expect(await regenerateRecoveryCodes({ password: "not-the-password-at-all" }, { actor: verified })).toMatchObject({ ok: false, code: "wrong-password" });
+    const renewed = await regenerateRecoveryCodes({ password: PW }, { actor: verified });
+    expect(renewed.ok).toBe(true);
+    const fresh = (renewed.ok ? (renewed.shows as { recoveryCodes: string[] }).recoveryCodes : []);
+    expect(fresh).toHaveLength(10); expect(fresh.some((c) => codes.includes(c))).toBe(false);
+    expect(await recoveryCodesLeft(a.personId)).toBe(10);
+    const again4 = await signIn({ email: a.email, password: PW, device }, { actor: null });
+    const ticket4 = (again4.ok && again4.shows && "ticket" in again4.shows && again4.shows.ticket)!;
+    expect((await signInWithRecovery({ ticket: ticket4, recoveryCode: codes[1]!, device }, { actor: null })).ok).toBe(false); // an old, unused code is dead
+    expect((await signInWithRecovery({ ticket: ticket4, recoveryCode: fresh[0]!, device }, { actor: null })).ok).toBe(true);
+    expect(await db().selectFrom("notifications").select("id").where("person_id", "=", a.personId).where("kind", "=", "security.recovery_renewed").execute()).toHaveLength(1);
+  });
+
+  it("the sign-in ticket between the password and the second factor rides in a short httpOnly cookie for /enter, never the address (25 T-28)", () => {
+    // @spec §Security L555
+    expect(SECOND_COOKIE).toBe("pantara.second");
+    expect(secondCookieOptions()).toMatchObject({ httpOnly: true, path: "/enter", maxAge: 300, sameSite: "lax" });
+    const root = process.cwd();
+    const action = readFileSync(joinPath(root, "src/app/_actions/auth.ts"), "utf8");
+    expect(action).not.toMatch(/[?&]ticket=/);
+    expect(action).toContain("setSecondTicket(s.ticket)");
+    const page = readFileSync(joinPath(root, "src/app/(public)/enter/second/page.tsx"), "utf8");
+    expect(page).not.toMatch(/name="ticket"|sp\.ticket/);
   });
 
   it("a wrong second-factor or recovery code with one pooled connection neither hangs the site nor loses the miss (24 L-1)", async () => {
