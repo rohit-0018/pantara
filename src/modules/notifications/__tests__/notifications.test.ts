@@ -94,7 +94,7 @@ describe("notifications", () => {
     await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: me.id, company_id: co.id, role: "manager" }).execute();
     const actor = await actorFor(me.id);
     expect((await setPref({ category: "money", product: true, email: "digest" }, { actor })).ok).toBe(true);
-    await tx((t) => notify(t, { personId: me.id, companyId: co.id, category: "money", kind: "hold.funded", title: "£4,000 held", href: "/money" }));
+    const forCo = await tx((t) => notify(t, { personId: me.id, companyId: co.id, category: "money", kind: "hold.funded", title: "£4,000 held", href: "/money" }));
     await tx((t) => notify(t, { personId: me.id, category: "security", kind: "s", title: "Mine", href: "/settings" }));
     expect((await inbox(me.id)).map((n) => n.title).sort()).toEqual(["Mine", "£4,000 held"]);
     await db().updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", me.id).where("company_id", "=", co.id).execute();
@@ -106,6 +106,9 @@ describe("notifications", () => {
     await runOnce(10_000, "test");
     expect((await outbox(me.email)).filter((m) => m.template === "digest").length).toBe(0);
     expect((await outbox(me.email)).length).toBe(before);
+    // its /n/<id> link is dead too: refused as not found (the route answers 404) and the notice stays unread (27 R-7)
+    expect(await read({ id: forCo }, { actor: await actorFor(me.id) })).toMatchObject({ ok: false, code: "not-found", says: "That notice is no longer available." });
+    expect((await db().selectFrom("notifications").select("read_at").where("id", "=", forCo).executeTakeFirstOrThrow()).read_at).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@ import { CATEGORIES } from "./schema";
 
 /** A notice sent on behalf of a company is listed only while the person is still a member of it: a removed member no longer reads
  *  that company's message bodies, offers and money notices (24 E-2). Personal notices (no company) always stay. */
-const stillMember = sql<boolean>`(notifications.company_id is null or exists (select 1 from memberships m where m.person_id = notifications.person_id and m.company_id = notifications.company_id and m.removed_at is null))`;
+export const stillMember = sql<boolean>`(notifications.company_id is null or exists (select 1 from memberships m where m.person_id = notifications.person_id and m.company_id = notifications.company_id and m.removed_at is null))`;
 
 export async function inbox(personId: string, opts: { before?: Date; limit?: number; category?: string } = {}) {
   // the company a notice is for, named on its row (26 N-2)
