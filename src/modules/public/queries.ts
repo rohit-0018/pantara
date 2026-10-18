@@ -4,6 +4,7 @@ import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { db } from "@/core/db/client";
 import { likeTerm } from "@/core/text";
+import { marketWhere } from "@/modules/jobs/queries";
 
 export async function fieldCatalogue() {
   return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
@@ -19,6 +20,14 @@ export async function directory(opts: { q?: string; field?: string; demo?: boole
   if (opts.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(opts.q)}%`), eb("c.trade", "ilike", `%${likeTerm(opts.q)}%`), eb("c.location", "ilike", `%${likeTerm(opts.q)}%`)]));
   if (opts.field) q = q.where(sql<boolean>`exists (select 1 from company_fields f where f.company_id = c.id and f.field_id = ${opts.field})`);
   return redactForViewer(db(), viewer, await q.execute());
+}
+
+/** Open jobs a stranger may read, for the sitemap (P5-8): the market's own signed-out rule (public, not direct, takeable), never demo,
+ *  from a poster that is active and not demo. */
+export async function sitemapJobs() {
+  return db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(["jobs.code", "jobs.updated_at"])
+    .where(marketWhere({}, null)).where("jobs.demo", "=", false).where("poster.state", "=", "active").where("poster.demo", "=", false)
+    .orderBy("jobs.updated_at", "desc").limit(5000).execute();
 }
 
 export async function sitemapCompanies() {

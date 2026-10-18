@@ -14,18 +14,19 @@ import { workHref, type WorkParams } from "@/modules/jobs/ui/work/href";
 import { Band, Empty } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
-import { readParams, fieldCode, dayEdge } from "@/core/params";
+import { readParams, fieldCode, dayEdge, num } from "@/core/params";
 
 export const metadata = { title: "My Work" };
 
-export default async function Work({ searchParams }: { searchParams: Promise<WorkParams> }) {
-  const read = await readParams(searchParams);
-  const sp = { ...read, field: fieldCode(read.field) };
+export default async function Work({ searchParams }: { searchParams: Promise<WorkParams & { page?: string }> }) {
+  const { page: rawPage, ...read } = await readParams(searchParams);
+  const sp: WorkParams = { ...read, field: fieldCode(read.field) }; // a chip or side switch starts again from the first page
+  const pageNo = Math.max(1, Math.floor(num(rawPage) ?? 1));
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/work");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
   const [b, fields] = await Promise.all([
-    workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") }, { side: sp.side, band: sp.band }),
+    workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") }, { side: sp.side, band: sp.band, page: pageNo }),
     fieldCatalogue(),
   ]);
   const filtered = !!(sp.state || sp.field || sp.with || sp.from || sp.to);
@@ -52,6 +53,14 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
             </Band>
           ))}
         </>
+      )}
+      {/* the list pages by deadline, so nothing past the first page drops silently; the export carries every row (P2-15) */}
+      {(b.more || b.page > 1) && (
+        <nav className="flex gap-3 flex-wrap items-baseline justify-center text-[13.5px]" aria-label="Pages">
+          <span className="text-ink-2">Jobs {(b.page - 1) * b.pageSize + 1}–{(b.page - 1) * b.pageSize + b.heldCount + b.issuedCount}, soonest deadline first{b.more && " · narrow by state, field, company or dates, or"}</span>
+          {b.page > 1 && <Link href={`${workHref(sp)}${workHref(sp).includes("?") ? "&" : "?"}page=${b.page - 1}`} className="underline font-semibold">← Earlier page</Link>}
+          {b.more && <Link href={`${workHref(sp)}${workHref(sp).includes("?") ? "&" : "?"}page=${b.page + 1}`} className="underline font-semibold">Next {b.pageSize} jobs →</Link>}
+        </nav>
       )}
       <Closing s={b.standing} />
     </div>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
-import { companies, shortlistOf, suppliersFor } from "../queries";
+import { companies, companiesPage, shortlistOf, suppliersFor } from "../queries";
 import { shortlist, unshortlist } from "../acts/shortlist";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -129,5 +129,18 @@ describe("the directory", () => {
     expect(s.map((x) => x.name).filter((n) => n.startsWith("Sup "))).toEqual(["Sup Public", "Sup Hidden"]); // the hidden 90 does not outrank a visible 40
     expect(s.find((x) => x.name === "Sup Hidden")!.score).toBeNull();
     expect((await suppliersFor(j.jobId, 10, third.actor)).find((x) => x.name === "Sup Hidden")!.score).toBe(90); // its counterparty sees it
+  });
+
+  it("the directory pages: every company past the first page is reached by browsing, none twice (P2-8)", async () => {
+    // @spec §Finding a company · 1
+    const tag = `page${Date.now().toString(36)}`;
+    for (let i = 0; i < 5; i++) await company(`${tag} ${i}`);
+    const seen: string[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const p = await companiesPage({ q: tag, sort: "name", limit: 2, page }, null);
+      seen.push(...p.rows.map((r) => r.name));
+      expect(p.more).toBe(page < 3);
+    }
+    expect(seen).toEqual([0, 1, 2, 3, 4].map((i) => `${tag} ${i}`));
   });
 });

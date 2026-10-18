@@ -2,7 +2,7 @@
 import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
-import { db } from "@/core/db/client";
+import { db, type Tx } from "@/core/db/client";
 
 export type EdgeFilters = { field?: string; from?: Date; to?: Date; minPrice?: bigint };
 
@@ -30,36 +30,65 @@ export async function edgesFor(companyId: string, f: EdgeFilters = {}, viewer: A
 
 // the same lines the map draws: an accepted job connects two companies (SPEC §The network · 2), so reach and paths walk them too
 const LINE = sql`state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null`;
-const EDGES = sql`select company_id as a, holder_company_id as b from jobs where ${LINE} union select holder_company_id as a, company_id as b from jobs where ${LINE}`;
 
-/** Who is reachable within `depth` hops (≤ 3), with the hop count; bounded to 500 rows (SPEC · 3, U2). */
-export async function reach(companyId: string, depth = 3) {
-  const d = Math.min(3, Math.max(1, depth));
-  const r = await sql<{ id: string; handle: string; name: string; hops: number; via: string | null }>`
-    with recursive e as (${EDGES}),
-    walk(id, hops, via, path) as (
-      select e.b, 1, null::uuid, array[${companyId}::uuid, e.b] from e where e.a = ${companyId}::uuid
-      union all
-      select e.b, w.hops + 1, w.id, w.path || e.b from walk w join e on e.a = w.id where w.hops < ${d} and not (e.b = any(w.path))
-    ),
-    best as (select id, min(hops) as hops from walk where id <> ${companyId}::uuid group by id)
-    select c.id, c.handle, c.name, best.hops, (select via from walk where walk.id = best.id and walk.hops = best.hops limit 1) as via
-    from best join companies c on c.id = best.id order by best.hops, c.name limit 500`.execute(db());
-  return r.rows.map((x) => ({ ...x, hops: Number(x.hops) }));
+/** The walk's bounds (P3-4): a breadth-first search with one visited set, so each company is met once however dense the graph; a frontier
+ *  past FRONTIER is cut, the whole walk stops at VISITED, and every hop's query runs under a local statement_timeout. */
+export const WALK = { FRONTIER: 2000, VISITED: 10_000, TIMEOUT_MS: 2000 } as const;
+
+/** Companies one line away from any of `frontier` and not yet seen, each with one company it was reached from. */
+async function nextHop(t: Tx, frontier: string[], seen: string[], cap: number) {
+  const r = await sql<{ id: string; via: string }>`
+    select distinct on (x.b) x.b as id, x.a as via from (
+      select company_id as a, holder_company_id as b from jobs where ${LINE} and company_id = any(${frontier}::uuid[])
+      union all select holder_company_id as a, company_id as b from jobs where ${LINE} and holder_company_id = any(${frontier}::uuid[])
+    ) x where not (x.b = any(${seen}::uuid[])) order by x.b, x.a limit ${cap}`.execute(t);
+  return r.rows;
 }
 
-/** Shortest path between two companies over real jobs, up to 6 hops, or null (SPEC · 4, U3). */
+/** Runs a walk in one read transaction with a local statement_timeout; a walk the clock stops keeps what it found so far, it never runs on. */
+async function bounded(walk: (t: Tx) => Promise<void>) {
+  try {
+    await db().transaction().execute(async (t) => { await sql`set local statement_timeout = ${sql.lit(`${WALK.TIMEOUT_MS}ms`)}`.execute(t); await walk(t); });
+  } catch (e) {
+    if ((e as { code?: string }).code !== "57014") throw e; // query_canceled: the bound did its job
+  }
+}
+
+/** Who is reachable within `depth` hops (≤ 3), with the hop count and one company it is reached through; bounded to 500 rows (SPEC · 3, U2). */
+export async function reach(companyId: string, depth = 3) {
+  const d = Math.min(3, Math.max(1, depth));
+  const found = new Map<string, { hops: number; via: string | null }>();
+  await bounded(async (t) => {
+    let frontier = [companyId];
+    for (let hops = 1; hops <= d && frontier.length && found.size < WALK.VISITED; hops++) {
+      const next = await nextHop(t, frontier, [companyId, ...found.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - found.size));
+      for (const n of next) found.set(n.id, { hops, via: hops === 1 ? null : n.via });
+      frontier = next.map((n) => n.id);
+    }
+  });
+  if (!found.size) return [];
+  const cos = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "in", [...found.keys()]).execute();
+  return cos.map((c) => ({ ...c, ...found.get(c.id)! })).sort((x, y) => x.hops - y.hops || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)).slice(0, 500);
+}
+
+/** Shortest path between two companies over real jobs, up to 6 hops, or null (SPEC · 4, U3). Breadth-first, so the first time the
+ *  target is met is a shortest path; the same bounds as reach. */
 export async function shortestPath(fromId: string, toId: string): Promise<{ id: string; handle: string; name: string }[] | null> {
-  const r = await sql<{ path: string[] }>`
-    with recursive e as (${EDGES}),
-    walk(id, path) as (
-      select e.b, array[${fromId}::uuid, e.b] from e where e.a = ${fromId}::uuid
-      union all
-      select e.b, w.path || e.b from walk w join e on e.a = w.id where array_length(w.path, 1) < 7 and not (e.b = any(w.path)) and w.id <> ${toId}::uuid
-    )
-    select path::text[] as path from walk where id = ${toId}::uuid order by array_length(path, 1) limit 1`.execute(db());
-  const path = r.rows[0]?.path;
-  if (!path) return null;
+  if (fromId === toId) return null;
+  const parent = new Map<string, string>([[fromId, ""]]);
+  let hit = false;
+  await bounded(async (t) => {
+    let frontier = [fromId];
+    for (let hops = 1; hops <= 6 && frontier.length && !hit && parent.size < WALK.VISITED; hops++) {
+      const next = await nextHop(t, frontier, [...parent.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - parent.size));
+      for (const n of next) parent.set(n.id, n.via);
+      hit = parent.has(toId);
+      frontier = next.map((n) => n.id);
+    }
+  });
+  if (!hit) return null;
+  const path: string[] = [];
+  for (let at = toId; at; at = parent.get(at)!) path.unshift(at);
   const cos = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "in", path).execute();
   return path.map((id) => cos.find((c) => c.id === id)!).filter(Boolean);
 }

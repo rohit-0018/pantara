@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { typicalPrice } from "../queries";
-import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { typicalPrice, viewsOf } from "../queries";
+import { consensusDoor, priceBoard } from "../consensus-queries";
+import { saveView } from "../acts/views";
+import { spOfView, statsOfView } from "../view-params";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 describe("typical price", () => {
   it("is the median of settled work in the field and names its sample; under three it says it is thin", async () => {
@@ -30,5 +33,34 @@ describe("typical price", () => {
     const after = await typicalPrice("PR");
     expect(after).toMatchObject({ n: 3, p50: 20000n, p25: 10000n });
     expect(after.sample).not.toContain(decided);
+  });
+});
+
+describe("the Prices view", () => {
+  it("a saved view reopens with its size; field, period and size narrow the board and the door's open count (P4-4, P4-5)", async () => {
+    // @spec §Prices · 460, 464, 472
+    await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
+    const job = async (field: string, price: number, state: "confirmed" | "open", daysAgo = 3) => {
+      const id = uuidv7(); const at = new Date(Date.now() - daysAgo * 86400_000);
+      await db().insertInto("jobs").values({ id, code: `J-${field}${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.id, holder_company_id: state === "open" ? null : b.id, title: "x", field_id: field, price, currency: "GBP", state, posted_at: at, accepted_at: state === "open" ? null : at, confirmed_at: state === "open" ? null : at }).execute();
+    };
+    const base = { board: await priceBoard({ field: "FE" }), door: await consensusDoor({ field: "FE", sizeMin: 100000n }) };
+    await job("FE", 50000, "confirmed"); await job("FE", 200000, "confirmed"); await job("FE", 200000, "confirmed", 200); await job("PR", 200000, "confirmed");
+    await job("FE", 150000, "open"); await job("FE", 5000, "open"); await job("PR", 150000, "open");
+    const n = (b: Awaited<ReturnType<typeof priceBoard>>) => b.grand.n;
+    expect(n(await priceBoard({ field: "FE" })) - n(base.board)).toBe(3);
+    expect((await priceBoard({ field: "FE" })).rows.map((r) => r.id)).toEqual(["FE"]);
+    expect(n(await priceBoard({ field: "FE", sizeMin: 100000n })) - n(base.board)).toBe(2);
+    const month = await priceBoard({ field: "FE", sizeMin: 100000n, days: 30 });
+    expect(month.months.length).toBeLessThanOrEqual(2); // thirty days span at most two calendar months
+    expect(month.grand.n).toBeLessThanOrEqual(n(base.board) + 1); // the one 200 days old falls outside
+    expect((await consensusDoor({ field: "FE", sizeMin: 100000n })).open - base.door.open).toBe(1);
+    // a view keeps its size: stored as sizeMin/sizeMax in minor units, reopened as min/max in major units
+    const actor = await actorFor(p.id, a.id, "owner");
+    shows(await saveView({ name: "Big front end", params: { field: "FE", days: "90", sizeMin: "100000", sizeMax: "250050" } }, { actor }));
+    const v = (await viewsOf(a.id)).find((x) => x.name === "Big front end")!;
+    expect(spOfView(v.params)).toEqual({ field: "FE", days: "90", min: "1000", max: "2500.50" });
+    expect(statsOfView(v.params)).toMatchObject({ field: "FE", days: 90, sizeMin: 100000n, sizeMax: 250050n });
   });
 });

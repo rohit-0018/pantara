@@ -5,7 +5,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { pulse } from "@/modules/jobs/queries";
 import { viewer } from "@/core/session";
 
-export const metadata = { title: "Welcome" };
+export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 export default async function Welcome() {
   const actor = await viewer();

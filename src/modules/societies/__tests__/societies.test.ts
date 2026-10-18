@@ -34,7 +34,7 @@ describe("societies", () => {
     if (!refused.ok) { expect(refused.says).toContain("Your score is 20; the door needs 50"); expect(refused.says).toContain("30 more points"); }
     const gauge = await evaluateDoor(db(), "score_min", low.co.id, room.societyId, { min: 50 });
     expect(gauge.gauge).toEqual({ value: 20, needs: 50 });
-    expect((await societies(low.actor)).find((s) => s.slug === "serious-builders")!.verdict!.clears).toBe(false);
+    expect((await societies(low.actor)).rows.find((s) => s.slug === "serious-builders")!.verdict!.clears).toBe(false);
     expect((await apply({ societyId: room.societyId }, { actor: high.actor })).says).toContain("You are in");
     expect((await societyBySlug("serious-builders", high.actor))!.me).toBe("member");
     expect(await apply({ societyId: room.societyId }, { actor: high.actor })).toMatchObject({ ok: false, code: "already-member" });
@@ -182,5 +182,16 @@ describe("societies", () => {
     expect((await vote({ applicationId: app2.applicationId, vote: false }, { actor: m2.actor })).says).toContain("0 of 1");
     expect((await vote({ applicationId: app2.applicationId, vote: false }, { actor: m3.actor })).says).toContain("refused");
     expect((await db().selectFrom("society_applications").select("state").where("id", "=", app2.applicationId).executeTakeFirstOrThrow()).state).toBe("refused");
+  });
+
+  it("the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)", async () => {
+    // @spec §Societies · 306
+    const tag = `pg${Date.now().toString(36)}`;
+    for (let i = 0; i < 5; i++) shows(await create({ slug: `${tag}-${i}`, name: `${tag} ${i}`, purpose: "A room that exists to be paged through.", door: { kind: "open" } }, { actor: (await company(`Pager ${i}`)).actor })); // the plan caps the rooms one company runs
+    const whole = (await societies(null)).rows.map((s) => s.id);
+    const seen: string[] = []; let after: string | undefined;
+    for (let i = 0; i < 20; i++) { const p = await societies(null, { limit: 2, after }); seen.push(...p.rows.map((s) => s.id)); if (!p.next) break; after = p.next; }
+    expect(seen).toEqual(whole);
+    expect(seen.filter((id, i) => seen.indexOf(id) === i).length).toBe(seen.length);
   });
 });

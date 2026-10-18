@@ -6,7 +6,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { ActForm } from "@/ui/ActForm";
 import { acceptTermsAction } from "@/app/_actions/settings";
 
-export const metadata = { title: "Terms" };
+export const metadata = { title: "Terms", description: "What Pantara promises its members, and the terms every account accepts.", openGraph: { title: "Terms · Pantara", description: "What Pantara promises its members, and the terms every account accepts.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 function Md({ body }: { body: string }) {
   // terms are our own markdown, rendered as plain blocks; no HTML from the DB is trusted

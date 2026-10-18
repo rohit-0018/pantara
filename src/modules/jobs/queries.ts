@@ -1,5 +1,5 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
-import { sql, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
+import { sql, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { trustOf, type Trust } from "@/core/trust";
@@ -84,6 +84,15 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
   };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Lexicographic "after the cursor row" over mixed directions: (k1 beyond c1) or (k1 = c1 and k2 beyond c2) or … Each cursor key is read
+ *  from the cursor's own row by primary key; an unknown cursor reads nulls, so nothing follows it. */
+function afterCursor(keys: [(t: string) => RawBuilder<unknown>, "asc" | "desc"][], cursor: string) {
+  const cur = (k: (t: string) => RawBuilder<unknown>) => sql`(select ${k("c")} from jobs c where c.id = ${cursor}::uuid)`;
+  const ors = keys.map(([k, d], i) => sql.join([...keys.slice(0, i).map(([e]) => sql`${e("jobs")} = ${cur(e)}`), d === "asc" ? sql`${k("jobs")} > ${cur(k)}` : sql`${k("jobs")} < ${cur(k)}`], sql` and `));
+  return sql<boolean>`(${sql.join(ors.map((o) => sql`(${o})`), sql` or `)})`;
+}
+
 /** ONE query serves the market: filters, search, sort, paging, visibility (SPEC §The market · 1–4, 8, U1, U2, U5). */
 export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
@@ -92,29 +101,25 @@ export async function market(params: MarketParams, viewer: Viewer) {
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
+  // each sort is a list of keys over the job row; the cursor row's own keys bound the next page (keyset, P2-7)
+  const ref = (t: string, c: string) => sql.ref(`${t}.${c}`);
+  type Key = [(t: string) => RawBuilder<unknown>, "asc" | "desc"];
+  const id = (d: "asc" | "desc"): Key => [(t) => sql`${ref(t, "id")}`, d];
   // a price sort ranks within a currency: the preferred one first, then the rest by code, each in price order
-  const byCurrency = () => { if (params.preferCurrency) q = q.orderBy(sql`jobs.currency = ${params.preferCurrency} desc`); q = q.orderBy("jobs.currency", "asc"); };
-  if (sort === "price_asc") { byCurrency(); q = q.orderBy("jobs.price", "asc").orderBy("jobs.id", "asc"); }
-  else if (sort === "price_desc") { byCurrency(); q = q.orderBy("jobs.price", "desc").orderBy("jobs.id", "desc"); }
-  else if (sort === "deadline") q = q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.id", "asc");
-  else if (sort === "oldest") q = q.orderBy("jobs.posted_at", "asc").orderBy("jobs.id", "asc");
-  else q = q.orderBy("jobs.posted_at", "desc").orderBy("jobs.id", "desc");
-  // cursor = the last row's id; paging by offset-of-id keeps one query for every sort (SPEC §The market · U5)
-  if (params.cursor) {
-    const idx = await rankOf(params.cursor);
-    if (idx !== null) q = q.offset(idx + 1);
-  }
+  const byCurrency: Key[] = [...(params.preferCurrency ? [[(t: string) => sql`(${ref(t, "currency")} = ${params.preferCurrency})`, "desc"] as Key] : []), [(t) => sql`${ref(t, "currency")}`, "asc"]];
+  const keys: Key[] = sort === "price_asc" ? [...byCurrency, [(t) => sql`${ref(t, "price")}`, "asc"], id("asc")]
+    : sort === "price_desc" ? [...byCurrency, [(t) => sql`${ref(t, "price")}`, "desc"], id("desc")]
+    : sort === "deadline" ? [[(t) => sql`coalesce(${ref(t, "deadline")}, 'infinity'::timestamptz)`, "asc"], id("asc")] // nulls last
+    : sort === "oldest" ? [[(t) => sql`${ref(t, "posted_at")}`, "asc"], id("asc")]
+    : [[(t) => sql`${ref(t, "posted_at")}`, "desc"], id("desc")];
+  for (const [k, d] of keys) q = q.orderBy(k("jobs"), d);
+  // cursor = the last row's id: rows strictly after it in this order, read from its own keys, never by reloading every id before it
+  if (params.cursor && UUID.test(params.cursor)) q = q.where(afterCursor(keys, params.cursor));
   const rows = await q.limit(limit + 1).execute();
   // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
   const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   const page = rows.slice(0, limit).map((r) => ({ ...r, poster_score: seen.get(r.company_id) ?? null, price: BigInt(r.price), paymentTerms: r.payment_terms as PaymentTerms }));
   return { rows: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
-
-  async function rankOf(id: string): Promise<number | null> {
-    const all = await q.clearLimit().clearOffset().select("jobs.id").execute();
-    const i = all.findIndex((r) => r.id === id);
-    return i < 0 ? null : i;
-  }
 }
 
 export async function jobByCode(code: string, viewer: Viewer) {
@@ -211,8 +216,13 @@ export type WorkRow = Awaited<ReturnType<typeof workList>>["rows"][number];
 /** `from` and `to` are instants, both inclusive: a page turns a typed day into its first and last moment in the member's zone (params.dayEdge). */
 export type WorkFilters = { state?: string; field?: string; counterparty?: string; from?: Date; to?: Date };
 
-/** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3). */
-export async function workList(companyId: string, filters: WorkFilters = {}) {
+/** One page of My Work: soonest deadline first, so the rows past it are mostly old finished jobs (P2-15). */
+export const WORK_PAGE = 500;
+
+/** Both sides of a company's work, split into what is theirs to move and what waits on somebody else (SPEC §The work list · 1–4, U1, U3).
+ *  `limit`/`offset` page it; `more` says rows follow, so nothing past the page drops silently (P2-15). */
+export async function workList(companyId: string, filters: WorkFilters = {}, page: { limit?: number; offset?: number } = {}) {
+  const limit = Math.max(1, Math.min(page.limit ?? WORK_PAGE, 5000)); const offset = Math.max(0, page.offset ?? 0);
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (j) => j.onRef("cf.job_id", "=", "jobs.id"))
     .leftJoin(db().selectFrom("counter_offers").select(["job_id", sql<number>`count(*)`.as("offers")]).where("state", "=", "proposed").groupBy("job_id").as("co"), (j) => j.onRef("co.job_id", "=", "jobs.id"))
@@ -237,7 +247,9 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
   if (filters.from) q = q.where("jobs.posted_at", ">=", filters.from);
   if (filters.to) q = q.where("jobs.posted_at", "<=", filters.to);
   const now = new Date();
-  const rows = (await q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").limit(500).execute()).map((r) => {
+  const got = await q.orderBy(sql`jobs.deadline asc nulls last`).orderBy("jobs.posted_at", "desc").orderBy("jobs.id").limit(limit + 1).offset(offset).execute();
+  const more = got.length > limit;
+  const rows = got.slice(0, limit).map((r) => {
     const mine = r.holder_company_id === companyId && r.state !== "handed_back";
     const confirmedBy = r.confirmed_by ?? [];
     const iConfirmed = confirmedBy.includes(companyId);
@@ -265,7 +277,7 @@ export async function workList(companyId: string, filters: WorkFilters = {}) {
     return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   });
   return {
-    rows,
+    rows, more, offset, limit,
     toMove: rows.filter((r) => r.move),
     waiting: rows.filter((r) => !r.move && ["open", "accepted", "delivered", "disputed"].includes(r.state)),
     overdue: rows.filter((r) => r.overdue),
@@ -307,15 +319,19 @@ export async function situationFacts(jobId: string) {
   return { repostCode: repost?.code ?? null, disputedBy: disputed?.name ?? null, disputedAt: disputed?.at ?? null };
 }
 
-/** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1). */
+/** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1).
+ *  Demonstration rows never count: every figure shown to a stranger is real (SPEC §Signed out · U4, P5-1), the rule prices/queries.ts keeps. */
 export async function pulse(viewer: Viewer) {
+  const real = (eb: ExpressionBuilder<DB, "jobs">) => eb.and([eb("jobs.demo", "=", false),
+    eb("jobs.company_id", "not in", eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true)),
+    eb.or([eb("jobs.holder_company_id", "is", null), eb("jobs.holder_company_id", "not in", eb.selectFrom("companies").select("companies.id").where("companies.demo", "=", true))])]);
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
-    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
-    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
+    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
+    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,

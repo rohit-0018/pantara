@@ -47,26 +47,29 @@ async function openWork(ids: string[]) {
   return new Map(rows.filter((r) => r.society_id).map((r) => [r.society_id!, Number(r.n)]));
 }
 
-export async function societyDirectory(viewer: Actor | null) {
-  const rows = await societies(viewer);
+export async function societyDirectory(viewer: Actor | null, page: { after?: string } = {}) {
+  const { rows, next } = await societies(viewer, page);
   const ids = rows.map((r) => r.id);
   const mineIds = rows.filter((r) => r.member).map((r) => r.id);
-  const [pal, faces, confirmed, work, behind] = await Promise.all([
+  const [pal, faces, confirmed, work, behind, totals, mineAll] = await Promise.all([
     palette(), seats(ids), confirmedBy(ids), openWork(mineIds),
     db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("visibility", "=", "society").where("society_id", "is not", null).executeTakeFirstOrThrow(),
+    // the figures count every room, not only this page (P3-8)
+    db().selectFrom("societies").select(["door_kind", sql<number>`count(*)`.as("n"), sql<number>`coalesce(sum(member_count), 0)`.as("members")]).groupBy("door_kind").execute(),
+    viewer?.companyId ? db().selectFrom("society_members").select(sql<number>`count(*)`.as("n")).where("company_id", "=", viewer.companyId).where("left_at", "is", null).executeTakeFirstOrThrow() : null,
   ]);
   const rooms = rows.map((s) => ({
     ...s, hue: hueOf(s.id, pal), seats: faces.get(s.id) ?? [], confirmed: confirmed.get(s.id) ?? 0,
     openWork: s.member ? work.get(s.id) ?? 0 : null, // members only: an outsider gets no count, not a zero
   }));
-  const doors = rows.reduce<Record<string, number>>((t, s) => ({ ...t, [s.door_kind]: (t[s.door_kind] ?? 0) + 1 }), {});
+  const doors = Object.fromEntries(totals.map((t) => [t.door_kind, Number(t.n)])) as Record<string, number>;
   return {
-    rooms,
+    rooms, next, paged: !!(next || page.after),
     figures: {
-      rooms: rows.length,
-      memberships: rows.reduce((t, s) => t + Number(s.member_count), 0),
+      rooms: totals.reduce((t, r) => t + Number(r.n), 0),
+      memberships: totals.reduce((t, r) => t + Number(r.members), 0),
       behindDoor: Number(behind.n),
-      mine: mineIds.length,
+      mine: mineAll ? Number(mineAll.n) : mineIds.length,
       canEnter: rows.filter((s) => !s.member && s.verdict?.clears).length,
       inYourRooms: [...work.values()].reduce((t, n) => t + n, 0),
     },

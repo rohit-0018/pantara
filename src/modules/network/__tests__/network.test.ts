@@ -97,4 +97,17 @@ describe("the network", () => {
       expect(readFileSync(join(process.cwd(), f), "utf8").includes("/with/") || readFileSync(join(process.cwd(), f), "utf8").includes("PairLink"), `${f} does not link to the shared page`).toBe(true);
     }
   });
+
+  it("reach and the shortest path walk a dense, cyclic graph once per company, inside their bounds (P3-4)", async () => {
+    // @spec §The network · 3, 4, U2, U3
+    await fields();
+    const ring = await Promise.all(Array.from({ length: 7 }, (_, i) => company(`Dense ${i}`)));
+    // every pair has a line, so the old walk listed every simple path (7! of them); a visited set meets each company once
+    for (let i = 0; i < ring.length; i++) for (let j = i + 1; j < ring.length; j++) await job(ring[i]!, ring[j]!, "1000", false); // accepted: a line
+    const r = await reach(ring[0]!.co.id);
+    expect(r.length).toBe(6);
+    expect(r.every((x) => x.hops === 1 && x.via === null)).toBe(true);
+    expect(await shortestPath(ring[0]!.co.id, ring[6]!.co.id)).toMatchObject([{ name: "Dense 0" }, { name: "Dense 6" }]);
+    expect(await shortestPath(ring[0]!.co.id, ring[0]!.co.id)).toBeNull();
+  });
 });

@@ -6,12 +6,15 @@ import { RoomCard } from "@/modules/societies/ui/RoomCard";
 import { ButtonLink } from "@/ui/prim";
 import { H, Empty } from "@/ui/proto";
 import { EmptyState } from "@/ui/EmptyState";
+import Link from "next/link";
+import { readParams } from "@/core/params";
 
 export const metadata = { title: "Societies" };
 
-export default async function Societies() {
+export default async function Societies({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
+  const { after } = await readParams(searchParams);
   const actor = await viewer();
-  const d = await societyDirectory(actor);
+  const d = await societyDirectory(actor, { after });
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const mine = d.rooms.filter((s) => s.member);
@@ -34,6 +37,8 @@ export default async function Societies() {
               <div className={grid}>{rest.map((s) => <RoomCard key={s.id} s={s} gate={!s.member && s.verdict?.clears ? gate() : canAct} />)}</div>
             </section>
           )}
+          {/* every room can be reached, a page at a time (P3-8) */}
+          {d.paged && <nav className="flex gap-4 justify-center text-[14px] font-semibold" aria-label="Pages">{after && <Link href="/societies" className="underline">← First rooms</Link>}{d.next && <Link href={`/societies?after=${d.next}#open`} className="underline">More rooms →</Link>}</nav>}
         </>
       )}
     </div>
