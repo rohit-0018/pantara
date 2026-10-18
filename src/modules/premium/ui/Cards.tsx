@@ -15,7 +15,7 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
         const caps = capsOf(p); const f = featuresOf(p); const h = planHue(p.code); const mine = p.code === me.plan.code; const pending = p.code === pendingCode;
         const rows: [string, string][] = [
           ["Credits a month", `${p.credits_monthly}`], ["Jobs open at once", `${caps.open_jobs}`], ["Projects", `${caps.projects}`], ["Rooms you run", `${caps.rooms}`],
-          ["Network reach", `${f.reach_depth ?? 2} steps`], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ["Fee on settled work", feePct(p)],
+          ["Network reach", `${f.reach_depth ?? 2} steps`], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ["Fee on work you post", feePct(p)],
         ];
         return (
           <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className="rounded-[28px] p-6 grid gap-5 content-start scroll-mt-6 min-w-0"

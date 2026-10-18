@@ -41,7 +41,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
         <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em] flex items-center gap-3 flex-wrap">
           <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on {me.plan.name}
         </h1>
-        <p className="text-[16px] md:text-[18px] leading-[1.4]">{mine ? price(mine) : ""} · {mine ? feePct(mine) : ""} fee on settled work.</p>
+        <p className="text-[16px] md:text-[18px] leading-[1.4]">{mine ? price(mine) : ""} · {mine ? feePct(mine) : ""} fee on work you post and pay for.</p>
         {full.length > 0 && <p className="text-[14px] font-semibold">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
       </div>
       {live && (

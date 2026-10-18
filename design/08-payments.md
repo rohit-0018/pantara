@@ -40,9 +40,11 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
                        job.handed_back / withdrawn after funding ──▶ hold.refunded (full, fee not taken)
 ```
 
-- The hold amount is the job price in the job's currency. The fee is computed at release
-  from `plans.features.fee_bps` (default 250 bps = 2.5%, the prototype's displayed
-  constant; **client input pending**).
+- The hold amount is the job price in the job's currency. The fee rate is the **payer's** (the
+  poster's) plan `fee_bps` (default 250 bps = 2.5%, the prototype's displayed constant;
+  **client input pending**), snapshotted into `holds.fee_bps` when the hold is created
+  (money/events.ts), so a later plan change does not move it; release takes the fee at that
+  rate from the payee's share. Premium therefore says "fee on work you post" (26 Q-21).
 - `job.paid` is written when the rail confirms the release (`holds.rail_release_ref` set), not at release intent; between the two the dashboard shows "release pending" and a reconcile job repairs any gap (13 A5).
 - A chargeback on a card-funded hold after release writes a `chargeback` ledger entry against the payee, flags the job and opens an operator queue item (13 C7).
 - `env.ts` refuses `sk_test_` keys in production and `sk_live_` keys anywhere else (13 C8).
@@ -77,7 +79,7 @@ interface PaymentRail {
 | Rail | What it covers | How the hold works | Status in the month |
 |------|----------------|--------------------|---------------------|
 | `stripe` (Stripe Connect, UK platform account) | Card, bank debit, and **neobank-funded** payments (a Revolut/Wise business pays by card or bank transfer); payouts to any UK/EU bank incl. Revolut/Wise accounts; invoices; stablecoin checkout where Stripe offers it | Payment captured to the platform balance; transfer to the connected account (payee) is created only at release; refund before release returns to payer | Build with Stripe test mode; switch keys for prod. Needs the client's Stripe account and KYB (Stripe does the onboarding of payees via Connect Express). |
-| `usdc` | Pay in USDC | Phase A (in the month): USDC accepted via the rail that supports it (Stripe stablecoin checkout or Coinbase Commerce), settled to the platform balance, released as fiat or USDC payout. Phase B (after the month): an audited escrow contract on an EVM chain with 2-of-3 release (payer, payee, Pantara) and a chain watcher job | Phase A in the month; Phase B designed, not built |
+| `usdc` | Pay in USDC | As built (26 Q-22): a manual direct transfer. The payer sends the USDC to the treasury address (`USDC_TREASURY_ADDRESS`, or the operator's published `usdc_address`) quoting the hold's memo; an operator confirms the transfer by its transaction hash and the hold is `held`; release, refund and payouts are sent by an operator, who records each hash (core/ports/rail.ts `usdcRail`). No checkout provider and no contract. `RAIL_CRYPTO=off` offers no USDC. Later: an audited escrow contract with 2-of-3 release and a chain watcher job | Manual rail built; contract designed, not built |
 | `manual` | Bank transfer agreed outside, confirmed by an operator with a reference | Hold is `held` when the operator records receipt; release/refund are operator acts | Built in week 2 as the fallback and for the demo walkthroughs |
 
 Decision needed from the client (SCOPE §09 "Payment preferences: currencies, providers and
