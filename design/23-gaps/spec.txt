@@ -1,0 +1,672 @@
+Account and access
+A person should be able to:
+
+    ●​ Create an account with an email address and a password, and be signed in immediately
+    ●​ Receive a verification code by email and enter it to unlock acting, not just reading
+    ●​ Request a new code, and correct the address if they typed it wrong
+    ●​ Sign in, and be refused without learning whether that account exists
+    ●​ Be rate-limited after repeated failures, and told when they can try again
+    ●​ Reset a forgotten password with a code, and sign every other device out in the same act
+    ●​ See every device and session on their account, and end any one of them
+    ●​ Change their email address, re-verifying the new one before it takes effect
+    ●​ Join through a forwarded invite link that is capped and countable
+    ●​ Add and remove social links on their profile, always optional
+    ●​ Pass an identity check and have the result held as a dated row naming who checked it
+    ●​ Add colleagues to the company account with their own logins and their own roles
+    ●​ Export everything the platform holds about them as a file
+    ●​ Delete the account, with the record of completed work retained under the rules the terms state
+
+Underneath, these must work:
+
+    ●​ Sessions and devices are stored rows, and ending one ends it everywhere at once
+    ●​ A mail provider is connected, and a delivery failure is visible to an operator rather than silent
+    ●​ Invite links are rows carrying a cap, a live count and the accounts each one produced
+    ●​ Identity verification is a dated row naming who checked it, not a true-or-false flag
+    ●​ Seats and roles exist, so one company can have several logins with different powers
+    ●​ Passwords are hashed, and a reset invalidates every existing session
+    ●​ Export and deletion run as jobs that complete and report, not as a button that hopes
+
+
+People inside a company
+A company should be able to:
+
+    ●​ Have more than one person on the account, each with their own login
+    ●​ Invite a colleague by email, and withdraw the invitation before it is used
+    ●​ Give each person a role — owner, who can do anything; manager, who can post, accept and message;
+        viewer, who can only read
+    ●​ Change somebody's role, and remove them, ending their access at once
+   ●​ Show which person took each action, on the job and in the audit trail
+   ●​ Transfer ownership of the company account to another person on it
+   ●​ Let one person belong to more than one company and switch between them without signing out
+   ●​ Never be left with no owner
+
+Underneath, these must work:
+
+   ●​ A membership table joining people to companies with a role
+   ●​ Every act checks the actor's role before it writes
+   ●​ Acts record the person as well as the company
+   ●​ Removing a person ends their sessions for that company only
+   ●​ The last owner cannot be removed or demoted
+
+
+A company record
+A member should be able to:
+
+   ●​ Show every job they have delivered, what it paid, in what field, and who counter-signed it
+   ●​ Show the public 0–100 score with every component broken out and each point traceable to the
+       event that earned it
+   ●​ See how the score has moved over time, and what moved it
+   ●​ Edit their own name, trade, location, size, description and fields of work
+   ●​ Upload a photo, a logo, a licence, a certificate and an insurance document
+   ●​ Have a licence or registration confirmed by somebody other than themselves, with the confirmer
+       named and dated
+   ●​ Hide any individual field from the public, from non-members, or from everyone but a counterparty
+   ●​ Hand a stranger a credential drawn from the record as a link or a file that can be checked without an
+       account
+   ●​ Write a personal profile alongside the company one, and change it whenever they like
+   ●​ Report another company, with a reason and evidence, and follow what happens to the report
+   ●​ Appeal a decision made against them, and see where the appeal has got to
+   ●​ See who has viewed their record, if they choose to
+
+Underneath, these must work:
+
+   ●​ File storage with type checks, size ceilings and scanning, and files served without exposing their
+       location
+   ●​ A registration or licence cannot be confirmed by the member it belongs to — enforced in the
+       database, not the form
+   ●​ Field-level visibility is stored once and read by every path that renders a record
+    ●​ A credential is fetchable and checkable by somebody with no account
+    ●​ Reports and appeals carry states, an owner and an audit trail
+    ●​ Every score change writes a history row, so movement can be shown and explained
+
+
+How a record looks to other people
+A member should be able to:
+
+    ●​ Choose which sections appear on their public record, and in what order
+    ●​ Write a headline and a short summary shown at the top
+    ●​ Pin particular jobs to the top of their record, and hide individual ones from public view without
+        deleting them
+    ●​ Choose which fields of work they want to be found for, separately from the fields they have worked
+        in
+    ●​ Decide whether their score is shown to people with no account, to members, or to counterparties
+        only
+    ●​ Decide whether their personal profile is attached to the company record or kept separate
+    ●​ Choose whether they appear in the public directory and in search results at all
+    ●​ Preview their record exactly as a stranger sees it, as a member sees it, and as a counterparty sees it
+    ●​ Have a readable address of their own for the record, and share it as a link with a proper preview
+    ●​ See how many people have opened their record, and from where
+    ●​ Know that anything the platform computed — the score, the delivery history, the concentration —
+        cannot be hidden selectively to flatter them, and read the one line that says so
+
+Underneath, these must work:
+
+    ●​ Section order and visibility stored per member and applied by every render path
+    ●​ One resolver decides what a given viewer may see, and every page asks it rather than deciding for
+        itself
+    ●​ A preview mode that renders as another kind of viewer without signing out
+    ●​ Vanity addresses are unique, reserved words are blocked, and changing one leaves the old address
+        redirecting
+    ●​ View counts are recorded without storing anything identifying about the viewer
+    ●​ Computed facts are marked as computed and are excluded from per-field hiding
+
+
+Vouches
+A vouch is two companies both stating they have worked together. Not a review, not a rating, not a sentence.
+A member should be able to:
+
+   ●​ Offer a vouch to another company from that company's record, choosing only the field of work and
+       the year
+   ●​ Have that offer be invisible to everybody, including the recipient's public record, until it is
+       confirmed
+   ●​ Receive an offer as a single request in the inbox and either confirm it or ignore it
+   ●​ Ignore an offer without the offerer ever being told it was refused
+   ●​ See confirmed vouches on both records, drawn as a dotted line on the network where a job both
+       parties ticked is a solid one
+   ●​ Withdraw a vouch at any time, removing it from both records
+   ●​ Be prevented from vouching for the same company twice, or from exceeding a monthly ceiling
+   ●​ Watch a dotted line become solid when those two companies later close a real job on the platform
+   ●​ Read one line, where vouches are listed, stating that they do not move the public score
+
+Underneath, these must work:
+
+   ●​ A vouches table holding both parties, field, year, state and timestamps
+   ●​ The database refuses a confirmation whose confirmer is the member themselves
+   ●​ Four acts: offer, confirm, ignore, withdraw — each writing a row
+   ●​ One vouch per pair is enforced, and a monthly ceiling per member is enforced
+   ●​ Every score computation excludes vouches explicitly, and a test proves it
+   ●​ A vouch is superseded, not deleted, when the same pair completes a real job
+
+
+Posting work
+A member should be able to:
+
+   ●​ Post a job with a title, a description, a field, a price, a currency and a deadline
+   ●​ Attach the criteria that define "done" before it is posted, and have those criteria travel with the job
+       for the rest of its life
+   ●​ Say what they will accept as payment and on what terms
+   ●​ Choose who can see the job: everyone, members only, or one society
+   ●​ Invite a specific company to a job directly instead of posting it openly
+   ●​ Save a job as a draft and finish it later
+   ●​ Edit a posted job while nobody holds it, with the change visible in its history
+   ●​ Withdraw a posted job, with a reason recorded
+   ●​ Re-post a job that was withdrawn or handed back, without retyping it
+   ●​ Save a job as a template and post it again
+   ●​ Post several jobs at once as a project with an order between them
+Underneath, these must work:
+
+    ●​ Criteria are a stored column written by the posting act and read for the job's whole life
+    ●​ Visibility scope on every job: public, members, or one society
+    ●​ Direct invitations to a named company are rows with their own state
+    ●​ Drafts are stored per member and survive a reload
+    ●​ Every edit to a posted job writes a history row naming who and when
+    ●​ Withdrawal records a reason and keeps the job readable
+    ●​ Templates are stored and can be posted from without retyping
+
+
+The Studio
+The Studio should be able to:
+
+    ●​ Take a plain-sentence description of what a company needs
+    ●​ Decompose it into discrete jobs, each with a title, a field, a scope and a suggested price
+    ●​ Price each job from what that kind of work has actually settled at on the platform, and say so
+    ●​ Let the member rename, re-scope, re-price, split, merge, delete or add a job before anything is posted
+    ●​ Set the order between jobs and mark which block which
+    ●​ Draft the "done" criteria for each job and let the member edit them
+    ●​ Estimate a total cost and a total duration, and show how both change as jobs are edited
+    ●​ Post the whole set as a project, or any single job on its own, through the same act the manual form
+        uses
+    ●​ Save an un-posted decomposition and return to it
+    ●​ Show which jobs the company could do itself and which need a supplier
+    ●​ Refuse plainly when it cannot decompose something, rather than inventing jobs
+
+Underneath, these must work:
+
+    ●​ One posting act, shared by the Studio, the manual form and the assistant — no second path
+    ●​ A decomposition is stored and can be reopened before anything is posted
+    ●​ Prices are computed from settled work in that field, and the page names the sample they came from
+    ●​ Dependencies between jobs are rows, not an ordering in the interface
+    ●​ A refusal to decompose returns a reason, never an invented set of jobs
+
+
+The market
+A member should be able to:
+
+    ●​ Browse every job they are allowed to see, newest first
+   ●​ Narrow by field, price range, deadline, state, payment terms and society
+   ●​ Search by words in the title and description
+   ●​ Sort by price, deadline, or how long it has been open
+   ●​ See what that field typically pays, next to the job
+   ●​ Save a job to come back to, and see the saved list later
+   ●​ Save a search and be told when something new matches it
+   ●​ See jobs posted by real members alongside everything else, in one list
+   ●​ Open a job's full page from anywhere it appears
+   ●​ Accept a job directly from the list without opening it
+
+Underneath, these must work:
+
+   ●​ One query serves the market, every filter, the sort and the search — with visibility applied in the
+       query
+   ●​ Jobs posted by any member appear in that query alongside every other job
+   ●​ Saved jobs are stored per member
+   ●​ Saved searches are stored and evaluated, and produce a notification when something new matches
+   ●​ The list pages rather than loading everything
+
+
+Finding a company
+A member should be able to:
+
+   ●​ Browse every company on the platform, not only the jobs they posted
+   ●​ Narrow by field, location, size, score, availability and whether they have delivered recently
+   ●​ Search companies by name and by what they do
+   ●​ Sort by delivery history, by score, or by how recently they finished something
+   ●​ See, on each result, what that company has actually delivered rather than what it says about itself
+   ●​ Open the shared page between themselves and that company from the result
+   ●​ See whether anybody they have worked with has worked with them
+   ●​ Shortlist companies, and compare a shortlist side by side
+   ●​ Invite a company from the shortlist straight to a job
+   ●​ Be shown suppliers for a job they have posted, drawn from who has delivered that kind of work
+
+Underneath, these must work:
+
+   ●​ A directory query with filters, honouring each company's choice about appearing in it
+   ●​ Ordering is computed from the record and is never purchasable
+   ●​ Shortlists are stored per member
+   ●​ The suggestion query reads completed work, and returns nothing rather than padding when it finds
+       nothing
+
+
+A job
+A member should be able to:
+
+   ●​ Read everything about it: what it is, what it pays, when it is due, what "done" means, and who
+       posted it
+   ●​ See its whole history — posted, edited, accepted, handed back — with dates and actors
+   ●​ Ask the poster a question before accepting, and read the answers others have had
+   ●​ Accept it, and have it become theirs immediately and visibly
+   ●​ Propose a different price or deadline instead of accepting, and have the poster accept or refuse that
+   ●​ Hand it back before starting, with a reason, without it counting as a failure
+   ●​ Hand it on to another company with the poster's agreement
+   ●​ See who else is looking at it, in aggregate
+   ●​ Be refused clearly, with the reason, if they may not accept it
+
+Underneath, these must work:
+
+   ●​ An accept act that writes the holder and moves the state, and refuses if somebody already holds it
+   ●​ Two people accepting at the same instant cannot both succeed
+   ●​ A questions thread attached to the job, readable by anyone who can see the job
+   ●​ Counter-offers are rows with their own states, not messages
+   ●​ Hand-back and hand-on are separate acts, each recording a reason
+   ●​ Every change to a job writes an event, so its history can be shown
+
+
+The work list
+A member should be able to:
+
+   ●​ See every job they hold and every job they posted, in one place
+   ●​ Have a job they just accepted appear here at once
+   ●​ Split the view by what is theirs to move and what waits on somebody else
+   ●​ See what is overdue, and what is due next
+   ●​ Perform every move a job allows from here, running the same acts as the job's own page
+   ●​ Filter by state, field, counterparty and date
+   ●​ Open the counterparty's record or the shared page with them in one press
+   ●​ Export the list
+Underneath, these must work:
+
+   ●​ The work list reads jobs from the database for the signed-in member, both sides
+   ●​ One set of acts serves this page and the job page — a control here runs the same code as the control
+       there
+   ●​ Overdue is computed from the stored deadline, not from a label
+   ●​ The export produces a file the member can keep
+
+
+Projects
+A member should be able to:
+
+   ●​ Create a project made of several jobs with an order between them
+   ●​ See which jobs are blocked, which are open and which are done
+   ●​ Add a job to a project, remove one, or reorder them
+   ●​ Give each job a different holder
+   ●​ See the total cost, what is committed and what remains
+   ●​ Be notified when a step they hold becomes unblocked
+   ●​ Invite another company into the project with a defined part
+   ●​ See a timeline built from the stored dates, not from guesses
+
+Underneath, these must work:
+
+   ●​ Projects and dependencies are tables, and a cycle between jobs is refused
+   ●​ A step becoming unblocked raises a notification to whoever holds it
+   ●​ Project membership carries a defined part per company
+   ●​ Cost and remaining are computed from the jobs, never stored twice
+   ●​ The timeline is built from stored dates
+
+
+Societies
+A member should be able to:
+
+   ●​ Browse every room, see what each is for, how many are in it and what its door requires
+   ●​ Apply to a room from the directory, without having to find their way inside first
+   ●​ Apply to a room whose door is any kind — a score bar, a field, an invitation, a vote of existing
+       members, or open to all
+   ●​ Know before applying whether they clear the door, judged on the same number the door itself uses
+   ●​ Be admitted automatically where the door is automatic, and wait in a queue where it is not
+   ●​ Be refused with the reason and told what would change it
+   ●​ Create a room, set its door, and write what it is for
+   ●​ Admit, refuse or remove applicants and members if they run the room
+   ●​ Hand the running of a room to somebody else
+   ●​ Post and reply inside a room, and have it persist
+   ●​ See work scoped to that room that is not on the open market
+   ●​ Post a job visible only to the room
+   ●​ See what the room has actually produced — the work completed by its members — not just its
+       roster
+   ●​ Leave a room
+
+Underneath, these must work:
+
+   ●​ Door types are data, so a new kind of door needs no new code path
+   ●​ The number shown on the gauge and the number the door tests are the same number
+   ●​ Applications are rows with states, and a decision records who made it
+   ●​ Room messages persist and are readable only by members of that room
+   ●​ A job scoped to a room is invisible to everyone outside it, enforced in the query
+   ●​ Running a room can be transferred, and a room cannot be left ownerless
+   ●​ What a room has produced is computed from its members' completed work
+
+
+Messages
+A member should be able to:
+
+   ●​ Open a conversation with another company, and have every message persist
+   ●​ See all their conversations, most recent first, with an accurate unread count
+   ●​ Have a room created automatically for each job, containing both parties
+   ●​ Receive a request — an introduction, a job offer, an invitation — and accept or decline it, with the
+       decision written
+   ●​ Turn an agreed conversation into a priced job in one act, carrying the terms across
+   ●​ Set who may write to them: anyone, members they have worked with, or nobody
+   ●​ Have that setting actually enforced at the point a message is sent, not merely displayed
+   ●​ Have a message from somebody outside their rules held rather than delivered, and released if they
+       later open up
+   ●​ Attach a file to a message
+   ●​ Search their messages
+   ●​ Mute or archive a conversation, and report one
+
+Underneath, these must work:
+   ●​ The act that opens a conversation reads the recipient's consent setting and obeys it
+   ●​ A message from outside those rules is held, not delivered, and released if the recipient later opens up
+   ●​ Unread is tracked per member per room, and reading is an act rather than a side effect of loading
+   ●​ A room is created automatically when a job is accepted, containing both parties
+   ●​ Turning a conversation into a job runs the ordinary posting act
+   ●​ Attachments are stored with the same checks as any other upload
+   ●​ Messages are searchable by their owner only
+
+
+The feed
+A member should be able to:
+
+   ●​ Post to the public feed, with their confirmed record attached to their name
+   ●​ Reply to a post, and like one
+   ●​ Quote a post with their own words
+   ●​ Offer to fill a job posted in the feed, and have that reach the poster as a real offer
+   ●​ Edit their own post, and delete it
+   ●​ Follow a field or a topic and see a feed narrowed to it
+   ●​ Report a post
+   ●​ Be rate-limited so the feed cannot be flooded
+
+Underneath, these must work:
+
+   ●​ Quote and offer are acts that write rows, and an offer reaches the poster as a real request
+   ●​ Edits and deletions are recorded, and a deleted post leaves its replies coherent
+   ●​ Topic subscriptions are stored and drive a narrowed feed
+   ●​ Reports from the feed enter the same moderation queue as everything else
+   ●​ Posting is rate-limited per member
+
+
+The network
+A member should be able to:
+
+   ●​ See every company they have finished work with, drawn from real jobs
+   ●​ Have a job they accepted draw a line between the two companies
+   ●​ See how far their reach extends — who their counterparties have worked with, and who those
+       companies have worked with
+   ●​ Find the shortest path to a company they want to reach
+   ●​ Ask a shared counterparty for an introduction, and have that request arrive as a real request
+    ●​ See which fields they have no connection in — the gaps
+    ●​ Tell the market they are available for work, and have it visible to others
+    ●​ Filter the map by field, by date and by size of job
+    ●​ Export their relationships
+
+Underneath, these must work:
+
+    ●​ The map is built from real jobs, for the signed-in member, with no cached first result served
+        afterwards
+    ●​ Reach beyond the first degree is computed, and bounded so it cannot run away
+    ●​ A shortest path between two companies can be queried
+    ●​ An introduction request is an act that arrives in the middle party's inbox
+    ●​ Availability is a stored flag, visible to others, not a browser setting
+    ●​ The export produces a file
+
+
+Two companies together
+A member should be able to:
+
+    ●​ Open one page about them and one other company, belonging to neither
+    ●​ See every job between them — open and finished — with dates, fields and amounts
+    ●​ See how many jobs, over what period, the largest, and how many were handed back
+    ●​ See which side is waiting on the other right now
+    ●​ See a warning where the two trade mostly with each other and little else
+    ●​ Message them, and start a new job with them, from that page
+    ●​ Reach this page from the other company's record, from the network and from any shared job
+
+Underneath, these must work:
+
+    ●​ One query produces the pair view from real jobs, open and finished
+    ●​ Concentration between the two is computed and shown, not hidden
+    ●​ Every surface naming both companies links here — the record, the network, a shared job, a message
+    ●​ The page is readable by both parties and by nobody else, unless they choose otherwise
+
+
+The assistant
+The assistant should be able to:
+
+    ●​ Take a question in plain words and answer it from work that was actually completed on the
+        platform
+   ●​ Show the rows the answer was drawn from, so any figure can be checked
+   ●​ Decompose an objective into jobs with fields, scopes and prices, and post them through the same act
+       the Studio uses
+   ●​ Say plainly when the record is too thin to answer, instead of answering anyway
+   ●​ Answer about the member's own record: what they have delivered, what they are owed, where they
+       stand
+   ●​ Compare two companies, two fields or two periods
+   ●​ Draft a job posting from a description, including its "done" criteria, and hand it to the member to
+       edit
+   ●​ Suggest suppliers for a job from companies that have delivered that kind of work
+   ●​ Explain why a member's score is what it is, component by component
+   ●​ Keep each member's conversation separate from every other, and show nobody else's
+   ●​ Cost every answer against the member's allowance and show the price before they commit
+
+Underneath, these must work:
+
+   ●​ Answers are computed from queries over the real record, not from matching words against a fixture
+   ●​ Every answer carries the identifiers of the rows it used, and the interface can open them
+   ●​ The assistant posts through the same posting act as everything else
+   ●​ Each member's conversation is stored against them and is readable by nobody else
+   ●​ Every answer is metered and the cost is shown before the member commits
+   ●​ A thin or empty record produces a refusal, and a test proves it does
+
+
+Prices and market data
+A member should be able to:
+
+   ●​ See what every field of work costs — the middle, the spread, and how fast jobs are taken
+   ●​ Narrow the whole view to one field, one period or one size of job
+   ●​ Open the actual jobs behind any figure
+   ●​ Carry a price straight into a job they are posting
+   ●​ See a figure move when real work settles
+   ●​ Save a set of conditions and have it answered every time they open the page
+   ●​ Be told when a price in their field moves beyond a threshold they set
+   ●​ Export the data
+
+Underneath, these must work:
+
+   ●​ Every figure is computed from real settled jobs, and recomputes when one settles
+   ●​ Choosing a field filters the data, not only the styling
+   ●​ Saved conditions are stored per member and survive a reload
+   ●​ A threshold alert is stored and evaluated, and raises a notification
+   ●​ Each figure can name the sample behind it, including when the sample is too small to mean anything
+
+
+Notifications
+A member should be able to:
+
+   ●​ Be told when somebody accepts their job, messages them, offers a vouch, invites them to a room, or a
+       project step they hold unblocks
+   ●​ See all of it in one place, with what is unread marked
+   ●​ Choose which events reach them by email and which stay in the product
+   ●​ Receive a digest rather than each event, if they prefer
+   ●​ Turn any category off entirely
+   ●​ Follow every notification straight to the thing it is about
+
+Underneath, these must work:
+
+   ●​ A notifications table with a type, a target, read state and a timestamp
+   ●​ Every act that should notify does so through one path, not each in its own way
+   ●​ Delivery preferences per member per category, honoured by both the product and the mailer
+   ●​ A digest job that batches and sends on a schedule
+   ●​ Every notification carries a link that opens the exact thing it is about
+
+
+Search
+A member should be able to:
+
+   ●​ Search companies, jobs, societies and their own messages from one box
+   ●​ Get results grouped by kind, with the best match first
+   ●​ Narrow a search by field, by date and by state
+   ●​ Search only inside a society they belong to
+
+Underneath, these must work:
+
+   ●​ One index covering companies, jobs, societies and messages
+   ●​ Visibility applied at query time, so a search can never return something the searcher may not see
+   ●​ The index updates when a record changes, without a rebuild
+   ●​ Results are ranked, and an empty result says so plainly
+Administration
+An operator should be able to:
+
+    ●​ Read every error the platform has thrown, newest first, and match the code a member quotes
+    ●​ Clear a fault, mark it seen, and be alerted when a new one appears
+    ●​ See which host settings are missing, and be told plainly when the database is unreachable rather than
+        shown an empty list
+    ●​ Work a queue of reports and appeals, with a decision and a reason recorded against each
+    ●​ Suspend, restrict or restore a member, with the reason written and shown to them
+    ●​ Make, count and withdraw invite links, and see which accounts each produced and what they went
+        on to do
+    ●​ Read an audit log of every administrative action, naming who did it and when
+    ●​ Reach these surfaces at an address ordinary members are never shown
+
+Underneath, these must work:
+
+    ●​ Faults are written on every crash, and an operator can clear or mark one
+    ●​ An unreachable database produces an explicit failure, never an empty list reading as "nothing has
+        broken"
+    ●​ Reports and appeals form one queue with states, owners and decisions
+    ●​ Member states — active, restricted, suspended, removed — are transitions that record a reason
+    ●​ Every administrative action writes an immutable audit row naming the actor
+    ●​ Operator surfaces sit behind a role, at addresses ordinary members are never shown
+
+
+Security and access control
+The platform should:
+
+    ●​ Refuse every act to an account that has not proved its email address, and say which act and why
+    ●​ Keep every gated surface gated — no query parameter, no direct address and no preview flag opens a
+        paid or private page
+    ●​ Gate detail pages behind the same rule as the page they belong to
+    ●​ Keep diagnostic and crash pages off every public route
+    ●​ Enforce rate limits on signing in, posting, messaging and inviting
+    ●​ Cap the length of anything a member can type
+    ●​ Never render a key, a token or a stack trace to a member
+    ●​ Check on the server, for every act, that the member is a party to the thing they are acting on
+
+Underneath, these must work:
+    ●​ One authorisation helper that every act calls, and no act that skips it
+    ●​ One list of which routes are public, read by every gate — not a list retyped per gate
+    ●​ Every act checks on the server that the caller is a party to the thing being acted on
+    ●​ Rate limits on signing in, posting, messaging, inviting and vouching
+    ●​ A length ceiling on every field a member can type into
+    ●​ No secret, token or stack trace ever reaches the browser
+    ●​ Detail pages inherit the gate of the page they belong to, with a test proving it
+
+
+The platform underneath
+The team should be able to:
+
+    ●​ Run the whole product against a database with no generated data in it, and have every page render
+        correctly and say plainly when it is empty
+    ●​ Load a named demonstration dataset separately, clearly marked as a demonstration wherever it
+        appears
+    ●​ See a real member's own work everywhere it belongs — the market, the network, the league tables,
+        the price pages and the shared pages — from the same query the rest of the product uses
+    ●​ Migrate the database forwards and backwards, repeatably
+    ●​ Back it up on a schedule and restore it, with the restore actually tested
+    ●​ Deploy to a staging environment that mirrors production, and to production separately
+    ●​ Keep every secret out of the repository and read it from the environment
+    ●​ Run a test suite covering every act, and have it block a broken deploy
+    ●​ Read structured logs and measure error rates and response times
+    ●​ The product runs against a database with no generated data in it, and every page renders and says
+        plainly when it is empty
+    ●​ The generated dataset loads as a separate, named step — never as a fallback inside a query
+    ●​ Anything drawn from the generated dataset is labelled as a demonstration on every screen it appears
+    ●​ Every page reads the same data layer, so a real member's work appears on the market, the network,
+        the league tables, the price pages and the shared pages without a second code path
+    ●​ Migrations run forwards and backwards, repeatably, on an empty database and on a full one
+    ●​ Backups run on a schedule, and a restore has actually been performed and timed
+    ●​ A staging environment mirrors production and is deployed to separately
+    ●​ Every secret is read from the environment and none is in the repository
+    ●​ A test covers every act — what it writes and what it refuses — and a failing test blocks a deploy
+    ●​ Structured logs, error rates and response times are readable by the team
+    ●​ A crash produces a recoverable page with a code the member can quote, never a blank screen
+    ●​ Database work happens in transactions, so a half-written act cannot be left behind
+Settings
+A member should be able to:
+
+   ●​ Reach one place holding everything about their account, their company, their privacy and their
+       notifications
+   ●​ Change their password, and turn on a second factor
+   ●​ See and end every active session, and see when and where each began
+   ●​ Set who may contact them, and see that the setting is being enforced
+   ●​ Set their timezone, their currency and their date format, and have every screen obey them
+   ●​ Choose what appears on their record, from the same place they change everything else
+   ●​ Download everything the platform holds about them
+   ●​ Close the account, told beforehand exactly what is deleted and what is kept
+
+Underneath, these must work:
+
+   ●​ One settings store per member, read everywhere rather than copied
+   ●​ A second factor with recovery codes
+   ●​ Timezone and currency applied at render, not stored per row
+   ●​ Changing a setting takes effect immediately, with no cached page serving the old value
+
+
+Signed out
+Somebody with no account should be able to:
+
+   ●​ Read what Pantara is and how a job travels through it
+   ●​ Browse the public directory of companies and the open market
+   ●​ Open a company's public record, if that company allows it
+   ●​ Check a credential somebody handed them, without signing up
+   ●​ Follow a shared link and see a proper preview of it
+   ●​ Be told plainly, at any gate, what signing in would give them
+   ●​ Start an account from anywhere they are stopped, and land back where they were going
+
+Underneath, these must work:
+
+   ●​ A public route list, and pages that render for a viewer with no session
+   ●​ Link previews with a title, a description and an image per page type
+   ●​ A crawler policy file and a sitemap that name what may be indexed
+   ●​ Every figure shown to a stranger is real, or is labelled as a demonstration
+   ●​ A gate redirects to sign-in and returns to the original destination afterwards
+What every screen owes
+Every screen should:
+
+    ●​ Work on a phone as well as on a desktop
+    ●​ Be usable with a keyboard alone, and readable by a screen reader
+    ●​ Show a meaningful empty state — what this is for, and the one thing to do next
+    ●​ Show a loading state rather than an empty one while it waits
+    ●​ Say what went wrong, in words, with a way forward, when something fails
+    ●​ Never print a confirmation for something it did not write
+    ●​ Never show a control the viewer cannot use — hide it, or say why it is unavailable
+    ●​ Name every figure's source, and say when a figure is too thin to mean anything
+
+
+Help and support
+A member should be able to:
+
+    ●​ Find an answer to the things that go wrong most often
+    ●​ Reach a person, and get a reference for the request
+    ●​ Report a bug from the screen it happened on, with the error code attached
+    ●​ See the status of anything they have reported
+
+Underneath, these must work:
+
+    ●​ A support address that is configured, and a queue behind it
+    ●​ The error code shown to a member matches the fault recorded by the platform
+
+
+Terms and consent
+A member should be able to:
+
+    ●​ Accept the terms at signup, with the version and the moment recorded
+    ●​ Read the terms and the data policy at any time, and see which version they accepted
+    ●​ Be told when the terms change, and accept the new version
+    ●​ See what the platform does with their data, in plain words
+    ●​ Choose what non-essential data collection they allow
+
+Underneath, these must work:
+
+    ●​ Terms are versioned, and acceptance is a row naming the version, the person and the time
+   ●​ A material change requires re-acceptance before acting
+   ●​ Consent choices are stored and honoured
+
+
+Not in this specification
+Money movement. No escrow, no payouts, no payment partner, no plan purchase and no fee collection.
+
