@@ -10,6 +10,8 @@ export function QuickFind() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null); // what had focus before it opened; it gets it back on close (25 X-2)
   const router = useRouter();
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -21,16 +23,17 @@ export function QuickFind() {
   }, []);
   useEffect(() => {
     if (!open) return;
+    opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     input.current?.focus();
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    return () => { document.body.style.overflow = prev; const o = opener.current; opener.current = null; if (o?.isConnected) o.focus(); };
   }, [open]);
   if (!open) return null;
   const groups = filterPlaces(q);
   const close = () => setOpen(false);
   return (
     <div className="fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" style={{ background: "rgba(22,12,39,.5)" }} onClick={close}>
-      <div role="dialog" aria-modal="true" aria-label="Quick find" className="w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => trapTab(e, panel.current)}>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="grid gap-1 min-w-0">
             <h2 className="font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
@@ -50,4 +53,14 @@ export function QuickFind() {
       </div>
     </div>
   );
+}
+
+/** Tab and Shift+Tab go round inside the dialog instead of reaching the page behind it (25 X-2). */
+export function trapTab(e: { key: string; shiftKey: boolean; preventDefault: () => void }, root: HTMLElement | null) {
+  if (e.key !== "Tab" || !root) return;
+  const els = Array.from(root.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+  if (!els.length) return;
+  const first = els[0]!, last = els[els.length - 1]!, at = document.activeElement;
+  if (e.shiftKey && (at === first || !root.contains(at))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (at === last || !root.contains(at))) { e.preventDefault(); first.focus(); }
 }
