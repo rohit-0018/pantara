@@ -277,12 +277,14 @@ function TimeLeft({ to, fallback }: { to: string | Date; fallback: string }) {
   return <Clock to={to} fallback={fallback} />;
 }
 
-/** A band: a titled group of cards on the page, with its count and one line of what it is. */
-export function Band({ title, count, sub, children, hue, id, right }: { title: string; count?: number; sub?: React.ReactNode; children: React.ReactNode; hue?: string; id?: string; right?: React.ReactNode }) {
+/** A band: a titled group of cards on the page, with its count and one line of what it is. `level`: its heading, h2 under a page's
+ *  h1 by default; a band inside an h2 section says 3 (25 X-6: every band was an h3 straight under the h1). */
+export function Band({ title, count, sub, children, hue, id, right, level = 2 }: { title: string; count?: number; sub?: React.ReactNode; children: React.ReactNode; hue?: string; id?: string; right?: React.ReactNode; level?: 2 | 3 | 4 }) {
+  const Tag = `h${level}` as "h2" | "h3" | "h4";
   return (
     <section id={id} className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3 flex-wrap pl-3" style={{ boxShadow: `inset 3px 0 0 ${hue ?? "var(--color-brand)"}` }}>
-        <div className="flex items-baseline gap-2 flex-wrap"><h3 className="font-display font-[800] text-[18px] tracking-[-0.03em]">{title}</h3>{count !== undefined && <span className="font-mono text-[12px] text-ink-3">{count}</span>}{sub && <span className="text-[12.5px] text-ink-2">{sub}</span>}</div>
+        <div className="flex items-baseline gap-2 flex-wrap"><Tag className="font-display font-[800] text-[18px] tracking-[-0.03em]">{title}</Tag>{count !== undefined && <span className="font-mono text-[12px] text-ink-3">{count}</span>}{sub && <span className="text-[12.5px] text-ink-2">{sub}</span>}</div>
         {right}
       </div>
       {children}
