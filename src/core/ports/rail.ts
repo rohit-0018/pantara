@@ -12,7 +12,11 @@ export type RailResult =
 export interface PaymentRail {
   name: "stripe" | "manual" | "usdc";
   /** How the payer funds the hold: a reference to quote (manual) or a checkout to go to (stripe). */
-  createHold(h: RailHold, opts: { returnUrl: string; payerEmail: string }): Promise<RailResult>;
+  createHold(h: RailHold, opts: { returnUrl: string; payerEmail: string; idempotencyKey?: string }): Promise<RailResult>;
+  /** A checkout made earlier, if the rail has such a thing: still payable, where, and for how much (24 L-3: reuse, never a second). */
+  checkout?(ref: string): Promise<{ open: boolean; href: string | null; amount: bigint | null }>;
+  /** Return one payment by its rail reference: money that arrived for nothing (a second checkout paid, a cancelled plan; 24 L-3, L-19). */
+  refundPayment?(ref: string, why: string): Promise<RailResult>;
   release(h: RailHold, split: { payeeMinor: bigint; feeMinor: bigint; payeeDestinationRef: string | null }): Promise<RailResult>;
   refund(h: RailHold): Promise<RailResult>;
   payout(p: { id: string; amount: bigint; currency: string; destinationRef: string }): Promise<RailResult>;
@@ -42,11 +46,11 @@ export const usdcRail: PaymentRail = {
   async payout() { return { status: "needs_operator", says: "An operator sends the payout in USDC and records the hash." }; },
 };
 
-async function stripe(path: string, body: Record<string, string>, idempotencyKey?: string): Promise<Record<string, unknown>> {
+async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  // a key per hold and verb: Stripe answers a retry with the first result instead of moving the money again
-  const res = await fetch(`https://api.stripe.com/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
+  // a key per hold and verb: Stripe answers a retry with the first result instead of moving the money again. A null body is a read.
+  const res = await fetch(`https://api.stripe.com/v1${path}`, body === null ? { method: "GET", headers: { authorization: `Bearer ${key}` } } : { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) }, body: new URLSearchParams(body) });
   const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new Error(`stripe ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? json).slice(0, 300)}`);
   return json;
@@ -60,8 +64,18 @@ export const stripeRail: PaymentRail = {
       "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": h.currency.toLowerCase(), "line_items[0][price_data][unit_amount]": h.amount.toString(),
       "line_items[0][price_data][product_data][name]": `Pantara ${h.jobCode}`,
       "payment_intent_data[transfer_group]": `hold:${h.id}`, "payment_intent_data[metadata][hold_id]": h.id, "metadata[hold_id]": h.id,
-    });
+    }, opts.idempotencyKey); // a double click or two tabs get the same session back, not a second one to pay (24 L-3)
     return { status: "redirect", href: String(s.url), ref: String(s.id) };
+  },
+  async checkout(ref) {
+    if (!ref.startsWith("cs_")) return { open: false, href: null, amount: null };
+    const s = await stripe(`/checkout/sessions/${encodeURIComponent(ref)}`, null);
+    return { open: s.status === "open", href: typeof s.url === "string" ? s.url : null, amount: s.amount_total === null || s.amount_total === undefined ? null : BigInt(String(s.amount_total)) };
+  },
+  async refundPayment(ref, why) {
+    if (!ref.startsWith("pi_")) return { status: "needs_operator", says: `No payment intent to refund (${ref}); refund by hand.` };
+    const r = await stripe("/refunds", { payment_intent: ref, "metadata[why]": why.slice(0, 400) }, `refund-payment:${ref}`);
+    return { status: "done", ref: String(r.id) };
   },
   async release(h, split) {
     if (!split.payeeDestinationRef) return { status: "needs_operator", says: "The payee has no connected account yet; the money stays on the platform balance until they add one." };

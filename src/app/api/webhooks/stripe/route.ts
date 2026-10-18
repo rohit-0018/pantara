@@ -18,7 +18,8 @@ export async function POST(req: Request) {
   try { event = JSON.parse(payload) as { id?: string; type?: string }; } catch { return new NextResponse("Bad payload", { status: 400 }); }
   if (!event.id || !event.type) return new NextResponse("Bad payload", { status: 400 });
   const stored = await storeWebhook("stripe", event.id, event.type, payload);
-  if (stored.duplicate) return NextResponse.json({ received: true, duplicate: true });
+  // a duplicate already applied is acknowledged; one stored but never applied (processing and the queue both failed) is retried now (24 L-9)
+  if (stored.duplicate && stored.processed) return NextResponse.json({ received: true, duplicate: true });
   try { await processWebhook(stored.id); }
   catch (e) {
     log.warn({ webhook: stored.id, err: String(e) }, "webhook processing deferred to the queue");

@@ -9,6 +9,8 @@ import { notify } from "@/core/notify";
 import { rail, type RailHold } from "@/core/ports/rail";
 import type { Tx } from "@/core/db/client";
 import { fmt } from "@/core/money";
+import { sha256 } from "@/core/secret";
+import { sql } from "kysely";
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
 
@@ -21,11 +23,22 @@ export function railHold(h: { id: string; amount: string | bigint; currency: str
   return { id: h.id, amount: BigInt(h.amount), currency: h.currency, jobCode, payerCompanyId: h.payer_company_id, payeeCompanyId: h.payee_company_id, railRef: h.rail_ref };
 }
 
-/** pending → held: the rail has the money. Shared by the operator's receipt and the Stripe webhook. */
+/** Locks the hold's job row, before the hold is locked: every job act locks job then hold, and money takes them in the same order so the
+ *  two never wait on each other (24 L-15). */
+export async function lockJobOfHold(tx: Tx, holdId: string) {
+  await sql`select j.id from jobs j where j.id = (select h.job_id from holds h where h.id = ${holdId}) for update of j`.execute(tx);
+}
+
+/** pending → held: the rail has the money. Shared by the operator's receipt and the Stripe webhook. A hold already held under the same
+ *  reference comes back with `already`; under another reference it is refused, never confirmed twice (24 L-21). */
 export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>) {
+  await lockJobOfHold(tx, holdId);
   const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
   if (!h) throw new Refused("No such hold.", "not-found");
-  if (h.state === "held") return h;
+  if (h.state === "held") {
+    if (h.rail_ref === railRef) return { ...h, already: true };
+    throw new Refused(`It is already recorded as held, with reference ${h.rail_ref ?? "none"}; nothing changed.`, "already-held");
+  }
   if (h.state !== "pending") throw new Refused(`That hold is ${h.state}; it cannot be funded now.`, "not-pending");
   const now = new Date();
   await tx.updateTable("holds").set({ state: "held", held_at: now, rail_ref: railRef, payee_company_id: h.payee_company_id ?? h.holder_company_id }).where("id", "=", h.id).execute();
@@ -37,7 +50,7 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
   await tellCompany(tx, h.payer_company_id, { kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id });
   const payee = h.payee_company_id ?? h.holder_company_id;
   if (payee) await tellCompany(tx, payee, { kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
-  return h;
+  return { ...h, already: false };
 }
 
 export const fundHold = defineAct({
@@ -45,11 +58,26 @@ export const fundHold = defineAct({
   input: HoldIdInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", input.holdId).forUpdate("holds").executeTakeFirst();
-    if (!h) throw new Refused("No such hold.", "not-found");
-    may(actor, "job.poster", { companyId: h.payer_company_id });
-    if (h.state !== "pending") throw new Refused(h.state === "held" ? "It is already funded." : `That hold is ${h.state}.`, "not-pending");
-    const r = await rail(h.rail).createHold(railHold(h, h.code), { returnUrl: `${env().APP_URL}/money`, payerEmail: actor.email });
+    // read without a lock first: the rail (a network call) is never made while the job or hold row is locked (24 L-15)
+    const seen = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", input.holdId).executeTakeFirst();
+    if (!seen) throw new Refused("No such hold.", "not-found");
+    may(actor, "job.poster", { companyId: seen.payer_company_id });
+    if (seen.state !== "pending") throw new Refused(seen.state === "held" ? "It is already funded." : `That hold is ${seen.state}.`, "not-pending");
+    const port = rail(seen.rail);
+    // a checkout still open for this amount is handed out again, never a second one beside it that could be paid too (24 L-3)
+    if (seen.rail_ref && port.checkout) {
+      const open = await port.checkout(seen.rail_ref).catch(() => null);
+      if (open?.open && open.href && open.amount === BigInt(seen.amount)) return did("Taking you to the payment page you opened before.", { href: open.href });
+    }
+    // the same press twice (a double click, two tabs) makes one session: the key names the hold, its amount and the checkout it replaces
+    const key = `checkout:${seen.id}:${seen.amount}:${seen.rail_ref ?? "new"}:${sha256(actor.email).slice(0, 8)}`;
+    const r = await port.createHold(railHold(seen, seen.code), { returnUrl: `${env().APP_URL}/money`, payerEmail: actor.email, idempotencyKey: key });
+    // then job, then hold, the order every job act locks them in (24 L-15); what was read above is checked again under the lock
+    await lockJobOfHold(tx, seen.id);
+    const h = await tx.selectFrom("holds").selectAll().where("id", "=", seen.id).forUpdate().executeTakeFirst();
+    if (!h || h.state !== "pending") throw new Refused(h?.state === "held" ? "It is already funded." : `That hold is ${h?.state ?? "gone"}.`, "not-pending");
+    if (BigInt(h.amount) !== BigInt(seen.amount) || h.currency !== seen.currency) throw new Refused("The price changed while the payment page was being made. Press Fund again for the new amount.", "price-changed");
+    if (r.status === "redirect" && h.rail_ref !== seen.rail_ref && h.rail_ref !== r.ref) throw new Refused("A payment page for this hold was opened a moment ago, in another tab or by a colleague. Press Fund again to go to that one.", "checkout-open");
     if (r.status === "redirect") {
       await tx.updateTable("holds").set({ rail_ref: r.ref }).where("id", "=", h.id).execute();
       await emit({ name: "hold.checkout_opened", subjectType: "hold", subjectId: h.id, data: { rail: h.rail, ref: r.ref } });
@@ -77,6 +105,7 @@ export const confirmReceipt = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
     const h = await markHeld(tx, input.holdId, input.reference, emit);
+    if (h.already) return did(`${h.code} is already recorded as held with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // a second operator's press: no second audit row (24 L-21)
     await audit(tx, actor, "money.confirmReceipt", "hold", h.id, input.reference, { amount: h.amount.toString(), currency: h.currency });
     return did(`${fmt(h.amount, h.currency)} recorded as held for ${h.code}.`, { href: "/ops/money" });
   },

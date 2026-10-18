@@ -2,13 +2,14 @@
 import { openSecret } from "@/core/secret";
 import { sql } from "kysely";
 import { registerJob, enqueue } from "@/core/jobs";
-import { db, tx } from "@/core/db/client";
+import { db, tx, afterCommit, type Tx } from "@/core/db/client";
 import { rail } from "@/core/ports/rail";
 import { log } from "@/core/log";
-import { railHold, markHeld } from "./acts/fund";
+import { railHold, markHeld, lockJobOfHold } from "./acts/fund";
 import { finaliseRelease, finaliseRefund } from "./acts/settle";
 import { emitEvent } from "@/core/events";
 import { recordFault } from "@/core/faults";
+import { isRefused } from "@/core/errors";
 import "./events";
 
 const fmtMinor = (n: bigint) => (Number(n) / 100).toFixed(2);
@@ -32,6 +33,15 @@ registerJob("money.refund", async (payload) => {
   else log.info({ hold: h.id, rail: h.rail }, "refund waits for an operator");
 });
 
+/** Money that arrived for nothing (a second checkout paid for a hold already funded, a payment after a cancel): recorded as an event,
+ *  refunded by a job, and raised as a fault after commit. Never kept quietly (24 L-3, L-19). */
+async function unmatched(t: Tx, w: { id: string; event_id: string }, ref: string, holdId: string | null, why: string) {
+  const refundable = ref.startsWith("pi_");
+  await emitEvent(t, null, { name: "payment.unmatched", subjectType: holdId ? "hold" : "webhook", subjectId: holdId ?? w.id, data: { ref, why, eventId: w.event_id, refund: refundable } });
+  if (refundable) await enqueue("money.refundPayment", { ref, why, holdId, webhookId: w.id }, { tx: t });
+  afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `${why}: payment ${ref} ${refundable ? "is being refunded automatically" : "has no payment intent; refund it by hand"}`, requestId: w.event_id }); });
+}
+
 /** A stored webhook row becomes a hold transition; idempotent by (rail, event_id) and by the hold's state (review 13 A4). */
 export async function processWebhook(webhookId: string) {
   const w = await db().selectFrom("rail_webhooks").selectAll().where("id", "=", webhookId).executeTakeFirst();
@@ -44,28 +54,43 @@ export async function processWebhook(webhookId: string) {
     if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
-      const plan = await t.selectFrom("subscriptions").select("id").where("id", "=", holdId).executeTakeFirst();
-      if (plan) {
+      const plan = await t.selectFrom("subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst();
+      if (plan?.state === "cancelled") {
+        // paid after it was cancelled: no plan to switch on, so the money goes back (24 L-19); retrying would only fail the same way
+        await unmatched(t, w, ref, null, `plan payment for subscription ${plan.id}, which is cancelled`);
+      } else if (plan) {
         // a plan is paid through the same checkout as a hold; its id rides in hold_id. Premium listens and switches the plan on.
         await emitEvent(t, null, { name: "plan.payment_received", subjectType: "subscription", subjectId: plan.id, data: { subscriptionId: plan.id, ref } });
       } else {
-        // the payment must match the hold as it stands now: a session made for an earlier, smaller amount proves nothing for a bigger one
-        const h = await t.selectFrom("holds").select(["amount", "currency"]).where("id", "=", holdId).executeTakeFirst();
+        // the payment must match the hold as it stands now: a session made for an earlier, smaller amount proves nothing for a bigger one.
+        // Locked (job, then hold) so two payments arriving together are judged one after the other
+        await lockJobOfHold(t, holdId);
+        const h = await t.selectFrom("holds").select(["amount", "currency", "state", "rail_ref"]).where("id", "=", holdId).forUpdate().executeTakeFirst();
         const paid = obj.amount_total ?? obj.amount_received ?? obj.amount;
         const cur = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
-        if (!h) throw new Error(`webhook names hold ${holdId}, which does not exist`);
-        if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
+        if (!h) {
+          // possibly another environment's payment on a shared test account: raised, never refunded blind, never retried (24 L-19)
+          afterCommit(t, async () => { await recordFault({ route: "webhook:stripe", message: `webhook names hold ${holdId}, which does not exist; payment ${ref} left for an operator`, requestId: w.event_id }); });
+        } else if (h.state !== "pending") {
+          // the same payment's other event (session completed, intent succeeded) carries the same intent; any other is a second payment (24 L-3)
+          if (h.rail_ref !== ref) await unmatched(t, w, ref, holdId, `a second payment for hold ${holdId}, which is ${h.state} under ${h.rail_ref ?? "no reference"}`);
+        } else if (paid === undefined || paid === null || BigInt(String(paid)) !== BigInt(h.amount) || (cur && cur !== h.currency.toUpperCase())) {
           await recordFault({ route: "webhook:stripe", message: `payment for hold ${holdId} is ${String(paid)} ${cur ?? "?"}, the hold is ${h.amount} ${h.currency}; left pending for an operator`, stack: null, requestId: w.event_id, personId: null });
         } else await markHeld(t, holdId, ref, emit);
       }
     } else if (w.kind === "charge.refunded") {
-      if (holdId) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => recordFault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
+      // a refund of a payment this hold never kept (an unmatched one, refunded above) is not the hold's refund
+      const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : null;
+      const h = holdId ? await t.selectFrom("holds").select("rail_ref").where("id", "=", holdId).executeTakeFirst() : null;
+      if (holdId && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => recordFault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       // a chargeback after release: the bank pulls the money back out, and the payee owes it (review 13 C7)
       const h = holdId ? await t.selectFrom("holds").selectAll().where("id", "=", holdId).executeTakeFirst() : null;
       if (h?.payee_company_id && (h.state === "released" || h.state === "split") && h.rail_release_ref) {
         const { book, ACCOUNT } = await import("./acts/ledger");
         const payee = BigInt(h.payee_minor ?? 0); const fee = BigInt(h.fee_minor ?? 0);
+        // the lock requestPayout holds: a payout asked for at this moment sees the debit, or waits for it, never passes beside it (24 L-20)
+        await sql`select pg_advisory_xact_lock(hashtext(${h.payee_company_id}))`.execute(t);
         await book(t, `chargeback:${w.event_id}`, h.currency, [
           { account: ACCOUNT.external(h.rail), amount: payee + fee, kind: "chargeback" },
           { account: ACCOUNT.company(h.payee_company_id), companyId: h.payee_company_id, amount: -payee, kind: "chargeback" },
@@ -76,14 +101,48 @@ export async function processWebhook(webhookId: string) {
     }
     await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
   }).catch(async (e) => {
+    if (isRefused(e)) {
+      // a refusal is the same on every retry: recorded once as a fault and the webhook marked processed, not retried into silence (24 L-19)
+      await db().updateTable("rail_webhooks").set({ processed_at: new Date(), error: e.why.slice(0, 500) }).where("id", "=", w.id).execute();
+      await recordFault({ route: "webhook:stripe", message: `webhook ${w.event_id} (${w.kind}) could not be applied: ${e.why}`, requestId: w.event_id });
+      return;
+    }
     await db().updateTable("rail_webhooks").set({ error: String(e).slice(0, 500) }).where("id", "=", w.id).execute();
     throw e;
   });
 }
 
+registerJob("money.refundPayment", async (payload) => {
+  const ref = String(payload.ref);
+  const port = rail("stripe");
+  const r = port.refundPayment ? await port.refundPayment(ref, String(payload.why ?? "")) : { status: "needs_operator" as const, says: "This rail cannot refund by reference." };
+  const holdId = typeof payload.holdId === "string" ? payload.holdId : null;
+  if (r.status === "done") {
+    await tx(async (t) => { await emitEvent(t, null, { name: "payment.refunded", subjectType: holdId ? "hold" : "webhook", subjectId: holdId ?? String(payload.webhookId), data: { ref, refundRef: r.ref, why: payload.why ?? null } }); });
+    log.info({ ref, refund: r.ref }, "unmatched payment refunded");
+  } else await recordFault({ route: "job:money.refundPayment", message: `payment ${ref} could not be refunded automatically (${"says" in r ? r.says : r.status}); refund it by hand` });
+});
+
 registerJob("rails.process", async (payload) => { await processWebhook(String(payload.webhookId)); });
 
+/** Stored webhooks never applied (processing and the queue both failed, and Stripe stopped retrying) are queued again; one whose queue row
+ *  failed outright is raised once for an operator instead of being retried for ever (24 L-9). */
+export async function sweepWebhooks() {
+  const loose = await db().selectFrom("rail_webhooks").select(["id", "event_id", "kind"]).where("processed_at", "is", null).where("received_at", "<", new Date(Date.now() - 5 * 60_000)).orderBy("received_at").limit(200).execute();
+  for (const w of loose) {
+    const rows = await db().selectFrom("jobs_queue").select(["done_at", "failed_at"]).where("kind", "=", "rails.process").where(sql<boolean>`payload->>'webhookId' = ${w.id}`).execute();
+    if (rows.some((r) => !r.done_at && !r.failed_at)) continue;
+    if (rows.some((r) => r.failed_at)) {
+      const told = await db().selectFrom("faults").select("id").where("route", "=", "job:rails.reconcile").where("message", "like", `%${w.event_id}%`).executeTakeFirst();
+      if (!told) await recordFault({ route: "job:rails.reconcile", message: `webhook ${w.event_id} (${w.kind}) still fails after its retries; an operator must look` });
+      continue;
+    }
+    await enqueue("rails.process", { webhookId: w.id });
+  }
+}
+
 registerJob("rails.reconcile", async () => {
+  await sweepWebhooks();
   // released holds without a reference older than an hour are the gap review 13 A5 names; they are listed for the operator, never guessed
   // the manual and USDC rails always wait on a person: those holds sit in /ops/money (Releases to confirm, Refunds to send), so asking
   // them again or raising a fault each hour only buried the real faults (Rohit's screenshot, 2026-10-17: the same two holds every hour)
