@@ -75,7 +75,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
         <header className="relative flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} /><span aria-hidden className="text-ink-3">·</span>
+          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
