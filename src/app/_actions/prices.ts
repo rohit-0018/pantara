@@ -14,7 +14,7 @@ export async function saveViewAction(_: Outcome | null, d: FormData): Promise<Ou
 export async function deleteViewAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteView({ viewId: str(d, "viewId") }); }
 export async function setAlertAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const minor = toMinor(str(d, "threshold") ?? "");
-  if (minor === null) return { ok: false, refused: true, says: "threshold: write a number with up to two decimals", code: "input" };
+  if (minor === null) return { ok: false, refused: true, says: "threshold: write a number with up to two decimals", code: "input", field: "threshold" };
   return setAlert({ fieldId: str(d, "fieldId"), metric: opt(d, "metric") ?? "p50", direction: str(d, "direction"), threshold: minor.toString(), currency: opt(d, "currency") ?? "GBP" });
 }
 export async function removeAlertAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeAlert({ alertId: str(d, "alertId") }); }

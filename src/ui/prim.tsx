@@ -1,6 +1,7 @@
 // Primitives on the design lock: rooms (40px), cards (20px), panels (14px), pills (9999px), no shadows.
 import Link from "next/link";
 import { clsx } from "clsx";
+import { Children, cloneElement, isValidElement, useId } from "react";
 
 type Tone = "paper" | "dark" | "brand" | "soft" | "sunk" | "deep";
 const TONE: Record<Tone, string> = {
@@ -48,7 +49,7 @@ const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   quiet: "bg-sunk text-ink hover:bg-line",
   line: "border border-line text-ink hover:bg-sunk",
 };
-const btnClass = (p: BtnProps) => clsx("inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
+const btnClass = (p: BtnProps) => clsx("inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
 
 export function Button(p: BtnProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const { tone, size, className, children, ...rest } = p;
@@ -65,14 +66,25 @@ export function Pill({ children, hue, className }: { children: React.ReactNode; 
   return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", !hue && "bg-sunk text-ink-2", className)} style={hue ? { background: hue.room, color: hue.deep } : undefined}>{children}</span>;
 }
 
+/** The hint and the error sit outside the <label>, so the field's name is the label alone; they reach the control as its description
+ *  through aria-describedby, and an error marks it aria-invalid (25 X-4, X-13). The control is the one element child. */
 export function Field({ label, hint, children, error }: { label: string; hint?: string; children: React.ReactNode; error?: string }) {
+  const id = useId(), hintId = `${id}-hint`, errId = `${id}-err`;
+  const note = error ? errId : hint ? hintId : undefined;
+  const kids = Children.toArray(children);
+  const only = kids.length === 1 && isValidElement<Record<string, unknown>>(kids[0]) ? kids[0] : null;
+  const control = only && note
+    ? cloneElement(only, { "aria-describedby": [only.props["aria-describedby"], note].filter(Boolean).join(" "), ...(error ? { "aria-invalid": true } : {}) })
+    : children;
   return (
-    <label className="block">
-      <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
-      {children}
-      {hint && !error && <span className="block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
-      {error && <span className="block text-[12.5px] text-disputed-deep mt-1" role="alert">{error}</span>}
-    </label>
+    <div>
+      <label className="block">
+        <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
+        {control}
+      </label>
+      {hint && !error && <span id={hintId} className="block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
+      {error && <span id={errId} className="block text-[12.5px] text-disputed-deep mt-1" role="alert">{error}</span>}
+    </div>
   );
 }
 

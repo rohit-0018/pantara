@@ -1,6 +1,6 @@
 "use client";
 // A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
@@ -47,6 +47,20 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     }
   }, [state, keep]);
   const closed = !!gate && !gate.ok; // closed with an empty reason: drawn nowhere, said elsewhere on the page
+  // a refusal about one field marks that field invalid, ties it to the sentence and puts focus on it; any other refusal puts focus
+  // on the sentence. The button never loses focus to <body> while the act runs: it is aria-disabled, not disabled (25 X-1, X-4).
+  const saysId = useId();
+  const says = useRef<HTMLParagraphElement>(null);
+  const marked = useRef<Element[]>([]);
+  useEffect(() => {
+    for (const el of marked.current) { el.removeAttribute("aria-invalid"); unlink(el, saysId); }
+    marked.current = [];
+    const f = formRef.current;
+    if (!state || state.ok || !f) return;
+    const el = state.field ? fieldEl(f, state.field) : null;
+    if (el) { el.setAttribute("aria-invalid", "true"); link(el, saysId); marked.current = [el]; el.focus(); }
+    else says.current?.focus();
+  }, [state, saysId]);
   const router = useRouter();
   const latest = useRef<Outcome | null>(null);
   useEffect(() => { latest.current = state; }, [state]);
@@ -67,16 +81,26 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   }, [state, router, follow, onDone]);
   if (closed) return gate.why ? <WhyNot why={gate.why} className={className} /> : null;
   return (
-    <form ref={formRef} action={formAction} className={className}>
+    <form ref={formRef} action={formAction} className={className} onSubmit={(e) => { if (pending) e.preventDefault(); }}>
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
-        <Button type="submit" tone={tone} disabled={pending}>{pending ? "…" : submit}</Button>
+        <Button type="submit" tone={tone} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{submit}</Button>
         {after}
-        <Says outcome={state} />
+        <Says outcome={state} id={saysId} ref={says} />
       </div>
     </form>
   );
 }
+
+/** The control a refusal names: "price", or "criteria.1" for the second of the fields sharing that name. */
+export function fieldEl(f: { elements: ArrayLike<Element> }, field: string): HTMLElement | null {
+  const [name, at] = field.split(".");
+  const all = Array.from(f.elements).filter((el) => (el as HTMLInputElement).name === name && (el as HTMLInputElement).type !== "hidden");
+  return (all[at && /^\d+$/.test(at) ? Number(at) : 0] ?? all[0] ?? null) as HTMLElement | null;
+}
+/** Adds or removes one id in an element's aria-describedby, leaving a hint's id there. */
+export function link(el: Element, id: string) { const ids = (el.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean); if (!ids.includes(id)) el.setAttribute("aria-describedby", [...ids, id].join(" ")); }
+export function unlink(el: Element, id: string) { const ids = (el.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== id); if (ids.length) el.setAttribute("aria-describedby", ids.join(" ")); else el.removeAttribute("aria-describedby"); }
 
 /** Sets a field the way typing does, so a controlled field's state (a live preview) follows the restored value too. */
 function put(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, prop: "value" | "checked", v: string | boolean) {
@@ -86,10 +110,11 @@ function put(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, pro
   if (!(el instanceof HTMLSelectElement) && prop === "value") el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-export function Says({ outcome }: { outcome: Outcome | null }) {
+export function Says({ outcome, id, ref }: { outcome: Outcome | null; id?: string; ref?: React.Ref<HTMLParagraphElement> }) {
   return (
-    // capped: in an auto-sized grid column a long sentence would otherwise widen the column and squeeze its row to nothing
-    <p aria-live="polite" className={`text-[13px] max-w-[52ch] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
+    // capped: in an auto-sized grid column a long sentence would otherwise widen the column and squeeze its row to nothing.
+    // tabIndex -1: a refusal not about one field puts focus here, so a screen reader keeps its place (25 X-1)
+    <p id={id} ref={ref} tabIndex={-1} aria-live="polite" className={`text-[13px] max-w-[52ch] ${outcome ? (outcome.ok ? "text-verified-deep" : "text-disputed-deep") : "text-ink-3"}`}>
       {outcome ? outcome.says : ""}
       {outcome && !outcome.ok && outcome.href && <> <a className="underline" href={outcome.href}>Go there</a></>}
       {outcome && !outcome.ok && /^PT-[A-Z2-9]{6}$/.test(outcome.code) && <> <a className="underline" href={`/help?fault=${outcome.code}`}>Tell support, quoting {outcome.code}</a></>}

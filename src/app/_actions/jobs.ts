@@ -11,7 +11,7 @@ const opt = (d: FormData, k: string) => { const v = str(d, k); return v === unde
 export async function postAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   if (d.get("intent") === "draft") return saveDraftAction(_, d); // the draft button sits inside the job form, so it carries every field
   const body = bodyFrom(d);
-  if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals, like 1250 or 1250.50", code: "input" };
+  if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals, like 1250 or 1250.50", code: "input", field: "price" };
   return post({ ...body, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });
 }
 export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
@@ -21,7 +21,7 @@ export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<O
 export async function deleteDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteDraft({ draftId: str(d, "draftId") }); }
 export async function editAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
-  if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
+  if (body.price === "x") return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
   return edit({ ...body, deadline: await deadlineIn(d), jobId: str(d, "jobId") });
 }
 export async function withdrawAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdraw({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
@@ -46,7 +46,7 @@ import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-
 export async function acceptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return accept({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function counterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const price = opt(d, "price"); const minor = price ? toMinor(price) : undefined;
-  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
+  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
   return counterOffer({ jobId: str(d, "jobId"), price: minor?.toString(), deadline: await deadlineIn(d), note: opt(d, "note") });
 }
 export async function decideCounterOfferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideCounterOffer({ offerId: str(d, "offerId"), decision: str(d, "decision") }); }

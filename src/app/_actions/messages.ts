@@ -25,6 +25,6 @@ export async function reportConversationAction(_: Outcome | null, d: FormData): 
 export async function respondRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToRequest({ requestId: str(d, "requestId"), decision: str(d, "decision") }); }
 export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const minor = toMinor(str(d, "price") ?? "");
-  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input" };
+  if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
   return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), description: opt(d, "description"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
 }

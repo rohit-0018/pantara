@@ -14,7 +14,8 @@ import { deliverQueued } from "./ports/mailer";
 import { takeOp } from "./op";
 
 export type Did<S = unknown> = { ok: true; says: string; href?: string; shows?: S };
-export type Didnt = { ok: false; refused: true; says: string; code: string; href?: string };
+/** `field`: the form field the refusal is about ("price", "criteria.1"), so the form can mark and focus it (25 X-4). */
+export type Didnt = { ok: false; refused: true; says: string; code: string; href?: string; field?: string };
 export type Outcome<S = unknown> = Did<S> | Didnt;
 
 export type Requires = "none" | "session" | "verified" | "company" | "operator";
@@ -69,7 +70,8 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
     const parsed = def.input.safeParse(noNul(raw));
     if (!parsed.success) {
       const first = parsed.error.issues[0];
-      return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : plainIssue(first.path, first.message)) : "That input is not right.", code: "input" };
+      const field = first ? fieldOf(first.path) : null;
+      return { ok: false, refused: true, says: first ? (/[.!?]$/.test(first.message) ? first.message : plainIssue(first.path, first.message)) : "That input is not right.", code: "input", ...(field ? { field } : {}) };
     }
     const input = parsed.data;
     // 2. actor
@@ -187,6 +189,15 @@ function requireActor(requires: Requires, actor: Actor | null, name = "this"): D
 }
 
 export { Refused };
+
+/** The form field a schema issue is about: its top-level key, with the position when it is one of several sharing a name
+ *  ("criteria.1"); a nested object key (body.title on a draft) is named by its last key, the name the form gives it (25 X-4). */
+export function fieldOf(path: PropertyKey[]): string | null {
+  const parts = path.map(String);
+  if (!parts.length) return null;
+  if (/^\d+$/.test(parts[1] ?? "")) return `${parts[0]}.${parts[1]}`;
+  return parts.filter((x) => !/^\d+$/.test(x)).pop() ?? null;
+}
 
 // A schema message nobody wrote for people ("fieldId: String must contain at least 2 character(s)") said in words: the field by the
 // name its form gives it, the rule in a sentence (walkthrough 2026-10-17). A message written by hand ends with a stop and passes as it is.
