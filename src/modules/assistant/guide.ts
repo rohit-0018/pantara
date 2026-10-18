@@ -54,6 +54,7 @@ const G: Guide[] = [
   { path: "/c/:token", name: "Credential", what: "A credential link a company shared: its record, read-only.", can: ["Read"], next: ["/record/:handle"] },
   { path: "/ops", name: "Operator overview", what: "Counts of what waits on an operator: checks, tickets, reports, money, faults.", can: ["Open any queue"], next: ["/ops/money", "/ops/tickets"] },
   { path: "/ops/faults", name: "Faults", what: "Errors the platform recorded, newest first; the same fault repeated shows once with a count, and a fault about money links to its job.", can: ["Find a code a member quotes", "Mark seen (a fault and its repeats)", "Clear (a fault and its repeats)"], next: ["/ops/platform"] },
+  { path: "/ops/rooms", name: "Rooms", what: "Rooms whose running company was suspended, removed or closed, with no admin left to take over.", can: ["Hand a room to a live member"], next: ["/ops/members"] },
   { path: "/ops/checks", name: "Checks", what: "Identity and entity checks members started.", can: ["Record passed or failed"], next: ["/ops/members"] },
   { path: "/ops/tickets", name: "Tickets", what: "Help tickets from members.", can: ["Answer", "Close"], next: ["/ops/reports"] },
   { path: "/ops/reports", name: "Reports", what: "Reports on companies and posts, and appeals against decisions.", can: ["Take a report", "Decide: uphold or dismiss", "Decide an appeal"], next: ["/ops/members"] },
