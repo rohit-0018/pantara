@@ -19,6 +19,9 @@ export type WaitingItem =
   | { kind: "delivery"; id: string; at: Date; from: Party; poster: boolean; job: JobRef & { price: string; currency: string } }
   | { kind: "application"; id: string; at: Date; from: Party; reason: string | null; society: { name: string; slug: string } };
 
+/** The waiting kinds /inbox/requests lists, so the inbox's Requests count and that page agree (24 T-2). */
+export const REQUEST_PAGE_KINDS: ReadonlySet<WaitingItem["kind"]> = new Set(["request", "society_invite", "invitation", "hand_on", "counter_offer"]);
+
 /** Everything waiting on this company's answer, oldest first: the order the screen asks them in. */
 export async function waitingOn(companyId: string): Promise<WaitingItem[]> {
   const [requests, societyInvites, invitations, handOns, counters, deliveries, applications] = await Promise.all([

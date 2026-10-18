@@ -16,6 +16,12 @@ export async function myCases(companyId: string) {
 
 /** The suspended companies this person may appeal for besides the one the session is on: a suspension detaches sessions, and sign-in
  *  attaches the first active company, so a person running one active and one suspended company finds the suspended one here (review 23 R-1). */
+/** A company this person belongs to, named by a notification's ?for=, so Help can show its cases while the session acts as another (24 T-4). */
+export async function caseCompanyOf(personId: string, companyId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(companyId)) return null;
+  return (await db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.state"])
+    .where("m.person_id", "=", personId).where("m.company_id", "=", companyId).where("m.removed_at", "is", null).executeTakeFirst()) ?? null;
+}
 export async function suspendedToAppeal(personId: string, sessionCompanyId: string | null) {
   return db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.handle"])
     .where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("m.role", "<>", "viewer").where("c.state", "=", "suspended")

@@ -7,7 +7,7 @@ import { Room, Field, Input, Textarea, Pill, Mono } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { openTicketAction } from "@/app/_actions/support";
 import { appealAction } from "@/app/_actions/moderation";
-import { myCases, suspendedToAppeal } from "@/modules/moderation/queries";
+import { myCases, suspendedToAppeal, caseCompanyOf } from "@/modules/moderation/queries";
 import type { Actor } from "@/core/session";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
@@ -56,6 +56,9 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   // one with its own cases and form, even while the session is on another, active company (review 23 R-1)
   const off = actor ? await suspendedToAppeal(actor.personId, actor.companyId) : [];
   const blocks: CaseCo[] = [...(actor?.companyId ? [{ id: actor.companyId, name: actor.companyName ?? "Your company", suspended: false }] : []), ...off.map((c) => ({ id: c.id, name: c.name, suspended: true }))];
+  // a notification about another company's case names it (?for=): its cases show here too, read-only, so the anchor lands (24 T-4)
+  const forCo = actor && sp.for && !blocks.some((b) => b.id === sp.for) ? await caseCompanyOf(actor.personId, sp.for) : null;
+  if (forCo) blocks.push({ id: forCo.id, name: forCo.name, suspended: false, elsewhere: true });
   const cases = await Promise.all(blocks.map((b) => myCases(b.id)));
   const q = (sp.q ?? "").trim().toLowerCase();
   const words = q.split(/\s+/).filter((w) => w.length > 2);
@@ -139,7 +142,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   );
 }
 
-type CaseCo = { id: string; name: string; suspended: boolean };
+type CaseCo = { id: string; name: string; suspended: boolean; elsewhere?: boolean }; // elsewhere: a company the session is not acting as, shown for its cases only
 
 /** One company's reports and appeals, and its appeal form. A suspended company's form names it with a hidden companyId (review 23 R-1). */
 function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awaited<ReturnType<typeof myCases>>; actor: Actor; sp: { appeal?: string; for?: string }; anchor: string; named: boolean }) {
@@ -178,7 +181,7 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
         </section>
       )}
       {/* open when there is something to appeal; otherwise one line, not an empty form */}
-      <details id={anchor} open={against || !!appealing || (!co.suspended && actor.companyState === "restricted") || co.suspended} className="group rounded-[20px] bg-surface px-5 py-4">
+      {co.elsewhere ? <p id={anchor} className="rounded-[20px] bg-surface px-5 py-4 text-[13.5px] text-ink-2">To appeal anything for {co.name}, switch to it first; this page acts as {actor.companyName ?? "your current company"}.</p> : <details id={anchor} open={against || !!appealing || (!co.suspended && actor.companyState === "restricted") || co.suspended} className="group rounded-[20px] bg-surface px-5 py-4">
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3">
           <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision{named && !co.suspended && <> · {co.name}</>}</span><span className="block text-[13px] text-ink-2">{co.suspended ? `${co.name} is suspended. Appeal it here; an upheld appeal lifts the suspension, and you see where it has got to above.` : "A restriction, a suspension, a removed post or a dismissed report against your company can be appealed; you see where it has got to above."}</span></span>
           <span aria-hidden className="text-ink-3 text-[20px] group-open:rotate-45 transition-transform">+</span>
@@ -186,10 +189,10 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
         <ActForm gate={co.suspended ? { ok: true } : allowed(actor, "company.edit", null)} action={appealAction} submit="Appeal" tone="line" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
           {co.suspended && <input type="hidden" name="companyId" value={co.id} />}
           <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={appealing ? "A decided report against us" : co.suspended ? "Our suspension" : ""} /></Field>
-          {appealing ? <div><input type="hidden" name="reportId" value={appealing} /><p className="text-[13.5px] mt-6">About report <Mono>{shortRef("RP", appealing)}</Mono>; an upheld appeal reverses that decision.</p></div> : <Field label="Report it is about, if any" hint="Press Appeal it beside the decision above to fill this in."><Input name="reportId" /></Field>}
+          {appealing ? <div><input type="hidden" name="reportId" value={appealing} /><p className="text-[13.5px] mt-6">About report <Mono>{shortRef("RP", appealing)}</Mono>; an upheld appeal reverses that decision.</p></div> : against ? <Field label="Report it is about, if any" hint="Press Appeal it beside the decision above to fill this in."><Input name="reportId" /></Field> : null /* a suspension or restriction has no report row to press beside (24 T-5) */}
           <div className="md:col-span-2"><Field label="Your case"><Textarea name="body" required rows={3} maxLength={4000} /></Field></div>
         </ActForm>
-      </details>
+      </details>}
     </>
   );
 }

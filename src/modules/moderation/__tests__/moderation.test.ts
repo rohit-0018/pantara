@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { reportCompany, appeal, decideAppeal } from "../acts/appeals";
-import { myCases, suspendedToAppeal } from "../queries";
+import { myCases, suspendedToAppeal, caseCompanyOf } from "../queries";
 import { decideReport } from "@/modules/admin/acts/reports";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { allowed } from "@/core/authz";
@@ -45,9 +45,13 @@ describe("reports and appeals", () => {
     expect((await myCases(b.co.id)).appeals[0]).toMatchObject({ state: "decided", decision: "upheld" });
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("appeal.decided");
     // each decision opens its own case on Help (gap P4-8)
-    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", b.p.id).where("kind", "=", "appeal.decided").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("AP", ap.appealId)}`);
-    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", a.p.id).where("kind", "=", "report.decided").orderBy("created_at").executeTakeFirstOrThrow()).href).toBe(`/help#${shortRef("RP", r.reportId)}`);
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", b.p.id).where("kind", "=", "appeal.decided").executeTakeFirstOrThrow()).href).toBe(`/help?for=${b.co.id}#${shortRef("AP", ap.appealId)}`); // names the company, so Help shows its cases whichever company the session acts as (24 T-4)
+    expect((await db().selectFrom("notifications").select("href").where("person_id", "=", a.p.id).where("kind", "=", "report.decided").orderBy("created_at").executeTakeFirstOrThrow()).href).toBe(`/help?for=${a.co.id}#${shortRef("RP", r.reportId)}`);
     expect((await db().selectFrom("admin_actions").select("action").execute()).map((x) => x.action)).toEqual(expect.arrayContaining(["admin.decideReport", "admin.decideAppeal"]));
+    // ?for= resolves only to a company the person belongs to (24 T-4)
+    expect(await caseCompanyOf(b.p.id, b.co.id)).toMatchObject({ id: b.co.id, name: "B" });
+    expect(await caseCompanyOf(a.p.id, b.co.id)).toBeNull();
+    expect(await caseCompanyOf(a.p.id, "not-a-uuid")).toBeNull();
   });
 
   it("upholding an appeal against a company restriction lifts it, records why, tells the owners and audits the change", async () => {

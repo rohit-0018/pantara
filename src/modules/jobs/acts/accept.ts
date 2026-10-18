@@ -132,7 +132,7 @@ export const decideCounterOffer = defineAct({
     // the poster's yes is the counter_decided row above; the job is accepted by the company that made the offer, so history and
     // each company's trail name them, not the poster (C.md C10 read "Accepted · TC Poster Works")
     const ev = await emitEvent(tx, { personId: offer.by_person_id, companyId: offer.by_company_id }, { name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: offer.by_company_id, posterCompanyId: job.company_id, price: (offer.price ?? job.price).toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", viaOffer: offer.id, decidedBy: actor.companyId } });
-    await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/work`, eventId: ev.id });
+    await tellCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     return did("Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
   },
 });

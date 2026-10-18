@@ -3,12 +3,9 @@ import { viewer } from "@/core/session";
 import { fmtDate } from "@/core/when";
 import { CURRENCIES } from "@/core/money";
 import { edgesFor } from "@/modules/network/queries";
-import { csvCell as esc } from "@/core/csv";
+import { csvCell as esc, csvMoney as decimal } from "@/core/csv";
 
 export const dynamic = "force-dynamic";
-
-/** Minor units as a plain decimal a spreadsheet adds up: 720000 → "7200.00". */
-const decimal = (minor: bigint) => `${minor < 0n ? "-" : ""}${(minor < 0n ? -minor : minor) / 100n}.${((minor < 0n ? -minor : minor) % 100n).toString().padStart(2, "0")}`;
 
 /** Relationships as a file (SPEC §The network · 9, U6): a day for each date in the member's own zone, and one column per currency,
  *  so amounts in different currencies never share a cell (walkthrough 22 F, C-4). */

@@ -7,13 +7,14 @@ import { allowed, sayOnce } from "@/core/authz";
 import { societyInvitesFor } from "@/modules/societies/queries";
 import { requestsFor, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
 import { acceptGateFor } from "@/modules/jobs/queries";
+import { waitingOn } from "@/modules/messages/inbox-queries";
 import { Pill, ButtonLink } from "@/ui/prim";
 import { PRoom, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
 import { respondRequestAction } from "@/app/_actions/messages";
-import { respondInvitationAction } from "@/app/_actions/jobs";
+import { respondInvitationAction, respondHandOnAction, decideHandOnAction, decideCounterOfferAction } from "@/app/_actions/jobs";
 import { declineSocietyInviteAction } from "@/app/_actions/societies";
 import { stateWord } from "@/ui/labels";
 
@@ -38,7 +39,9 @@ export default async function Requests() {
   if (!actor) redirect("/enter?to=/inbox/requests");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const [societyInvites, invitations] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId)]);
+  const [societyInvites, invitations, jobAsks] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId)]);
+  // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
+  const handOns = jobAsks.flatMap((w) => (w.kind === "hand_on" ? [w] : [])); const counters = jobAsks.flatMap((w) => (w.kind === "counter_offer" ? [w] : []));
   const acceptGates = new Map(await Promise.all(invitations.map(async (i) => [i.id, await acceptGateFor(actor, i)] as const)));
   const vouches = await vouchDetails(rows.filter((r) => r.kind === "vouch").map((r) => r.subject_id));
   const open = rows.filter((r) => r.state === "open");
@@ -47,7 +50,7 @@ export default async function Requests() {
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const tint = (k: string) => ({ background: `var(--color-${TINT[k] ?? "open"}-room)`, color: `var(--color-${TINT[k] ?? "open"}-deep)` });
   const row = "flex gap-2 flex-wrap items-center [&_form>div]:mt-0";
-  const waiting = open.length + societyInvites.length + invitations.length;
+  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length;
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
@@ -55,7 +58,7 @@ export default async function Requests() {
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Requests</h1>
         <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Nobody is told about a decline unless the request says so.</p>
       </PRoom>
-      {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers and invitations arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
+      {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers, invitations, hand-ons and counter-offers arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
@@ -74,6 +77,25 @@ export default async function Requests() {
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Invited to take a job</span><time className="font-mono" dateTime={new Date(i.created_at).toISOString()}>{fmtDateTime(i.created_at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${i.from_handle}`}>{i.from_name}</Link> invites you to take <Link className="font-semibold hover:underline" href={`/jobs/${i.code}`}>{i.code}</Link>, {i.title}, at <Money minor={i.price} currency={i.currency} size={14} tone="currentColor" />. It is yours the moment you accept.</p>
               <div className={row}><ActForm gate={acceptGates.get(i.id) ?? gate()} action={respondInvitationAction} submit="Accept the offer" tone="dark"><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm><ButtonLink href={`/jobs/${i.code}`} tone="quiet">Look first</ButtonLink></div>
+            </article>
+          ))}
+          {handOns.map((h) => (
+            <article key={h.id} id={h.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("hand_on")}>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">{h.receiver ? "Asked to take over a job" : "Asks to hand your job on"}</span><time className="font-mono" dateTime={h.at.toISOString()}>{fmtDateTime(h.at, tz)}</time></div>
+              <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${h.from.handle}`}>{h.from.name}</Link> holds <Link className="font-semibold hover:underline" href={`/jobs/${h.job.code}`}>{h.job.code}</Link>, {h.job.title}, and {h.receiver ? <>asks to hand it on to you. The poster agreed; it is yours only if you accept.</> : <>asks to hand it on to <Link className="font-semibold hover:underline" href={`/record/${h.to.handle}`}>{h.to.name}</Link>. It moves only if you agree and they accept.</>}</p>
+              {h.reason && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{h.reason}</p>}
+              <div className={row}>{h.receiver
+                ? <><ActForm gate={gate()} action={respondHandOnAction} submit="Accept the job" tone="dark"><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondHandOnAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="decline" /></ActForm></>
+                : <><ActForm gate={gate()} action={decideHandOnAction} submit="Agree" tone="dark" follow={false}><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="agree" /></ActForm><ActForm gate={gate()} action={decideHandOnAction} submit="Refuse" tone="line" follow={false}><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></>}
+                <ButtonLink href={`/jobs/${h.job.code}`} tone="quiet">Look first</ButtonLink></div>
+            </article>
+          ))}
+          {counters.map((o) => (
+            <article key={o.id} id={o.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("counter_offer")}>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Proposes different terms</span><time className="font-mono" dateTime={o.at.toISOString()}>{fmtDateTime(o.at, tz)}</time></div>
+              <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${o.from.handle}`}>{o.from.name}</Link> would take <Link className="font-semibold hover:underline" href={`/jobs/${o.job.code}`}>{o.job.code}</Link>, {o.job.title}, {o.price ? <>at <Money minor={o.price} currency={o.currency} size={14} tone="currentColor" /> instead of <Money minor={o.job.price} currency={o.job.currency} size={14} tone="currentColor" /></> : "at the posted price"}{o.deadline ? <>, due {fmtDate(o.deadline, tz)}</> : null}.</p>
+              {o.note && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{o.note}</p>}
+              <div className={row}><ActForm gate={gate()} action={decideCounterOfferAction} submit="Accept" tone="dark" follow={false}><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={decideCounterOfferAction} submit="Refuse" tone="line" follow={false}><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="refuse" /></ActForm><ButtonLink href={`/jobs/${o.job.code}`} tone="quiet">Look first</ButtonLink></div>
             </article>
           ))}
           {societyInvites.map((i) => (

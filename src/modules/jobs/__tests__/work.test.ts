@@ -135,6 +135,7 @@ describe("accepting", () => {
     expect(job).toMatchObject({ state: "accepted", holder_company_id: a.co.id, price: 95000n });
     expect((await offersOf(jobId, poster.actor)).map((o) => [o.id, o.state])).toEqual(expect.arrayContaining([[o1.offerId, "accepted"], [o2.offerId, "superseded"]]));
     expect(await notices(a.p.id)).toContain("job.counter_accepted");
+    expect(await db().selectFrom("notifications").select("href").where("person_id", "=", a.p.id).where("kind", "=", "job.counter_accepted").executeTakeFirst()).toEqual({ href: `/jobs/${code}` }); // the job, not the /work list (24 T-3)
     expect(await decideCounterOffer({ offerId: o2.offerId, decision: "refuse" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "already-decided" });
     const o3 = shows(await counterOffer({ jobId: (await posted(poster.actor)).jobId, price: "1" }, { actor: b.actor }));
     expect((await withdrawCounterOffer({ offerId: o3.offerId }, { actor: b.actor })).ok).toBe(true);

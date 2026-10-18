@@ -16,6 +16,7 @@ import { counterOffer } from "@/modules/jobs/acts/accept";
 import { apply as applyToRoom } from "@/modules/societies/acts/society";
 import { sha256 } from "@/core/secret";
 import { threadHref } from "../thread-href";
+import { cutNotice, isSystemNote } from "../schema";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -332,5 +333,21 @@ describe("messages", () => {
     const seen: string[] = []; let before: string | undefined;
     for (let i = 0; i < 4; i++) { const p = await conversationsPage(me.co.id, { limit: 3, before }); seen.push(...p.rows.map((r) => r.id)); if (!p.next) break; before = p.next; }
     expect(seen).toEqual(all);
+  });
+});
+
+describe("cutting a job from a thread", () => {
+  it("the terms come from a person's last words, never the notice an earlier cut wrote into the thread (24 T-8)", async () => {
+    await fields();
+    const a = await company(); const b = await company();
+    const { conversationId } = shows(await open({ toCompanyId: b.co.id, body: "Two weeks, 900 for the bridge." }, { actor: a.actor })) as { conversationId: string };
+    const first = shows(await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor }));
+    expect((await thread(conversationId, a.co.id))!.messages.at(-1)!.body).toBe(cutNotice(first.code));
+    expect(isSystemNote(cutNotice(first.code))).toBe(true);
+    expect(isSystemNote("Posted as job J-PRAAACN, see you there")).toBe(false);
+    const second = shows(await toJob({ conversationId, title: "Index the bridge again", fieldId: "PR", price: "90000", criteria: ["Bridge indexed"] }, { actor: a.actor }));
+    const job = (await jobByCode(second.code, b.actor))!;
+    expect(job.description).toContain("Two weeks, 900 for the bridge.");
+    expect(job.description).not.toContain("Posted as job");
   });
 });

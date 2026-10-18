@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { csvCell, csvRow } from "@/core/csv";
+import { csvCell, csvRow, csvMoney } from "@/core/csv";
 
 describe("CSV cells (24 A-7)", () => {
   it("a cell a spreadsheet would run as a formula opens as text; quotes are doubled; plain numbers stay numbers", () => {
@@ -11,5 +11,10 @@ describe("CSV cells (24 A-7)", () => {
     expect(csvCell("Audit the vault")).toBe('"Audit the vault"');
     expect(csvCell(null)).toBe('""'); expect(csvCell(undefined)).toBe('""');
     expect(csvRow(["a", "@b", 3])).toBe(`"a","'@b","3"`);
+  });
+
+  it("writes money as a plain decimal, the same in every export (24 T-9)", () => {
+    expect(csvMoney(480000n)).toBe("4800.00"); expect(csvMoney("135050")).toBe("1350.50"); expect(csvMoney(5)).toBe("0.05"); expect(csvMoney(-720000n)).toBe("-7200.00");
+    expect(csvCell(csvMoney(-720000n))).toBe('"-7200.00"'); // a number, never opened as a formula
   });
 });

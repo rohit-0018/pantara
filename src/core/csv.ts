@@ -11,3 +11,9 @@ export function csvCell(v: unknown): string {
 }
 
 export const csvRow = (cells: unknown[]): string => cells.map(csvCell).join(",");
+
+/** Minor units as a plain decimal a spreadsheet adds up: 720000 → "7200.00". Every export writes money this way, the currency in its own column or header (24 T-9). */
+export function csvMoney(minor: bigint | number | string): string {
+  const n = BigInt(minor); const abs = n < 0n ? -n : n;
+  return `${n < 0n ? "-" : ""}${abs / 100n}.${(abs % 100n).toString().padStart(2, "0")}`;
+}

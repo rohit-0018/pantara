@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
-import { fmt } from "@/core/money";
 import { workList } from "@/modules/jobs/queries";
 import { clean, fieldCode, dayEdge } from "@/core/params";
-import { csvCell as esc } from "@/core/csv";
+import { csvCell as esc, csvMoney } from "@/core/csv";
 
 export const dynamic = "force-dynamic";
 const EXPORT_CHUNK = 1000, EXPORT_CAP = 200_000; // a runaway guard far past any real company's history
@@ -24,7 +23,7 @@ export async function GET(req: Request) {
         ctl.enqueue(enc.encode(["code", "title", "state", "side", "counterparty", "price", "currency", "deadline", "posted", "accepted", "delivered", "overdue"].join(",") + "\n"));
         for (let offset = 0; offset < EXPORT_CAP; offset += EXPORT_CHUNK) {
           const list = await workList(companyId, filters, { limit: EXPORT_CHUNK, offset, offered: false });
-          ctl.enqueue(enc.encode(list.rows.map((r) => [r.code, r.title, r.state, r.mine ? "holder" : "poster", r.mine ? r.poster_name : r.holder_name ?? "", fmt(r.price, r.currency), r.currency, r.deadline?.toISOString() ?? "", r.posted_at?.toISOString() ?? "", r.accepted_at?.toISOString() ?? "", r.delivered_at?.toISOString() ?? "", r.overdue ? "yes" : "no"].map(esc).join(",") + "\n").join("")));
+          ctl.enqueue(enc.encode(list.rows.map((r) => [r.code, r.title, r.state, r.mine ? "holder" : "poster", r.mine ? r.poster_name : r.holder_name ?? "", csvMoney(r.price), r.currency, /* a plain number beside its currency, as /network writes it (24 T-9) */ r.deadline?.toISOString() ?? "", r.posted_at?.toISOString() ?? "", r.accepted_at?.toISOString() ?? "", r.delivered_at?.toISOString() ?? "", r.overdue ? "yes" : "no"].map(esc).join(",") + "\n").join("")));
           if (!list.more) break;
         }
         ctl.close();
