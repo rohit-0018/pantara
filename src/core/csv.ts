@@ -1,0 +1,13 @@
+// One CSV cell writer for every export (work, network, prices). A cell a spreadsheet would read as a formula (= + - @, a tab or a
+// carriage return first) gets a leading ' so it opens as text: a counterparty's job title cannot run in the member's Excel (24 A-7).
+// A plain number ("-7200.00", "12") is left as it is; it cannot be a formula and a spreadsheet must still add it up.
+const NUMBER = /^-?\d+(\.\d+)?$/;
+const FORMULA = /^[=+\-@\t\r]/;
+
+export function csvCell(v: unknown): string {
+  const s = String(v ?? "");
+  const safe = FORMULA.test(s) && !NUMBER.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export const csvRow = (cells: unknown[]): string => cells.map(csvCell).join(",");

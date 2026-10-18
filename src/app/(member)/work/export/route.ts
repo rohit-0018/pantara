@@ -3,6 +3,7 @@ import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { workList } from "@/modules/jobs/queries";
 import { clean, fieldCode, dayEdge } from "@/core/params";
+import { csvCell as esc } from "@/core/csv";
 
 export const dynamic = "force-dynamic";
 const EXPORT_CHUNK = 1000, EXPORT_CAP = 200_000; // a runaway guard far past any real company's history
@@ -15,7 +16,6 @@ export async function GET(req: Request) {
   const g = (k: string) => clean(u.searchParams.get(k));
   const filters = { state: g("state"), field: fieldCode(g("field")), counterparty: g("with"), from: dayEdge(g("from"), actor.settings.timezone, "start"), to: dayEdge(g("to"), actor.settings.timezone, "end") };
   const companyId = actor.companyId;
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const enc = new TextEncoder();
   // every row, not the first page: streamed a page at a time so a long history is neither cut off nor held in memory (P2-15)
   const body = new ReadableStream<Uint8Array>({
