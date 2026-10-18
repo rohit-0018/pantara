@@ -136,7 +136,8 @@ function afterCursor(keys: [(t: string) => RawBuilder<unknown>, "asc" | "desc"][
 export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.demo",
+    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id",
+      sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
@@ -167,10 +168,10 @@ export const jobByCode = cache(async (code: string, viewer: Viewer) => {
     .leftJoin("job_types as jt", "jt.code", "jobs.job_type_code")
     .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
     .selectAll("jobs")
-    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id"])
+    .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id", "poster.demo as poster_demo"])
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
-  return { ...job, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
+  return { ...job, demo: job.demo || job.poster_demo /* a demo company's job is marked too (26 C-2) */, price: BigInt(job.price), criteria: job.criteria as { text: string }[], paymentTerms: job.payment_terms as PaymentTerms, viewerIsPoster: !!viewer?.companyId && viewer.companyId === job.company_id, viewerIsHolder: !!viewer?.companyId && viewer.companyId === job.holder_company_id };
 });
 
 /** Whether a viewer reads the names of the people on a job: its two parties and operators; anyone else reads companies only (24 E-7). */

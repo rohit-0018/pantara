@@ -1,4 +1,4 @@
-// The strips under the hero (legacy/src/app/record/[handle]/page.tsx): who accepted the work as one bar per counterparty, the facts
+// The strips under the hero (legacy/src/app/record/[handle]/page.tsx): who the work was for as one bar per counterparty, the facts
 // in a row of small figures, the owner's two doors (put work up, what you will accept), and the figures that matter. How the score is
 // made lives in Score.tsx.
 import Link from "next/link";
@@ -19,9 +19,9 @@ export function WhoAccepted({ r }: { r: RecordView }) {
   const top = rows[0]!; const shown = r.deliveries.length; const drawn = rows.slice(0, 40);
   return (
     <section className="grid gap-3">
-      <H level={3}>Who accepted it</H>
+      <H level={3}>Who it worked for</H>{/* the posters who confirmed its deliveries; they posted the work, they did not accept it (26 C-7) */}
       <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-3">
-        <div className="flex items-end gap-[3px] h-[52px]" role="group" aria-label={`${rows.length} companies accepted work, the most from one is ${top.n}`}>
+        <div className="flex items-end gap-[3px] h-[52px]" role="group" aria-label={`${rows.length} companies confirmed its work, the most from one is ${top.n}`}>
           {drawn.map((w, i) => <Link key={w.handle} href={`/record/${w.handle}`} title={`${w.name} · ${w.n}`} className="flex-1 min-w-[4px] max-w-[48px] rounded-t-[8px] rounded-b-[2px] hover:opacity-90" style={{ height: `${Math.max(14, Math.round((w.n / top.n) * 100))}%`, background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} />)}
         </div>
         <p className="text-[13px] text-ink-2">Biggest single relationship: <b className="text-ink">{top.n}</b> of {shown}, <b className="text-ink">{Math.round((top.n / shown) * 100)}%</b>.{rows.length > drawn.length && <> The {rows.length - drawn.length} smallest are not drawn.</>}</p>

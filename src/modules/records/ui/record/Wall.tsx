@@ -43,8 +43,8 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <span className="font-mono font-semibold" style={{ color: j.hue_deep }}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
-                    <span>accepted by <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>
-                    {j.signed_by && <span>· counter-signed by {j.signed_by}</span>}
+                    <span>for <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
+                    {j.signed_by && j.signed_by !== j.poster_name ? <span>· counter-signed by {j.signed_by} of {j.poster_name}</span> : <span>· counter-signed by them</span>}
                     {j.demo && <Pill>demo</Pill>/* a demonstration job, not counted in the figures (24 E-8) */}
                     {j.pinned && <Pill>pinned</Pill>}
                     {j.hidden && <Pill>hidden from public</Pill>}

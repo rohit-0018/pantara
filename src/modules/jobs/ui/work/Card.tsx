@@ -34,7 +34,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
   const mineNow = !!r.move && !r.fundWait;
   const running = RUNNING.has(r.state) && !!r.deadline;
   const c = running ? countdown(r.deadline!, now) : null;
-  const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "held by", name: r.holder_name, handle: r.holder_handle } : null;
+  const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   return (
     <article className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>

@@ -128,8 +128,8 @@ export const TOOLS: Tool[] = [
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
       const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
-      const who = j.viewerIsPoster ? "you posted it" : j.viewerIsHolder ? "you hold it" : `${j.poster_name} posted it`;
-      const holder = j.holder_name ? `${j.viewerIsHolder ? "you" : j.holder_name} hold${j.viewerIsHolder ? "" : "s"} it` : "nobody holds it yet";
+      const who = j.viewerIsPoster ? "you posted it" : j.viewerIsHolder ? "you took it" : `${j.poster_name} posted it`;
+      const holder = j.holder_name ? `taken by ${j.viewerIsHolder ? "you" : j.holder_name}` : "nobody has taken it yet"; // "hold" is for money (26 C-7)
       const next: Record<string, string> = {
         open: j.viewerIsPoster ? "wait for applications, answer questions, decide offers, or invite a company" : "apply, counter-offer or ask a question",
         accepted: hold?.state === "pending" ? (j.viewerIsPoster ? "fund the hold on Money; the holder works meanwhile" : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",

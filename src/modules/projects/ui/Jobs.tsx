@@ -36,7 +36,7 @@ export function Jobs({ p, gate, tz, candidates }: { p: ProjectView; gate: () => 
               price={j.price} currency={j.currency} href={`/jobs/${j.code}`}
               deadline={["open", "accepted", "delivered"].includes(j.state) ? j.deadline : null} from={j.accepted_at ?? j.posted_at}
               note={j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}
-              by={j.holder_name ? `held by ${j.holder_name}` : "nobody holds it yet"} byHref={j.holder_handle ? `/record/${j.holder_handle}` : undefined}
+              by={j.holder_name ? `taken by ${j.holder_name}` : "nobody has taken it yet"} byHref={j.holder_handle ? `/record/${j.holder_handle}` : undefined}
               className={j.mine ? "outline outline-2 outline-ink" : undefined}
               action={p.isOwner ? <>
                 <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="flex gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label="Waits on" className="py-1.5">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.title.slice(0, 48)}</option>)}</Select></ActForm>

@@ -40,7 +40,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       if (hold?.state === "pending") {
         if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
         else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
-        else text = `Held by ${holder}, waiting on ${job.poster_name} to fund it.`;
+        else text = `Taken by ${holder}, waiting on ${job.poster_name} to fund it.`;
       } else if (job.viewerIsHolder && waitsOnStep) text = "Yours, but it waits on an earlier step of the project; the note below says which. You are told when it is unblocked.";
       else if (job.viewerIsHolder) { move = true; text = "Deliver, then press Mark delivered."; }
       else text = <>Waiting on {holder} to deliver{job.deadline && <> by {fmtDate(job.deadline, tz)}</>}.</>;
