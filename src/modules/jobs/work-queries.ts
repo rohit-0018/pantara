@@ -161,7 +161,9 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
     return { ...b, rows: rs as WorkRow[], count: counts[b.id], more: counts[b.id] > shown };
   }).filter((g) => g.rows.length > 0);
   const first = firstToAct ? toRow(firstToAct) : null;
-  const near = first ?? (nearest ? toRow(nearest) : null);
+  // next up is what is due next: a job on a deadline before one with none, even when the dated one waits on the poster's money (26 C-20:
+  // a job with no deadline led while one due in 13 days sat under Later); among dated jobs, the one waiting on your move first
+  const near = nearest?.deadline && !first?.deadline ? toRow(nearest) : first ?? (nearest ? toRow(nearest) : null);
   return {
     side, band, now, all: rows as WorkRow[], counts, page, more: !!band && counts[band] > off + BAND_PAGE, pageSize: BAND_PAGE, groups, nearest: near, firstToAct: first,
     heldCount, issuedCount, sideCount: side === "held" ? heldCount : issuedCount,
