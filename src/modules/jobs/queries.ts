@@ -8,6 +8,7 @@ import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
 import { likeTerm } from "@/core/text";
+import { ttlCache } from "@/core/ttl-cache";
 import { handOnLapsed, HAND_ON_DAYS, type PaymentTerms } from "./schema";
 import { pastDeadline, PAST_DEADLINE } from "./reach";
 
@@ -39,6 +40,27 @@ export function visibleTo(viewer: Viewer) {
     return eb.and([scope, offered]);
   };
 }
+
+export type ViewerClass = "operator" | "anon" | "member";
+/** The classes of viewer whose shared part of visibleTo is the same for every one of them: the key a shared figure is cached under. */
+export const viewerClass = (v: Viewer): ViewerClass => (v?.operator ? "operator" : v?.personId ? "member" : "anon");
+/** The part of visibleTo every viewer of the class sees: public (and members-only once signed in), never direct or a room's (25 F-6). */
+export function commonTo(cls: ViewerClass) {
+  return (eb: ExpressionBuilder<DB, "jobs">) => cls === "operator" ? eb.lit(true)
+    : eb.and([cls === "anon" ? eb("jobs.visibility", "=", "public") : eb("jobs.visibility", "in", ["public", "members"]), eb("jobs.direct", "=", false)]);
+}
+/** What this viewer sees beyond its class's common part (its own room and direct jobs, its rooms', those offered to it): visibleTo minus
+ *  commonTo, found through the company's own rows by index, never by scanning every job. Null when there is nothing beyond (25 F-6). */
+export function beyondCommon(viewer: Viewer) {
+  const c = viewer?.companyId;
+  if (!c || viewer?.operator || !viewer?.personId) return null; // a member with no company sees exactly the common part
+  return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([visibleTo(viewer)(eb), eb.not(commonTo("member")(eb)),
+    sql<SqlBool>`jobs.id in (select j.id from jobs j where j.company_id = ${c} union all select j.id from jobs j where j.holder_company_id = ${c}
+      union all select j.id from jobs j join society_members sm on sm.society_id = j.society_id where sm.company_id = ${c} and sm.left_at is null
+      union all select ji.job_id from job_invitations ji where ji.company_id = ${c} and ji.state in ('sent', 'accepted'))`]);
+}
+/** The same common part for another row alias (`j2`), to tell whether a pair or a holder is already counted there. */
+const COMMON_J2 = sql<SqlBool>`(j2.visibility in ('public', 'members') and not j2.direct and not j2.demo)`;
 
 /** A real job: not a demonstration row, and neither side a demo company. Every figure counts only these (SPEC §Signed out · U4, P5-1,
  *  24 E-5/E-8/E-16); one filter so pulse(), prices, records and search agree. */
@@ -427,23 +449,41 @@ export async function situationFacts(jobId: string) {
 /** The figures Home opens on: what the viewer may see, counted by state and by field; what the whole record holds, settled (SPEC §Every screen · 1).
  *  Demonstration rows never count: every figure shown to a stranger is real (SPEC §Signed out · U4, P5-1), the rule prices/queries.ts keeps. */
 export async function pulse(viewer: Viewer) {
+  // the class's common part is the same for every viewer of it, so it is read once a minute; this viewer's own room and direct jobs
+  // are added on top from its own rows. The two sets never overlap, so counts and sums add; a pair or a holder counts once (25 F-6)
+  const cls = viewerClass(viewer); const extra = beyondCommon(viewer);
+  const [common, mine] = await Promise.all([ttlCache(`pulse:${cls}`, () => pulseOf(commonTo(cls), false)), extra ? pulseOf(extra, true) : null]);
+  const add = (a: Record<string, number>, b: Record<string, number> = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] ?? 0) + v; return o; };
+  const byState = add(common.byState, mine?.byState);
+  const settled = new Map(common.settled.map((r) => [r.currency, { ...r }]));
+  for (const r of mine?.settled ?? []) { const x = settled.get(r.currency); if (x) { x.total += r.total; x.n += r.n; } else settled.set(r.currency, { ...r }); }
+  return {
+    byState,
+    byField: add(common.byField, mine?.byField),
+    open: byState.open ?? 0,
+    relationships: common.pairs + (mine?.pairs ?? 0),
+    withRecord: common.withRecord + (mine?.withRecord ?? 0),
+    settled: [...settled.values()].sort((a, b) => b.n - a.n).filter((r) => r.n >= FEW), // one or two jobs' total is their price (24 E-12)
+  };
+}
+/** pulse's five figures over the jobs `where` admits; `beyond` counts only pairs and holders the common part has not already counted. */
+async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<SqlBool>, beyond: boolean) {
   const real = realJob;
+  const notCommon = (on: string) => beyond ? sql`not exists (select 1 from jobs j2 where ${sql.raw(on)} and j2.state in ('confirmed', 'paid') and not j2.decided_by_operator and ${COMMON_J2})` : sql`true`;
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
-    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
-    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
+    db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "<>", "draft").groupBy("jobs.state").execute(),
+    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "=", "open").groupBy("jobs.field_id").execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
     // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id))`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id)`.as("n")).where(visibleTo(viewer)).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
-    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(visibleTo(viewer)).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").orderBy(sql`count(*) desc`).execute(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id)) filter (where ${notCommon("j2.company_id = jobs.company_id and j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id) filter (where ${notCommon("j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(where).where(real).where("state", "=", "paid").where("decided_by_operator", "=", false).groupBy("currency").execute(),
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
     byField: Object.fromEntries(byField.map((r) => [r.field_id, Number(r.n)])) as Record<string, number>,
-    open: byState.filter((r) => r.state === "open").reduce((t, r) => t + Number(r.n), 0),
-    relationships: Number(pairs?.n ?? 0),
-    withRecord: Number(withRecord?.n ?? 0),
-    settled: settled.filter((r) => Number(r.n) >= FEW).map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })), // one or two jobs' total is their price (24 E-12)
+    pairs: Number(pairs?.n ?? 0), withRecord: Number(withRecord?.n ?? 0),
+    settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
   };
 }
 
