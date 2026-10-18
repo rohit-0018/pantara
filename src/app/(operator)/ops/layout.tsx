@@ -9,7 +9,7 @@ import { DbDown, dbDownCode } from "@/ui/DbDown";
 // never indexed, and not named in robots.txt either: a Disallow line would tell the world the address (26 C-29; SPEC L523)
 export const metadata = { robots: { index: false, follow: false } };
 
-const PAGES = [["", "Overview"], ["faults", "Faults"], ["checks", "Checks"], ["tickets", "Tickets"], ["reports", "Reports"], ["money", "Money"], ["members", "Members"], ["invites", "Invites"], ["audit", "Audit"], ["settings", "Host"], ["platform", "Platform"]] as const;
+const PAGES = [["", "Overview"], ["faults", "Faults"], ["checks", "Checks"], ["tickets", "Tickets"], ["reports", "Reports"], ["money", "Money"], ["members", "Members"], ["rooms", "Rooms"], ["invites", "Invites"], ["audit", "Audit"], ["settings", "Host"], ["platform", "Platform"]] as const;
 
 export default async function OpsLayout({ children }: { children: React.ReactNode }) {
   // the root layout catches an outage first; this stands if that ever changes, so an operator page never shows the bare crash (G.md D6)

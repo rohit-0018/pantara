@@ -217,3 +217,17 @@ export async function opsBoard() {
     reports: Number(reports?.n ?? 0), appeals: Number(appeals?.n ?? 0), plans: Number(plans?.n ?? 0),
   };
 }
+
+/** Rooms whose running company can no longer act (suspended, removed or closed) and that no admin took over: each with its live members,
+ *  one of whom an operator hands it to, and the applications waiting on a runner (27 S-6). */
+export async function roomsAdrift() {
+  const rooms = await db().selectFrom("societies as s").innerJoin("companies as c", "c.id", "s.owner_company_id")
+    .select(["s.id", "s.slug", "s.name", "s.member_count", "c.name as owner_name", "c.handle as owner_handle", "c.state as owner_state",
+      sql<number>`(select count(*) from society_applications a where a.society_id = s.id and a.state = 'waiting')`.as("waiting")])
+    .where("c.state", "not in", ["active", "restricted"]).orderBy("s.name").limit(200).execute();
+  if (!rooms.length) return [];
+  const members = await db().selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id")
+    .select(["m.society_id", "m.company_id", "m.role", "m.joined_at", "c.name", "c.handle"]).where("m.society_id", "in", rooms.map((r) => r.id)).where("m.left_at", "is", null)
+    .where("c.state", "in", ["active", "restricted"]).orderBy("m.joined_at").execute();
+  return rooms.map((r) => ({ ...r, waiting: Number(r.waiting ?? 0), members: members.filter((m) => m.society_id === r.id) }));
+}

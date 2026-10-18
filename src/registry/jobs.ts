@@ -14,6 +14,7 @@ import "@/modules/projects/events";
 import "@/modules/records/events";
 import "@/modules/vouches/events";
 import "@/modules/messages/events";
+import "@/modules/societies/events";
 import "@/modules/prices/jobs";
 import "@/modules/prices/events";
 import "@/modules/seo/jobs";

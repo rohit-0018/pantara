@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { db } from "@/core/db/client";
+import { db, tx } from "@/core/db/client";
 import { create, setDoor, apply, decideApplication, vote, removeMember, readmit, transferRunning, leave, inviteCompany, declineInvite, post as roomPost } from "../acts/society";
 import { societies, societyBySlug, roomCap } from "../queries";
 import { evaluateDoor } from "../doors";
@@ -12,6 +12,10 @@ import { saveJob } from "@/modules/jobs/acts/saved";
 import { send } from "@/modules/messages/acts/conversations";
 import { thread, conversationsFor, searchMessages } from "@/modules/messages/queries";
 import { search } from "@/modules/search/queries";
+import { setMemberState } from "@/modules/admin/acts/members";
+import { transferRoom } from "@/modules/admin/acts/rooms";
+import { roomsAdrift, auditLog } from "@/modules/admin/queries";
+import { passRunning } from "../events";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co", score = 0) {
@@ -323,5 +327,55 @@ describe("societies", () => {
     const room = shows(await create({ slug, name: "Demo room", purpose: "A room run by a demonstration company.", door: { kind: "open" } }, { actor: fake.actor }));
     expect((await societies(null)).rows.find((r) => r.id === room.societyId)!.demo).toBe(true);
     expect((await societyBySlug(slug, null))!.demo).toBe(true);
+  });
+});
+
+describe("a room outlives the company running it (27 S-6)", () => {
+  async function room(slug: string) {
+    const owner = await company("Owner"); const early = await company("Early admin"); const late = await company("Late admin"); const plain = await company("Plain");
+    const r = shows(await create({ slug, name: `Room ${slug}`, purpose: "A room that must never be left ownerless.", door: { kind: "invite" } }, { actor: owner.actor }));
+    for (const [c, role, ago] of [[early, "admin", 3], [late, "admin", 2], [plain, "member", 4]] as const) await db().insertInto("society_members").values({ society_id: r.societyId, company_id: c.co.id, role, joined_at: new Date(Date.now() - ago * 86400_000) }).execute();
+    return { owner, early, late, plain, id: r.societyId };
+  }
+  const seat = (societyId: string, companyId: string) => db().selectFrom("society_members").select("role").where("society_id", "=", societyId).where("company_id", "=", companyId).executeTakeFirstOrThrow();
+
+  it("an operator suspends the owner: the longest-standing live admin runs the room, is told what waits, and decides the queue", async () => {
+    // @spec §Societies L311-312, L331 × §Administration · 5
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const x = await room(`succ-${crypto.randomUUID().slice(0, 6)}`);
+    const applicant = await company("Applicant");
+    await db().insertInto("society_invites").values({ id: crypto.randomUUID(), society_id: x.id, company_id: applicant.co.id, invited_by: x.owner.p.id, state: "sent" }).execute();
+    const app = shows(await apply({ societyId: x.id }, { actor: applicant.actor })) as { applicationId: string };
+    expect((await setMemberState({ companyId: x.owner.co.id, state: "suspended", reason: "Fraud under review" }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", x.id).executeTakeFirstOrThrow()).owner_company_id).toBe(x.early.co.id);
+    expect(await seat(x.id, x.early.co.id)).toEqual({ role: "owner" });
+    expect(await seat(x.id, x.owner.co.id)).toEqual({ role: "member" });
+    expect(await seat(x.id, x.late.co.id)).toEqual({ role: "admin" });
+    const told = await db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", x.early.p.id).where("kind", "=", "society.owner").executeTakeFirstOrThrow();
+    expect(told.body).toContain("is suspended"); expect(told.body).toContain("1 application waits");
+    expect((await decideApplication({ applicationId: app.applicationId, decision: "admit" }, { actor: x.early.actor })).ok).toBe(true); // not stuck
+    expect((await roomsAdrift()).map((r) => r.id)).not.toContain(x.id);
+  });
+
+  it("with no live admin the room waits for an operator, who is told and hands it to a member, audited; a live owner's room is not theirs to move", async () => {
+    const opP = await makePerson({ operator: true }); const op = await actorFor(opP.id);
+    const x = await room(`drift-${crypto.randomUUID().slice(0, 6)}`);
+    expect(await transferRoom({ societyId: x.id, companyId: x.plain.co.id, reason: "Tidy up" }, { actor: op })).toMatchObject({ ok: false, code: "owner-live" });
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "in", [x.early.co.id, x.late.co.id]).execute(); // both admins already out
+    expect(await tx((t) => passRunning(t, null, x.owner.co.id, "closed"))).toEqual([x.id]); // as closing the owner's account does
+    await db().updateTable("companies").set({ state: "closed" }).where("id", "=", x.owner.co.id).execute();
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", x.id).executeTakeFirstOrThrow()).owner_company_id).toBe(x.owner.co.id);
+    expect(await db().selectFrom("notifications").select("href").where("person_id", "=", opP.id).where("kind", "=", "society.adrift").execute()).toEqual([{ href: "/ops/rooms" }]);
+    const adrift = (await roomsAdrift()).find((r) => r.id === x.id)!;
+    expect(adrift.members.map((m) => m.company_id)).toEqual([x.plain.co.id]); // only a live member can take it
+    expect(await transferRoom({ societyId: x.id, companyId: x.late.co.id, reason: "Hand it on" }, { actor: op })).toMatchObject({ ok: false, code: "heir-not-live" });
+    expect(await transferRoom({ societyId: x.id, companyId: (await company("Outsider")).co.id, reason: "Hand it on" }, { actor: op })).toMatchObject({ ok: false, code: "not-member" });
+    expect(await transferRoom({ societyId: x.id, companyId: x.plain.co.id, reason: "Hand it on" }, { actor: x.plain.actor })).toMatchObject({ ok: false });
+    expect((await transferRoom({ societyId: x.id, companyId: x.plain.co.id, reason: "The owner closed its account" }, { actor: op })).ok).toBe(true);
+    expect(await seat(x.id, x.plain.co.id)).toEqual({ role: "owner" });
+    expect((await auditLog()).find((a) => a.action === "admin.transferRoom" && a.subject_id === x.id)).toMatchObject({ reason: "The owner closed its account" });
+    expect((await db().selectFrom("notifications").select("body").where("person_id", "=", x.plain.p.id).where("kind", "=", "society.owner").executeTakeFirstOrThrow()).body).toContain("The owner closed its account");
+    expect((await setDoor({ societyId: x.id, door: { kind: "open" } }, { actor: x.plain.actor })).ok).toBe(true); // it runs the room now
+    expect((await roomsAdrift()).map((r) => r.id)).not.toContain(x.id);
   });
 });

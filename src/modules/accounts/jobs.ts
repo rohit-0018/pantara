@@ -8,6 +8,7 @@ import { revokeAllSessions } from "@/core/session";
 import { notify } from "@/core/notify";
 import { closingPlan, closingBlocked } from "./closing";
 import "./mail";
+import { passRunning } from "@/modules/societies/events";
 
 const TABLES: { table: string; col: string }[] = [
   { table: "persons", col: "id" }, { table: "sessions", col: "person_id" }, { table: "terms_acceptances", col: "person_id" },
@@ -76,6 +77,7 @@ registerJob("accounts.delete", async (payload) => {
       await t.updateTable("sessions").set({ company_id: null }).where("company_id", "in", closing).execute();
       await t.updateTable("member_invites").set({ withdrawn_at: new Date() }).where("company_id", "in", closing).where("accepted_at", "is", null).where("withdrawn_at", "is", null).execute();
       await t.deleteFrom("social_links").where("company_id", "in", closing).execute();
+      for (const id of closing) await passRunning(t, null, id, "closed"); // a room it ran passes to a live admin, or waits for an operator (27 S-6)
     }
     let seats = t.updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", personId).where("removed_at", "is", null);
     if (closing.length) seats = seats.where("company_id", "not in", closing);

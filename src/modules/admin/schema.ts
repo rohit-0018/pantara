@@ -14,3 +14,10 @@ export const MakeInviteLinkInput = z.object({
 });
 
 export const RevokeInviteLinkInput = z.object({ linkId: z.string().uuid() });
+
+/** An operator hands a room whose runner can no longer act to one of its members (27 S-6). */
+export const TransferRoomInput = z.object({
+  societyId: z.string().uuid(),
+  companyId: z.string().uuid({ message: "Pick the member company that will run the room." }),
+  reason: z.string().trim().min(3, "Write the reason; it is kept in the audit log and shown to them.").max(1000),
+});
