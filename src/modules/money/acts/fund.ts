@@ -13,6 +13,7 @@ import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
+import { releaseIntent } from "./settle";
 
 export function railHold(h: { id: string; amount: string | bigint; currency: string; payer_company_id: string; payee_company_id: string | null; rail_ref: string | null }, jobCode: string): RailHold {
   return { id: h.id, amount: BigInt(h.amount), currency: h.currency, jobCode, payerCompanyId: h.payer_company_id, payeeCompanyId: h.payee_company_id, railRef: h.rail_ref };
@@ -29,10 +30,10 @@ export async function lockJobOfHold(tx: Tx, holdId: string) {
  *  press funded it, who saw it on screen and is not told again (26 N-23). */
 export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>, self: string | null = null) {
   await lockJobOfHold(tx, holdId);
-  const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.holder_company_id"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
+  const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.holder_company_id", "jobs.state as job_state"]).where("holds.id", "=", holdId).forUpdate("holds").executeTakeFirst();
   if (!h) throw new Refused("No such hold.", "not-found");
   if (h.state === "held") {
-    if (h.rail_ref === railRef) return { ...h, already: true };
+    if (h.rail_ref === railRef) return { ...h, already: true, released: false, frozen: false };
     throw new Refused(`It is already recorded as held, with reference ${h.rail_ref ?? "none"}; nothing changed.`, "already-held");
   }
   if (h.state !== "pending") throw new Refused(`That hold is ${h.state}; it cannot be funded now.`, "not-pending");
@@ -42,11 +43,19 @@ export async function markHeld(tx: Tx, holdId: string, railRef: string, emit: (e
     { account: ACCOUNT.custody(h.rail), amount: BigInt(h.amount), kind: "hold" },
     { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" }, // paid in from outside: the payer's own balance is untouched
   ], { jobId: h.job_id, holdId: h.id });
-  const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef } });
-  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: "It releases when both sides confirm the work.", href: `/jobs/${h.code}`, eventId: ev.id }, { except: self });
+  // money landing on a job that already moved on goes where the job is, never sits in custody with no way out (27 M-1, M-2):
+  // disputed → frozen at once, so the operator can decide it; confirmed by both → released at once, as the confirmation would have
+  const disputed = h.job_state === "disputed", confirmed = h.job_state === "confirmed";
+  if (disputed) await tx.updateTable("holds").set({ state: "frozen" }).where("id", "=", h.id).execute();
+  const ev = await emit({ name: "hold.held", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef, ...(disputed ? { frozen: true } : {}) } });
+  const after = disputed ? { payer: "The job is disputed, so it stays frozen until an operator decides.", payee: "The job is disputed, so it stays frozen until an operator decides." }
+    : confirmed ? { payer: "Both sides already confirmed the work, so it is released to the holder now.", payee: "Both sides already confirmed the work, so it is released to you now." }
+    : { payer: "It releases when both sides confirm the work.", payee: "Deliver, and it releases when both sides confirm." };
+  await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.held", title: `${fmt(h.amount, h.currency)} is held for ${h.code}`, body: after.payer, href: `/jobs/${h.code}`, eventId: ev.id }, { except: self });
   const payee = h.payee_company_id ?? h.holder_company_id;
-  if (payee) await notifyCompany(tx, payee, { category: "money", kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: "Deliver, and it releases when both sides confirm.", href: `/jobs/${h.code}`, eventId: ev.id });
-  return { ...h, already: false };
+  if (payee) await notifyCompany(tx, payee, { category: "money", kind: "hold.held", title: `${h.code} is funded: ${fmt(h.amount, h.currency)} held`, body: after.payee, href: `/jobs/${h.code}`, eventId: ev.id });
+  if (confirmed) await releaseIntent(tx, h.id, emit);
+  return { ...h, already: false, released: confirmed, frozen: disputed };
 }
 
 export const fundHold = defineAct({
@@ -55,10 +64,12 @@ export const fundHold = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     // read without a lock first: the rail (a network call) is never made while the job or hold row is locked (24 L-15)
-    const seen = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select("jobs.code").where("holds.id", "=", input.holdId).executeTakeFirst();
+    const seen = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code", "jobs.state as job_state"]).where("holds.id", "=", input.holdId).executeTakeFirst();
     if (!seen) throw new Refused("No such hold.", "not-found");
     may(actor, "job.poster", { companyId: seen.payer_company_id });
     if (seen.state !== "pending") throw new Refused(seen.state === "held" ? "It is already funded." : `That hold is ${seen.state}.`, "not-pending");
+    // paying in after both sides confirmed is still owed to the holder: it is taken, and released the moment it is in (27 M-1)
+    const late = seen.job_state === "confirmed" ? " Both sides already confirmed the work, so it goes to the holder as soon as it is in." : seen.job_state === "disputed" ? " The job is disputed, so it stays frozen until an operator decides." : "";
     const port = rail(seen.rail);
     // a checkout still open for this amount is handed out again, never a second one beside it that could be paid too (24 L-3)
     if (seen.rail_ref && port.checkout) {
@@ -87,10 +98,10 @@ export const fundHold = defineAct({
       const usdc = h.rail === "usdc" ? env().USDC_TREASURY_ADDRESS || await platformText("usdc_address", tx) : null;
       const where = h.rail === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.")
         : h.rail === "usdc" ? (usdc ? ` Send to: ${usdc}.` : " The address to send to has not been published yet; ask support for it, quoting the memo.") : "";
-      return did(`${r.says}${where} Once confirmed, the money shows as held.`, { href: "/money", shows: { reference: r.ref ?? null, bank, usdc } });
+      return did(`${r.says}${where} Once confirmed, the money shows as held.${late}`, { href: "/money", shows: { reference: r.ref ?? null, bank, usdc } });
     }
-    await markHeld(tx, h.id, r.ref, emit, actor.personId);
-    return did("Funded and held.", { href: "/money" });
+    const m = await markHeld(tx, h.id, r.ref, emit, actor.personId);
+    return did(m.released ? "Funded. Both sides had already confirmed the work, so it is released to the holder." : m.frozen ? "Funded and held. The job is disputed, so it stays frozen until an operator decides." : "Funded and held.", { href: "/money" });
   },
 });
 
@@ -103,6 +114,6 @@ export const confirmReceipt = defineAct({
     const h = await markHeld(tx, input.holdId, input.reference, emit);
     if (h.already) return did(`${h.code} is already recorded as held with reference ${input.reference}; nothing changed.`, { href: "/ops/money" }); // a second operator's press: no second audit row (24 L-21)
     await audit(tx, actor, "money.confirmReceipt", "hold", h.id, input.reference, { amount: h.amount.toString(), currency: h.currency });
-    return did(`${fmt(h.amount, h.currency)} recorded as held for ${h.code}.`, { href: "/ops/money" });
+    return did(`${fmt(h.amount, h.currency)} recorded as held for ${h.code}.${h.released ? " Both sides had already confirmed the work, so it is released to the holder; confirm the release under Releases." : h.frozen ? " The job is disputed, so it is frozen for your decision." : ""}`, { href: "/ops/money" });
   },
 });

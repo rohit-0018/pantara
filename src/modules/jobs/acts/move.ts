@@ -277,7 +277,7 @@ export const confirm = defineAct({
     await notifyCompany(tx, other, { category: "jobs", kind: "job.confirmed", title: `${job.code} is confirmed by both sides`, body: "It is on both records now.", href: `/jobs/${job.code}`, eventId: ev.id });
     const held = await tx.selectFrom("holds").select(["state", "rail"]).where("job_id", "=", job.id).executeTakeFirst();
     const says = held?.state === "released" ? `Both sides confirmed. It is on both records, and the held money is released ${held.rail === "stripe" ? "to the holder" : "to the holder's Pantara balance; an operator confirms it"}.`
-      : held?.state === "pending" ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released: settle it with the poster."
+      : held?.state === "pending" ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released yet. Once the poster pays it in, it goes straight to the holder."
       : "Both sides confirmed. It is on both records.";
     return did(says, { href: `/jobs/${job.code}` });
   },
