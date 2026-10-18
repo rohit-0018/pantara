@@ -47,6 +47,15 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
   rate from the payee's share. Premium therefore says "fee on work you post" (26 Q-21).
 - `job.paid` is written when the rail confirms the release (`holds.rail_release_ref` set), not at release intent; between the two the dashboard shows "release pending" and a reconcile job repairs any gap (13 A5).
 - A chargeback on a card-funded hold after release writes a `chargeback` ledger entry against the payee, flags the job and opens an operator queue item (13 C7).
+  It is booked once per hold (`chargeback:<hold id>`), whatever the webhook event id (27 M-4), and reverses the whole charge: the payee's
+  share and the fee from the payee and `platform:fees`, and a split's share from the payer's account (27 M-5). A release not yet
+  confirmed is closed under the chargeback's reference, so the rail never sends it. While the money is still held or frozen the
+  chargeback takes it out of custody and the hold ends `refunded`, so no later release or decision credits the payee (27 M-6). A company
+  left below zero owes it: it is told "You owe £X after a chargeback", Money shows it as owed, and payouts wait until the balance is back
+  above zero (27 M-7). A chargeback on a pending or already refunded hold books nothing and is raised as a fault.
+- Money that becomes held on a job that already moved on goes where the job is: on a disputed job the hold is frozen at once (27 M-2);
+  on a job both sides confirmed it is released at once, as the confirmation would have (27 M-1). Funding stays open after both confirmed,
+  since the holder is still owed it.
 - `env.ts` refuses `sk_test_` keys in production and `sk_live_` keys anywhere else (13 C8).
 - Release requires both `confirmations` rows (the same condition that flips the job to
   `confirmed`); the `money.release` listener runs inside the same transaction that writes
