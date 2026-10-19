@@ -1,0 +1,47 @@
+# Open asks: what the client (or Rohit) must provide, and what is still incomplete
+
+Kept current after every build, deploy and demo prep. Client decisions in detail live in `DEVIATIONS.md`; this is the short list of
+what blocks what, and by when. State of the host checked 2026-10-19 (Render env + settings).
+
+## Needed now (staging works around it, but the client will notice)
+
+| Item | Why it matters | Today on the host | From |
+|---|---|---|---|
+| Email: Resend account + API key + a sending domain the client owns (e.g. `mail.<domain>`) | No email reaches anyone: sign-up codes, invitations, resets, notices | `MAIL_ADAPTER=console`; codes shown on screen on staging only | Client (domain), Rohit (account) |
+| Own domain for the product | Email above, and a real address instead of `pantara.onrender.com` | Render subdomain | Client |
+
+## Before Week 2 demo (money)
+
+| Item | Why it matters | Today on the host | From |
+|---|---|---|---|
+| Stripe test keys + webhook secret | Card / bank payments into held funds | `RAIL_FIAT=manual` (operator confirms by hand) | Client or Rohit |
+| Bank account text for bank-transfer payers | Payers see "not published" | `bank_details` empty | Client |
+| USDC treasury address | Crypto payments have nowhere to go | `USDC_TREASURY_ADDRESS` not set | Client |
+| Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA) | Manual rail, "sits with Pantara" wording | Client decision |
+| Dispute rule (operator decides release / refund / split?) | Held-funds disputes | Built as operator decides | Client confirm |
+| VAT rate and registration for the fee invoice | Fee invoices | Field stored, not applied | Client |
+| Fee 2.5% and plan prices (Standard / Operator / House) | Premium and invoices | Prototype figures | Client confirm |
+
+## Before Week 3–4
+
+| Item | Why it matters | From |
+|---|---|---|
+| Identity-check provider | Checks are confirmed by hand by an operator today (`IDENTITY_ADAPTER=manual`) | Client decision |
+| Industries at launch | Only the prototype's 12 crypto fields are seeded | Client |
+| Vouch ceiling (5 per company per month?) | Vouches | Client confirm |
+| Which search engines / assistants SEO & GEO should check | SEO & GEO scan checks the site only | Client |
+| Anthropic API key in the client's name | AI planner and assistant run on our key today | Client |
+
+## Before real users
+
+| Item | Why it matters | From |
+|---|---|---|
+| Terms and privacy text from counsel | Current terms are a draft | Client's counsel |
+| Off-site backup storage (R2 or S3 credentials) | Backups are only on the server's disk | Client or Rohit |
+| Virus-scanning provider for uploads | Files are type-checked and re-encoded, not virus-scanned | Client decision |
+
+## Ours (no client needed)
+
+- Rotate the Render database password (it was visible on an ops page before redaction).
+- One failing test (proxy, round 28 K-3); 9 commits not yet live until it is fixed.
+- Remove the NeowaveStudio login from this machine's `gh` (`gh auth logout --user NeowaveStudio`).
