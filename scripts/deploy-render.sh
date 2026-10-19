@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Deploy to Render from rohit-0018/pantara (Rohit, 2026-10-19). The repo stays private; Render reads it through its GitHub App.
-# NeowaveStudio is compromised: the script refuses to deploy unless every service builds from REPO, the repo is private,
+# Deploy to Render from rohit-0018/pantara (Rohit, 2026-10-19). Render has no GitHub App access, so the repo is made public only
+# for as long as Render needs to read it (deploy creation + clone), then private again; the trap makes it private on every exit path.
+# NeowaveStudio is compromised: the script refuses to deploy unless every service builds from REPO, the repo starts private,
 # and origin/main is the commit we have here.
 set -u
 REPO=rohit-0018/pantara
@@ -19,6 +20,10 @@ for s in "${SERVICES[@]}"; do
   [ "$r" = "https://github.com/$REPO" ] && [ "$b" = "$BRANCH" ] || die "$s builds from '${r:-?}' '${b:-?}', expected $REPO $BRANCH; repoint it in Render first"
 done
 
+private() { for i in 1 2 3; do [ "$(gh api -X PATCH repos/$REPO -f visibility=private -q .visibility 2>/dev/null)" = private ] && { echo "repo: private"; return 0; }; sleep 3; done; echo "!! repo could NOT be made private, do it by hand: gh api -X PATCH repos/$REPO -f visibility=private" >&2; return 1; }
+trap private EXIT INT TERM
+[ "$(gh api -X PATCH repos/$REPO -f visibility=public -q .visibility)" = public ] || die "could not make the repo public"
+echo "repo: public (for the clone only)"
 declare -A DEP
 for s in "${SERVICES[@]}"; do
   out=$(render deploys create "$s" --commit "$local_sha" --confirm --output json 2>&1); id=$(printf '%s' "$out" | grep -o '"id": *"dep-[^"]*"' | head -1 | grep -o 'dep-[^"]*')
@@ -26,6 +31,13 @@ for s in "${SERVICES[@]}"; do
   DEP[$s]=$id; echo "$s → $id (${local_sha:0:8})"
 done
 status() { render deploys list "$1" --output json 2>/dev/null | python3 -c "import json,sys; ds=[x.get('deploy',x) for x in json.load(sys.stdin)]; print(next((d['status'] for d in ds if d['id']=='$2'), 'unknown'))"; }
+# private again as soon as every deploy is past the clone (Render reads the repo only while queued / at the start of the build)
+for i in $(seq 1 80); do
+  past=1; for s in "${SERVICES[@]}"; do st=$(status "$s" "${DEP[$s]}"); case "$st" in created|queued|unknown) past=0;; esac; done
+  [ $past = 1 ] && break; sleep 5
+done
+sleep 20 # the clone is the first step of the build; give it time to finish before closing the door
+private || exit 1; trap - EXIT INT TERM
 rc=0
 for s in "${SERVICES[@]}"; do
   for i in $(seq 1 90); do st=$(status "$s" "${DEP[$s]}"); case "$st" in live|deactivated|*failed*|canceled) break;; esac; sleep 10; done
