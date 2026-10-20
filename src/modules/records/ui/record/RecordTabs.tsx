@@ -1,0 +1,64 @@
+"use client";
+// A record as a short first screen and a row of tabs (client call 2026-10-19, items 6–7: "very overwhelming … they can scroll for ages"):
+// Overview first, then Work, Trust Score, People and Documents, each holding what the long page used to stack. Every panel is rendered by
+// the server and only hidden, so a link, search or screen reader still finds all of it. The tab follows the address's #section, so the
+// links that already name one (#score, #wall, #people) open the tab that holds it.
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+
+export type RecordTab = { id: string; label: string; count?: number; sections?: string[] };
+const Active = createContext<string>("");
+
+const tabFor = (tabs: RecordTab[], hash: string) => {
+  const h = decodeURIComponent(hash.replace(/^#/, ""));
+  return tabs.find((t) => t.id === h || t.sections?.includes(h))?.id ?? null;
+};
+
+export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: React.ReactNode }) {
+  const [active, setActive] = useState(tabs[0]!.id);
+  const list = useRef(tabs);
+  useEffect(() => { list.current = tabs; }, [tabs]);
+  useEffect(() => {
+    const sync = () => {
+      const t = tabFor(list.current, window.location.hash);
+      if (!t) return;
+      setActive(t);
+      const h = decodeURIComponent(window.location.hash.slice(1));
+      if (h && h !== t) window.setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 0); // a section inside the tab
+    };
+    const first = window.setTimeout(sync, 0); // the address a person arrived with; a timer, so the first paint is the server's
+    window.addEventListener("hashchange", sync);
+    return () => { window.clearTimeout(first); window.removeEventListener("hashchange", sync); };
+  }, []);
+  const go = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    setActive(id);
+    window.history.replaceState(null, "", id === tabs[0]!.id ? window.location.pathname + window.location.search : `#${id}`);
+    document.getElementById("record-tabs")?.scrollIntoView({ block: "nearest" });
+  };
+  return (
+    <div className="grid gap-6 min-w-0">
+      <nav id="record-tabs" aria-label="Record sections" className="sticky top-0 z-10 -mx-1 px-1 py-2 bg-paper/95 backdrop-blur scroll-mt-2 min-w-0">
+        <ul className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {tabs.map((t) => {
+            const on = t.id === active;
+            return (
+              <li key={t.id} className="shrink-0">
+                <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
+                  className={`flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
+                  {t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <Active.Provider value={active}>{children}</Active.Provider>
+    </div>
+  );
+}
+
+/** One tab's content: hidden, not unmounted, so everything stays in the page for links and for search. */
+export function RecordPanel({ tab, children }: { tab: string; children: React.ReactNode }) {
+  const active = useContext(Active);
+  return <div hidden={active !== tab} className="grid gap-10 min-w-0">{children}</div>;
+}

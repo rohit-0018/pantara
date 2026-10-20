@@ -42,7 +42,8 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   const pb = await b.newPage(); const pg = await g.newPage();
   await signIn(pb, holder.email, holder.password);
   await pb.goto(`/record/${holder.handle}`);
-  await expect(pb.getByText("Audit the vault")).toBeVisible();
+  await expect(pb.getByText("Audit the vault").first()).toBeVisible(); // on the overview, under Latest confirmed work (the wall holds it too)
+  await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // the wall is a tab away (items 6–7)
   await expect(pb.getByText(/counter-signed by/)).toBeVisible();
   await pb.goto("/settings#record");
   await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
@@ -71,14 +72,15 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   await pa.getByRole("button", { name: "Offer a vouch" }).click();
   await expect(pa.getByText(/sees one request/)).toBeVisible();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto(`/record/${holder.handle}`);
+  await pb.goto(`/record/${holder.handle}#documents`); // vouches sit on their own tab; the address opens it
   await expect(pb.getByText("None confirmed.")).toBeVisible();
   await pb.goto("/inbox/requests");
   await expect(pb.getByText(/offers to vouch for you/)).toBeVisible();
   await pb.getByRole("button", { name: "Confirm" }).click();
-  await pb.goto(`/record/${holder.handle}`);
+  await expect(pb.getByText(/^Confirmed\. It shows on both records/)).toBeVisible(); // the act has answered before the record is read again
+  await pb.goto(`/record/${holder.handle}#documents`);
   await expect(pb.getByText("Vouches do not move the public score.")).toBeVisible();
-  await expect(pb.locator("text=" + poster.company).first()).toBeVisible();
+  await expect(pb.getByRole("listitem").filter({ hasText: poster.company }).filter({ hasText: /\d{4}/ }).locator("visible=true").first()).toBeVisible(); // the vouch itself: company · field · year
   await a.close(); await b.close();
 });
 

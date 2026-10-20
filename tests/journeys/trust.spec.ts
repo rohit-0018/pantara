@@ -23,7 +23,7 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await expect(room.getByRole("heading", { name: "Raise your score" })).toBeVisible();
 
   const stranger = await (await browser.newContext()).newPage();
-  await stranger.goto(`/record/${ana.handle}`);
+  await stranger.goto(`/record/${ana.handle}#score`); // the score is a tab on the record
   await expect(stranger.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeVisible();
 
   await room.getByLabel("What they see").selectOption("score");

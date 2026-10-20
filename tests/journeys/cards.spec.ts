@@ -32,7 +32,7 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
 
   // not posted: a stranger sees the person but no social side
   const stranger = await (await browser.newContext()).newPage();
-  await stranger.goto(`/record/${kim.handle}`);
+  await stranger.goto(`/record/${kim.handle}#people`); // the people are a tab on the record
   await expect(stranger.getByRole("button", { name: /Flip to their social side/ })).toHaveCount(0);
 
   await room.getByRole("button", { name: "Post my social card" }).click();

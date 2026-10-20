@@ -109,3 +109,27 @@ export function Figures({ r }: { r: RecordView }) {
     </div>
   );
 }
+
+/** The overview's work: the newest few confirmed jobs as one line each, and the way to all of them on the Work tab (items 6–7). */
+export function LatestWork({ r, tz, shown = 3 }: { r: RecordView; tz: Fmt | string; shown?: number }) {
+  const rows = [...r.deliveries].sort((a, z) => new Date(z.confirmed_at ?? 0).getTime() - new Date(a.confirmed_at ?? 0).getTime()).slice(0, shown);
+  if (rows.length === 0) return null;
+  return (
+    <section className="grid gap-3" aria-labelledby="latest-h">
+      <H right={r.deliveriesTotal > rows.length ? <a href="#work" className="text-[13px] font-semibold underline">All {r.deliveriesTotal} on Work</a> : undefined}><span id="latest-h">Latest confirmed work</span></H>
+      <ul className="grid gap-2">
+        {rows.map((d) => {
+          const m = compact(d.price, d.currency, false, true);
+          return (
+            <li key={d.id} className="rounded-[16px] bg-surface px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 items-baseline" style={{ boxShadow: `inset 3px 0 0 ${d.hue_deep}` }}>
+              <Link href={`/jobs/${d.code}`} className="font-semibold text-[14px] truncate hover:underline">{d.title}</Link>
+              <span className="font-display font-[800] text-[16px] tracking-[-0.02em] whitespace-nowrap">{m.symbol}{m.figure}{m.unit}</span>
+              <span className="text-[12.5px] text-ink-2 truncate">for <Link href={`/record/${d.poster_handle}`} className="underline">{d.poster_name}</Link>{d.confirmed_at && <> · {fmtDate(d.confirmed_at, tz)}</>}</span>
+              <span className="font-mono text-[11.5px] text-ink-3">{d.code}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

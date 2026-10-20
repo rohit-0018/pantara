@@ -128,6 +128,17 @@ version shown is the version recorded, with the moment. Today the window shows o
 |---|---|
 | The real Terms and Conditions and data policy text | Kirill: send them. Publishing them is one row each; everyone is then asked to accept the new version |
 
+## A shorter record (call 2026-10-19, items 6–7; built 2026-10-20)
+
+A record now opens on its header and an Overview: about, three figures and the latest confirmed work. Work, Trust Score, People and
+Documents and vouches are tabs, so nothing is lost and nothing is a long scroll. A visitor sees no empty tab. Measured on a demo record:
+a stranger's page went from 3.2 screens to 1.0 on a laptop and from 4.9 to 1.4 on a phone; the owner's from 3.6 to 1.1 and 5.8 to 1.9.
+
+| Item | Ask |
+|---|---|
+| Is the overview the right "important first"? | Kirill: what else must a stranger see before any press? |
+| The "we keep completed work" paragraph in Privacy (item 7, 19:45) | Kirill: send the wording he wants, or we shorten it |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
