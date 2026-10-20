@@ -8,7 +8,7 @@ import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { within, peek, record } from "@/core/rate";
-import { dummyHash, verifyPassword, decrypt, hashCode, sha256 } from "@/core/secret";
+import { dummyHash, verifyPassword, hasPassword, decrypt, hashCode, sha256 } from "@/core/secret";
 import { openSession, type DeviceInfo } from "@/core/session";
 import { notify } from "@/core/notify";
 import { fmtDateTime } from "@/core/when";
@@ -20,7 +20,7 @@ const REFUSAL = "That address and password do not match.";
 export type SignInShows = { needs: "2fa"; ticket: string } | { sessionToken: string; personId: string };
 const Device = z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional();
 
-async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], emit: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"], personId: string, device: DeviceInfo, to: string | undefined) {
+export async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], emit: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"], personId: string, device: DeviceInfo, to: string | undefined) {
   // only a company that may act is signed in as; a suspended or closed one is left off the session, so the frame says why (verify G-D3)
   const membership = await tx.selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select("m.company_id").where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("c.state", "in", ["active", "restricted"]).orderBy("m.created_at").executeTakeFirst();
   const { token, sessionId } = await openSession(tx, personId, membership?.company_id ?? null, device);
@@ -39,6 +39,14 @@ async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0][
   return did<SignInShows>("Signed in.", { href, shows: { sessionToken: token, personId } });
 }
 
+/** The first factor is proved (a password or a linked provider): the second is asked for on /enter/second, against a five-minute ticket. */
+export async function secondStep(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string) {
+  const ticket = mintToken(24);
+  const id = uuidv7();
+  await tx.insertInto("email_codes").values({ id, person_id: personId, purpose: "signin_2fa", code_hash: hashCode(ticket, id), expires_at: new Date(Date.now() + 5 * 60_000) }).execute();
+  return did<SignInShows>("Enter the six digits from your authenticator.", { href: "/enter/second", shows: { needs: "2fa", ticket: `${id}.${ticket}` } });
+}
+
 function describe(ua: string) {
   const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "an unknown system";
   return `a browser on ${os}`;
@@ -55,15 +63,13 @@ export const signIn = defineAct({
     if (device.ip) { const byIp = await within("signin.ip", device.ip); if (!byIp.ok) throw new Refused(byIp.says, "rate-limited"); }
 
     const person = await tx.selectFrom("persons").select(["id", "password_hash", "state", "totp_enabled_at", "email"]).where("email", "=", input.email).executeTakeFirst();
-    const ok = await verifyPassword(input.password, person?.password_hash ?? (await dummyHash()));
+    // an account with no password (joined through a provider, stopped, deleted) is compared against the dummy too, so the answer takes the
+    // same time and cannot tell such an account from a wrong password
+    const usable = !!person && hasPassword(person.password_hash);
+    const ok = (await verifyPassword(input.password, usable ? person.password_hash : await dummyHash())) && usable;
     if (!person || !ok || person.state === "deleted") { await record("signin.email", input.email); throw new Refused(REFUSAL, "no-match"); }
 
-    if (person.totp_enabled_at) {
-      const ticket = mintToken(24);
-      const id = uuidv7();
-      await tx.insertInto("email_codes").values({ id, person_id: person.id, purpose: "signin_2fa", code_hash: hashCode(ticket, id), expires_at: new Date(Date.now() + 5 * 60_000) }).execute();
-      return did<SignInShows>("Enter the six digits from your authenticator.", { href: "/enter/second", shows: { needs: "2fa", ticket: `${id}.${ticket}` } });
-    }
+    if (person.totp_enabled_at) return secondStep(tx, person.id);
     return finish(tx, emit, person.id, device, input.to);
   },
 });

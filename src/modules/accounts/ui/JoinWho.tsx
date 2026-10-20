@@ -14,7 +14,8 @@ const KINDS = [
 /** The name as a handle the act accepts: lowercase letters, digits and single hyphens, 3 to 30 long. */
 export const handleFrom = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
 
-export function JoinWho() {
+/** `name`: the person's own name when a provider gave one (joining with Google, Microsoft or LinkedIn), put in "Your name". */
+export function JoinWho({ name }: { name?: string } = {}) {
   const [kind, setKind] = useState<"company" | "individual">("company");
   const [handle, setHandle] = useState("");
   const suggested = useRef(""); // the last handle this form filled in; one the person typed is never overwritten
@@ -44,7 +45,7 @@ export function JoinWho() {
       </Field>
       {!person && (
         <Field label="Your name" hint="A licence you confirm or work you sign names you, not only the company.">
-          <Input name="personName" required maxLength={120} autoComplete="name" placeholder="e.g. Ada Okafor" />
+          <Input name="personName" required maxLength={120} autoComplete="name" defaultValue={name} placeholder="e.g. Ada Okafor" />
         </Field>
       )}
       <Field label="Handle" hint={`Your page: pantara/record/${handle || "your-handle"}. Lowercase letters, digits, hyphens.`}>

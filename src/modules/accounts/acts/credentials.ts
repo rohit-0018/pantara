@@ -10,7 +10,8 @@ import { db } from "@/core/db/client";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { within } from "@/core/rate";
-import { hashPassword, verifyPassword, isWeakPassword, encrypt, decrypt, sha256 } from "@/core/secret";
+import { hashPassword, verifyPassword, hasPassword, isWeakPassword, encrypt, decrypt, sha256 } from "@/core/secret";
+import { NO_PASSWORD_YET } from "../login-words";
 import { revokeAllSessions } from "@/core/session";
 import { queueMail } from "@/core/ports/mailer";
 import { notify } from "@/core/notify";
@@ -21,6 +22,7 @@ import { uuidv7, token as mintToken, shortRef } from "@/core/ids";
 
 async function checkPassword(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], personId: string, password: string) {
   const p = await tx.selectFrom("persons").select(["password_hash", "email"]).where("id", "=", personId).executeTakeFirstOrThrow();
+  if (!hasPassword(p.password_hash)) throw new Refused(NO_PASSWORD_YET, "no-password");
   if (!(await verifyPassword(password, p.password_hash))) throw new Refused("Your current password is not right.", "wrong-password");
   return p;
 }
@@ -201,8 +203,9 @@ export const enable2fa = defineAct({
   requires: "verified",
   async run({ actor, tx, emit }) {
     may(actor, "person.self", null);
-    const p = await tx.selectFrom("persons").select(["totp_enabled_at"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
+    const p = await tx.selectFrom("persons").select(["totp_enabled_at", "password_hash"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
     if (p.totp_enabled_at) throw new Refused("A second factor is already on.", "already-on");
+    if (!hasPassword(p.password_hash)) throw new Refused(NO_PASSWORD_YET, "no-password"); // said before the code is scanned, not after: turning it on asks for the password
     const secret = new Secret({ size: 20 });
     await tx.updateTable("persons").set({ totp_secret_enc: encrypt(secret.base32) }).where("id", "=", actor.personId).execute();
     const uri = new TOTP({ issuer: "Pantara", label: actor.email, secret, digits: 6, period: 30 }).toString();

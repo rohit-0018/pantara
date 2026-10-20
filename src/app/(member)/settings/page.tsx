@@ -3,13 +3,16 @@ import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft } from "@/modules/accounts/queries";
+import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PRoom, H, Chip, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
+import { ConnectedLogins } from "./connected-logins";
+import { offeredProviders } from "@/core/ports/login";
+import { loginSays } from "@/modules/accounts/login-words";
 import { VerificationRoom } from "@/modules/verification/ui/VerificationRoom";
 import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs";
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
@@ -31,12 +34,12 @@ const row = "rounded-[14px] bg-sunk px-4 py-3";
 
 const SESSIONS_PAGE = 10; // every live session is listed, a page at a time, each with its own End (27 P-4)
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string }> }) {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
-  const [me, sessions, companies, terms, exp, del, links] = await Promise.all([
-    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId),
+  const [me, sessions, companies, terms, exp, del, links, logins] = await Promise.all([
+    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId), loginLinksOf(actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
@@ -113,10 +116,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <SettingsPanel tab="security">
       <SettingsRoom id="security" title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>
-        <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3">
+        {me.has_password && <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3">
           <Field label="Current password"><Input name="current" type="password" autoComplete="current-password" /></Field>
           <Field label="New password" hint="At least 12 characters. Every other device is signed out."><Input name="next" type="password" minLength={12} autoComplete="new-password" /></Field>
-        </ActForm>
+        </ActForm>}
+        {(offeredProviders().length > 0 || logins.length > 0) && <Well><ConnectedLogins offered={offeredProviders()} links={logins} hasPassword={me.has_password} note={loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></Well>}
         <Well><TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? await recoveryCodesLeft(actor.personId) : 0} /></Well>
       </SettingsRoom>
 

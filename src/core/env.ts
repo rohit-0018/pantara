@@ -26,6 +26,16 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RAIL_CRYPTO: z.enum(["usdc", "off"]).default("usdc"),
   USDC_TREASURY_ADDRESS: z.string().max(80).optional(),
+  // "Continue with …" (core/ports/login.ts): a provider shows on /enter and /join only when both of its values are set
+  GOOGLE_CLIENT_ID: z.string().max(300).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().max(300).optional(),
+  MICROSOFT_CLIENT_ID: z.string().max(300).optional(),
+  MICROSOFT_CLIENT_SECRET: z.string().max(300).optional(),
+  MICROSOFT_TENANT: z.string().regex(/^[A-Za-z0-9.-]{1,100}$/).default("common"), // "common": work, school and personal accounts
+  LINKEDIN_CLIENT_ID: z.string().max(300).optional(),
+  LINKEDIN_CLIENT_SECRET: z.string().max(300).optional(),
+  /** A stand-in provider for the journeys, never on a host: env() refuses it outside APP_ENV=test, or local on localhost. */
+  LOGIN_TEST_PROVIDER: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   IDENTITY_ADAPTER: z.enum(["manual"]).default("manual"), // only the manual adapter exists; a provider adds its value with its adapter (26 Q-8)
   INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   CRON_SECRET: z.string().min(8).default("local-cron-secret"),
@@ -58,6 +68,9 @@ function read(): Env {
   } else if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
     throw new Error("STRIPE_SECRET_KEY is a live key outside production");
   }
+  // APP_ENV defaults to "local", so a host that forgot it would pass that test alone: the address must be this machine too
+  const onThisMachine = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(env.APP_URL);
+  if (env.LOGIN_TEST_PROVIDER && !(env.APP_ENV === "test" || (env.APP_ENV === "local" && onThisMachine))) throw new Error("LOGIN_TEST_PROVIDER signs anyone in as any address; it runs only in test, or local on localhost");
   // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
   if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
   return env;

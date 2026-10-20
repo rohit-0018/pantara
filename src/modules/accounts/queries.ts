@@ -1,6 +1,7 @@
 // Reads for the accounts module.
 import { cache } from "react";
 import { db } from "@/core/db/client";
+import { hasPassword } from "@/core/secret";
 import { currentMaterialTerms } from "@/core/act";
 import { termsNow } from "@/core/terms";
 
@@ -21,11 +22,17 @@ export function sessionPage<T extends { current: boolean; last_seen_at: Date | s
 }
 
 export async function settingsFor(personId: string) {
-  const p = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at"])
+  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at", "password_hash"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
+  const has_password = hasPassword(password_hash); // the hash itself never leaves this function
   const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();
   const links = await db().selectFrom("social_links").select(["id", "kind", "url", "company_id"]).where("person_id", "=", personId).execute();
-  return { ...p, consents: Object.fromEntries(consents.map((c) => [c.key, c.allowed])), links };
+  return { ...p, has_password, consents: Object.fromEntries(consents.map((c) => [c.key, c.allowed])), links };
+}
+
+/** The provider accounts that sign this person in (design/07 §Sign-in with a provider): their own, so no visibility rule beyond the id. */
+export async function loginLinksOf(personId: string) {
+  return db().selectFrom("login_links").select(["provider", "email", "created_at", "last_used_at"]).where("person_id", "=", personId).orderBy("created_at").execute();
 }
 
 /** How many recovery codes are still unused (25 T-29). */

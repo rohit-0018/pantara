@@ -12,16 +12,31 @@ import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { readParams } from "@/core/params";
 import { inviteByToken, inviteProblem, ROLE_SAYS } from "@/modules/companies/invites";
 import { inviteLinkWhy } from "@/modules/accounts/invite-link";
+import { offeredProviders, PROVIDER_LABEL } from "@/core/ports/login";
+import { openIdentity, readJoinVia } from "@/core/login-flow";
+import { ProviderButtons, ProviderMark } from "@/modules/accounts/ui/ProviderButtons";
+import { LoginNote } from "@/modules/accounts/ui/LoginNote";
 
 export const metadata = { title: "Join" };
 
-export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string; to?: string }> }) {
+export default async function Join({ searchParams }: { searchParams: Promise<{ invite?: string; member?: string; to?: string; via?: string }> }) {
   // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
   const sp = await readParams(searchParams);
   const already = await viewer();
   const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : "";
   if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining
   const terms = await termsCurrent("terms");
+  // back from a provider with an account Pantara has not seen: the address is the provider's and no password is asked (design/07)
+  const via = sp.via ? openIdentity(await readJoinVia()) : null;
+  const viaLost = !!sp.via && !via;
+  const viaCard = via && (
+    <div className="rounded-[14px] bg-sunk px-4 py-3 flex items-center gap-3 text-[13.5px]">
+      <ProviderMark id={via.provider} />
+      <span>Joining with {PROVIDER_LABEL[via.provider]} as <b>{via.email}</b>{via.emailVerified ? "" : ". A six-digit code goes to it, because the provider has not confirmed it"}. No password needed.</span>
+      <input type="hidden" name="via" value="1" /><input type="hidden" name="email" value={via.email ?? ""} />
+    </div>
+  );
+  const providers = via ? [] : offeredProviders();
   const consent = (
     <>
       <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1 accent-brand" /> Allow non-essential analytics (off unless you say so).</label>
@@ -34,10 +49,12 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   if (invite && !inviteWhy) return (
     <EntryCard wide title={`Join ${invite.companyName}`} lead={`${invite.inviter} invited you to ${invite.companyName} on Pantara as ${invite.role}: ${ROLE_SAYS[invite.role] ?? invite.role}. Set a password; once the code sent to your email is in, you are on ${invite.companyName} and acting as it.`}
       foot={<p>Already on Pantara? <Link href={`/enter?to=${encodeURIComponent(`/invite/${sp.member}`)}`} className="font-semibold text-ink underline">Sign in</Link> and accept it there.</p>}>
+      <LoginNote note={viaLost ? { tone: "no", says: "That sign-up took too long. Start again with the button below." } : null} />
+      <ProviderButtons providers={providers} query={{ member: sp.member, to: sp.to }} />
       <ActForm action={joinAction} submit={`Join ${invite.companyName}`} className={entryForm}>
-        <Field label="Email" hint="The address the invitation was sent to."><Input name="email" type="email" required autoComplete="email" defaultValue={invite.email} /></Field>
-        <Field label="Your name" hint="Your colleagues and counterparties see who did what."><Input name="personName" required maxLength={120} autoComplete="name" placeholder="e.g. Ada Okafor" /></Field>
-        <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>
+        {viaCard || <Field label="Email" hint="The address the invitation was sent to."><Input name="email" type="email" required autoComplete="email" defaultValue={invite.email} /></Field>}
+        <Field label="Your name" hint="Your colleagues and counterparties see who did what."><Input name="personName" required maxLength={120} autoComplete="name" defaultValue={via?.name ?? undefined} placeholder="e.g. Ada Okafor" /></Field>
+        {!via && <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>}
         <input type="hidden" name="memberInviteToken" value={sp.member} />
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         {consent}
@@ -52,10 +69,13 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
       {/* a link that cannot be used says so, and the form below is an ordinary join that does not carry it */}
       {inviteWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{inviteWhy} You can still join on your own below.</p>}
       {linkWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{linkWhy} {env().INVITE_ONLY ? "Joining needs a working code." : "You can still join on your own below; leave the code empty."}</p>}
+      <LoginNote note={viaLost ? { tone: "no", says: "That sign-up took too long. Start again with the button below." } : null} />
+      <ProviderButtons providers={providers} query={{ invite: sp.invite, to: sp.to }} />
       <ActForm action={joinAction} submit="Join Pantara" className={entryForm}>
-        <JoinWho />
-        <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>
-        <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>
+        {viaCard}
+        <JoinWho name={via?.name ?? undefined} />
+        {!via && <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>}
+        {!via && <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>}
         {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={linkWhy ? "" : sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         {consent}

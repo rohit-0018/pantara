@@ -127,14 +127,6 @@ export interface Confirmations {
   note: string | null;
 }
 
-export interface CriterionTicks {
-  at: Generated<Timestamp>;
-  by_company_id: string;
-  by_person_id: string;
-  criterion: number;
-  job_id: string;
-}
-
 export interface Consents {
   allowed: boolean;
   at: Generated<Timestamp>;
@@ -203,6 +195,14 @@ export interface CreditPrices {
   kind: string;
 }
 
+export interface CriterionTicks {
+  at: Generated<Timestamp>;
+  by_company_id: string;
+  by_person_id: string;
+  criterion: number;
+  job_id: string;
+}
+
 export interface CutTemplates {
   company_id: string | null;
   confidence: Generated<Numeric>;
@@ -262,6 +262,19 @@ export interface EmailCodes {
   person_id: string;
   purpose: string;
   target_email: string | null;
+  used_at: Timestamp | null;
+}
+
+export interface EmailReverts {
+  created_at: Generated<Timestamp>;
+  event_id: string | null;
+  expires_at: Timestamp;
+  id: string;
+  misses: Generated<number>;
+  new_email: string;
+  old_email: string;
+  person_id: string;
+  token_hash: string;
   used_at: Timestamp | null;
 }
 
@@ -574,6 +587,16 @@ export interface Licences {
   number: string;
 }
 
+export interface LoginLinks {
+  created_at: Generated<Timestamp>;
+  email: string | null;
+  id: string;
+  last_used_at: Timestamp | null;
+  person_id: string;
+  provider: string;
+  subject: string;
+}
+
 export interface MailOutbox {
   attempts: Generated<number>;
   created_at: Generated<Timestamp>;
@@ -601,19 +624,6 @@ export interface MemberInvites {
   role: string;
   token_hash: string;
   withdrawn_at: Timestamp | null;
-}
-
-export interface EmailReverts {
-  created_at: Generated<Timestamp>;
-  event_id: string | null;
-  expires_at: Timestamp;
-  id: string;
-  misses: Generated<number>;
-  new_email: string;
-  old_email: string;
-  person_id: string;
-  token_hash: string;
-  used_at: Timestamp | null;
 }
 
 export interface Memberships {
@@ -1251,6 +1261,7 @@ export interface DB {
   ledger_balances: LedgerBalances;
   ledger_entries: LedgerEntries;
   licences: Licences;
+  login_links: LoginLinks;
   mail_outbox: MailOutbox;
   member_invites: MemberInvites;
   memberships: Memberships;
@@ -1258,9 +1269,9 @@ export interface DB {
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
   pair_access: PairAccess;
+  password_history: PasswordHistory;
   payments: Payments;
   payout_destinations: PayoutDestinations;
-  password_history: PasswordHistory;
   payouts: Payouts;
   persons: Persons;
   plans: Plans;

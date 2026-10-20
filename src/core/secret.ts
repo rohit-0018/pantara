@@ -23,6 +23,11 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
+/** The password_hash of an account that joined through a provider and has set no password: it matches no password (verifyPassword wants
+ *  "scrypt$"), so only a linked provider or a reset opens it. */
+export const NO_PASSWORD = "none$provider";
+export const hasPassword = (stored: string) => stored.startsWith("scrypt$");
+
 let dummy: string | null = null;
 export async function dummyHash(): Promise<string> {
   if (!dummy) dummy = await hashPassword("not-a-real-password-" + randomBytes(8).toString("hex"));

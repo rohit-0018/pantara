@@ -40,6 +40,18 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Off-site backup storage (R2 or S3 credentials) | Backups are only on the server's disk | Client or Rohit |
 | Virus-scanning provider for uploads | Files are type-checked and re-encoded, not virus-scanned | Client decision |
 
+## Social login (Arctic, decided 2026-10-20; built, waiting on keys)
+
+Built and tested (design/07 §Sign-in with a provider). Each button appears once its two keys are on Render. Register this redirect URI on
+each app: `https://<live domain>/api/auth/<google|microsoft|linkedin>/callback` (and the onrender.com address while that is the one in use).
+
+| Item | Why it matters | From |
+|---|---|---|
+| Google Cloud OAuth client (Web), consent screen named Pantara with logo, privacy and terms URLs → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google" | Client |
+| Microsoft Entra app registration, "any organisational directory and personal Microsoft accounts", optional claim `xms_edov` on the ID token → `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | "Continue with Microsoft" (Outlook, Office 365) | Client |
+| LinkedIn developer app on the company page, product "Sign In with LinkedIn using OpenID Connect" → `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | "Continue with LinkedIn" | Client |
+| Final domain | Every provider checks the redirect URI exactly | Client |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

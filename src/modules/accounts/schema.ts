@@ -11,7 +11,10 @@ export const shortText = (max: number) => z.string().trim().max(max);
 
 export const JoinInput = z.object({
   email,
-  password,
+  /** Left out only when joining through a provider (`via`); the act asks for it otherwise. */
+  password: password.optional(),
+  /** The provider's identity, sealed by core/login-flow: the account is that provider's, and the address is the one it vouched for. */
+  via: z.string().max(8000).optional(),
   // both left out when joining from a colleague's invitation (no company of one's own); the act asks for them otherwise
   handle: handle.optional(),
   companyName: shortText(120).min(1, "Say the name: the company's, or yours if you join as an individual.").optional(),

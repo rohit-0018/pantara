@@ -94,3 +94,13 @@ re-enqueues with the cursor; `max_attempts` counts errors only.
 Context: SCOPE §08.3; 13 D1.
 Decision: the switcher keeps the group headings; later-stage places show "later stage"
 and are not routable; DEVIATIONS lists them.
+
+## ADR-011 · Sign-in with a provider through Arctic, on our own accounts
+
+Context: the client's call of 2026-10-19 asked for free sign-up with Google, Outlook and the like, naming Clerk as an option.
+Decision: add the `arctic` package (OAuth 2.0 clients for 50+ providers, no runtime dependencies beyond `@oslojs/*`) and keep accounts,
+sessions, the second factor and every join rule our own. Google, Microsoft (work, school and personal) and LinkedIn first; Apple when an
+iPhone app exists; Facebook not offered (a professional network, and Meta's review). Why not Clerk or another hosted service: it would
+replace tested account code and keep users in sync with a second system, put personal data with a third party on a platform that holds money
+and identity checks, and cost more as members grow; Arctic costs nothing at any size. How it works and what it refuses: design/07
+§Sign-in with a provider.

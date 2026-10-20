@@ -23,7 +23,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 240_000,
     env: {
-      APP_ENV: "test", APP_URL: "http://localhost:3100", MAIL_ADAPTER: "outbox", DISK_DIR: ".data/journey-files",
+      APP_ENV: "test", APP_URL: "http://localhost:3100", MAIL_ADAPTER: "outbox", LOGIN_TEST_PROVIDER: "true", // the provider buttons, against a stand-in form DISK_DIR: ".data/journey-files",
       DATABASE_URL: JOURNEY_URL, DATABASE_URL_UNPOOLED: JOURNEY_URL,
       APP_KEY: process.env.APP_KEY ?? "am91cm5leS1rZXktam91cm5leS1rZXktam91cm5leS1rZXk=",
     },

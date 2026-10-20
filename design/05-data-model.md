@@ -77,6 +77,8 @@ invite_links(id uuid pk, code text unique, created_by uuid, cap int, used int de
        revoked_at null, note text null, created_at)
 invite_uses(invite_link_id uuid fk, company_id uuid fk, person_id uuid fk, at timestamptz, pk(invite_link_id, person_id))
 social_links(id uuid pk, company_id uuid null, person_id uuid null, kind text, url text, created_at)
+login_links(id uuid pk, person_id uuid → persons on delete cascade, provider text in (google, microsoft, linkedin), subject text, email citext null,
+  created_at, last_used_at null; unique (provider, subject), unique (person_id, provider))   -- 0045, design/07 §Sign-in with a provider
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
        ('person','entity','investor'), provider text, provider_ref text null,
        state text check in ('started','passed','failed','expired'), checked_by text,

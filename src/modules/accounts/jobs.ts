@@ -12,7 +12,7 @@ import { passRunning } from "@/modules/societies/events";
 
 const TABLES: { table: string; col: string }[] = [
   { table: "persons", col: "id" }, { table: "sessions", col: "person_id" }, { table: "terms_acceptances", col: "person_id" },
-  { table: "consents", col: "person_id" }, { table: "social_links", col: "person_id" }, { table: "notifications", col: "person_id" },
+  { table: "consents", col: "person_id" }, { table: "social_links", col: "person_id" }, { table: "login_links", col: "person_id" }, { table: "notifications", col: "person_id" },
   { table: "notification_prefs", col: "person_id" }, { table: "memberships", col: "person_id" }, { table: "events", col: "actor_person_id" },
   { table: "identity_checks", col: "person_id" }, { table: "messages", col: "person_id" }, { table: "posts", col: "person_id" }, { table: "support_tickets", col: "person_id" },
   { table: "price_views", col: "person_id" }, { table: "saved_jobs", col: "person_id" }, { table: "data_exports", col: "person_id" }, { table: "files", col: "owner_person_id" },
@@ -87,11 +87,12 @@ registerJob("accounts.delete", async (payload) => {
     await t.deleteFrom("recovery_codes").where("person_id", "=", personId).execute();
     await t.deleteFrom("password_history").where("person_id", "=", personId).execute(); // 28 K-1
     await t.deleteFrom("email_codes").where("person_id", "=", personId).execute();
+    await t.deleteFrom("login_links").where("person_id", "=", personId).execute(); // a provider must not open a closed account (design/07)
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
     await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
     await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
       kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
-      removed: ["email", "name", "bio", "password", "2fa", "sessions", "notifications", "social links"],
+      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
   });

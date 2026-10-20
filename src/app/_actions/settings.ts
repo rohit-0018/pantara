@@ -7,6 +7,7 @@ import { endSession, endOtherSessions, switchCompany, dismissMoved } from "@/mod
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
+import { disconnectLogin } from "@/modules/accounts/acts/login-links";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -51,3 +52,5 @@ export async function removeMemberAction(_: Outcome | null, d: FormData): Promis
 export async function transferAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return transferOwnership({ personId: str(d, "personId") }); }
 export async function socialAddAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addSocialLink({ kind: str(d, "kind"), url: str(d, "url"), onCompany: d.get("onCompany") === "on" }); }
 export async function socialRemoveAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeSocialLink({ id: str(d, "id") }); }
+
+export async function disconnectLoginAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectLogin({ provider: str(d, "provider") }); }

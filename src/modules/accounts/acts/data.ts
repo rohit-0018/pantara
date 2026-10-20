@@ -10,6 +10,7 @@ import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { queueMail } from "@/core/ports/mailer";
 import { closingPlan, closingBlocked } from "../closing";
+import { NO_PASSWORD_YET } from "../login-words";
 
 export const DELETION_GRACE_DAYS = 7;
 export const CLOSE_PHRASE = "delete my account";
@@ -37,7 +38,8 @@ export const requestDeletion = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
     const p = await tx.selectFrom("persons").select(["password_hash", "state", "email"]).where("id", "=", actor.personId).executeTakeFirstOrThrow();
-    const { verifyPassword } = await import("@/core/secret");
+    const { verifyPassword, hasPassword } = await import("@/core/secret");
+    if (!hasPassword(p.password_hash)) throw new Refused(NO_PASSWORD_YET, "no-password");
     if (!(await verifyPassword(input.password, p.password_hash))) throw new Refused("Your password is not right.", "wrong-password");
     if (p.state === "deletion_requested") throw new Refused("Your account is already closing.", "already");
     // a company the person alone is on closes with them; one with other people on it waits for a new owner; live work waits to finish

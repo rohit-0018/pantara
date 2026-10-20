@@ -41,6 +41,39 @@ below.
   resend, correct-email, reset, accept-terms, read-notices). The refusal names the act and
   says why, with the `/verify` link (SPEC §Security · 1).
 
+## Sign-in with a provider (2026-10-20)
+
+"Continue with Google / Microsoft / LinkedIn" on /enter and /join; "Connected logins" in Settings → Security. Built on Pantara's own
+accounts, sessions and second factor; the provider only proves who the person is (ADR-011).
+
+- **Flow.** `/api/auth/<provider>` seals a fresh `state` and PKCE verifier (LinkedIn takes no PKCE) in the `pantara.login` cookie
+  (AES-256-GCM with `APP_KEY`, httpOnly, SameSite=Lax, path `/api/auth`, 10 min) and redirects to the provider. The return
+  (`/api/auth/<provider>/callback`) spends the cookie, compares the state in constant time, exchanges the code (Arctic) and reads the
+  OpenID id token. Its claims are checked (issuer, audience = our client id, expiry); the signature is not fetched, since the token came
+  from the provider's token endpoint over TLS to our secret (OIDC Core §3.1.3.7 · 6). Nothing from the provider is ever put on a page raw.
+- **Identity.** A login is the provider's `sub` (`login_links(provider, subject)` unique), never the address: an address can change hands
+  at the provider, the subject cannot. One account per provider per person.
+- **Which address counts.** Google and LinkedIn: their `email_verified`. Microsoft: a personal account's address (tenant
+  `9188040d-…`) or one with `xms_edov` (the domain's owner checked it, an optional claim set on the app registration); any other Microsoft
+  address is unconfirmed, since a work tenant's admin can type any address (the "nOAuth" takeover).
+- **Sign-in.** A linked subject signs its person in. An unlinked one with a confirmed address that matches a **confirmed** account is
+  linked to it, and the owner gets a security notice (mailed). It is never linked on an unconfirmed address, nor to an account whose
+  address was never confirmed (someone may have started it with the victim's address: the reset code to that address settles it).
+  A second factor that is on is still asked (`/enter/second`). No address, no link. Rate: `signin.ip`.
+- **Join.** An unknown provider account goes to `/join?via=1`, the identity sealed in `pantara.joinvia` (path `/join`, 30 min). The join
+  act takes the provider's address over anything typed, sets no password (`password_hash = "none$provider"`, which no password matches),
+  links the subject, and with a confirmed address marks the account confirmed at once (no code; a colleague's invitation seat is taken as
+  `verifyEmail` would). An unconfirmed address gets the usual six-digit code. Every other join rule (handle, names, invite links,
+  invite-only) is the same.
+- **No password.** Such an account is told to set one (via `/forgot`) before any act that asks for the password (change password or
+  address, second factor, closing). The sign-in answer and its timing are the same as a wrong password (the dummy hash is compared).
+  The last way in is never disconnected. Closing an account deletes its links.
+- **Settings.** Connect (`?intent=link`, bound to the session that asked) and Disconnect, each with a security notice. The provider
+  accounts are listed with their address and dates, and are part of the data export.
+- **Hosts.** A provider shows only when its client id and secret are set (`GOOGLE_*`, `MICROSOFT_*` + `MICROSOFT_TENANT`, `LINKEDIN_*`).
+  Redirect URI to register: `<APP_URL>/api/auth/<google|microsoft|linkedin>/callback`. `LOGIN_TEST_PROVIDER=true` swaps every provider for
+  a form at `/api/auth/test-consent` for the journeys; `env()` refuses it outside `test`, or `local` on a localhost `APP_URL`.
+
 ## Authorisation
 
 - `may(actor, action, subject)` in `src/core/authz.ts` is the only place rules live. Rules
@@ -70,7 +103,8 @@ dimension on public gates.
 | Gate | Limit | Tells `after`? |
 |------|-------|----------------|
 | signin (per email) | 10 / 15 min | yes |
-| signin (per ip) | 60 / 15 min | yes |
+| signin (per ip) | 60 / 15 min (password and provider sign-ins) | yes |
+| connect a provider (per person) | 10 / hour | yes |
 | join (per ip) | 5 / hour | yes |
 | verify / 2fa code (per person) | 5 attempts per code, 20 / hour | yes |
 | reset request (per email) | 3 / hour | yes |

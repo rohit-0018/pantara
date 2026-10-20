@@ -11,16 +11,20 @@ import { requestReset, resetPassword } from "@/modules/accounts/acts/reset";
 import { signOut } from "@/modules/accounts/acts/sessions";
 import { undoEmailChange } from "@/modules/accounts/acts/credentials";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
+import { readJoinVia, clearJoinVia } from "@/core/login-flow";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
 export async function joinAction(_: Outcome | null, data: FormData): Promise<Outcome> { opFrom(data);
+  // joining through a provider: its sealed identity comes from the /join cookie, never from the form (core/login-flow)
+  const via = str(data, "via") ? await readJoinVia() ?? "expired" : undefined;
   const out = await join({
-    email: str(data, "email"), password: str(data, "password"), handle: str(data, "handle"), companyName: str(data, "companyName"), personName: str(data, "personName") || undefined,
+    email: str(data, "email"), password: via ? undefined : str(data, "password"), via, handle: str(data, "handle"), companyName: str(data, "companyName"), personName: str(data, "personName") || undefined,
     kind: str(data, "kind") ?? "company", inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined, to: str(data, "to") || undefined,
     consent: { analytics: data.get("analytics") === "on" }, device: await deviceFromRequest(),
   }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
+  if (out.ok && via) await clearJoinVia();
   return withoutSecrets(out);
 }
 

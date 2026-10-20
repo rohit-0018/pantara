@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.0",
+    "arctic": "^3.7.0",
     "clsx": "^2.1.1",
     "file-type": "^21.0.0",
     "kysely": "^0.28.2",

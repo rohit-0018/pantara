@@ -58,6 +58,19 @@ services:
         sync: false            # from the Stripe webhook endpoint https://<app>/api/webhooks/stripe
       - key: RAIL_CRYPTO
         value: usdc
+      # sign-in with a provider: each button shows once both of its keys are set (design/07 §Sign-in with a provider)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
       - key: USDC_TREASURY_ADDRESS
         sync: false
       - key: ENGINE_ADAPTER
