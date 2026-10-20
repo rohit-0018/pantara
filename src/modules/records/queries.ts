@@ -101,6 +101,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     .map(({ signer_name, ...d }) => ({ ...d, demo: !!d.demo || company.demo, price: BigInt(d.price), signed_by: (party(d) ? signer_name : null) ?? d.poster_name, pinned: pinPos.has(d.id), hidden: hiddenIds.has(d.id) }))
     .sort((a, b) => (pinPos.has(a.id) ? pinPos.get(a.id)! : 99) - (pinPos.has(b.id) ? pinPos.get(b.id)! : 99));
   const components = company.score_components as Components;
+  const detail = self || company.score_detail === "full";
   // concentration: the share of confirmed deliveries with the single largest counterparty (computed, never hideable)
   const byPoster = new Map<string, number>();
   for (const d of counted) byPoster.set(d.poster_handle, (byPoster.get(d.poster_handle) ?? 0) + 1);
@@ -111,11 +112,12 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
       id: company.id, handle: company.handle, name: company.name, kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,
       trade: can("trade") ? company.trade : null, location: can("location") ? company.location : null, size: can("size") ? company.size : null,
       description: can("description") ? company.description : null, headline: can("headline") ? company.headline : null, summary: can("summary") ? company.summary : null,
-      logo_file_id: can("logo") ? company.logo_file_id : null, photo_file_id: can("photo") ? company.photo_file_id : null, personal_profile_attached: company.personal_profile_attached, score_audience: company.score_audience,
+      logo_file_id: can("logo") ? company.logo_file_id : null, photo_file_id: can("photo") ? company.photo_file_id : null, personal_profile_attached: company.personal_profile_attached, score_audience: company.score_audience, score_detail: company.score_detail,
     },
     viewerKind: kind, redirectedFrom, map, visibility: map as VisibilityMap,
-    score: can("score") ? { value: company.score, components } : null,
-    scoreHistory: can("score") ? history.map((h) => ({ ...h, components: h.components as Components })) : [],
+    // how the score is made (its parts and every change) goes to others only when the company shows it; the company always reads its own (0047)
+    score: can("score") ? { value: company.score, components: detail ? components : null } : null,
+    scoreHistory: can("score") && detail ? history.map((h) => ({ ...h, components: h.components as Components })) : [],
     fields: can("fields") ? fields : [], people: Number(people?.n ?? 0),
     documents: can("documents") ? documents : [], licences: can("licences") ? licences : [],
     deliveries: visibleDeliveries, deliveriesTotal: counted.length, concentration,

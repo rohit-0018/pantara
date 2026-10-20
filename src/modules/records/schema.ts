@@ -30,6 +30,8 @@ export const SetSectionsInput = z.object({ sections: z.array(z.object({ section:
 export const SetHeadlineInput = z.object({ headline: z.string().trim().max(160), summary: z.string().trim().max(600) });
 export const JobIdInput = z.object({ jobId: z.string().uuid() });
 export const SetScoreAudienceInput = z.object({ audience: z.enum(["public", "members", "counterparties"]) });
+/** What others read of the Trust Score: the figure with how it is made, or the figure alone (0047). */
+export const SetScoreDetailInput = z.object({ detail: z.enum(["full", "score"]) });
 export const ToggleInput = z.object({ on: z.boolean() });
 export const MakeCredentialInput = z.object({ fields: z.array(z.enum(["name", "score", "deliveries", "fields", "licences", "identity"])).min(1), expiresInDays: z.coerce.number().int().min(1).max(365).optional() });
 export const CredentialIdInput = z.object({ credentialId: z.string().uuid() });

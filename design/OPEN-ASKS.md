@@ -67,6 +67,17 @@ the items before anything is sent, so a hidden item never reaches the browser. W
 | Pre-filled from onboarding | Not yet: waits on his onboarding questions | Kirill: send the questions |
 | Mutuals and synergy on the card | Not yet: waits on his synergy factors | Kirill: send the factors |
 
+## Trust Score (call 2026-10-19, items 9–11; built 2026-10-20)
+
+Settings → "Trust Score" shows your score as a dial, how it moved (chart and every change), the four parts with what would raise each,
+and two choices: who sees the score (everyone, members, companies you worked with) and what they see (the score and how it is made, or
+the score only). You always see all of it. Still open with Kirill:
+
+| Item | Our choice | Ask |
+|---|---|---|
+| "People verified" in the score (item 11) | Not added: the score counts checks, the record's facts, confirmed work and paying on time | Kirill: what should "verified by people" mean? References, counterparties confirming, KYC? |
+| History | A chart plus the list of every change with its cause | Kirill: is that the history he meant? |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

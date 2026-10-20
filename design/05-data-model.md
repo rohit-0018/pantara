@@ -81,6 +81,7 @@ login_links(id uuid pk, person_id uuid → persons on delete cascade, provider t
   created_at, last_used_at null; unique (provider, subject), unique (person_id, provider))   -- 0045, design/07 §Sign-in with a provider
 social_cards(person_id uuid pk → persons on delete cascade, line text null, hobbies/causes/charities/goals text[] (≤ 12 each), place text null,
   shown jsonb {item: anyone|members|me}, posted_at null (null = only its owner sees it), updated_at)   -- 0046, the social card (call 2026-10-19)
+companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
        ('person','entity','investor'), provider text, provider_ref text null,
        state text check in ('started','passed','failed','expired'), checked_by text,

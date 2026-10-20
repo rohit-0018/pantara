@@ -36,7 +36,7 @@ export default async function History({ params }: { params: Promise<{ handle: st
         </div>
         {r.score && <Dial value={r.score.value} size={140} hue={RECORD_HUE.solid} label="now, out of 100" sub={`${h.length} ${h.length === 1 ? "change" : "changes"}`} />}
       </PRoom>
-      {!r.score ? <p className="text-[13px] text-ink-2">The score is shown to {r.company.score_audience} only.</p> : h.length === 0 ? <EmptyState title="It has not moved yet" what="The first confirmed job, identity check or profile fact writes the first change." next={{ label: "Back to the record", href: `/record/${r.company.handle}` }} /> : (
+      {!r.score ? <p className="text-[13px] text-ink-2">The score is shown to {r.company.score_audience} only.</p> : !r.score.components ? <p className="text-[13px] text-ink-2">{r.company.name} shows its score, {r.score.value} out of 100, but not how it is made or what moved it.</p> : h.length === 0 ? <EmptyState title="It has not moved yet" what="The first confirmed job, identity check or profile fact writes the first change." next={{ label: "Back to the record", href: `/record/${r.company.handle}` }} /> : (
         <>
           <section className="grid gap-3">
             <H sub={<>The four parts today. <Link className="underline" href={`/record/${r.company.handle}#score`}>How each is earned</Link></>}>Where it stands</H>

@@ -103,6 +103,7 @@ export interface Companies {
   score: Generated<number>;
   score_audience: Generated<string>;
   score_components: Generated<Json>;
+  score_detail: Generated<string>;
   size: string | null;
   state: Generated<string>;
   state_reason: string | null;

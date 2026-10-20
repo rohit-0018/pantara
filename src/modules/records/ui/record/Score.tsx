@@ -120,7 +120,8 @@ function PartCard({ p, self, listed }: { p: Part; self: boolean; listed: boolean
   const pct = Math.round((p.pts / p.of) * 100);
   return (
     <div className="rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0" style={{ boxShadow: `inset 4px 0 0 ${p.hue}` }}>
-      <div className="flex items-baseline justify-between gap-2">
+      {/* wraps rather than overflows: in a narrow column (Settings · Trust Score) "15 of 30 points" ran out of the card */}
+      <div className="flex items-baseline justify-between gap-x-2 gap-y-1 flex-wrap">
         <h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">{p.name}</h3>
         <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none whitespace-nowrap">{p.pts}<span className="text-[14px] text-ink-3"> of {p.of} points</span></span>
       </div>
@@ -140,7 +141,9 @@ function PartCard({ p, self, listed }: { p: Part; self: boolean; listed: boolean
 
 /** The explainer under the hero: the sum, the four parts, and for one's own record what to do next. */
 export function ScoreExplained({ r, tz, own, live }: { r: RecordView; tz: Fmt | string; own: boolean; /** for one's own record before its first count: score.ts run now, so the steps to raise it show from day one */ live?: Components }) {
-  if (!r.score?.components) return null;
+  if (!r.score) return null;
+  // the company shows the figure alone (0047): say so once, rather than leave the reader wondering where the parts went
+  if (!r.score.components) return <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2">{r.company.name} shows its Trust Score, {r.score.value} out of 100, but not how it is made.</p>;
   const stored = scoreParts(r.score.components, r.company.kind);
   const { parts, selfSupplied, counted } = stored;
   const steps = !counted && own && live ? scoreParts(live, r.company.kind).steps : stored.steps;

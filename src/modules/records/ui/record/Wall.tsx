@@ -24,7 +24,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
   const byField = new Map<string, number>();
   for (const d of r.deliveries) byField.set(d.field_name, (byField.get(d.field_name) ?? 0) + 1);
   const columns = [...byField.entries()].sort((a, z) => z[1] - a[1]).map(([name, n]) => ({ label: hueOf.get(name)?.id ?? name.slice(0, 2).toUpperCase(), value: n, hue: hueOf.get(name)?.hue_solid ?? "var(--color-mute)" }));
-  const d = r.score?.components.delivery;
+  const d = r.score?.components?.delivery;
   const share = r.concentration > 0 ? (Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`) : null;
   return (
     // the side column only when it has something in it: an empty one pushed the wall's empty state off-centre (26 V-26)

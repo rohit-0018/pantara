@@ -1,9 +1,9 @@
-// records.setVisibility / setSections / setHeadline / pinJob / unpinJob / hideJob / unhideJob / setScoreAudience / toggleViewers / attachPersonalProfile — SPEC §How a record looks · 1–3, 5, 6, 10, U1, U5
+// records.setVisibility / setSections / setHeadline / pinJob / unpinJob / hideJob / unhideJob / setScoreAudience / setScoreDetail / toggleViewers / attachPersonalProfile — SPEC §How a record looks · 1–3, 5, 6, 10, U1, U5
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { audienceWords, fieldWords } from "@/core/visibility";
-import { SetVisibilityInput, SetSectionsInput, SetHeadlineInput, JobIdInput, SetScoreAudienceInput, ToggleInput, COMPUTED_SECTIONS } from "../schema";
+import { SetVisibilityInput, SetSectionsInput, SetHeadlineInput, JobIdInput, SetScoreAudienceInput, SetScoreDetailInput, ToggleInput, COMPUTED_SECTIONS } from "../schema";
 
 async function ownDelivery(tx: Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["tx"], companyId: string, jobId: string) {
   const j = await tx.selectFrom("jobs").select(["id", "code"]).where("id", "=", jobId).where("holder_company_id", "=", companyId).where("state", "in", ["confirmed", "paid"])
@@ -100,6 +100,15 @@ export const setScoreAudience = defineAct({
     await tx.updateTable("companies").set({ score_audience: input.audience }).where("id", "=", actor.companyId!).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { scoreAudience: input.audience } });
     return did(`Your score shows to ${audienceWords(input.audience)}.`, { href: "/settings#record" });
+  },
+});
+export const setScoreDetail = defineAct({
+  name: "records.setScoreDetail", input: SetScoreDetailInput, requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    await tx.updateTable("companies").set({ score_detail: input.detail }).where("id", "=", actor.companyId!).execute();
+    await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { scoreDetail: input.detail } });
+    return did(input.detail === "full" ? "Others who see your score also see how it is made and what moved it." : "Others who see your score see the figure only. You still see all of it.", { href: "/settings#trust" });
   },
 });
 export const toggleViewers = defineAct({

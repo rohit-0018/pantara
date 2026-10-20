@@ -21,6 +21,8 @@ import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom"
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
+import { TrustRoom } from "@/modules/records/ui/TrustRoom";
+import { recordFor, liveComponents } from "@/modules/records/queries";
 import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 import { CURRENCIES } from "@/core/money";
@@ -43,6 +45,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
+  // the Trust Score tab reads the company's own record, so it says exactly what the record says
+  const own = company ? await recordFor(company.handle, actor) : null;
+  const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
   const closing = await closingPlanFor(actor.personId);
   const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
@@ -53,6 +58,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const tabs: SettingsTab[] = [
     { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
     { id: "cards", label: "Your cards", sections: ["cards"], note: social?.posted_at ? "Work and social · posted" : "Work and social" },
+    ...(own?.score ? [{ id: "trust", label: "Trust Score", sections: ["trust"], note: `${own.score.value} out of 100 · how it is made` }] : []),
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], note: "Password, second factor, sessions" },
     { id: "verification", label: "Verification", sections: ["verification"], note: "Identity and licences" },
     { id: "company", label: solo ? "Your details" : company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: solo ? "Description, location, fields, links" : company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
@@ -119,6 +125,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="cards">
         <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} />
       </SettingsPanel>
+
+      {own?.score && (
+        <SettingsPanel tab="trust">
+          <TrustRoom r={own} live={live} tz={me.timezone} canEdit={canEdit.ok} />
+        </SettingsPanel>
+      )}
 
       <SettingsPanel tab="security">
       <SettingsRoom id="security" title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>

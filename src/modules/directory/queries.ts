@@ -99,13 +99,14 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
     .leftJoin(db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").select(["j.holder_company_id", sql<number>`count(*)`.as("all_deliveries"), sql<number>`count(*) filter (where ${real})`.as("real_deliveries"),
       sql<string>`coalesce(sum(j.price) filter (where ${open}), 0)::text`.as("volume"), sql<number>`count(*) filter (where ${open})`.as("volume_n"), sql<number>`count(*) filter (where j.currency <> 'GBP')`.as("other_currency"), sql<Date | null>`max(j.confirmed_at)`.as("last_delivered")])
       .where(settledSql("j")).groupBy("j.holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
-    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
+    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.score_detail", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
       sql<string[]>`coalesce((select array_agg(f.name order by f.position) from company_fields cf join fields f on f.id = cf.field_id where cf.company_id = c.id and cf.kind = 'worked'), '{}')`.as("fields")])
     .where("s.shortlist_id", "=", list.id).orderBy("s.added_at", "desc").execute();
   return (await redactForViewer(db(), viewer, rows)).map(({ all_deliveries, real_deliveries, volume, volume_n, ...r }) => ({ ...r,
     deliveries: Number((r.demo ? all_deliveries : real_deliveries) ?? 0),
     volume: Number(volume_n ?? 0) >= FEW ? BigInt(volume ?? "0") : null, // fewer than three: the sum would be their prices
-    otherCurrency: Number(r.other_currency ?? 0), components: r.score === null ? null : (r.score_components as Components) }));
+    // the parts go only where the company shows how its score is made (0047), or to the company itself
+    otherCurrency: Number(r.other_currency ?? 0), components: r.score === null || (r.score_detail !== "full" && r.id !== viewer?.companyId) ? null : (r.score_components as Components) }));
 }
 
 /** Suppliers for a posted job: who has delivered confirmed work in that field, most first; nothing when nobody has (SPEC §Finding a company · 10, U4). */
