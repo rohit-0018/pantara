@@ -1,6 +1,7 @@
 // The lower sections of a record (legacy/src/app/record/[handle]/page.tsx): about, the projects its work sits inside, what is
 // attached, vouches, the people, what the companies that paid wrote, and the work it accepted from others.
 import Link from "next/link";
+import { PersonCard } from "./PersonCard";
 import { fmtDate, type Fmt } from "@/core/when";
 import { withdrawVouchAction } from "@/app/_actions/vouches";
 import { ActForm } from "@/ui/ActForm";
@@ -110,16 +111,9 @@ export function People({ r }: { r: RecordView }) {
   return (
     <section className="grid gap-3">
       <H sub={r.company.kind === "individual" && r.people === 1 ? "One person: the record is theirs." : `${r.people} ${r.people === 1 ? "person" : "people"} on the company.`}>People</H>
-      <div className={card}>
-        {r.profiles.length === 0 ? <p className="text-[13px] text-ink-2">{r.company.personal_profile_attached ? "No personal profiles written yet." : "Personal profiles are kept separate."}</p> : (
-          <ul className="grid gap-3">{r.profiles.map((p) => (
-            <li key={p.id} className="grid gap-0.5 pl-3" style={{ boxShadow: "inset 2px 0 0 var(--color-line)" }}>
-              <span className="text-[14px]"><b>{p.name ?? "A member"}</b> <span className="text-ink-2">{r.company.kind !== "individual" && <>· {p.role}</>}{p.headline && <> · {p.headline}</>}</span></span>
-              {p.bio && <p className="text-[13.5px] text-ink-2 whitespace-pre-wrap">{p.bio}</p>}
-            </li>
-          ))}</ul>
-        )}
-      </div>
+      {r.profiles.length === 0 ? <div className={card}><p className="text-[13px] text-ink-2">{r.company.personal_profile_attached ? "No personal profiles written yet." : "Personal profiles are kept separate."}</p></div> : (
+        <div className="grid md:grid-cols-2 gap-3">{r.profiles.map((p) => <PersonCard key={p.id} p={p} showRole={r.company.kind !== "individual"} />)}</div>
+      )}
     </section>
   );
 }

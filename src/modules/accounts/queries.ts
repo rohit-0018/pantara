@@ -41,6 +41,11 @@ export async function recoveryCodesLeft(personId: string): Promise<number> {
   return Number(r.n);
 }
 
+/** The person's own social card, whole (Settings): every item, its audience and whether it is posted. null when never saved. */
+export async function socialCardOf(personId: string) {
+  return (await db().selectFrom("social_cards").select(["line", "hobbies", "causes", "charities", "goals", "place", "shown", "posted_at", "updated_at"]).where("person_id", "=", personId).executeTakeFirst()) ?? null;
+}
+
 export async function socialLinksOf(companyId: string | null, personId: string) {
   return db().selectFrom("social_links").select(["id", "kind", "url", "company_id", "person_id"])
     .where((eb) => eb.or([...(companyId ? [eb("company_id", "=", companyId)] : []), eb("person_id", "=", personId)])).orderBy("created_at").execute();

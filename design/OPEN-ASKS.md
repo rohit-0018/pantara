@@ -52,6 +52,21 @@ each app: `https://<live domain>/api/auth/<google|microsoft|linkedin>/callback` 
 | LinkedIn developer app on the company page, product "Sign In with LinkedIn using OpenID Connect" → `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | "Continue with LinkedIn" | Client |
 | Final domain | Every provider checks the redirect URI exactly | Client |
 
+## Cards: work and social (call 2026-10-19, items 12–17; built 2026-10-20)
+
+Settings → "Your cards" shows the work card and the social card side by side. The social card holds: a line about you, hobbies, causes,
+charities, sustainability goals and where you are. It starts switched off and is posted with one button. On a record, each person's card
+flips from work to social. Each item has its own "who sees it": Anyone, Pantara members (the default) or Only me. The server filters
+the items before anything is sent, so a hidden item never reaches the browser. We chose these to confirm with Kirill:
+
+| Item | Our choice | Ask |
+|---|---|---|
+| Who sees an item by default | Pantara members (signed in); never public until the owner picks Anyone | Kirill: is that right? |
+| Levels | Three: Anyone, Pantara members, Only me | Kirill: enough, or does he want "people I have worked with"? |
+| What the social card holds | The six items above | Kirill: anything missing? He mentioned social links; the personal links in Settings are separate for now |
+| Pre-filled from onboarding | Not yet: waits on his onboarding questions | Kirill: send the questions |
+| Mutuals and synergy on the card | Not yet: waits on his synergy factors | Kirill: send the factors |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

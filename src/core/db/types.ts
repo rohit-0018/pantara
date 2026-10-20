@@ -1051,6 +1051,19 @@ export interface Shortlists {
   name: Generated<string>;
 }
 
+export interface SocialCards {
+  causes: Generated<string[]>;
+  charities: Generated<string[]>;
+  goals: Generated<string[]>;
+  hobbies: Generated<string[]>;
+  line: string | null;
+  person_id: string;
+  place: string | null;
+  posted_at: Timestamp | null;
+  shown: Generated<Json>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface SocialLinks {
   company_id: string | null;
   created_at: Generated<Timestamp>;
@@ -1307,6 +1320,7 @@ export interface DB {
   settings_kv: SettingsKv;
   shortlist_items: ShortlistItems;
   shortlists: Shortlists;
+  social_cards: SocialCards;
   social_links: SocialLinks;
   societies: Societies;
   society_applications: SocietyApplications;

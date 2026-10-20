@@ -8,6 +8,8 @@ import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accoun
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
 import { disconnectLogin } from "@/modules/accounts/acts/login-links";
+import { saveSocialCard, postSocialCard } from "@/modules/accounts/acts/cards";
+import { SOCIAL_KEYS, listFrom } from "@/modules/accounts/cards";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -54,3 +56,9 @@ export async function socialAddAction(_: Outcome | null, d: FormData): Promise<O
 export async function socialRemoveAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeSocialLink({ id: str(d, "id") }); }
 
 export async function disconnectLoginAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disconnectLogin({ provider: str(d, "provider") }); }
+/** The social card form: lists typed one per line (or with commas), and one "who sees it" choice per item, sent as shown.<item>. */
+export async function socialCardAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const shown = Object.fromEntries(SOCIAL_KEYS.map((k) => [k, str(d, `shown.${k}`)]).filter(([, v]) => v));
+  return saveSocialCard({ line: str(d, "line"), place: str(d, "place"), hobbies: listFrom(str(d, "hobbies")), causes: listFrom(str(d, "causes")), charities: listFrom(str(d, "charities")), goals: listFrom(str(d, "goals")), shown });
+}
+export async function postSocialCardAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postSocialCard({ post: str(d, "post") === "yes" }); }

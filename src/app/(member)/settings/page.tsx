@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf } from "@/modules/accounts/queries";
+import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PRoom, H, Chip, Label } from "@/ui/proto";
@@ -20,6 +20,7 @@ import { Hero } from "@/modules/accounts/ui/settings/Hero";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
+import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
 import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 import { CURRENCIES } from "@/core/money";
@@ -38,8 +39,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
-  const [me, sessions, companies, terms, exp, del, links, logins] = await Promise.all([
-    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId), loginLinksOf(actor.personId),
+  const [me, sessions, companies, terms, exp, del, links, logins, social] = await Promise.all([
+    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
   ]);
   const company = actor.companyId ? await companyById(actor.companyId) : null;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
@@ -51,6 +52,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const canManage = allowed(actor, "company.manage_members", null);
   const tabs: SettingsTab[] = [
     { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
+    { id: "cards", label: "Your cards", sections: ["cards"], note: social?.posted_at ? "Work and social · posted" : "Work and social" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], note: "Password, second factor, sessions" },
     { id: "verification", label: "Verification", sections: ["verification"], note: "Identity and licences" },
     { id: "company", label: solo ? "Your details" : company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: solo ? "Description, location, fields, links" : company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
@@ -112,6 +114,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           )}
         </Well>
       </SettingsRoom>
+      </SettingsPanel>
+
+      <SettingsPanel tab="cards">
+        <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} />
       </SettingsPanel>
 
       <SettingsPanel tab="security">

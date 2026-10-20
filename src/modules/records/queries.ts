@@ -9,6 +9,7 @@ import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, t
 import { computeScore, scoreSplit, type Components } from "./score";
 import { sectionOrder } from "./schema";
 import { realJob } from "@/modules/jobs/queries";
+import { readableItems, type SocialCard } from "@/modules/accounts/cards";
 
 export type RecordView = NonNullable<Awaited<ReturnType<typeof recordRead>>>;
 
@@ -32,6 +33,19 @@ async function companyFor(handle: string, viewer: Actor | null, previewAs?: View
   const map = await visibilityOf(db(), company.id);
   const can = (f: Parameters<typeof visible>[1]) => visible(kind, f, map, company.score_audience as Audience);
   return { company, redirectedFrom, kind, self, map, can };
+}
+
+/** The people on a record, each with the cards the viewer may read: the work side when the company attaches personal profiles, and the
+ *  social side when its owner posted it, item by item as its owner allows (accounts/cards.ts). An item the viewer may not read never leaves here.
+ *  Nobody reads the "only me" items on a record, the owner included: the record shows what others see; Settings shows the whole card. */
+async function profilesFor(owners: { id: string; name: string | null; headline: string | null; bio: string | null; role: string }[], work: boolean, kind: ViewerKind) {
+  const cards = owners.length ? await db().selectFrom("social_cards").select(["person_id", "line", "hobbies", "causes", "charities", "goals", "place", "shown"])
+    .where("person_id", "in", owners.map((o) => o.id)).where("posted_at", "is not", null).execute() : [];
+  const byPerson = new Map(cards.map((c) => [c.person_id, readableItems(c as SocialCard, c.shown, kind === "public" ? "guest" : "member")]));
+  return owners.map((o) => {
+    const social = byPerson.get(o.id) ?? {};
+    return { ...o, headline: work ? o.headline : null, bio: work ? o.bio : null, social: Object.keys(social).length ? social : null };
+  }).filter((o) => o.headline || o.bio || o.social);
 }
 
 /** What a shared link says of a record: the stranger's view of its name and one line, without reading the whole record (25 F-11). */
@@ -107,7 +121,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     deliveries: visibleDeliveries, deliveriesTotal: counted.length, concentration,
     tallies: { delivered: counted.length, accepted: Number(tallyAccepted?.n ?? 0), failed: components?.delivery?.failures ?? 0 },
     social: can("social") ? social : [],
-    profiles: can("personal_profile") && company.personal_profile_attached ? owners.filter((o) => o.bio || o.headline) : [],
+    profiles: await profilesFor(owners, can("personal_profile") && company.personal_profile_attached, kind),
     vouches: can("vouches") ? vouches : [],
     views: self && viewOpt?.show_viewers ? { n: Number(views?.n ?? 0), countries: views?.countries ?? [] } : null,
     sections: order,
