@@ -8,7 +8,8 @@ import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { recordExtras } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
-import { WhoAccepted, Facts, OwnerDoors, Figures, LatestWork } from "@/modules/records/ui/record/Strips";
+import { WhoAccepted, Facts, OwnerDoors, Figures, LatestWork, Mutuals } from "@/modules/records/ui/record/Strips";
+import { mutualsWith } from "@/modules/network/queries";
 import { RecordTabs, RecordPanel, type RecordTab } from "@/modules/records/ui/record/RecordTabs";
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
 import { Wall } from "@/modules/records/ui/record/Wall";
@@ -63,6 +64,7 @@ export default async function Record({ params, searchParams }: { params: Promise
     self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
   ]);
   const between = !self && actor?.companyId && !previewAs ? await vouchBetween(actor.companyId, c.id) : null;
+  const mutuals = !self && actor?.companyId && !previewAs ? await mutualsWith(actor.companyId, c.id) : null;
   // eslint-disable-next-line react-hooks/purity -- a credential's validity at the moment the page was drawn
   const now = Date.now();
   const validCreds = creds ? creds.filter((k) => !k.revoked_at && (!k.expires_at || new Date(k.expires_at).getTime() > now)).length : null;
@@ -73,7 +75,9 @@ export default async function Record({ params, searchParams }: { params: Promise
         <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : between.state === "confirmed" ? `${c.name} vouches for you; you confirmed it.` : `${c.name} offered you a vouch; it waits in your requests.`}</span>
           {(between.mine || between.state === "confirmed") && <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} confirm="Withdraw it? It comes off both records, and the same pair can vouch again after 30 days."><input type="hidden" name="vouchId" value={between.id} /></ActForm>}</div>
       ) : <OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} />}<ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
-      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
+      {/* reporting is rare: one quiet line until it is wanted, so the two everyday moves lead (redesign rule 3; call 2026-10-19, item 6) */}
+      <details className="text-[13px] [&[open]>summary]:mb-2"><summary className="cursor-pointer text-ink-2 font-semibold w-fit">Report this company</summary>
+      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm></details>
     </div>
   ) : !actor && !previewAs ? (
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
@@ -120,6 +124,7 @@ export default async function Record({ params, searchParams }: { params: Promise
       <RecordTabs tabs={tabs}>
         <RecordPanel tab="overview">
           {own && <OwnerDoors x={x} />}
+          {mutuals && <Mutuals m={mutuals} name={c.name} />}
           {show("about") && blocks.about}
           <Facts r={r} x={x} />
           <LatestWork r={r} tz={tz} />

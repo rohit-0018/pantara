@@ -133,3 +133,20 @@ export async function availableNow(fieldId?: string) {
   if (fieldId) q = q.where((eb) => eb.or([eb("a.fields", "is", null), sql<boolean>`${fieldId} = any(a.fields)`])); // bracketed by eb.or: a raw `or` here skipped the state and listing checks
   return q.execute();
 }
+
+/** "Mutuals" (client call 2026-10-19, item 8): the companies the viewer's company and this one have both worked with. The viewer's side
+ *  is its own lines (LINE); the other side is only work any member could already see (OPEN_LINE), so this never tells anyone of a direct
+ *  offer or a room's job between two others. A company not listed in the directory is counted, never named (24 E-17). */
+export async function mutualsWith(viewerCompanyId: string, companyId: string): Promise<{ named: { handle: string; name: string }[]; unlisted: number }> {
+  if (viewerCompanyId === companyId) return { named: [], unlisted: 0 };
+  const other = (self: string) => sql<string>`case when company_id = ${self} then holder_company_id else company_id end`;
+  const [mine, theirs] = await Promise.all([
+    db().selectFrom("jobs").select(other(viewerCompanyId).as("id")).where(sql<boolean>`${LINE} and (company_id = ${viewerCompanyId} or holder_company_id = ${viewerCompanyId})`).execute(),
+    db().selectFrom("jobs").select(other(companyId).as("id")).where(sql<boolean>`${OPEN_LINE} and (company_id = ${companyId} or holder_company_id = ${companyId})`).execute(),
+  ]);
+  const a = new Set(mine.map((r) => r.id));
+  const both = [...new Set(theirs.map((r) => r.id))].filter((id) => a.has(id) && id !== viewerCompanyId && id !== companyId);
+  const listed = await listedIds(both);
+  const named = listed.size ? await db().selectFrom("companies").select(["handle", "name"]).where("id", "in", [...listed]).orderBy("name").execute() : [];
+  return { named, unlisted: both.length - named.length };
+}

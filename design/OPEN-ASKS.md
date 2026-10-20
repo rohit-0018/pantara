@@ -145,6 +145,17 @@ Settings now opens on "Your preferences": every choice across Pantara in one lis
 display, who may reach you, notifications (said once when all are alike), signing in, the social card, and the company record's
 directory listing, score audience and detail, personal profiles, viewer count and every hidden field. Nothing for Kirill to decide.
 
+## Mutuals (call 2026-10-19, item 8; built 2026-10-20) and Synergy (waiting)
+
+On another company's record, a signed-in member sees "N companies you and they have both worked with", named and linked. It uses the
+member's own work on one side and only work any member could already see on the other (no direct offers or room jobs between others),
+and a company not in the directory is counted, never named. The report form on a record now folds behind "Report this company".
+
+| Item | Ask |
+|---|---|
+| "Mutuals" for people (shared connections between persons, not companies)? | Kirill: companies is what we built; say if he meant people |
+| Synergy factors | Kirill: send them; Synergy is not built until then |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

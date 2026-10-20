@@ -133,3 +133,21 @@ export function LatestWork({ r, tz, shown = 3 }: { r: RecordView; tz: Fmt | stri
     </section>
   );
 }
+
+/** On someone else's record, the companies you have both worked with (client call 2026-10-19, item 8): a reason to trust, or to ask. */
+export function Mutuals({ m, name }: { m: { named: { handle: string; name: string }[]; unlisted: number }; name: string }) {
+  const n = m.named.length + m.unlisted;
+  if (n === 0) return null;
+  const SHOWN = 6;
+  return (
+    <section className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-2" aria-labelledby="mutuals-h">
+      <h2 id="mutuals-h" className="font-display font-[800] text-[17px] tracking-[-0.02em]">{n === 1 ? "1 company" : `${n} companies`} you and {name} have both worked with</h2>
+      <p className="text-[13.5px] leading-[1.5]">
+        {m.named.slice(0, SHOWN).map((c, i) => <span key={c.handle}>{i > 0 && ", "}<Link href={`/record/${c.handle}`} className="underline font-semibold">{c.name}</Link></span>)}
+        {m.named.length > SHOWN && <span className="text-ink-2">, and {m.named.length - SHOWN} more</span>}
+        {m.unlisted > 0 && <span className="text-ink-2">{m.named.length ? ", and " : ""}{m.unlisted === 1 ? "1 company not in the directory" : `${m.unlisted} companies not in the directory`}</span>}
+        <span className="text-ink-2">. Ask them about each other.</span>
+      </p>
+    </section>
+  );
+}
