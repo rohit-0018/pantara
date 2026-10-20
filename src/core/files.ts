@@ -10,6 +10,7 @@ import { Refused } from "./errors";
 import type { Actor } from "./session";
 import { env } from "./env";
 import { log } from "./log";
+import { sealBytes, openBytes } from "./secret";
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SNIFF: [string, (b: Buffer) => boolean][] = [
@@ -136,14 +137,14 @@ function checkFile(body: Buffer, allow?: string[]): string {
 
 /** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. An image is stored re-encoded: by
  *  prepareFile before the transaction (28 K-2), or here for a caller that did not prepare it. */
-export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[] }): Promise<{ id: string; mime: string; bytes: number }> {
+export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[]; /** stored sealed at rest (0048) */ seal?: boolean }): Promise<{ id: string; mime: string; bytes: number }> {
   let mime = prepared.get(body);
   if (mime && opts.allow && !opts.allow.includes(mime)) mime = undefined; // prepared for a wider list: judged again
   if (!mime) { mime = checkFile(body, opts.allow); if (mime.startsWith("image/")) body = await reencodeImage(body, mime); }
   const id = uuidv7();
   const key = `${new Date().toISOString().slice(0, 7)}/${uuidv7()}`;
-  await storage().put(key, body, mime);
-  await tx.insertInto("files").values({ id, owner_company_id: opts.ownerCompanyId ?? null, owner_person_id: opts.ownerPersonId ?? null, kind: opts.kind, mime, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), storage_key: key, scan_result: "clean", scanned_at: new Date() }).execute();
+  await storage().put(key, opts.seal ? sealBytes(body) : body, mime); // the row keeps the plain file's size and hash
+  await tx.insertInto("files").values({ id, owner_company_id: opts.ownerCompanyId ?? null, owner_person_id: opts.ownerPersonId ?? null, kind: opts.kind, mime, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), storage_key: key, scan_result: "clean", scanned_at: new Date(), sealed: !!opts.seal }).execute();
   return { id, mime, bytes: body.length };
 }
 
@@ -174,6 +175,8 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const file = await db().selectFrom("files").selectAll().where("id", "=", id).executeTakeFirst();
   if (!file) return null;
+  // a check's document: the person who attached it and Pantara's reviewers, nobody else on the company (0048)
+  if (file.kind === "check_document") return actor && (actor.operator || file.owner_person_id === actor.personId) ? file : null;
   const mine = !!actor && (file.owner_person_id === actor.personId || (file.owner_company_id !== null && file.owner_company_id === actor.companyId));
   const isImage = file.kind === "logo" || file.kind === "photo";
   const isDocument = file.kind === "document";
@@ -194,4 +197,10 @@ export async function fileForViewer(id: string, actor: Actor | null) {
     return visible(kind, isDocument ? "documents" : (file.kind as "logo" | "photo"), await visibilityOf(db(), file.owner_company_id)) ? file : null;
   }
   return null;
+}
+
+/** A stored file's bytes as they were taken in: a sealed one is opened here, the only place a file is read back. */
+export async function readStored(file: { storage_key: string; sealed: boolean }): Promise<Buffer> {
+  const raw = await storage().get(file.storage_key);
+  return file.sealed ? openBytes(raw) : raw;
 }

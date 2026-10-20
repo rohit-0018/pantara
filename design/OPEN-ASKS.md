@@ -98,6 +98,20 @@ not city: enough to spot a sign-in from somewhere unexpected without tracking an
 | New third party to post in the group chat (item 29): DB-IP country data, free, offline, CC BY 4.0 | Rohit: post it |
 | City as well as country? | Kirill: country is what we chose; city needs a bigger file and says more about people |
 
+## Documents for checks (call 2026-10-19, items 21–22; built 2026-10-20)
+
+Settings → Verification: while an identity, company or investor check is under review, its owner attaches documents (PDF or photo, up to
+6, 10 MB each), each named in plain words. Files are encrypted on disk (AES-256-GCM, key derived from APP_KEY), opened only by the person
+who attached them and by Pantara's reviewers (not even others on the company), shown to reviewers on /ops/checks, and deleted with the
+account. Photos are re-encoded on the way in, which drops camera and location data. Still open:
+
+| Item | Our choice | Ask |
+|---|---|---|
+| Third-party KYC provider (item 22) | Manual review by Pantara staff for now; the code has a provider port ready | Kirill: which provider (e.g. Sumsub, Veriff, Onfido)? It is paid per check |
+| Which documents per check | The lists shown on the screen (ID; incorporation + authority; investor statement or register entry) | Kirill: confirm the lists |
+| How long documents are kept | Until the account closes | Kirill/legal: delete them some days after the decision instead? |
+| Back-ups | The encrypted files are backed up as they are; the key is APP_KEY | Rohit: keep APP_KEY somewhere safe apart from the server, or the files cannot be read back |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

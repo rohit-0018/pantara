@@ -82,6 +82,15 @@ export interface Availability {
   updated_at: Generated<Timestamp>;
 }
 
+export interface CheckDocuments {
+  added_by: string;
+  check_id: string;
+  created_at: Generated<Timestamp>;
+  file_id: string;
+  id: string;
+  label: string;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -348,6 +357,7 @@ export interface Files {
   owner_person_id: string | null;
   scan_result: Generated<string>;
   scanned_at: Timestamp | null;
+  sealed: Generated<boolean>;
   sha256: string;
   storage_key: string;
 }
@@ -1233,6 +1243,7 @@ export interface DB {
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;
   availability: Availability;
+  check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
   confirmations: Confirmations;

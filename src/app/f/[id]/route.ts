@@ -1,8 +1,7 @@
 // Serve a stored file to somebody allowed to see it; the storage key is never exposed (design/07 §Files).
 import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
-import { fileForViewer, fileCachePolicy, fileCaching } from "@/core/files";
-import { storage } from "@/core/ports/storage";
+import { fileForViewer, fileCachePolicy, fileCaching, readStored } from "@/core/files";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // so a revalidation of a file the viewer may no longer see is refused, never answered "not modified"
   const caching = fileCaching(await fileCachePolicy(file), file.id, req.headers.get("if-none-match"));
   if (caching.notModified) return new NextResponse(null, { status: 304, headers: caching.headers });
-  const body = await storage().get(file.storage_key);
+  const body = await readStored(file);
   const inline = file.mime.startsWith("image/");
   const ext = EXT[file.mime] ?? ""; // a download opens in the right program (design/22 A16: the export arrived as "export-753b0a53")
   return new NextResponse(new Uint8Array(body), {

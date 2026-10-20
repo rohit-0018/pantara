@@ -56,6 +56,7 @@ registerJob("accounts.delete", async (payload) => {
   const { requestId, personId } = payload as { requestId: string; personId: string };
   const r = await db().selectFrom("deletion_requests").select(["state"]).where("id", "=", requestId).executeTakeFirst();
   if (!r || r.state !== "scheduled") return;
+  let sealedGone: string[] = []; // the identity documents' files, removed from disk once the rows are gone
   await tx(async (t) => {
     // read again a week on: somebody may have joined a company the person alone was on, or taken on work with it, since they asked
     const plan = await closingPlan(t, personId);
@@ -89,14 +90,19 @@ registerJob("accounts.delete", async (payload) => {
     await t.deleteFrom("email_codes").where("person_id", "=", personId).execute();
     await t.deleteFrom("login_links").where("person_id", "=", personId).execute(); // a provider must not open a closed account (design/07)
     await t.deleteFrom("social_cards").where("person_id", "=", personId).execute();
+    // identity documents attached to checks (0048): rows and files both go; the check itself and its result stay, as the record's history
+    const kyc = await t.selectFrom("files").select(["id", "storage_key"]).where("owner_person_id", "=", personId).where("kind", "=", "check_document").execute();
+    if (kyc.length) await t.deleteFrom("files").where("id", "in", kyc.map((f) => f.id)).execute();
+    sealedGone = kyc.map((f) => f.storage_key);
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
     await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
     await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
       kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
-      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card"],
+      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
   });
+  for (const key of sealedGone) await storage().remove(key);
 });
 
 /** terms.announce — "be told when the terms change, and accept the new version" (SPEC §Terms; 26 N-7). Publishing a version is inserting its

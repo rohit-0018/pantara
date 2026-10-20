@@ -82,6 +82,9 @@ login_links(id uuid pk, person_id uuid → persons on delete cascade, provider t
 social_cards(person_id uuid pk → persons on delete cascade, line text null, hobbies/causes/charities/goals text[] (≤ 12 each), place text null,
   shown jsonb {item: anyone|members|me}, posted_at null (null = only its owner sees it), updated_at)   -- 0046, the social card (call 2026-10-19)
 companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
+files.sealed boolean default false (0048: stored AES-256-GCM under a key derived from APP_KEY; core/secret.ts sealBytes)
+check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
+  added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
        ('person','entity','investor'), provider text, provider_ref text null,
        state text check in ('started','passed','failed','expired'), checked_by text,

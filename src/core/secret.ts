@@ -1,6 +1,6 @@
 // Password and code hashing, token hashing, symmetric encryption (design/07 §Identity).
 import { WEAK_PASSWORDS } from "./weak-passwords";
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 
 const N = 2 ** 15, R = 8, P = 1, KEYLEN = 64;
@@ -72,6 +72,23 @@ export function decrypt(blob: string): string {
   const d = createDecipheriv("aes-256-gcm", appKey(), Buffer.from(ivB64, "base64"));
   d.setAuthTag(Buffer.from(tagB64, "base64"));
   return Buffer.concat([d.update(Buffer.from(encB64, "base64")), d.final()]).toString("utf8");
+}
+
+/** A stored file sealed at rest (0048: identity documents): "PSF1" · 12-byte IV · 16-byte tag · AES-256-GCM ciphertext, under a key of its
+ *  own derived from APP_KEY, so a copy of the disk alone reads nothing, and a sealed file and a sealed string never share a key. */
+const SEAL_MAGIC = Buffer.from("PSF1");
+const fileKey = () => createHmac("sha256", appKey()).update("pantara:files:v1").digest();
+export function sealBytes(plain: Buffer): Buffer {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", fileKey(), iv);
+  const enc = Buffer.concat([c.update(plain), c.final()]);
+  return Buffer.concat([SEAL_MAGIC, iv, c.getAuthTag(), enc]);
+}
+export function openBytes(sealed: Buffer): Buffer {
+  if (sealed.length < 32 || !sealed.subarray(0, 4).equals(SEAL_MAGIC)) throw new Error("not a sealed file");
+  const d = createDecipheriv("aes-256-gcm", fileKey(), sealed.subarray(4, 16));
+  d.setAuthTag(sealed.subarray(16, 32));
+  return Buffer.concat([d.update(sealed.subarray(32)), d.final()]);
 }
 
 /** The top ten thousand common passwords (core/weak-passwords.ts), plus Pantara's own words and a single repeated character. */

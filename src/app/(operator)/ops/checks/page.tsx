@@ -1,6 +1,6 @@
 import { viewer } from "@/core/session";
 import { fmtDate, fmtDateTime } from "@/core/when";
-import { pendingChecks, decidedChecks } from "@/modules/verification/queries";
+import { pendingChecks, decidedChecks, documentsOf } from "@/modules/verification/queries";
 import { KIND_LABEL, checkRef } from "@/modules/verification/schema";
 import { Room, Display, Lead, Card, Pill, Field, Textarea, Meta } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -14,6 +14,7 @@ export default async function Checks() {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [pending, decided] = await Promise.all([pendingChecks(), decidedChecks(50)]);
+  const docs = await documentsOf(pending.map((c) => c.id)); // opened from /f/, sealed at rest; an operator may read them (0048)
   return (
     <div className="grid gap-5">
       <Room>
@@ -25,6 +26,11 @@ export default async function Checks() {
               <Card key={c.id} tone="sunk" className="py-3 text-[13px]">
                 <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · {c.provider === "manual" ? "checked by hand" : <>via {c.provider}</>}</div>
                 {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
+                {(() => { const ds = docs.filter((d) => d.check_id === c.id); return (
+                  <div className="mt-2">{ds.length === 0 ? <span className="text-ink-2">No documents attached.</span> : (
+                    <ul className="grid gap-0.5">{ds.map((d) => <li key={d.id}><a className="underline font-semibold" href={`/f/${d.file_id}`}>{d.label}</a> <span className="text-ink-2">· {d.mime === "application/pdf" ? "PDF" : "image"} · {fmtDateTime(d.created_at, when)}</span></li>)}</ul>
+                  )}</div>
+                ); })()}
                 <div className="flex gap-2 mt-3 flex-wrap items-start">
                   <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>
                   <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why it did not pass (shown to them on Settings)"><Textarea name="notes" rows={2} minLength={3} maxLength={1000} required /></Field><Field label="Internal note (operators only, kept in the audit)"><Textarea name="internal" rows={2} maxLength={1000} /></Field></ActForm>

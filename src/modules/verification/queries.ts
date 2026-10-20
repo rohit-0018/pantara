@@ -11,6 +11,14 @@ export async function checksFor(personId: string, companyId: string | null) {
     .orderBy("c.created_at", "desc").execute();
 }
 
+/** The documents attached to these checks, oldest first: the label, the file to open, who added it and its type and size (0048). */
+export async function documentsOf(checkIds: string[]) {
+  if (checkIds.length === 0) return [];
+  return db().selectFrom("check_documents as d").innerJoin("files as f", "f.id", "d.file_id")
+    .select(["d.id", "d.check_id", "d.label", "d.added_by", "d.created_at", "d.file_id", "f.mime", "f.bytes"])
+    .where("d.check_id", "in", checkIds).orderBy("d.created_at").execute();
+}
+
 /** What has passed, for gates: the person's own check, and the company's entity/investor checks. */
 export async function passed(personId: string, companyId: string | null): Promise<Record<CheckKind, boolean>> {
   const rows = await db().selectFrom("identity_checks").select(["kind", "person_id", "company_id"]).where("state", "=", "passed")
