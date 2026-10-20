@@ -55,5 +55,5 @@ each app: `https://<live domain>/api/auth/<google|microsoft|linkedin>/callback` 
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
-- One failing test (proxy, round 28 K-3); 9 commits not yet live until it is fixed.
+- ~~One failing test (proxy, round 28 K-3)~~ fixed 2026-10-20: the sign-in redirect now carries the CSP too.
 - Remove the NeowaveStudio login from this machine's `gh` (`gh auth logout --user NeowaveStudio`).

@@ -76,8 +76,9 @@ const ROOM: Record<Exclude<Tone, "hue">, { bg: string; fg: string; ink2: string;
 export function PRoom({ children, tone = "paper", hue, lit, className, style, as: Tag = "section", id, flush }: { children: React.ReactNode; tone?: Tone; hue?: Hue; lit?: boolean; className?: string; style?: React.CSSProperties; as?: "section" | "div" | "article" | "header"; id?: string; flush?: boolean }) {
   const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "rgba(0,0,0,.1)" } : ROOM[tone === "hue" ? "paper" : tone];
   const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
-  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
-  return lit ? <Lit className="rounded-[40px]">{body}</Lit> : body;
+  // a lit room paints its colour on the light's own box: on the room itself it covered the light, and the hero sat flat (unlike the prototype)
+  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
+  return lit ? <Lit className="rounded-[40px]" style={{ background: t.bg }}>{body}</Lit> : body;
 }
 
 /** The smallest line of type: a label over a figure or a section. */

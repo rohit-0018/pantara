@@ -33,7 +33,8 @@ export function Lit({ children, className, style }: { children: React.ReactNode;
     el.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`); el.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
   };
   return <div ref={ref} onMouseMove={onMove} className={className} style={{ position: "relative", overflow: "hidden", ...style }}>
-    <div aria-hidden className="pointer-events-none absolute inset-0 motion-reduce:hidden" style={{ background: "radial-gradient(520px circle at var(--mx, 30%) var(--my, 20%), rgba(255,77,46,0.16), transparent 60%)" }} />
+    {/* the prototype's light: warm, and lit at rest (50% 30%) so the room glows before any pointer arrives */}
+    <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(255,120,80,0.24), transparent 64%)" }} />
     <div style={{ position: "relative" }}>{children}</div>
   </div>;
 }

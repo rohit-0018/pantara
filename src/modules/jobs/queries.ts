@@ -514,8 +514,8 @@ export async function openNow(viewer: Viewer, limit = 6) {
 
 /** The last jobs both sides ticked, newest first: who delivered, how long the poster took to tick it, what it paid. */
 export async function lastSettled(viewer: Viewer, limit = 6) {
-  const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as holder", "holder.id", "jobs.holder_company_id")
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "holder.name as holder_name", "holder.handle as holder_handle",
+  const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as holder", "holder.id", "jobs.holder_company_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "holder.name as holder_name", "holder.handle as holder_handle", "poster.name as poster_name", "poster.handle as poster_handle",
       sql<number | null>`extract(epoch from (jobs.confirmed_at - jobs.delivered_at)) / 3600`.as("hours_to_tick")])
     .where(visibleTo(viewer)).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false) // both ticked, not an operator's decision (0024)
     .orderBy(sql`coalesce(jobs.paid_at, jobs.confirmed_at) desc nulls last`).orderBy("jobs.id", "desc").limit(limit).execute();

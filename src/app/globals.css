@@ -5352,3 +5352,9 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
    text would have rendered in the inherited colour and nothing but that gate
    would have said so.* */
 .rc-done { font-size: 13px; line-height: 1.5; color: var(--color-verified-deep); max-width: 46ch; }
+
+/* The prototype's headline entrance (legacy SplitLines): each word travels twelve pixels into place, nothing clipped and nothing
+   transparent, so a page whose animation never runs is still the whole sentence. CSS only: the served markup is final. */
+.rise > span { display: inline-block; animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+@keyframes rise-in { from { transform: translate3d(0, 12px, 0); } }
+@media (prefers-reduced-motion: reduce) { .rise > span { animation: none; } }

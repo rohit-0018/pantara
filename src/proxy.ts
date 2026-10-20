@@ -43,7 +43,9 @@ export function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = "/enter";
   url.search = `?to=${encodeURIComponent(to)}`;
-  return NextResponse.redirect(url);
+  const away = NextResponse.redirect(url);
+  away.headers.set("Content-Security-Policy", policy); // every response the gate writes carries the policy, the sign-in redirect too (28 K-3)
+  return away;
 }
 
 // only Next's own built files are skipped. An address that merely ends like a file (/jobs/x.png) is an app route and gets the gate and

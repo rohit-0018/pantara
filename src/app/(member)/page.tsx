@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
@@ -10,6 +11,8 @@ import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
+import { TheClose } from "@/ui/TheClose";
+import { Shelf, ShelfArrows } from "@/ui/Shelf";
 
 export const metadata = { title: "Home" };
 
@@ -27,6 +30,17 @@ const PLACES: { group: string; paths: string[] }[] = [
   { group: "Run your account", paths: ["/settings", "/help", "/promises"] },
 ];
 const PLACE_HUE = ["var(--color-d-pr)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-sc)", "var(--color-d-in)", "var(--color-d-gr)", "var(--color-d-cm)"];
+
+/** The prototype's headline: each word rises twelve pixels into place, in CSS, so the served page is already the whole sentence (.rise). */
+function Rise({ text, from }: { text: string; from: string }) {
+  const at = text.indexOf(from);
+  const words = (part: string, start: number, brand: boolean) => part.split(" ").filter(Boolean).map((w, k) => (
+    // the space sits between the words, never inside one: an inline-block drops its own trailing space
+    <Fragment key={start + k}><span className={brand ? "text-brand" : undefined} style={{ animationDelay: `${(start + k) * 40}ms` }}>{w}</span>{" "}</Fragment>
+  ));
+  const head = text.slice(0, at).trim().split(" ").length;
+  return <>{words(text.slice(0, at), 0, false)}{words(text.slice(at), head, true)}</>;
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const shortWeek = (w: string) => `${w.slice(8, 10)}/${w.slice(5, 7)}`;
@@ -86,8 +100,8 @@ export default async function Home() {
       <PRoom tone="dark" lit>
         <div className="grid gap-8">
           <div className="grid gap-5 max-w-[1180px]">
-            <h1 className="font-display font-[800] tracking-[-0.045em] leading-[0.92] text-[40px] md:text-[80px]">
-              Ask for anything. Offer anything back. Money moves <span className="text-brand">when you both say so.</span>
+            <h1 className="display display-tight rise" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}>
+              <Rise text="Ask for anything. Offer anything back. Money moves when you both say so." from="when" />
             </h1>
             <p className="text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]">You name the price. You name the deadline. Nobody else does.</p>
             <div className="flex gap-3 flex-wrap">
@@ -130,21 +144,8 @@ export default async function Home() {
               </ol>
             </section>
           ) : last.length > 0 && (
-            <div className="grid gap-3">
-              <Label>The last {last.length}, from the record</Label>
-              <div className="grid md:grid-cols-3 gap-3">
-                {last.map((j) => (
-                  <Link key={j.id} href={`/jobs/${j.code}`} className="rounded-[20px] border border-oline p-4 grid gap-1.5 min-w-0 hover:bg-brand-deep2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11.5px]" style={{ color: j.hue_room }} /* the field's light tint reads on the dark room; its solid does not */>{j.code}</span>
-                      <Money minor={j.price} currency={j.currency} size={15} tone="var(--color-oink)" />
-                    </div>
-                    <span className="font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.1] text-oink">{j.title}</span>
-                    <span className="text-[12px] text-oink-2">{j.holder_name} handed it over{j.hoursToTick !== null ? (j.hoursToTick < 1 ? "; ticked within the hour" : `; ticked ${plural(j.hoursToTick, "hour", "hours")} later`) : "; both sides ticked it"}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <TheClose rows={last.map((j) => ({ code: j.code, title: j.title, hue: j.hue_room /* the field's light tint reads on the dark room; its solid does not */, price: j.price.toString(), currency: j.currency,
+              paid: j.state === "paid", hoursToTick: j.hoursToTick, holder: { name: j.holder_name, handle: j.holder_handle }, poster: { name: j.poster_name, handle: j.poster_handle } }))} />
           )}
         </div>
       </PRoom>
@@ -152,15 +153,15 @@ export default async function Home() {
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
         <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
-          right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}>Waiting on you</H>
+          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 3 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
         {!work || work.toMove === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
-          <div className="grid md:grid-cols-3 gap-3">
+          <Shelf id="shelf-waiting">
             {work.moves.map((j) => (
               <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
                 deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.fundWait ? undefined : j.move} waiting={j.fundWait}
                 by={j.mine ? j.poster_name : j.holder_name ?? undefined} byHref={(j.mine ? j.poster_handle : j.holder_handle) ? `/record/${j.mine ? j.poster_handle : j.holder_handle}` : undefined} />
             ))}
-          </div>
+          </Shelf>
         )}
         {work && work.toMove > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove - work.moves.length} more on your work list</Link>}
       </section>
@@ -173,15 +174,15 @@ export default async function Home() {
 
       {/* Open right now: open jobs, the most looked at this week first */}
       <section className="grid gap-5">
-        <H sub="Most looked at this week." right={<ButtonLink href="/market" tone="quiet" size="sm">See all {p.open}</ButtonLink>}>Open right now</H>
+        <H sub="Most looked at this week." right={<><ButtonLink href="/market" tone="quiet" size="sm">See all {p.open}</ButtonLink>{open.length > 3 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
-          <div className="grid md:grid-cols-3 gap-3">
+          <Shelf id="shelf-open">
             {open.map((j) => (
               <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
                 deadline={j.deadline} from={j.posted_at} href={`/jobs/${j.code}`} note={j.looks > 0 ? `${plural(j.looks, "company", "companies")} looked this week` : "No looks this week"}
                 by={j.poster_name} byHref={`/record/${j.poster_handle}`} />
             ))}
-          </div>
+          </Shelf>
         )}
       </section>
 
