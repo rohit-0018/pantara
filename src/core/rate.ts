@@ -36,6 +36,8 @@ export const LIMITS = {
   "files.upload": [20, "1h"],
   // wrong passwords on one "this wasn't me" link, on top of the five that spend it (28 K-1)
   "undo.email": [10, "1h"],
+  // the live handle check runs as somebody types: generous for a person, and still no use for listing every handle in a hurry
+  "handle.check": [120, "15m"],
 } as const satisfies Record<string, Window>;
 
 export type Gate = keyof typeof LIMITS;

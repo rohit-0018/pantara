@@ -1,6 +1,9 @@
 // Names and handles a member may take: never one that reads as Pantara itself, never a look-alike of another company's (25 I-1, I-11).
 import { sql } from "kysely";
-import type { Tx } from "@/core/db/client";
+import type { Tx, Db } from "@/core/db/client";
+
+/** A read: a transaction, or the database outside one (the live handle check). */
+type Reads = Tx | Db;
 import { namesPantara, skeleton } from "@/core/text";
 
 /** Addresses Pantara's own pages use, and words that would read as Pantara speaking. */
@@ -22,7 +25,7 @@ export function handleReserved(h: string): boolean {
 
 /** Why this handle cannot be taken, or null: reserved, or one character's look away from another company's (live or redirecting). An
  *  exact match is left to the caller's own "taken" check. */
-export async function handleProblem(tx: Tx, handle: string, selfCompanyId: string | null): Promise<string | null> {
+export async function handleProblem(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string | null> {
   if (handleReserved(handle)) return "That handle is reserved: it would read as Pantara's own. Try another.";
   const skel = handleSkeleton(handle);
   const live = await tx.selectFrom("companies").select("handle").where(handleSkeletonSql("handle"), "=", skel).where("handle", "<>", handle)
@@ -31,6 +34,34 @@ export async function handleProblem(tx: Tx, handle: string, selfCompanyId: strin
     .$if(!!selfCompanyId, (q) => q.where("company_id", "<>", selfCompanyId!)).limit(1).executeTakeFirst();
   const near = live ?? old;
   return near ? `That handle is too close to @${near.handle}, another company's address, and could be mistaken for it. Try one of your own.` : null;
+}
+
+export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
+export const HANDLE_TAKEN = "That handle is taken. Try another.";
+
+/** Why this company (or a new one, selfCompanyId null) cannot take this handle, or null: its shape, reserved, taken (live, kept for
+ *  another company's redirect, or held back), or a look-alike. The one verdict for joining, changing a handle and the live check as
+ *  somebody types (client call 2026-10-19, item 23), so the three can never disagree. */
+export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string | null> {
+  if (!HANDLE_RE.test(handle)) return "A handle is 3–30 lowercase letters, digits or hyphens, starting and ending with a letter or digit.";
+  if (handleReserved(handle)) return "That handle is reserved: it would read as Pantara's own. Try another.";
+  const live = await tx.selectFrom("companies").select("id").where("handle", "=", handle).executeTakeFirst();
+  if (live && live.id !== selfCompanyId) return HANDLE_TAKEN;
+  const history = await tx.selectFrom("handle_history").select("company_id").where("old_handle", "=", handle).executeTakeFirst();
+  if (history && history.company_id !== selfCompanyId) return HANDLE_TAKEN; // still redirects to the company that left it
+  if (await tx.selectFrom("reserved_handles").select("handle").where("handle", "=", handle).executeTakeFirst()) return HANDLE_TAKEN;
+  return handleProblem(tx, handle, selfCompanyId);
+}
+
+/** Up to three free handles near a taken one: the name with a number, then with "hq" and "co". Each is put to the same verdict. */
+export async function handleSuggestions(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string[]> {
+  const base = handle.replace(/-\d+$/, "").slice(0, 25).replace(/-+$/, "") || "my-company";
+  const out: string[] = [];
+  for (const c of [`${base}-2`, `${base}-hq`, `${base}-co`, `${base}-3`, `${base}-team`, `${base}-4`]) {
+    if (out.length >= 3) break;
+    if (c !== handle && !(await handleVerdict(tx, c, selfCompanyId))) out.push(c);
+  }
+  return out;
 }
 
 /** Why a person cannot use this name, or null. Only staff may sign as Pantara. */

@@ -20,6 +20,7 @@ export const PUBLIC_ROUTES = [
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)
   "/f/",
   "/api/health",
+  "/api/handle", // the live "is this handle free?" on Join, before anyone has an account (client call 2026-10-19, item 23)
   "/api/auth/",
   "/api/webhooks/",
   "/api/internal/",

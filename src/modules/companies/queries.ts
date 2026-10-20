@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { db } from "@/core/db/client";
+import { handleVerdict, handleSuggestions } from "./names";
 
 export async function membersOf(companyId: string) {
   return db().selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id")
@@ -48,4 +49,11 @@ export async function companyIdFromHandleOrId(v: string | undefined): Promise<st
   const t = v.trim().replace(/^@/, "").toLowerCase();
   if (/^[0-9a-f-]{36}$/.test(t)) return t;
   return (await companyByHandle(t))?.company.id ?? null;
+}
+
+/** The live "is this handle free?" (client call 2026-10-19, item 23): the verdict Join and a handle change give, and free ones near it. */
+export async function handleCheck(handle: string, selfCompanyId: string | null): Promise<{ ok: true } | { ok: false; why: string; try: string[] }> {
+  const why = await handleVerdict(db(), handle, selfCompanyId);
+  if (!why) return { ok: true };
+  return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId) : [] };
 }

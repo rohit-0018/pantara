@@ -112,6 +112,12 @@ account. Photos are re-encoded on the way in, which drops camera and location da
 | How long documents are kept | Until the account closes | Kirill/legal: delete them some days after the decision instead? |
 | Back-ups | The encrypted files are backed up as they are; the key is APP_KEY | Rohit: keep APP_KEY somewhere safe apart from the server, or the files cannot be read back |
 
+## Handle at sign-up (call 2026-10-19, item 23; built 2026-10-20)
+
+Join checks the handle as it is typed: "@name is free", or why not (taken, reserved, too close to another company's) with up to three
+free ones to pick. It asks /api/handle, which gives the very verdict Join and a handle change give (companies/names.ts handleVerdict),
+so the screen and the server can never disagree. Rate-limited per visitor. Nothing for Kirill to decide.
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

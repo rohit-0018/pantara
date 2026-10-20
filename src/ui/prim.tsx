@@ -93,7 +93,7 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
 export const inputClass = "w-full rounded-[10px] bg-surface border border-[#9b929f] px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-3 outline-none focus:border-ink focus:ring-2 focus:ring-brand";
 
 // A control outside <Field> must carry its own aria-label; a default here would override the Field label in the accessible name (WCAG 2.5.3).
-export function Input(p: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input(p: React.ComponentProps<"input">) { // ComponentProps carries ref (React 19 passes it as a prop)
   return <input {...p} className={clsx(inputClass, p.className)} />;
 }
 export function Textarea(p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {

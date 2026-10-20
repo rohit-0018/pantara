@@ -15,7 +15,7 @@ import { JoinInput } from "../schema";
 import { claimableInvite } from "@/modules/companies/invites";
 import { issueCode } from "@/core/codes";
 import { z } from "zod";
-import { handleReserved, handleProblem, companyNameProblem, personNameProblem } from "@/modules/companies/names";
+import { handleReserved, handleVerdict, companyNameProblem, personNameProblem } from "@/modules/companies/names";
 import { inviteLinkProblem } from "../invite-link";
 
 
@@ -57,12 +57,9 @@ export const join = defineAct({
     // an individual's name is the account's name; anyone else is asked for their own, so what they confirm or sign names them (walkthrough B3)
     const personName = own && input.kind === "individual" ? own.name! : input.personName?.trim() || null;
     if (!personName) throw new Refused(own ? "Say your own name as well as the company's: a licence you confirm or work you sign names you." : "Say your name: your colleagues and counterparties see who did what.", "name");
-    const takenHandle = own?.handle ? await tx.selectFrom("companies").select("id").where("handle", "=", own.handle).executeTakeFirst()
-      ?? await tx.selectFrom("handle_history").select("company_id as id").where("old_handle", "=", own.handle).executeTakeFirst()
-      ?? await tx.selectFrom("reserved_handles").select("handle as id").where("handle", "=", own.handle).executeTakeFirst() : null;
-    if (takenHandle) throw new Refused("That handle is taken. Try another.", "handle-taken");
-    const nearHandle = own?.handle ? await handleProblem(tx, own.handle, null) : null; // a look-alike of another company's address (25 I-11)
-    if (nearHandle) throw new Refused(nearHandle, "handle-taken");
+    // taken, kept for a redirect, held back, or a look-alike of another company's address (25 I-11): the live check's own verdict
+    const badHandle = own?.handle ? await handleVerdict(tx, own.handle, null) : null;
+    if (badHandle) throw new Refused(badHandle, "handle-taken");
     const badPerson = personNameProblem(personName, false); // nobody joins as staff (25 I-1)
     if (badPerson) throw new Refused(badPerson, "name");
 
