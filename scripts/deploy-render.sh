@@ -25,11 +25,17 @@ trap private EXIT INT TERM
 [ "$(gh api -X PATCH repos/$REPO -f visibility=public -q .visibility)" = public ] || die "could not make the repo public"
 echo "repo: public (for the clone only)"
 declare -A DEP
+refused=0
 for s in "${SERVICES[@]}"; do
-  out=$(render deploys create "$s" --commit "$local_sha" --confirm --output json 2>&1); id=$(printf '%s' "$out" | grep -o '"id": *"dep-[^"]*"' | head -1 | grep -o 'dep-[^"]*')
-  [ -n "$id" ] || die "deploy of $s refused: $out"
+  # Render deploys a cron job only from its branch head, never by commit; the head is local_sha (checked above)
+  case "$s" in crn-*) by=();; *) by=(--commit "$local_sha");; esac
+  out=$(render deploys create "$s" "${by[@]}" --confirm --output json 2>&1); id=$(printf '%s' "$out" | grep -o '"id": *"dep-[^"]*"' | head -1 | grep -o 'dep-[^"]*')
+  # a refusal must not close the repo under a deploy already queued: note it, let the others clone, fail at the end
+  [ -n "$id" ] || { echo "!! deploy of $s refused: $out" >&2; refused=1; continue; }
   DEP[$s]=$id; echo "$s → $id (${local_sha:0:8})"
 done
+[ ${#DEP[@]} -gt 0 ] || die "no deploy was accepted"
+SERVICES=("${!DEP[@]}")
 status() { render deploys list "$1" --output json 2>/dev/null | python3 -c "import json,sys; ds=[x.get('deploy',x) for x in json.load(sys.stdin)]; print(next((d['status'] for d in ds if d['id']=='$2'), 'unknown'))"; }
 # private again as soon as every deploy is past the clone (Render reads the repo only while queued / at the start of the build)
 for i in $(seq 1 80); do
@@ -38,7 +44,7 @@ for i in $(seq 1 80); do
 done
 sleep 20 # the clone is the first step of the build; give it time to finish before closing the door
 private || exit 1; trap - EXIT INT TERM
-rc=0
+rc=$refused
 for s in "${SERVICES[@]}"; do
   for i in $(seq 1 90); do st=$(status "$s" "${DEP[$s]}"); case "$st" in live|deactivated|*failed*|canceled) break;; esac; sleep 10; done
   echo "$s ${DEP[$s]}: $st"; [ "$st" = live ] || rc=1
