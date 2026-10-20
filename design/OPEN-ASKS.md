@@ -78,6 +78,14 @@ the score only). You always see all of it. Still open with Kirill:
 | "People verified" in the score (item 11) | Not added: the score counts checks, the record's facts, confirmed work and paying on time | Kirill: what should "verified by people" mean? References, counterparties confirming, KYC? |
 | History | A chart plus the list of every change with its cause | Kirill: is that the history he meant? |
 
+## Authenticator and changing email or password (call 2026-10-19, items 26–27; checked 2026-10-20)
+
+- The second factor works with any standard authenticator app (Google Authenticator, Microsoft Authenticator, Authy): SHA-1, six digits,
+  thirty seconds, a QR code or a key to type in. A test proves it with an authenticator's own settings, end to end through sign-in.
+- After an email change the old address no longer signs in; after a password change the old password no longer does. Both now sign out
+  every other device (the email change did not, until today). Tests prove all of it (`accounts/__tests__/old-ways-in.test.ts`).
+- On the live site the codes for an email change go by email, which needs the Resend key and the client's sending domain (Needed now, above).
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

@@ -80,6 +80,8 @@ export const confirmEmailChange = defineAct({
     const owner = await tx.selectFrom("persons").select("id").where("email", "=", next).where("id", "<>", actor.personId).executeTakeFirst();
     if (owner) throw new Refused("That address cannot be used for this account. Pick another.", "taken"); // taken since the code went out
     await tx.updateTable("persons").set({ email: next, email_pending: null }).where("id", "=", actor.personId).execute();
+    // every other device signed in under the old address is signed out, as a password change does: this one stays (client call 2026-10-19, item 27)
+    await revokeAllSessions(tx, actor.personId, "email changed", actor.sessionId);
     const ev = await emit({ name: "email.changed", subjectType: "person", subjectId: actor.personId, data: { from: p.email, to: next } });
     // the old address can no longer reset the password, so its mail carries a one-time way back, kept hashed for UNDO_DAYS (26 N-4)
     const raw = mintToken(24);
@@ -89,7 +91,7 @@ export const confirmEmailChange = defineAct({
     // the notice stands on the notifications page; its mail still goes to the old address, which is the one that must hear (gap P4-7)
     await notify(tx, { personId: actor.personId, category: "security", kind: "security.email_changed", title: "Your Pantara address was changed", body: `The account now uses ${next}. If that was not you, use the link in the mail sent to ${p.email}, or reach support from Help quoting ${ref}.`, href: "/settings#account", eventId: ev.id,
       mail: { to: p.email, template: "email-change-notice", data: { newEmail: next, token: raw, days: UNDO_DAYS, ref } } });
-    return did(`Your address is now ${next}.`, { href: "/settings#account" });
+    return did(`Your address is now ${next}. Any other device is signed out; sign in there with the new address.`, { href: "/settings#account" });
   },
 });
 
