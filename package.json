@@ -37,6 +37,7 @@
     "clsx": "^2.1.1",
     "file-type": "^21.0.0",
     "kysely": "^0.28.2",
+    "mmdb-lib": "^3.0.3",
     "motion": "^13.2.0",
     "motion-plus": "file:./vendor/motion-plus-shim",
     "next": "^16.4.1",

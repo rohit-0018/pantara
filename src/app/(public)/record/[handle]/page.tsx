@@ -1,8 +1,7 @@
 import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { headers } from "next/headers";
-import { viewer, countryFrom } from "@/core/session";
+import { viewer, deviceFromRequest } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
@@ -50,7 +49,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
-  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, countryFrom(await headers()));
+  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await deviceFromRequest()).country); // the edge's country, else the trusted address's
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
@@ -104,7 +103,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           <ButtonLink href="/settings#record" tone="line" size="sm">Change what shows</ButtonLink>
         </div>
       )}
-      <Hero r={r} tz={tz} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} /></div> : null} />
+      <Hero r={r} tz={tz} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink grid gap-1"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} />{r.views.countries.length > 0 && <a href="https://db-ip.com" className="text-[11px] text-ink-2 underline">IP Geolocation by DB-IP</a>}</div> : null} />
       {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}
       <ScoreExplained r={r} tz={tz} own={own} live={live} />
       <Facts r={r} x={x} />

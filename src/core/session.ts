@@ -6,6 +6,7 @@ import { sha256, ipHash } from "./secret";
 import { uuidv7, token as mintToken } from "./ids";
 import { SESSION_COOKIE } from "./public-routes";
 import { env } from "./env";
+import { countryOfIp } from "./geo";
 
 export const SESSION_DAYS = 30;
 export const SESSION_ABSOLUTE_DAYS = 90;
@@ -147,8 +148,8 @@ export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwar
     // the hop our proxy appended is the rightmost; anything left of it was typed by the caller (review 2026-10-17 S6)
     const hops = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
     const ip = hops.at(-1) || h.get("x-real-ip") || null;
-    // whichever CDN sits in front names the country; Render itself sends none
-    return { ua, ip, country: countryFrom(h, mode, countryHeader) };
+    // whichever CDN sits in front names the country; Render itself sends none, so the trusted address is looked up here (core/geo.ts)
+    return { ua, ip, country: countryFrom(h, mode, countryHeader) ?? countryOfIp(ip) };
   }
   return { ua, ip: null, country: null };
 }

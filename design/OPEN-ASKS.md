@@ -86,6 +86,18 @@ the score only). You always see all of it. Still open with Kirill:
   every other device (the email change did not, until today). Tests prove all of it (`accounts/__tests__/old-ways-in.test.ts`).
 - On the live site the codes for an email change go by email, which needs the Resend key and the client's sending domain (Needed now, above).
 
+## Location on sessions (call 2026-10-19, item 19; built 2026-10-20)
+
+Each session in Settings → Sessions and devices names its device, its coarse network and now its country. Render sends no country,
+so the country is looked up inside the app from the sign-in's address, using DB-IP's free country database bundled in `vendor/geo`
+(CC BY 4.0, credited with a link beside the list). No outside service is called and the address itself is never kept. Country only,
+not city: enough to spot a sign-in from somewhere unexpected without tracking anyone. Refresh the file monthly with `scripts/update-geo.sh`.
+
+| Item | Ask |
+|---|---|
+| New third party to post in the group chat (item 29): DB-IP country data, free, offline, CC BY 4.0 | Rohit: post it |
+| City as well as country? | Kirill: country is what we chose; city needs a bigger file and says more about people |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

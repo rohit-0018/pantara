@@ -166,6 +166,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           )}
         </div>
         {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false}><span /></ActForm>}
+        {/* the country is looked up from the sign-in's address when the host sends none (core/geo.ts); DB-IP's licence asks for this link */}
+        {sessions.some((x) => x.country) && <p className="text-[11.5px] text-ink-2">Countries are worked out from where each sign-in came from; the address itself is not kept. <a href="https://db-ip.com" className="underline">IP Geolocation by DB-IP</a></p>}
       </SettingsRoom>
       </SettingsPanel>
       <SettingsPanel tab="verification"><VerificationRoom actor={actor} timezone={actor.settings} /></SettingsPanel>
