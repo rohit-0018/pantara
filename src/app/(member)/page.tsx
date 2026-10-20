@@ -11,6 +11,7 @@ import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
+import { onboardedAt } from "@/modules/accounts/queries";
 import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
 
@@ -65,10 +66,13 @@ export default async function Home() {
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
   const fresh = !!work && work.total === 0 && (!record || record.confirmed === 0);
   const steps = fresh && actor.companyId ? await firstSteps(actor.personId, actor.companyId) : null;
+  const onboarded = steps ? !!(await onboardedAt(actor.personId)) : true;
   const solo = actor.companyKind === "individual";
   // a viewer or a restricted company is not offered doors that refuse on the far side; the banner above every page says why (G.md D4, D11)
   const canPost = allowed(actor, "job.post", null);
   const todo = steps ? [
+    // the few questions after joining come first: they fill the record and start the social card (client call 2026-10-19, items 16, 24)
+    ...(!onboarded && actor.verified ? [{ done: false, what: "Answer three quick questions", why: "What you do, a line about you, and where you are. Two minutes; skip any.", href: "/start", act: "Start" }] : []),
     { done: actor.verified, what: "Confirm your email", why: "Posting and messaging open with the code.", href: "/verify", act: "Enter the code" },
     { done: steps.identity === "passed", what: "Get your identity checked", why: steps.identity === "started" ? "Under review: a person at Pantara checks it and you hear by email." : "Taking work needs it. A person reviews it.", href: "/settings#verification", act: steps.identity === "started" ? "See where it is" : "Start the check" },
     { done: steps.description && steps.location && steps.fields, what: solo ? "Fill in your record" : "Fill in the company's record", why: `Still to add: ${[!steps.description && "a description of a sentence or two", !steps.location && "where you are", !steps.fields && "your fields"].filter(Boolean).join(", ")}. Each adds 5 to the score.`, href: "/settings#company", act: "Fill it in" },

@@ -759,6 +759,7 @@ export interface Persons {
   id: string;
   is_operator: Generated<boolean>;
   name: string | null;
+  onboarded_at: Timestamp | null;
   password_hash: string;
   state: Generated<string>;
   timezone: Generated<string>;

@@ -1,0 +1,29 @@
+// The questions after joining (0049; client call 2026-10-19, items 16 and 24): finished once, remembered, and offered only to who can answer.
+import { describe, it, expect } from "vitest";
+import { db } from "@/core/db/client";
+import { finishOnboarding } from "../acts/onboarding";
+import { onboardedAt } from "../queries";
+import { stepsFor, STEPS } from "../onboarding";
+import { actorFor, makePerson } from "../../../../tests/setup/helpers";
+
+describe("onboarding", () => {
+  it("is finished once: the moment is kept, a second finish changes nothing and is not told again", async () => {
+    const p = await makePerson(); const actor = await actorFor(p.id);
+    expect(await onboardedAt(p.id)).toBeNull();
+    expect(await finishOnboarding({ skipped: true }, { actor })).toMatchObject({ ok: true, says: expect.stringMatching(/Skipped/), href: "/" });
+    const first = await onboardedAt(p.id);
+    expect(first).toBeInstanceOf(Date);
+    expect((await finishOnboarding({}, { actor })).ok).toBe(true);
+    expect((await onboardedAt(p.id))?.getTime()).toBe(first!.getTime());
+    const told = await db().selectFrom("events").select("id").where("name", "=", "person.onboarded").where("subject_id", "=", p.id).execute();
+    expect(told).toHaveLength(1);
+  });
+  it("asks about the company's work only of someone who may edit the company", () => {
+    expect(stepsFor(true).map((s) => s.id)).toEqual(STEPS.map((s) => s.id));
+    expect(stepsFor(false).map((s) => s.id)).toEqual(["life", "place"]);
+  });
+  it("is refused to someone whose address is not confirmed yet", async () => {
+    const p = await makePerson({ verified: false });
+    expect((await finishOnboarding({}, { actor: await actorFor(p.id) })).ok).toBe(false);
+  });
+});

@@ -156,6 +156,19 @@ and a company not in the directory is counted, never named. The report form on a
 | "Mutuals" for people (shared connections between persons, not companies)? | Kirill: companies is what we built; say if he meant people |
 | Synergy factors | Kirill: send them; Synergy is not built until then |
 
+## Getting started after joining (call 2026-10-19, items 16 and 24; built 2026-10-20)
+
+A new member's Home lists "Answer three quick questions" first; /start asks them one at a time: what you do (fields and a line),
+away from work (starts the social card, private until posted: item 16's "pre-filled from onboarding"), and where you are. Each answer
+is written by the act that owns it, so it lands on the record or the social card, not in a copy. Any question can be skipped; finishing
+or skipping is remembered (0049). Accounts that existed before are counted as done. The steps are a list, so Kirill's own questions
+are added as more entries.
+
+| Item | Ask |
+|---|---|
+| The onboarding questions and their order (item 24, "very key now") | Kirill: send them; they slot in as steps |
+| Recommendations from the answers (societies, places) | Kirill: in this phase, or only collect the answers for now? |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

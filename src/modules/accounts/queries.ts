@@ -41,6 +41,11 @@ export async function recoveryCodesLeft(personId: string): Promise<number> {
   return Number(r.n);
 }
 
+/** When the questions after joining were finished or skipped; null while they are still waiting (0049). */
+export async function onboardedAt(personId: string): Promise<Date | null> {
+  return (await db().selectFrom("persons").select("onboarded_at").where("id", "=", personId).executeTakeFirst())?.onboarded_at ?? null;
+}
+
 /** The person's own social card, whole (Settings): every item, its audience and whether it is posted. null when never saved. */
 export async function socialCardOf(personId: string) {
   return (await db().selectFrom("social_cards").select(["line", "hobbies", "causes", "charities", "goals", "place", "shown", "posted_at", "updated_at"]).where("person_id", "=", personId).executeTakeFirst()) ?? null;

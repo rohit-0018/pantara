@@ -1,0 +1,16 @@
+// accounts.finishOnboarding — the questions after joining are done, or skipped (0049; client call 2026-10-19, items 16 and 24)
+import { z } from "zod";
+import { defineAct, did } from "@/core/act";
+import { may } from "@/core/authz";
+
+export const finishOnboarding = defineAct({
+  name: "accounts.finishOnboarding",
+  input: z.object({ skipped: z.boolean().default(false) }),
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const r = await tx.updateTable("persons").set({ onboarded_at: new Date() }).where("id", "=", actor.personId).where("onboarded_at", "is", null).executeTakeFirst();
+    if (Number(r.numUpdatedRows) > 0) await emit({ name: "person.onboarded", subjectType: "person", subjectId: actor.personId, data: { skipped: input.skipped } });
+    return did(input.skipped ? "Skipped. Everything is in Settings when you want it." : "All set. Your answers are on your record and your social card.", { href: "/" });
+  },
+});
