@@ -61,7 +61,7 @@ describe("joining from an invitation at sign-up (27 P-8)", () => {
     const email = `inv-${uuidv7().slice(-10)}@example.test`;
     expect((await inviteMember({ email, role: "viewer" }, { actor: await actorFor(owner.id, co.id, "owner") })).ok).toBe(true);
     const token = ((await outbox(email)).find((m) => m.template === "member-invite")!.data as { token: string }).token;
-    const out = await join({ email, password: "a-long-enough-password-1", personName: "Vera Viewer", memberInviteToken: token, device }, { actor: null });
+    const out = await join({ acceptTerms: true, email, password: "a-long-enough-password-1", personName: "Vera Viewer", memberInviteToken: token, device }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     const before = (await actorForToken(out.shows.sessionToken))!;
     expect((await verifyEmail({ code: (await lastCodeFor(out.shows.personId, "verify"))! }, { actor: before })).ok).toBe(true);
@@ -78,7 +78,7 @@ describe("joining as a manager from an emailed invitation (27 R-1)", () => {
     const email = `r1-${uuidv7().slice(-10)}@example.test`;
     expect((await inviteMember({ email, role: "manager" }, { actor: await actorFor(owner.id, co.id, "owner") })).ok).toBe(true);
     const token = ((await outbox(email)).find((m) => m.template === "member-invite")!.data as { token: string }).token;
-    const out = await join({ email, password: "a-long-enough-password-1", personName: "Mia Mate", memberInviteToken: token, device }, { actor: null });
+    const out = await join({ acceptTerms: true, email, password: "a-long-enough-password-1", personName: "Mia Mate", memberInviteToken: token, device }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     // nothing is said before the address is proved: the seat is only held
     expect(await db().selectFrom("notifications").select("id").where("person_id", "=", owner.id).where("kind", "=", "member.joined").execute()).toEqual([]);

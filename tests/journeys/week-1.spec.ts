@@ -36,6 +36,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await page.getByLabel("Handle").fill(member.handle);
   await page.getByLabel("Email").fill(member.email);
   await page.getByLabel("Password").fill(member.password);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).toHaveURL(/\/verify/);
   await expect(page.getByText("Confirm your email to act")).toBeVisible();

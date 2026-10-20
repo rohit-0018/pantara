@@ -13,6 +13,7 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await page.getByRole("button", { name: "Allow" }).click();
   await page.getByLabel("Company name").fill(`Lima Labs ${stamp}`);
   await page.getByLabel("Handle").fill(ana.handle);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
 

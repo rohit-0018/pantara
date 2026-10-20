@@ -26,6 +26,7 @@ test("join with Google: no password, the address confirmed at once, signed in", 
   await expect(page.getByLabel("Your name")).toHaveValue(ada.name);
   await page.getByLabel("Company name").fill(`Okafor Audits ${stamp}`);
   await page.getByLabel("Handle").fill(ada.handle);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);

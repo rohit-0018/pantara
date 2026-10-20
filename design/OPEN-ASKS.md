@@ -118,6 +118,16 @@ Join checks the handle as it is typed: "@name is free", or why not (taken, reser
 free ones to pick. It asks /api/handle, which gives the very verdict Join and a handle change give (companies/names.ts handleVerdict),
 so the screen and the server can never disagree. Rate-limited per visitor. Nothing for Kirill to decide.
 
+## Terms at sign-up (call 2026-10-19, item 25; built 2026-10-20)
+
+Join has a box: "I have read and accept the terms and the data policy". The words open both in a window over the form, with "I accept"
+to tick the box. The browser holds back an unticked form, and the join act refuses it too, so no way into an account skips it. The
+version shown is the version recorded, with the moment. Today the window shows our 1.0 drafts.
+
+| Item | Ask |
+|---|---|
+| The real Terms and Conditions and data policy text | Kirill: send them. Publishing them is one row each; everyone is then asked to accept the new version |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

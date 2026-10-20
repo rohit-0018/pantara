@@ -15,6 +15,7 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
   await page.getByRole("button", { name: "Allow" }).click();
   await page.getByLabel("Company name").fill(`Osei Studio ${stamp}`);
   await page.getByLabel("Handle").fill(kim.handle);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
 

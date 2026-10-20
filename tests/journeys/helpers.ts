@@ -17,6 +17,7 @@ export async function join(page: Page, m: Member) {
   await page.getByLabel("Handle").fill(m.handle);
   await page.getByLabel("Email").fill(m.email);
   await page.getByLabel("Password").fill(m.password);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).toHaveURL(/\/verify/);
   await page.getByLabel(/code/i).fill(await lastCode(m.email));

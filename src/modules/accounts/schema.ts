@@ -23,6 +23,9 @@ export const JoinInput = z.object({
   to: z.string().max(500).optional(),
   kind: z.enum(["company", "individual"]).default("company"),
   termsVersionId: z.string().uuid().optional(),
+  /** The box on Join, ticked: the person read and accepts the terms and the data policy (client call 2026-10-19, item 25). The act refuses
+   *  without it, so no way into an account skips it; the version they were shown (termsVersionId) is the one recorded. */
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: "Tick the box to accept the terms and the data policy." }) }),
   inviteCode: z.string().trim().max(64).optional(),
   memberInviteToken: z.string().trim().max(200).optional(),
   consent: z.object({ analytics: z.boolean().default(false) }).default({}),

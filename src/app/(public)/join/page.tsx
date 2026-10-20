@@ -16,6 +16,9 @@ import { offeredProviders, PROVIDER_LABEL } from "@/core/ports/login";
 import { openIdentity, readJoinVia } from "@/core/login-flow";
 import { ProviderButtons, ProviderMark } from "@/modules/accounts/ui/ProviderButtons";
 import { LoginNote } from "@/modules/accounts/ui/LoginNote";
+import { TermsConsent } from "@/modules/accounts/ui/TermsConsent";
+import { TermsMd, CustodyToday } from "@/modules/accounts/ui/TermsMd";
+import { cardOn } from "@/core/rail-words";
 
 export const metadata = { title: "Join" };
 
@@ -25,7 +28,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   const already = await viewer();
   const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : "";
   if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining
-  const terms = await termsCurrent("terms");
+  const [terms, policy] = await Promise.all([termsCurrent("terms"), termsCurrent("data_policy")]);
   // back from a provider with an account Pantara has not seen: the address is the provider's and no password is asked (design/07)
   const via = sp.via ? openIdentity(await readJoinVia()) : null;
   const viaLost = !!sp.via && !via;
@@ -40,7 +43,13 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   const consent = (
     <>
       <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1 accent-brand" /> Allow non-essential analytics (off unless you say so).</label>
-      <p className="text-[12.5px] text-ink-3">By joining you accept the <Link href="/promises" className="underline">terms{terms ? (terms.version.includes("draft") ? " (a draft while a lawyer reviews it)" : ` (version ${terms.version})`) : ""}</Link>. The version and the moment are recorded.</p>
+      {/* a box the person ticks, with the text a click away in a window over the form; the version shown is the version recorded (item 25) */}
+      <TermsConsent versionId={terms?.id ?? null} versionWords={terms ? (terms.version.includes("draft") ? " (a draft while a lawyer reviews it)" : `, version ${terms.version}`) : ""}>
+        {terms ? <section className="grid gap-2"><h3 className="font-display font-[800] text-[17px]">Terms{terms.version ? ` · ${terms.version}` : ""}</h3><TermsMd body={terms.body_md} today={terms.version.includes("draft") ? <CustodyToday card={cardOn()} /> : null} /></section>
+          : <p className="text-[13.5px] text-ink-2">The terms are not published yet. <Link href="/promises" className="underline">See what Pantara promises</Link>.</p>}
+        {policy && <section className="grid gap-2"><h3 className="font-display font-[800] text-[17px]">Data policy · {policy.version}</h3><TermsMd body={policy.body_md} /></section>}
+      </TermsConsent>
+      <p className="text-[12px] text-ink-3">The version you accept and the moment are recorded. <Link href="/promises" className="underline">Open them on their own page</Link>.</p>
     </>
   );
   // from a colleague's invitation: say who asked, to which company and as what, and ask for no company of their own (design/22 A9)

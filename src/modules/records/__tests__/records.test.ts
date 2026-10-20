@@ -369,7 +369,7 @@ describe("a new record", () => {
   it("counts the confirmed email the moment the code is entered, with history naming the cause", async () => {
     // @spec §A company record · 2, U6; usability pass 2026-10-17: a new record read 0 / "not counted" after confirming
     const handle = `nr${crypto.randomUUID().slice(-8)}`;
-    const out = await joinPantara({ email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
+    const out = await joinPantara({ acceptTerms: true, email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     const { personId, companyId, sessionToken } = out.shows;
     expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);

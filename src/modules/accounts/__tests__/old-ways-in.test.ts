@@ -18,7 +18,7 @@ const device = () => ({ ua: "Mozilla/5.0 (X11; Linux) Chrome/130", ip: `10.27.${
 /** A confirmed member signed in on two devices: `here` (this one) and `there` (another phone or laptop). */
 async function member() {
   const handle = `ow${uuidv7().slice(-6)}`; const email = `${handle}@example.test`;
-  const out = await join({ email, password: PW, handle, companyName: `Old Ways ${handle}`, personName: "Old Ways", device: device() }, { actor: null });
+  const out = await join({ acceptTerms: true, email, password: PW, handle, companyName: `Old Ways ${handle}`, personName: "Old Ways", device: device() }, { actor: null });
   if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
   const personId = out.shows.personId;
   await verifyEmail({ code: (await lastCodeFor(personId, "verify"))! }, { actor: (await actorForToken(out.shows.sessionToken))! });

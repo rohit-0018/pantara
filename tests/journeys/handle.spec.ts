@@ -15,6 +15,7 @@ test("a taken handle is said at once on Join, with free ones offered; picking on
   await page.getByLabel("Company name").fill(`Harbor ${stamp}`);
   await page.getByRole("textbox", { name: "Handle" }).fill(taken);
   await expect(page.getByText(`@${taken} is free.`)).toBeVisible();
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
 

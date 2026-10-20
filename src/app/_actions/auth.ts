@@ -22,6 +22,7 @@ export async function joinAction(_: Outcome | null, data: FormData): Promise<Out
     email: str(data, "email"), password: via ? undefined : str(data, "password"), via, handle: str(data, "handle"), companyName: str(data, "companyName"), personName: str(data, "personName") || undefined,
     kind: str(data, "kind") ?? "company", inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined, to: str(data, "to") || undefined,
     consent: { analytics: data.get("analytics") === "on" }, device: await deviceFromRequest(),
+    acceptTerms: data.get("acceptTerms") === "on", termsVersionId: str(data, "termsVersionId") || undefined,
   }, { actor: null });
   if (out.ok && out.shows && typeof out.shows === "object" && "sessionToken" in out.shows) await setSessionCookie((out.shows as { sessionToken: string }).sessionToken);
   if (out.ok && via) await clearJoinVia();
