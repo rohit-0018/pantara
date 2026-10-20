@@ -1,0 +1,30 @@
+// Every preference in one list (client call 2026-10-19, item 18): Settings opens on it, it says each choice in words, and Change goes to it.
+import { test, expect } from "@playwright/test";
+
+const stamp = Date.now().toString(36).slice(-6);
+
+test("Settings opens on every preference in one list, and each Change opens where it is set", async ({ page }) => {
+  await page.goto("/join");
+  await page.getByRole("link", { name: "Continue with Google" }).click();
+  await page.getByLabel("Subject").fill(`g-prefs-${stamp}`);
+  await page.getByLabel("Email").fill(`prefs-${stamp}@journey.test`);
+  await page.getByLabel("Name").fill("Pref Person");
+  await page.getByRole("button", { name: "Allow" }).click();
+  await page.getByLabel("Company name").fill(`Prefs ${stamp}`);
+  await page.getByRole("textbox", { name: "Handle" }).fill(`prefs-${stamp}`);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
+  await page.getByRole("button", { name: "Join Pantara" }).click();
+  await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/settings");
+  const room = page.locator("#preferences");
+  await expect(room.getByRole("heading", { name: "Your preferences" })).toBeVisible();
+  const signing = room.getByRole("region", { name: "Signing in" });
+  await expect(signing.getByText("None yet (you sign in with a provider)")).toBeVisible(); // joined with Google: no password
+  await expect(signing.getByText("Google")).toBeVisible();
+  await expect(room.getByRole("region", { name: "Your social card" }).getByText("Not written yet")).toBeVisible();
+
+  await room.getByRole("region", { name: "Who may reach you" }).getByRole("link", { name: "Change" }).first().click();
+  await expect(page.locator("#privacy")).toBeVisible();
+  await expect(room).toBeHidden();
+});

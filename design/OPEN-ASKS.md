@@ -139,6 +139,12 @@ a stranger's page went from 3.2 screens to 1.0 on a laptop and from 4.9 to 1.4 o
 | Is the overview the right "important first"? | Kirill: what else must a stranger see before any press? |
 | The "we keep completed work" paragraph in Privacy (item 7, 19:45) | Kirill: send the wording he wants, or we shorten it |
 
+## Preferences in one place (call 2026-10-19, item 18; built 2026-10-20)
+
+Settings now opens on "Your preferences": every choice across Pantara in one list, in words, each with a Change link to where it is set:
+display, who may reach you, notifications (said once when all are alike), signing in, the social card, and the company record's
+directory listing, score audience and detail, personal profiles, viewer count and every hidden field. Nothing for Kirill to decide.
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

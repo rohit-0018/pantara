@@ -39,7 +39,7 @@ test("sign out, then back in with the same Google account in one click", async (
   await consent(page, { ...ada, email: `changed-${stamp}@journey.test` }); // the subject names the account, not the address
   await expect(page).not.toHaveURL(/\/enter/);
   await page.goto("/settings#security");
-  await expect(page.getByText("Connected logins")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connected logins" })).toBeVisible(); // also a row on Your preferences
   await expect(page.getByText(new RegExp(`${ada.email} · since`))).toBeVisible();
   await expect(page.getByText("Your account has no password.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Change password" })).toHaveCount(0);

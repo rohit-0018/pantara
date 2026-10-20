@@ -21,6 +21,9 @@ import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom"
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
+import { PreferencesRoom } from "@/modules/accounts/ui/settings/PreferencesRoom";
+import { prefsOf } from "@/modules/notifications/queries";
+import { PROVIDER_LABEL } from "@/core/ports/login";
 import { TrustRoom } from "@/modules/records/ui/TrustRoom";
 import { recordFor, liveComponents } from "@/modules/records/queries";
 import { closingPlanFor } from "@/modules/accounts/closing";
@@ -55,7 +58,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const canEdit = allowed(actor, "company.edit", null);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
+  const notices = await prefsOf(actor.personId);
   const tabs: SettingsTab[] = [
+    { id: "preferences", label: "Your preferences", sections: ["preferences"], note: "Every choice, in one list" },
     { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
     { id: "cards", label: "Your cards", sections: ["cards"], note: social?.posted_at ? "Work and social · posted" : "Work and social" },
     ...(own?.score ? [{ id: "trust", label: "Trust Score", sections: ["trust"], note: `${own.score.value} out of 100 · how it is made` }] : []),
@@ -88,6 +93,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       )}
 
       <SettingsTabs tabs={tabs}>
+      <SettingsPanel tab="preferences">
+        <PreferencesRoom me={me} notices={notices} card={social}
+          company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
+          map={own?.map ?? null} showViewers={!!own?.views} logins={logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider)} />
+      </SettingsPanel>
+
       <SettingsPanel tab="account">
       <SettingsRoom id="account" title="Account" sub="Your own name and how dates, times and money are shown to you.">
         <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4">
