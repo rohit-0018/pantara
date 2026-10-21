@@ -54,7 +54,7 @@ export default async function Welcome() {
               <span className="font-mono text-[11px] font-bold">{f.id}</span>
               <span className="font-display font-[800] text-[17px] tracking-[-0.02em] leading-[1.1]">{f.name}</span>
               {f.gloss && <span className="text-[12px] leading-[1.35]">{f.gloss}</span>}
-              {kinds.length > 0 && <span className="text-[12px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(", ")}{kinds.length > 2 ? "…" : ""}</span>}
+              {kinds.length > 0 && <span className="text-[12px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(" · ")}{kinds.length > 2 ? "…" : ""}</span>}
               <span className="text-[12px] font-semibold mt-auto pt-1">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open now` : "nothing open yet"}</span>
             </>);
             const look = { background: f.hue_room, color: f.hue_deep, boxShadow: `inset 4px 0 0 ${f.hue_solid}` };
