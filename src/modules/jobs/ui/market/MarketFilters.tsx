@@ -2,7 +2,7 @@
 // they are tapped; what is on shown as chips that take themselves off; price, deadline, society and order in one "More filters".
 // Every chip is a real URL, so the bar works with no script; only the words and the price range need a form.
 
-import Form from "next/form"; 
+import Form from "next/form";
 import Link from "next/link";
 import { Input } from "@/ui/prim";
 import { Chip, StateMark, cx } from "@/ui/proto";
@@ -76,7 +76,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
       <div className="flex gap-x-10 gap-y-4 flex-wrap">
       <Row label="State">
         {STATES.map((s) => { const active = (sp.state ?? "open") === s; return (
-              <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={active ? "true" : undefined} className={cx("rounded-full p-0.5", active ? "ring-2 ring-ink" : "hover:ring-2 hover:ring-line")}><StateMark state={s} /></Link>
+          <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={active ? "true" : undefined} className={cx("rounded-full p-0.5", active ? "ring-2 ring-ink" : "hover:ring-2 hover:ring-line")}><StateMark state={s} /></Link>
         ); })}
       </Row>
       <Row label="Pays in">

@@ -165,14 +165,16 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 }
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
-export function Chip({ children, href, active, hue, count, tone, className, file, scroll, }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean}) {
-  const linkScroll =scroll ?? (active ===undefined ?undefined : false);
+export function Chip({ children, href, active, hue, count, tone, className, file, scroll }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean}) {
+  // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
+  // another page while marking a state must pass scroll explicitly, or that page opens at the old position
+  const linkScroll = scroll ?? (active === undefined ? undefined : false);
   const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
   const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
-return href
-  ? <Link href={href} scroll={linkScroll} className={cls} style={style}>{inner}</Link>: <span className={cls} style={style}>{inner}</span>;}
+  return href ? <Link href={href} scroll={linkScroll} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
+}
 
 /* ── Bars and clocks ──────────────────────────────────────────────────────── */
 

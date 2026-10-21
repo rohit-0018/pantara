@@ -10,8 +10,10 @@ import { Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
-import type { FeedPost } from "../PostCard";
+import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
+
+export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
 export const WIRE_HUE = { solid: "var(--color-d-sc)", room: "var(--color-d-sc-room)", deep: "var(--color-d-sc-deep)" };
 
