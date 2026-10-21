@@ -191,6 +191,24 @@ not a link. Live shows 4 fields as not open.
 |---|---|
 | Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Kirill: confirm, or name the launch industries; a new field and its kinds of job are data, no code |
 
+## Studio templates (call 2026-10-19, items 34–35; built 2026-10-21)
+
+- **Base templates (34).** Twenty now: the prototype's five plus fifteen business types written by agents from the registry and reviewed
+  (DEX, lending, stablecoin, bridge, validators, wallet, NFT collection, DAO, real-world assets, payments, starting a company, data
+  product, developer platform, recovering from a hack, a research report). Each is the minimum the business needs, in real job types.
+- **Questions (34).** Every template asks two to four questions ("already formed?", "your own screen or through wallets?") and the plan
+  is remade to fit, free. A plan keeps its answers.
+- **The system evolves (34).** What a company posts is kept as its own trade (unless unticked), offered to it alone next time.
+- **SEO/GEO (35).** The markets a member names are now checked (before, they were asked for and never read). A market the site does
+  not reach becomes a distribution template: the pages written in its language, served with hreflang, and visibility measured before
+  and after.
+
+| Item | Ask |
+|---|---|
+| Should one company's kept trades ever help others (anonymised), or stay private? | Kirill: we keep them private by default |
+| Industries beyond crypto (restaurants, his example) | Kirill: which launch industries; each needs its field and job types first (Hospitality is drafted, not open) |
+| "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

@@ -5,7 +5,7 @@ import { setEngineForTests } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
 import { decompose, savePlan, postPlan } from "../acts/plan";
 import { saveAsTemplate, deleteTemplate, matchWords } from "../acts/templates";
-import { planById, ownTrades } from "../queries";
+import { planById, ownTrades, startingTrades } from "../queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
@@ -38,6 +38,9 @@ describe("a company's own trades", () => {
     expect(JSON.stringify(kept.rows)).not.toContain("2500"); // no price is kept
     expect(kept.matches).toEqual(expect.arrayContaining(["keeper", "oracle", "relayers"]));
     expect(await ownTrades(a.co.id)).toEqual([{ label: kept.label, title: TITLE, rows: plan.rows.length }]);
+    // the desk offers it first to its company, and not at all to another
+    expect((await startingTrades(a.co.id))[0]).toMatchObject({ label: kept.label, own: true });
+    expect((await startingTrades(b.co.id)).some((t) => t.label === kept.label)).toBe(false);
 
     // the company's next sentence in those words is cut from its own trade
     const again = await decompose({ objective: "bootstrap a keeper network for our oracle relayers" }, { actor: a.actor });

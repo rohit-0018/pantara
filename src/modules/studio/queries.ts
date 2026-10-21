@@ -40,3 +40,14 @@ export async function ownTrades(companyId: string) {
   const rows = await db().selectFrom("cut_templates").select(["label", "title", "rows"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
   return rows.map((t) => ({ label: t.label, title: t.title, rows: Array.isArray(t.rows) ? t.rows.length : 0 }));
 }
+
+/** The trades a sentence can start from on the desk: this company's own first, newest first, then every platform trade in an open field
+ *  by title. All of them: the desk shows the first few and folds the rest (TryTrades), so a kept trade is never pushed off the list. */
+export async function startingTrades(companyId: string) {
+  const rows = await db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
+    .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.company_id", "cut_templates.created_at"]).where("f.open", "=", true)
+    .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).execute();
+  const own = rows.filter((r) => r.company_id === companyId).sort((a, z) => +z.created_at - +a.created_at);
+  const platform = rows.filter((r) => r.company_id !== companyId).sort((a, z) => a.title.localeCompare(z.title));
+  return [...own, ...platform].map((r) => ({ label: r.label, title: r.title, field_id: r.field_id, own: r.company_id === companyId }));
+}

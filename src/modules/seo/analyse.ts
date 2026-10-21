@@ -1,11 +1,15 @@
 // The visibility analysis: fetch the company's public footprint (allowlisted, bounded), extract facts, compare to a checklist, propose work.
 // Deterministic; a model may later write prose around the same findings (design/09 §analyseVisibility). Nothing here invents a figure.
+import { distribution } from "./geo";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
+import { env } from "@/core/env";
 
-export type Finding = { key: string; ok: boolean; says: string; fix: string | null; field: string | null };
-export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null };
+/** `note`: said, but not a check (a market Pantara cannot place), so it counts in no score. `market`/`lang`: a GEO finding's market (geo.ts). */
+export type Finding = { key: string; ok: boolean; says: string; fix: string | null; field: string | null; note?: boolean; market?: string; lang?: string };
+export type Facts = { status: number; title: string | null; description: string | null; h1: number; schemaOrg: boolean; og: boolean; canonical: boolean; viewport: boolean; links: number; robotsNoindex: boolean; bytes: number; lang: string | null;
+  /** the language versions the page points to (link rel=alternate hreflang), lower case; older stored scans have none */ hreflang: string[] };
 
 let fetchImpl: typeof fetch = fetch;
 export function setFetchForTests(f: typeof fetch | null) { fetchImpl = f ?? fetch; }
@@ -68,7 +72,7 @@ function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: Abor
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.request(u, {
-      method: "GET", signal, headers: { "user-agent": "PantaraScan/1 (+https://pantara1.vercel.app)", accept: "text/html,*/*;q=0.5" },
+      method: "GET", signal, headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept: "text/html,*/*;q=0.5" },
       // the vetted address, whatever DNS says now; Node's happy-eyeballs path asks with { all: true } and wants an array (QA row 25)
       lookup: ((_host: string, opts: { all?: boolean }, cb: (err: null, address: unknown, family?: number) => void) => (opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family))) as never,
     }, (res) => {
@@ -122,6 +126,7 @@ export function extract(status: number, html: string): Facts {
     status, title: /<title[^>]*>([^<]{0,300})<\/title>/i.exec(html)?.[1]?.trim() ?? null, description: meta(html, "description"),
     h1: (html.match(/<h1[\s>]/gi) ?? []).length, schemaOrg: /application\/ld\+json/i.test(html), og: !!meta(html, "og:title"), canonical: /<link[^>]+rel=["']canonical["']/i.test(html),
     viewport: !!meta(html, "viewport"), links: (html.match(/<a\s[^>]*href=/gi) ?? []).length, robotsNoindex: /noindex/i.test(meta(html, "robots") ?? ""), bytes: html.length, lang: /<html[^>]+lang=["']([a-z-]+)["']/i.exec(html)?.[1] ?? null,
+    hreflang: [...new Set((html.match(/<link\b[^>]*>/gi) ?? []).map((tag) => /hreflang=["']([a-zA-Z-]+)["']/i.exec(tag)?.[1]?.toLowerCase()).filter((h): h is string => !!h))],
   };
 }
 
@@ -140,13 +145,22 @@ export function checklist(f: Facts): Finding[] {
   ];
 }
 
-export type Proposed = { seq: number; title: string; field?: string; fieldId?: string; criteria: string[]; from?: string[] }; // a stored proposal may predate `from` or spell the field as fieldId
+export type Proposed = { seq: number; title: string; field?: string; fieldId?: string; typeCode?: string; criteria: string[]; from?: string[] }; // a stored proposal may predate `from` or spell the field as fieldId
 
-/** Findings that fail become jobs, grouped by the field that fixes them; never a job for something that passed. */
+/** The templates the scan proposes from (client call 2026-10-19, item 35: SEO and GEO "need templates, because that's how it offers
+ *  solutions", and they are objective): each technical fix that failed, grouped by the field that does it, as one named job; and each
+ *  market the site does not reach as its distribution template (geo.ts). Never a job for something that passed. */
+const FIX: Record<string, { title: string; typeCode?: string }> = {
+  FE: { title: "Make the site readable by engines and assistants" },
+  DS: { title: "Say what the company does, in the words engines show" },
+  IN: { title: "Make the site answer reliably", typeCode: "INFRA.OBS" },
+};
+
 export function propose(findings: Finding[]): Proposed[] {
   const failing = findings.filter((f) => !f.ok && f.fix);
   const byField = new Map<string, Finding[]>();
-  for (const f of failing) byField.set(f.field ?? "FE", [...(byField.get(f.field ?? "FE") ?? []), f]);
-  const titles: Record<string, string> = { FE: "Make the site readable by engines and assistants", GR: "Say what the company does, in the words engines show", IN: "Make the site answer reliably" };
-  return [...byField.entries()].map(([field, fs], i) => ({ seq: i + 1, field, title: titles[field] ?? "Fix what the scan found", criteria: fs.map((f) => f.fix!), from: fs.map((f) => f.key) }));
+  for (const f of failing.filter((x) => !x.market)) byField.set(f.field ?? "FE", [...(byField.get(f.field ?? "FE") ?? []), f]);
+  const fixes = [...byField.entries()].map(([field, fs]) => ({ field, title: FIX[field]?.title ?? "Fix what the scan found", ...(FIX[field]?.typeCode ? { typeCode: FIX[field]!.typeCode } : {}), criteria: fs.map((f) => f.fix!), from: fs.map((f) => f.key) }));
+  const markets = failing.filter((x) => x.market && x.lang).flatMap((f) => distribution(f.market!, f.lang!, f.key));
+  return [...fixes, ...markets].map((p, i) => ({ seq: i + 1, ...p }));
 }

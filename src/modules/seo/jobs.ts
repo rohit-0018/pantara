@@ -7,6 +7,7 @@ import { log } from "@/core/log";
 import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
 import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } from "./analyse";
+import { geoFindings } from "./geo";
 
 registerJob("seo.scan", async (payload) => {
   const id = String(payload.scanId);
@@ -16,10 +17,12 @@ registerJob("seo.scan", async (payload) => {
   try {
     const r = await fetchSite(s.site!);
     const facts = extract(r.status, r.body);
-    const findings = checklist(facts);
+    // the markets the member named are checked too (item 35): until now they were asked for and never read
+    const findings = [...checklist(facts), ...geoFindings(facts, Array.isArray(s.markets) ? (s.markets as string[]) : [])];
     const proposed = propose(findings);
-    await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * findings.filter((f) => f.ok).length / findings.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
-    await tx((t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${findings.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" }));
+    const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
+    await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
+    await tx((t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${checks.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" }));
   } catch (e) {
     // the member reads a sentence and a code to quote; the raw error is in the log and the fault (26 Q-3)
     // a site that is down, private or misspelt is the member's answer, not the platform's fault: only an unexplained failure is recorded
