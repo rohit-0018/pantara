@@ -136,7 +136,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
     : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
-    : job.state === "accepted" && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
+    : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
     : null; // nothing for this reader to do: no bright button (it used to say "What is happening to it" even on a settled job)

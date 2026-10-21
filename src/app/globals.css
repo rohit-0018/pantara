@@ -739,6 +739,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
   z-index: 2;
 }
 .cv-block:hover { filter: brightness(1.08); }
+.cv-block:hover + .cv-clip { filter: brightness(1.08); }
 .rail-tile:hover { filter: brightness(1.06); }
 @media (prefers-reduced-motion: reduce) { .cv-block { animation: none; } }
 /* MOTION SOURCE · a bar growing into a chart.
@@ -898,6 +899,19 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wsw-opt:hover { background: var(--color-line-2); }
 .wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
 .wsw-opt[data-on] i { color: var(--color-oink-2); }
+/* the front door's reticule (DoorCursor): pantara1's square, a caret over text, a label over a place; centred on the pointer */
+.door-cursor {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8000; pointer-events: none; will-change: transform;
+  transition: opacity var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap);
+}
+.door-cursor > span { position: absolute; left: 0; top: 0; translate: -50% -50%; background: var(--color-brand); }
+.door-cursor-dot { width: 12px; height: 12px; transition: transform var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
+.door-cursor-label { white-space: nowrap; padding: 7px 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-ink); }
+/* stacked on a phone with nested corners (Differences 14) */
+@media (max-width: 560px) {
+  .wsw { display: grid; border-radius: calc(var(--r-card) + 4px); justify-self: stretch; }
+  .wsw-opt { border-radius: var(--r-card); }
+}
 
 /* ⛔ ROUND THREE ⑧ · THE LOOP STOPPED BEING A LOOP BELOW 860px. The grid is
    `repeat(5, minmax(0,1fr))` with no narrow rule, so at 390 it stayed five

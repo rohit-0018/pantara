@@ -6,6 +6,7 @@ import { heldForMe } from "@/modules/messages/queries";
 import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
+import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H, Chip, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/settings";
@@ -146,8 +147,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="security">
       <SettingsRoom id="security" title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>
         {me.has_password && <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3">
-          <Field label="Current password"><Input name="current" type="password" autoComplete="current-password" /></Field>
-          <Field label="New password" hint="At least 12 characters. Every other device is signed out."><Input name="next" type="password" minLength={12} autoComplete="new-password" /></Field>
+          <PasswordField label="Current password" name="current" autoComplete="current-password" />
+          <PasswordField label="New password" hint="At least 12 characters. Every other device is signed out." name="next" minLength={12} autoComplete="new-password" />
         </ActForm>}
         {(offeredProviders().length > 0 || logins.length > 0) && <Well><ConnectedLogins offered={offeredProviders()} links={logins} hasPassword={me.has_password} note={loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></Well>}
         <Well><TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? await recoveryCodesLeft(actor.personId) : 0} /></Well>

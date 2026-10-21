@@ -18,8 +18,9 @@ function newOp(): string {
 }
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
+const FLEETING_MS = 4000;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
@@ -28,6 +29,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   /** What a slow act is doing, shown with the seconds counting while it runs (an assistant answer can take most of a minute, 25 T-18). */ busy?: string;
   /** A destructive act asks first (25 T-1, T-9, T-24, T-27): the first press says this sentence and turns the button into "Yes, …"; only
    *  the second press runs the act, and "Keep it" steps back. Never a browser confirm() dialog. */ confirm?: string;
+  /** A toggle whose button reads the new state: its sentence clears after a moment (Differences 17). */ fleeting?: boolean;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -41,6 +43,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   const as = useFormCompany();
   const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; op.current ??= newOp(); data.set(OP_FIELD, op.current); return action(prev, data); }, null);
   useEffect(() => { if (state) op.current = null; }, [state]);
+  const [spent, setSpent] = useState<Outcome | null>(null);
+  useEffect(() => { if (!fleeting || !state?.ok) return; const t = setTimeout(() => setSpent(state), FLEETING_MS); return () => clearTimeout(t); }, [state, fleeting]);
   // the confirm step: armed against the outcome showing at the first press, so the next outcome disarms it with no effect
   const [armedAt, setArmedAt] = useState<Outcome | null | undefined>(undefined);
   const armed = armedAt !== undefined && armedAt === state;
@@ -49,7 +53,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     if (!state || (state.ok && !keep) || !f || !data) return;
     const seen = new Map<string, number>(); // fields sharing a name (criteria) come back by position, not all as the first
     for (const el of Array.from(f.elements) as (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[]) {
-      if (!el.name || el.type === "password" || el.type === "hidden" || el.type === "file" || el.type === "submit") continue;
+      if (!el.name || el.type === "password" || "secret" in el.dataset || el.type === "hidden" || el.type === "file" || el.type === "submit") continue;
       if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) { put(el, "checked", data.getAll(el.name).includes(el.value)); continue; }
       const i = seen.get(el.name) ?? 0; seen.set(el.name, i + 1);
       const v = data.getAll(el.name)[i]; if (typeof v === "string") put(el, "value", v);
@@ -99,7 +103,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
         {confirm && armed && <Button type="button" tone="quiet" onClick={() => setArmedAt(undefined)}>Keep it</Button>}
         {after}
         {busy && pending && <Busy what={busy} />}
-        <Says outcome={busy && pending ? null : state} id={saysId} ref={says} />
+        <Says outcome={(busy && pending) || spent === state ? null : state} id={saysId} ref={says} />
       </div>
     </form>
   );

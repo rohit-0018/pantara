@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { safePath } from "@/core/public-routes";
 import { Field, Input } from "@/ui/prim";
+import { PasswordField } from "@/ui/PasswordField";
 import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
 import { signInAction } from "@/app/_actions/auth";
@@ -31,7 +32,7 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>
         <div className="grid gap-1.5">
-          <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
+          <PasswordField label="Password" name="password" required autoComplete="current-password" />
           <Link href="/forgot" className="justify-self-end text-[12.5px] text-ink-2 underline">Forgotten your password?</Link>
         </div>
       </ActForm>

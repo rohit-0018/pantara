@@ -46,7 +46,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
       <div className="hidden md:grid md:grid-cols-5 gap-2 md:gap-0 md:divide-x" style={{ borderColor: "var(--room-line)" }}>
         {readings.map((r) => {
           const inner = (
-            <div className={cx("grid gap-1 px-4 py-3 h-full rounded-[20px] md:rounded-none", r.on && "md:rounded-[20px]")} style={{ background: r.on ? "var(--color-surface)" : undefined }}>
+            <div className={cx("grid gap-1 px-4 py-3 h-full rounded-[20px] md:rounded-none", r.on && "md:rounded-[20px]")} style={{ background: r.on ? `color-mix(in srgb, ${r.tone} 26%, var(--color-surface))` : undefined, boxShadow: r.on ? `inset 0 0 0 2px ${r.tone}` : undefined }}>{/* the active lens tinted in its own colour, as the prototype (Differences 5) */}
               <span className="flex items-center gap-1.5 text-[12.5px] font-semibold"><span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: r.tone }} />{r.name}</span>
               <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none">{r.n === null ? <span className="text-[13px] font-semibold">{signedIn ? "Needs a company" : "Join to see"}</span> : r.n}</span>
               {r.sub && <span className="text-[11.5px]">{r.sub}</span>}

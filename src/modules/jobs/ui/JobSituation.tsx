@@ -68,6 +68,12 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       break;
     }
     case "confirmed":
+      if (hold?.state === "pending" && !outsider) { // never paid in, so nothing is released until it is (27 M-1)
+        const owed = fmt(hold.amount, hold.currency);
+        if (job.viewerIsPoster) { move = true; text = <>Both confirmed, but the {owed} hold was never paid in · <Link className="underline" href="/money#fund">fund it on Money</Link> and it is released to {holder} as soon as it is in.</>; }
+        else text = <>Both confirmed. Waiting on {job.poster_name} to fund {owed}; it is released to {job.viewerIsHolder ? "you" : holder} as soon as it is in.</>;
+        break;
+      }
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":

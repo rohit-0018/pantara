@@ -107,8 +107,8 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             {!p.parent_id && !full && <Link href={thread} className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-sunk text-ink-2 font-semibold hover:bg-line"><svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" strokeLinejoin="round" /></svg>{p.reply_count} repl{p.reply_count === 1 ? "y" : "ies"}</Link>}
             {!actor?.companyId && <span className="inline-flex items-center min-h-8 px-3 rounded-full bg-sunk text-ink-2 font-semibold">{p.like_count} like{p.like_count === 1 ? "" : "s"}</span>}
             {actor?.companyId && (p.liked
-              ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
-              : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
+              ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} fleeting className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
+              : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} fleeting className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
             {!full && openJob && actor?.companyId && postGate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
             {p.job_code && <span className="ml-auto text-[11.5px] text-ink-3">on <span className="font-mono whitespace-nowrap">{p.job_code}</span></span>}
             {/* More sits on the row with Like, not stacked under it; opened, it takes the row below (26 V-23) */}
