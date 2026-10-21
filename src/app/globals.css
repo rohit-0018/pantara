@@ -5418,7 +5418,8 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 
 /* Welcome's settled strip (legacy SettledStrip): a row of bars that runs on its own when there are enough to run, and stops under the
    pointer or the keyboard; a reduced-motion reader gets a row that scrolls by hand. */
-.settled-strip { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.settled-strip { overflow-x: auto; scrollbar-width: none; }
+.settled-run { mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); } /* only a running strip fades at its ends */
 .settled-track { display: flex; gap: 10px; width: max-content; }
 .settled-run .settled-track { animation: settled-run 60s linear infinite; }
 .settled-run:hover .settled-track, .settled-run:focus-within .settled-track { animation-play-state: paused; }

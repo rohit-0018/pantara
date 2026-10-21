@@ -131,4 +131,9 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   await expect(page.getByText("Jobs in order", { exact: true })).toBeVisible();
   await expect(page.getByText("blocked").first()).toBeVisible();
+  // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
+  await page.goto("/studio");
+  const own = page.getByRole("region", { name: "Your trades" });
+  await expect(own.getByText("Get my smart contracts audited and shipped to production")).toBeVisible();
+  await expect(own.getByText("4 jobs")).toBeVisible();
 });

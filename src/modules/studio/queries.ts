@@ -34,3 +34,9 @@ export async function templateQuestions(label: string | null) {
   const questions = t ? questionsOf(t.questions) : [];
   return t && questions.length ? { title: t.title, questions } : null;
 }
+
+/** The trades this company kept, newest first, with how many rows each holds (item 34). */
+export async function ownTrades(companyId: string) {
+  const rows = await db().selectFrom("cut_templates").select(["label", "title", "rows"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
+  return rows.map((t) => ({ label: t.label, title: t.title, rows: Array.isArray(t.rows) ? t.rows.length : 0 }));
+}

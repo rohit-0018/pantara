@@ -11,6 +11,7 @@ import { PlanHead } from "@/modules/studio/ui/PlanHead";
 import { PlanBoard } from "@/modules/studio/ui/PlanBoard";
 import { PlanPost } from "@/modules/studio/ui/PlanPost";
 import { TailorPlan } from "@/modules/studio/ui/TailorPlan";
+import { KeepTrade } from "@/modules/studio/ui/KeepTrade";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -36,6 +37,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
       {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
       <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
       {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} />}
+      <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
     </div>
   );
 }

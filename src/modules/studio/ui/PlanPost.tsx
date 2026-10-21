@@ -29,6 +29,11 @@ export function PlanPost({ plan, actor }: { plan: { id: string; objective: strin
             <Field label="Funds are held"><Select name="hold" defaultValue="on_accept" className="bg-surface"><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held</option></Select></Field>
             <Field label="Who can see the jobs"><Select name="visibility" defaultValue="public" className="bg-surface"><option value="public">everyone</option><option value="members">members only</option></Select></Field>
           </div>
+          {/* what goes out becomes this company's own trade, offered to it alone next time (client call 2026-10-19, item 34) */}
+          <label className="flex items-start gap-2 text-[13px] cursor-pointer">
+            <input type="checkbox" name="keep" defaultChecked className="mt-0.5 accent-[var(--color-brand-deep)]" />
+            <span>Keep what I post as our trade for next time<span className="block text-[12px] text-ink-2">Offered to your company alone, by the project title; no prices are kept.</span></span>
+          </label>
         </div>
       </ActForm>
     </PRoom>

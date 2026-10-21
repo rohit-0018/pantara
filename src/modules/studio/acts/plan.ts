@@ -6,6 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { engine, metered, type CutTemplate, type CutRow, type Registry, type DecomposeResult } from "@/core/ports/engine";
 import { cutFromNamedTemplate } from "@/core/engine/rules";
 import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
+import { keepAsTemplate } from "./templates";
 import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { writeJob } from "@/modules/jobs/acts/post";
@@ -73,12 +74,14 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
   return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
 }
 
-async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
+async function registryAndTemplates(tx: Tx, companyId: string): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
   // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
   const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
   // a trade written up in a field that is not open yet is not offered either: its rows would all be dropped, and its words would still
   // pull sentences away from the trades that can be cut
-  const temps = await tx.selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").selectAll("cut_templates").where("f.open", "=", true).orderBy("confidence", "desc").execute();
+  const temps = await tx.selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").selectAll("cut_templates").where("f.open", "=", true)
+    // the platform's trades and this company's own: another company's kept trade is its own, never offered here (item 34)
+    .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).orderBy("confidence", "desc").execute();
   const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
   return {
     fields,
@@ -94,7 +97,7 @@ export const decompose = defineAct({
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const { registry, templates, fields } = await registryAndTemplates(tx);
+    const { registry, templates, fields } = await registryAndTemplates(tx, actor.companyId!);
     const eng = await engine();
     // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates }, input.template) : null) ?? eng.decompose({ objective: input.objective, registry, templates, fields, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
@@ -129,7 +132,7 @@ export const tailorPlan = defineAct({
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted" || (p.rows as { postedJobId?: string | null }[]).some((r) => r.postedJobId)) throw new Refused("Rows of this plan are posted already, so it is not remade; edit the rows by hand instead.", "posted");
-    const { registry, templates } = await registryAndTemplates(tx);
+    const { registry, templates } = await registryAndTemplates(tx, actor.companyId!);
     const t = templates.find((x) => x.label === p.template_label);
     if (!t || !t.questions?.length) throw new Refused("This plan was not cut from a template that asks questions.", "no-questions");
     const answers = answersFor(t.questions, input.answers);
@@ -232,9 +235,12 @@ export const postPlan = defineAct({
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
     const everyRowPosted = rowsAfter.every((r) => r.postedJobId);
+    // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
+    const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? p.objective).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
-    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.` : `Posted ${posted[0]!.code}.`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
+    const keptWords = kept ? " Kept as your trade for next time." : "";
+    return did(project ? `Posted ${posted.length} jobs as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });
   },
 });
 
