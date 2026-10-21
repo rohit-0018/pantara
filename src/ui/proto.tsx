@@ -21,6 +21,16 @@ export const STATE_HUE: Record<string, Hue & { label: string; means: string }> =
   handed_back: { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Handed back", means: "The holder gave it back; it is open again" },
   withdrawn:   { solid: "#98a2b3", room: "#eef0f3", deep: "#5b6472", label: "Withdrawn",   means: "The poster took it down" },
 };
+/** The ink a solid can carry: dark ink where it reaches 4.5:1 against the colour, else white (legacy/src/lib/palette.ts inkOn). */
+export function inkOn(bg: string): string {
+  const m = bg.match(/#?([0-9a-fA-F]{6})/);
+  if (!m) return "#fff";
+  const n = parseInt(m[1]!, 16);
+  const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+  const INK = 0.00773; // the ink, #1b1420
+  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "var(--color-ink)" : "#fff";
+}
 export const stateHue = (state: string): Hue & { label: string; means: string } => STATE_HUE[state] ?? STATE_HUE.draft!;
 
 /** The order a job travels in, for the strip on Home and the timeline on a job. */
@@ -89,11 +99,13 @@ export function Label({ children, className, tone }: { children: React.ReactNode
 /** A heading with its one-line claim under it. */
 export function H({ children, sub, level = 2, className, right }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode }) {
   const Tag = (`h${level}` as "h1" | "h2" | "h3");
-  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[22px] md:text-[26px]" : "text-[17px]";
+  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[21px] md:text-[24px]" : "text-[17px]";
+  // a page title stays in the display face; a section or band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
+  const face = level === 1 ? "font-display font-[800] leading-[0.92] tracking-[-0.035em]" : "font-sans font-[650] leading-[1.1] tracking-[-0.025em]";
   return (
     <div className={clsx("flex items-end justify-between gap-4 flex-wrap", className)}>
       <div className="grid gap-1 min-w-0">
-        <Tag className={clsx("font-display font-[800] leading-[0.92] tracking-[-0.035em] flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
+        <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
         {sub && <p className="text-[13.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
       </div>
       {right && <div className="flex gap-2 items-center flex-wrap">{right}</div>}
@@ -187,12 +199,12 @@ export function Clock({ to, fallback, className }: { to: string | Date | null | 
 }
 
 /** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. */
-export function StackBar({ parts, total, height = 10, legend = true, className }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string }) {
+export function StackBar({ parts, total, height = 16, legend = true, className }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string }) {
   const sum = total ?? parts.reduce((t, p) => t + p.value, 0);
   return (
     <div className={clsx("grid gap-2", className)}>
-      <div className="flex gap-[1.5px] rounded-full overflow-hidden" style={{ height }}>
-        {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
+      <div className="flex gap-[3px]" style={{ height }}>
+        {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} className="rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
       </div>
       {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
         {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
@@ -287,6 +299,26 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
   );
 }
 
+/** The prototype's tile (legacy/src/components/Room.tsx Tile): a card in its field's colour, 212 wide, the title on top, the figure at
+ *  the foot, a faint block of the field's solid in the corner; it lifts under the pointer and lands when pressed (.hoverable). */
+export function Tile({ href, hue, title, mark, figure, sub, label }: { href: string; hue: Hue; title: string; mark?: React.ReactNode; figure?: React.ReactNode; sub?: React.ReactNode; /** read by a screen reader in place of the tile's text, when the text alone is unclear */ label?: string }) {
+  return (
+    <Link href={href} aria-label={label} className="hoverable relative overflow-hidden grid gap-2.5 content-between min-h-[172px] rounded-[20px] p-[18px] min-w-0"
+      style={{ background: hue.room, color: hue.deep, "--room-ink": hue.deep, "--room-ink-2": hue.deep, "--room-ink-3": hue.deep } as React.CSSProperties}>
+      <span className="relative z-[1] flex justify-between items-start gap-2.5 min-w-0">
+        <span className="text-[15px] font-bold tracking-[-0.02em] leading-[1.22] line-clamp-2 [overflow-wrap:anywhere]">{title}</span>{mark}
+      </span>
+      <span className="grid gap-[3px] relative z-[1]">{figure}{sub && <span className="text-[11.5px] leading-[1.35]">{sub}</span>}</span>
+      <span aria-hidden className="absolute -right-[26px] -bottom-[26px] w-[92px] h-[92px] rounded-[28px] opacity-10" style={{ background: hue.solid }} />
+    </Link>
+  );
+}
+
+/** A tile's clock: the bar of time used, then the days left (or over) large, as the prototype draws a held job. */
+export function TileClock({ from, to, hue }: { from?: string | Date | null; to: string | Date; hue: string }) {
+  return <span className="grid gap-[7px]"><Deplete from={from} to={to} hue={hue} /><span className="text-[20px] font-[800] font-display tracking-[-0.02em] leading-none"><TimeLeft to={to} fallback="due" /></span></span>;
+}
+
 /** Time left in days while there are days; the ticking clock only in the last two, where seconds matter. */
 function TimeLeft({ to, fallback }: { to: string | Date; fallback: string }) {
   // eslint-disable-next-line react-hooks/purity -- a snapshot of the moment the page was rendered, like the bar above it
@@ -313,19 +345,23 @@ export function Band({ title, count, sub, children, hue, id, right, level = 2 }:
   );
 }
 
-/** How a job travels: the five rooms in a strip, each with how many are in it now. */
+/** How a job travels: the five rooms in a strip, each with how many are in it now (legacy/src/app/page.tsx .loop): a square numeral,
+ *  an arrow to the next room (turned down when the strip stacks), each card rising in after the one before and lifting under the pointer. */
 export function Journey({ counts, hrefFor }: { counts: Partial<Record<string, number>>; hrefFor?: (state: string) => string }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">{/* two up on a phone: five full-width rooms were a screen of scrolling */}
+    <ol className="loop grid gap-3" style={{ gridTemplateColumns: `repeat(${JOURNEY.length}, minmax(0, 1fr))` }}>
       {JOURNEY.map((j, i) => { const h = stateHue(j.state); const inner = (
-        <div className="rounded-[20px] p-4 grid gap-1 h-full" style={{ background: h.room, color: h.deep }}>
-          <div className="flex items-center justify-between"><span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold" style={{ background: h.solid, color: "#fff" }}>{i + 1}</span>{i < JOURNEY.length - 1 && <span aria-hidden className="text-[16px] opacity-60">→</span>}</div>
-          <div className="font-display font-[800] text-[17px] tracking-[-0.02em] mt-1">{h.label}</div>
-          <div className="text-[12.5px] leading-[1.3]">{j.who}</div>
-          <div className="mt-2"><span className="font-display font-[800] text-[22px]">{counts[j.state] ?? 0}</span> <span className="text-[11.5px]">now</span></div>
+        <div className="hoverable rounded-[20px] p-[18px] grid gap-2.5 content-start min-h-[156px] h-full" style={{ background: h.room, color: h.deep }}>
+          <span className="flex items-center justify-between">
+            <span className="w-[26px] h-[26px] rounded-[8px] grid place-items-center text-[11.5px] font-bold" style={{ background: h.solid, color: inkOn(h.solid) }}>{i + 1}</span>
+            {i < JOURNEY.length - 1 && <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow opacity-40"><path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+          </span>
+          <span className="text-[17.5px] font-bold tracking-[-0.022em]">{h.label}</span>
+          <span className="text-[13px] leading-[1.4]">{j.who}</span>
+          <span className="mt-auto flex items-baseline gap-1.5"><span className="text-[20px] font-bold">{counts[j.state] ?? 0}</span><span className="text-[11.5px]">now</span></span>
         </div>);
-        return hrefFor ? <Link key={j.state} href={hrefFor(j.state)} className="hover:opacity-95">{inner}</Link> : <div key={j.state}>{inner}</div>; })}
-    </div>
+        return <li key={j.state} className="arrive grid" style={{ "--delay": `${i * 70}ms` } as React.CSSProperties}>{hrefFor ? <Link href={hrefFor(j.state)} className="grid">{inner}</Link> : inner}</li>; })}
+    </ol>
   );
 }
 

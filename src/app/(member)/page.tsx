@@ -5,7 +5,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
-import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, JobCard, Journey, Empty, compact, STATE_HUE, type Hue } from "@/ui/proto";
+import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
 import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
@@ -31,6 +31,8 @@ const PLACES: { group: string; paths: string[] }[] = [
   { group: "Run your account", paths: ["/settings", "/help", "/promises"] },
 ];
 const PLACE_HUE = ["var(--color-d-pr)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-sc)", "var(--color-d-in)", "var(--color-d-gr)", "var(--color-d-cm)"];
+// each place's name in its group's colour, as the prototype sets them; the deep shade, so it reads on paper
+const PLACE_INK = PLACE_HUE.map((h) => h.replace(")", "-deep)"));
 
 /** The prototype's headline: each word rises twelve pixels into place, in CSS, so the served page is already the whole sentence (.rise). */
 function Rise({ text, from }: { text: string; from: string }) {
@@ -99,36 +101,38 @@ export default async function Home() {
   const settledFig = settled ? compact(settled.total, settled.currency, false, true) : null;
 
   return (
-    <div className="grid gap-10 md:gap-14 pt-2 min-w-0">
+    <div className="grid gap-10 md:gap-[72px] pt-2 min-w-0">
       {/* The hero room: the promise, the two doors, the member's own line, what the record holds */}
-      <PRoom tone="dark" lit>
+      <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12">
         <div className="grid gap-8">
           <div className="grid gap-5 max-w-[1180px]">
             <h1 className="display display-tight rise" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}>
               <Rise text="Ask for anything. Offer anything back. Money moves when you both say so." from="when" />
             </h1>
-            <p className="text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]">You name the price. You name the deadline. Nobody else does.</p>
-            <div className="flex gap-3 flex-wrap">
-              <ButtonLink href="/market">Browse the market</ButtonLink>
-              {canPost.ok && <ButtonLink href="/studio" tone="quiet">Describe what you need</ButtonLink>}
+            {/* the hero's parts come in one after another, as the prototype's Reveal does it: travel only, nothing hidden at rest */}
+            <p className="arrive text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]" style={{ "--delay": "60ms" } as React.CSSProperties}>You name the price. You name the deadline. Nobody else does.</p>
+            <div className="arrive flex gap-3 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
+              <ButtonLink href="/market" size="lg">Browse the market</ButtonLink>
+              {canPost.ok && <ButtonLink href="/studio" tone="quiet" size="lg">Describe what you need</ButtonLink>}
             </div>
             {!canPost.ok && actor.companyId && actor.companyState !== "restricted" && <p className="text-[13px] text-oink-2">{canPost.why}</p>}
             {work && (
-              <Link href="/work" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-full border border-oline px-4 py-2 text-[13px] text-oink-2 hover:text-oink max-w-full">
-                <b className="text-oink">{actor.companyName ?? "Your company"}</b>
-                {overdue > 0 && <span><b style={{ color: "var(--color-delivered)" }}>{overdue}</b> overdue</span>}
-                <span><b className="text-oink">{held}</b> in your hands</span>
+              // the prototype's line (.idx-yours): a pill as wide as what it says, the one thing going wrong in a colour of its own
+              <Link href="/work" className="idx-yours arrive justify-self-start max-w-full" style={{ "--delay": "180ms" } as React.CSSProperties}>
+                <b>{actor.companyName ?? "Your company"}</b>
+                {overdue > 0 && <em>{overdue} overdue</em>}
+                <span>{held} in your hands</span>
                 {[...owed].map(([cur, minor]) => <span key={cur}><Money minor={minor} currency={cur} size={13} tone="var(--color-oink)" /> delivered and not yet paid</span>)}
-                <span aria-hidden>→</span>
+                <i aria-hidden className="hidden sm:inline">→</i>{/* on a phone the line wraps and the arrow sat alone on a row */}
               </Link>
             )}
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-oline pt-6">
-            <Fig value={p.open} label="open jobs you can read" size={40} tone="var(--color-brand)" />
-            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={40} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled, all time" size={40} sub="nothing has settled yet" />}
-            <Fig value={p.withRecord} label="companies with a record" size={40} />
-            <Fig value={p.relationships} label="confirmed working relationships" size={40} />
+          <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
+            <Fig value={p.open} label="open jobs you can read" size={44} tone="var(--color-brand)" />
+            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={44} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+              : <Fig value="0" label="settled, all time" size={44} sub="nothing has settled yet" />}
+            <Fig value={p.withRecord} label="companies with a record" size={44} />
+            <Fig value={p.relationships} label="confirmed working relationships" size={44} />
             <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
@@ -154,37 +158,38 @@ export default async function Home() {
         </div>
       </PRoom>
 
-      {/* Waiting on you: the member's moves, soonest deadline first */}
-      <section className="grid gap-5">
-        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
-          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 3 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
-        {!work || work.toMove === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
-          <Shelf id="shelf-waiting">
-            {work.moves.map((j) => (
-              <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
-                deadline={j.deadline} from={j.accepted_at ?? j.posted_at} href={`/jobs/${j.code}`} move={j.fundWait ? undefined : j.move} waiting={j.fundWait}
-                by={j.mine ? j.poster_name : j.holder_name ?? undefined} byHref={(j.mine ? j.poster_handle : j.holder_handle) ? `/record/${j.mine ? j.poster_handle : j.holder_handle}` : undefined} />
-            ))}
-          </Shelf>
-        )}
-        {work && work.toMove > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove - work.moves.length} more on your work list</Link>}
-      </section>
-
       {/* How a job travels, with how many are in each room now */}
       <section className="grid gap-5">
         <H>How a job travels</H>
         <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
       </section>
 
+      {/* Waiting on you: the member's moves, soonest deadline first */}
+      <section className="grid gap-5">
+        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
+          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 5 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
+        {!work || work.toMove === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
+          <Shelf id="shelf-waiting" tiles>
+            {/* the prototype's tiles, in the field's colour: the clock where there is a deadline, and the move the member owes under it */}
+            {work.moves.map((j) => (
+              <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<StateMark state={j.state} size="sm" className="shrink-0" />}
+                figure={j.deadline ? <TileClock from={j.accepted_at ?? j.posted_at} to={j.deadline} hue={stateHue(j.state).solid} /> : <Money minor={j.price} currency={j.currency} size={22} weight={800} className="font-display" />}
+                sub={j.fundWait ? `Waiting for ${j.fundWait}` : j.move ? <b>Your move: {j.move}</b> : (j.mine ? j.holder_name : j.poster_name) ?? undefined} />
+            ))}
+          </Shelf>
+        )}
+        {work && work.toMove > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove - work.moves.length} more on your work list</Link>}
+      </section>
+
       {/* Open right now: open jobs, the most looked at this week first */}
       <section className="grid gap-5">
-        <H sub="Most looked at this week." right={<><ButtonLink href="/market" tone="quiet" size="sm">See all {p.open}</ButtonLink>{open.length > 3 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
+        <H sub="Most looked at this week." right={<><ButtonLink href="/market" tone="quiet" size="sm">See all {p.open}</ButtonLink>{open.length > 5 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
-          <Shelf id="shelf-open">
+          <Shelf id="shelf-open" tiles>
             {open.map((j) => (
-              <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: hueOf(j) }} price={j.price} currency={j.currency}
-                deadline={j.deadline} from={j.posted_at} href={`/jobs/${j.code}`} note={j.looks > 0 ? `${plural(j.looks, "company", "companies")} looked this week` : "No looks this week"}
-                by={j.poster_name} byHref={`/record/${j.poster_handle}`} />
+              <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<FieldMark id={j.field_id} hue={hueOf(j)} size={26} />}
+                figure={<Money minor={j.price} currency={j.currency} size={32} weight={800} className="font-display leading-none" />}
+                sub={`${j.field_name} · ${j.looks > 0 ? `${plural(j.looks, "company", "companies")} looked this week` : "no looks this week"} · ${j.poster_name}`} />
             ))}
           </Shelf>
         )}
@@ -201,7 +206,7 @@ export default async function Home() {
           )}
           <div className="grid gap-2">
             <Label>Open work by field</Label>
-            {byField.length === 0 ? <Empty title="No open work in any field" /> : <div className="overflow-hidden"><Columns items={byField} height={80} /></div>}
+            {byField.length === 0 ? <Empty title="No open work in any field" /> : <div className="overflow-hidden"><Columns items={byField} height={92} /></div>}
           </div>
         </PRoom>
         <div className="grid gap-4 min-w-0">
@@ -214,7 +219,7 @@ export default async function Home() {
               </div>
             ) : (
               <>
-                <Dial value={record.score} max={100} size={130} hue="var(--color-verified-deep)" sub="out of 100" />
+                <Dial value={record.score} max={100} size={148} hue="var(--color-verified-deep)" sub="out of 100" />
                 <div className="grid grid-cols-3 gap-4 w-full">
                   <Fig value={record.confirmed} label="delivered" size={22} tone="var(--color-verified-deep)" />
                   <Fig value={record.counterparties} label={record.counterparties === 1 ? "company confirmed your work" : "companies confirmed your work"} size={22} tone="var(--color-verified-deep)" />
@@ -241,7 +246,7 @@ export default async function Home() {
               <div className="grid md:grid-cols-4 gap-x-6 gap-y-3">
                 {g.items.map(({ path, g: guide }) => (
                   <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
-                    <b className="text-[13.5px]">{guide!.name}</b>{/* content-start: a row stretched to its tallest card no longer spread the title from its line (26 V-37) */}
+                    <b className="text-[13px] font-[650]" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>{/* content-start: a row stretched to its tallest card no longer spread the title from its line (26 V-37) */}
                     <span className="text-[12.5px] text-ink-2 leading-[1.35]">{firstClause(guide!.what)}</span>
                   </Link>
                 ))}
