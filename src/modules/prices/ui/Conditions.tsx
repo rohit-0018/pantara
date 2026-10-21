@@ -1,6 +1,7 @@
 // What the figures are read over, as chips that apply at once: the field and the period. Size and currency, and saving the view,
 // sit in one "More filters" fold. Saved views are chips too, each one answered when it is opened.
 import Link from "next/link";
+import Form from "next/form";
 import { Chip } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -38,13 +39,13 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
       <details className="group" open={more}>
         <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
         <div className="mt-3 rounded-[20px] bg-surface p-5 grid gap-4">
-          <form method="get" className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
+          <Form action="/prices" scroll={false} className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}
             <Field label="Smallest price"><Input name="min" defaultValue={sp.min ?? ""} inputMode="decimal" /></Field>
             <Field label="Largest price"><Input name="max" defaultValue={sp.max ?? ""} inputMode="decimal" /></Field>
             <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Show</button>
-          </form>
+          </Form>
           {member && (
             <div className="grid gap-3 border-t border-line-2 pt-4">
               <ActForm gate={gate()} action={saveViewAction} submit="Save this view" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0">
@@ -54,7 +55,7 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
               {views.length > 0 && (
                 <ul className="flex gap-2 flex-wrap">{views.map((v) => (
                   <li key={v.id} className="flex items-center gap-1 rounded-full bg-sunk pl-3.5 pr-1 py-1 text-[13px]">
-                    <Link href={`/prices?view=${v.id}`} className="font-semibold hover:underline">{v.name}</Link>
+                    <Link href={`/prices?view=${v.id}`} scroll={false} className="font-semibold hover:underline">{v.name}</Link>
                     <ActForm gate={gate()} action={deleteViewAction} submit="Remove" tone="quiet" follow={false} className="[&>div]:mt-0 [&_button]:!py-1 [&_button]:!px-3 [&_button]:!text-[12px]"><input type="hidden" name="viewId" value={v.id} /></ActForm>
                   </li>
                 ))}</ul>

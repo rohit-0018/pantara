@@ -52,13 +52,13 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
               {r.sub && <span className="text-[11.5px]">{r.sub}</span>}
             </div>
           );
-          return r.href ? <Link key={r.name} href={r.href} className="hover:opacity-90" style={{ borderColor: "var(--room-line)" }}>{inner}</Link> : <div key={r.name} style={{ borderColor: "var(--room-line)" }}>{inner}</div>;
+          return r.href ? <Link key={r.name} href={r.href} scroll={r.href.startsWith("/market") ? false : undefined} className="hover:opacity-90" style={{ borderColor: "var(--room-line)" }}>{inner}</Link> : <div key={r.name} style={{ borderColor: "var(--room-line)" }}>{inner}</div>;
         })}
       </div>
 
       {door.byField.length > 0 ? (
         <div className="hidden md:grid gap-2">
-          <StackBar height={12} parts={door.byField.map((f) => ({ label: f.id === activeField ? `${f.name} (shown)` : f.name, value: f.n, hue: f.hue.solid, href: fieldHref(f.id) }))} />
+          <StackBar height={12} scroll={false} parts={door.byField.map((f) => ({ label: f.id === activeField ? `${f.name} (shown)` : f.name, value: f.n, hue: f.hue.solid, href: fieldHref(f.id) }))} />
           <span className="text-[12.5px]">Width is what is open in each field; a name shows only that field.</span>
         </div>
       ) : (

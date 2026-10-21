@@ -44,7 +44,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         )}
       </PRoom>
       {rows.length === 0
-        ? <EmptyState wide title={category ? `Nothing in ${stateWord("category", category)}` : "No notifications"} what={category ? "Nothing in this category yet." : "When somebody accepts your job, writes to you, or your account changes, it shows here and goes to your email the way you set in Settings."} next={category ? { label: "See everything", href: "/notifications" } : { label: "Notification settings", href: "/settings#notifications" }} />
+        ? <EmptyState wide title={category ? `Nothing in ${stateWord("category", category)}` : "No notifications"} what={category ? "Nothing in this category yet." : "When somebody accepts your job, writes to you, or your account changes, it shows here and goes to your email the way you set in Settings."} next={category ? { label: "See everything", href: "/notifications", scroll: false } : { label: "Notification settings", href: "/settings#notifications" }} />
         : <NoticeList rows={rows} tz={actor.settings} now={now} />}
     </div>
   );

@@ -1,6 +1,8 @@
 // The filter bar (prototype · FilterBar + LensTabs): words in one box; lenses, states and how it pays as chips that apply the moment
 // they are tapped; what is on shown as chips that take themselves off; price, deadline, society and order in one "More filters".
 // Every chip is a real URL, so the bar works with no script; only the words and the price range need a form.
+
+import Form from "next/form"; 
 import Link from "next/link";
 import { Input } from "@/ui/prim";
 import { Chip, StateMark, cx } from "@/ui/proto";
@@ -62,11 +64,11 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
 
   return (
     <section className="grid gap-4 rounded-[28px] bg-surface p-4 md:p-6 min-w-0" aria-label="Filters">
-      <form method="get" action="/market" className="flex gap-2 items-center min-w-0" role="search">
+      <Form action="/market" scroll={false} className="flex gap-2 items-center min-w-0" role="search">
         <Keep sp={sp} except={["q"]} />
         <Input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
         <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-5 h-11 text-[14px] font-semibold">Search</button>
-      </form>
+      </Form>
 
       <Row label="Lenses">
         {lenses.map(([label, extra, active]) => <Chip key={label} href={label === "All open" ? "/market" : off(extra)} active={active}>{label}</Chip>)}
@@ -74,7 +76,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
       <div className="flex gap-x-10 gap-y-4 flex-wrap">
       <Row label="State">
         {STATES.map((s) => { const active = (sp.state ?? "open") === s; return (
-          <Link key={s} href={off({ state: s === "open" ? undefined : s })} aria-current={active ? "true" : undefined} className={cx("rounded-full p-0.5", active ? "ring-2 ring-ink" : "hover:ring-2 hover:ring-line")}><StateMark state={s} /></Link>
+              <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={active ? "true" : undefined} className={cx("rounded-full p-0.5", active ? "ring-2 ring-ink" : "hover:ring-2 hover:ring-line")}><StateMark state={s} /></Link>
         ); })}
       </Row>
       <Row label="Pays in">
@@ -93,14 +95,14 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <Chip href={off({ cur: undefined })} active={!sp.cur}>Any</Chip>
             {currenciesOn().map((c) => <Chip key={c} href={off({ cur: c })} active={sp.cur === c}>{c}</Chip>)}
           </Row>
-          <form method="get" action="/market" className="flex gap-2 items-end flex-wrap" aria-label="Price range">
+          <Form action="/market" scroll={false} className="flex gap-2 items-end flex-wrap" aria-label="Price range">
             <Keep sp={sp} except={["min", "max", "cur"]} />
             <input type="hidden" name="cur" value={priceCur} />
             <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] md:self-center">Price, {priceCur}</span>
             <Input name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!w-[120px]" />
             <Input name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!w-[120px]" />
             <button type="submit" className="rounded-full bg-sunk hover:bg-line px-4 h-11 text-[13.5px] font-semibold">Set price</button>
-          </form>
+          </Form>
           <Row label="Due within">
             {WITHIN.map((d) => { const v = isoIn(d); return <Chip key={d} href={off({ due: v })} active={sp.due === v}>{d} days</Chip>; })}
             <Chip href={off({ due: undefined })} active={!sp.due}>Any time</Chip>
@@ -121,11 +123,11 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
       <div className="flex gap-2 flex-wrap items-center min-w-0" role="group" aria-label="What is on">
         <span className="font-display font-[800] text-[17px] tracking-[-0.02em] mr-1">{total} {total === 1 ? "job" : "jobs"}</span>
         {on.map(([label, extra]) => (
-          <Link key={label} href={off(extra)} className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold max-w-full">
+          <Link key={label} href={off(extra)} scroll={false} className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold max-w-full">
             <span className="truncate">{label}</span><span aria-hidden>×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}
-        {anyOn && <Link href="/market" className="underline text-[13px] font-semibold ml-1">Clear all</Link>}
+        {anyOn && <Link href="/market" scroll={false} className="underline text-[13px] font-semibold ml-1">Clear all</Link>}
         {right && <div className="ml-auto">{right}</div>}
       </div>
     </section>

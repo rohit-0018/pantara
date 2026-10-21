@@ -1,6 +1,7 @@
 // The left pane, read like a messenger (prototype InboxView): kind tabs with their unread counts, the search, and one row per
 // conversation with its mark, name, age and latest line; an unread one is bold with its count, the open one is filled with ink.
 import Link from "next/link";
+import Form from "next/form";
 import { cx, Chip, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
 import type { conversationsFor, searchMessages } from "../../queries";
@@ -30,12 +31,12 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
       {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29) */}
       <nav className="flex gap-2 items-center flex-wrap" aria-label="Kind">
         {KINDS.map(([k, label]) => { const u = unreadOf(k); return <Chip key={k} href={keep(k)} active={kind === k}>{label}{u > 0 && <span className="font-medium text-[11.5px]">{u} new</span>}</Chip>; })}
-        <Chip href={archived ? "/inbox" : "/inbox?archived=1"} tone="quiet">{archived ? "Back to inbox" : "Archived"}</Chip>
+        <Chip href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} tone="quiet">{archived ? "Back to inbox" : "Archived"}</Chip>
       </nav>
-      <form method="get" action="/inbox" className="flex gap-2">
+      <Form action="/inbox" scroll={false} className="flex gap-2">
         <input name="q" aria-label="Search your messages" defaultValue={q ?? ""} placeholder="Search your messages" maxLength={120} className="min-w-0 flex-1 h-10 rounded-full bg-surface px-4 text-[13px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand" />
         <button className="h-10 rounded-full bg-sunk px-4 text-[13px] font-semibold hover:bg-line" type="submit">Search</button>
-      </form>
+      </Form>
       </>}
       {q && (
         <ul className="grid gap-1 text-[13px] rounded-[20px] bg-surface p-4" aria-label="Search results">

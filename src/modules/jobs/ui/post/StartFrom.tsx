@@ -18,8 +18,8 @@ export function StartFrom({ drafts, templates, current, gate }: {
   const few = <T extends { id: string }>(xs: T[]) => { const top = xs.slice(0, SHOWN); const on = xs.find((x) => x.id === current && !top.includes(x)); return on ? [...top, on] : top; };
   const firstDrafts = few(drafts); const restDrafts = drafts.filter((d) => !firstDrafts.includes(d));
   const firstTemplates = few(templates); const restTemplates = templates.filter((t) => !firstTemplates.includes(t));
-  const draftChip = (d: (typeof drafts)[number]) => <Link key={d.id} href={`/jobs/new?draft=${d.id}`} aria-current={current === d.id ? "page" : undefined} className={chip(current === d.id)}><Kind on={current === d.id}>draft</Kind><span className="truncate max-w-[26ch]">{d.title}</span></Link>;
-  const templateChip = (t: (typeof templates)[number]) => <Link key={t.id} href={`/jobs/new?template=${t.id}`} aria-current={current === t.id ? "page" : undefined} className={chip(current === t.id)}><Kind on={current === t.id}>template</Kind><span className="truncate max-w-[26ch]">{t.name}</span></Link>;
+  const draftChip = (d: (typeof drafts)[number]) => <Link key={d.id} href={`/jobs/new?draft=${d.id}`} scroll={false} aria-current={current === d.id ? "page" : undefined} className={chip(current === d.id)}><Kind on={current === d.id}>draft</Kind><span className="truncate max-w-[26ch]">{d.title}</span></Link>;
+  const templateChip = (t: (typeof templates)[number]) => <Link key={t.id} href={`/jobs/new?template=${t.id}`} scroll={false} aria-current={current === t.id ? "page" : undefined} className={chip(current === t.id)}><Kind on={current === t.id}>template</Kind><span className="truncate max-w-[26ch]">{t.name}</span></Link>;
   return (
     <section aria-label="Start from" className="grid gap-2">
       {/* every chip stood between the keyboard and the form's first field: one stop past them all (25 X-11) */}
@@ -27,7 +27,7 @@ export function StartFrom({ drafts, templates, current, gate }: {
       <Label>Start from</Label>
       {/* the newest few, the one open, and the rest one press away: 22 draft chips pushed the form below the fold (26 V-16) */}
       <div className="flex gap-2 flex-wrap" role="group" aria-label="Drafts and templates">
-        <Link href="/jobs/new" aria-current={current ? undefined : "page"} className={chip(!current)}>A blank job</Link>
+        <Link href="/jobs/new" scroll={false} aria-current={current ? undefined : "page"} className={chip(!current)}>A blank job</Link>
         {firstDrafts.map(draftChip)}
         {firstTemplates.map(templateChip)}
       </div>

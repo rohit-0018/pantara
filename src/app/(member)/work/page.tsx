@@ -38,20 +38,20 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
       <Hero b={b} actor={actor} />
       <Chips b={b} sp={sp} fields={fields} />
       {nothing ? (
-        <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }) } : { label: "Open the market", href: "/market" }} />
+        <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }), scroll: false } : { label: "Open the market", href: "/market" }} />
       ) : (
         <>
           <Projects rolls={b.projects} side={b.side} />
           {!why.ok && <WhyNot why={why.why} />}
           {b.groups.length === 0 ? (
-            <Empty title={b.side === "held" ? "Nothing you hold is in this band" : "Nothing you posted is in this band"}><Link href={workHref(sp, { band: undefined })} className="underline font-semibold">See everything on this side</Link></Empty>
+            <Empty title={b.side === "held" ? "Nothing you hold is in this band" : "Nothing you posted is in this band"}><Link href={workHref(sp, { band: undefined })} scroll={false} className="underline font-semibold">See everything on this side</Link></Empty>
           ) : b.groups.map((g) => (
             <Band key={g.id} id={g.id} title={g.label(b.side)} count={g.count} sub={g.gloss ?? undefined} hue={g.hue}>
               <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3 items-start">
                 {g.rows.map((r) => <WorkCard key={r.id} r={r} actor={actor} project={b.projectOf[r.id]} now={b.now} />)}
               </div>
               {/* a band draws BAND_PAGE cards; the rest are one press away, a page at a time (25 F-2) */}
-              {!b.band && g.more && <Link href={workHref(sp, { side: b.side, band: g.id })} className="justify-self-start underline font-semibold text-[13.5px]">See all {g.count}</Link>}
+              {!b.band && g.more && <Link href={workHref(sp, { side: b.side, band: g.id })} scroll={false} className="justify-self-start underline font-semibold text-[13.5px]">See all {g.count}</Link>}
             </Band>
           ))}
         </>

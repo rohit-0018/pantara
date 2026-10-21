@@ -34,7 +34,7 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
           <p className="text-[14.5px] max-w-[56ch]" style={{ color: "var(--color-oink-2)" }}>Only the other side&apos;s tick moves anybody. {r.entrants} {r.entrants === 1 ? "company has" : "companies have"} a place{r.unranked ? `; ${r.unranked} more opted in with no confirmed work, so no rank` : ""}.</p>
           <nav aria-label="The four boards" className="flex gap-1.5 flex-wrap mt-1">
             {BOARDS.map((b) => { const on = b.id === board.id; return (
-              <Link key={b.id} href={b.id === "height" ? "/race" : `/race?b=${b.id}`} aria-current={on ? "page" : undefined}
+              <Link key={b.id} href={b.id === "height" ? "/race" : `/race?b=${b.id}`} scroll={false} aria-current={on ? "page" : undefined}
                 className="inline-flex items-center gap-2 min-h-9 px-4 rounded-full text-[13.5px] font-semibold"
                 style={on ? { background: b.hue.room, color: b.hue.deep } : { background: "var(--color-brand-deep2)", color: "var(--color-oink)" }}>
                 <span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: b.hue.solid }} />{b.name}

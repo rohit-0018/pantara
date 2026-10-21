@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 import { fmtDate } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -73,11 +74,11 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
           <h1 className="font-display font-[800] text-[36px] md:text-[48px] leading-[1.02] tracking-[-0.04em] mt-2">How can we help?</h1>
           <p className="text-[15px] text-[#e7e0ec] mt-2 max-w-[60ch]">The common problems, each answered in a line, and a person at the end of it. Answers come to your email.</p>
         </div>
-        <form method="get" action="/help" role="search" className="flex gap-2 max-w-[640px]">
+        <Form action="/help" scroll={false} role="search" className="flex gap-2 max-w-[640px]">
           <label htmlFor="help-q" className="sr-only">Search help</label>
           <input id="help-q" name="q" defaultValue={sp.q ?? ""} placeholder="Describe it: code, money, score, accept…" className="flex-1 min-w-0 h-12 rounded-full bg-paper text-ink px-5 text-[15px] border border-[#9b929f]" />
           <button type="submit" className="h-12 shrink-0 rounded-full bg-brand text-ink px-6 text-[14px] font-semibold">Search</button>
-        </form>
+        </Form>
         <div className="flex gap-2 flex-wrap text-[13.5px]" role="group" aria-label="Other ways to get help">
           <a href="#reach" className="rounded-full bg-paper text-ink px-4 py-2 font-semibold">Write to a person</a>
           {actor && <Link href="/assistant?about=%2Fhelp" className="rounded-full border border-[#cfc6d6] px-4 py-2 font-semibold">Ask the assistant</Link>}
@@ -87,7 +88,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid gap-4">
-          {q && <p className="text-[14px] px-1">{found ? <>{found} {found === 1 ? "answer" : "answers"} for “{sp.q}”. </> : <>Nothing here answers “{sp.q}”. Write to a person and they will. </>}<Link href="/help" className="underline">Show all</Link></p>}
+          {q && <p className="text-[14px] px-1">{found ? <>{found} {found === 1 ? "answer" : "answers"} for “{sp.q}”. </> : <>Nothing here answers “{sp.q}”. Write to a person and they will. </>}<Link href="/help" scroll={false} className="underline">Show all</Link></p>}
           <div className="grid gap-4 md:grid-cols-2 items-start">
             {topics.map((t) => (
               <section key={t.name} aria-label={t.name} className="rounded-[24px] bg-surface overflow-hidden">

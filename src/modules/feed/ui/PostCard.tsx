@@ -22,7 +22,7 @@ export function PostCard({ p, actor, full = false, quiet = false }: { p: FeedPos
         <Link className="font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>{p.demo && <DemoMark />}
         <span>{p.company_score !== null && <>score {p.company_score} · </>}{p.delivered} delivered</span>{p.person_name && <span>· {p.person_name}</span>}
         <span>· {fmtDateTime(p.created_at, tz)}</span>
-        {p.edited_at && <Pill>edited</Pill>}{p.field_name && <Pill hue={{ room: p.hue_room!, deep: p.hue_deep! }}>{p.field_name}</Pill>}{p.topic && <Link href={`/wire?topic=${p.topic}`}><Pill>#{p.topic}</Pill></Link>}
+        {p.edited_at && <Pill>edited</Pill>}{p.field_name && <Pill hue={{ room: p.hue_room!, deep: p.hue_deep! }}>{p.field_name}</Pill>}{p.topic && <Link href={`/wire?topic=${p.topic}`} scroll={full ? undefined : false}><Pill>#{p.topic}</Pill></Link>}
       </div>
       {p.tombstone ? <p className="mt-1 text-ink-3 italic">This post was removed.</p> : <p className="mt-1 whitespace-pre-wrap">{full ? p.body : <Link href={`/wire/${p.parent_id ?? p.id}`} className="hover:underline">{p.body}</Link>}</p>}
       {p.quote_of_id && <Card tone="sunk" className="mt-2 py-2 text-[13px]">{p.quote_deleted ? <span className="italic text-ink-3">quoted post removed</span> : <><b>{p.quote_company}</b> · {p.quote_body}</>}</Card>}
