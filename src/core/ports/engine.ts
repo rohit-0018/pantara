@@ -11,12 +11,16 @@ import { Refused } from "../errors";
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship" };
-export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number };
+/** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
+export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
+/** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */
+export type Question = { id: string; ask: string; options: Choice[] };
+export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number; questions?: Question[] };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 
 export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
 export type DecomposeResult =
-  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage }
+  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage };
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 

@@ -6,6 +6,7 @@ const { uuidv7 } = await import("../src/core/ids");
 const { FIELDS, JOB_TYPES } = await import("../db/seed/system/fields");
 const { TERMS_V1, DATA_POLICY_V1 } = await import("../db/seed/system/terms");
 const { CUT_TEMPLATES } = await import("../db/seed/system/cuts");
+const { CUT_QUESTIONS } = await import("../db/seed/system/cut-questions");
 
 const d = db();
 for (const [i, f] of FIELDS.entries()) {
@@ -17,8 +18,9 @@ for (const [i, j] of JOB_TYPES.entries()) {
     .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i, active: !j.gap })).execute();
 }
 for (const c of CUT_TEMPLATES) {
-  await d.insertInto("cut_templates").values({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence })
-    .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }).where("cut_templates.source", "=", "platform")).execute();
+  const questions = JSON.stringify(CUT_QUESTIONS[c.label] ?? []); // what the template asks before it fits (0050)
+  await d.insertInto("cut_templates").values({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions })
+    .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions }).where("cut_templates.source", "=", "platform")).execute();
 }
 for (const t of [TERMS_V1, DATA_POLICY_V1]) {
   await d.insertInto("terms_versions").values({ id: uuidv7(), kind: t.kind, version: t.version, body_md: t.body_md, material: t.material, announced_at: new Date() /* the first version is accepted at Join, never announced (26 N-7) */ })

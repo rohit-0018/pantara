@@ -25,3 +25,5 @@ export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array
 export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });
+/** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */
+export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.record(z.string().max(40), z.string().max(40)).default({}) });

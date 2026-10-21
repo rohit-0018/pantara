@@ -3,8 +3,10 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { engine, metered, type CutTemplate, type Registry, type DecomposeResult } from "@/core/ports/engine";
+import { engine, metered, type CutTemplate, type CutRow, type Registry, type DecomposeResult } from "@/core/ports/engine";
 import { cutFromNamedTemplate } from "@/core/engine/rules";
+import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
+import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { writeJob } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
@@ -14,7 +16,7 @@ import { fmt, CURRENCIES } from "@/core/money";
 import { underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
 import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
-import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, type PlanRow } from "../schema";
+import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, TailorPlanInput, type PlanRow } from "../schema";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -74,12 +76,14 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
 async function registryAndTemplates(tx: Tx): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
   // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
   const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
-  const temps = await tx.selectFrom("cut_templates").selectAll().orderBy("confidence", "desc").execute();
+  // a trade written up in a field that is not open yet is not offered either: its rows would all be dropped, and its words would still
+  // pull sentences away from the trades that can be cut
+  const temps = await tx.selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").selectAll("cut_templates").where("f.open", "=", true).orderBy("confidence", "desc").execute();
   const fields = await tx.selectFrom("fields").select(["id", "name"]).where("open", "=", true).orderBy("position").execute();
   return {
     fields,
     registry: types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active })),
-    templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: t.rows as CutTemplate["rows"], source: t.source, confidence: Number(t.confidence) })),
+    templates: temps.map((t) => ({ label: t.label, title: t.title, field: t.field_id, matches: t.matches, rows: t.rows as CutTemplate["rows"], source: t.source, confidence: Number(t.confidence), questions: questionsOf(t.questions) })),
   };
 }
 
@@ -100,11 +104,41 @@ export const decompose = defineAct({
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const rows: PlanRow[] = m.result.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
+    const rows = planRows(m.result.rows, actor);
     const est = await estimate(rows, actor);
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
+    const from = (m.result as Extract<DecomposeResult, { outcome: "answered" }>).label; // narrowed by the throw above
+    const label = from && templates.some((t) => t.label === from) ? from : null;
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
     return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}. ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
+  },
+});
+
+/** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
+function planRows(cut: CutRow[], actor: Actor): PlanRow[] {
+  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP", scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : [`Done: ${r.title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"], dependsOn: r.dependsOn, gap: r.gap }));
+}
+
+/** studio.tailorPlan — a plan cut from a template, fitted by the member's answers to its questions (client call 2026-10-19, item 34).
+ *  The rows are made again from the template with the answers applied, so hand edits are replaced (the page says so before). Free: no
+ *  model is asked. Once any row is posted the plan is the record of what was posted, and is not remade. */
+export const tailorPlan = defineAct({
+  name: "studio.tailorPlan",
+  input: TailorPlanInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    const p = await ownPlan(tx, actor, input.planId);
+    if (p.state === "posted" || (p.rows as { postedJobId?: string | null }[]).some((r) => r.postedJobId)) throw new Refused("Rows of this plan are posted already, so it is not remade; edit the rows by hand instead.", "posted");
+    const { registry, templates } = await registryAndTemplates(tx);
+    const t = templates.find((x) => x.label === p.template_label);
+    if (!t || !t.questions?.length) throw new Refused("This plan was not cut from a template that asks questions.", "no-questions");
+    const answers = answersFor(t.questions, input.answers);
+    const cut = tailor(t.rows, t.questions, answers, registry);
+    if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
+    const est = await estimate(planRows(cut, actor), actor);
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers) }).where("id", "=", p.id).execute();
+    await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: cut.length } });
+    return did(`Fitted to your answers: ${cut.length} job${cut.length === 1 ? "" : "s"}.`, { href: `/studio/${p.id}`, shows: { rows: cut.length } });
   },
 });
 

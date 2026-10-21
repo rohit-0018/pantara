@@ -117,9 +117,16 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await page.getByRole("button", { name: /Cut it into jobs/ }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
-  for (const seq of [1, 2, 3, 4, 5]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
+  // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
+  const fit = page.getByRole("region", { name: "Fit this plan to you" });
+  await fit.getByRole("group", { name: "Has this codebase been audited before?" }).getByLabel("No, never").check();
+  await fit.getByRole("button", { name: "Fit the plan" }).click();
+  await expect(page.getByText("Fitted to your answers: 4 jobs.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Row 4 price" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
+  for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£4,500", { exact: true })).toBeVisible(); // the plan's total; the post panel says it again inside a longer line
+  await expect(page.getByText("£3,600", { exact: true })).toBeVisible(); // the plan's total; the post panel says it again inside a longer line
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   await expect(page.getByText("Jobs in order", { exact: true })).toBeVisible();

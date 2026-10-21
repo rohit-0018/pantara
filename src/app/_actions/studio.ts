@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { decompose, savePlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
+import { decompose, savePlan, postPlan, deletePlan, tailorPlan } from "@/modules/studio/acts/plan";
 import { deadlineIn } from "@/modules/jobs/form";
 import { splitRow, mergeRows } from "@/modules/studio/reshape";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
@@ -34,5 +34,10 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));
   return postPlan({ planId: str(d, "planId"), seqs: seqs.length ? seqs : undefined, title: opt(d, "title"), deadline: await deadlineIn(d), hold: opt(d, "hold"), visibility: opt(d, "visibility") });
+}
+/** The template's questions arrive as answer.<id>; the act checks each against the template's own choices. */
+export async function tailorPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const answers = Object.fromEntries([...d.entries()].filter(([k, v]) => k.startsWith("answer.") && typeof v === "string").map(([k, v]) => [k.slice(7), v as string]));
+  return tailorPlan({ planId: str(d, "planId"), answers });
 }
 export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deletePlan({ planId: str(d, "planId") }); }

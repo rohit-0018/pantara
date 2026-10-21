@@ -220,6 +220,7 @@ export interface CutTemplates {
   field_id: string;
   label: string;
   matches: Generated<string[]>;
+  questions: Generated<Json>;
   rows: Generated<Json>;
   source: Generated<string>;
   title: string;
@@ -1141,6 +1142,7 @@ export interface SocietyVotes {
 }
 
 export interface StudioPlans {
+  answers: Generated<Json>;
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
@@ -1155,6 +1157,7 @@ export interface StudioPlans {
   refusal_reason: string | null;
   rows: Generated<Json>;
   state: Generated<string>;
+  template_label: string | null;
   updated_at: Generated<Timestamp>;
 }
 
