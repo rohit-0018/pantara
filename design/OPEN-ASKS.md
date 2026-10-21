@@ -208,6 +208,7 @@ not a link. Live shows 4 fields as not open.
 | Should one company's kept trades ever help others (anonymised), or stay private? | Kirill: we keep them private by default |
 | Industries beyond crypto (restaurants, his example) | Kirill: which launch industries; each needs its field and job types first (Hospitality is drafted, not open) |
 | "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
+| Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
 ## Ours (no client needed)
 
