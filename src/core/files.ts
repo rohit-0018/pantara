@@ -12,6 +12,10 @@ import { env } from "./env";
 import { log } from "./log";
 import { sealBytes, openBytes } from "./secret";
 
+/** How long a built export can be downloaded (said in Settings, the notice and the mail). */
+export const EXPORT_DAYS = 7;
+export const exportLive = (builtAt: Date | string) => Date.now() - new Date(builtAt).getTime() < EXPORT_DAYS * 86_400_000;
+
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const SNIFF: [string, (b: Buffer) => boolean][] = [
   ["application/pdf", (b) => b.subarray(0, 4).toString("latin1") === "%PDF"],
@@ -177,6 +181,8 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   if (!file) return null;
   // a check's document: the person who attached it and Pantara's reviewers, nobody else on the company (0048)
   if (file.kind === "check_document") return actor && (actor.operator || file.owner_person_id === actor.personId) ? file : null;
+  // a person's export: theirs alone, not their company's or Pantara staff's, and only for the days it was promised (client call item 20)
+  if (file.kind === "export") return actor && file.owner_person_id === actor.personId && exportLive(file.created_at) ? file : null;
   const mine = !!actor && (file.owner_person_id === actor.personId || (file.owner_company_id !== null && file.owner_company_id === actor.companyId));
   const isImage = file.kind === "logo" || file.kind === "photo";
   const isDocument = file.kind === "document";

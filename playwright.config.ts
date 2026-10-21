@@ -1,5 +1,9 @@
 // Journeys run against a fresh, migrated, system-seeded database on :3100 (GUIDELINES §5).
 import { defineConfig } from "@playwright/test";
+import { loadEnvFiles } from "./src/core/env-files";
+
+// read .env.local before TEST_DATABASE_URL is: without it a worktree's journeys fell back to the default server on :5433
+loadEnvFiles();
 
 export const JOURNEY_DB = "pantara_journey";
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";

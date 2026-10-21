@@ -1,5 +1,5 @@
 // vitest setupFile: every test FILE gets its own database cloned from the template.
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
 import postgres from "postgres";
 import { loadEnvFiles } from "../../src/core/env-files";
 
@@ -15,6 +15,9 @@ process.env.DATABASE_URL = url;
 process.env.DATABASE_URL_UNPOOLED = url;
 // mail templates exist in every test, as in the app through the registry; loaded after the env lines above, since an import would read the env first
 await import("@/modules/accounts/mail"); await import("@/modules/notifications/mail"); await import("@/modules/support/mail");
+
+// every test starts as a fresh request: a form's op id and company held by opFrom (enterWith) would otherwise carry into the next test
+beforeEach(async () => { const { opFrom } = await import("@/core/op"); opFrom(new FormData()); });
 
 beforeAll(async () => {
   const sql = postgres(admin, { max: 1, onnotice: () => {} });

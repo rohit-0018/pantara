@@ -592,8 +592,12 @@ describe("export and deletion", () => {
     expect(ex2.state).toBe("done"); expect(ex2.file_id).not.toBeNull();
     // the file carries what the person did on the company's work too (26 C-28)
     const { storage } = await import("@/core/ports/storage");
-    const f = await db().selectFrom("files").select("storage_key").where("id", "=", ex2.file_id!).executeTakeFirstOrThrow();
-    const file = JSON.parse((await storage().get(f.storage_key)).toString()) as { tables: Record<string, unknown[]> };
+    const f = await db().selectFrom("files").select(["storage_key", "sealed"]).where("id", "=", ex2.file_id!).executeTakeFirstOrThrow();
+    expect(f.sealed).toBe(true);
+    expect((await storage().get(f.storage_key)).includes(Buffer.from(a.email))).toBe(false); // stored sealed: the email is not readable at rest
+    const { readStored } = await import("@/core/files");
+    const file = JSON.parse((await readStored(f)).toString()) as { tables: Record<string, unknown[]>; readme: { parts: Record<string, string> } };
+    expect(Object.keys(file.readme.parts).sort()).toEqual(Object.keys(file.tables).sort()); // the file says what each of its parts is
     expect(Object.keys(file.tables)).toEqual(expect.arrayContaining(["counter_offers", "confirmations", "job_questions", "vouches", "jobs_acted_on"]));
     expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
     // the cancelled deletion did nothing; a new one runs once its grace period is over

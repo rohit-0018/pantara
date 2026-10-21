@@ -28,3 +28,26 @@ test("Settings opens on every preference in one list, and each Change opens wher
   await expect(page.locator("#privacy")).toBeVisible();
   await expect(room).toBeHidden();
 });
+
+test("Your data says how the export works and what is in it, from the list the export reads", async ({ page }) => {
+  await page.goto("/join");
+  await page.getByRole("link", { name: "Continue with Google" }).click();
+  await page.getByLabel("Subject").fill(`g-export-${stamp}`);
+  await page.getByLabel("Email").fill(`export-${stamp}@journey.test`);
+  await page.getByLabel("Name").fill("Export Person");
+  await page.getByRole("button", { name: "Allow" }).click();
+  await page.getByLabel("Company name").fill(`Export ${stamp}`);
+  await page.getByRole("textbox", { name: "Handle" }).fill(`export-${stamp}`);
+  await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
+  await page.getByRole("button", { name: "Join Pantara" }).click();
+  await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/settings#data");
+  const room = page.locator("#data");
+  await expect(room.getByText("The link stops working after 7 days")).toBeVisible();
+  await room.getByText("What is in the file").click();
+  await expect(room.getByRole("region", { name: "The assistant and the Studio" }).getByText(/Each time an AI model worked for you/)).toBeVisible();
+  await expect(room.getByRole("region", { name: "Not in the file" }).getByText(/old passwords/)).toBeVisible();
+  await room.getByRole("button", { name: "Build my export" }).click();
+  await expect(page.getByText(/Building your file/)).toBeVisible();
+});

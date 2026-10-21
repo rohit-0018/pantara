@@ -3,48 +3,41 @@ import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { storage } from "@/core/ports/storage";
-import { sha256 } from "@/core/secret";
+import { sha256, sealBytes } from "@/core/secret";
+import { EXPORTED, NOT_EXPORTED, SECRET_COLUMNS, EXPORT_DAYS, partKey } from "./export-contents";
 import { revokeAllSessions } from "@/core/session";
 import { notify } from "@/core/notify";
 import { closingPlan, closingBlocked } from "./closing";
 import "./mail";
 import { passRunning } from "@/modules/societies/events";
 
-const TABLES: { table: string; col: string }[] = [
-  { table: "persons", col: "id" }, { table: "sessions", col: "person_id" }, { table: "terms_acceptances", col: "person_id" },
-  { table: "consents", col: "person_id" }, { table: "social_links", col: "person_id" }, { table: "login_links", col: "person_id" }, { table: "social_cards", col: "person_id" }, { table: "notifications", col: "person_id" },
-  { table: "notification_prefs", col: "person_id" }, { table: "memberships", col: "person_id" }, { table: "events", col: "actor_person_id" },
-  { table: "identity_checks", col: "person_id" }, { table: "messages", col: "person_id" }, { table: "posts", col: "person_id" }, { table: "support_tickets", col: "person_id" },
-  { table: "price_views", col: "person_id" }, { table: "saved_jobs", col: "person_id" }, { table: "data_exports", col: "person_id" }, { table: "files", col: "owner_person_id" },
-  // what the person did on the company's work, by their own hand (26 C-28; SPEC L16 "everything the platform holds about them")
-  { table: "counter_offers", col: "by_person_id" }, { table: "confirmations", col: "by_person_id" }, { table: "criterion_ticks", col: "by_person_id" },
-  { table: "job_questions", col: "asked_by_person_id" }, { table: "job_drafts", col: "person_id" }, { table: "vouches", col: "offered_by_person_id" },
-  { table: "studio_plans", col: "person_id" }, { table: "assistant_threads", col: "person_id" }, { table: "saved_searches", col: "person_id" }, { table: "price_alerts", col: "person_id" },
-  { table: "appeals", col: "by_person_id" }, { table: "reports", col: "by_person_id" },
-];
-
 registerJob("accounts.export", async (payload) => {
   const { exportId, personId } = payload as { exportId: string; personId: string };
   await db().updateTable("data_exports").set({ state: "running" }).where("id", "=", exportId).execute();
   try {
     const out: Record<string, unknown[]> = {};
-    for (const t of TABLES) {
-      // every row this person owns or caused; columns are read whole so nothing is silently left out
+    for (const t of EXPORTED) {
+      // every row this person owns or caused; columns are read whole so nothing is silently left out, bar secrets and what the part omits
       const rows = await db().selectFrom(t.table as "persons").selectAll().where(t.col as "id", "=", personId).execute();
-      out[t.table] = rows.map((r) => { const { password_hash: _p, totp_secret_enc: _t, token_hash: _k, ...rest } = r as Record<string, unknown>; return rest; });
+      const drop = new Set([...SECRET_COLUMNS, ...(t.omit ?? [])]);
+      out[partKey(t)] = rows.map((r) => Object.fromEntries(Object.entries(r as Record<string, unknown>).filter(([k]) => !drop.has(k))));
     }
     // the jobs the person acted on (posted, took, delivered, ticked…), as the job reads: the rows themselves stay the company's record
     const acted = await db().selectFrom("jobs").select(["jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.confirmed_at"])
       .where("jobs.id", "in", db().selectFrom("events").select("subject_id").where("subject_type", "=", "job").where("actor_person_id", "=", personId)).execute();
     out.jobs_acted_on = acted.map((j) => ({ ...j, price: String(j.price) }));
-    const body = Buffer.from(JSON.stringify({ exportedAt: new Date().toISOString(), personId, tables: out }, null, 2));
+    // the file says what each part is, in the words Settings uses (export-contents.ts)
+    const readme = { about: "Everything Pantara holds about you as a person. Each part of \"tables\" is listed here with what it is.",
+      parts: { ...Object.fromEntries(EXPORTED.map((t) => [partKey(t), t.says])), jobs_acted_on: "The jobs you acted on, as each job reads" },
+      notIncluded: Object.values(NOT_EXPORTED) };
+    const body = Buffer.from(JSON.stringify({ exportedAt: new Date().toISOString(), personId, readme, tables: out }, null, 2));
     const key = `exports/${personId}/${exportId}.json`;
-    await storage().put(key, body, "application/json");
+    await storage().put(key, sealBytes(body), "application/octet-stream"); // sealed at rest like check documents; opened only for its owner
     const fileId = uuidv7();
-    await db().insertInto("files").values({ id: fileId, owner_person_id: personId, kind: "export", mime: "application/json", bytes: body.length, sha256: sha256(body), storage_key: key, scan_result: "clean" }).execute();
+    await db().insertInto("files").values({ id: fileId, owner_person_id: personId, kind: "export", mime: "application/json", bytes: body.length, sha256: sha256(body), storage_key: key, scan_result: "clean", sealed: true }).execute();
     await db().updateTable("data_exports").set({ state: "done", file_id: fileId, done_at: new Date() }).where("id", "=", exportId).execute();
     // on the notifications page as well as by mail (26 N-25)
-    await tx((t) => notify(t, { personId, category: "security", kind: "account.export_ready", title: "Your Pantara export is ready", body: "The file works for 7 days; download it from Settings or the mail.", href: "/settings#data",
+    await tx((t) => notify(t, { personId, category: "security", kind: "account.export_ready", title: "Your Pantara export is ready", body: `The file works for ${EXPORT_DAYS} days; download it from Settings or the mail.`, href: "/settings#data",
       mail: { template: "export-ready", data: { href: `/f/${fileId}` } } }));
   } catch (e) {
     await db().updateTable("data_exports").set({ state: "failed", error: String(e).slice(0, 500) }).where("id", "=", exportId).execute();

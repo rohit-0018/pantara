@@ -1,0 +1,72 @@
+// What "Build my export" puts in the file (client call 2026-10-19, item 20: "how are you guys planning on making that work?"). One list,
+// read by the export job, written into the file as its own readme, and shown in Settings, so what the page says is what the file holds.
+// Every column in the schema that names a person is either here or in NOT_EXPORTED with its reason (export-contents.test.ts).
+
+export { EXPORT_DAYS, exportLive } from "@/core/files"; // the download works this long after the file is built, then it is refused
+
+export type Group = "you" | "signing" | "work" | "talk" | "assistant" | "help";
+export const GROUP_LABEL: Record<Group, string> = {
+  you: "You and your settings", signing: "Signing in and security", work: "What you did on your company's work",
+  talk: "What you wrote", assistant: "The assistant and the Studio", help: "Help, reports and appeals",
+};
+
+/** One part of the file: rows of `table` where `col` is the person. `key` names it in the file when one table is read twice. */
+export type Part = { table: string; col: string; key?: string; group: Group; says: string; omit?: string[] };
+
+export const EXPORTED: Part[] = [
+  { table: "persons", col: "id", group: "you", says: "Your account: name, email, timezone, currency and date format" },
+  { table: "social_cards", col: "person_id", group: "you", says: "Your social card and who sees each item" },
+  { table: "social_links", col: "person_id", group: "you", says: "The links you added to your profile" },
+  { table: "consents", col: "person_id", group: "you", says: "What you said yes or no to, and when" },
+  { table: "terms_acceptances", col: "person_id", group: "you", says: "Each version of the terms you accepted" },
+  { table: "notification_prefs", col: "person_id", group: "you", says: "How you want each kind of notice" },
+  { table: "notifications", col: "person_id", group: "you", says: "Every notice sent to you" },
+  { table: "memberships", col: "person_id", group: "you", says: "The companies you are or were on, and your role" },
+  { table: "invite_uses", col: "person_id", group: "you", says: "The invite links you joined by" },
+  { table: "saved_jobs", col: "person_id", group: "you", says: "Jobs you saved" },
+  { table: "saved_searches", col: "person_id", group: "you", says: "Searches you saved" },
+  { table: "price_alerts", col: "person_id", group: "you", says: "Price alerts you set" },
+  { table: "price_views", col: "person_id", group: "you", says: "Prices you looked up" },
+  { table: "files", col: "owner_person_id", group: "you", says: "The files you uploaded (listed; each downloads where it is shown)" },
+  { table: "data_exports", col: "person_id", group: "you", says: "Your earlier exports" },
+  { table: "deletion_requests", col: "person_id", group: "you", says: "Any request to close the account" },
+  { table: "sessions", col: "person_id", group: "signing", says: "Where and when you were signed in, with the country" },
+  { table: "login_links", col: "person_id", group: "signing", says: "The Google, Microsoft or LinkedIn logins connected, and when each was last used" },
+  { table: "email_reverts", col: "person_id", group: "signing", says: "Changes of your email address" },
+  { table: "identity_checks", col: "person_id", group: "signing", says: "Your identity and company checks and their outcome" },
+  { table: "events", col: "actor_person_id", group: "work", says: "Everything you did on Pantara, in order" },
+  { table: "counter_offers", col: "by_person_id", group: "work", says: "Offers and counter-offers you made" },
+  { table: "confirmations", col: "by_person_id", group: "work", says: "Work you confirmed as done" },
+  { table: "criterion_ticks", col: "by_person_id", group: "work", says: "Criteria you ticked" },
+  { table: "job_questions", col: "asked_by_person_id", group: "work", says: "Questions you asked on jobs" },
+  { table: "job_questions", col: "answered_by_person_id", key: "job_questions_answered", group: "work", says: "Questions you answered" },
+  { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },
+  { table: "vouches", col: "offered_by_person_id", group: "work", says: "Vouches you offered" },
+  { table: "vouches", col: "confirmed_by_person_id", key: "vouches_confirmed", group: "work", says: "Vouches you confirmed" },
+  { table: "licences", col: "confirmed_by_person_id", group: "work", says: "Licences you confirmed for another company" },
+  { table: "messages", col: "person_id", group: "talk", says: "Messages you sent" },
+  { table: "posts", col: "person_id", group: "talk", says: "Posts you wrote" },
+  { table: "post_edits", col: "by_person_id", group: "talk", says: "Earlier versions of posts you edited" },
+  { table: "assistant_threads", col: "person_id", group: "assistant", says: "Your conversations with the assistant" },
+  { table: "studio_plans", col: "person_id", group: "assistant", says: "Plans you made in the Studio" },
+  { table: "engine_calls", col: "person_id", group: "assistant", says: "Each time an AI model worked for you: which one, its size and cost (not your words again)" },
+  { table: "support_tickets", col: "person_id", group: "help", says: "What you asked support" },
+  { table: "reports", col: "by_person_id", group: "help", says: "Reports you made" },
+  { table: "appeals", col: "by_person_id", group: "help", says: "Appeals you made" },
+  { table: "faults", col: "person_id", group: "help", says: "Errors you ran into, and when", omit: ["stack"] },
+];
+
+/** In the schema and naming a person, and not in the file, each for a reason the page says. */
+export const NOT_EXPORTED: Record<string, string> = {
+  "password_history.person_id": "Your old passwords, kept only as one-way hashes so you cannot reuse them; no use to anyone",
+  "recovery_codes.person_id": "Your second-factor recovery codes, kept only as hashes",
+  "email_codes.person_id": "One-time sign-in codes, kept only as hashes and only for minutes",
+  "admin_actions.actor_person_id": "What Pantara staff did as staff, kept for audit",
+  "reports.owner_person_id": "The member of Pantara staff who handled a report",
+  "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
+};
+
+/** Never in the file, whatever table they are in: secrets that would let someone in. */
+export const SECRET_COLUMNS = ["password_hash", "totp_secret_enc", "token_hash", "code_hash"];
+
+export const partKey = (p: Part) => p.key ?? p.table;

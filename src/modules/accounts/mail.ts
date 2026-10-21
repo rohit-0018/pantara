@@ -2,6 +2,7 @@
 import { registerTemplate } from "@/core/ports/mailer";
 import { env } from "@/core/env";
 import { quoteForMail } from "@/core/text";
+import { EXPORT_DAYS } from "./export-contents";
 
 const base = () => env().APP_URL;
 // mails sent outside the notification path say why they came too (26 N-1)
@@ -91,7 +92,7 @@ registerTemplate("notification", (d) => {
 
 registerTemplate("export-ready", (d) => ({
   subject: "Your Pantara export is ready",
-  text: `Everything Pantara holds about you is in one file: ${base()}${d.href}\n\nThe link works for 7 days.`,
+  text: `Everything Pantara holds about you is in one file: ${base()}${d.href}\n\nThe link works for ${EXPORT_DAYS} days, and only when you are signed in.`,
 }));
 
 registerTemplate("deletion-scheduled", (d) => ({
