@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Money, stateHue, JOURNEY } from "@/ui/proto";
-import { fieldCatalogue } from "@/modules/public/queries";
+import { fieldCatalogue, jobTypesByField } from "@/modules/public/queries";
 import { pulse, FIGURES_SOURCE } from "@/modules/jobs/queries";
 import { viewer } from "@/core/session";
 
 export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+const count = (n: number) => WORDS[n] ?? String(n);
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
 export default async function Welcome() {
   const actor = await viewer();
-  const [fields, p] = await Promise.all([fieldCatalogue(), pulse(actor)]);
+  const [fields, types, p] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor)]);
   const paid = p.settled[0];
   // figures only where the record has one; an empty platform says so once instead of printing noughts
   const facts = [
@@ -39,18 +43,27 @@ export default async function Welcome() {
 
       <section className="grid gap-4" aria-labelledby="fields">
         <div className="flex items-end justify-between gap-4 flex-wrap px-1">
-          <h2 id="fields" className="font-display font-[800] text-[28px] md:text-[36px] tracking-[-0.035em] leading-[0.95]">Twelve fields.<br />Open one.</h2>
-          <p className="text-[13px] text-ink-2 max-w-[40ch]">Every colour in Pantara is a field. Each tile opens its part of the market.</p>
+          <h2 id="fields" className="font-display font-[800] text-[28px] md:text-[36px] tracking-[-0.035em] leading-[0.95]">{cap(count(fields.length))} fields.<br />Open one.</h2>
+          {/* what a field is (client call 2026-10-19, item 2: "are these the brick types?"): a family of work, made of the kinds of job posted in it */}
+          <p className="text-[13px] text-ink-2 max-w-[46ch]">A field is a family of work, and every colour in Pantara is one. Each is made of the kinds of job you can post in it, the bricks a bigger piece of work is cut into. A tile opens its part of the market.</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5" role="group" aria-label="Fields">
-          {fields.map((f) => { const n = p.byField[f.id] ?? 0; return (
-            <Link key={f.id} href={`/market?field=${f.id}`} className="rounded-[20px] p-4 grid gap-1 content-start min-h-[112px] hover:opacity-95" style={{ background: f.hue_room, color: f.hue_deep, boxShadow: `inset 4px 0 0 ${f.hue_solid}` }}>
+          {fields.map((f) => {
+            const n = p.byField[f.id] ?? 0; const kinds = types[f.id] ?? [];
+            const body = (<>
               <span className="font-mono text-[11px] font-bold">{f.id}</span>
               <span className="font-display font-[800] text-[17px] tracking-[-0.02em] leading-[1.1]">{f.name}</span>
               {f.gloss && <span className="text-[12px] leading-[1.35]">{f.gloss}</span>}
-              <span className="text-[12px] font-semibold mt-auto pt-1">{n > 0 ? `${n} open now` : "nothing open yet"}</span>
-            </Link>
-          ); })}
+              {kinds.length > 0 && <span className="text-[12px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(", ")}{kinds.length > 2 ? "…" : ""}</span>}
+              <span className="text-[12px] font-semibold mt-auto pt-1">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open now` : "nothing open yet"}</span>
+            </>);
+            const look = { background: f.hue_room, color: f.hue_deep, boxShadow: `inset 4px 0 0 ${f.hue_solid}` };
+            const cls = "rounded-[20px] p-4 grid gap-1 content-start min-h-[112px]";
+            // a field not open yet has no market to open: it is shown, and said, but is not a link
+            return f.open
+              ? <Link key={f.id} href={`/market?field=${f.id}`} className={`${cls} hover:opacity-95`} style={look}>{body}</Link>
+              : <div key={f.id} className={`${cls} border border-dashed`} style={{ ...look, borderColor: f.hue_deep }}>{body}</div>;
+          })}
         </div>
       </section>
 

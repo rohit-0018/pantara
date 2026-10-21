@@ -10,6 +10,14 @@ export async function fieldCatalogue() {
   return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep", "open"]).orderBy("position").execute(); // open: a form can mark a field not open for posting yet (24 T-6)
 }
 
+/** The kinds of job that can be posted in each field, in order: what a field is made of (client call 2026-10-19, item 2). */
+export async function jobTypesByField(): Promise<Record<string, string[]>> {
+  const rows = await db().selectFrom("job_types").select(["field_id", "name"]).where("active", "=", true).orderBy("field_id").orderBy("position").execute();
+  const out: Record<string, string[]> = {};
+  for (const r of rows) (out[r.field_id] ??= []).push(r.name);
+  return out;
+}
+
 /** Public companies: listed, active, never demo unless asked. */
 export async function directory(opts: { q?: string; field?: string; demo?: boolean; limit?: number } = {}, viewer: Actor | null = null) {
   let q = db().selectFrom("companies as c")
