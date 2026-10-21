@@ -11,6 +11,7 @@ import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
+import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { onboardedAt } from "@/modules/accounts/queries";
 import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
@@ -21,18 +22,7 @@ const hueOf = (r: { hue_solid: string; hue_room: string; hue_deep: string }): Hu
 const RECORD_HUE: Hue = { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" };
 
 /** Every place a member can open, grouped by what they came to do; the line under each is the screen's own guide. */
-const PLACES: { group: string; paths: string[] }[] = [
-  { group: "Find work", paths: ["/market", "/market/saved", "/directory", "/search"] },
-  { group: "Do the work", paths: ["/work", "/jobs/new", "/studio", "/projects"] },
-  { group: "Get paid", paths: ["/money", "/premium"] },
-  { group: "Talk to people", paths: ["/inbox", "/wire", "/notifications"] },
-  { group: "Know the market", paths: ["/prices", "/race", "/network", "/seo", "/assistant"] },
-  { group: "Belong somewhere", paths: ["/societies", "/record"] },
-  { group: "Run your account", paths: ["/settings", "/help", "/promises"] },
-];
-const PLACE_HUE = ["var(--color-d-pr)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-sc)", "var(--color-d-in)", "var(--color-d-gr)", "var(--color-d-cm)"];
-// each place's name in its group's colour, as the prototype sets them; the deep shade, so it reads on paper
-const PLACE_INK = PLACE_HUE.map((h) => h.replace(")", "-deep)"));
+
 
 /** The prototype's headline: each word rises twelve pixels into place, in CSS, so the served page is already the whole sentence (.rise). */
 function Rise({ text, from }: { text: string; from: string }) {

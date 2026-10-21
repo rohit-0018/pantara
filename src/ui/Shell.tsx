@@ -1,5 +1,6 @@
 // The frame: a rail with five places and one door, or a thin bar when signed out (design/11 §Navigation).
 import Link from "next/link";
+import { Mark } from "./Mark";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
 import { AskHere } from "./AskHere";
@@ -39,12 +40,13 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
     return (
       <div className="min-h-full">
         <header className="flex items-center justify-between px-5 h-14">
-          <Link href="/welcome" className="font-display text-[20px] tracking-[-0.03em] text-ink">Pantara</Link>
-          <nav className="flex items-center gap-4 text-[13px]">
+          <Link href="/welcome" className="flex items-center gap-2.5 text-[15px] font-bold tracking-[-0.02em] text-ink"><Mark size={26} />Pantara</Link>
+          <nav className="flex items-center gap-3 sm:gap-4 text-[13px] whitespace-nowrap">
             <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
-            <Link href="/directory" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Companies</Link>
+            <Link href="/directory" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Companies</Link>
+            <Link href="/promises" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">How it holds</Link>
             <Link href="/enter" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Sign in</Link>
-            <Link href="/join" className="rounded-full bg-brand text-ink px-4 py-1.5 font-semibold">Join</Link>
+            <Link href="/join" className="inline-flex items-center h-10 rounded-full bg-ink text-paper px-5 font-semibold">Join</Link>
           </nav>
         </header>
         <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><LastSaid />{children}</main>
@@ -61,7 +63,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
     <div className="min-h-full md:pl-[72px]">
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
-        <Link href="/" aria-label="Pantara home" className="w-9 h-9 rounded-[12px] bg-brand-deep text-white grid place-items-center mb-3 font-display">P</Link>
+        <Link href="/" aria-label="Pantara home" className="mark-loop mb-3 rounded-[12px]"><Mark size={36} /></Link>
         <RailNav places={places} badges={badges} />
         <Link href="/search" className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink mt-1">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>

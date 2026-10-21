@@ -5405,3 +5405,22 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 @media (prefers-reduced-motion: reduce) { :root { --motion-ui-gain: 0; --motion-ui-travel-hover: 0px; --motion-ui-scale-press: 1; } }
 @media (max-width: 640px) { :root { --motion-ui-pace: 0.84; } }
+
+/* The rail's mark plays the loop when the pointer arrives (legacy MarkLoop): a slot fills, turns green, clears. CSS only. */
+@keyframes mark-ask { 0%, 45% { fill: #ff4d2e; } 100% { fill: #1f9d63; } }
+@keyframes mark-blink { 0% { opacity: 1; } 40% { opacity: 0.24; } 100% { opacity: 1; } }
+@keyframes mark-fill { 0% { opacity: 0.24; } 50% { opacity: 1; } 100% { opacity: 0.24; } }
+.mark-loop:hover .mark-a { animation: mark-ask 0.9s ease both; }
+.mark-loop:hover .mark-d { animation: mark-blink 0.9s ease both; }
+.mark-loop:hover .mark-b { animation: mark-fill 0.9s ease 0.08s both; }
+.mark-loop:hover .mark-c { animation: mark-fill 0.9s ease 0.16s both; }
+@media (prefers-reduced-motion: reduce) { .mark-loop:hover rect { animation: none; } }
+
+/* Welcome's settled strip (legacy SettledStrip): a row of bars that runs on its own when there are enough to run, and stops under the
+   pointer or the keyboard; a reduced-motion reader gets a row that scrolls by hand. */
+.settled-strip { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.settled-track { display: flex; gap: 10px; width: max-content; }
+.settled-run .settled-track { animation: settled-run 60s linear infinite; }
+.settled-run:hover .settled-track, .settled-run:focus-within .settled-track { animation-play-state: paused; }
+@keyframes settled-run { to { transform: translateX(calc(-50% - 5px)); } }
+@media (prefers-reduced-motion: reduce) { .settled-run .settled-track { animation: none; } }
