@@ -1,13 +1,12 @@
 // A project's head on the dark ground: its code and state, its name and objective, who runs it, what it costs, what is
 // committed and what remains, and the chain of its jobs with the reader's own outlined.
+import { Sums } from "@/ui/Approx";
 import Link from "next/link";
-import { fmt } from "@/core/money";
 import { PRoom, Label, Fig } from "@/ui/proto";
 import { stateWord } from "@/ui/labels";
 import type { ProjectView } from "../project-queries";
 import { Chain, ChainLegend } from "./chain";
 
-const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
 
 export function ProjectHero({ p }: { p: ProjectView }) {
   const mine = p.jobs.filter((j) => j.mine).length;
@@ -24,9 +23,9 @@ export function ProjectHero({ p }: { p: ProjectView }) {
         <div className="flex gap-2.5 items-center"><Label tone="var(--color-oink-2)">Run by</Label><Link className="text-[13px] font-semibold underline text-oink" href={`/record/${p.company_handle}`}>{p.company_name}</Link></div>
       </div>
       <div className="grid sm:grid-cols-3 gap-6">
-        <Fig value={sums(p.totals.cost)} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}{p.unseen > 0 && ` you can see (${p.unseen} not visible to you)`}</span>} />
-        <Fig value={sums(p.totals.committed)} label="Of it, committed (taken or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
-        <Fig value={sums(p.totals.remaining)} label="Of it, still to be confirmed" sub={<span className="text-oink-2">committed jobs count here until both sides tick them</span>} size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={<Sums by={p.totals.cost} />} label="Total cost" size={26} className="[&>span:first-child]:whitespace-normal" sub={<span className="text-oink-2">from {p.jobs.length} job{p.jobs.length === 1 ? "" : "s"}{p.unseen > 0 && ` you can see (${p.unseen} not visible to you)`}</span>} />
+        <Fig value={<Sums by={p.totals.committed} />} label="Of it, committed (taken or further)" size={26} className="[&>span:first-child]:whitespace-normal" />
+        <Fig value={<Sums by={p.totals.remaining} />} label="Of it, still to be confirmed" sub={<span className="text-oink-2">committed jobs count here until both sides tick them</span>} size={26} className="[&>span:first-child]:whitespace-normal" />
       </div>
       {p.jobs.length > 0 && (
         <div className="grid gap-2.5">

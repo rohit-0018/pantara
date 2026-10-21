@@ -363,6 +363,13 @@ export interface Files {
   storage_key: string;
 }
 
+export interface FxRates {
+  currency: string;
+  day: Timestamp;
+  fetched_at: Generated<Timestamp>;
+  per_eur: Numeric;
+}
+
 export interface HandleHistory {
   changed_at: Generated<Timestamp>;
   company_id: string;
@@ -1271,6 +1278,7 @@ export interface DB {
   faults: Faults;
   fields: Fields;
   files: Files;
+  fx_rates: FxRates;
   hand_ons: HandOns;
   handle_history: HandleHistory;
   holds: Holds;

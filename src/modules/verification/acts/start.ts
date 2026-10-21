@@ -26,7 +26,7 @@ export const startCheck = defineAct({
     let q = tx.selectFrom("identity_checks").select(["id", "state", "checked_at"]).where("kind", "=", input.kind).where("state", "in", ["started", "passed"]);
     q = onCompany ? q.where("company_id", "=", companyId) : q.where("person_id", "=", personId);
     const open = await q.executeTakeFirst();
-    if (open?.state === "passed") throw new Refused(`${KIND_LABEL[input.kind]} already passed on ${fmtDate(open.checked_at)}.`, "already-passed");
+    if (open?.state === "passed") throw new Refused(`${KIND_LABEL[input.kind]} already passed on ${fmtDate(open.checked_at, actor.settings)}.`, "already-passed");
     if (open) throw new Refused(`${KIND_LABEL[input.kind]} is already under review.`, "already-started");
 
     const provider = identityProvider();

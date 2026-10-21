@@ -2,6 +2,7 @@
 // Post a job as four steps a person thinks in (what you need → what done means → price and deadline → who sees it and how it is
 // paid) with the card it becomes drawn live beside them. Inputs stay plain form fields with their old names; the card is read
 // from the form itself on every change, so nothing here holds a second copy of the job.
+import { Amount } from "@/ui/Approx";
 import { useCallback, useRef, useState } from "react";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { Field, Input, Textarea, Select } from "@/ui/prim";
@@ -108,7 +109,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
           <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap">
             {!t ? <span>Pick a field in step 1 and what that work settled at here shows up.</span>
               : t.row?.p50 ? <>
-                <span><b className="text-ink">{t.of}</b> settles at <b className="text-ink">{fmt(t.row.p50, unit)}</b> here; the middle half ran {fmt(t.row.p25!, unit)} to {fmt(t.row.p75!, unit)}, from {t.row.n} jobs.</span>
+                <span><b className="text-ink">{t.of}</b> settles at <b className="text-ink"><Amount minor={t.row.p50} currency={unit} /></b> here; the middle half ran {fmt(t.row.p25!, unit)} to {fmt(t.row.p75!, unit)}, from {t.row.n} jobs.</span>
                 <button type="button" onClick={() => choose(toDecimalString(t.row!.p50!))} className="rounded-full bg-surface px-3.5 h-8 text-[13px] font-semibold text-ink hover:bg-line">Use {fmt(t.row.p50, unit)}</button>
               </> : <span>Too few settled {t.of} jobs in {unit} to suggest a price ({t.row?.n ?? 0} so far). Price it as you would quote it.</span>}
           </div>

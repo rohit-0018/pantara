@@ -1,6 +1,7 @@
 "use client";
 // Which rows go out: each one ticked by default with its title and price, rows already posted shown and left out, and the sum
 // of what is ticked said back as it changes.
+import { Amount } from "@/ui/Approx";
 import { useState } from "react";
 import { fmt } from "@/core/money";
 
@@ -32,7 +33,7 @@ export function PickRows({ rows }: { rows: Pick[] }) {
               <input type="checkbox" name="seqs" value={r.seq} checked={on.has(r.seq)} disabled={r.posted} onChange={() => flip(r.seq)} className="accent-brand w-4 h-4 shrink-0" />
               <span className="font-mono text-[11.5px] text-ink-3 w-6 shrink-0">#{r.seq}</span>
               <span className="min-w-0 flex-1 break-words">{r.title}</span>
-              <span className="text-[12.5px] font-semibold shrink-0 tabular-nums">{r.posted ? "posted" : r.price ? fmt(r.price, r.currency) : "no price"}</span>
+              <span className="text-[12.5px] font-semibold shrink-0 tabular-nums">{r.posted ? "posted" : r.price ? <Amount minor={r.price} currency={r.currency} /> : "no price"}</span>
             </label>
           </li>
         ))}

@@ -1,4 +1,5 @@
 // The assistant's tools are read-only queries scoped to the asking company; the company is injected here, never chosen by a model (design/09 §claude).
+import { aboutIn } from "@/core/fx";
 import { saveDraft } from "@/modules/jobs/acts/post";
 import { db } from "@/core/db/client";
 import { likeTerm } from "@/core/text";
@@ -218,7 +219,7 @@ export const TOOLS: Tool[] = [
       const f = await fieldByName(String(i.field ?? "")); if (!f) return { rows: 0, thin: true, sources: [], text: `No field called "${i.field}".` };
       const t = await typicalPrice(f.id, null, "GBP", actor); // the figure counts only real jobs the asker may see (24 E-6, E-16)
       const sources = await db().selectFrom("jobs").select(["id", "code"]).where("code", "in", t.sample.length ? t.sample : ["-"]).execute();
-      return { rows: t.n, thin: t.thin, sources: sources.map((s) => ({ table: "jobs", id: s.id, label: s.code, href: `/jobs/${s.code}` })), text: t.thin ? `${f.name}: only ${t.n} settled job${t.n === 1 ? "" : "s"}, too few to state a price.` : `${f.name} settles at a median of ${fmt(t.p50!, t.currency)} (p25 ${fmt(t.p25!, t.currency)}, p75 ${fmt(t.p75!, t.currency)}) from ${t.n} confirmed jobs.` };
+      return { rows: t.n, thin: t.thin, sources: sources.map((s) => ({ table: "jobs", id: s.id, label: s.code, href: `/jobs/${s.code}` })), text: t.thin ? `${f.name}: only ${t.n} settled job${t.n === 1 ? "" : "s"}, too few to state a price.` : `${f.name} settles at a median of ${fmt(t.p50!, t.currency)}${await aboutIn(t.p50!, t.currency, actor.settings?.currency)} (p25 ${fmt(t.p25!, t.currency)}, p75 ${fmt(t.p75!, t.currency)}) from ${t.n} confirmed jobs.` };
     },
   },
   {
@@ -244,8 +245,8 @@ export const TOOLS: Tool[] = [
       const [fa, fb] = await Promise.all([fieldByName(String(i.a)), fieldByName(String(i.b))]);
       if (fa && fb) {
         const [ta, tb] = await Promise.all([typicalPrice(fa.id, null, "GBP", actor), typicalPrice(fb.id, null, "GBP", actor)]);
-        const say = (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)} from ${t.n} settled jobs`;
-        return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${say(fa, ta)}. ${say(fb, tb)}.` };
+        const say = async (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)}${await aboutIn(t.p50!, t.currency, actor.settings?.currency)} from ${t.n} settled jobs`;
+        return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${await say(fa, ta)}. ${await say(fb, tb)}.` };
       }
       // one company found and the other not: say which, from the record, rather than nothing
       if (a.rows + b.rows > 0) return { rows: a.rows + b.rows, thin: false, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };

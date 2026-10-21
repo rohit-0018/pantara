@@ -1,6 +1,7 @@
 // The strips under the hero (legacy/src/app/record/[handle]/page.tsx): who the work was for as one bar per counterparty, the facts
 // in a row of small figures, the owner's two doors (put work up, what you will accept), and the figures that matter. How the score is
 // made lives in Score.tsx.
+import { Approx } from "@/ui/Approx";
 import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { span } from "@/modules/jobs/work-queries";
@@ -102,7 +103,7 @@ export function Figures({ r }: { r: RecordView }) {
   const box = "rounded-[20px] bg-surface p-5 md:p-6";
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <div className={box}>{c ? <Fig value={c.figure} prefix={c.symbol} unit={c.unit} size={34} tone="var(--color-gold-deep)" label="settled to them" sub={s.others ? `plus work in ${s.others} other currenc${s.others === 1 ? "y" : "ies"}` : undefined} /> : <Fig value="0" size={34} tone="var(--color-gold-deep)" label="settled to them" />}</div>
+      <div className={box}>{c ? <Fig value={c.figure} prefix={c.symbol} unit={c.unit} size={34} tone="var(--color-gold-deep)" label="settled to them" money={{ minor: s.lead!.minor, currency: s.lead!.currency }} sub={s.others ? `plus work in ${s.others} other currenc${s.others === 1 ? "y" : "ies"}` : undefined} /> : <Fig value="0" size={34} tone="var(--color-gold-deep)" label="settled to them" />}</div>
       <div className={box}><Fig value={people} size={34} tone="var(--color-verified-deep)" label={people === 1 ? "company accepted their work" : "different companies accepted their work"} /></div>
       <div className={box}><Fig value={r.tallies.accepted} size={34} label="taken on, ever" /></div>
       <div className={box}><Fig value={r.tallies.failed} size={34} tone="var(--color-disputed-deep)" label="handed back after delivery or lost a dispute" /></div>
@@ -123,7 +124,7 @@ export function LatestWork({ r, tz, shown = 3 }: { r: RecordView; tz: Fmt | stri
           return (
             <li key={d.id} className="rounded-[16px] bg-surface px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 items-baseline" style={{ boxShadow: `inset 3px 0 0 ${d.hue_deep}` }}>
               <Link href={`/jobs/${d.code}`} className="font-semibold text-[14px] truncate hover:underline">{d.title}</Link>
-              <span className="font-display font-[800] text-[16px] tracking-[-0.02em] whitespace-nowrap">{m.symbol}{m.figure}{m.unit}</span>
+              <span className="font-display font-[800] text-[16px] tracking-[-0.02em] whitespace-nowrap">{m.symbol}{m.figure}{m.unit}<Approx minor={d.price} currency={d.currency} style={{ fontSize: 12, fontWeight: 500, letterSpacing: 0, color: "var(--color-ink-3)" }} /></span>
               <span className="text-[12.5px] text-ink-2 truncate">for <Link href={`/record/${d.poster_handle}`} className="underline">{d.poster_name}</Link>{d.confirmed_at && <> · {fmtDate(d.confirmed_at, tz)}</>}</span>
               <span className="font-mono text-[11.5px] text-ink-3">{d.code}</span>
             </li>

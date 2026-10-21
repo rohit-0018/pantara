@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Countdown, Lit } from "./proto-client";
+import { Approx } from "./Approx";
 
 export type Hue = { solid: string; room: string; deep: string };
 
@@ -114,13 +115,14 @@ export function H({ children, sub, level = 2, className, right }: { children: Re
 }
 
 /** A figure: the number large, its prefix and unit smaller and quieter, the label under it. */
-export function Fig({ value, label, prefix, unit, size = 32, tone, sub, className }: { value: React.ReactNode; label?: React.ReactNode; prefix?: string; unit?: string; size?: number; tone?: string; sub?: React.ReactNode; className?: string }) {
+export function Fig({ value, label, prefix, unit, size = 32, tone, sub, className, money }: { value: React.ReactNode; label?: React.ReactNode; prefix?: string; unit?: string; size?: number; tone?: string; sub?: React.ReactNode; className?: string; /** the figure as money: said about in the member's currency beneath, when that is another */ money?: { minor: bigint | number | string; currency: string } }) {
   return (
     <div className={clsx("grid gap-0.5 min-w-0", className)}>
       <span className="font-display font-[800] tracking-[-0.03em] leading-none whitespace-nowrap" style={{ fontSize: size, color: tone }}>
         {prefix && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))" }}>{prefix}</span>}{value}{unit && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))", marginLeft: 1 }}>{unit}</span>}
       </span>
       {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
+      {money && <Approx minor={money.minor} currency={money.currency} style={{ fontSize: 12.5, fontWeight: 600, color: "var(--room-ink-2, var(--color-ink-2))" }} />}
       {sub && <span className="text-[11.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{sub}</span>}
     </div>
   );
@@ -131,6 +133,8 @@ export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, 
   const m = compact(minor, currency, exact);
   return <span className={clsx("whitespace-nowrap tracking-[-0.03em]", className)} style={{ fontSize: size, fontWeight: weight, color: tone }}>
     <span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.unit}</span>
+    {/* about what it is in the member's currency, when that is another one (Settings, "Currency") */}
+    <Approx minor={minor} currency={currency} style={{ fontSize: Math.max(11, Math.round(size * (size > 24 ? 0.36 : 0.8))), fontWeight: 500, letterSpacing: 0, color: "var(--room-ink-3, var(--color-ink-3))" }} />
   </span>;
 }
 

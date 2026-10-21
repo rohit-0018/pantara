@@ -1,4 +1,5 @@
 import { JumpLink } from "@/ui/JumpLink";
+import { Amount } from "@/ui/Approx";
 import type { Metadata } from "next";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
@@ -459,7 +460,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <Money minor={c.price} currency={c.currency} size={14} />
               </Link>
             ))}
-            <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : `typical price for ${job.field_name}: ${fmt(typical.p50!, typical.currency)}, from ${typical.n} settled jobs`}</p>
+            <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : <>typical price for {job.field_name}: <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled jobs</>}</p>
           </Card>
         </div>
       </div>

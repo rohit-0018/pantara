@@ -41,11 +41,17 @@ const schedules = [
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
+  { name: "fx.refresh", cron: "15 17 * * *", kind: "fx.refresh" }, // the ECB publishes its reference rates about 16:00 CET
   { name: "terms.announce", cron: "*/15 * * * *", kind: "terms.announce" }, // a newly published material version is told to everyone once (26 N-7)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)
   await d.insertInto("schedules").values({ name: s.name, cron: s.cron, kind: s.kind, payload: "{}", last_run_at: new Date() }).onConflict((oc) => oc.column("name").doNothing()).execute();
+}
+// the first rates now, not at the first 17:15: until then no figure says the member's currency
+if (!(await d.selectFrom("fx_rates").select("currency").limit(1).executeTakeFirst()) && !(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "fx.refresh").where("done_at", "is", null).where("failed_at", "is", null).limit(1).executeTakeFirst())) {
+  const { uuidv7 } = await import("../src/core/ids");
+  await d.insertInto("jobs_queue").values({ id: uuidv7(), kind: "fx.refresh", payload: "{}" }).execute();
 }
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();

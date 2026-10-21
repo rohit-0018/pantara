@@ -1,4 +1,5 @@
 import { fmtDate, DEFAULT_FMT } from "@/core/when";
+import { Amount } from "@/ui/Approx";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -64,7 +65,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
         exportHref={`/prices/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][])}`}
         act={actor?.companyId ? (best && best.p50 !== null ? { label: "Price a job from this", href: `/jobs/new?price=${toDecimalString(best.p50)}&field=${best.fieldId}&currency=${best.currency}` /* 27 S-12 */ } : { label: fieldName ? `Post a job in ${fieldName}` : "Post a job", href: sp.field ? `/jobs/new?field=${sp.field}` : "/jobs/new" }) : undefined /* no figure, nothing to carry: the button says so */}
       />
-      <Conditions sp={sp} fields={fields} withData={withData} views={views} member={!!actor?.companyId} gate={gate} currency={sp.currency ?? actor?.settings.currency ?? "GBP"} />
+      <Conditions sp={sp} fields={fields} withData={withData} views={views} member={!!actor?.companyId} gate={gate} currency={currency /* the currency the figures are read in, said as chosen */} />
       {answered.some((a) => a.rows.some((r) => !r.thin)) && (
         <div className="grid gap-1.5 text-[13px]">{answered.filter((a) => a.rows.some((r) => !r.thin)).map(({ v, rows: vr }) => (
           <div key={v.id} className="rounded-[14px] bg-surface px-4 py-2.5 flex gap-x-3 gap-y-1 flex-wrap items-center">
@@ -106,7 +107,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
               <>
                 <Area points={moves.map((m) => Number(m.p50 ?? 0n) / 100)} hue={focus?.solid ?? "var(--color-brand)"} height={80}
                   note={<><span>{fmtDate(moves[0]!.day, tz)}</span><span>{fmtDate(moves[moves.length - 1]!.day, tz)}</span></>} />
-                <ul tabIndex={0} aria-label="Daily snapshots" className="grid gap-0.5 text-[12.5px] text-ink-2 max-h-[180px] overflow-y-auto">{moves.slice().reverse().map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? fmt(m.p50, m.currency) : "—"} · {m.n} {m.n === 1 ? "job" : "jobs"}</li>)}</ul>
+                <ul tabIndex={0} aria-label="Daily snapshots" className="grid gap-0.5 text-[12.5px] text-ink-2 max-h-[180px] overflow-y-auto">{moves.slice().reverse().map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? <Amount minor={m.p50} currency={m.currency} /> : "—"} · {m.n} {m.n === 1 ? "job" : "jobs"}</li>)}</ul>
               </>
             )}
             {actor?.companyId && (
@@ -129,7 +130,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           {alerts.length === 0 ? <p className="rounded-[20px] bg-sunk px-5 py-4 text-[13.5px] text-ink-2">None yet. Choose a field above and set one under its movement.</p> : (
             <ul className="rounded-[20px] bg-surface px-5 grid">{alerts.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 flex-wrap py-3 border-b border-line-2 last:border-0 text-[13.5px]">
-                <span><b>{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} {fmt(a.threshold, a.currency)}{(() => { const now = nowOf(a); return <span className="text-ink-2"> · {now !== null ? `now ${fmt(now, a.currency)}` : "too few settled to say now"}</span>; })()}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span>
+                <span><b>{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} <Amount minor={a.threshold} currency={a.currency} />{(() => { const now = nowOf(a); return <span className="text-ink-2"> · {now !== null ? `now ${fmt(now, a.currency)}` : "too few settled to say now"}</span>; })()}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span>
                 <ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="alertId" value={a.id} /></ActForm>
               </li>
             ))}</ul>

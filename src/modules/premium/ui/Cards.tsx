@@ -1,5 +1,6 @@
 // The plans side by side: the price large, what it gives row by row, your plan marked, and one button each. The next plan up wears
 // the page's one bright button; a pending change shows on its card and holds every other choice until it is paid or withdrawn.
+import { Approx } from "@/ui/Approx";
 import { fmt } from "@/core/money";
 import { ActForm } from "@/ui/ActForm";
 import { subscribeAction } from "@/app/_actions/premium";
@@ -26,7 +27,7 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
               {mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: h.deep, color: h.room }}>Your plan</span>}
               {pending && !mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold bg-sunk text-ink">Waiting for payment</span>}
             </div>
-            <span className="font-display font-[800] tracking-[-0.04em] leading-none text-[44px]">{p.monthly_minor === 0n ? "Free" : fmt(p.monthly_minor, p.currency)}{p.monthly_minor !== 0n && <span className="text-[14px] font-semibold tracking-normal"> a month</span>}</span>
+            <span className="font-display font-[800] tracking-[-0.04em] leading-none text-[44px]">{p.monthly_minor === 0n ? "Free" : fmt(p.monthly_minor, p.currency)}{p.monthly_minor !== 0n && <span className="text-[14px] font-semibold tracking-normal"> a month<Approx minor={p.monthly_minor} currency={p.currency} /></span>}</span>
             <div className="min-h-[44px] grid items-center">
               {mine ? null
                 : canManage && !pendingCode ? <ActForm action={subscribeAction} submit={p.code === "standard" ? "Move to Standard" : `Choose ${p.name}`} tone={p.code === nextUp ? "brand" : i < mineAt ? "quiet" : "line"} className="[&>div]:mt-0" follow={false}><input type="hidden" name="plan" value={p.code} /></ActForm>

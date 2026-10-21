@@ -1,7 +1,7 @@
 // A project as the prototype's block: the dark object on a paper wall, its field's hue down the left edge, the chain of its jobs,
 // and what it carries. A project is not a bigger job, so it is not a bigger card; it is a different ground.
+import { Sums } from "@/ui/Approx";
 import Link from "next/link";
-import { fmt } from "@/core/money";
 import type { Block } from "../project-queries";
 import { Chain } from "./chain";
 
@@ -23,7 +23,7 @@ export function BlockCard({ b }: { b: Block }) {
       </span>
       <span className="pl-2">{b.total ? <Chain segments={b.segments} /> : <span className="text-[12.5px] text-oink-2">{b.unseen ? "No step you can see." : "No jobs in it yet."}</span>}</span>
       <span className="flex items-end justify-between gap-3 pl-2">
-        <span className="grid gap-0.5 min-w-0"><span className="text-[17px] font-bold tracking-[-0.03em] truncate">{cost.length ? cost.map(([c, v]) => fmt(v, c)).join(" · ") : "—"}</span><span className="text-[11.5px] text-oink-2">{b.unseen ? "cost of what you can see" : "total cost"}</span></span>
+        <span className="grid gap-0.5 min-w-0"><span className="text-[17px] font-bold tracking-[-0.03em] truncate"><Sums by={Object.fromEntries(cost)} /></span><span className="text-[11.5px] text-oink-2">{b.unseen ? "cost of what you can see" : "total cost"}</span></span>
         <span className="grid gap-0.5 justify-items-end"><span className="text-[17px] font-bold">{b.total ? `${pct}%` : "—"}</span><span className="text-[11.5px] text-oink-2 whitespace-nowrap">{b.done} of {b.total} closed</span></span>
       </span>
     </Link>

@@ -214,7 +214,7 @@ export const readmit = defineAct({
     await tx.insertInto("society_invites").values({ id: uuidv7(), society_id: s.id, company_id: input.companyId, invited_by: actor.personId, readmit: true }).onConflict((oc) => oc.columns(["society_id", "company_id"]).doUpdateSet({ state: "sent", invited_by: actor.personId, readmit: true, decided_by: null, decided_at: null })).execute();
     await emit({ name: "society.invited", subjectType: "society", subjectId: s.id, data: { companyId: input.companyId, readmit: true } });
     await notifyCompany(tx, input.companyId, { category: "societies", kind: "society.invited", title: `${s.name} lets you back in`, body: "A runner lifted your removal. Join from the room's page and you are in; or decline the invitation.", href: `/societies/${s.slug}`, names: [s.name] });
-    return did(`Invited back; removed on ${fmtDate(seat.removed_at)}. They are a member again once they accept.`, { href: `/societies/${s.slug}` });
+    return did(`Invited back; removed on ${fmtDate(seat.removed_at, actor.settings)}. They are a member again once they accept.`, { href: `/societies/${s.slug}` });
   },
 });
 

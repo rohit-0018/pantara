@@ -35,7 +35,7 @@ function Body({ text }: { text: string }) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: Thread; me: string; tz: Fmt; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
+export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency = "GBP" }: { t: Thread; me: string; tz: Fmt; /** the member's own, the default for a job made from the thread */ currency?: string; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
   // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
   const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim() && !isSystemNote(m.body))?.body ?? ""; // a person's words, never a cut's notice (24 T-8)
   const others = t.members.filter((m) => m.company_id !== me);
@@ -120,7 +120,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {} }: { t: T
               <Field label="Title"><Input name="title" required maxLength={160} /></Field>
               <Field label="Field" hint={fields.some((f) => !f.open) ? "A field marked not open yet cannot be posted in until an operator opens it." : undefined}><Select name="fieldId" defaultValue={fields.find((f) => f.open)?.id}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select></Field>{/* as on Post work: a closed field is refused only after submit otherwise (24 T-6) */}
               <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
-              <Field label="Currency"><Select name="currency" defaultValue="GBP">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+              <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
               <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
               <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>

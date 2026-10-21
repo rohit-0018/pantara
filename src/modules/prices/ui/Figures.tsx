@@ -22,7 +22,7 @@ export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFo
               <span className="font-mono text-[11.5px] text-ink-3 shrink-0">{r.n} settled</span>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              {m ? <Fig size={34} prefix={m.symbol} value={m.figure} unit={m.unit} label="middle (median)" sub={`from ${r.n} settled jobs`} />
+              {m ? <Fig size={34} prefix={m.symbol} value={m.figure} unit={m.unit} label="middle (median)" money={{ minor: r.p50!, currency: r.currency }} sub={`from ${r.n} settled jobs`} />
                 : null}
               <div className="grid gap-0.5 content-start">
                 {r.p25 !== null && r.p75 !== null ? <span className="flex items-baseline gap-1"><Money minor={r.p25} currency={r.currency} size={17} /><span className="text-ink-3">to</span><Money minor={r.p75} currency={r.currency} size={17} /></span> : <span className="font-display font-[800] text-[20px]">—</span>}

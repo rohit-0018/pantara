@@ -2,6 +2,7 @@
 // The prototype's close (legacy TheClose): the newest settled jobs, each replayed as the beats it really was — the holder hands it over,
 // the poster accepts, both marks seal, the money is paid. Every beat is a real column; the hours between the two ticks are the real gap.
 // At rest it is finished, not empty: the served markup is the first close with both ticks landed, so no script and reduced motion show the truth.
+import { Approx } from "@/ui/Approx";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { compact } from "./proto";
@@ -64,7 +65,7 @@ export function TheClose({ rows }: { rows: Close[] }) {
             <span className="cl-gap"><b>{c.hoursToTick}</b><i>{c.hoursToTick === 1 ? "hour between the two ticks" : "hours between the two ticks"}</i></span>
           )}
           <span className="cl-money">
-            <span className="display text-[32px] tracking-[-0.03em]">{m.symbol}{m.figure}<span className="text-[24px]">{m.unit}</span></span>
+            <span className="display text-[32px] tracking-[-0.03em]">{m.symbol}{m.figure}<span className="text-[24px]">{m.unit}</span></span><Approx minor={c.price} currency={c.currency} style={{ fontSize: 13, fontWeight: 600, color: "var(--color-ink-3)" }} />
             {/* paid, or both ticked and the payment still due: Pantara holds no money, so it never says "in escrow" */}
             <i data-paid={c.paid && done("paid") ? "true" : "false"}>
               {c.paid && done("paid") ? <span className="cl-lock"><Check /></span> : null}

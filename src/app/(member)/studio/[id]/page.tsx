@@ -33,7 +33,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const shape = shapeOf(plan.rows);
   return (
     <div className="grid gap-8 pt-2">
-      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} />
+      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} />
       {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
       <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
       {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} />}

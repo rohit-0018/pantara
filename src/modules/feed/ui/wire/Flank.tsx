@@ -1,5 +1,6 @@
 // The Wire's right flank: what is moving in the market (jobs settled lately, in the dark room; the jobs named most on the Wire
 // over three windows), the companies worth following from your fields, and the topics people post under, each one followable.
+import { Approx } from "@/ui/Approx";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { PRoom, Label, Money, FieldMark, StateMark, compact } from "@/ui/proto";
@@ -31,13 +32,13 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
         {lead ? (
           <>
             <Link href={`/jobs/${lead.code}`} className="grid gap-1 hover:underline">
-              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "var(--color-verified-room)" }}>{money(lead.price, lead.currency)} {lead.state === "paid" ? "settled" : "ticked by both"} on <span className="whitespace-nowrap">{lead.code}</span></span>
+              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "var(--color-verified-room)" }}>{money(lead.price, lead.currency)}<Approx minor={lead.price} currency={lead.currency} style={{ fontSize: 14, fontWeight: 600 }} /> {lead.state === "paid" ? "settled" : "ticked by both"} on <span className="whitespace-nowrap">{lead.code}</span></span>
               <span className="text-[13.5px] text-oink">{lead.title}</span>
             </Link>
             {f.settled.length > 1 && (
               <ul className="grid gap-1.5 pt-2" style={{ borderTop: "1px solid var(--color-oline)" }}>
                 {f.settled.slice(1).map((s) => (
-                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-baseline justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono whitespace-nowrap" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}</span></Link></li>
+                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-baseline justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono whitespace-nowrap" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}<Approx minor={s.price} currency={s.currency} style={{ fontWeight: 500, opacity: 0.75 }} /></span></Link></li>
                 ))}
               </ul>
             )}

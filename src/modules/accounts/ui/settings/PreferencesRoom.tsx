@@ -25,7 +25,7 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
   const groups: Group[] = [
     { title: "How things are shown to you", rows: [
       { what: "Timezone", value: me.timezone, href: "/settings#account" },
-      { what: "Currency for what you post", value: me.currency, href: "/settings#account" },
+      { what: "Currency: what you post in, and figures are also said in", value: me.currency, href: "/settings#account" },
       { what: "Date format", value: me.date_format, href: "/settings#account" },
     ] },
     { title: "Who may reach you", rows: [

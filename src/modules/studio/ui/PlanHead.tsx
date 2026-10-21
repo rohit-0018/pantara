@@ -1,5 +1,6 @@
 // One plan's door (legacy/src/app/analyst, legacy/src/app/make "What it comes to"): the sentence large in the dark room, where the
 // cut came from, and what it comes to in four figures. How it was cut, step by step, waits behind one quiet disclosure.
+import { Approx } from "@/ui/Approx";
 import Link from "next/link";
 import { PRoom } from "@/ui/proto";
 import type { Estimate } from "../acts/plan";
@@ -19,7 +20,7 @@ function Fact({ value, label, small }: { value: React.ReactNode; label: React.Re
   );
 }
 
-export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Record<string, FieldHue>; shape: ReturnType<typeof shapeOf>; cost: string }) {
+export function PlanHead({ plan, fields, shape, cost, costBy }: { plan: Plan; fields: Record<string, FieldHue>; shape: ReturnType<typeof shapeOf>; cost: string; /** the total by currency, for the member's own beside it */ costBy?: Record<string, string> }) {
   const used = [...new Set(plan.rows.map((r) => r.fieldId))];
   const priced = plan.rows.filter((r) => plan.estimate.priced?.[r.seq] && !plan.estimate.priced[r.seq]!.thin).length;
   const byField = plan.rows.filter((r) => plan.estimate.priced?.[r.seq] && !plan.estimate.priced[r.seq]!.thin && plan.estimate.priced[r.seq]!.basis === "field").length;
@@ -38,7 +39,7 @@ export function PlanHead({ plan, fields, shape, cost }: { plan: Plan; fields: Re
         <div className="flex gap-1.5 flex-wrap">{used.map((id) => { const f = fields[id]; const h = f?.hue ?? QUIET_HUE; return <span key={id} className="inline-flex items-center gap-1.5 rounded-full h-6 px-2.5 text-[11.5px] font-semibold" style={{ background: h.room, color: h.deep }}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: h.solid }} />{f?.name ?? id}</span>; })}</div>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-5 pt-6" style={{ boxShadow: "inset 0 1px 0 var(--room-line)" }}>
-        <Fact value={cost} label={shape.unpriced.length ? `total of the priced rows; ${shape.unpriced.length} without a price` : "total, from the rows below"} small={cost.length > 12} />
+        <Fact value={<>{cost}{costBy && Object.keys(costBy).length === 1 && <Approx minor={Object.values(costBy)[0]!} currency={Object.keys(costBy)[0]!} />}</>} label={shape.unpriced.length ? `total of the priced rows; ${shape.unpriced.length} without a price` : "total, from the rows below"} small={cost.length > 12} />
         <Fact value={plan.rows.length} label={yourselves ? `jobs; you could do ${yourselves} yourselves` : "jobs"} />
         <Fact value={shape.depth} label={`step${shape.depth === 1 ? "" : "s"} end to end, ${shape.atOnce} at once`} />
         <Fact value={weeks === null ? "—" : <>{weeks}<span className="text-[0.6em]" style={{ color: "var(--room-ink-2)" }}> wk</span></>} label={weeks === null ? "weeks: too few settled jobs to say" : "along the longest chain"} />

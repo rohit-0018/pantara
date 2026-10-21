@@ -35,7 +35,7 @@ export const subscribe = defineAct({
       if (live?.period_end && new Date(live.period_end) > new Date()) {
         if (!live.cancelled_at) await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", live.id).execute();
         await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: live.id, was: current.plan, endsAt: live.period_end } });
-        return did(`Cancelled. You keep ${current.plan.charAt(0).toUpperCase()}${current.plan.slice(1)} until ${fmtDate(live.period_end)}, then you are on Standard; nothing more is charged.`, { href: "/premium" });
+        return did(`Cancelled. You keep ${current.plan.charAt(0).toUpperCase()}${current.plan.slice(1)} until ${fmtDate(live.period_end, actor.settings)}, then you are on Standard; nothing more is charged.`, { href: "/premium" });
       }
       await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute();
       await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "=", "active").execute();
@@ -85,10 +85,10 @@ export const cancel = defineAct({
     // a paid month is kept: the plan runs to the end of the period it was paid for, then premium.expire moves the company to Standard and
     // settles its credits; nothing more is charged (25 T-24: the paid month ended at once, and the credits stayed at the bigger plan's)
     if (s.state === "active" && s.period_end && new Date(s.period_end) > new Date()) {
-      if (s.cancelled_at) throw new Refused(`Already cancelled: ${name} ends on ${fmtDate(s.period_end)}.`, "already-cancelled");
+      if (s.cancelled_at) throw new Refused(`Already cancelled: ${name} ends on ${fmtDate(s.period_end, actor.settings)}.`, "already-cancelled");
       await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", s.id).execute();
       await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: s.id, was: s.plan_code, endsAt: s.period_end } });
-      return did(`Cancelled. You keep ${name} until ${fmtDate(s.period_end)}, the end of the month you paid for; then you are on Standard and nothing more is charged.`, { href: "/premium" });
+      return did(`Cancelled. You keep ${name} until ${fmtDate(s.period_end, actor.settings)}, the end of the month you paid for; then you are on Standard and nothing more is charged.`, { href: "/premium" });
     }
     await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("id", "=", s.id).execute();
     if (s.state === "active" || s.state === "past_due") { await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute(); await settleCreditsToPlan(tx, actor.companyId!, "standard"); }

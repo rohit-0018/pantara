@@ -16,7 +16,7 @@ const DAY = 86400_000;
 function MoneyFig({ m, label }: { m: WorkBoard["owed"]; label: string }) {
   if (!m.lead) return <Fig value="0" label={label} size={30} tone="var(--color-brand-ink)" />;
   const c = compact(m.lead.minor, m.lead.currency, false, true);
-  return <Fig value={c.figure} prefix={c.symbol} unit={c.unit} label={label} size={30} tone="var(--color-brand-ink)" sub={m.others > 0 ? `plus jobs in ${m.others} other currenc${m.others === 1 ? "y" : "ies"}` : undefined} />;
+  return <Fig value={c.figure} prefix={c.symbol} unit={c.unit} label={label} size={30} tone="var(--color-brand-ink)" money={{ minor: m.lead.minor, currency: m.lead.currency }} sub={m.others > 0 ? `plus jobs in ${m.others} other currenc${m.others === 1 ? "y" : "ies"}` : undefined} />;
 }
 
 export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {

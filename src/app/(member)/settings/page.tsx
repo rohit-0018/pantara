@@ -109,7 +109,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Well label="Preferences">
           <ActForm action={A.settingsAction} submit="Save preferences" keep tone="dark" className="grid md:grid-cols-3 gap-4">
             <Field label="Timezone"><Select name="timezone" defaultValue={me.timezone}>{TZ.map((z) => <option key={z}>{z}</option>)}</Select></Field>
-            <Field label="Currency" hint="The default for what you post and plan. Every figure on a screen stays in its job's own currency; nothing is converted."><Select name="currency" defaultValue={me.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+            <Field label="Currency" hint="What you post and plan in, and what every figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency."><Select name="currency" defaultValue={me.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <Field label="Date format"><Select name="dateFormat" defaultValue={me.date_format}>{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           </ActForm>
         </Well>
@@ -261,6 +261,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <ActForm action={A.consentAction} submit="Save" keep tone="quiet">
               <input type="hidden" name="key" value="analytics" />
               <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="allowed" defaultChecked={!!me.consents.analytics} /> Allow non-essential analytics</label>
+            </ActForm>
+            {/* the choice is kept now, so the first product mail ever sent goes only to those who said yes */}
+            <ActForm action={A.consentAction} submit="Save" keep tone="quiet">
+              <input type="hidden" name="key" value="product_mail" />
+              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="allowed" defaultChecked={!!me.consents.product_mail} /> Send me product news by email (rarely; never anything about your work)</label>
             </ActForm>
           </Well>
         </div>

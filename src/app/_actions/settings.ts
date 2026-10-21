@@ -42,7 +42,7 @@ export async function endOthersAction(_: Outcome | null, __: FormData): Promise<
 export async function dismissMovedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissMoved({}); }
 export async function switchCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchCompany({ companyId: str(d, "companyId") }); }
 export async function acceptTermsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return acceptTerms({ termsVersionId: str(d, "termsVersionId") }); }
-export async function consentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setConsent({ key: str(d, "key") as "analytics", allowed: d.get("allowed") === "on" }); }
+export async function consentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setConsent({ key: str(d, "key") as "analytics" | "product_mail", allowed: d.get("allowed") === "on" }); }
 export async function exportAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return requestExport({}); }
 export async function deleteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return requestDeletion({ password: str(d, "password"), confirm: str(d, "confirm") }); }
 export async function cancelDeleteAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return cancelDeletion({}); }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Sums } from "@/ui/Approx";
+import { Amount, Approx } from "@/ui/Approx";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { fmtDate, fmtMonth, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
@@ -56,10 +58,10 @@ export default async function With({ params, searchParams }: { params: Promise<{
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
           <Fig value={p.counts.all} label={p.counts.all === 1 ? `job between ${them}` : `jobs between ${them}`} sub={`${p.counts.done} confirmed${p.counts.handedBack ? `, ${p.counts.handedBack} handed back` : ""}; the network counts only those on the line`} />
           {p.counts.first && <Fig value={`${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}`} size={20} label="first to last" className="[&>span:first-child]:whitespace-normal" />}
-          {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} size={26} label="largest" sub={p.counts.largest.code} />}
+          {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} money={{ minor: p.counts.largest.price, currency: p.counts.largest.currency }} size={26} label="largest" sub={p.counts.largest.code} />}
           <Fig value={p.counts.handedBack} label="handed back" />
         </div>
-        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: {sums(p.counts.totals)}. Concentration: {Math.round(p.concentration.mine * 100)}% of {possessive(p.me.name)} confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of {you ? "theirs is with you" : `${possessive(p.other.name)} is with ${p.me.name}`}.{warn && <b> {warn}</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
+        <p className="text-[13.5px] leading-[1.5]">Confirmed volume: <Sums by={p.counts.totals} />. Concentration: {Math.round(p.concentration.mine * 100)}% of {possessive(p.me.name)} confirmed volume is with {p.other.name}; {Math.round(p.concentration.theirs * 100)}% of {you ? "theirs is with you" : `${possessive(p.other.name)} is with ${p.me.name}`}.{warn && <b> {warn}</b>}{p.vouch && <> · Vouch: {p.vouch === "solid" ? "superseded by real work (solid line)" : "confirmed (dotted line)"}</>}</p>
         {you && (
           <div className="flex gap-2 flex-wrap items-start">
             <ButtonLink href={`/jobs/new?invite=${p.other.id}`}>Post a job to them</ButtonLink>
@@ -97,7 +99,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
                 <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link>
                 <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
               </div>
-              <span className="font-display font-[800] text-[17px] tracking-[-0.02em] whitespace-nowrap">{fmt(j.price, j.currency)}</span>
+              <span className="font-display font-[800] text-[17px] tracking-[-0.02em] whitespace-nowrap"><Amount minor={j.price} currency={j.currency} /></span>
             </li>
           ))}</ul>
         </section>

@@ -1,6 +1,7 @@
 // The Prices door (prototype legacy/src/app/consensus · Doorway, dark): one big figure first, the median of the field with the most
 // settled work in this view, or, while no field has three settled jobs, how many have settled and that it is too few to say, said
 // once here and nowhere else. Then the one act (carry the figure into a job) and the export.
+import { Approx } from "@/ui/Approx";
 import { PRoom, Label, compact } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 
@@ -21,7 +22,7 @@ export function Door({ lead, settled, period, currency, open, figured, fields, e
         <div className="grid gap-1 md:justify-items-end md:text-right">
           {m && lead ? (
             <>
-              <span className="font-display font-[800] leading-[0.85] tracking-[-0.05em] text-[64px] md:text-[96px] whitespace-nowrap"><span className="text-[0.5em]">{m.symbol}</span>{m.figure}<span className="text-[0.5em]">{m.unit}</span></span>
+              <span className="font-display font-[800] leading-[0.85] tracking-[-0.05em] text-[64px] md:text-[96px] whitespace-nowrap"><span className="text-[0.5em]">{m.symbol}</span>{m.figure}<span className="text-[0.5em]">{m.unit}</span></span><Approx minor={lead!.p50} currency={lead!.currency} style={{ fontSize: 15, fontWeight: 600, color: "var(--room-ink-2, var(--color-ink-2))" }} />
               <span className="text-[14px]">median for <b>{lead.fieldName}</b>, from {lead.n} settled jobs</span>
             </>
           ) : (

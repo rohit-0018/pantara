@@ -15,7 +15,7 @@ export const recordResult = defineAct({
     may(actor, "operator", null);
     const row = await tx.selectFrom("identity_checks").selectAll().where("id", "=", input.checkId).forUpdate().executeTakeFirst();
     if (!row) throw new Refused("No such check.", "not-found");
-    if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${fmtDate(row.checked_at)} by ${row.checked_by}.`, "already-decided");
+    if (row.state !== "started") throw new Refused(`That check was already ${row.state} on ${fmtDate(row.checked_at, actor.settings)} by ${row.checked_by}.`, "already-decided");
     const now = new Date();
     await tx.updateTable("identity_checks").set({ state: input.result, checked_by: actor.personId, checked_at: now, notes: input.notes || row.notes }).where("id", "=", row.id).execute();
     // the operator's own remarks stay in the audit trail; only the reason written for the member is kept on the check (26 N-11)
