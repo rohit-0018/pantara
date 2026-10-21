@@ -69,7 +69,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       {answered.some((a) => a.rows.some((r) => !r.thin)) && (
         <div className="grid gap-1.5 text-[13px]">{answered.filter((a) => a.rows.some((r) => !r.thin)).map(({ v, rows: vr }) => (
           <div key={v.id} className="rounded-[14px] bg-surface px-4 py-2.5 flex gap-x-3 gap-y-1 flex-wrap items-center">
-            <Link className="font-semibold underline" href={`/prices?view=${v.id}`}>{v.name}</Link>
+            <Link className="font-semibold underline" href={`/prices?view=${v.id}`} scroll={false}>{v.name}</Link>
             {vr.filter((r) => !r.thin).map((r) => <span key={r.fieldId} className="text-ink-2">{r.fieldName}: <Money minor={r.p50!} currency={r.currency} size={13} /> median of {r.n}</span>)}
           </div>
         ))}</div>

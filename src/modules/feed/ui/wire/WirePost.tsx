@@ -10,8 +10,10 @@ import { Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
-import type { FeedPost } from "../PostCard";
+import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
+
+export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
 export const WIRE_HUE = { solid: "var(--color-d-sc)", room: "var(--color-d-sc-room)", deep: "var(--color-d-sc-deep)" };
 
@@ -94,8 +96,8 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
         {(fieldHue || p.topic || p.edited_at) && (
           <div className="flex gap-1.5 flex-wrap">
-            {fieldHue && p.field_id && <Chip href={`/wire?field=${p.field_id}`} hue={{ solid: fieldHue.deep, ...fieldHue }} className="min-h-7 px-3 text-[12px]">{p.field_name}</Chip>}
-            {p.topic && <Chip href={`/wire?topic=${p.topic}`} className="min-h-7 px-3 text-[12px]">#{p.topic}</Chip>}
+            {fieldHue && p.field_id && <Chip href={`/wire?field=${p.field_id}`} scroll={full ? undefined : false} hue={{ solid: fieldHue.deep, ...fieldHue }} className="min-h-7 px-3 text-[12px]">{p.field_name}</Chip>}
+            {p.topic && <Chip href={`/wire?topic=${p.topic}`} scroll={full ? undefined : false} className="min-h-7 px-3 text-[12px]">#{p.topic}</Chip>}
             {p.edited_at && <Chip className="min-h-7 px-3 text-[12px]">edited</Chip>}
           </div>
         )}

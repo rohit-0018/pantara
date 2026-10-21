@@ -1,8 +1,9 @@
 // The filter bar (prototype · FilterBar + LensTabs): words in one box; lenses, states and how it pays as chips that apply the moment
 // they are tapped; what is on shown as chips that take themselves off; price, deadline, society and order in one "More filters".
 // Every chip is a real URL, so the bar works with no script; only the words and the price range need a form.
-import Link from "next/link";
+
 import Form from "next/form";
+import Link from "next/link";
 import { Input } from "@/ui/prim";
 import { Chip, StateMark, cx } from "@/ui/proto";
 import { cryptoOn, currenciesOn } from "@/core/rail-words";

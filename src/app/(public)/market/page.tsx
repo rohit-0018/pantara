@@ -96,7 +96,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         {shown === 0 ? (
           <EmptyState title={filtered ? "Nothing matches" : "No open jobs"}
             what={filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
-            next={filtered ? { label: "Clear the filters", href: "/market" } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
+            next={filtered ? { label: "Clear the filters", href: "/market", scroll: false } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
         ) : (
           <MarketWall rows={page.rows} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} />
         )}

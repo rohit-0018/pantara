@@ -1,5 +1,6 @@
 import { fmtDate } from "@/core/when";
 import { NeedsCompany } from "@/ui/NeedsCompany";
+import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -82,20 +83,20 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         </div>
         <details className="text-[13px]" open={!!(sp.from || sp.to || sp.min)}>
           <summary className="cursor-pointer font-semibold w-fit py-1">More filters{(sp.from || sp.to || sp.min) && " · on"}</summary>
-          <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
+          <Form action="/network" scroll={false} className="mt-2 flex gap-2 flex-wrap items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}
             <Field label="From"><Input name="from" type="date" defaultValue={sp.from ?? ""} className="w-[170px]" /></Field>
             <Field label="To"><Input name="to" type="date" defaultValue={sp.to ?? ""} className="w-[170px]" /></Field>
             <Field label="Smallest job"><Input name="min" defaultValue={sp.min ?? ""} placeholder="e.g. 500" inputMode="decimal" className="w-[140px]" /></Field>
             <button className="rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold hover:bg-sunk" type="submit">Apply</button>
-          </form>
+          </Form>
         </details>
-        {filtered && <Link href="/network" className="underline text-[12.5px] w-fit">Clear filters</Link>}
+        {filtered && <Link href="/network" scroll={false} className="underline text-[12.5px] w-fit">Clear filters</Link>}
       </div>}
 
       {edges.length === 0 ? (filtered
         // under a filter an empty map says so, not that the member has no network at all (25 T-14)
-        ? <EmptyState title={sp.field && hue[sp.field] ? `No lines in ${hue[sp.field]!.name}` : "No lines match the filter"} what={`None of your jobs${sp.field && hue[sp.field] ? ` in ${hue[sp.field]!.name}` : ""}${sp.from || sp.to || sp.min ? " inside these dates and amounts" : ""} drew a line. Your other lines are still there.`} next={{ label: "Show every line", href: "/network" }} />
+        ? <EmptyState title={sp.field && hue[sp.field] ? `No lines in ${hue[sp.field]!.name}` : "No lines match the filter"} what={`None of your jobs${sp.field && hue[sp.field] ? ` in ${hue[sp.field]!.name}` : ""}${sp.from || sp.to || sp.min ? " inside these dates and amounts" : ""} drew a line. Your other lines are still there.`} next={{ label: "Show every line", href: "/network", scroll: false }} />
         : <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} />) : (
         <>
           <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines}
@@ -140,7 +141,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       <section className="grid gap-3.5 md:grid-cols-2 items-start">
         <div id="path" className={`${panel} scroll-mt-20`}>
           <Label>Shortest path</Label>
-          <form method="get" className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="To the company with the handle"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></form>
+          <Form action="/network" scroll={false} className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="To the company with the handle"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></Form>
           {sp.path && (path ? (
             <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
               {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}{c.handle ? <Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link> : <span className="rounded-full px-3 h-8 inline-flex items-center text-ink-3" style={{ background: "var(--color-sunk)" }}>{c.name}</span>/* not in the directory: not named (24 E-17) */}</li>)}

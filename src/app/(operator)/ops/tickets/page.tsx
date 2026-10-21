@@ -22,7 +22,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
     <Room>
       <Display>Support tickets</Display>
       <Lead className="mt-2">One queue behind the support address. Every answer is mailed to the person and kept as an event.</Lead>
-      <nav className="mt-3 flex gap-2 text-[12.5px]">{["open", "answered", "closed", "all"].map((s) => <Link key={s} href={`/ops/tickets?state=${s}`} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{s}</Link>)}</nav>
+      <nav className="mt-3 flex gap-2 text-[12.5px]">{["open", "answered", "closed", "all"].map((s) => <Link key={s} href={`/ops/tickets?state=${s}`} scroll={false} className={`rounded-full px-3 py-1 ${(sp.state ?? "open") === s ? "bg-line" : "bg-sunk"}`}>{s}</Link>)}</nav>
       {rows.length === 0 ? <div className="mt-5"><EmptyState title="Queue empty" what="Tickets arrive from /help, with the fault code attached when there is one." /></div> : (
         <div className="grid gap-2 mt-5">
           {rows.map((t) => (

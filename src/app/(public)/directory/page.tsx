@@ -1,6 +1,6 @@
 import { DEFAULT_FMT } from "@/core/when";
-import Link from "next/link";
 import Form from "next/form";
+import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { companiesPage, shortlistOf } from "@/modules/directory/queries";
@@ -92,7 +92,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <Link href={href("demo", "0")} scroll={false} className="underline">{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
       </div>
       {rows.length === 0 ? (
-        <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory" } : { label: "Be the first", href: "/join" }} />
+        <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory", scroll: false } : { label: "Be the first", href: "/join" }} />
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
           {rows.filter((c) => c.id !== actor?.companyId).map((c) => <CompanyCard key={c.id} c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} />)}

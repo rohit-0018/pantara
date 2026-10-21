@@ -1,7 +1,7 @@
 // The page's one filter: the side switch, a chip per band that has jobs in it (counted by the same partition the bands are drawn
 // from), and the rarely used narrower filters (state, field, counterparty, posted dates) folded into one "More filters".
-import Form from "next/form";
 import Link from "next/link";
+import Form from "next/form";
 import { Chip } from "@/ui/proto";
 import { Select, Input } from "@/ui/prim";
 import { STATE_LABEL } from "../../schema";

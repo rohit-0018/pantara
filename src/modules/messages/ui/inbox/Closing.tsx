@@ -31,7 +31,7 @@ export function Closing({ reach, rooms }: { reach: { rule: string; reachable: nu
         <Label>The contract room</Label>
         <p className="text-[13.5px] text-ink-2 leading-[1.55]">When a job is accepted a room opens with the job and both parties in it, and it stays: every conversation persists.</p>
         <Fig value={rooms} size={26} label={`job ${rooms === 1 ? "room" : "rooms"} you are in`} />
-        <Link href="/inbox?kind=job" className={btn}>Open the job rooms</Link>
+        <Link href="/inbox?kind=job" scroll={false} className={btn}>Open the job rooms</Link>
       </PRoom>
     </div>
   );

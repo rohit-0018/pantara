@@ -15,7 +15,7 @@ export function Aside({ r }: { r: RaceBoard }) {
           <Label tone="var(--color-d-tk-deep)">Where you stand on all four</Label>
           <ul className="grid grid-cols-2 gap-2">
             {BOARDS.map((b) => { const p = me.place[b.id]; return (
-              <li key={b.id}><Link href={b.id === "height" ? "/race" : `/race?b=${b.id}`} className="rounded-[14px] bg-surface text-ink px-3 py-2.5 grid hover:bg-paper">
+              <li key={b.id}><Link href={b.id === "height" ? "/race" : `/race?b=${b.id}`} scroll={false} className="rounded-[14px] bg-surface text-ink px-3 py-2.5 grid hover:bg-paper">
                 <span className="font-display font-[800] text-[22px] leading-none">{p ? ordinal(p) : "none"}</span>
                 <span className="text-[12px] text-ink-2">{b.name}</span>
               </Link></li>

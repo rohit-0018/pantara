@@ -139,7 +139,7 @@ export function Voices({ x, tz, all, moreHref }: { x: RecordExtras; tz: Fmt | st
           </li>
         ))}
       </ul>
-      {!all && x.voices.length > SHOWN_VOICES ? <Link href={moreHref} className="justify-self-start text-[13px] font-semibold hover:underline">The {SHOWN_VOICES} who accepted the most, of {x.voices.length}. Show all →</Link> : null}
+      {!all && x.voices.length > SHOWN_VOICES ? <Link href={moreHref} scroll={false} className="justify-self-start text-[13px] font-semibold hover:underline">The {SHOWN_VOICES} who accepted the most, of {x.voices.length}. Show all →</Link> : null}
     </section>
   );
 }
@@ -163,7 +163,7 @@ export function AcceptedFromOthers({ x, tz, all, moreHref }: { x: RecordExtras; 
           </li>
         ))}
       </ul>
-      {!all && x.accepted.length > SHOWN_ACCEPTED && <Link href={moreHref} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {x.accepted.length - SHOWN_ACCEPTED}</Link>}
+      {!all && x.accepted.length > SHOWN_ACCEPTED && <Link href={moreHref} scroll={false} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {x.accepted.length - SHOWN_ACCEPTED}</Link>}
     </section>
   );
 }
