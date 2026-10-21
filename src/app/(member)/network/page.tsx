@@ -17,14 +17,12 @@ import { Input, Textarea, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
-import { readParams, fieldCode } from "@/core/params";
+import { readParams, fieldCode, dayEdge } from "@/core/params";
 import { handleOf } from "@/modules/network/schema";
 
 export const metadata = { title: "Network" };
 
-// a filter that is not a date or a number is ignored, not a crash; "to" includes the whole of that day (QA row 32)
-const day = (v?: string) => { if (!v) return undefined; const d = new Date(v); return Number.isNaN(d.getTime()) ? undefined : d; };
-const dayEnd = (v?: string) => { const d = day(v); if (!d) return undefined; if (/^\d{4}-\d{2}-\d{2}$/.test(v!)) d.setUTCHours(23, 59, 59, 999); return d; };
+// a filter that is not a date or a number is ignored, not a crash; "to" includes the whole of that day in the member's zone (QA rows 32, 48)
 const minor = (v?: string) => { if (!v) return undefined; const n = Number(String(v).replace(/[,£$€\s]/g, "")); return Number.isFinite(n) && n >= 0 ? BigInt(Math.round(n * 100)) : undefined; };
 
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
@@ -40,7 +38,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const depth = await reachDepth(actor.companyId); // the plan says how far reach goes, and the page says the same (25 T-25)
   const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
-    networkEdges(actor.companyId, { field: sp.field, from: day(sp.from), to: dayEnd(sp.to), minPrice: minor(sp.min) }, actor),
+    networkEdges(actor.companyId, { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min) }, actor),
     reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
     capabilityOfNetwork(actor.companyId), platformLines(),
   ]);

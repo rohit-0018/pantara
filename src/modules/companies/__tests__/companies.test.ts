@@ -1,12 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { db } from "@/core/db/client";
 import { actorForToken, openSession } from "@/core/session";
 import { tx } from "@/core/db/client";
 import { inviteMember, withdrawInvite, acceptInvite, changeRole, removeMember, transferOwnership } from "../acts/members";
 import { updateCompany, setFields, changeHandle } from "../acts/company";
 import { membersOf, companyByHandle, whoDid } from "../queries";
+import { invitesInOutbox, inviteByToken } from "../invites";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
 import { render } from "@/core/ports/mailer";
+import { _resetEnvForTests } from "@/core/env";
 
 const device = { ua: "test", ip: null, country: null };
 
@@ -51,6 +53,28 @@ describe("people inside a company", () => {
     expect(w.ok).toBe(true);
     const spent = await acceptInvite({ token: await tokenFor("x") }, { actor: await actorFor(colleague.id) });
     expect(spent.ok).toBe(false);
+  });
+
+  it("on a host that sends no mail, the invited address can read its open invitation and link back from the outbox; a host that mails reads none (QA 53)", async () => {
+    const { ownerActor } = await setup();
+    const colleague = await makePerson();
+    expect((await inviteMember({ email: colleague.email.toUpperCase(), role: "manager" }, { actor: ownerActor })).ok).toBe(true);
+    expect((await inviteMember({ email: colleague.email, role: "viewer" }, { actor: ownerActor })).ok).toBe(false);
+    expect(await invitesInOutbox(colleague.email)).toEqual([]);
+    vi.stubEnv("MAIL_ADAPTER", "console"); _resetEnvForTests();
+    try {
+      const [inv, ...more] = await invitesInOutbox(colleague.email);
+      expect(more).toEqual([]);
+      expect(inv).toMatchObject({ email: colleague.email, role: "manager", companyName: ownerActor.companyName, state: "open" });
+      expect((await inviteByToken(inv!.token))?.id).toBe(inv!.id);
+      expect(await invitesInOutbox((await makePerson()).email)).toEqual([]);
+      expect((await withdrawInvite({ inviteId: inv!.id }, { actor: ownerActor })).ok).toBe(true);
+      expect(await invitesInOutbox(colleague.email)).toEqual([]);
+      expect((await inviteMember({ email: colleague.email, role: "viewer" }, { actor: ownerActor })).ok).toBe(true);
+      const [again] = await invitesInOutbox(colleague.email);
+      expect((await acceptInvite({ token: again!.token }, { actor: await actorFor(colleague.id) })).ok).toBe(true);
+      expect(await invitesInOutbox(colleague.email)).toEqual([]);
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
 
   it("only an owner manages members; a manager is refused with the reason", async () => {

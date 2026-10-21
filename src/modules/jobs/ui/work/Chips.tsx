@@ -1,5 +1,6 @@
 // The page's one filter: the side switch, a chip per band that has jobs in it (counted by the same partition the bands are drawn
 // from), and the rarely used narrower filters (state, field, counterparty, posted dates) folded into one "More filters".
+import Form from "next/form";
 import Link from "next/link";
 import { Chip } from "@/ui/proto";
 import { Select, Input } from "@/ui/prim";
@@ -21,18 +22,18 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
         <Chip href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")} file>Export CSV</Chip>
         <details className="basis-full md:basis-auto" open={narrowed}>
           <summary className="cursor-pointer inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[13px] font-semibold text-ink-2">More filters</summary>
-          <form method="get" className="mt-2 grid sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end">
+          <Form action="/work" scroll={false} className="mt-2 grid sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end">
             {b.side && <input type="hidden" name="side" value={b.side} />}
             {b.band && <input type="hidden" name="band" value={b.band} />}
-            <Select name="state" defaultValue={sp.state ?? ""} aria-label="State"><option value="">Any state</option>{Object.entries(STATE_LABEL).filter(([k]) => k !== "draft").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
-            <Select name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
-            <Input name="with" defaultValue={sp.with ?? ""} placeholder="Counterparty handle" aria-label="Counterparty" />
-            <Input name="from" type="date" defaultValue={sp.from ?? ""} aria-label="Posted from" />
-            <Input name="to" type="date" defaultValue={sp.to ?? ""} aria-label="Posted to" />
+            <Select key={`state:${sp.state ?? ""}`} name="state" defaultValue={sp.state ?? ""} aria-label="State"><option value="">Any state</option>{Object.entries(STATE_LABEL).filter(([k]) => k !== "draft").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+            <Select key={`field:${sp.field ?? ""}`} name="field" defaultValue={sp.field ?? ""} aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
+            <Input key={`with:${sp.with ?? ""}`} name="with" defaultValue={sp.with ?? ""} placeholder="Counterparty handle" aria-label="Counterparty" />
+            <Input key={`from:${sp.from ?? ""}`} name="from" type="date" defaultValue={sp.from ?? ""} aria-label="Posted from" />
+            <Input key={`to:${sp.to ?? ""}`} name="to" type="date" defaultValue={sp.to ?? ""} aria-label="Posted to" />
             <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Show</button>
-          </form>
+          </Form>
         </details>
-        {narrowed && <Link href={workHref({ side: sp.side, band: sp.band })} className="underline text-[12.5px]">Clear filters</Link>}
+        {narrowed && <Link href={workHref({ side: sp.side, band: sp.band })} scroll={false} className="underline text-[12.5px]">Clear filters</Link>}
       </div>
       <nav aria-label="Bands" className="flex gap-2 flex-wrap">
         <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.sideCount}>Everything</Chip>

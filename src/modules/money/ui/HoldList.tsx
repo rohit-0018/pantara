@@ -9,6 +9,8 @@ import type { HoldRow } from "../queries";
 import type { FieldHue } from "../money-queries";
 import { waitingOn } from "./money/waiting";
 
+export const paidPick = (r: { iAmPayer: boolean; paidMinor: bigint; payeeMinor: bigint | null; amount: bigint }) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount);
+
 const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
 
 export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone, pick, invoices = {}, total, more }: {

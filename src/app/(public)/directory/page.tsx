@@ -1,5 +1,6 @@
 import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
+import Form from "next/form";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { companiesPage, shortlistOf } from "@/modules/directory/queries";
@@ -56,11 +57,11 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           </div>
           {actor?.companyId && <ButtonLink href="/directory/shortlist" tone="quiet">My shortlist{listed.length > 0 && ` · ${listed.length}`}</ButtonLink>}
         </div>
-        <form method="get" role="search" className="flex gap-2 flex-wrap">
+        <Form action="/directory" scroll={false} role="search" className="flex gap-2 flex-wrap">
           {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-          <Input name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
+          <Input key={`q:${sp.q ?? ""}`} name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
           <button className="rounded-full bg-brand text-ink px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
-        </form>
+        </Form>
         <div className="grid gap-2.5">
           <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
             <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
@@ -74,21 +75,21 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           </div>
           <details className="text-[13px]" open={moreFilters}>
             <summary className="cursor-pointer font-semibold w-fit py-1">More filters{moreFilters && " · on"}</summary>
-            <form method="get" className="mt-2 flex gap-2 flex-wrap items-end">
+            <Form action="/directory" scroll={false} className="mt-2 flex gap-2 flex-wrap items-end">
               {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-              <Input name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
-              <Select name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
-              <Select name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
+              <Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
+              <Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
+              <Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
               <button className="rounded-full border border-current px-4 py-2 text-[13px] font-semibold" type="submit">Apply</button>
-            </form>
+            </Form>
           </details>
         </div>
       </PRoom>
       <div className="flex items-baseline justify-between gap-3 flex-wrap text-[13px]">
-        <span>{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{more && " shown, more follow"}{filtered && <> · <Link href="/directory" className="underline">clear every filter</Link></>}</span>
+        <span>{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{more && " shown, more follow"}{filtered && <> · <Link href="/directory" scroll={false} className="underline">clear every filter</Link></>}</span>
         {/* demo companies are listed and marked, as the market lists its demo jobs, so a company met on the Wire or in a room can be found
             (SPEC §Platform L577, 25 T-20); one link hides them */}
-        <Link href={href("demo", "0")} className="underline">{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
+        <Link href={href("demo", "0")} scroll={false} className="underline">{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
       </div>
       {rows.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory" } : { label: "Be the first", href: "/join" }} />

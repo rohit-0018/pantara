@@ -197,7 +197,7 @@ export async function opsBoard() {
     when state = 'refunded' then 'returned'
     else 'other' end`;
   const [money, jobs, payouts, people, companies, latest, reports, appeals, plans] = await Promise.all([
-    db().selectFrom("holds").select([bucket.as("bucket"), "currency", sql<string>`sum(amount)`.as("minor"), sql<number>`count(*)`.as("n")]).groupBy([bucket, "currency"]).execute(),
+    db().selectFrom("holds").select([bucket.as("bucket"), "currency", sql<string>`sum(case when state = 'split' then coalesce(payee_minor, 0) + coalesce(fee_minor, 0) else amount end)`.as("minor"), sql<number>`count(*)`.as("n")]).groupBy([bucket, "currency"]).execute(), // a split sends its released part; the rest is already the payer's (QA row 26)
     db().selectFrom("jobs").select(["state", sql<number>`count(*)`.as("n")]).groupBy("state").execute(),
     db().selectFrom("payouts").select(["currency", sql<string>`sum(amount)`.as("minor"), sql<number>`count(*)`.as("n")]).where("state", "=", "requested").groupBy("currency").execute(),
     db().selectFrom("persons").select(sql<number>`count(*)`.as("n")).executeTakeFirst(),

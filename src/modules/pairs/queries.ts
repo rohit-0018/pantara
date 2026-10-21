@@ -51,16 +51,16 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
     return { code: j.code, title: j.title, state: j.state, waitsOnMe: waitsOn.includes(meId), waitsOnThem: waitsOn.includes(other.id), what };
   });
   // concentration: the share of each side's confirmed volume that is with the other (SPEC · 5, U2)
-  // concentration per currency, the highest share reported: one currency's minor units are never added to another's
+  // in the currency of most of the company's confirmed jobs, so amounts are never compared across currencies (QA 44)
   const volumeWith = async (companyId: string, withId: string) => {
-    let worst = 0;
-    for (const currency of currencies.length ? currencies : ["GBP"]) {
-      const all = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).executeTakeFirst();
-      const pairV = await db().selectFrom("jobs").select(sql<string>`coalesce(sum(price), 0)::text`.as("v")).where("state", "in", ["confirmed", "paid"]).where("currency", "=", currency).where((eb) => eb.or([eb.and([eb("company_id", "=", companyId), eb("holder_company_id", "=", withId)]), eb.and([eb("company_id", "=", withId), eb("holder_company_id", "=", companyId)])])).executeTakeFirst();
-      const total = BigInt(all?.v ?? "0"); const p = BigInt(pairV?.v ?? "0");
-      worst = Math.max(worst, total > 0n ? Number((p * 1000n) / total) / 1000 : 0);
-    }
-    return worst;
+    const byCurrency = await db().selectFrom("jobs")
+      .select(["currency", sql<number>`count(*)`.as("n"), sql<string>`sum(price)::text`.as("total"),
+        sql<string>`coalesce(sum(price) filter (where (company_id = ${companyId} and holder_company_id = ${withId}) or (company_id = ${withId} and holder_company_id = ${companyId})), 0)::text`.as("pair")])
+      .where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)]))
+      .groupBy("currency").execute();
+    const top = byCurrency.map((r) => ({ currency: r.currency, n: Number(r.n), total: BigInt(r.total), pair: BigInt(r.pair) }))
+      .sort((a, b) => b.n - a.n || (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0))[0];
+    return top && top.total > 0n ? Number((top.pair * 1000n) / top.total) / 1000 : 0;
   };
   const vouch = await db().selectFrom("vouches").select(["from_company_id", "state"]).where("state", "in", ["confirmed", "superseded"]).where((eb) => eb.or([eb.and([eb("from_company_id", "=", meId), eb("to_company_id", "=", other.id)]), eb.and([eb("from_company_id", "=", other.id), eb("to_company_id", "=", meId)])])).execute();
   const totals: Record<string, bigint> = {};

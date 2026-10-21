@@ -164,12 +164,13 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 }
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
-export function Chip({ children, href, active, hue, count, tone, className, file }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean }) {
+export function Chip({ children, href, active, hue, count, tone, className, file, scroll }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean }) {
+  const linkScroll = scroll ?? (active === undefined ? undefined : false); // a filter chip keeps the viewport where it was (QA row 10)
   const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
   const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
-  return href ? <Link href={href} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
+  return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }
 
 /* ── Bars and clocks ──────────────────────────────────────────────────────── */
@@ -203,7 +204,7 @@ export function Clock({ to, fallback, className }: { to: string | Date | null | 
 }
 
 /** A bar of segments that sum to a whole, each in its hue, with a legend that prints the sum out loud. */
-export function StackBar({ parts, total, height = 16, legend = true, className }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string }) {
+export function StackBar({ parts, total, height = 16, legend = true, className, scroll }: { parts: { label: string; value: number; hue: string; href?: string }[]; total?: number; height?: number; legend?: boolean; className?: string; scroll?: boolean }) {
   const sum = total ?? parts.reduce((t, p) => t + p.value, 0);
   return (
     <div className={clsx("grid gap-2", className)}>
@@ -211,7 +212,7 @@ export function StackBar({ parts, total, height = 16, legend = true, className }
         {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} className="rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
       </div>
       {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
-        {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
+        {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} scroll={scroll} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
         {total === undefined && <span className="ml-auto">{sum} in all</span>}
       </div>}
     </div>

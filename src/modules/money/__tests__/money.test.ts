@@ -24,6 +24,11 @@ import { dashboard, holdForJob, invoicesOf, opsMoney, invoiceByNumber, holdListP
 import { availableBalance } from "../acts/payouts";
 import { moneyBoard } from "../money-queries";
 import { jobByCode } from "@/modules/jobs/queries";
+import { toolByName } from "@/modules/assistant/tools";
+import { opsBoard } from "@/modules/admin/queries";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HoldList, paidPick } from "../ui/HoldList";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
@@ -252,7 +257,7 @@ describe("held funds on the manual rail", () => {
     await balanced();
   });
 
-  it("funded from posting: the hold learns its payee at acceptance, the price is fixed while held, a split counts only what left the payer, and nothing is payable before the operator confirms the release", async () => {
+  it("funded from posting: the hold learns its payee at acceptance, the price is fixed while held, a split counts only what left the payer, and nothing is payable before the operator confirms the release (QA row 26)", async () => {
     // design/22 E1, E6, E8 (tester round, 2026-10-17)
     await fields();
     const poster = await company(); const holder = await company();
@@ -267,11 +272,24 @@ describe("held funds on the manual rail", () => {
     expect((await dashboard(holder.co.id)).heldForYou.map((h) => h.id)).toEqual([hold.id]);
     await deliver({ jobId: out.jobId }, { actor: holder.actor });
     await dispute({ jobId: out.jobId, reason: "Half the events are missing" }, { actor: poster.actor });
+    const toSend = async () => (await opsBoard()).steps.to_send?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n;
+    const toSend0 = await toSend();
     await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op });
+    expect(await toSend() - toSend0).toBe(60000n);
+    const row = renderToStaticMarkup(createElement(HoldList, { id: "settled", title: "Paid", rows: (await moneyBoard(poster.co.id)).beingSent, tz: "UTC", empty: { say: "" }, tone: { solid: "", deep: "" }, pick: paidPick }));
+    expect(row.replace(/<[^>]+>/g, " ")).toMatch(/£\s+600\s*$/);
+    const net = `£${(60000n - feeFor(60000n, 250)) / 100n}`;
+    expect((await toolByName("my_money")!.run({}, poster.actor))!.text).toContain("Released, being confirmed: £600");
+    expect((await toolByName("my_money")!.run({}, holder.actor))!.text).toContain(`Released, being confirmed: ${net}`);
+    expect((await toolByName("job_status")!.run({ code: out.code }, poster.actor))!.text).toContain("£1,000 split: £600 released, £400 back to you");
+    expect((await toolByName("job_status")!.run({ code: out.code }, holder.actor))!.text).toContain(`£1,000 split: ${net} to you after the fee, £400 back to the poster`);
+    expect((await toolByName("job_status")!.run({ code: out.code }, op))!.text).toMatch(/^J-\S+ "Index the bridge" is Both ticked: .+ posted it, taken by .+; £1,000 split\. Next: an operator decided the dispute; the money is being released\.$/);
     const gbp = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
     expect(await requestPayout({ destinationId: gbp, amount: "100" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" }); // released, not yet confirmed
     expect((await dashboard(holder.co.id)).available.GBP ?? 0n).toBe(0n);
+    const sent0 = (await opsBoard()).steps.sent?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n;
     await recordRelease({ holdId: hold.id, reference: "TRF-POST" }, { actor: op });
+    expect(((await opsBoard()).steps.sent?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n) - sent0).toBe(60000n);
     expect((await dashboard(poster.co.id)).direction.paidOut).toEqual({ GBP: 60000n }); // £600 of the £1,000 left the payer; £400 came back
     expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 60000n - feeFor(60000n, 250) });
     const usdc = shows(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: "0xabc0000000000000000000000000000000000def" }, { actor: holder.actor })).destinationId;

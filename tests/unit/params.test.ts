@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { clean, readParams, fieldCode, num, date, uuid, dayEdge, postCurrency } from "@/core/params";
 
 describe("reading a page's address", () => {
@@ -36,6 +38,17 @@ describe("reading a page's address", () => {
     expect(dayEdge("2026-10-17", "Asia/Kolkata", "start")!.toISOString()).toBe("2026-10-16T18:30:00.000Z");
     expect(dayEdge(undefined, "UTC", "end")).toBeUndefined();
     expect(dayEdge("junk", "UTC", "end")).toBeUndefined();
+  });
+
+  it("an impossible day is no filter (QA row 48)", () => {
+    expect(dayEdge("2026-02-31", "UTC", "start")).toBeUndefined();
+    expect(dayEdge("2026-02-31", "Asia/Kolkata", "end")).toBeUndefined();
+    expect(dayEdge("2026-02-28", "UTC", "start")!.toISOString()).toBe("2026-02-28T00:00:00.000Z");
+  });
+
+  it("no page ends a typed day at its own UTC midnight: /network's dates go through dayEdge too (QA row 48)", () => {
+    const pages = ["src/app/(member)/network/page.tsx", "src/app/(member)/work/page.tsx"].map((p) => readFileSync(join(process.cwd(), p), "utf8"));
+    for (const src of pages) { expect(src).not.toMatch(/setUTCHours\(23/); expect(src).toMatch(/dayEdge\(sp\.to, actor\.settings\.timezone, "end"\)/); }
   });
 
   it("a carried price's currency is read only when the post form takes it (27 S-12)", () => {

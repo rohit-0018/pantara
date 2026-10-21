@@ -3,6 +3,7 @@
 import { db, type Tx } from "@/core/db/client";
 import { Refused } from "@/core/errors";
 import { sha256 } from "@/core/secret";
+import { env } from "@/core/env";
 
 export type InviteState = "open" | "withdrawn" | "expired" | "used" | "gone";
 export type InviteView = { id: string; email: string; role: string; companyId: string; companyName: string; inviter: string; state: InviteState };
@@ -58,4 +59,20 @@ export async function claimableInvite(t: Tx, token: string, email: string): Prom
   const why = inviteProblem(v, email);
   if (why || !v) throw new Refused(why ?? "That invitation link does not work.", "member-invite");
   return v;
+}
+
+/** For a host that sends no mail only: the invitation link exists nowhere else (QA 53). */
+export const sendsNoMail = () => env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production";
+export async function invitesInOutbox(email: string): Promise<(InviteView & { token: string })[]> {
+  if (!sendsNoMail()) return []; // a live token is never read back on a host that mails it (QA 53)
+  const rows = await db().selectFrom("mail_outbox").select("data").where("to_email", "=", email.toLowerCase()).where("template", "=", "member-invite")
+    .orderBy("created_at", "desc").limit(20).execute();
+  const out: (InviteView & { token: string })[] = [];
+  for (const r of rows) {
+    const token = (r.data as { token?: unknown } | null)?.token;
+    if (typeof token !== "string") continue;
+    const v = await inviteByToken(token);
+    if (v && !inviteProblem(v, email) && !out.some((o) => o.id === v.id)) out.push({ ...v, token });
+  }
+  return out;
 }
