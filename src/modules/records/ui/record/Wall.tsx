@@ -65,7 +65,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
             ))}
           </ul>
         )}
-        {!all && r.deliveries.length > SHOWN && <Link href={moreHref} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {r.deliveries.length - SHOWN}</Link>}
+        {!all && r.deliveries.length > SHOWN && <Link href={moreHref} scroll={false} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold hover:bg-sunk">Show the other {r.deliveries.length - SHOWN}</Link>}
       </div>
 
       <div className="grid gap-3 content-start">

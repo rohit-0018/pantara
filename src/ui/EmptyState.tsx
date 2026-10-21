@@ -2,12 +2,12 @@
 import { ButtonLink, Lead } from "./prim";
 
 /** `wide`: fill the column like the cards around it, instead of a narrow card centred on its own axis (26 V-47). */
-export function EmptyState({ what, next, title, wide }: { title: string; what: string; next?: { label: string; href: string }; wide?: boolean }) {
+export function EmptyState({ what, next, title, wide }: { title: string; what: string; next?: { label: string; href: string; scroll?: boolean }; wide?: boolean }) {
   return (
     <div data-empty="true" className={wide ? "rounded-[20px] bg-sunk px-6 py-10 text-center" : "rounded-[20px] bg-sunk px-6 py-10 text-center max-w-[52ch] mx-auto"}>
       <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] mb-2">{title}</h2>
       <Lead className="mx-auto max-w-[52ch]">{what}</Lead>
-      {next && <div className="mt-5"><ButtonLink href={next.href}>{next.label}</ButtonLink></div>}
+      {next && <div className="mt-5"><ButtonLink href={next.href} scroll={next.scroll}>{next.label}</ButtonLink></div>}
     </div>
   );
 }

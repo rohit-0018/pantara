@@ -78,7 +78,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
       {matched.length > 0 && (
         <section className="grid gap-4 min-w-0" aria-label="Matched to you">
-          <H right={<Link href={qs({ fits: "1", cursor: undefined })} className="text-[13.5px] font-semibold underline">All {door.fits}</Link>}
+          <H right={<Link href={qs({ fits: "1", cursor: undefined })} scroll={false} className="text-[13.5px] font-semibold underline">All {door.fits}</Link>}
             sub="In a field your company has worked in, the soonest due first.">Matched to you</H>
           <div className="flex gap-4 overflow-x-auto snap-x pb-2 min-w-0 items-start">
             {matched.map((j) => <div key={j.id} className="w-[300px] shrink-0 snap-start"><MarketCard j={j} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} /></div>)}
@@ -96,7 +96,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         {shown === 0 ? (
           <EmptyState title={filtered ? "Nothing matches" : "No open jobs"}
             what={filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
-            next={filtered ? { label: "Clear the filters", href: "/market" } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
+            next={filtered ? { label: "Clear the filters", href: "/market", scroll: false } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
         ) : (
           <MarketWall rows={page.rows} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} />
         )}

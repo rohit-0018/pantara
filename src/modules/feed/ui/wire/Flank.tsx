@@ -90,7 +90,7 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
           <ul className="grid gap-1.5">
             {f.topics.map((t) => (
               <li key={t.topic} className="flex items-center justify-between gap-2">
-                <Link href={`/wire?topic=${t.topic}`} className="text-[13px] font-semibold hover:underline truncate">#{t.topic} <span className="font-mono text-[11.5px] font-normal text-ink-3">{t.n}</span></Link>
+                <Link href={`/wire?topic=${t.topic}`} scroll={false} className="text-[13px] font-semibold hover:underline truncate">#{t.topic} <span className="font-mono text-[11.5px] font-normal text-ink-3">{t.n}</span></Link>
                 {actor.companyId && (t.followed
                   ? <ActForm gate={gate()} action={unfollowAction} submit="Following" tone="quiet" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12px]"><input type="hidden" name="topic" value={`tag:${t.topic}`} /></ActForm>
                   : <ActForm gate={gate()} action={followAction} submit="Follow" tone="line" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12px]"><input type="hidden" name="topic" value={`tag:${t.topic}`} /></ActForm>)}
@@ -100,7 +100,7 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
         )}
         {f.fieldPosts.size > 0 && (
           <div className="flex gap-1.5 flex-wrap pt-1">
-            {fields.filter((x) => f.fieldPosts.has(x.id)).map((x) => <Link key={x.id} href={`/wire?field=${x.id}`} className="inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-[12px] font-semibold" style={{ background: x.hue_room, color: x.hue_deep }}>{x.name} <span className="font-mono font-normal">{f.fieldPosts.get(x.id)}</span></Link>)}
+            {fields.filter((x) => f.fieldPosts.has(x.id)).map((x) => <Link key={x.id} href={`/wire?field=${x.id}`} scroll={false} className="inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-[12px] font-semibold" style={{ background: x.hue_room, color: x.hue_deep }}>{x.name} <span className="font-mono font-normal">{f.fieldPosts.get(x.id)}</span></Link>)}
           </div>
         )}
       </Panel>

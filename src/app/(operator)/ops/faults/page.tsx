@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 import { viewer } from "@/core/session";
 import { fmtDateTime } from "@/core/when";
 import { faults } from "@/modules/admin/queries";
@@ -43,13 +44,13 @@ export default async function Faults({ searchParams }: { searchParams: Promise<{
         {rows.length === 0 ? "Every error the platform throws lands here, newest first." : <>{fresh ? <><b className="text-ink">{fresh} new</b> · </> : null}{rows.length} {rows.length === 1 ? "fault" : "different faults"}, newest first. The same fault repeated shows once, with how many times.</>}
       </Lead>
       <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
-        <form method="get" className="flex items-center gap-2" role="search">
+        <Form action="/ops/faults" scroll={false} className="flex items-center gap-2" role="search">
           <label htmlFor="fault-code" className="sr-only">Find a fault by the code a member quotes</label>
           <Input id="fault-code" name="code" defaultValue={sp.code ?? ""} placeholder="Code a member quotes: PT-XXXXXX" pattern="PT-[A-Z2-9]{6}" className="w-[min(300px,60vw)]" />
           <button className="h-11 shrink-0 rounded-full bg-ink text-paper px-5 text-[13px] font-semibold" type="submit">Find</button>
-          {sp.code && <Link href="/ops/faults" className="text-[13px] underline">All faults</Link>}
-        </form>
-        <Link className="text-[13px] underline" href={sp.all === "1" ? "/ops/faults" : "/ops/faults?all=1"}>{sp.all === "1" ? "Hide cleared ones" : "Show cleared ones too"}</Link>
+          {sp.code && <Link href="/ops/faults" scroll={false} className="text-[13px] underline">All faults</Link>}
+        </Form>
+        <Link className="text-[13px] underline" scroll={false} href={sp.all === "1" ? "/ops/faults" : "/ops/faults?all=1"}>{sp.all === "1" ? "Hide cleared ones" : "Show cleared ones too"}</Link>
       </div>
       {rows.length === 0 ? (
         <div className="mt-5"><EmptyState title={sp.code ? `No fault ${sp.code}` : "Nothing has broken"} what={sp.code ? "The code does not match a recorded fault. Codes are PT- and six characters." : "Faults appear here the moment a page or act throws. This list is read from the database, so an empty list means none, not a lost connection."} /></div>
