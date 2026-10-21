@@ -169,6 +169,28 @@ are added as more entries.
 | The onboarding questions and their order (item 24, "very key now") | Kirill: send them; they slot in as steps |
 | Recommendations from the answers (societies, places) | Kirill: in this phase, or only collect the answers for now? |
 
+## Your data export (call 2026-10-19, item 20; built 2026-10-21)
+
+Settings › Your data says how it works and lists what is in the file and what is not, from the same list the export job reads; the
+file carries that list as its readme. It now also holds AI model calls made for the person, connected logins, email changes, answers
+given, vouches confirmed, post edits, invite uses and errors met. It is stored encrypted, opens only for its person (not their company,
+not Pantara staff) and only for 7 days. A test fails if a new column naming a person is neither exported nor given a reason.
+
+| Item | Ask |
+|---|---|
+| JSON only, or also a readable PDF/CSV? | Kirill: JSON is what GDPR asks for (machine-readable); a readable copy is extra work |
+| Pantara Live agent data | Included once the agent exists: its tables join the same list, and the test makes that impossible to forget |
+
+## The fields on Welcome (call 2026-10-19, item 2; answered on the page 2026-10-21)
+
+The page now says what a field is: a family of work, made of the kinds of job posted in it (the bricks a bigger piece of work is cut
+into); each tile says how many kinds and names two. The count comes from the data, and a field not open for posting says so and is
+not a link. Live shows 4 fields as not open.
+
+| Item | Ask |
+|---|---|
+| Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Kirill: confirm, or name the launch industries; a new field and its kinds of job are data, no code |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
