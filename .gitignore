@@ -15,3 +15,6 @@ legacy/.next
 legacy/.data
 legacy/*.tsbuildinfo
 legacy/next-env.d.ts
+
+# git worktrees kept inside the repo folder (git worktree add .worktrees/<name>)
+.worktrees/
