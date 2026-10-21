@@ -3588,14 +3588,30 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .door-arrival {
   position: fixed; inset: 0; z-index: 9000; pointer-events: none;
   display: grid; place-items: center;
-  animation: door-net 0.01s linear 2.2s forwards;
+  animation: door-net 0.01s linear 1.3s forwards;
 }
+/* the prototype's cut (legacy Arrival, Motion's loading-line-reveal), in CSS alone: a hairline opens down the middle, then its two edges
+   pull apart. One polygon, the middle punched out, the same twelve points at every step so it animates */
 .door-arrival-ink {
   position: absolute; inset: 0;
   background: var(--color-ink);
   will-change: clip-path;
+  animation: door-cut 1.25s cubic-bezier(.22, 1, .36, 1) forwards;
 }
-.door-arrival-mark { position: relative; z-index: 1; }
+@keyframes door-cut {
+  0%, 42% { clip-path: polygon(0% 0%, 50% 0%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%); }
+  62% { clip-path: polygon(0% 0%, calc(50% - 2px) 0%, calc(50% - 2px) 0%, calc(50% - 2px) 100%, calc(50% + 2px) 100%, calc(50% + 2px) 0%, calc(50% - 2px) 0%, calc(50% - 2px) 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%); }
+  100% { clip-path: polygon(0% 0%, 0% 0%, 0% 0%, 0% 100%, 100% 100%, 100% 0%, 0% 0%, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%); }
+}
+.door-arrival-mark { position: relative; z-index: 1; animation: door-mark-out .2s ease .5s forwards; }
+/* the mark's four squares land in the order a job does: asked, the two empty, both ticked */
+.door-arrival-mark rect + rect { transform-box: fill-box; transform-origin: center; animation: door-cell .28s cubic-bezier(.2, .9, .3, 1.3) both; }
+.door-arrival-mark rect:nth-of-type(2) { animation-delay: 0ms; }
+.door-arrival-mark rect:nth-of-type(3) { animation-delay: 90ms; }
+.door-arrival-mark rect:nth-of-type(4) { animation-delay: 180ms; }
+.door-arrival-mark rect:nth-of-type(5) { animation-delay: 270ms; }
+@keyframes door-cell { from { transform: scale(0.2); opacity: 0; } }
+@keyframes door-mark-out { to { opacity: 0; transform: scale(0.92); } }
 @keyframes door-net { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .door-arrival { display: none; }
@@ -5425,3 +5441,14 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .settled-run:hover .settled-track, .settled-run:focus-within .settled-track { animation-play-state: paused; }
 @keyframes settled-run { to { transform: translateX(calc(-50% - 5px)); } }
 @media (prefers-reduced-motion: reduce) { .settled-run .settled-track { animation: none; } }
+
+/* TheWay without the motion library (src/ui/TheWay.tsx): a stage three screens tall, its panel pinned; reduced motion gets the panel in flow */
+.way-stage { height: 300vh; }
+.way-pin { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; }
+/* on a phone the turned route must fit under the head in one screen: its height is capped and its width follows */
+@media (max-width: 860px) { .way-pin .way-narrow { height: 58vh !important; width: auto !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .way-stage { height: auto; }
+  .way-pin { position: static; height: auto; padding: 40px 0; }
+  .way-cue { display: none; }
+}

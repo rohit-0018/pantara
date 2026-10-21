@@ -210,6 +210,7 @@ export default async function Home() {
             ) : (
               <>
                 <Dial value={record.score} max={100} size={148} hue="var(--color-verified-deep)" sub="out of 100" />
+                {record.range && <p className="text-[12.5px] -mt-2">Between {record.range.lo} and {record.range.hi} over the last 90 days</p>}
                 <div className="grid grid-cols-3 gap-4 w-full">
                   <Fig value={record.confirmed} label="delivered" size={22} tone="var(--color-verified-deep)" />
                   <Fig value={record.counterparties} label={record.counterparties === 1 ? "company confirmed your work" : "companies confirmed your work"} size={22} tone="var(--color-verified-deep)" />

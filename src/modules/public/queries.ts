@@ -3,8 +3,9 @@ import { sql } from "kysely";
 import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { db } from "@/core/db/client";
+import { settledSql } from "@/core/settled";
 import { likeTerm } from "@/core/text";
-import { marketWhere } from "@/modules/jobs/queries";
+import { marketWhere, realJob, visibleTo, type Viewer } from "@/modules/jobs/queries";
 
 export async function fieldCatalogue() {
   return db().selectFrom("fields").select(["id", "name", "gloss", "hue_solid", "hue_room", "hue_deep", "open"]).orderBy("position").execute(); // open: a form can mark a field not open for posting yet (24 T-6)
@@ -16,6 +17,14 @@ export async function jobTypesByField(): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   for (const r of rows) (out[r.field_id] ??= []).push(r.name);
   return out;
+}
+
+/** Per field, the companies that finished settled work in it and how many jobs settled, from the jobs this viewer may read: the "I need
+ *  something" side of the front door (legacy /welcome ?side=need) says who has done work here, not who says they can. */
+export async function doersByField(viewer: Viewer = null): Promise<Record<string, { companies: number; settled: number }>> {
+  const rows = await db().selectFrom("jobs").select(["field_id", sql<number>`count(distinct holder_company_id)`.as("companies"), sql<number>`count(*)`.as("settled")])
+    .where(settledSql()).where(realJob).where(visibleTo(viewer)).where("holder_company_id", "is not", null).groupBy("field_id").execute();
+  return Object.fromEntries(rows.map((r) => [r.field_id, { companies: Number(r.companies), settled: Number(r.settled) }]));
 }
 
 /** Public companies: listed, active, never demo unless asked. */

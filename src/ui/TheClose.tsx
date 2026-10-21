@@ -6,12 +6,12 @@ import { Approx } from "@/ui/Approx";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { compact } from "./proto";
+import { IdentitySquare } from "./IdentitySquare";
 
 export type Close = { code: string; title: string; hue: string; price: string; currency: string; paid: boolean; hoursToTick: number | null; holder: { name: string; handle: string }; poster: { name: string; handle: string } };
 
 const BEATS = ["handed", "accepted", "sealed", "paid"] as const;
 const PER_BEAT = 1100;
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 const Check = ({ s = 9 }: { s?: number }) => <svg width={s} height={s} viewBox="0 0 10 10" aria-hidden><path d="M2 5.2l2 2L8 3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const pop = (on: boolean): React.CSSProperties => ({ transform: on ? "scale(1)" : "scale(0.3)", opacity: on ? 1 : 0, transition: "transform .35s cubic-bezier(.2,.9,.3,1.3), opacity .2s" });
 
@@ -19,7 +19,7 @@ function Party({ who, role, on }: { who: { name: string; handle: string }; role:
   return (
     <span className="cl-party" data-on={on ? "true" : "false"}>
       <Link href={`/record/${who.handle}`} className="cl-face" aria-label={`${who.name}, ${role}`}>
-        <span aria-hidden className="grid place-items-center w-[30px] h-[30px] rounded-full bg-oline text-oink text-[11px] font-bold">{initials(who.name)}</span>
+        <IdentitySquare handle={who.handle} size={30} />
         <span className="cl-tick" style={pop(on)}><Check /></span>
       </Link>
       <span className="cl-role">{role}</span>

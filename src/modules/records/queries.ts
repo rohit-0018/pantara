@@ -186,7 +186,12 @@ export async function recordSummary(companyId: string) {
   const d = await db().selectFrom("jobs").select([sql<number>`count(*)`.as("n"), sql<number>`count(distinct company_id)`.as("c")]).where("holder_company_id", "=", companyId)
     .where(deliverySql()).executeTakeFirst(); // counter-signed real work; a demo company counts its own (0024, 24 E-8, 26 Q-12)
   const failed = (c?.score_components as Components | undefined)?.delivery?.failures ?? 0;
-  return { score: c?.score ?? 0, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed };
+  // where the score has been over the last 90 days, from its own history (the prototype's dial showed a range it made up; this one is kept)
+  const since = new Date(Date.now() - 90 * 86_400_000);
+  const h = await db().selectFrom("score_history").select([sql<number | null>`min(score)`.as("lo"), sql<number | null>`max(score)`.as("hi")]).where("company_id", "=", companyId).where("at", ">=", since).executeTakeFirst();
+  const score = c?.score ?? 0;
+  const range = h?.lo !== null && h?.lo !== undefined ? { lo: Math.min(Number(h.lo), score), hi: Math.max(Number(h.hi), score) } : null;
+  return { score, confirmed: Number(d?.n ?? 0), counterparties: Number(d?.c ?? 0), failed, range: range && range.lo !== range.hi ? range : null };
 }
 
 /** A new member's first steps on Home, each from the row that decides it; the description counts as the score counts it (40+ characters). */

@@ -5,8 +5,13 @@ import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Money, stateHue, compact, JOURNEY } from "@/ui/proto";
 import { Canvas } from "@/ui/Canvas";
-import { fieldCatalogue, jobTypesByField } from "@/modules/public/queries";
-import { pulse, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
+import { TheWay } from "@/ui/TheWay";
+import { Mark } from "@/ui/Mark";
+import { fieldCatalogue, jobTypesByField, doersByField } from "@/modules/public/queries";
+import { stats } from "@/modules/prices/queries";
+import { readParams } from "@/core/params";
+import { Amount } from "@/ui/Approx";
+import { pulse, lastSettled, FIGURES_SOURCE, FEW } from "@/modules/jobs/queries";
 import { guideFor } from "@/modules/assistant/guide";
 import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { viewer } from "@/core/session";
@@ -17,11 +22,22 @@ const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eig
 const count = (n: number) => WORDS[n] ?? String(n);
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const firstClause = (s: string) => s.split(/[:;(]/)[0]!.trim().replace(/[.,]$/, "");
+// what Pantara will not do, each one enforced by this build, not promised
+const REFUSALS: [string, string][] = [
+  ["Nobody writes their own record", "Every line on a record is a job a counterparty ticked. You cannot add a word of it yourself."],
+  ["Held money moves on two ticks", "Where the poster chose a hold, it waits until both sides tick the work. A dispute freezes it until a person decides."],
+  ["No price from too few jobs", `Under ${FEW} settled jobs in a field, Pantara shows no median rather than a guess.`],
+  ["No message past your rule", "Who may write to you is enforced when a message is sent: one outside your rule is held until you open up."],
+];
 const ago = (d: Date | string | null) => { if (!d) return ""; const h = (Date.now() - new Date(d).getTime()) / 3600_000; return h < 1 ? "now" : h < 24 ? `${Math.round(h)}h` : `${Math.round(h / 24)}d`; };
 
-export default async function Welcome() {
+export default async function Welcome({ searchParams }: { searchParams: Promise<{ side?: string }> }) {
   const actor = await viewer();
-  const [fields, types, p, settledRows] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor), lastSettled(actor, 14, true)]);
+  // which side of the market the fields answer for (legacy /welcome ?side=): two links, so it works with no script and is served whole
+  const side = (await readParams(searchParams)).side === "need" ? "need" : "do";
+  const [fields, types, p, settledRows, doers, medians] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor), lastSettled(actor, 14, true),
+    side === "need" ? doersByField(actor) : ({} as Awaited<ReturnType<typeof doersByField>>), side === "need" ? stats({ days: 365 }, actor) : []]);
+  const withDoers = fields.filter((f) => f.open && (doers[f.id]?.companies ?? 0) > 0).length;
   const paid = p.settled[0];
   const closed = (p.byState.paid ?? 0) + (p.byState.confirmed ?? 0);
   const withWork = fields.filter((f) => f.open && (p.byField[f.id] ?? 0) > 0).length;
@@ -46,6 +62,9 @@ export default async function Welcome() {
   </>);
   return (
     <div className="grid gap-16 md:gap-[96px] pt-2">
+      {/* the door's arrival (legacy Arrival), for a stranger only: in the served page so nothing flashes, CSS alone, gone by 1.3s and never
+          in the way of a click; reduced motion never sees it (globals.css .door-arrival) */}
+      {!actor && <div className="door-arrival" aria-hidden><div className="door-arrival-ink" /><Mark size={72} className="door-arrival-mark" /></div>}
       <div className="grid gap-2">
         <Canvas fields={fields.map((f) => ({ id: f.id, name: f.name, n: p.byField[f.id] ?? 0, open: f.open, hue: f.hue_solid }))}
           lede="Ask anyone for anything. Do anything for anyone. Everyone sees how it went, because both sides have to say so." doors={doors} figures={figures} />
@@ -79,9 +98,15 @@ export default async function Welcome() {
 
       <section className="grid gap-6" aria-labelledby="fields">
         <div className="flex items-end justify-between gap-6 flex-wrap">
-          <h2 id="fields" className="display max-w-[15ch]" style={{ fontSize: "clamp(34px, 4.6vw, 58px)", wordSpacing: 0 }}>{cap(count(fields.length))} fields.{withWork > 0 && <><br />{cap(count(withWork))} {withWork === 1 ? "has" : "have"} work in {withWork === 1 ? "it" : "them"} today</>}</h2>
+          <h2 id="fields" className="display max-w-[15ch]" style={{ fontSize: "clamp(34px, 4.6vw, 58px)", wordSpacing: 0 }}>{cap(count(fields.length))} fields.{side === "need"
+            ? withDoers > 0 && <><br />{cap(count(withDoers))} {withDoers === 1 ? "has a company" : "have companies"} with finished work</>
+            : withWork > 0 && <><br />{cap(count(withWork))} {withWork === 1 ? "has" : "have"} work in {withWork === 1 ? "it" : "them"} today</>}</h2>
           {/* what a field is (client call 2026-10-19, item 2: "are these the brick types?"): a family of work, made of the kinds of job posted in it */}
           <p className="text-[13px] text-ink-2 max-w-[46ch]">A field is a family of work, and every colour in Pantara is one. Each is made of the kinds of job you can post in it, the bricks a bigger piece of work is cut into. Open one and you are in its market.</p>
+        </div>
+        <div className="wsw justify-self-start" role="group" aria-label="Which side of the market you are on">
+          <Link href="/welcome?side=do#fields" scroll={false} className="wsw-opt" data-on={side === "do" ? "" : undefined} aria-current={side === "do" ? "true" : undefined}>I can do something<i>what is open to take</i></Link>
+          <Link href="/welcome?side=need#fields" scroll={false} className="wsw-opt" data-on={side === "need" ? "" : undefined} aria-current={side === "need" ? "true" : undefined}>I need something<i>who has finished work here, and at what price</i></Link>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label="Fields">
           {fields.map((f, i) => {
@@ -90,13 +115,15 @@ export default async function Welcome() {
               <span className="font-mono text-[11px] font-bold">{String(i + 1).padStart(2, "0")}</span>
               <span className="display text-[20px] leading-[1.05] mt-auto" style={{ wordSpacing: 0 }}>{f.name}</span>
               {kinds.length > 0 && <span className="text-[11.5px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(" · ")}{kinds.length > 2 ? "…" : ""}</span>}
-              <span className="text-[12px] font-semibold">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open` : <>Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></>}</span>
+              {side === "need" && f.open ? needLine(doers[f.id], medians.find((m) => m.fieldId === f.id))
+                : <span className="text-[12px] font-semibold">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open` : <>Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></>}</span>}
             </>);
+            const href = side === "need" ? ((doers[f.id]?.companies ?? 0) > 0 ? `/directory?field=${f.id}` : `/jobs/new?field=${f.id}`) : n > 0 ? `/market?field=${f.id}` : `/jobs/new?field=${f.id}`;
             const look = { background: f.hue_room, color: f.hue_deep };
             const cls = "rounded-[20px] p-4 grid gap-1.5 content-start min-h-[148px]";
             // a field not open yet has no market to open: it is shown, and said, but is not a link
             return f.open
-              ? <Link key={f.id} href={n > 0 ? `/market?field=${f.id}` : `/jobs/new?field=${f.id}`} title={f.gloss ?? undefined} className={`${cls} hoverable`} style={look}>{body}</Link>
+              ? <Link key={f.id} href={href} title={f.gloss ?? undefined} className={`${cls} hoverable`} style={look}>{body}</Link>
               : <div key={f.id} title={f.gloss ?? undefined} className={`${cls} border border-dashed`} style={{ ...look, borderColor: f.hue_deep }}>{body}</div>;
           })}
         </div>
@@ -108,19 +135,13 @@ export default async function Welcome() {
         )}
       </section>
 
-      <PRoom tone="dark" className="grid gap-5">
-        <Label>One job, end to end</Label>
-        <ol className="loop grid gap-3" style={{ gridTemplateColumns: `repeat(${JOURNEY.length}, minmax(0, 1fr))` }}>
-          {JOURNEY.map((j, i) => { const h = stateHue(j.state); return (
-            <li key={j.state} className="arrive rounded-[20px] p-4 grid gap-1.5 content-start" style={{ background: "var(--color-brand-deep2)", "--delay": `${i * 70}ms` } as React.CSSProperties}>
-              <span className="flex items-center gap-2"><span aria-hidden className="w-[3px] h-[12px] rounded-[2px]" style={{ background: h.solid }} /><span className="font-mono text-[11px] text-oink-2">{i + 1}</span></span>
-              <span className="text-[17.5px] font-bold tracking-[-0.022em]">{h.label}</span>
-              <span className="text-[13px] text-oink-2 leading-[1.4]">{j.who}</span>
-            </li>
-          ); })}
-        </ol>
-        <p className="text-[13px] text-oink-2 max-w-[70ch]">Where the poster chooses a hold, the money waits in it while the work is done and moves when both sides tick it. A dispute freezes it until a person decides.</p>
-      </PRoom>
+      {/* one job, scrolled through its states (legacy TheWay); then what Pantara refuses to do, each true of this build */}
+      <TheWay stations={JOURNEY.map((j) => { const h = stateHue(j.state); return { id: j.state, label: h.label, hue: h.solid, ink: h.deep, line: j.who }; })}
+        after="It can also end without settling: disputed, expired, handed back. Each of those is on the record too.">
+        <div className="way-refusals grid gap-3 lg:grid-cols-2 pt-6 max-w-[1400px] mx-auto">
+          {REFUSALS.map(([b, line]) => <p key={b} className="way-refusal"><b>{b}</b><span>{line}</span></p>)}
+        </div>
+      </TheWay>
 
       {/* every place, as the prototype's front door lists them: what each one is for, in its group's colour */}
       <section className="grid gap-6" aria-labelledby="places-h">
@@ -152,4 +173,12 @@ export default async function Welcome() {
       </footer>
     </div>
   );
+}
+
+/** A field read for someone who needs work done: who finished work in it, and its median once there are enough settlements to say one. */
+function needLine(d: { companies: number; settled: number } | undefined, m: { n: number; thin: boolean; p50: bigint | null; currency: string } | undefined) {
+  if (!d || d.companies === 0) return <span className="text-[12px] font-semibold">Nobody has finished work here yet<br /><span className="font-normal">Post the first job →</span></span>;
+  const who = `${d.companies} ${d.companies === 1 ? "company" : "companies"}, ${d.settled} settled`;
+  if (!m || m.thin || m.p50 === null) return <span className="text-[12px] font-semibold">{who}<br /><span className="font-normal">Under {FEW} settled in the last year, so no median</span></span>;
+  return <span className="text-[12px] font-semibold"><span className="text-[15px] font-bold"><Amount minor={m.p50} currency={m.currency} /></span> median<br /><span className="font-normal">{who}</span></span>;
 }

@@ -38,7 +38,7 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
             {f.settled.length > 1 && (
               <ul className="grid gap-1.5 pt-2" style={{ borderTop: "1px solid var(--color-oline)" }}>
                 {f.settled.slice(1).map((s) => (
-                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-baseline justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono whitespace-nowrap" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}</span></Link></li>
+                  <li key={s.code}><Link href={`/jobs/${s.code}`} className="flex items-start justify-between gap-3 text-[12.5px] hover:underline"><span className="truncate text-oink-2"><span className="font-mono whitespace-nowrap" style={{ color: s.hue_room }}>{s.code}</span> {s.title}</span><span className="grid justify-items-end shrink-0 leading-tight"><span className="font-semibold text-oink whitespace-nowrap">{money(s.price, s.currency)}</span><Approx minor={s.price} currency={s.currency} style={{ fontSize: 11, opacity: 0.7 }} /></span></Link></li>
                 ))}
               </ul>
             )}

@@ -251,7 +251,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <ol className="grid gap-2" aria-label="Criteria and each side's tick">
                   {crit.map((c, i) => {
                     const mine = mySide === "holder" ? c.holder : mySide === "poster" ? c.poster : null;
-                    const mark = (t: typeof c.holder, who: string) => <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap" style={{ color: t || closedTicks ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}><span aria-hidden>{t || closedTicks ? "✓" : "○"}</span>{who}{t ? <span className="font-normal text-ink-3">· {t.person ? `${t.person}, ` : ""}{day(t.at)}</span> : closedTicks ? null : <span className="font-normal">· not yet</span>}</span>;
+                    const mark = (t: typeof c.holder, who: string) => <span className="inline-flex flex-wrap items-center gap-x-1 min-w-0 text-[11.5px] font-semibold" style={{ color: t || closedTicks ? "var(--color-verified-deep)" : "var(--color-ink-3)" }}><span aria-hidden>{t || closedTicks ? "✓" : "○"}</span>{who}{t ? <span className="font-normal text-ink-3 whitespace-nowrap">· {t.person ? `${t.person}, ` : ""}{day(t.at)}</span> : closedTicks ? null : <span className="font-normal">· not yet</span>}</span>;
                     return (
                       <li key={i} className="grid gap-1.5 rounded-[12px] bg-sunk px-3.5 py-3">
                         <div className="flex gap-2 items-baseline"><span className="font-mono text-[12px] text-ink-3 shrink-0">{i + 1}</span><span className="text-[13.5px] leading-[1.45] min-w-0">{c.text}</span></div>
