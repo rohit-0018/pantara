@@ -26,7 +26,7 @@ test("two companies, a confirmed job between them (the record needs real work)",
   await pb.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(pb).toHaveURL(/\/work$/); // the act's redirect: navigating earlier would abort the action
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Mark delivered" }).click();
+  await pb.getByRole("button", { name: "Declare done" }).click();
   await expect(pb.getByRole("button", { name: "Confirm delivery" })).toBeVisible();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();

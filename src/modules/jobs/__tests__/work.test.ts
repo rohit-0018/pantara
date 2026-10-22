@@ -279,6 +279,12 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     expect((await jobByCode(code, poster.actor))!.state).toBe("delivered");
     expect((await confirm({ jobId }, { actor: holder.actor })).says).toContain("already confirmed");
     expect((await workList(holder.co.id)).toMove.length).toBe(0);
+    // the card says "your tick is in, waiting since …" from this company's own confirmation, and "ask them" opens the job room
+    const ticked = (await workList(holder.co.id)).rows.find((r) => r.id === jobId)!;
+    const room = await db().selectFrom("conversations").select("id").where("job_id", "=", jobId).where("kind", "=", "job").executeTakeFirstOrThrow();
+    expect(ticked.my_confirmed_at).toBeInstanceOf(Date);
+    expect(ticked.room_id).toBe(room.id);
+    expect((await workList(poster.co.id)).rows.find((r) => r.id === jobId)!.my_confirmed_at).toBeNull();
     expect((await confirm({ jobId, note: "Looks right" }, { actor: poster.actor })).ok).toBe(true);
     const j = await jobByCode(code, poster.actor);
     expect(j!.state).toBe("confirmed");

@@ -27,7 +27,7 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await pb.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(pb).toHaveURL(/\/work$/);
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Mark delivered" }).click();
+  await pb.getByRole("button", { name: "Declare done" }).click();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
   await pa.goto(`/jobs/${code}`);

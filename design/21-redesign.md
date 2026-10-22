@@ -83,7 +83,7 @@ Fixed:
 
 Known and left:
 - Joining with an address that is already registered is still distinguishable from a new join. A new join is signed in at once and the other is not; making them identical would mean not signing anyone in until the code is confirmed. That is a product decision.
-- The holder ticks twice: Mark delivered, then the tick. That is per SPEC (two ticks close a job).
+- The holder ticks twice: Declare done (was Mark delivered, renamed 2026-10-23 to the prototype's verb), then the tick. That is per SPEC (two ticks close a job).
 
 Local lesson: `npm run journeys` rebuilds `.next`. Restart a `next start` server after every journey run, or its CSS chunks return 500.
 

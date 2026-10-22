@@ -1,19 +1,23 @@
-// The moves on one My Work card: the one that is yours now as the card's only filled button, every other move the job allows in
-// one quiet "More" (design/21 rule 3). The same acts and the same may() gate as the job page's controls.
+// The moves on one My Work card, the prototype's way (legacy WorkActs): Hand back · Hand on · Declare done, each opening a panel that
+// says what the move does before it runs. The same acts and the same may() gate as the job page's controls.
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
+import { fmtDate } from "@/core/when";
 import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import type { WorkRow } from "../../queries";
-import { takeBackRefusal } from "../../schema";
+import { takeBackRefusal, HAND_ON_DAYS } from "../../schema";
+import { Asks, type Ask } from "./Asks";
 
 const door = "inline-flex items-center justify-center min-h-10 px-5 rounded-full bg-brand-deep text-oink text-[14px] font-semibold whitespace-nowrap hover:bg-brand-deep2";
+const quiet = "inline-flex items-center justify-center min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line whitespace-nowrap";
+const flat = "[&>div]:mt-0";
 
 /** What the move is called on a button, from the work list's own move sentence. */
 export function moveLabel(move: string): string {
-  if (move === "deliver") return "Mark delivered";
+  if (move === "deliver") return "Declare done";
   if (move === "confirm") return "Confirm it";
   if (move === "decide an offer") return "Decide the offer";
   if (move === "answer a question") return "Answer the question";
@@ -30,54 +34,72 @@ export function moveHref(r: Pick<WorkRow, "code" | "move">): string {
   return `/jobs/${r.code}`;
 }
 
+const first = (name: string | null | undefined) => name ?? "the other side";
+
+/** Your tick is in: who it waits on since when, and where to ask them (the job room; there is no nudge act, so nothing is invented). */
+function Waiting({ r, actor }: { r: WorkRow; actor: Actor }) {
+  const them = first(r.mine ? r.poster_name : r.holder_name);
+  return (
+    <div className="grid gap-2">
+      <p className="text-[13px] text-ink-2">Your tick is in. Waiting on {them}{r.my_confirmed_at ? ` since ${fmtDate(r.my_confirmed_at, actor.settings)}` : ""}.</p>
+      <Link href={r.room_id ? `/inbox/${r.room_id}` : `/jobs/${r.code}`} className={`${quiet} justify-self-start`}>Ask them to tick</Link>
+    </div>
+  );
+}
+
 export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
   if (!actor.companyId || !allowed(actor, "company.act", null).ok) return null; // the page says why once
   const poster = actor.companyId === r.company_id;
   const holder = actor.companyId === r.holder_company_id;
-  const flat = "[&>div]:mt-0";
-  let primary: React.ReactNode = null;
-  const more: React.ReactNode[] = [];
+  const hid = <input type="hidden" name="jobId" value={r.id} />;
+  const asks: Ask[] = [];
+  let lead: React.ReactNode = null;
   if (r.state === "accepted" && holder) {
-    // unfunded: still allowed, but a quiet button that names the risk, not the card's filled one
-    primary = r.fundWait
-      ? <div className="grid gap-1"><ActForm action={A.deliverAction} submit="Mark delivered" tone="line" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm><span className="text-[12px] text-ink-2">At your own risk until it is funded.</span></div>
-      : <ActForm action={A.deliverAction} submit="Mark delivered" tone="dark" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm>;
-    more.push(
-      <ActForm key="back" action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
-      <ActForm key="on" action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
+    asks.push(
+      { key: "back", label: "Hand back", q: "Hand this back?", note: `It goes back to ${r.poster_name}, who can post it again. Your reason is written on the job. Handing back before you deliver does not count as a failure on your record.`,
+        form: <ActForm action={A.handBackAction} submit="Hand it back" tone="dark" className="grid gap-2">{hid}<Field label="Why you are handing it back"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> },
+      { key: "on", label: "Hand on", q: "Hand this on?", note: `Another company takes it over. ${r.poster_name} has to agree and they have to accept within ${HAND_ON_DAYS} days; until then it stays yours and the deadline still runs against you.`,
+        form: <ActForm action={A.proposeHandOnAction} submit="Send the offer" tone="dark" className="grid gap-2">{hid}<Field label="Hand it to (their handle)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> },
+      { key: "done", label: "Declare done", primary: !r.fundWait, q: "Declare it done?",
+        note: <>This tells {r.poster_name} the work is delivered. Then each of you confirms it against the criteria, and neither of you can confirm for the other.{r.fundWait && <> It is not funded yet, so delivering now is at your own risk.</>}</>,
+        form: <ActForm action={A.deliverAction} submit="Declare done" tone="brand" className={flat}>{hid}</ActForm> },
     );
   } else if (r.state === "delivered" && (poster || holder)) {
-    // once ticked, the card's next-hand line already says whom it waits on
-    if (!r.iConfirmed) primary = <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="dark" className={flat}><input type="hidden" name="jobId" value={r.id} /></ActForm>;
-    if (poster) more.push(<ActForm key="dispute" action={A.disputeAction} submit="Dispute" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>);
+    const them = first(poster ? r.holder_name : r.poster_name);
+    const theyTicked = r.confirmedBy.length > 0 && !r.iConfirmed;
+    if (r.iConfirmed) lead = <Waiting r={r} actor={actor} />;
+    else asks.push({ key: "confirm", label: poster ? "Confirm it is done" : "Confirm delivery", primary: true, q: "Confirm it?",
+      note: theyTicked ? `This is your tick, and ${them} has ticked already, so it closes the job.` : `This is your tick. ${them} still has to tick before it closes, and neither of you can tick for the other.`,
+      form: <ActForm action={A.confirmAction} submit="Confirm" tone="brand" className={flat}>{hid}</ActForm> });
+    if (poster) asks.unshift({ key: "dispute", label: "Dispute", q: "Say it is not done?", note: "Name what is missing against the criteria. Any held money stays frozen until an operator decides.",
+      form: <ActForm action={A.disputeAction} submit="Raise the dispute" tone="dark" className="grid gap-2">{hid}<Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> });
   } else if (r.move) {
-    primary = <Link href={moveHref(r)} className={door}>{moveLabel(r.move)}</Link>;
+    lead = <Link href={moveHref(r)} className={`${door} justify-self-start`}>{moveLabel(r.move)}</Link>;
   }
-  // the poster's own moves on a job nobody holds, or one that ended: the same forms and acts as the job page's options (C.md C14:
-  // a poster's open job had no Withdraw, Edit, Re-post or Offer here, though the SPEC asks for every move a job allows)
+  // the poster's own moves on a job nobody holds, or one that ended: the same acts as the job page's options (C.md C14)
+  let edit: React.ReactNode = null;
   if (poster && allowed(actor, "job.poster", { companyId: r.company_id }).ok) {
-    if (r.state === "open" && !r.holder_company_id) more.push(
-      <Link key="edit" href={`/jobs/${r.code}/edit`} className="inline-flex items-center justify-center min-h-10 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold justify-self-start hover:bg-line">Edit</Link>,
-      <ActForm key="offer" action={A.inviteAction} submit="Offer directly" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Their handle (as on their record, e.g. northwind)"><Input name="companyId" required /></Field></ActForm>,
-      <ActForm key="withdraw" action={A.withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
-    );
-    if (r.state === "accepted" && !takeBackRefusal(r, null)) more.push( // overdue past the grace: the poster's remedy, as on the job page (27 S-2)
-      <ActForm key="takeback" action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="Why (recorded; it counts as not delivered on their record)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>,
-    );
-    if (["withdrawn", "handed_back", "expired"].includes(r.state) && allowed(actor, "job.post", null).ok) more.push( // not offered while restricted (27 R-4)
-      <ActForm key="repost" action={A.repostAction} submit="Re-post" tone="line" className="grid gap-2"><input type="hidden" name="jobId" value={r.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{r.no_criteria && <Field label="What 'done' means, one per line (re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>,
-    );
+    if (r.state === "open" && !r.holder_company_id) {
+      edit = <Link href={`/jobs/${r.code}/edit`} className={quiet}>Edit</Link>;
+      asks.push(
+        { key: "offer", label: "Offer directly", q: "Offer it to one company?", note: "They are asked to take it. It stays on the market until somebody accepts.",
+          form: <ActForm action={A.inviteAction} submit="Send the offer" tone="dark" className="grid gap-2">{hid}<Field label="Their handle, as on their record"><Input name="companyId" required /></Field></ActForm> },
+        { key: "withdraw", label: "Withdraw", q: "Withdraw this job?", note: "It comes off the market at once. Your reason is written on the job, and you can post it again later.",
+          form: <ActForm action={A.withdrawAction} submit="Withdraw it" tone="dark" className="grid gap-2">{hid}<Field label="Why you are withdrawing it"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> },
+      );
+    }
+    if (r.state === "accepted" && !takeBackRefusal(r, null)) asks.push({ key: "takeback", label: "Take it back", q: "Take it back?", // overdue past the grace (27 S-2)
+      note: `It ends here and any held money goes back to you. It counts as not delivered on ${first(r.holder_name)}'s record. You can post it again.`,
+      form: <ActForm action={A.takeBackAction} submit="Take it back" tone="dark" className="grid gap-2">{hid}<Field label="Why you are taking it back"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> });
+    if (["withdrawn", "handed_back", "expired"].includes(r.state) && allowed(actor, "job.post", null).ok) asks.push({ key: "repost", label: "Post it again", q: "Post this again?", // not offered while restricted (27 R-4)
+      note: "A new job at a new code, with this one's brief and criteria. The old one stays as it is.",
+      form: <ActForm action={A.repostAction} submit="Post it again" tone="dark" className="grid gap-2">{hid}<Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{r.no_criteria && <Field label="What done means, one per line"><Textarea name="criteria" rows={3} required /></Field>}</ActForm> });
   }
-  if (!primary && more.length === 0) return null;
+  if (!lead && !edit && asks.length === 0) return null;
   return (
-    <div className="flex gap-2 flex-wrap items-start">
-      {primary}
-      {more.length > 0 && (
-        <details className="group basis-full sm:basis-auto [&>summary::-webkit-details-marker]:hidden">
-          <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line">More<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
-          <div className="mt-2 grid gap-3 rounded-[14px] bg-sunk p-3.5">{more}</div>
-        </details>
-      )}
+    <div className="grid gap-2.5 min-w-0">
+      {lead}
+      {asks.length > 0 ? <Asks asks={asks} lead={edit} /> : edit && <div className="flex">{edit}</div>}
     </div>
   );
 }

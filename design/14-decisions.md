@@ -104,3 +104,14 @@ iPhone app exists; Facebook not offered (a professional network, and Meta's revi
 replace tested account code and keep users in sync with a second system, put personal data with a third party on a platform that holds money
 and identity checks, and cost more as members grow; Arctic costs nothing at any size. How it works and what it refuses: design/07
 §Sign-in with a provider.
+
+## ADR-012 · My Work speaks the prototype's moves (2026-10-23)
+
+Context: the pantara1 audit of /work. The holder's verb was "Mark delivered" / "Deliver it now" while the prototype says "Declare done";
+a card's moves fired at once or sat behind "More"; nothing said what happens if a job is left alone.
+Decision: the deliver act is "Declare done" everywhere (work card, job page, market card, situation line, guide). A work card shows its
+moves as a row (Hand back · Hand on · Declare done; Confirm and Dispute once delivered; Edit · Offer directly · Withdraw · Take it back ·
+Post it again for the poster); each opens an inline panel in plain words, and the form in it runs the same act. "If you do nothing" is
+computed from the rules that run (jobs.expire for an open job; takeBackFrom and OVERDUE_GRACE_DAYS for a taken one), never a fixed
+14 days as in the prototype. "Ask them to tick" opens the job room: there is no nudge act, so none is invented. The developer note
+"Why there is no grouping by field or price" is gone. Keys: j/k, o, 1–9 (bands in drawn order), s, esc, ?.
