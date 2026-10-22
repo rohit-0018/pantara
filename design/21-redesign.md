@@ -27,6 +27,7 @@ This pass keeps every act, query, rule and test; it changes what a person sees a
    - state marks in the eight-state palette;
    - `H` headings with a one-line claim.
 5. **Filters are chips.** Lenses and states are links that apply at once. Rarely used inputs (price range, deadline) sit in one collapsible "More filters" `<details>`. No Apply button for chip choices.
+   The Market (2026-10-23, pantara1 parity) goes further: ONE row of menu chips (Field with counts · State · Paid in · Shape · Your rooms · More · the order), each a `<details data-menu>` of links; what is on shows as dark pills with ×. Its five readings (Matched to you, Open now, Re-cut, Nobody has looked, Closing soon) are the door's tiles, and a reading opens as its own view (`?fits`, `?recut`, `?quiet`, `?soon`) with the way back and the readings as a row. A market card's one control is Save; the card opens the job, where Accept is.
 6. **Empty states hand you the next step.** Each says, in one line, why it is empty and gives a button that fixes it (post a job, browse the market, complete your record…).
 7. **Plain words.** Words a member would say ("You owe", "Waiting on you", "Paid"), not system words ("hold pending", "rail"). Keep the glossary in `modules/assistant/guide.ts` true: if a screen's words change, change its guide entry.
 8. **Works at 390px with no sideways scroll.** It passes axe at WCAG 2 AA:

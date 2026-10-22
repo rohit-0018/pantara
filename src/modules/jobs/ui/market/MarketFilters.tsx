@@ -1,135 +1,162 @@
-// The filter bar (prototype · FilterBar + LensTabs): words in one box; lenses, states and how it pays as chips that apply the moment
-// they are tapped; what is on shown as chips that take themselves off; price, deadline, society and order in one "More filters".
-// Every chip is a real URL, so the bar works with no script; only the words and the price range need a form.
-
+// The filter bar (prototype · FilterBar): ONE row. What is on as dark pills that take themselves off; every other filter a compact chip
+// that opens only its own options (field with counts, state, how it pays, its shape, your rooms, and currency, price and deadline under
+// More); the count and the order at the end. Every option is a real URL and every menu a <details>, so the bar works with no script.
 import Form from "next/form";
 import Link from "next/link";
 import { Input } from "@/ui/prim";
-import { Chip, StateMark, cx } from "@/ui/proto";
+import { StateMark, cx } from "@/ui/proto";
 import { cryptoOn, currenciesOn } from "@/core/rail-words";
+import { MenuRow } from "./MenuRow";
 
 type SP = Record<string, string | undefined>;
 type Opt = { id: string; name: string };
 
-export const SORTS = [["newest", "Newest"], ["oldest", "Open longest"], ["price_desc", "Price, high first"], ["price_asc", "Price, low first"], ["deadline", "Deadline, soonest"]] as const;
+export const SORTS = [["newest", "Newest"], ["oldest", "Open longest"], ["price_desc", "Highest paid"], ["price_asc", "Lowest paid"], ["deadline", "Soonest due"]] as const;
 const STATES = ["open", "accepted", "delivered", "confirmed", "paid", "disputed"];
-const PAYS = [["", "Any"], ["fiat", "Bank or card"], ["usdc", "USDC"]] as const;
+const PAYS = [["", "Anything"], ["fiat", "Bank or card"], ["usdc", "USDC"]] as const;
+export const SHAPES = [["", "Every shape"], ["project", "Inside a project"], ["solo", "Stands alone"], ["ready", "Waits on nothing"]] as const;
 const WITHIN = [7, 30, 90] as const;
 
 const isoIn = (days: number) => new Date(Date.now() + days * 86400_000).toISOString().slice(0, 10);
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-2 flex-wrap items-center min-w-0">
-      <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] shrink-0">{label}</span>
-      {children}
-    </div>
-  );
-}
 
 /** Keeps every other filter when one form is sent. */
 function Keep({ sp, except }: { sp: SP; except: string[] }) {
   return <>{Object.entries(sp).filter(([k, v]) => v && !except.includes(k) && k !== "cursor").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}</>;
 }
 
-export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right }: {
-  sp: SP; /** the currency a price range is read in */ priceCur: string; fields: Opt[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
+const PILL = "inline-flex items-center gap-2 h-[38px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap";
+
+/** One chip and the options it opens. `right`: the menu opens leftward, for the chips at the row's end. */
+function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode; children: React.ReactNode; right?: boolean; quiet?: boolean; wide?: boolean }) {
+  return (
+    <details data-menu className="group sm:relative">
+      <summary className={cx(PILL, "list-none [&::-webkit-details-marker]:hidden cursor-pointer", quiet ? "bg-sunk text-ink-2 hover:bg-line" : "border border-line text-ink-2 hover:bg-sunk group-open:bg-sunk")}>
+        {label}<span aria-hidden className="text-[10px] opacity-65 transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <div className={cx("absolute z-30 mt-1.5 left-0 right-0 rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[340px] overflow-y-auto border border-line", wide ? "sm:w-[340px]" : "sm:w-[248px]", right ? "sm:left-auto sm:right-0" : "sm:right-auto")}>
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function Item({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
+  return (
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
+      {hue && <span aria-hidden className="w-2 h-2 rounded-[2px] shrink-0" style={{ background: hue }} />}
+      <span className="flex-1 min-w-0 truncate">{children}</span>
+      {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-paper" : "text-ink-3")}>{count}</span>}
+    </Link>
+  );
+}
+
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right, fieldCounts }: {
+  sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
+  /** how many jobs each field holds under every other filter that is on */ fieldCounts?: Map<string, number>;
 }) {
   const sort = sp.sort ?? "newest";
-  const lensOff = !sp.fits && !sp.recut && !sp.q && !sp.field && !sp.min && !sp.max && !sp.cur && !sp.due && !sp.pay && !societyId && (sp.state ?? "open") === "open";
-  const lenses: [string, SP, boolean][] = [
-    ["All open", {}, lensOff && sort === "newest"],
-    ...(member ? [["Fits my record", { fits: "1" }, sp.fits === "1"] as [string, SP, boolean]] : []),
-    ["Closing soon", { sort: "deadline" }, sp.sort === "deadline"],
-    ["Newly posted", { sort: "newest" }, sp.sort === "newest"],
-    ["Highest paid", { sort: "price_desc" }, sp.sort === "price_desc"],
-    ["Re-cut", { recut: "1" }, sp.recut === "1"],
-  ];
+  const off = (extra: SP) => qs({ ...extra, cursor: undefined });
   const fieldName = sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : null;
   const roomName = societyId ? rooms.find((r) => r.id === societyId)?.name ?? "a society" : null;
-  // what is on, each a chip that takes itself off
+  const shape = SHAPES.find(([v]) => v && v === sp.shape)?.[1];
+  // what is on, each a pill that takes itself off
   const on: [string, SP][] = [
     ...(sp.q ? [[`“${sp.q}”`, { q: undefined }] as [string, SP]] : []),
     ...(fieldName ? [[fieldName, { field: undefined }] as [string, SP]] : []),
+    ...(sp.state && sp.state !== "open" ? [[`State: ${sp.state}`, { state: undefined }] as [string, SP]] : []),
+    ...(sp.pay ? [[sp.pay === "usdc" ? "Paid in USDC" : "Paid by bank or card", { pay: undefined }] as [string, SP]] : []),
+    ...(shape ? [[shape, { shape: undefined }] as [string, SP]] : []),
     ...(roomName ? [[roomName, { society: undefined }] as [string, SP]] : []),
     ...(sp.min || sp.max ? [[`${priceCur} ${sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`}`, { min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.cur ? [[`in ${sp.cur}`, { cur: undefined, min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.due ? [[`due by ${sp.due}`, { due: undefined }] as [string, SP]] : []),
-    ...(sp.fits ? [["my fields", { fits: undefined }] as [string, SP]] : []),
-    ...(sp.recut ? [["posted again", { recut: undefined }] as [string, SP]] : []),
   ];
-  const anyOn = on.length > 0 || !!sp.pay || (!!sp.state && sp.state !== "open") || !!sp.sort;
-  const moreOn = !!(sp.min || sp.max || sp.cur || sp.due || societyId || (sp.sort && !["deadline", "newest", "price_desc"].includes(sp.sort)));
-  const off = (extra: SP) => qs({ ...extra, cursor: undefined });
+  const sortName = SORTS.find(([v]) => v === sort)?.[1] ?? "Newest";
 
   return (
-    <section className="grid gap-4 rounded-[28px] bg-surface p-4 md:p-6 min-w-0" aria-label="Filters">
-      <Form action="/market" scroll={false} className="flex gap-2 items-center min-w-0" role="search">{/* keyed so a removed filter empties its box (QA row 10) */}
-        <Keep sp={sp} except={["q"]} />
-        <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
-        <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-5 h-11 text-[14px] font-semibold">Search</button>
-      </Form>
-
-      <Row label="Lenses">
-        {lenses.map(([label, extra, active]) => <Chip key={label} href={label === "All open" ? "/market" : off(extra)} active={active}>{label}</Chip>)}
-      </Row>
-      <div className="flex gap-x-10 gap-y-4 flex-wrap">
-      <Row label="State">
-        {STATES.map((s) => { const active = (sp.state ?? "open") === s; return (
-          <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={active ? "true" : undefined} className={cx("rounded-full p-0.5", active ? "ring-2 ring-ink" : "hover:ring-2 hover:ring-line")}><StateMark state={s} /></Link>
-        ); })}
-      </Row>
-      <Row label="Pays in">
-        {PAYS.filter(([v]) => v !== "usdc" || cryptoOn()).map(([v, l]) => <Chip key={v} href={off({ pay: v || undefined })} active={(sp.pay ?? "") === v}>{l}</Chip>)}
-      </Row>
-      </div>
-
-      <details data-menu className="group rounded-[20px] border border-line" open={moreOn || undefined}>
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 px-4 h-11 text-[13.5px] font-semibold">
-          <span>More filters <span className="font-normal text-ink-3">· currency, price, deadline{rooms.length > 0 ? ", society" : ""}, order</span></span>
-          <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-        </summary>
-        <div className="grid gap-4 px-4 pb-4">
-          {/* amounts in different currencies never compare: a price range is read in one, and a price order ranks each currency on its own */}
-          <Row label="Currency">
-            <Chip href={off({ cur: undefined })} active={!sp.cur}>Any</Chip>
-            {currenciesOn().map((c) => <Chip key={c} href={off({ cur: c })} active={sp.cur === c}>{c}</Chip>)}
-          </Row>
-          <Form action="/market" scroll={false} className="flex gap-2 items-end flex-wrap" aria-label="Price range">
-            <Keep sp={sp} except={["min", "max", "cur"]} />
-            <input type="hidden" name="cur" value={priceCur} />
-            <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] md:self-center">Price, {priceCur}</span>
-            <Input key={`min:${sp.min ?? ""}`} name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!w-[120px]" />
-            <Input key={`max:${sp.max ?? ""}`} name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!w-[120px]" />
-            <button type="submit" className="rounded-full bg-sunk hover:bg-line px-4 h-11 text-[13.5px] font-semibold">Set price</button>
-          </Form>
-          <Row label="Due within">
-            {WITHIN.map((d) => { const v = isoIn(d); return <Chip key={d} href={off({ due: v })} active={sp.due === v}>{d} days</Chip>; })}
-            <Chip href={off({ due: undefined })} active={!sp.due}>Any time</Chip>
-          </Row>
-          {rooms.length > 0 && (
-            <Row label="Society">
-              <Chip href={off({ society: undefined })} active={!societyId}>Any</Chip>
-              {rooms.map((r) => <Chip key={r.id} href={off({ society: r.id })} active={societyId === r.id}>{r.name}</Chip>)}
-            </Row>
-          )}
-          <Row label="Order">
-            {SORTS.map(([v, l]) => <Chip key={v} href={off({ sort: v === "newest" ? undefined : v })} active={sort === v}>{l}</Chip>)}
-          </Row>
-          {sort.startsWith("price") && !sp.cur && <p className="text-[12.5px] text-ink-3">By price within each currency, {priceCur} first; pick a currency to rank one alone.</p>}
-        </div>
-      </details>
-
-      <div className="flex gap-2 flex-wrap items-center min-w-0" role="group" aria-label="What is on">
-        <span className="font-display font-[800] text-[17px] tracking-[-0.02em] mr-1">{total} {total === 1 ? "job" : "jobs"}</span>
+    <section className="relative grid gap-3 min-w-0" aria-label="Filters">
+      <MenuRow className="flex gap-2 flex-wrap items-center min-w-0">
+        <span className={cx(PILL, on.length ? "bg-ink text-paper" : "bg-sunk text-ink-2")}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
+          Filters{on.length > 0 && <span className="font-mono">({on.length})</span>}
+        </span>
         {on.map(([label, extra]) => (
-          <Link key={label} href={off(extra)} scroll={false} className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold max-w-full">
-            <span className="truncate">{label}</span><span aria-hidden>×</span><span className="sr-only">(take off)</span>
+          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-ink text-paper max-w-full")}>
+            <span className="truncate">{label}</span><span aria-hidden className="opacity-70 text-[15px] leading-none">×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}
-        {anyOn && <Link href="/market" scroll={false} className="underline text-[13px] font-semibold ml-1">Clear all</Link>}
-        {right && <div className="ml-auto">{right}</div>}
-      </div>
+        <Form action="/market" scroll={false} role="search" className={cx(PILL, "border border-line !px-1.5 !gap-1 min-w-0 max-w-full")}>{/* keyed so a removed filter empties its box (QA row 10) */}
+          <Keep sp={sp} except={["q"]} />
+          <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="!h-8 !border-0 !bg-transparent !px-2 w-[132px] min-w-0 text-[13px]" />
+          <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-3 h-[30px] text-[12.5px] font-semibold">Search</button>
+        </Form>
+        {!fieldName && (
+          <Menu label="Field">
+            <Item href={off({ field: undefined })} on={!sp.field}>All fields</Item>
+            {fields.filter((f) => !fieldCounts || (fieldCounts.get(f.id) ?? 0) > 0).map((f) => <Item key={f.id} href={off({ field: f.id })} on={sp.field === f.id} hue={f.hue_solid} count={fieldCounts?.get(f.id)}>{f.name}</Item>)}
+          </Menu>
+        )}
+        {(!sp.state || sp.state === "open") && (
+          <Menu label="State">
+            {STATES.map((s) => (
+              <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={(sp.state ?? "open") === s ? "true" : undefined} className={cx("flex items-center min-h-[36px] px-2 rounded-[10px]", (sp.state ?? "open") === s ? "bg-sunk" : "hover:bg-sunk")}><StateMark state={s} /></Link>
+            ))}
+          </Menu>
+        )}
+        {!sp.pay && (
+          <Menu label="Paid in">
+            {PAYS.filter(([v]) => v !== "usdc" || cryptoOn()).map(([v, l]) => <Item key={v} href={off({ pay: v || undefined })} on={(sp.pay ?? "") === v}>{l}</Item>)}
+          </Menu>
+        )}
+        {!shape && (
+          <Menu label="Shape">
+            {SHAPES.map(([v, l]) => <Item key={v} href={off({ shape: v || undefined })} on={(sp.shape ?? "") === v}>{l}</Item>)}
+          </Menu>
+        )}
+        {member && rooms.length > 0 && !roomName && (
+          <Menu label="Your rooms">
+            <Item href={off({ society: undefined })} on={!societyId}>Whole market</Item>
+            {rooms.map((r) => <Item key={r.id} href={off({ society: r.id })} on={societyId === r.id}>{r.name}</Item>)}
+          </Menu>
+        )}
+        <Menu label="More" wide right>
+          {/* amounts in different currencies never compare: a price range is read in one, and a price order ranks each currency on its own */}
+          <div className="grid gap-3 p-2">
+            <div role="group" aria-label="Currency" className="grid gap-1.5">
+              <span className="text-[12px] font-semibold text-ink-3">Currency</span>
+              <div className="flex gap-1.5 flex-wrap">
+                {[undefined, ...currenciesOn()].map((c) => <Link key={c ?? "any"} href={off({ cur: c })} scroll={false} aria-current={sp.cur === c ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.cur === c ? "bg-ink text-paper" : "bg-sunk")}>{c ?? "Any"}</Link>)}
+              </div>
+            </div>
+            <Form action="/market" scroll={false} className="grid gap-1.5" aria-label="Price range">
+              <Keep sp={sp} except={["min", "max", "cur"]} />
+              <input type="hidden" name="cur" value={priceCur} />
+              <span className="text-[12px] font-semibold text-ink-3">Price, {priceCur}</span>
+              <div className="flex gap-1.5 items-center">
+                <Input key={`min:${sp.min ?? ""}`} name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!h-9 min-w-0 flex-1" />
+                <Input key={`max:${sp.max ?? ""}`} name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!h-9 min-w-0 flex-1" />
+                <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-3 h-9 text-[12.5px] font-semibold">Set</button>
+              </div>
+            </Form>
+            <div role="group" aria-label="Due within" className="grid gap-1.5">
+              <span className="text-[12px] font-semibold text-ink-3">Due within</span>
+              <div className="flex gap-1.5 flex-wrap">
+                {WITHIN.map((d) => { const v = isoIn(d); return <Link key={d} href={off({ due: v })} scroll={false} aria-current={sp.due === v ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.due === v ? "bg-ink text-paper" : "bg-sunk")}>{d} days</Link>; })}
+                <Link href={off({ due: undefined })} scroll={false} aria-current={!sp.due ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", !sp.due ? "bg-ink text-paper" : "bg-sunk")}>Any time</Link>
+              </div>
+            </div>
+            {sort.startsWith("price") && !sp.cur && <p className="text-[12px] text-ink-3">By price within each currency, {priceCur} first; pick a currency to rank one alone.</p>}
+          </div>
+        </Menu>
+        <span className="ml-auto inline-flex items-center gap-2.5">
+          <span className="font-mono text-[13px] text-ink-3">{total} {total === 1 ? "job" : "jobs"}</span>
+          <Menu label={sortName} right quiet>
+            {SORTS.map(([v, l]) => <Item key={v} href={off({ sort: v === "newest" ? undefined : v })} on={sort === v}>{l}</Item>)}
+          </Menu>
+          {right}
+        </span>
+      </MenuRow>
+      {on.length > 0 && <Link href="/market" scroll={false} className="justify-self-start underline text-[12.5px] font-semibold text-ink-2 px-1">Clear every filter</Link>}
     </section>
   );
 }
