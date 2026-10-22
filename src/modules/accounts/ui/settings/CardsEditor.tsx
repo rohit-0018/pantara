@@ -18,9 +18,9 @@ const ITEM_LABEL = Object.fromEntries(SOCIAL_ITEMS.map((i) => [i.key, i.label]))
 const same = (a: SocialCard, b: SocialCard) => SOCIAL_ITEMS.every((i) => JSON.stringify(a[i.key] ?? null) === JSON.stringify(b[i.key] ?? null));
 const filled = (v: SocialCard[SocialKey]) => Array.isArray(v) ? v.length > 0 : !!v;
 
-export function CardsEditor({ me, role, saved, shown, postedOn }: {
+export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
   me: { name: string | null; headline: string | null; bio: string | null }; role: string | null;
-  saved: SocialCard; shown: unknown; /** the day it went up, already in the person's own date format; null while only they see it */ postedOn: string | null;
+  saved: SocialCard; shown: unknown; /** the day it went up, already in the person's own date format; null while only they see it */ postedOn: string | null; workShown: boolean;
 }) {
   const savedWho = useMemo(() => audiences(shown), [shown]);
   const [card, setCard] = useState<SocialCard>(saved);
@@ -37,7 +37,11 @@ export function CardsEditor({ me, role, saved, shown, postedOn }: {
   const items = viewer === "owner" || posted ? readableItems(draft, who, viewer) : {};
   const social = Object.keys(items).length ? items : null;
   const hidden = SOCIAL_ITEMS.filter((i) => filled(draft[i.key]) && !(i.key in items));
-  const person = { id: "me", name: me.name, role: role ?? "", headline: me.headline, bio: me.bio, social };
+  // others read the work side only where the company attaches personal profiles (records/queries profilesFor); you always see your own
+  const work = viewer === "owner" || workShown;
+  const person = { id: "me", name: me.name, role: role ?? "", headline: work ? me.headline : null, bio: work ? me.bio : null, social };
+  // and a person with nothing they may read is left off the record altogether
+  const absent = viewer !== "owner" && !social && !(work && (me.headline || me.bio));
 
   const set = <K extends SocialKey>(k: K, v: SocialCard[K]) => setCard((c) => ({ ...c, [k]: v }));
   const add = (k: SocialKey, text: string) => {
@@ -60,6 +64,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn }: {
         <PersonCard key={`${viewer}-${!!social}`} p={person} showRole={!!role} startSocial={!!social} />
         <p className="text-[12.5px] text-ink-2 leading-snug">
           {viewer === "owner" ? "Everything you wrote, including what only you see."
+            : absent ? `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record at all: ${!posted ? "your social card is not posted" : "nothing on your social card is for them"}${workShown ? " and your work card is empty" : " and personal profiles are kept separate (Record tab)"}.`
             : !posted ? `Not posted yet, so ${viewer === "member" ? "a member" : "a visitor"} sees your work card only, with nothing to flip to.`
             : !social ? "Nothing on your social card is for them, so they see your work card only."
             : hidden.length ? `Hidden from them: ${hidden.map((i) => i.label).join(", ")}.` : "They see everything you wrote."}
@@ -83,7 +88,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn }: {
         <div className="rounded-[20px] border border-line p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-0.5 min-w-0">
             <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Work side</span>
-            <span className="text-[14px] min-w-0">{me.headline || me.bio ? <><b>{me.headline ?? "No headline"}</b>{me.bio && <span className="text-ink-2"> · about you written</span>}</> : <span className="text-ink-2">No headline or about yet. Everyone sees this side first.</span>}</span>
+            <span className="text-[14px] min-w-0">{!workShown && <span className="text-ink-2">Not on the record: personal profiles are kept separate. </span>}{me.headline || me.bio ? <><b>{me.headline ?? "No headline"}</b>{me.bio && <span className="text-ink-2"> · about you written</span>}</> : <span className="text-ink-2">No headline or about yet. Everyone sees this side first.</span>}</span>
           </div>
           <button type="button" onClick={toWork} className="shrink-0 inline-flex items-center h-9 px-3.5 rounded-full border border-line bg-surface text-[13px] font-semibold hover:bg-sunk">Edit in Profile</button>
         </div>

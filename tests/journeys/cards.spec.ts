@@ -33,7 +33,7 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
   await room.getByRole("group", { name: "Who sees Charities I support" }).getByLabel("Only me").check();
   // the preview is the card people meet: a member is not shown what only you see
   const preview = room.getByRole("complementary", { name: "How people see your card" });
-  await expect(preview.getByText(/Not posted yet, so a member sees your work card only/)).toBeVisible();
+  await expect(preview.getByText(/A member does not see you on the record at all: your social card is not posted/)).toBeVisible();
   await preview.getByLabel("You").check();
   await expect(preview.getByText("Ocean Trust")).toBeVisible();
   await room.getByRole("button", { name: "Save the social card" }).click();

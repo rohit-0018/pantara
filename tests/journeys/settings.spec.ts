@@ -124,6 +124,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   // the email: a code to the new address, then it signs in
   const email2 = `new-${m.email}`;
   await page.goto("/settings#account");
+  await acc.getByText("Change your address").click(); // the email row opens in place
   await acc.getByLabel("New email").fill(email2);
   await acc.getByLabel("Your password").fill(pw2);
   await acc.getByRole("button", { name: "Change email" }).click();
