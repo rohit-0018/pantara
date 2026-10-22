@@ -27,7 +27,7 @@ test("a new member goes intent → who → me → sectors → prefs → done, an
   await expect(page).toHaveURL(/step=me/);
   await page.getByRole("link", { name: "Skip this question" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your sectors" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your sectors", exact: true })).toBeVisible();
   await expect(page.getByText("What sectors do you work in?")).toBeVisible();
   await page.locator("label", { hasText: "Protocol Engineering" }).first().click();
   await page.locator("label", { hasText: "Front End" }).first().click();
