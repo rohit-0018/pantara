@@ -10,6 +10,7 @@ const EVERY_MS = 3200;
 
 export function IntentStep({ next, submit, had }: { next: string; submit: string; had: { intents: string[]; intent_note: string | null; intent_other: string | null } | null }) {
   const [i, setI] = useState(0);
+  const [other, setOther] = useState(had?.intents.includes("other") ?? false);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setI((n) => (n + 1) % INTENT_EXAMPLES.length), EVERY_MS);
@@ -26,13 +27,25 @@ export function IntentStep({ next, submit, had }: { next: string; submit: string
         {INTENTS.map((t) => (
           <label key={t.id} className="cursor-pointer grid gap-0.5 rounded-[18px] border border-line px-4 py-3 has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:checked]:border-transparent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand">
             <span className="flex items-center gap-2 text-[14.5px] font-semibold">
-              <input type="checkbox" name="intents" value={t.id} defaultChecked={had?.intents.includes(t.id)} className="size-4 accent-brand" />{t.label}
+              <input
+                type="checkbox"
+                name="intents"
+                value={t.id}
+                defaultChecked={had?.intents.includes(t.id)}
+                onChange={t.id === "other" ? (e) => setOther(e.target.checked) : undefined}
+                className="size-4 accent-brand"
+              />
+              {t.label}
             </span>
             <span className="text-[13px] opacity-80 pl-6">{t.line}</span>
           </label>
         ))}
       </fieldset>
-      <Field label="Something else" hint="Only if you ticked it."><Input name="intent_other" maxLength={160} defaultValue={had?.intent_other ?? ""} /></Field>
+      {other && (
+        <Field label="Something else" hint="Only if you ticked it.">
+          <Input name="intent_other" maxLength={160} defaultValue={had?.intent_other ?? ""} autoFocus />
+        </Field>
+      )}
     </ActForm>
   );
 }
