@@ -81,7 +81,10 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
   await signIn(ph, holder.email, holder.password);
   await ph.goto("/work");
-  await ph.getByRole("button", { name: "Mark delivered" }).click();
+  await ph.getByRole("button", { name: "Declare done" }).click(); // the card's move opens a panel that says what it does first
+  const panel = ph.getByRole("region", { name: "Declare it done?" });
+  await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
+  await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
   await expect(ph.getByText("Hold: £1,200 · held")).toBeVisible();
   await ph.getByRole("button", { name: "Confirm delivery" }).click();

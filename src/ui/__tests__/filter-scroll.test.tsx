@@ -5,6 +5,7 @@ vi.mock("next/link", () => ({ default: ({ href, scroll, children, ...rest }: { h
 vi.mock("next/form", () => ({ default: ({ action, scroll, children, ...rest }: { action: string; scroll?: boolean; children: React.ReactNode }) => <form action={action} data-scroll={String(scroll)} {...rest}>{children}</form> }));
 
 vi.mock("@/core/session", () => ({ viewer: async () => null }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) })); // My Work's keys push routes
 
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { Chip } from "../proto";

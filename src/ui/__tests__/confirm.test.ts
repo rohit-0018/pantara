@@ -23,10 +23,11 @@ describe("a destructive act asks first, in the page, never with a browser dialog
 
 describe("every Withdraw asks first (26 C-25)", () => {
   it("no form in src submits a Withdraw on one press", async () => {
+    // a form in a My Work ask panel (`form:` in Asks) already sits behind a press that says what it does, so it asks first too
     const { readdirSync, readFileSync, statSync } = await import("node:fs");
     const { join } = await import("node:path");
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? (f === "__tests__" ? [] : walk(p)) : p.endsWith(".tsx") ? [p] : []; });
-    const bare = walk(join(process.cwd(), "src")).flatMap((p) => readFileSync(p, "utf8").split("\n").filter((l) => /<ActForm[^>]*submit="Withdraw[^"]*"/.test(l) && !/confirm=/.test(l)).map((l) => `${p}: ${l.trim().slice(0, 120)}`));
+    const bare = walk(join(process.cwd(), "src")).flatMap((p) => readFileSync(p, "utf8").split("\n").filter((l) => /<ActForm[^>]*submit="Withdraw[^"]*"/.test(l) && !/confirm=/.test(l) && !/^\s*form: /.test(l)).map((l) => `${p}: ${l.trim().slice(0, 120)}`));
     expect(bare).toEqual([]);
   });
 });

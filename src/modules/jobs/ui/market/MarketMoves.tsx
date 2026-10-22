@@ -55,9 +55,9 @@ export function MarketMoves({ job, actor, saved, needsCheck = false, blocked = f
 
   if (job.state === "accepted" && holder) return (
     <div className="flex gap-2 flex-wrap items-start w-full">
-      <ActForm action={A.deliverAction} submit="Mark delivered" tone="dark" className={BARE}>{hidden}</ActForm>
+      <ActForm action={A.deliverAction} submit="Declare done" tone="dark" className={BARE}>{hidden}</ActForm>
       <More>
-        <ActForm action={A.handBackAction} submit="Hand back" tone="line" className={STACK}>{hidden}<Field label="Why (recorded; not a failure before delivery)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+        <ActForm action={A.handBackAction} submit="Hand back" tone="line" className={STACK}>{hidden}<Field label="Why you are handing it back" hint="It goes on the job. Handing back before you deliver is not a failure."><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
         <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className={STACK}>{hidden}<Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
       </More>
     </div>

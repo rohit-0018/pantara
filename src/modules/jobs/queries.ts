@@ -303,6 +303,9 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id", "jobs.demo",
       "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle",
       sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = jobs.id)`.as("confirmed_by"),
+      // when this company ticked, and the room the two sides share: a card says "waiting on them since" and links where to ask
+      sql<Date | null>`(select c.at from confirmations c where c.job_id = jobs.id and c.by_company_id = ${companyId})`.as("my_confirmed_at"),
+      sql<string | null>`(select r.id from conversations r where r.job_id = jobs.id and r.kind = 'job' limit 1)`.as("room_id"),
       sql<number>`(select count(*) from counter_offers x where x.job_id = jobs.id and x.state = 'proposed')`.as("offers"),
       sql<number>`(select count(*) from job_questions x where x.job_id = jobs.id and x.answered_at is null)`.as("questions"),
       sql<number>`(select count(*) from hand_ons x where x.job_id = jobs.id and x.state = 'proposed')`.as("hand_ons"),

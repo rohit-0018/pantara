@@ -26,14 +26,14 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
   const first = b.firstToAct;
   const canAct = allowed(actor, "company.act", null).ok; // a viewer is sent to read the job, not to a move it cannot make
   const act = first?.move
-    ? canAct ? { label: first.move === "deliver" ? "Deliver it now" : moveLabel(first.move), href: moveHref(first) } : { label: "Open the job that bites first", href: `/jobs/${first.code}` }
+    ? canAct ? { label: first.move === "deliver" ? "Declare it done" : moveLabel(first.move), href: moveHref(first) } : { label: "Open the job that bites first", href: `/jobs/${first.code}` }
     : held ? { label: "Find work that is open", href: "/market" } : { label: "Post a job", href: "/jobs/new" };
   // the big figure is the most pressing true count: what is late, else what waits on you
   const lead = b.overdue > 0 ? { n: b.overdue, word: "overdue" } : { n: b.yours, word: "waiting on you" };
   const claim = b.overdue > 0 ? `${b.yours} waiting on your move` : b.yours > 0 ? (held ? "Everything you took on, soonest deadline first." : "Everything you posted, soonest deadline first.") : "Nothing waits on you right now.";
   return (
     <PRoom tone="soft" className="grid gap-7">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div className="grid gap-6">
         <div className="grid gap-5">
           <div className="flex items-center gap-2.5">
             <span aria-hidden className="w-7 h-7 rounded-[8px] bg-brand grid place-items-center"><span className="w-3 h-3 rounded-[3px] border-2 border-ink" /></span>
@@ -47,12 +47,13 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
             </div>
             <p className="text-[15px]">{claim}</p>
           </div>
-          <div className="flex gap-2 flex-wrap"><ButtonLink href={act.href} tone="brand">{act.label}</ButtonLink></div>
-        </div>
-        <div className="flex gap-6 md:gap-8 flex-wrap lg:justify-end lg:pb-1">
-          <MoneyFig m={b.owed} label={held ? "delivered, not yet paid" : "delivered to you, not yet paid"} />
-          <span aria-hidden className="w-px self-stretch bg-[rgba(0,0,0,.1)]" />
-          <MoneyFig m={b.atRisk} label="at risk if you do nothing" />
+          {/* the two money figures sit under the count they explain, as in the prototype's door */}
+          <div className="flex gap-6 md:gap-8 flex-wrap">
+            <MoneyFig m={b.owed} label={held ? "delivered, not yet paid" : "delivered to you, not yet paid"} />
+            <span aria-hidden className="w-px self-stretch bg-[rgba(0,0,0,.1)]" />
+            <MoneyFig m={b.atRisk} label="at risk if you do nothing" />
+          </div>
+          <div className="flex gap-2 flex-wrap"><ButtonLink href={act.href} tone="brand">{act.label}</ButtonLink><ButtonLink href={held ? "/work?side=issued" : "/work?side=held"} tone="quiet" scroll={false}>{held ? "What you are waiting on" : "What you are doing"}</ButtonLink></div>
         </div>
       </div>
 

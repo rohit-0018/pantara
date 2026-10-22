@@ -15,7 +15,7 @@ const DONE = new Set(["confirmed", "paid"]);
 
 /** The bands in the order the page draws them. Time bands rule in ink by weight; the two state bands keep their state's hue. */
 export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string | null; hue: string }[] = [
-  { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed; each one is costing you now.", hue: "var(--color-disputed)" },
+  { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
   // a running job with no deadline that waits on this company's move has a band of its own, not "everything else" (26 V-2)
   { id: "move", label: () => "Your move, no deadline", gloss: "No clock runs on these, but nothing moves until you do.", hue: "var(--color-brand)" },
   { id: "week", label: () => "This week", gloss: null, hue: "var(--color-ink)" },
