@@ -1,13 +1,14 @@
 // The front door's canvas (legacy/src/components/Canvas.tsx): "Meet Pantara" set huge, the twelve fields laid over it as coloured
-// blocks, and the word changing colour where a block crosses it. The word is drawn once in ink and again inside each block, clipped to
-// it, in that block's own readable ink; everything is in percentages of the hero, so a block and its clip are the same four numbers at
+// blocks, and the word changing colour where a block crosses it. The word is drawn once in ink and again over each white-ink block, clipped to
+// it; everything is in percentages of the hero, so a block and its clip are the same four numbers at
 // every width. The fields take the slots by how much open work they hold now, largest slot first: a reading of the market, not
 // decoration. Still, unlike the prototype (no scroll drift): the blocks assemble once, in CSS (.cv-block), and the served page is final.
 // Below 900px the same hero is laid out in flow, with the fields as a strip of colour under the word (.cv-narrow).
 import Link from "next/link";
+import { Fragment } from "react";
 import { inkOn } from "./proto";
 
-export type CanvasField = { id: string; name: string; n: number; open: boolean; hue: string };
+export type CanvasField = { id: string; name: string; n: number; open: boolean; hue: string; /** what is open in it, in one currency, to rank by */ value?: number };
 
 const SLOT = [
   { x: 6.5, y: 11, w: 29, h: 21, dir: "x" }, { x: 75, y: 11, w: 25, h: 27, dir: "y" }, { x: 58, y: 35, w: 17, h: 13, dir: "y" },
@@ -24,6 +25,9 @@ const underWord = (s: { x: number; y: number; w: number; h: number }) => {
   return (ox * oy) / (s.w * s.h) > 0.25;
 };
 
+const box = (s: (typeof SLOT)[number], i: number) => ({ position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, borderRadius: i % 4 === 0 ? 14 : 8, overflow: "hidden", display: "block",
+  "--delay": `${40 + i * 24}ms`, "--o": s.dir === "x" ? "left center" : "center top", "--sx": s.dir === "x" ? "0" : "1", "--sy": s.dir === "x" ? "1" : "0" }) as React.CSSProperties;
+
 function Head({ ink }: { ink: string }) {
   return (
     <span style={{ position: "absolute", left: "6.5%", top: "13%", right: 0, display: "block" }}>
@@ -37,7 +41,8 @@ const said = (f: CanvasField) => (!f.open ? `${f.name}: not open for posting yet
 
 /** `lede` is the page's one h1; `doors` the two buttons; `figures` the record along the foot, only those that are not empty. */
 export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]; lede: string; doors: React.ReactNode; figures: { value: React.ReactNode; label: string }[] }) {
-  const ranked = [...fields].sort((a, z) => Number(z.open) - Number(a.open) || z.n - a.n).slice(0, SLOT.length);
+  // by open value, as the prototype ranks them; the count breaks a tie (Differences 7)
+  const ranked = [...fields].sort((a, z) => Number(z.open) - Number(a.open) || (z.value ?? 0) - (a.value ?? 0) || z.n - a.n).slice(0, SLOT.length);
   const busiest = Math.max(0, ...ranked.map((f) => f.n));
   const foot = figures.length > 0 && (
     <span className="flex gap-x-[clamp(15px,3vw,46px)] gap-y-3 flex-wrap">
@@ -71,27 +76,34 @@ export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]
         </div>
       </div>
 
-      {/* wide: the composition */}
-      <div className="cv-wide relative mx-auto max-w-[1400px]" style={{ minHeight: "min(86vh, 900px)" }}>
-        <div aria-hidden className="absolute inset-0 pointer-events-none"><Head ink="var(--color-ink)" /></div>
+      {/* wide: the composition, tall enough for the doors; the figures in flow below it (Differences 10) */}
+      <div className="cv-wide relative mx-auto max-w-[1400px]" style={{ minHeight: "max(min(86vh, 900px), 500px)" }}>
+        {/* colour, then the ink word, then each white-ink block's clip: no doubled edge (Differences 7) */}
         {ranked.map((f, i) => {
-          const s = SLOT[i]!; const ink = inkOn(f.hue); const wide = s.w >= 9;
-          const style = { position: "absolute", left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, height: `${s.h}%`, background: f.hue, borderRadius: i % 4 === 0 ? 14 : 8, overflow: "hidden", display: "block",
-            "--delay": `${40 + i * 24}ms`, "--o": s.dir === "x" ? "left center" : "center top", "--sx": s.dir === "x" ? "0" : "1", "--sy": s.dir === "x" ? "1" : "0" } as React.CSSProperties;
-          const inner = (<>
-            {/* the same word, in this block's ink, clipped to the block */}
-            <span aria-hidden style={{ position: "absolute", left: `${(-s.x / s.w) * 100}%`, top: `${(-s.y / s.h) * 100}%`, width: `${(100 / s.w) * 100}%`, height: `${(100 / s.h) * 100}%`, pointerEvents: "none" }}><Head ink={ink} /></span>
-            {!underWord(s) && <span aria-hidden className="absolute font-bold leading-[1.2]" style={{ left: wide ? 13 : 6, right: wide ? 13 : 6, bottom: wide ? 11 : 7, color: ink, textAlign: wide ? "left" : "center", fontSize: wide ? 13 : 10, letterSpacing: wide ? "-0.01em" : "0.06em" }}>{wide ? f.name : f.id}</span>}
-          </>);
-          return f.open ? <Link key={f.id} href={`/market?field=${f.id}`} aria-label={said(f)} title={said(f)} className="cv-block" style={style}>{inner}</Link>
-            : <span key={f.id} role="img" aria-label={said(f)} title={said(f)} className="cv-block" style={style}>{inner}</span>;
+          const s = SLOT[i]!; const ink = inkOn(f.hue); const wide = s.w >= 9; const white = ink !== "var(--color-ink)";
+          const style = { ...box(s, i), background: f.hue } as React.CSSProperties;
+          const label = !underWord(s) && <span aria-hidden className="absolute font-bold leading-[1.2]" style={{ left: wide ? 13 : 6, right: wide ? 13 : 6, bottom: wide ? 11 : 7, color: ink, textAlign: wide ? "left" : "center", fontSize: wide ? 13 : 10, letterSpacing: wide ? "-0.01em" : "0.06em" }}>{wide ? f.name : f.id}</span>;
+          const clip = white && (
+            <span aria-hidden className="cv-block cv-clip pointer-events-none !z-[4]" style={box(s, i)}>
+              <span style={{ position: "absolute", left: `${(-s.x / s.w) * 100}%`, top: `${(-s.y / s.h) * 100}%`, width: `${(100 / s.w) * 100}%`, height: `${(100 / s.h) * 100}%`, background: f.hue }}><Head ink={ink} /></span>
+              {label}
+            </span>
+          );
+          return (
+            <Fragment key={f.id}>
+              {f.open ? <Link href={`/market?field=${f.id}`} aria-label={said(f)} title={said(f)} className="cv-block" style={style}>{!white && label}</Link>
+                : <span role="img" aria-label={said(f)} title={said(f)} className="cv-block" style={style}>{!white && label}</span>}
+              {clip}
+            </Fragment>
+          );
         })}
+        <div aria-hidden className="absolute inset-0 pointer-events-none z-[3]"><Head ink="var(--color-ink)" /></div>
         <div className="absolute grid gap-5 z-[4]" style={{ left: "6.5%", top: "60%", width: "min(46%, 560px)" }}>
           <h1 className="arrive font-sans text-[clamp(16px,1.75vw,24px)] leading-[1.4]" style={{ fontWeight: 400, letterSpacing: 0 }}>{lede}</h1>
           <div className="arrive flex gap-2.5 flex-wrap" style={{ "--delay": "80ms" } as React.CSSProperties}>{doors}</div>
         </div>
-        {foot && <div className="absolute z-[4]" style={{ left: "6.5%", right: "6.5%", bottom: 18 }}>{foot}</div>}
       </div>
+      {foot && <div className="cv-wide mx-auto max-w-[1400px] px-[6.5%] pb-[18px]">{foot}</div>}
     </section>
   );
 }

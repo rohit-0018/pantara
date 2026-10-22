@@ -49,9 +49,11 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
             style={active ? { background: hue.solid, color: hue.ink } : { color: "var(--color-ink-2)" }}>
             {!active && <span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full" style={{ background: hue.solid, opacity: 0.55 }} />}
             <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
-            <Icon name={p.icon} />
+            {/* the badge on the icon, inverted on an active tile (Differences 11) */}
+            <span className="relative grid"><Icon name={p.icon} />
+              {badge > 0 && <span className="absolute -top-1.5 left-[calc(100%-5px)] min-w-4 h-4 px-1 rounded-full text-[10px] font-bold grid place-items-center" style={active ? { background: hue.ink, color: hue.solid } : { background: "var(--color-brand)", color: "var(--color-ink)" }} aria-hidden>{badge > 99 ? "99+" : badge}</span>}
+            </span>
             <span className="text-[10px] font-semibold">{p.label}</span>
-            {badge > 0 && <span className="absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center" aria-hidden>{badge > 99 ? "99+" : badge}</span>}
             {badge > 0 && <span className="sr-only">, {badge} waiting</span>}
           </Link>
         );

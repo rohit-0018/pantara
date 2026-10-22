@@ -475,6 +475,7 @@ export async function pulse(viewer: Viewer) {
   return {
     byState,
     byField: add(common.byField, mine?.byField),
+    openValue: add(common.openValue, mine?.openValue),
     open: byState.open ?? 0,
     relationships: common.pairs + (mine?.pairs ?? 0),
     withRecord: common.withRecord + (mine?.withRecord ?? 0),
@@ -488,7 +489,7 @@ async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<
   const [byState, byField, pairs, withRecord, settled] = await Promise.all([
     db().selectFrom("jobs").select(["jobs.state", sql<number>`count(*)`.as("n")]).where(where).where(real).where("jobs.state", "not in", ["draft", "open"]).groupBy("jobs.state")
       .unionAll(db().selectFrom("jobs").select([sql<string>`'open'`.as("state"), sql<number>`count(*)`.as("n")]).where(where).where(openJob())).execute(), // "open" is openJob(), as the market's door counts it (26 C-4)
-    db().selectFrom("jobs").select(["jobs.field_id", sql<number>`count(*)`.as("n")]).where(where).where(openJob()).groupBy("jobs.field_id").execute(),
+    db().selectFrom("jobs").select(["jobs.field_id", "jobs.currency", sql<number>`count(*)`.as("n"), sql<string>`sum(price)::text`.as("total")]).where(where).where(openJob()).groupBy(["jobs.field_id", "jobs.currency"]).execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
     // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
     // each pair of companies once, whichever side posted, as the network draws one line (QA row 55)
@@ -498,7 +499,9 @@ async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<
   ]);
   return {
     byState: Object.fromEntries(byState.map((r) => [r.state, Number(r.n)])) as Record<string, number>,
-    byField: Object.fromEntries(byField.map((r) => [r.field_id, Number(r.n)])) as Record<string, number>,
+    byField: byField.reduce<Record<string, number>>((o, r) => ({ ...o, [r.field_id]: (o[r.field_id] ?? 0) + Number(r.n) }), {}),
+    // what is open in each field, in minor units of each currency, keyed "field|currency"
+    openValue: Object.fromEntries(byField.map((r) => [`${r.field_id}|${r.currency}`, Number(r.total ?? 0)])) as Record<string, number>,
     pairs: Number(pairs?.n ?? 0), withRecord: Number(withRecord?.n ?? 0),
     settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
   };

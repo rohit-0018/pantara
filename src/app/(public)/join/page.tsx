@@ -5,6 +5,7 @@ import { viewer } from "@/core/session";
 import { termsCurrent } from "@/modules/accounts/queries";
 import { env } from "@/core/env";
 import { Field, Input } from "@/ui/prim";
+import { PasswordField } from "@/ui/PasswordField";
 import { ActForm } from "@/ui/ActForm";
 import { joinAction } from "@/app/_actions/auth";
 import { JoinWho } from "@/modules/accounts/ui/JoinWho";
@@ -63,7 +64,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
       <ActForm action={joinAction} submit={`Join ${invite.companyName}`} className={entryForm}>
         {viaCard || <Field label="Email" hint="The address the invitation was sent to."><Input name="email" type="email" required autoComplete="email" defaultValue={invite.email} /></Field>}
         <Field label="Your name" hint="Your colleagues and counterparties see who did what."><Input name="personName" required maxLength={120} autoComplete="name" defaultValue={via?.name ?? undefined} placeholder="e.g. Ada Okafor" /></Field>
-        {!via && <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>}
+        {!via && <PasswordField label="Password" hint="At least 12 characters." name="password" required minLength={12} autoComplete="new-password" />}
         <input type="hidden" name="memberInviteToken" value={sp.member} />
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         {consent}
@@ -84,7 +85,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
         {viaCard}
         <JoinWho name={via?.name ?? undefined} />
         {!via && <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>}
-        {!via && <Field label="Password" hint="At least 12 characters."><Input name="password" type="password" required minLength={12} autoComplete="new-password" /></Field>}
+        {!via && <PasswordField label="Password" hint="At least 12 characters." name="password" required minLength={12} autoComplete="new-password" />}
         {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={linkWhy ? "" : sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         {consent}

@@ -82,6 +82,7 @@ resolved row gets its resolution.
 | 2026-10-18 | us (acceptance 26) | robots.txt no longer lists /ops; operator pages carry noindex and answer 404 to anyone else | SPEC L523 "an address ordinary members are never shown" (C-29) | Decided |
 | 2026-10-18 | us (acceptance 26) | A demonstration company cannot confirm a real company's licence; one already on file is marked and counts toward neither the real company's score nor its licence gate. A demo company's jobs carry the demo mark on the market and the job page | SPEC L61, L577 (C-2, C-3) | Decided |
 | 2026-10-18 | us (multi-company QA 27) | Managers can also spend the company's plan credits (SEO scans, Studio) and change its directory listing, beside the handle and field visibility already listed under P1-11; the contact rule is each person's own setting, not the company's | The SPEC lists a manager's work (post, accept, message), not a closed list; payouts, the plan itself, seats and closing stay owner-only | Open: client confirms the manager's reach, with P1-11 (27 P-12) |
+| 2026-10-22 | us (Differences 8) | "Describe what you need" on Home and the Market opens the Studio, where the prototype's buttons open /analyst (the assistant) | SCOPE §Studio: "turning a goal into a set of related jobs"; the prototype's analyst did both, here the Studio drafts the priced jobs and the assistant answers questions (design/11) | Decided |
 
 ## Platform notes
 

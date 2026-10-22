@@ -7,6 +7,7 @@ import { PRoom, Label, Money, stateHue, compact, JOURNEY } from "@/ui/proto";
 import { Canvas } from "@/ui/Canvas";
 import { TheWay } from "@/ui/TheWay";
 import { Mark } from "@/ui/Mark";
+import { DoorCursor } from "@/ui/DoorCursor";
 import { fieldCatalogue, jobTypesByField, doersByField } from "@/modules/public/queries";
 import { stats } from "@/modules/prices/queries";
 import { readParams } from "@/core/params";
@@ -15,6 +16,7 @@ import { pulse, lastSettled, FIGURES_SOURCE, FEW } from "@/modules/jobs/queries"
 import { guideFor } from "@/modules/assistant/guide";
 import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { viewer } from "@/core/session";
+import { fxRates, convertMinor } from "@/core/fx";
 
 export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -35,8 +37,10 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const actor = await viewer();
   // which side of the market the fields answer for (legacy /welcome ?side=): two links, so it works with no script and is served whole
   const side = (await readParams(searchParams)).side === "need" ? "need" : "do";
-  const [fields, types, p, settledRows, doers, medians] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor), lastSettled(actor, 14, true),
-    side === "need" ? doersByField(actor) : ({} as Awaited<ReturnType<typeof doersByField>>), side === "need" ? stats({ days: 365 }, actor) : []]);
+  const [fields, types, p, settledRows, doers, medians, rates] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor), lastSettled(actor, 14, true),
+    side === "need" ? doersByField(actor) : ({} as Awaited<ReturnType<typeof doersByField>>), side === "need" ? stats({ days: 365 }, actor) : [], fxRates()]);
+  // a field's open work in pounds, the canvas's ranking (Differences 7)
+  const openGbp = (id: string) => Object.entries(p.openValue).reduce((t, [k, v]) => { const [f, cur] = k.split("|"); return f === id ? t + Number(convertMinor(v, cur!, "GBP", rates) ?? 0n) : t; }, 0);
   const withDoers = fields.filter((f) => f.open && (doers[f.id]?.companies ?? 0) > 0).length;
   const paid = p.settled[0];
   const closed = (p.byState.paid ?? 0) + (p.byState.confirmed ?? 0);
@@ -62,11 +66,12 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   </>);
   return (
     <div className="grid gap-16 md:gap-[96px] pt-2">
+      <DoorCursor />
       {/* the door's arrival (legacy Arrival), for a stranger only: in the served page so nothing flashes, CSS alone, gone by 1.3s and never
           in the way of a click; reduced motion never sees it (globals.css .door-arrival) */}
       {!actor && <div className="door-arrival" aria-hidden><div className="door-arrival-ink" /><Mark size={72} className="door-arrival-mark" /></div>}
       <div className="grid gap-2">
-        <Canvas fields={fields.map((f) => ({ id: f.id, name: f.name, n: p.byField[f.id] ?? 0, open: f.open, hue: f.hue_solid }))}
+        <Canvas fields={fields.map((f) => ({ id: f.id, name: f.name, n: p.byField[f.id] ?? 0, open: f.open, hue: f.hue_solid, value: openGbp(f.id) }))}
           lede="Ask anyone for anything. Do anything for anyone. Everyone sees how it went, because both sides have to say so." doors={doors} figures={figures} />
         {figures.length > 0 ? <p className="text-[11.5px] text-ink-3 max-w-[70ch] px-[6.5%] max-[900px]:px-0">{FIGURES_SOURCE}{actor ? "" : " Members also see members-only jobs."}</p>
           : <p className="text-[13.5px] text-ink-2 px-[6.5%] max-[900px]:px-0">Nothing has settled here yet, so there are no figures to show. The first jobs set them.</p>}
@@ -148,7 +153,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         <h2 id="places-h" className="display" style={{ fontSize: "clamp(30px, 4.4vw, 62px)", wordSpacing: 0 }}>{cap(count(placeCount))} places.<br />Walk into any of them.</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
           {places.flatMap((g, gi) => g.items.map(({ path, g: guide }) => (
-            <Link key={path} href={path} className="grid gap-1 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
+            <Link key={path} href={path} data-cursor-zone={g.group} className="grid gap-1 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
               <b className="text-[19px] font-[650] tracking-[-0.02em] leading-tight" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>
               <span className="text-[13px] text-ink-2 leading-[1.4]">{firstClause(guide!.what)}</span>
             </Link>

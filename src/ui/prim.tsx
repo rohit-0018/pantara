@@ -68,7 +68,7 @@ export function Pill({ children, hue, className }: { children: React.ReactNode; 
 
 /** The hint and the error sit outside the <label>, so the field's name is the label alone; they reach the control as its description
  *  through aria-describedby, and an error marks it aria-invalid (25 X-4, X-13). The control is the one element child. */
-export function Field({ label, hint, children, error }: { label: string; hint?: string; children: React.ReactNode; error?: string }) {
+export function Field({ label, hint, children, error, trail }: { label: string; hint?: string; children: React.ReactNode; error?: string; /** a control over the field's right edge, outside the label so it stays out of the field's name */ trail?: React.ReactNode }) {
   const id = useId(), hintId = `${id}-hint`, errId = `${id}-err`;
   const note = error ? errId : hint ? hintId : undefined;
   const kids = Children.toArray(children);
@@ -76,12 +76,15 @@ export function Field({ label, hint, children, error }: { label: string; hint?: 
   const control = only && note
     ? cloneElement(only, { "aria-describedby": [only.props["aria-describedby"], note].filter(Boolean).join(" "), ...(error ? { "aria-invalid": true } : {}) })
     : children;
+  const box = (
+    <label className="block">
+      <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
+      {control}
+    </label>
+  );
   return (
     <div>
-      <label className="block">
-        <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
-        {control}
-      </label>
+      {trail ? <div className="relative">{box}<span className="absolute right-1.5 bottom-[3px]">{trail}</span></div> : box}
       {hint && !error && <span id={hintId} className="field-hint block text-[12.5px] text-ink-3 mt-1">{hint}</span>}
       {error && <span id={errId} className="block text-[12.5px] text-disputed-deep mt-1" role="alert">{error}</span>}
     </div>

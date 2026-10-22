@@ -33,4 +33,21 @@ describe("a release waiting on the operator says when to expect it (26 C-32)", (
     const held = { ...hold, state: "released", rail_release_ref: null, releasePending: true };
     expect(say(job({ state: "confirmed", viewerIsHolder: true }), held)).toContain("an operator confirms it within two working days");
   });
+
+  it("a hold never paid in is not 'being released': the poster is sent to fund it, the holder waits on them", () => {
+    const pending = { ...hold, state: "pending", payee_minor: null, fee_minor: null, rail_release_ref: null } as unknown as typeof hold;
+    const poster = say(job({ state: "confirmed", viewerIsPoster: true }), pending);
+    expect(poster).toContain("never paid in");
+    expect(poster).toContain('href="/money#fund"');
+    expect(poster).not.toContain("being released");
+    const holder = say(job({ state: "confirmed", viewerIsHolder: true }), pending);
+    expect(holder).toContain("Waiting on R26 Works to fund £1,200;");
+    expect(holder).not.toContain("being released");
+    expect(poster).toContain("Your move: ");
+    const viewer = renderToStaticMarkup(<JobSituation job={job({ state: "confirmed", viewerIsPoster: true })} hold={pending} facts={facts} tz={tz} canAct={false} />);
+    expect(viewer).toContain("An owner or a manager on your side has the move");
+    const operator = say(job({ state: "confirmed" }), pending);
+    expect(operator).toContain("Waiting on R26 Works to fund £1,200; it is released to Kestrel Audits");
+    expect(operator).not.toContain("being released");
+  });
 });
