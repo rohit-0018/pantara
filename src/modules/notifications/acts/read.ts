@@ -4,8 +4,8 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { actAs } from "@/modules/accounts/acts/sessions";
-import { ReadInput, SetPrefInput, CATEGORY_LABEL } from "../schema";
-import { stillMember } from "../queries";
+import { ReadInput, SetPrefInput, SetPrefAllInput, CATEGORY_LABEL } from "../schema";
+import { stillMember, prefsOf } from "../queries";
 
 /** Open a notice: mark it read and, when it is for another company the person is on, act as that company first, so a link to that company's
  *  message, invoice or request opens it rather than a 404 (26 N-2). The switch goes by Switch's own rule (actAs): only a company the person
@@ -51,5 +51,21 @@ export const setPref = defineAct({
       .onConflict((oc) => oc.columns(["person_id", "category"]).doUpdateSet({ product: input.product, email: input.email })).execute();
     await emit({ name: "notification_pref.changed", subjectType: "person", subjectId: actor.personId, data: input });
     return did(`${CATEGORY_LABEL[input.category]}: ${input.product ? "in the product" : "not in the product"}, ${({ each: "an email for each", digest: "an hourly digest by email", off: "no email" } as const)[input.email]}.`, { href: "/settings#notifications" });
+  },
+});
+
+export const setPrefAll = defineAct({
+  name: "notifications.setPrefAll",
+  input: SetPrefAllInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    // the kinds differ and only the switch moved: no email choice is made for them, so none is guessed
+    const email = input.email ?? (() => { throw new Refused("Choose how email works for every kind first: each time, an hourly digest, or off.", "email-needed"); })();
+    const kinds = (await prefsOf(actor.personId)).map((p) => p.category).filter((c) => c !== "security");
+    await tx.insertInto("notification_prefs").values(kinds.map((category) => ({ person_id: actor.personId, category, product: input.product, email })))
+      .onConflict((oc) => oc.columns(["person_id", "category"]).doUpdateSet((eb) => ({ product: eb.ref("excluded.product"), email: eb.ref("excluded.email") }))).execute();
+    await emit({ name: "notification_pref.changed", subjectType: "person", subjectId: actor.personId, data: { product: input.product, email, categories: kinds } });
+    return did(`Every kind of notice: ${input.product ? "in the product" : "not in the product"}, ${({ each: "an email for each", digest: "an hourly digest by email", off: "no email" } as const)[email]}. Security notices still reach you by email each time.`, { href: "/settings#notifications" });
   },
 });

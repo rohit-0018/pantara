@@ -104,9 +104,8 @@ test("messages: the contact rule holds a message and releases it when the recipi
   const pa = await a.newPage(); const pb = await b.newPage();
   await signIn(pb, holder.email, holder.password);
   await pb.goto("/settings#privacy");
-  await pb.locator('select[name="contactRule"]').selectOption("nobody");
-  await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
-  await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
+  await pb.locator("section#privacy").getByRole("radio", { name: "Nobody" }).check(); // saved the moment it changes
+  await expect(pb.locator('form:has(input[name="contactRule"]) [aria-live]')).toContainText("Saved");
   await signIn(pa, poster.email, poster.password);
   await pa.goto(`/inbox?with=${holder.handle}`);
   await pa.locator('textarea[name="body"]').fill("Can we talk about the next vault?");
@@ -115,9 +114,8 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await pb.goto("/inbox");
   await expect(pb.getByText("Can we talk about the next vault?")).toHaveCount(0); // held: the recipient sees nothing
   await pb.goto("/settings#privacy");
-  await pb.locator('select[name="contactRule"]').selectOption("anyone");
-  await pb.locator('form:has(select[name="contactRule"])').getByRole("button", { name: "Save" }).click();
-  await expect(pb.locator('form:has(select[name="contactRule"]) p[aria-live]')).not.toBeEmpty();
+  await pb.locator("section#privacy").getByRole("radio", { name: "Anyone" }).check();
+  await expect(pb.locator('form:has(input[name="contactRule"]) [aria-live]')).toContainText("Saved");
   await pb.goto("/inbox");
   await expect(pb.getByText("1 new").first()).toBeVisible();
   await expect(pb.getByText(/\d+ requests? waiting on you · \d+ unread · \d+ job rooms?, opened when a job was accepted/)).toBeVisible(); // Figure 8 counters

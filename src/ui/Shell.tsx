@@ -14,6 +14,7 @@ import { newsOf } from "./said";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE } from "@/modules/assistant/guide";
 import { QuickFind } from "@/modules/search/ui/QuickFind";
+import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -39,7 +40,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   if (!actor) {
     return (
       <div className="min-h-full">
-        <header className="flex items-center justify-between px-5 h-14">
+        <header className="flex items-center justify-between px-5 h-14 mx-auto w-full max-w-[1440px]">
           <Link href="/welcome" className="flex items-center gap-2.5 text-[15px] font-bold tracking-[-0.02em] text-ink"><Mark size={26} />Pantara</Link>
           <nav className="flex items-center gap-3 sm:gap-4 text-[13px] whitespace-nowrap">
             <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
@@ -49,7 +50,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <Link href="/join" className="inline-flex items-center h-10 rounded-full bg-ink text-paper px-5 font-semibold">Join</Link>
           </nav>
         </header>
-        <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none mx-auto w-full max-w-[1440px]">{/* one width on a big screen, as a member's pages have: every band of the front door lines up with the hero */}<LastSaid />{children}</main>
       </div>
     );
   }
@@ -92,7 +93,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}</main>
         <QuickFind />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
@@ -7,28 +8,37 @@ import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, export
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
-import { PRoom, H, Chip, Label } from "@/ui/proto";
+import { PRoom, H, Chip } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
+import { InstantForm } from "@/ui/InstantForm";
+import { Switch, Choice } from "@/ui/Switch";
+import { Icon } from "@/ui/icons";
+import { Block } from "@/ui/Skeleton";
 import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
 import { ConnectedLogins } from "./connected-logins";
 import { offeredProviders } from "@/core/ports/login";
 import { loginSays } from "@/modules/accounts/login-words";
 import { VerificationRoom } from "@/modules/verification/ui/VerificationRoom";
+import { passed } from "@/modules/verification/queries";
 import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs";
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 import { Hero } from "@/modules/accounts/ui/settings/Hero";
-import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { SettingsRoom, Well, Rows, Row } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
-import { PreferencesRoom } from "@/modules/accounts/ui/settings/PreferencesRoom";
+import { PreferencesRoom, noticeSummary } from "@/modules/accounts/ui/settings/PreferencesRoom";
+import { DevicePlace } from "@/modules/accounts/ui/settings/DevicePlace";
+import { OverviewRoom, TILE_HUE, type OverviewTile } from "@/modules/accounts/ui/settings/OverviewRoom";
+import { setupSteps, initialsOf } from "@/modules/accounts/setup";
 import { prefsOf } from "@/modules/notifications/queries";
 import { PROVIDER_LABEL } from "@/core/ports/login";
 import { TrustRoom } from "@/modules/records/ui/TrustRoom";
 import { recordFor, liveComponents } from "@/modules/records/queries";
 import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
+import { audienceWords } from "@/core/visibility";
 import { CURRENCIES } from "@/core/money";
 import { DATE_FORMATS } from "@/core/when";
 import { readParams, num } from "@/core/params";
@@ -38,52 +48,78 @@ export const metadata = { title: "Settings" };
 const TZ = ["Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Lisbon", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "America/New_York", "America/Los_Angeles", "UTC"];
 const RULE: Record<string, string> = { anyone: "Anyone", worked_with: "Worked with", nobody: "Nobody" };
 const row = "rounded-[14px] bg-sunk px-4 py-3";
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+/** A phone or a computer, from the device label the session kept ("Safari on iPhone"). */
+const deviceIcon = (label: string | null) => (/iphone|android|ipad|mobile/i.test(label ?? "") ? "phone" : "laptop");
 
 const SESSIONS_PAGE = 10; // every live session is listed, a page at a time, each with its own End (27 P-4)
+
+/** What a room streaming in shows meanwhile: its own shape, so nothing jumps when it lands. */
+function RoomLoading({ rows = 4 }: { rows?: number }) {
+  return <div className="rounded-[40px] bg-surface px-6 py-7 md:px-10 md:py-9 grid gap-3" role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
+}
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
-  const [me, sessions, companies, terms, exp, del, links, logins, social] = await Promise.all([
-    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(actor.companyId, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
+  // one wave: everything that needs only the viewer is asked at once (it was seven waves, one after another)
+  const co = actor.companyId;
+  const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team] = await Promise.all([
+    settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(co, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
+    co ? companyById(co) : null, closingPlanFor(actor.personId), prefsOf(actor.personId), passed(actor.personId, co), co ? heldForMe(co) : 0, recoveryCodesLeft(actor.personId),
+    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null,
   ]);
-  const company = actor.companyId ? await companyById(actor.companyId) : null;
-  // the Trust Score tab reads the company's own record, so it says exactly what the record says
+  const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
+  // the Trust Score reads the company's own record, so it says exactly what the record says
   const own = company ? await recordFor(company.handle, actor) : null;
   const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
-  const closing = await closingPlanFor(actor.personId);
-  const [members, invites, fields, catalogue] = actor.companyId ? await Promise.all([membersOf(actor.companyId), openInvitesOf(actor.companyId), fieldsOf(actor.companyId), allFields()]) : [[], [], { worked: [], wanted: [] }, []];
-  const held = actor.companyId ? await heldForMe(actor.companyId) : 0;
   const canEdit = allowed(actor, "company.edit", null);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
-  const notices = await prefsOf(actor.personId);
+  const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
+  const steps = setupSteps({ verified: !!me.verified_at, hasPassword: me.has_password, logins: loginNames, twoFactor: !!me.totp_enabled_at, workCard: !!(me.headline || me.bio),
+    personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null });
+  const notice = noticeSummary(notices);
+  const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
+
   const tabs: SettingsTab[] = [
-    { id: "preferences", label: "Your preferences", sections: ["preferences"], note: "Every choice, in one list" },
-    { id: "account", label: "Account", sections: ["account"], note: "Name, preferences, email" },
-    { id: "cards", label: "Your cards", sections: ["cards"], note: social?.posted_at ? "Work and social · posted" : "Work and social" },
-    ...(own?.score ? [{ id: "trust", label: "Trust Score", sections: ["trust"], note: `${own.score.value} out of 100 · how it is made` }] : []),
-    { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], note: "Password, second factor, sessions" },
-    { id: "verification", label: "Verification", sections: ["verification"], note: "Identity and licences" },
-    { id: "company", label: solo ? "Your details" : company ? "Company and people" : "Companies", sections: ["companies", "company", "people"], note: solo ? "Description, location, fields, links" : company ? "Profile, fields, roles, invitations" : "The companies you belong to" },
-    ...(company ? [{ id: "record", label: "Record", sections: ["record"], note: "What your public page shows" }] : []),
-    { id: "notifications", label: "Notifications", sections: ["notifications"], note: "Email, digest or off" },
-    { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], note: "Who may write, export, close" },
+    { id: "overview", label: "Overview", sections: ["overview", "preferences"], group: "You", icon: "all" },
+    { id: "account", label: "Profile and cards", sections: ["account", "cards"], group: "You", icon: "you" },
+    { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
+    { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
+    { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
+    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
+    ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
+    ...(company ? [{ id: "record", label: own?.score ? "Record and Trust Score" : "Record", sections: ["record", "trust"], group: solo ? "Your account" : company.name, icon: "chart" as const, ...(own?.score ? { count: own.score.value } : {}) }] : []),
+    { id: "notifications", label: "Notifications", sections: ["notifications"], group: "Messages and data", icon: "bell" },
+    { id: "privacy", label: "Privacy and data", sections: ["privacy", "data"], group: "Messages and data", icon: "eye" },
+  ];
+
+  const tiles: OverviewTile[] = [
+    { tab: "account", title: "Profile and cards", hue: TILE_HUE.account!, facts: [{ what: "Headline", value: me.headline || "Not written yet" }, { what: "Social card", value: social?.posted_at ? "Posted" : social ? "Only you" : "Not written yet" }], note: "Work card shown first" },
+    { tab: "security", title: "Sign-in and devices", hue: TILE_HUE.security!, facts: [{ what: "Password", value: me.has_password ? "Set" : loginNames.length ? `Via ${loginNames[0]}` : "None" }, { what: "Signed in on", value: `${sessions.length} ${sessions.length === 1 ? "device" : "devices"}` }],
+      ...(me.totp_enabled_at ? { note: "Second factor on" } : { note: "Second factor is off", flag: true }) },
+    { tab: "verification", title: "Verification", hue: TILE_HUE.verification!, facts: [...(company && !solo ? [{ what: company.name, value: checks.entity ? "Checked" : "Not checked" }] : []), { what: "You", value: checks.person ? "Checked" : "Not started" }],
+      ...(checks.person ? {} : { note: "Needed to take work", flag: true }) },
+    { tab: "display", title: "Preferences", hue: TILE_HUE.display!, facts: [{ what: "Timezone", value: me.timezone }, { what: "Currency", value: me.currency }, { what: "Dates", value: fmtDate(new Date(), actor.settings) }] },
+    { tab: "notifications", title: "Notifications", hue: TILE_HUE.notifications!, facts: [{ what: "In Pantara", value: notice.product }, { what: "Email", value: notice.email }], ...(notice.same ? { note: "Same for every kind" } : {}) },
+    { tab: "privacy", title: "Privacy and data", hue: TILE_HUE.privacy!, facts: [{ what: "Who may write", value: RULE[me.contact_rule] ?? me.contact_rule }, { what: "Analytics", value: me.consents.analytics ? "On" : "Off" }, { what: "Product news", value: me.consents.product_mail ? "On" : "Off" }],
+      ...(held > 0 ? { note: `${held} message${held === 1 ? "" : "s"} held` } : {}) },
+    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Address", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: fields.wanted.length ? fields.wanted.slice(0, 2).map(fieldName).join(", ") + (fields.wanted.length > 2 ? ` +${fields.wanted.length - 2}` : "") : "None picked" }],
+      note: company.in_directory ? "Listed in the directory" : "Not in the directory" }] : []),
+    ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
+      facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
+    ...(company ? [{ tab: "record", title: own?.score ? "Record and Trust Score" : "Record", hue: TILE_HUE.record!,
+      big: own?.score ? <span className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[48px] leading-[0.9] tracking-[-0.04em]">{own.score.value}</span><span className="text-[14px] font-semibold">out of 100</span></span> : undefined,
+      facts: [{ what: "Who sees the score", value: cap(audienceWords(company.score_audience)) }] }] : []),
   ];
 
   return (
     <div className="grid gap-6 pt-2">
-      <Hero name={me.name} email={me.email} verified={!!me.verified_at}
-        company={company ? { name: company.name, handle: company.handle, role: solo ? null : actor.role } : null}
-        facts={[
-          { href: "#security", figure: me.totp_enabled_at ? "On" : "Off", label: "second factor" },
-          { href: "#sessions", figure: sessions.length, label: sessions.length === 1 ? "device signed in" : "devices signed in" },
-          solo && members.length === 1 ? { href: "#people", figure: "Just you", label: "on this account" } : { href: company ? "#people" : "#companies", figure: company ? members.length : "—", label: members.length === 1 ? "person on the company" : "people on the company" },
-          { href: "#privacy", figure: RULE[me.contact_rule] ?? me.contact_rule, label: held > 0 ? `may write to you · ${held} held` : "may write to you" },
-        ]}
-      />
+      <Hero name={me.name} email={me.email} verified={!!me.verified_at} initials={initialsOf(me.name, me.email)}
+        company={company ? { name: company.name, handle: company.handle, role: solo ? null : actor.role } : null} steps={steps} />
 
       {terms.mustReaccept && terms.current && (
         <PRoom tone="hue" hue={{ solid: "var(--color-delivered)", room: "var(--color-delivered-room)", deep: "var(--color-delivered-deep)" }} className="grid gap-3">
@@ -94,17 +130,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       )}
 
       <SettingsTabs tabs={tabs}>
-      <SettingsPanel tab="preferences">
-        <PreferencesRoom me={me} notices={notices} card={social}
-          company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
-          map={own?.map ?? null} showViewers={!!own?.views} logins={logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider)} />
+      <SettingsPanel tab="overview">
+        <OverviewRoom tiles={tiles}>
+          <PreferencesRoom me={me} notices={notices} card={social}
+            company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
+            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} />
+        </OverviewRoom>
       </SettingsPanel>
 
       <SettingsPanel tab="account">
-      <SettingsRoom id="account" title="Account" sub="Your own name and how dates, times and money are shown to you.">
-        <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4">
-          <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
-          <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} /></Field>
+     <SettingsRoom id="account" title="Profile" sub="Your own name and the words on your work card. Saved when you press Save.">
+        <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4 max-w-[760px]">
+          <div className="grid md:grid-cols-2 gap-4">
+            <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
+            <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} placeholder="e.g. Head of audits" /></Field>
+          </div>
           <div className="grid md:grid-cols-3 gap-4">
             <Field label="Username (@tag)"><Input name="handle" defaultValue={me.handle ?? ""} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder="e.g. ada-okafor" /></Field>
             <Field label="Country"><Input name="country" defaultValue={me.country ?? ""} maxLength={120} placeholder="e.g. United Kingdom" /></Field>
@@ -112,13 +152,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </div>
           <Field label="Personal profile" hint="Shown alongside the company record when you choose to attach it."><Textarea name="bio" defaultValue={me.bio ?? ""} maxLength={2000} /></Field>
         </ActForm>
-        <Well label="Preferences">
-          <ActForm action={A.settingsAction} submit="Save preferences" keep tone="dark" className="grid md:grid-cols-3 gap-4">
-            <Field label="Timezone"><Select name="timezone" defaultValue={me.timezone}>{TZ.map((z) => <option key={z}>{z}</option>)}</Select></Field>
-            <Field label="Currency" hint="What you post and plan in, and what every figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency."><Select name="currency" defaultValue={me.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-            <Field label="Date format"><Select name="dateFormat" defaultValue={me.date_format}>{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-          </ActForm>
-        </Well>
         <Well label={<>Email · <span className="normal-case tracking-normal">{me.email}{me.email_pending && <> · changing to {me.email_pending}</>}</span></>}>{/* an address is never uppercased (26 V-41) */}
           {me.email_pending ? (
             <div className="grid gap-3">
@@ -130,66 +163,104 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               </div>
             </div>
           ) : (
-            <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3">
+            <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3 max-w-[760px]">
               <Field label="New email"><Input name="email" type="email" /></Field>
               <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
             </ActForm>
           )}
         </Well>
       </SettingsRoom>
-      </SettingsPanel>
-
-      <SettingsPanel tab="cards">
         <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} />
       </SettingsPanel>
 
-      {own?.score && (
-        <SettingsPanel tab="trust">
-          <TrustRoom r={own} live={live} tz={me.timezone} canEdit={canEdit.ok} />
-        </SettingsPanel>
-      )}
+      <SettingsPanel tab="display">
+      <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown to you. A change saves the moment you make it and every screen uses it from then.">
+        <Rows>
+          <Row title="Timezone" sub="Every date and time you read, and where a typed day starts and ends.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px]">{TZ.map((z) => <option key={z}>{z}</option>)}</Select></InstantForm>
+          </Row>
+          <Row title="Currency" sub="What you post and plan in, and what a figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          </Row>
+          <Row title="Date format" sub={`Today reads ${fmtDate(new Date(), actor.settings)}.`}>
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[160px]">{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          </Row>
+        </Rows>
+      </SettingsRoom>
+      </SettingsPanel>
 
       <SettingsPanel tab="security">
-      <SettingsRoom id="security" title="Security" sub={me.totp_enabled_at ? "Your password, and the second factor that is on." : "Your password, and a second factor from an authenticator app."}>
-        {me.has_password && <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3">
-          <PasswordField label="Current password" name="current" autoComplete="current-password" />
-          <PasswordField label="New password" hint="At least 12 characters. Every other device is signed out." name="next" minLength={12} autoComplete="new-password" />
-        </ActForm>}
-        {(offeredProviders().length > 0 || logins.length > 0) && <Well><ConnectedLogins offered={offeredProviders()} links={logins} hasPassword={me.has_password} note={loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></Well>}
-        <Well><TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? await recoveryCodesLeft(actor.personId) : 0} /></Well>
+      <SettingsRoom id="security" title="Sign-in and devices" sub="How you prove it is you, and every place you are signed in now.">
+        <Rows label="How you sign in">
+          {me.has_password ? (
+            // the row opens in place: no second form under the list
+            <details className="group">
+              <summary className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span className="grid gap-0.5 min-w-0 flex-[1_1_260px]"><b className="text-[15px] font-[650]">Password</b><span className="text-[13.5px] text-ink-2">Set. Changing it signs every other device out.</span></span>
+                <span className="inline-flex items-center h-10 px-4 rounded-full border border-line bg-surface text-[13.5px] font-semibold group-open:hidden">Change your password</span>
+                <span className="hidden group-open:inline-flex items-center h-10 px-4 text-[13.5px] font-semibold text-ink-2">Close</span>
+              </summary>
+              <div className="px-5 pb-5 md:px-6">
+                <ActForm action={A.passwordAction} submit="Change password" tone="dark" className="grid md:grid-cols-2 gap-3 max-w-[760px]">
+                  <PasswordField label="Current password" name="current" autoComplete="current-password" />
+                  <PasswordField label="New password" hint="At least 12 characters. Every other device is signed out." name="next" minLength={12} autoComplete="new-password" />
+                </ActForm>
+              </div>
+            </details>
+          ) : <Row title="Password" sub={`None: you sign in with ${loginNames.join(" or ") || "a provider"}.`} />}
+          <Row title="Second factor" tone={me.totp_enabled_at ? undefined : "ask"} stack={!!me.totp_enabled_at}
+            sub={me.totp_enabled_at ? "On: a six-digit code from your authenticator app at every sign-in." : "A six-digit code from an authenticator app, asked for at every sign-in. Your account is safer with it on."}>
+            <TwoFactor enabled={!!me.totp_enabled_at} codesLeft={me.totp_enabled_at ? codesLeft : 0} />
+          </Row>
+          {(offeredProviders().length > 0 || logins.length > 0) && <div className="px-5 py-4 md:px-6"><ConnectedLogins offered={offeredProviders()} links={logins} hasPassword={me.has_password} note={loginSays(sp.login, sp.provider ?? "")} fmt={actor.settings} /></div>}
+        </Rows>
       </SettingsRoom>
 
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
         {/* this device first, then the rest by last seen, a page at a time: every session can be seen and ended alone (27 P-4) */}
-        <div className="grid gap-2">
-          {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
-          {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">This host is not told where a sign-in comes from (no network or country reaches it), so each session shows its device and its times.</p>}
+        {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
+        {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">This host is not told where a sign-in comes from (no network or country reaches it), so each session shows its device and its times.</p>}
+        <Rows label="Signed in now">
           {sess.rows.map((s) => (
-            <div key={s.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="text-[13.5px] min-w-0">
-                {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
-                <div className="font-semibold">{[s.device_label || "A browser", s.network, countryName(s.country)].filter(Boolean).join(" · ")}{!s.network && !s.country && sessions.some((x) => x.network || x.country) && <span className="font-normal text-ink-3"> · place not recorded</span>}{s.current && <Pill className="ml-2">this device</Pill>}</div>
-                <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
+            <div key={s.id} className="flex items-center justify-between gap-x-6 gap-y-3 flex-wrap px-5 py-4 md:px-6">
+              <div className="flex items-center gap-3.5 min-w-0 flex-[1_1_300px]">
+                <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-[14px] bg-sunk"><Icon name={deviceIcon(s.device_label)} size={20} /></span>
+                <div className="grid gap-0.5 min-w-0 text-[13.5px]">
+                  {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
+                  <div className="font-semibold text-[15px]">{s.device_label || "A browser"}{s.current && <Pill className="ml-2 !bg-verified-room !text-verified-deep">this device</Pill>}</div>
+                  {(s.network || s.country) ? <div className="text-ink-2">{[s.network, countryName(s.country)].filter(Boolean).join(" · ")}</div>
+                    : sessions.some((x) => x.network || x.country) && <div className="text-ink-3">place not recorded</div>}
+                  {/* the device's own place, when its browser allowed it (0052), to about a kilometre; else the network's country above */}
+                  {s.place_lat !== null && s.place_lon !== null && (
+                    <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
+                      <span>Near <a className="underline font-mono text-[12px]" rel="noopener noreferrer" target="_blank" href={`https://www.openstreetmap.org/?mlat=${s.place_lat}&mlon=${s.place_lon}#map=12/${s.place_lat}/${s.place_lon}`}>{Number(s.place_lat).toFixed(2)}, {Number(s.place_lon).toFixed(2)}</a>{s.place_accuracy_m !== null && s.place_accuracy_m > 1500 && <> · within {Math.round(s.place_accuracy_m / 1000)} km</>} · from the device, {fmtDateTime(s.place_at, actor.settings)}</span>
+                      <ActForm action={A.clearPlaceAction} submit="Forget it" tone="line" follow={false} className="inline-block [&>div]:mt-0 [&_button]:!min-h-7 [&_button]:!py-0 [&_button]:text-[12px]"><input type="hidden" name="sessionId" value={s.id} /></ActForm>
+                    </div>
+                  )}
+                  {s.current && <DevicePlace has={s.place_lat !== null} />}
+                  <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
+                </div>
               </div>
-              <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current}><input type="hidden" name="sessionId" value={s.id} /></ActForm>
+              <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current} className="[&>div]:mt-0"><input type="hidden" name="sessionId" value={s.id} /></ActForm>
             </div>
           ))}
-          {sess.pages > 1 && (
-            <nav aria-label="Pages of sessions" className="flex items-center gap-3 flex-wrap text-[13px]">
-              <span className="text-ink-2">Sessions {sess.from}–{sess.to} of {sess.total}</span>
-              {sess.page > 1 && <a className="underline font-semibold" href={`/settings?sessions=${sess.page - 1}#sessions`}>Newer</a>}
-              {sess.page < sess.pages && <a className="underline font-semibold" href={`/settings?sessions=${sess.page + 1}#sessions`}>Older</a>}
-            </nav>
-          )}
+        </Rows>
+        {sess.pages > 1 && (
+          <nav aria-label="Pages of sessions" className="flex items-center gap-3 flex-wrap text-[13px]">
+            <span className="text-ink-2">Sessions {sess.from}–{sess.to} of {sess.total}</span>
+            {sess.page > 1 && <a className="underline font-semibold" href={`/settings?sessions=${sess.page - 1}#sessions`}>Newer</a>}
+            {sess.page < sess.pages && <a className="underline font-semibold" href={`/settings?sessions=${sess.page + 1}#sessions`}>Older</a>}
+          </nav>
+        )}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          {/* the country is looked up from the sign-in's address when the host sends none (core/geo.ts); DB-IP's licence asks for this link */}
+          {sessions.some((x) => x.country) ? <p className="text-[11.5px] text-ink-2">Countries are worked out from where each sign-in came from; the address itself is not kept. A device&apos;s own place is kept only where its browser allowed location, to about a kilometre. <a href="https://db-ip.com" className="underline">IP Geolocation by DB-IP</a></p> : <p className="text-[11.5px] text-ink-2">A device&apos;s own place is kept only where its browser allowed location, to about a kilometre.</p>}
+          {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false} className="[&>div]:mt-0"><span /></ActForm>}
         </div>
-        {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false}><span /></ActForm>}
-        {/* the country is looked up from the sign-in's address when the host sends none (core/geo.ts); DB-IP's licence asks for this link */}
-        {sessions.some((x) => x.country) && <p className="text-[11.5px] text-ink-2">Countries are worked out from where each sign-in came from; the address itself is not kept. <a href="https://db-ip.com" className="underline">IP Geolocation by DB-IP</a></p>}
       </SettingsRoom>
       </SettingsPanel>
-      <SettingsPanel tab="verification"><VerificationRoom actor={actor} timezone={actor.settings} /></SettingsPanel>
 
-      
+      <SettingsPanel tab="verification"><Suspense fallback={<RoomLoading />}><VerificationRoom actor={actor} timezone={actor.settings} /></Suspense></SettingsPanel>
 
       <SettingsPanel tab="company">
       <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
@@ -248,36 +319,34 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
         </SettingsRoom>
       )}
-      {company && (
-        <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />
-      )}
+      {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}
       </SettingsPanel>
-      {company && <SettingsPanel tab="record"><RecordRoom actor={actor} /></SettingsPanel>}
+      {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} /></SettingsPanel>}
+      {company && (
+        <SettingsPanel tab="record">
+          {own?.score && <TrustRoom r={own} live={live} tz={me.timezone} canEdit={canEdit.ok} />}
+          <Suspense fallback={<RoomLoading rows={6} />}><RecordRoom actor={actor} /></Suspense>
+        </SettingsPanel>
+      )}
 
-      <SettingsPanel tab="notifications"><NotificationPrefs personId={actor.personId} /></SettingsPanel>
+      <SettingsPanel tab="notifications"><Suspense fallback={<RoomLoading rows={8} />}><NotificationPrefs personId={actor.personId} /></Suspense></SettingsPanel>
 
       <SettingsPanel tab="privacy">
-      <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown.">
-        <div className="grid gap-3 md:grid-cols-2 items-start">
-          <Well>
-            <ActForm action={A.settingsAction} submit="Save" keep tone="dark">
-              <Field label="Who may write to you" hint={held > 0 ? `Enforced when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Enforced when a message is sent, not just shown."}>
-                <Select name="contactRule" defaultValue={me.contact_rule}><option value="anyone">Anyone</option><option value="worked_with">Companies I have worked with</option><option value="nobody">Nobody</option></Select>
-              </Field>
-            </ActForm>
-          </Well>
-          <Well label="Measurement">
-            <ActForm action={A.consentAction} submit="Save" keep tone="quiet">
-              <input type="hidden" name="key" value="analytics" />
-              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="allowed" defaultChecked={!!me.consents.analytics} /> Allow non-essential analytics</label>
-            </ActForm>
-            {/* the choice is kept now, so the first product mail ever sent goes only to those who said yes */}
-            <ActForm action={A.consentAction} submit="Save" keep tone="quiet">
-              <input type="hidden" name="key" value="product_mail" />
-              <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="allowed" defaultChecked={!!me.consents.product_mail} /> Send me product news by email (rarely; never anything about your work)</label>
-            </ActForm>
-          </Well>
-        </div>
+      <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown, and each saves the moment you change it.">
+        <Rows>
+          <Row stack title="Who may write to you" sub={held > 0 ? `Checked when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Checked when a message is sent, not just shown."}>
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap">
+              <Choice label="Who may write to you" name="contactRule" value={me.contact_rule} options={[{ value: "anyone", label: "Anyone" }, { value: "worked_with", label: "Companies I have worked with" }, { value: "nobody", label: "Nobody" }]} />
+            </InstantForm>
+          </Row>
+          <Row title="Non-essential analytics" sub="Helps us see which screens are hard to use. Never your work.">
+            <InstantForm action={A.consentAction} className="flex items-center gap-3 flex-row-reverse"><input type="hidden" name="key" value="analytics" /><Switch name="allowed" label="Allow non-essential analytics" defaultChecked={!!me.consents.analytics} /></InstantForm>
+          </Row>
+          {/* the choice is kept now, so the first product mail ever sent goes only to those who said yes */}
+          <Row title="Product news by email" sub="Rarely; never anything about your work.">
+            <InstantForm action={A.consentAction} className="flex items-center gap-3 flex-row-reverse"><input type="hidden" name="key" value="product_mail" /><Switch name="allowed" label="Send me product news by email" defaultChecked={!!me.consents.product_mail} /></InstantForm>
+          </Row>
+        </Rows>
       </SettingsRoom>
 
       <DataRoom actor={actor} exp={exp} del={del} plan={closing} />

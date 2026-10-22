@@ -6,7 +6,7 @@ import { currentMaterialTerms } from "@/core/act";
 import { termsNow } from "@/core/terms";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
-  const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id"])
+  const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id", "place_lat", "place_lon", "place_accuracy_m", "place_at"])
     .where("person_id", "=", personId).where("revoked_at", "is", null).where("expires_at", ">", new Date())
     .orderBy("last_seen_at", "desc").execute();
   return rows.map((r) => ({ ...r, current: r.id === currentSessionId }));

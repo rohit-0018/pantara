@@ -30,7 +30,7 @@ export const EXPORTED: Part[] = [
   { table: "files", col: "owner_person_id", group: "you", says: "The files you uploaded (listed; each downloads where it is shown)" },
   { table: "data_exports", col: "person_id", group: "you", says: "Your earlier exports" },
   { table: "deletion_requests", col: "person_id", group: "you", says: "Any request to close the account" },
-  { table: "sessions", col: "person_id", group: "signing", says: "Where and when you were signed in, with the country" },
+  { table: "sessions", col: "person_id", group: "signing", says: "Where and when you were signed in, with the country, and a device's own place where its browser allowed it" },
   { table: "login_links", col: "person_id", group: "signing", says: "The Google, Microsoft or LinkedIn logins connected, and when each was last used" },
   { table: "email_reverts", col: "person_id", group: "signing", says: "Changes of your email address" },
   { table: "identity_checks", col: "person_id", group: "signing", says: "Your identity and company checks and their outcome" },

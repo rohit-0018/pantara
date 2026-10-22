@@ -1,10 +1,13 @@
 "use client";
-// Settings as a handful of tabs with an index on the left (a row of chips on a phone) instead of one long page. The tab follows the
+// Settings as a handful of tabs with an index on the left, in groups with an icon each and a dot where something waits (a row of chips on
+// a phone), instead of one long page. The tab follows the
 // address's #section, so every link that already names a section (/settings#people, #record, #sessions…) opens the tab holding it.
 // An act's own push to a #section does not fire hashchange, so saving never moves you off the tab you are on.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Icon, type IconName } from "@/ui/icons";
 
-export type SettingsTab = { id: string; label: string; sections: string[]; note?: string };
+export type SettingsTab = { id: string; label: string; sections: string[]; group: string; icon: IconName;
+  /** something waits here: a dot, and these words for a screen reader */ flag?: string; /** a figure beside the name (people, the score) */ count?: number | string };
 const Active = createContext<string>("");
 
 const tabFor = (tabs: SettingsTab[], hash: string) => {
@@ -20,6 +23,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
   // the router scrolls to a #section before its tab shows; once it does, it is scrolled to unless already in view (Differences 12)
   useEffect(() => {
     const el = arrived ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
+    if (el instanceof HTMLDetailsElement) el.open = true; // the full list folds under the Overview; its own address opens it
     const top = el?.getBoundingClientRect().top;
     if (el && top !== undefined && (top < 0 || top > window.innerHeight / 2)) el.scrollIntoView({ block: "start" });
   }, [arrived]);
@@ -38,23 +42,32 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
     window.history.replaceState(null, "", `#${id}`);
     document.getElementById("settings-panels")?.scrollIntoView({ block: "nearest" });
   };
+  const groups = [...new Set(tabs.map((t) => t.group))];
+  const link = (t: SettingsTab, chip: boolean) => {
+    const on = t.id === active;
+    return (
+      <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
+        className={chip ? `flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-soft text-brand-ink" : "bg-surface text-ink"}`
+          : `flex items-center gap-3 min-h-11 px-3.5 rounded-[14px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-ink" : "text-ink hover:bg-sunk"}`}>
+        {!chip && <Icon name={t.icon} />}
+        <span className="flex-1">{t.label}</span>
+        {t.flag && <><span aria-hidden className="size-2 rounded-full bg-brand" /><span className="sr-only">, {t.flag}</span></>}
+        {!t.flag && t.count !== undefined && <span className="font-mono text-[12px] font-medium text-ink-3">{t.count}</span>}
+      </a>
+    );
+  };
   return (
-    <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] items-start">
+    <div className="grid gap-5 lg:gap-8 lg:grid-cols-[256px_minmax(0,1fr)] items-start">
       <nav aria-label="Settings sections" className="lg:sticky lg:top-4 min-w-0">
-        <ul className="flex lg:grid gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 -mx-1 px-1">
-          {tabs.map((t) => {
-            const on = t.id === active;
-            return (
-              <li key={t.id} className="shrink-0">
-                <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
-                  className={`flex lg:grid gap-0.5 items-center rounded-full lg:rounded-[14px] px-4 lg:px-4 h-9 lg:h-auto lg:py-2.5 text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-deep text-oink" : "bg-surface lg:bg-transparent text-ink hover:bg-sunk"}`}>
-                  {t.label}
-                  {t.note && <span className={`hidden lg:block text-[12px] font-normal whitespace-normal ${on ? "text-oink-2" : "text-ink-3"}`}>{t.note}</span>}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className="lg:hidden flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">{tabs.map((t) => <li key={t.id} className="shrink-0">{link(t, true)}</li>)}</ul>
+        <div className="hidden lg:grid gap-[18px]">
+          {groups.map((g) => (
+            <div key={g} className="grid gap-0.5">
+              <p aria-hidden className="px-3.5 pb-1.5 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{g}</p>
+              <ul aria-label={g} className="grid gap-0.5">{tabs.filter((t) => t.group === g).map((t) => <li key={t.id}>{link(t, false)}</li>)}</ul>
+            </div>
+          ))}
+        </div>
       </nav>
       <div id="settings-panels" className="min-w-0 scroll-mt-4"><Active.Provider value={active}>{children}</Active.Provider></div>
     </div>

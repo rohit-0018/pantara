@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 
 export type SkeletonShape = "board" | "list" | "form" | "split";
 
-const Block = ({ className }: { className?: string }) => <div aria-hidden className={clsx("rounded-[20px] bg-sunk animate-pulse motion-reduce:animate-none", className)} />;
+export const Block = ({ className }: { className?: string }) => <div aria-hidden className={clsx("rounded-[20px] bg-sunk animate-pulse motion-reduce:animate-none", className)} />;
 
 export function PageSkeleton({ shape, title }: { shape: SkeletonShape; /** what is loading, said in words: "My Work", "the Market" */ title: string }) {
   return (

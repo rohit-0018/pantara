@@ -1061,6 +1061,10 @@ export interface Sessions {
   moved_from_company_id: string | null;
   network: string | null;
   person_id: string;
+  place_accuracy_m: number | null;
+  place_at: Timestamp | null;
+  place_lat: Numeric | null;
+  place_lon: Numeric | null;
   revoked_at: Timestamp | null;
   revoked_reason: string | null;
   token_hash: string;
