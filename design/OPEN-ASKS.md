@@ -137,6 +137,16 @@ a stranger's page went from 3.2 screens to 1.0 on a laptop and from 4.9 to 1.4 o
 | Item | Ask |
 |---|---|
 | Is the overview the right "important first"? | Kirill: what else must a stranger see before any press? |
+
+**Changed 2026-10-23 (the prototype's record, Rohit's call):** the Overview is the prototype's one long record again: who it worked for
+(biggest relationship, most often), the facts, Make / Availability, About, the figures, projects, the wall with where the work sits, the
+repeat discount, a credential made in place and the rooms, what the payers wrote, the work they accepted from others, what is attached
+(with who may open each) and the vouches. Above the header, the work side and the social side as two cards. "Work" and "Documents and
+vouches" are now jump links into the Overview; Trust Score and People keep tabs. This undoes the shorter first screen of items 6–7.
+
+| Item | Ask |
+|---|---|
+| Long Overview against "very overwhelming … scroll for ages" (items 6–7) | Kirill: is the long record with jump links acceptable, or should the wall and what is written move back behind tabs? |
 | The "we keep completed work" paragraph in Privacy (item 7, 19:45) | Kirill: send the wording he wants, or we shorten it |
 
 ## Preferences in one place (call 2026-10-19, item 18; built 2026-10-20)

@@ -6,9 +6,9 @@ import { allowed, sayOnce } from "@/core/authz";
 import { noteRecordView } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
-import { recordExtras } from "@/modules/records/record-queries";
+import { recordExtras, posterScores } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
-import { WhoAccepted, Facts, OwnerDoors, Figures, LatestWork, Mutuals } from "@/modules/records/ui/record/Strips";
+import { WhoAccepted, Facts, OwnerDoors, Figures, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
 import { mutualsWith } from "@/modules/network/queries";
 import { RecordTabs, RecordPanel, type RecordTab } from "@/modules/records/ui/record/RecordTabs";
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
@@ -57,11 +57,12 @@ export default async function Record({ params, searchParams }: { params: Promise
   const self = r.viewerKind === "self";
   const own = self && actor?.companyId === c.id && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
-  const [given, x, fields, creds] = await Promise.all([
+  const [given, x, fields, creds, scores] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
     fieldCatalogue(),
     self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
+    posterScores(previewAs ? null : actor, r.deliveries.map((d) => d.poster_handle)),
   ]);
   const between = !self && actor?.companyId && !previewAs ? await vouchBetween(actor.companyId, c.id) : null;
   const mutuals = !self && actor?.companyId && !previewAs ? await mutualsWith(actor.companyId, c.id) : null;
@@ -83,30 +84,17 @@ export default async function Record({ params, searchParams }: { params: Promise
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
     <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to vouch for {c.name}, write to them, offer them work or report them.</p>
   ) : null;
-  const blocks: Record<string, React.ReactNode> = {
-    about: <About r={r} />,
-    deliveries: (
-      <div className="grid gap-8">
-        <WhoAccepted r={r} />
-        <Figures r={r} />
-        {self && <Projects x={x} />}
-        <Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} />
-      </div>
-    ),
-    documents: <Attached r={r} tz={tz} />,
-    vouches: <Vouches r={r} given={given} gate={editOnce} />,
-    people: <People r={r} />,
-  };
   // a section the company switched off is left out for others; the company still sees it, to switch it back on
   const show = (k: string) => self || !!r.sections.find((s) => s.section === k)?.shown;
   const docs = r.documents.length + r.licences.length + r.vouches.length;
-  // an empty tab is no help to a visitor: it is left out for them; the company keeps it, to fill it
+  // the overview is the prototype's one long record; Work and Documents jump into it, and only the score's workings and the people keep
+  // panels of their own. A tab with nothing behind it for a visitor is left out; the company keeps it, to fill it
   const tabs: RecordTab[] = [
-    { id: "overview", label: "Overview", sections: ["about"] },
-    { id: "work", label: "Work", count: r.deliveriesTotal, sections: ["wall", "voices", "accepted"] },
+    { id: "overview", label: "Overview", sections: ["about", "credential"] },
+    { id: "work", label: "Work", count: r.deliveriesTotal, sections: ["wall", "voices", "accepted"], into: "overview" },
+    ...((show("documents") || show("vouches")) && (self || docs > 0) ? [{ id: "documents", label: "Documents and vouches", count: docs, sections: ["attached", "licences"], into: "overview" }] : []),
     ...(r.score ? [{ id: "score", label: "Trust Score", sections: ["score", "raise-h"] }] : []),
     ...(show("people") && (self || r.profiles.length > 0) ? [{ id: "people", label: "People", count: r.profiles.length }] : []),
-    ...((show("documents") || show("vouches")) && (self || docs > 0) ? [{ id: "documents", label: "Documents and vouches", count: docs, sections: ["attached"] }] : []),
   ];
   return (
     <div className="grid gap-8 pt-2 min-w-0">
@@ -119,25 +107,34 @@ export default async function Record({ params, searchParams }: { params: Promise
           <ButtonLink href="/settings#record" tone="line" size="sm">Change what shows</ButtonLink>
         </div>
       )}
+      <Sides r={r} />
       <Hero r={r} tz={tz} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink grid gap-1"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} />{r.views.countries.length > 0 && <a href="https://db-ip.com" className="text-[11px] text-ink-2 underline">IP Geolocation by DB-IP</a>}</div> : null} />
-      {/* the first screen is the hero; the rest sits under tabs so a visitor is never handed a long scroll (call 2026-10-19, items 6–7) */}
       <RecordTabs tabs={tabs}>
         <RecordPanel tab="overview">
+          <WhoAccepted r={r} />
+          <Facts r={r} x={x} />
           {own && <OwnerDoors x={x} />}
           {mutuals && <Mutuals m={mutuals} name={c.name} />}
-          {show("about") && blocks.about}
-          <Facts r={r} x={x} />
-          <LatestWork r={r} tz={tz} />
+          {show("about") && <About r={r} />}
+          {show("deliveries") && (
+            <div id="work" className="grid gap-10 scroll-mt-16">
+              <Figures r={r} />
+              {self && <Projects x={x} />}
+              <div id="wall" className="scroll-mt-16"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} /></div>
+            </div>
+          )}
+          {x.voices.length > 0 && <div id="voices" className="scroll-mt-16"><Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} /></div>}
+          {x.accepted.length > 0 && <div id="accepted" className="scroll-mt-16"><AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} /></div>}
+          {(show("documents") || show("vouches")) && (
+            <div id="documents" className="grid gap-10 scroll-mt-16">
+              {show("documents") && (self || r.documents.length + r.licences.length > 0) && <Attached r={r} tz={tz} />}
+              {show("vouches") && (self || r.vouches.length > 0 || given.some((g) => g.state === "confirmed")) && <Vouches r={r} given={given} gate={editOnce} />}
+            </div>
+          )}
         </RecordPanel>
         {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}
         {r.score && <RecordPanel tab="score"><ScoreExplained r={r} tz={tz} own={own} live={live} /></RecordPanel>}
-        <RecordPanel tab="work">
-          {show("deliveries") && <div id="wall" className="scroll-mt-16">{blocks.deliveries}</div>}
-          <Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} />
-          <AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} />
-        </RecordPanel>
-        {tabs.some((t) => t.id === "people") && <RecordPanel tab="people">{blocks.people}</RecordPanel>}
-        {tabs.some((t) => t.id === "documents") && <RecordPanel tab="documents">{show("documents") && blocks.documents}{show("vouches") && blocks.vouches}</RecordPanel>}
+        {tabs.some((t) => t.id === "people") && <RecordPanel tab="people"><People r={r} /></RecordPanel>}
       </RecordTabs>
     </div>
   );

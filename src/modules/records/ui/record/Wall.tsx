@@ -1,13 +1,13 @@
 // The wall (legacy/src/components/Wall.tsx): every confirmed job, newest first unless pinned, each a row whose left rule is the
-// tick, with the field, who accepted it, the date and the price. The right column says where the work sits by field, how repeats
-// are discounted, what can be carried off as a credential, and which rooms the company is in.
+// tick, with the field, who accepted it (and their score, as they show it), the date and the price. The right column says where the work
+// sits by field, how repeats are discounted, makes a credential in place, and names the rooms the company is in.
 import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
-import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction } from "@/app/_actions/records";
+import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction, makeCredentialAction } from "@/app/_actions/records";
 import { ActForm } from "@/ui/ActForm";
 import { H, Label, Money, Columns, Chip, StateMark } from "@/ui/proto";
 import { EmptyState } from "@/ui/EmptyState";
-import { Pill } from "@/ui/prim";
+import { Pill, Field, Input } from "@/ui/prim";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 
@@ -15,8 +15,12 @@ type Gate = () => { ok: true } | { ok: false; why: string };
 type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
 const SHOWN = 12;
 
-export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showScore }: {
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+
+export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showScore, scores }: {
   r: RecordView; x: RecordExtras; tz: Fmt | string; gate: Gate; all: boolean; moreHref: string; fields: FieldHue[]; credentials: number | null; showScore: boolean;
+  /** each poster's score as that poster shows it to this viewer (posterScores); missing or null prints none */
+  scores?: Map<string, number | null>;
 }) {
   const self = r.viewerKind === "self";
   const rows = all ? r.deliveries : r.deliveries.slice(0, SHOWN);
@@ -44,7 +48,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <span className="font-mono font-semibold whitespace-nowrap" style={{ color: j.hue_deep }}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
-                    <span>for <Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link></span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
+                    <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
                     {j.signed_by && j.signed_by !== j.poster_name ? <span>· counter-signed by {j.signed_by} of {j.poster_name}</span> : <span>· counter-signed by them</span>}
                     {j.demo && <Pill>demo</Pill>/* a demonstration job, not counted in the figures (24 E-8) */}
                     {j.pinned && <Pill>pinned</Pill>}
@@ -82,10 +86,15 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
           </div>
         )}
         {self && credentials !== null && (
-          <div className="rounded-[20px] bg-surface p-5 grid gap-2">
+          <div id="credential" className="rounded-[20px] bg-surface p-5 grid gap-2 scroll-mt-16">
             <div className="flex items-baseline justify-between gap-2"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">Portable credential</h3><span className="text-[12px] text-ink-3">{credentials === 0 ? "none valid" : `${credentials} valid`}</span></div>
             <p className="text-[13px] text-ink-2 leading-[1.5]">A signed page that proves the facts you tick, for anyone outside Pantara. What you do not tick is not on it.</p>
-            <Link className="text-[13px] font-semibold hover:underline" href="/settings#record">Make or revoke one →</Link>
+            {/* the same act and choices as Settings → Record; the links made are listed and revoked there */}
+            <ActForm gate={gate()} action={makeCredentialAction} submit="Make the link" tone="line" follow={false} className="grid gap-2 text-[13px]">
+              <div className="grid gap-1"><input type="hidden" name="fields" value="name" /><label className="flex gap-2 text-ink-2"><input type="checkbox" checked disabled readOnly />Name, always</label>{(["score", "deliveries", "fields", "licences", "identity"] as const).map((f) => <label key={f} className="flex gap-2"><input type="checkbox" name="fields" value={f} defaultChecked={f !== "identity"} />{f === "identity" ? "Identity checks" : f === "deliveries" ? "Confirmed deliveries" : f.charAt(0).toUpperCase() + f.slice(1)}</label>)}</div>
+              <Field label="Expires in days (optional)"><Input name="expiresInDays" type="number" min={1} max={365} className="py-1.5" /></Field>
+            </ActForm>
+            <Link className="text-[13px] font-semibold hover:underline" href="/settings#record">See or revoke the links you made →</Link>
           </div>
         )}
         {x.rooms.length > 0 && (
