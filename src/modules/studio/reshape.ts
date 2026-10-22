@@ -76,3 +76,22 @@ export function mergeRows<R extends ShapeRow>(rows: R[], a: number, b: number): 
   if (!acyclic(out)) return { ok: false, says: `Rows ${keep.seq} and ${drop.seq} cannot merge: another row waits on one of them and is waited on by the other.` };
   return { ok: true, rows: out, says: `Rows ${keep.seq} and ${drop.seq} are merged into #${keep.seq}.` };
 }
+
+/** Every row waits on the one before it, in the order the rows stand (legacy "A block of n, in order"): easiest to check, and as long
+ *  as the chain is deep. Refused once a row is posted, since a posted row's waits are on the project now, not in the plan. */
+export function inLine<R extends ShapeRow>(rows: R[]): Reshaped<R> {
+  if (rows.length < 2) return { ok: false, says: "One row is already in order." };
+  const posted = rows.find((r) => r.postedJobId);
+  if (posted) return { ok: false, says: `Row ${posted.seq} is posted already; set what each row waits on by hand instead.` };
+  return { ok: true, rows: rows.map((r, i) => ({ ...r, dependsOn: i === 0 ? [] : [rows[i - 1]!.seq] })), says: `The ${rows.length} rows now run one after another, #${rows.map((r) => r.seq).join(" → #")}.` };
+}
+
+/** One row taken out of the plan (legacy "Take it out"): what waited on it waits on what it waited on, so no chain is broken. */
+export function dropRow<R extends ShapeRow>(rows: R[], seq: number): Reshaped<R> {
+  const row = rows.find((r) => r.seq === seq);
+  if (!row) return { ok: false, says: `There is no row ${seq} to take out.` };
+  if (row.postedJobId) return { ok: false, says: `Row ${seq} is posted already; withdraw the job itself.` };
+  if (rows.length === 1) return { ok: false, says: "This is the last row; discard the plan instead." };
+  const out = rows.filter((r) => r.seq !== seq).map((r) => (r.dependsOn.includes(seq) ? { ...r, dependsOn: [...new Set([...r.dependsOn.filter((d) => d !== seq), ...row.dependsOn])] } : r));
+  return { ok: true, rows: out, says: `Row ${seq} is taken out.` };
+}

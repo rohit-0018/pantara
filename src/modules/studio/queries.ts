@@ -1,6 +1,7 @@
 import { questionsOf } from "@/core/engine/tailor";
 import { db } from "@/core/db/client";
 import { creditsAvailable } from "@/core/ports/engine";
+import { planFor, openJobsOf } from "@/core/plans";
 import type { PlanRow } from "./schema";
 import { estimate, type Estimate } from "./acts/plan";
 import type { Viewer } from "@/modules/jobs/queries";
@@ -50,4 +51,14 @@ export async function startingTrades(companyId: string) {
   const own = rows.filter((r) => r.company_id === companyId).sort((a, z) => +z.created_at - +a.created_at);
   const platform = rows.filter((r) => r.company_id !== companyId).sort((a, z) => a.title.localeCompare(z.title));
   return [...own, ...platform].map((r) => ({ label: r.label, title: r.title, field_id: r.field_id, own: r.company_id === companyId }));
+}
+
+/** What the company's plan leaves room for before it posts (legacy MakeDesk gate notes): open jobs against the cap, and whether one
+ *  more project fits, read the same way postPlan checks them (core/plans), so the note and the refusal cannot disagree. */
+export async function postRoom(companyId: string) {
+  const [plan, open, projects] = await Promise.all([
+    planFor(db(), companyId), openJobsOf(db(), companyId),
+    db().selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).executeTakeFirstOrThrow(),
+  ]);
+  return { plan: plan.name, open, maxOpen: plan.caps.open_jobs, projects: Number(projects.n), maxProjects: plan.caps.projects };
 }

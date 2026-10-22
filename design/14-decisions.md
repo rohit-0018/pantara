@@ -121,3 +121,14 @@ Post it again for the poster); each opens an inline panel in plain words, and th
 computed from the rules that run (jobs.expire for an open job; takeBackFrom and OVERDUE_GRACE_DAYS for a taken one), never a fixed
 14 days as in the prototype. "Ask them to tick" opens the job room: there is no nudge act, so none is invented. The developer note
 "Why there is no grouping by field or price" is gone. Keys: j/k, o, 1–9 (bands in drawn order), s, esc, ?.
+
+## ADR-013 · A project reads by its order; a plan edits as a table
+
+Context: pantara1 parity (2026-10-23). The project page listed jobs as cards with a "what blocks what" sentence and an ▲▼ + Save order list;
+the Studio plan was a board of phase lanes with an Edit fold on each card.
+Decision: the project page is order-led as in the prototype's block page: five figures from the rows (ready now, waiting, in hand, closed n of
+m, worth and what of it is up front), "The order" drawn as a dependency graph (steps as columns, solid lines once what a job waited on has
+closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), each saying what it frees and what it waits on. Reordering
+moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
+drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
+the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).

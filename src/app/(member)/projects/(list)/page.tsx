@@ -21,6 +21,7 @@ export default async function Projects() {
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const grid = "grid gap-3.5 md:grid-cols-2 xl:grid-cols-3";
+  const none = b.yours.length + b.theirs.length === 0;
   return (
     <div className="grid gap-9 pt-2">
       <PRoom tone="dark" lit className="grid gap-7">
@@ -28,7 +29,7 @@ export default async function Projects() {
           <Label tone="var(--color-oink-2)" className="tracking-[0.18em]">Projects</Label>
           <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Every project you are in</h1>
           <p className="text-[15px] leading-[1.5] text-oink-2">A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one.</p>
-          {canAct.ok && <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make">Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>}{/* a viewer is not offered doors that refuse; the form below says why */}
+          {canAct.ok && <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make" plain>Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>}{/* a viewer is not offered doors that refuse; the form below says why */}
         </div>
         <div className="flex gap-8 md:gap-12 flex-wrap">
           <Fig value={b.figures.projects} label={b.figures.projects === 1 ? "project you run or joined" : "projects you run or joined"} />
@@ -57,8 +58,9 @@ export default async function Projects() {
           </Band>}
         </>
       )}
-      <section id="make" className="grid gap-3.5 scroll-mt-20">
-        <H>Make a project</H>
+      {/* folded behind the hero's button (it was always open at the foot of the page); open from the start when there is nothing else */}
+      <section id="make" className={`${none ? "grid" : "hidden target:grid"} gap-3.5 scroll-mt-20`}>
+        <H right={!none && <a href="#" className="text-[13px] font-semibold text-ink-2 underline">Close</a>}>Make a project</H>
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
           <div className="rounded-[20px] bg-surface p-5 md:p-6">
             <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">

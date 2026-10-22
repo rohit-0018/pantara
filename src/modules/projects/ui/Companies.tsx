@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { fmtDateTime, type Fmt } from "@/core/when";
 import { H } from "@/ui/proto";
-import { Field, Input } from "@/ui/prim";
+import { Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { stateWord } from "@/ui/labels";
 import { inviteCompanyAction, respondProjectAction } from "@/app/_actions/projects";
@@ -33,7 +33,7 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
           <li className="flex items-center gap-2 flex-wrap"><b>{p.company_name}</b><span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">owner</span></li>
           {p.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${m.handle}`}>{m.name}</Link><span className="text-ink-2">{m.part}</span><span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span></li>)}
         </ul>
-        {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><Field label="Their handle (as on their record)"><Input name="companyId" required /></Field><Field label="Their part"><Input name="part" required maxLength={200} /></Field></ActForm>}
+        {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><div className="text-[14px] font-semibold pt-1">Invite a company</div><label className="grid gap-1.5"><span className="text-[13px] font-semibold">Their handle, as on their record</span><Input name="companyId" required placeholder="their-handle" /></label><label className="grid gap-1.5"><span className="text-[13px] font-semibold">Their part</span><Input name="part" required maxLength={200} placeholder="Runs the audit" /></label></ActForm>}
       </div>
     </section>
   );
