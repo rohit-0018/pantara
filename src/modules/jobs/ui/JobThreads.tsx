@@ -18,6 +18,8 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
   const holderHere = !!actor?.companyId && actor.companyId === job.holder_company_id;
   const canAsk = !!actor?.companyId && !poster && !holderHere && ["open", "accepted"].includes(job.state);
   const when = (d: Date) => fmtDateTime(d, tz);
+  // the poster weighs proposed offers on the board beside the job (OfferBoard); here they read only what was decided
+  const listed = poster && job.state === "open" ? offers.filter((o) => o.state !== "proposed") : offers;
   return (
     <>
       <section id="questions" className="grid gap-3.5">
@@ -35,11 +37,11 @@ export async function JobThreads({ job, actor, tz }: { job: { id: string; code: 
         </div>
         {canAsk && <ActForm gate={gate} action={A.askAction} submit="Ask" tone="line" className="rounded-[20px] bg-surface p-5 grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Ask the poster"><Textarea name="body" rows={2} maxLength={2000} required /></Field></ActForm>}
       </section>
-      {offers.length > 0 && (
+      {listed.length > 0 && (
         <section className="grid gap-3.5">
           <H level={2} sub="Different terms proposed against this job; the poster accepts or refuses each.">Counter-offers</H>
           <div className="grid gap-2">
-            {offers.map((o) => (
+            {listed.map((o) => (
               <div key={o.id} className="rounded-[20px] bg-surface p-5 text-[13.5px] flex items-start justify-between gap-3 flex-wrap">
                 <div><b>{o.by_name}</b> · {o.price !== null ? <Amount minor={o.price} currency={o.currency} /> : "same price"} · {o.deadline ? `by ${when(o.deadline)}` : "same deadline"} <Pill className="ml-1">{stateWord("offer", o.state)}</Pill>{o.note && <div className="text-ink-2 mt-1">{o.note}</div>}</div>
                 {o.state === "proposed" && poster && job.state === "open" && <div className="flex gap-2"><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Accept these terms" tone="dark"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate} action={A.decideCounterOfferAction} submit="Refuse" tone="line"><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="refuse" /></ActForm></div>}
