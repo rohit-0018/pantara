@@ -69,9 +69,14 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(po.getByText(/Nothing waiting in: .*Transfers to look for/)).toBeVisible(); // the queue emptied
   await expect(po.locator("article", { hasText: code })).toHaveCount(0);
   await pp.goto("/money");
-  await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
   await pp.getByRole("link", { name: /you paid in, held/ }).click(); // every figure on the money road opens the jobs behind it
-  await expect(pp).toHaveURL(/#paid-in$/);
+  await expect(pp).toHaveURL(/list=paidInHeld#paid-in$/);
+  await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
+  // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
+  await pp.goto("/money");
+  await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
+  await expect(pp).toHaveURL(/\/money\/held$/);
+  await expect(pp.getByRole("link", { name: new RegExp(`${code}`) })).toContainText("Locked while");
   await h.close(); await p.close(); await o.close();
 });
 
@@ -107,6 +112,8 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
+  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,170"); // the state's figure: what moved to them, after the fee
+  await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
   await expect(ph.getByRole("link", { name: "£1,170 paid to you, from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee

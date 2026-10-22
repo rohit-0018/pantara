@@ -105,6 +105,17 @@ the jobs behind it:
 - **Settled**: released holds, by period.
 Plus payment requests (holds awaiting your funding), payouts, invoices.
 
+The four states as drawn (pantara1 pass, 2026-10-23; `state-queries.ts`, `queries.ts` `stateRows`): they are one whole, so
+**Held** on the state chips is `heldNow`, funded holds whose work is not yet delivered (delivered work is under Owed or Owe);
+the road's Held stop still counts every funded hold both ways. Each tile is the amount its figure sums (a unit test checks
+it). The door shows the net, settled (received less paid out) plus owed minus owing, per currency. Each state opens
+`/money/<owed|owing|held|settled>`; `/money/assets`, `/money/cascade` and `/money/pending` ("Still to come": work paid outside
+Pantara, frozen holds, releases being confirmed, refunds on their way) are the other views. "When it moves": held for you,
+released to you, outstanding (holds not funded yet plus outside-Pantara work you hold, under way) and up front (the agreed
+up-front share of jobs you hold). Jobs posted with `hold: "none"` have no hold, so they are in none of the four states; the
+door says how many there are. Whose rows count is one function each (`viewerHolds`, `viewerJobs`): the viewer's company's,
+demo or not, until the shared demo-row rule replaces them. The market's up-front offer leaves demo rows out, as every market figure does.
+
 What the screens say (money-clarity pass, 2026-10-17):
 - A hold released by both ticks but not yet sent on (`releasePending`) is no longer "held": the lists show it under Paid,
   tagged "Being sent" (payer: "released; Pantara is sending it to <holder>"; payee: "on its way to you"). `paidIn` and

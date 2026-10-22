@@ -37,15 +37,15 @@ export function Road({ d }: { d: MoneyBoard }) {
   const stops: Stop[] = [
     { name: "You owe", says: "Asked of you, not paid in yet.", tone: TONE.toFund, lines: [{ href: "/money#fund", label: "to pay in", by: d.direction.toFund, n: d.n.toFund }] },
     { name: "Held", says: "Locked until both sides tick it done.", tone: TONE.paidIn, lines: [
-      { href: "/money#held-for-you", label: "owed to you", by: d.direction.heldForYouNow, n: d.n.heldForYouNow },
-      { href: "/money#paid-in", label: "you paid in, held", by: d.direction.paidInHeld, n: d.n.paidInHeld },
+      { href: "/money?list=heldForYouNow#held-for-you", label: "held for your work", by: d.direction.heldForYouNow, n: d.n.heldForYouNow },
+      { href: "/money?list=paidInHeld#paid-in", label: "you paid in, held", by: d.direction.paidInHeld, n: d.n.paidInHeld },
     ] },
     // what reaches you is after the fee, what you paid is the whole price or a split's released part: the stop says which is which
     { name: "Paid", says: "Released by both ticks. Paid to you is after the fee; paid by you is the whole price, or the part a split released.", tone: TONE.received, lines: [
-      { href: "/money#settled", label: "paid to you", by: d.direction.received, n: d.n.received },
-      { href: "/money#settled", label: "paid by you", by: d.direction.paidOut, n: d.n.paidOut },
-      { href: "/money#settled", label: "released to your balance, being confirmed", by: d.direction.sendingToYou, n: d.n.sendingToYou, exact: true, only: true },
-      { href: "/money#settled", label: "released to the holder, being confirmed", by: d.direction.sendingFromYou, n: d.n.sendingFromYou, exact: true, only: true },
+      { href: "/money?list=paid#settled", label: "paid to you", by: d.direction.received, n: d.n.received },
+      { href: "/money?list=paid#settled", label: "paid by you", by: d.direction.paidOut, n: d.n.paidOut },
+      { href: "/money?list=paid#settled", label: "released to your balance, being confirmed", by: d.direction.sendingToYou, n: d.n.sendingToYou, exact: true, only: true },
+      { href: "/money?list=paid#settled", label: "released to the holder, being confirmed", by: d.direction.sendingFromYou, n: d.n.sendingFromYou, exact: true, only: true },
     ] },
     // paid to you = ready to pay out + payouts asked for + sent to your bank, so each part is named
     { name: "In your bank", says: "Sent on to an account you named.", tone: TONE.available, lines: [
