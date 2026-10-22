@@ -12,9 +12,8 @@ export function member(prefix: string): Member {
 
 export async function join(page: Page, m: Member) {
   await page.goto("/join");
-  await page.getByLabel("Company name").fill(m.company);
   await page.getByLabel("Your name").fill(`${m.company} Person`);
-  await page.getByLabel("Handle").fill(m.handle);
+  await page.getByLabel("Username").fill(m.handle);
   await page.getByLabel("Email").fill(m.email);
   await page.getByLabel("Password").fill(m.password);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -22,8 +21,26 @@ export async function join(page: Page, m: Member) {
   await expect(page).toHaveURL(/\/verify/);
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText(`You are in ${m.company}`)).toBeVisible();
+  await expect(page).toHaveURL(/\/start\?step=intent/);
+  await setUp(page, { company: m.company, handle: m.handle });
+}
+
+/** Stage 3 after joining (Kirill 2026-10-21): "Just me" makes the person's own record at their @tag; otherwise a company they own. */
+export async function setUp(page: Page, as: "me" | { company: string; handle: string }) {
+  await page.goto("/start?step=who");
+  if (as === "me") {
+    await page.getByRole("radio", { name: /Just me/ }).check();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/\/start\?step=me/);
+    return;
+  }
+  await page.getByRole("radio", { name: /I'm setting it up/ }).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(as.company);
+  await page.getByLabel("Handle").fill(as.handle);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=sectors/);
 }
 
 let ipN = 10;

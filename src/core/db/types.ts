@@ -109,6 +109,8 @@ export interface Companies {
   photo_file_id: string | null;
   plan: Generated<string>;
   race_opt_in: Generated<boolean>;
+  registered_in: string | null;
+  registration_number: string | null;
   score: Generated<number>;
   score_audience: Generated<string>;
   score_components: Generated<Json>;
@@ -121,6 +123,7 @@ export interface Companies {
   updated_at: Generated<Timestamp>;
   vat_number: string | null;
   vat_rate: Numeric | null;
+  website: string | null;
 }
 
 export interface CompanyFields {
@@ -441,7 +444,7 @@ export interface InviteLinks {
 
 export interface InviteUses {
   at: Generated<Timestamp>;
-  company_id: string;
+  company_id: string | null;
   invite_link_id: string;
   person_id: string;
 }
@@ -574,6 +577,19 @@ export interface JobViews {
   job_id: string;
 }
 
+export interface JoinRequests {
+  company_id: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  person_id: string;
+  role: string | null;
+  state: Generated<string>;
+  typed_name: string | null;
+  typed_website: string | null;
+}
+
 export interface LedgerBalances {
   balance: Numeric | null;
   currency: string | null;
@@ -696,6 +712,23 @@ export interface Notifications {
   title: string;
 }
 
+export interface OnboardingPreferences {
+  accept_kinds: Generated<string[]>;
+  cheque_band: string | null;
+  fund_industries: Generated<string[]>;
+  fund_stages: Generated<string[]>;
+  intent_note: string | null;
+  intent_other: string | null;
+  intents: Generated<string[]>;
+  min_job_currency: string | null;
+  min_job_minor: Int8 | null;
+  need_note: string | null;
+  person_id: string;
+  sectors: Generated<string[]>;
+  subsectors: Generated<string[]>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface PairAccess {
   a_opens: Generated<string>;
   b_opens: Generated<string>;
@@ -756,6 +789,8 @@ export interface Payouts {
 export interface Persons {
   bio: string | null;
   contact_rule: Generated<string>;
+  contract_law: string | null;
+  country: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   date_format: Generated<string>;
@@ -763,6 +798,7 @@ export interface Persons {
   demo: Generated<boolean>;
   email: string;
   email_pending: string | null;
+  handle: string | null;
   headline: string | null;
   id: string;
   is_operator: Generated<boolean>;
@@ -1299,6 +1335,7 @@ export interface DB {
   job_views: JobViews;
   jobs: Jobs;
   jobs_queue: JobsQueue;
+  join_requests: JoinRequests;
   ledger_balances: LedgerBalances;
   ledger_entries: LedgerEntries;
   licences: Licences;
@@ -1309,6 +1346,7 @@ export interface DB {
   messages: Messages;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
+  onboarding_preferences: OnboardingPreferences;
   pair_access: PairAccess;
   password_history: PasswordHistory;
   payments: Payments;

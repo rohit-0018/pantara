@@ -1,6 +1,7 @@
 // A record as a short first screen with tabs (client call 2026-10-19, items 6–7): the overview first, the rest one press away, and the
 // links that name a section open its tab.
 import { test, expect } from "@playwright/test";
+import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const handle = `tabs-${stamp}`;
@@ -12,11 +13,11 @@ test("a stranger lands on a short overview; the score link and the tabs open the
   await page.getByLabel("Email").fill(`tabs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Tab Owner");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Tabbed ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(handle);
+  await page.getByRole("textbox", { name: "Username" }).fill(handle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await setUp(page, { company: `Tabbed ${stamp}`, handle: handle });
 
   const s = await (await browser.newContext()).newPage();
   await s.goto(`/record/${handle}`);

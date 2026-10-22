@@ -8,6 +8,7 @@ import { noteRecordView } from "@/core/views";
 import { sniffMime, loadSharp, setSharpForTests, imageSize, MAX_IMAGE_SIDE, reencodeImage, IMAGE_JOBS } from "@/core/files";
 import { storage } from "@/core/ports/storage";
 import "../events";
+import { createCompany } from "@/modules/companies/acts/create";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 import { uploadDocument, uploadImage, declareLicence, confirmLicence } from "../acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers, unpinJob, unhideJob, attachPersonalProfile } from "../acts/looks";
@@ -371,14 +372,16 @@ describe("a new record", () => {
     const handle = `nr${crypto.randomUUID().slice(-8)}`;
     const out = await joinPantara({ acceptTerms: true, email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, companyName: "New Record Co", personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
-    const { personId, companyId, sessionToken } = out.shows;
-    expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);
+    const { personId, sessionToken } = out.shows;
     await verifyEmail({ code: (await lastCodeFor(personId, "verify"))! }, { actor: (await actorForToken(sessionToken))! });
+    const made = await createCompany({ kind: "company", name: "New Record Co", handle: `${handle}co` }, { actor: (await actorForToken(sessionToken))! }); // the record comes after the code now (Kirill 2026-10-21, stage 3)
+    if (!made.ok) throw new Error(`create failed: ${JSON.stringify(made)}`);
+    const companyId = (await db().selectFrom("memberships").select("company_id").where("person_id", "=", personId).executeTakeFirstOrThrow()).company_id;
     const co = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirstOrThrow();
     expect(co.score).toBe(8);
     expect((co.score_components as { identity?: { emailProven: boolean } }).identity?.emailProven).toBe(true);
     const hist = await db().selectFrom("score_history as h").innerJoin("events as e", "e.id", "h.cause_event_id").select(["h.score", "e.name"]).where("h.company_id", "=", companyId).execute();
-    expect(hist).toEqual([{ score: 8, name: "person.verified" }]);
+    expect(hist).toEqual([{ score: 8, name: "company.created" }]);
   });
 });
 

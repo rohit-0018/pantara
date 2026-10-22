@@ -1,45 +1,57 @@
-// The questions after joining (client call 2026-10-19, items 16 and 24): offered first on Home, answered one at a time, and each answer
-// lands where it lives — the company's fields and place on the record, the hobbies on a social card that stays private.
+// The onboarding flow (Kirill 2026-10-21, stages 2 to 5): what brings you, you or a company, sectors, what is worth it, then the count of
+// what fits; "Take me to them" opens the Market on exactly the jobs counted, and Home stops asking.
 import { test, expect } from "@playwright/test";
 
 const stamp = Date.now().toString(36).slice(-6);
-const handle = `start-${stamp}`;
 
-test("a new member answers three questions; the record and the social card are filled, and Home stops asking", async ({ page }) => {
+test("a new member goes intent → who → me → sectors → prefs → done, and lands on the Market showing the count", async ({ page }) => {
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
-  await page.getByLabel("Subject").fill(`g-start-${stamp}`);
-  await page.getByLabel("Email").fill(`start-${stamp}@journey.test`);
-  await page.getByLabel("Name").fill("Sam Starter");
+  await page.getByLabel("Subject").fill(`g-onb-${stamp}`);
+  await page.getByLabel("Email").fill(`onb-${stamp}@journey.test`);
+  await page.getByLabel("Name").fill("Olu Onboard");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Starter ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(handle);
+  await page.getByRole("textbox", { name: "Username" }).fill(`onb-${stamp}`);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
-  await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await expect(page).toHaveURL(/\/start(\?step=intent)?$/); // the provider confirmed the email, so stage 2 comes straight after Join
 
-  await page.goto("/");
-  await page.getByRole("link", { name: "Start", exact: true }).click();
-  await expect(page).toHaveURL(/\/start/);
-  await expect(page.getByRole("heading", { name: "What you do" })).toBeVisible();
-  await page.locator("label", { hasText: "Protocol Engineering" }).click();
-  await page.getByLabel("What you do, in a few words").fill("Audits for DeFi teams");
+  await expect(page.getByRole("heading", { name: "What brings you" })).toBeVisible();
+  await page.getByLabel("Say it in a sentence if you like").fill("I build front ends for DeFi teams");
+  await page.getByRole("checkbox", { name: /I do work for others/ }).check();
   await page.getByRole("button", { name: "Next" }).click();
 
-  await expect(page.getByRole("heading", { name: "Away from work" })).toBeVisible();
-  await page.getByLabel("Hobbies and what you enjoy").fill("Sailing\nChess");
+  await expect(page).toHaveURL(/step=who/);
+  await page.getByText("Just me", { exact: false }).first().click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/step=me/);
+  await page.getByRole("link", { name: "Skip this question" }).click();
+
+  await expect(page.getByRole("heading", { name: "Your sectors" })).toBeVisible();
+  await expect(page.getByText("What sectors do you work in?")).toBeVisible();
+  await page.locator("label", { hasText: "Protocol Engineering" }).first().click();
+  await page.locator("label", { hasText: "Front End" }).first().click();
+  await page.locator("label", { hasText: "Bridges" }).click(); // a sub-sector shows once its sector is ticked
   await page.getByRole("button", { name: "Next" }).click();
 
-  await expect(page.getByRole("heading", { name: "Where you are" })).toBeVisible();
-  await page.getByLabel("Where the company is").fill("Lisbon");
-  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("heading", { name: "What is worth it" })).toBeVisible();
+  await page.locator("label", { hasText: /^Any$/ }).click();
+  await page.locator("label", { hasText: "Equity" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await expect(page.getByRole("heading", { name: "What we have for you" })).toBeVisible();
+  const said = await page.getByText(/We have \d+ jobs? in 2 sectors that can be taken now/).textContent();
+  const n = Number(/We have (\d+)/.exec(said ?? "")?.[1]);
+  if (n > 0) {
+    await page.getByRole("link", { name: "Take me to them" }).click();
+    await expect(page).toHaveURL(/\/market\?field=(PR%2CFE|FE%2CPR)/);
+    await expect(page.getByText(new RegExp(`\\b${n}\\b`)).first()).toBeVisible(); // the Market's total is the count we said
+    await page.goBack();
+  }
+  await page.getByRole("button", { name: "Get started" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("link", { name: "Start", exact: true })).toHaveCount(0); // Home stops asking
 
-  await page.goto(`/record/${handle}`);
-  await expect(page.getByText("Lisbon").first()).toBeVisible();
-  await expect(page.getByText("Audits for DeFi teams").first()).toBeVisible();
-  await page.goto("/settings#cards");
-  await expect(page.locator("#cards").getByText("Social · only you")).toBeVisible(); // started, and private until posted
-  await expect(page.locator("#cards").getByText("Sailing").first()).toBeVisible();
+  await page.goto("/settings#preferences");
+  await expect(page.locator("#preferences").getByText("I do work for others")).toBeAttached();
 });

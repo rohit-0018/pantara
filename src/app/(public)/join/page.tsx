@@ -43,7 +43,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   const providers = via ? [] : offeredProviders();
   const consent = (
     <>
-      <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1 accent-brand" /> Allow non-essential analytics (off unless you say so).</label>
+      <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="analytics" className="mt-1 accent-brand" /> Share anonymous usage data.</label>
       {/* a box the person ticks, with the text a click away in a window over the form; the version shown is the version recorded (item 25) */}
       <TermsConsent versionId={terms?.id ?? null} versionWords={terms ? (terms.version.includes("draft") ? " (a draft while a lawyer reviews it)" : `, version ${terms.version}`) : ""}>
         {terms ? <section className="grid gap-2"><h3 className="font-display font-[800] text-[17px]">Terms{terms.version ? ` · ${terms.version}` : ""}</h3><TermsMd body={terms.body_md} today={terms.version.includes("draft") ? <CustodyToday card={cardOn()} /> : null} /></section>

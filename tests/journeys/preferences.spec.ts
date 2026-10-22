@@ -1,5 +1,6 @@
 // Every preference in one list (client call 2026-10-19, item 18): Settings opens on it, it says each choice in words, and Change goes to it.
 import { test, expect } from "@playwright/test";
+import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 
@@ -10,11 +11,11 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   await page.getByLabel("Email").fill(`prefs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Pref Person");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Prefs ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(`prefs-${stamp}`);
+  await page.getByRole("textbox", { name: "Username" }).fill(`prefs-${stamp}`);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await setUp(page, { company: `Prefs ${stamp}`, handle: `prefs-${stamp}` });
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -38,11 +39,11 @@ test("Your data says how the export works and what is in it, from the list the e
   await page.getByLabel("Email").fill(`export-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Export Person");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Export ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(`export-${stamp}`);
+  await page.getByRole("textbox", { name: "Username" }).fill(`export-${stamp}`);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await setUp(page, { company: `Export ${stamp}`, handle: `export-${stamp}` });
 
   await page.goto("/settings#data");
   const room = page.locator("#data");

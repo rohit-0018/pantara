@@ -49,6 +49,7 @@ export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
+  if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
   const [work, record, p, open, last, fields] = await Promise.all([
     actor.companyId ? workFigures(actor.companyId) : null, // figures only: Home never reads the whole work list (25 F-13)
     actor.companyId ? recordSummary(actor.companyId) : null,
@@ -64,7 +65,7 @@ export default async function Home() {
   const canPost = allowed(actor, "job.post", null);
   const todo = steps ? [
     // the few questions after joining come first: they fill the record and start the social card (client call 2026-10-19, items 16, 24)
-    ...(!onboarded && actor.verified ? [{ done: false, what: "Answer three quick questions", why: "What you do, a line about you, and where you are. Two minutes; skip any.", href: "/start", act: "Start" }] : []),
+    ...(!onboarded && actor.verified ? [{ done: false, what: "Finish getting started", why: "What brings you, you or a company, your sectors and what is worth your time; then what we have for you. Skip any.", href: "/start", act: "Start" }] : []),
     { done: actor.verified, what: "Confirm your email", why: "Posting and messaging open with the code.", href: "/verify", act: "Enter the code" },
     { done: steps.identity === "passed", what: "Get your identity checked", why: steps.identity === "started" ? "Under review: a person at Pantara checks it and you hear by email." : "Taking work needs it. A person reviews it.", href: "/settings#verification", act: steps.identity === "started" ? "See where it is" : "Start the check" },
     { done: steps.description && steps.location && steps.fields, what: solo ? "Fill in your record" : "Fill in the company's record", why: `Still to add: ${[!steps.description && "a description of a sentence or two", !steps.location && "where you are", !steps.fields && "your fields"].filter(Boolean).join(", ")}. Each adds 5 to the score.`, href: "/settings#company", act: "Fill it in" },

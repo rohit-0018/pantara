@@ -14,7 +14,7 @@ test("the terms open in a window on Join, I accept ticks the box, and Join will 
   await expect(box).not.toBeChecked();
 
   // the browser holds an unticked form back; the act refuses it as well (accounts/__tests__/terms-consent.test.ts)
-  await page.getByRole("textbox", { name: "Handle" }).fill(`terms-${Date.now().toString(36).slice(-6)}`);
+  await page.getByRole("textbox", { name: "Username" }).fill(`terms-${Date.now().toString(36).slice(-6)}`);
   expect(await box.evaluate((el) => (el as HTMLInputElement).validity.valueMissing)).toBe(true);
 
   await page.getByRole("button", { name: "terms and the data policy" }).click();

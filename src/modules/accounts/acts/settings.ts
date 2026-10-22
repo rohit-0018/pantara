@@ -20,6 +20,8 @@ export const updateSettings = defineAct({
     }
     if (input.currency) patch.currency = input.currency;
     if (input.dateFormat) patch.date_format = input.dateFormat;
+    if (input.country) patch.country = input.country;
+    if (input.contractLaw) patch.contract_law = input.contractLaw;
     if (input.contactRule) patch.contact_rule = input.contactRule;
     if (!Object.keys(patch).length) return did("Nothing to change.");
     await tx.updateTable("persons").set(patch).where("id", "=", actor.personId).execute();
@@ -49,6 +51,9 @@ export const addSocialLink = defineAct({
   async run({ input, actor, tx, emit }) {
     if (input.onCompany) { may(actor, "company.live", null); may(actor, "company.edit", null); } else may(actor, "person.self", null); // 24 A-1
     if (!/^https?:\/\//.test(input.url)) throw new Refused("Links start with http:// or https://.", "bad-url");
+    const owner = input.onCompany ? ["company_id", actor.companyId!] as const : ["person_id", actor.personId] as const;
+    const had = await tx.selectFrom("social_links").select("id").where(owner[0], "=", owner[1]).where("kind", "=", input.kind).where("url", "=", input.url).executeTakeFirst();
+    if (had) return did("Link added.", { shows: { id: had.id } }); // the onboarding "me" step can be sent again from Check your details
     const id = uuidv7();
     await tx.insertInto("social_links").values({ id, company_id: input.onCompany ? actor.companyId : null, person_id: input.onCompany ? null : actor.personId, kind: input.kind, url: input.url }).execute();
     await emit({ name: "social_link.added", subjectType: input.onCompany ? "company" : "person", subjectId: input.onCompany ? actor.companyId! : actor.personId, data: { id, kind: input.kind } });

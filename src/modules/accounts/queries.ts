@@ -22,7 +22,7 @@ export function sessionPage<T extends { current: boolean; last_seen_at: Date | s
 }
 
 export async function settingsFor(personId: string) {
-  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at", "password_hash"])
+  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "country", "contract_law", "totp_enabled_at", "state", "verified_at", "password_hash"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
   const has_password = hasPassword(password_hash); // the hash itself never leaves this function
   const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();
@@ -99,4 +99,20 @@ export async function latestCodeFor(email: string, personId: string): Promise<st
 export async function verifyTargetFor(personId: string, email: string): Promise<string> {
   const row = await db().selectFrom("email_codes").select("target_email").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return row?.target_email ?? email;
+}
+
+/** What the person said they came for at sign-up (0054), or nothing yet. */
+export async function preferencesOf(personId: string) {
+  const r = await db().selectFrom("onboarding_preferences").selectAll().where("person_id", "=", personId).executeTakeFirst();
+  return r ? { ...r, min_job_minor: r.min_job_minor === null ? null : BigInt(r.min_job_minor) } : null;
+}
+
+/** Whether the person has asked to join a company (0053): with no company of their own, that counts as answering "who". */
+export async function askedToJoin(personId: string) {
+  return !!(await db().selectFrom("join_requests").select("id").where("person_id", "=", personId).executeTakeFirst());
+}
+
+/** What onboarding asked a person about themselves (Kirill 2026-10-21, stage 3); their own row only. */
+export async function detailsOf(personId: string) {
+  return db().selectFrom("persons").select(["country", "contract_law", "currency", "timezone", "headline", "handle"]).where("id", "=", personId).executeTakeFirstOrThrow();
 }

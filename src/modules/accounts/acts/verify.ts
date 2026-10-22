@@ -44,7 +44,7 @@ export const verifyEmail = defineAct({
       const ev = await emit({ name: "member.joined", subjectType: "company", subjectId: j.companyId, data: { personId: actor.personId, role: j.role } });
       await tellJoined(tx, j, { personId: actor.personId, name: actor.personName ?? actor.email }, ev.id); // owners hear a join at sign-up too (27 P-8)
     }
-    return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: seats.joined.length ? "/" : safePath(input.to) });
+    return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: seats.joined.length ? "/" : safePath(input.to, "/start?step=intent") }); // Kirill 2026-10-21: stage 2 follows the code
   },
 });
 

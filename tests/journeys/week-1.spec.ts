@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { PUBLIC_ROUTES } from "../../src/core/public-routes";
 import { lastCode, mailsTo } from "./db";
 import { OPERATOR } from "./fixtures";
-import { signIn } from "./helpers";
+import { signIn, setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const member = { email: `ines-${stamp}@journey.test`, password: "a-long-enough-password-1", handle: `ines-${stamp}`, company: "Ines Studio" };
@@ -40,9 +40,8 @@ test("empty database: every public route renders without a fault code; gated rou
 test("join, confirm the email from the mailed code, see settings", async ({ page }) => {
   // @spec §Account · 1, 2; §Terms · 1
   await page.goto("/join");
-  await page.getByLabel("Company name").fill(member.company);
   await page.getByLabel("Your name").fill(`${member.company} Person`);
-  await page.getByLabel("Handle").fill(member.handle);
+  await page.getByLabel("Username").fill(member.handle);
   await page.getByLabel("Email").fill(member.email);
   await page.getByLabel("Password").fill(member.password);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -52,7 +51,8 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   const code = await lastCode(member.email);
   await page.getByLabel(/code/i).fill(code);
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/start\?step=intent/);
+  await setUp(page, { company: member.company, handle: member.handle });
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
   await page.goto("/settings#people");
   // a colleague is invited with a role from the people section (SCOPE week 1: several people and roles)

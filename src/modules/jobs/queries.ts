@@ -76,7 +76,7 @@ export const ANY_MEMBER: Viewer = { personId: "any-member", companyId: null, ope
 export const FEW = 3;
 
 export type MarketParams = {
-  q?: string; field?: string; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
+  q?: string; field?: string; /** several fields at once (?field=PR,SC): the onboarding count and its "Take me to them" */ fields?: string[]; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
   /** under a price sort, this currency's jobs come first; each currency is ordered on its own */ preferCurrency?: string;
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
@@ -118,6 +118,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
       // link, the poster from Work; its page says "not on the market", and the list must agree (verify-CD COULD-3)
       eb("jobs.direct", "=", false)];
     if (params.field) c.push(eb("jobs.field_id", "=", params.field));
+    if (params.fields?.length) c.push(eb("jobs.field_id", "in", params.fields));
     if (cur) c.push(eb("jobs.currency", "=", cur));
     if (params.priceMin !== undefined) c.push(eb("jobs.price", ">=", params.priceMin.toString()));
     if (params.priceMax !== undefined) c.push(eb("jobs.price", "<=", params.priceMax.toString()));

@@ -4,9 +4,10 @@ export type SetupStep = { key: string; label: string; done: boolean; href: strin
 
 export function setupSteps(a: {
   verified: boolean; hasPassword: boolean; logins: string[]; twoFactor: boolean; workCard: boolean;
-  personChecked: boolean; company: { solo: boolean; checked: boolean } | null;
+  personChecked: boolean; company: { solo: boolean; checked: boolean } | null; onboarded?: boolean;
 }): SetupStep[] {
   return [
+    ...(a.onboarded === false ? [{ key: "start", label: "Finish getting started", done: false, href: "/start", act: "Continue" }] : []),
     ...(a.verified ? [] : [{ key: "email", label: "Confirm your email", done: false, href: "/verify", act: "Confirm" }]),
     { key: "signin", label: a.hasPassword ? "Password set" : a.logins.length ? `Signing in with ${a.logins[0]}` : "A password", done: a.hasPassword || a.logins.length > 0, href: "/settings#security", act: "Set one" },
     { key: "2fa", label: a.twoFactor ? "Second factor on" : "Second factor", done: a.twoFactor, href: "/settings#security", act: "Turn on" },
