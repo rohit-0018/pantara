@@ -24,22 +24,24 @@ export function IntentStep({ next, submit, had }: { next: string; submit: string
       </Field>
       <fieldset className="grid gap-2">
         <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Tick all that apply</legend>
-        {INTENTS.map((t) => (
-          <label key={t.id} className="cursor-pointer grid gap-0.5 rounded-[18px] border border-line px-4 py-3 has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:checked]:border-transparent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand">
-            <span className="flex items-center gap-2 text-[14.5px] font-semibold">
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          {INTENTS.map((t) => (
+            <label key={t.id} className="cursor-pointer flex items-start gap-3 rounded-[20px] bg-sunk px-4 py-4 transition-colors has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
               <input
                 type="checkbox"
                 name="intents"
                 value={t.id}
                 defaultChecked={had?.intents.includes(t.id)}
                 onChange={t.id === "other" ? (e) => setOther(e.target.checked) : undefined}
-                className="size-4 accent-brand"
+                className="tick-box mt-0.5"
               />
-              {t.label}
-            </span>
-            <span className="text-[13px] opacity-80 pl-6">{t.line}</span>
-          </label>
-        ))}
+              <span className="grid gap-0.5">
+                <span className="text-[15px] font-semibold">{t.label}</span>
+                <span className="text-[13px] opacity-80">{t.line}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
       {other && (
         <Field label="Something else" hint="Only if you ticked it.">

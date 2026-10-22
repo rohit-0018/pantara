@@ -6,7 +6,7 @@ import { member, join, context, signIn } from "./helpers";
 import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
-const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

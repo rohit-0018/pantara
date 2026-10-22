@@ -17,3 +17,33 @@ export type StepId = (typeof STEPS)[number]["id"];
 export function stepsFor(canEditCompany: boolean) {
   return STEPS.filter((s) => !("branch" in s) && (!s.needsCompany || canEditCompany)); // a "who" answer's own step is reached from it, not listed
 }
+
+// Where each answer is read in this app, so the page can say so beside the question (pantara1 onboarding). Every entry is a real
+// reader: the end step's count, the Market link it opens, Settings, the record. A step whose answer nothing else reads says less.
+export const READS: Record<StepId, { what: string; to?: string }[]> = {
+  intent: [{ what: "which questions come next", to: "/start?step=sectors" }, { what: "whether the last step counts jobs or funding" }, { what: "What you came for, in Settings", to: "/settings#preferences" }],
+  who: [{ what: "the name on every job you post or take", to: "/market" }, { what: "your record and its page address", to: "/record" }],
+  me: [{ what: "the currency and timezone of every figure", to: "/settings#display" }, { what: "your details, shown again at the end to correct" }],
+  company: [{ what: "your company's record and its page address", to: "/record" }, { what: "who you can add as colleagues", to: "/settings#people" }],
+  find: [{ what: "a request whoever runs the company answers; you are told either way" }],
+  sectors: [{ what: "the jobs counted for you at the end", to: "/start?step=done" }, { what: "What you came for, in Settings", to: "/settings#preferences" }],
+  prefs: [{ what: "the smallest job counted for you at the end", to: "/start?step=done" }, { what: "What you came for, in Settings", to: "/settings#preferences" }],
+  done: [{ what: "the Market, opened on what you said", to: "/market" }, { what: "Home stops asking you to finish", to: "/" }],
+};
+
+type Wants = { intents: string[]; intent_note: string | null; sectors: string[]; subsectors: string[]; need_note: string | null; fund_stages: string[]; fund_industries: string[]; min_job_minor: bigint | null; accept_kinds: string[]; cheque_band: string | null } | null;
+
+/** The steps that already hold an answer: what was saved, never what was skipped. "who" is answered by a company or a request to join one. */
+export function answered(w: Wants, hasWho: boolean): Set<StepId> {
+  const out = new Set<StepId>();
+  if (w?.intents.length || w?.intent_note) out.add("intent");
+  if (hasWho) out.add("who");
+  if (w?.sectors.length || w?.subsectors.length || w?.need_note || w?.fund_stages.length || w?.fund_industries.length) out.add("sectors");
+  if ((w && w.min_job_minor !== null) || w?.accept_kinds.length || w?.cheque_band) out.add("prefs");
+  return out;
+}
+
+/** /start with no step opens the first listed question still unanswered, so leaving and coming back lands where the answers stop. */
+export function resumeAt(steps: readonly { id: StepId }[], done: Set<StepId>): StepId {
+  return (steps.find((s) => s.id !== "done" && !done.has(s.id)) ?? steps[steps.length - 1]!).id;
+}

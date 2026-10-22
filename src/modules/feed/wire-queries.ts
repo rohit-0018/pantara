@@ -8,6 +8,7 @@ import { redactForViewer } from "@/core/visibility";
 import { instantToWall, fmtLong } from "@/core/when";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
+import { TREND } from "./queries";
 
 export type WireJob = { id: string; field_id: string; field_name: string; hue_solid: string; hue_room: string; hue_deep: string; deadline: Date | null; posted_at: Date | null; accepted_at: Date | null; offers: number; views: number };
 export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; person_name: string | null };
@@ -39,16 +40,16 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
 }
 
 /** How many posts each lens holds in all (the feed draws the newest forty), and the instant the page was served. */
-export async function lensCounts(viewer: Actor | null): Promise<{ everything: number; following: number | null; served: number }> {
+export async function lensCounts(viewer: Actor | null): Promise<{ everything: number; following: number | null; trending: number; served: number }> {
   const root = () => db().selectFrom("posts as p").select(sql<number>`count(*)`.as("n")).where("p.parent_id", "is", null).where("p.deleted_at", "is", null);
-  const everything = Number((await root().executeTakeFirst())?.n ?? 0);
+  const [everything, trending] = (await Promise.all([root().executeTakeFirst(), root().where(TREND, ">", 0).executeTakeFirst()])).map((r) => Number(r?.n ?? 0)) as [number, number];
   let following: number | null = null;
   if (viewer?.companyId) {
     const follows = (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewer.companyId).execute()).map((t) => t.topic);
     const fieldsF = follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6)); const tags = follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4));
     following = !fieldsF.length && !tags.length ? 0 : Number((await root().where((eb) => eb.or([...(fieldsF.length ? [eb("p.field_id", "in", fieldsF)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : [])])).executeTakeFirst())?.n ?? 0);
   }
-  return { everything, following, served: Date.now() };
+  return { everything, following, trending, served: Date.now() };
 }
 
 /** The day rules down the feed: where each new day starts in the list, what it is called, and how many posts it holds. */

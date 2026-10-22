@@ -12,7 +12,7 @@ const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; p
   { id: "do", name: "Do the work", how: "What you hold and what you posted, the rooms you talk in, and the plans you cut.", hue: hue("held"), paths: ["/", "/work", "/jobs/new", "/inbox", "/inbox/requests", "/projects", "/studio"] },
   { id: "paid", name: "Get paid", how: "Money held, released and paid out; your plan and its fee.", hue: hue("verified"), paths: ["/money", "/premium"] },
   { id: "known", name: "Be known", how: "Your record, the people you work with, and where you speak.", hue: hue("d-fe"), paths: ["/record", "/wire", "/network", "/societies", "/societies/new", "/race", "/seo"] },
-  { id: "help", name: "Ask and set up", how: "Answers, notices, settings and the terms.", hue: hue("open"), paths: ["/assistant", "/notifications", "/settings", "/help", "/promises"] },
+  { id: "help", name: "Ask and set up", how: "Answers, notices, settings and the terms.", hue: hue("open"), paths: ["/assistant", "/notifications", "/settings", "/help", "/trust", "/promises"] },
 ];
 
 export const PLACE_GROUPS: PlaceGroup[] = GROUPS.map((g) => ({

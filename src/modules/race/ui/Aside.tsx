@@ -13,11 +13,17 @@ export function Aside({ r }: { r: RaceBoard }) {
       {me?.optedIn && (
         <div className="rounded-[20px] p-5 grid gap-3" style={{ background: "var(--color-d-tk-room)", color: "var(--color-d-tk-deep)" }}>
           <Label tone="var(--color-d-tk-deep)">Where you stand on all four</Label>
-          <ul className="grid grid-cols-2 gap-2">
-            {BOARDS.map((b) => { const p = me.place[b.id]; return (
-              <li key={b.id}><Link href={b.id === "height" ? "/race" : `/race?b=${b.id}`} scroll={false} className="rounded-[14px] bg-surface text-ink px-3 py-2.5 grid hover:bg-paper">
-                <span className="font-display font-[800] text-[22px] leading-none">{p ? ordinal(p) : "none"}</span>
-                <span className="text-[12px] text-ink-2">{b.name}</span>
+          <ul className="grid gap-3">
+            {BOARDS.map((b) => { const p = me.place[b.id]; const n = r.boards[b.id].length; const at = p && n > 1 ? ((p - 1) / (n - 1)) * 100 : 0; return (
+              <li key={b.id}><Link href={b.id === "height" ? "/race" : `/race?b=${b.id}`} scroll={false} className="grid gap-1.5 rounded-[14px] bg-surface text-ink px-3.5 py-3 hover:bg-paper"
+                aria-label={`${b.name}: ${p ? `${ordinal(p)} of ${n}` : "no place yet"}`}>
+                <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{b.name}</span><span className="font-display font-[800] text-[18px] leading-none">{p ? ordinal(p) : <span className="text-[13px] font-semibold text-ink-3">no place</span>}</span></span>
+                {/* the board as a track, first on the left; your dot where you stand (pantara1 race) */}
+                <span aria-hidden className="relative h-3 grid items-center">
+                  <span className="h-[3px] rounded-full bg-line" />
+                  {p && <span className="absolute top-0 size-3 rounded-full -translate-x-1/2 ring-2 ring-surface" style={{ left: `${at}%`, background: b.hue.solid }} />}
+                </span>
+                <span aria-hidden className="flex justify-between text-[11px] text-ink-3"><span>1st</span><span>{n > 1 ? ordinal(n) : ""}</span></span>
               </Link></li>
             ); })}
           </ul>
