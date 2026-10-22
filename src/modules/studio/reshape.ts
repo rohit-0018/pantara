@@ -51,6 +51,16 @@ export function splitRow<R extends ShapeRow>(rows: R[], seq: number): Reshaped<R
   return { ok: true, rows: out, says: `Row ${seq} is split in two: #${seq} and #${next}, which waits on it.` };
 }
 
+/** One row taken out: what waited on it now waits on what it waited on, so the order around it holds. */
+export function removeRow<R extends ShapeRow>(rows: R[], seq: number): Reshaped<R> {
+  const row = rows.find((r) => r.seq === seq);
+  if (!row) return { ok: false, says: `There is no row ${seq} to remove.` };
+  if (row.postedJobId) return { ok: false, says: `Row ${seq} is posted already; withdraw the job itself, not the plan row.` };
+  if (rows.length === 1) return { ok: false, says: "A plan keeps at least one row; discard the plan instead." };
+  const out = rows.filter((r) => r.seq !== seq).map((r) => (r.dependsOn.includes(seq) ? { ...r, dependsOn: [...new Set([...r.dependsOn.filter((d) => d !== seq), ...row.dependsOn])].sort((x, y) => x - y) } : r));
+  return { ok: true, rows: out, says: `Row ${seq} is taken out.` };
+}
+
 /** Two rows become one, kept under the lower number: it waits on everything either waited on (but not on itself), everything that
  *  waited on either waits on it, prices add up, checks are joined (at most five) and so are the scopes. */
 export function mergeRows<R extends ShapeRow>(rows: R[], a: number, b: number): Reshaped<R> {

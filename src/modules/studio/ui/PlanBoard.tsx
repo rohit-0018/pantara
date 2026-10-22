@@ -99,7 +99,7 @@ function Card({ r, est, hues, fields, types, editable }: { r: Row; est: Estimate
         <details className="text-[13px] group">
           <summary className="cursor-pointer text-ink-2 w-fit">Edit<span className="group-open:hidden"> scope, checks and order</span></summary>
           <RowFields r={r} fields={fields} types={types} posted={posted} />
-          {!posted && <div className="pt-2.5 flex items-center gap-2 flex-wrap"><ReshapeButton value={`split:${r.seq}`} label={`Split row ${r.seq} in two`}>Split in two</ReshapeButton><span className="text-[11.5px] text-ink-3">the second half waits on the first and takes what waits on this</span></div>}
+          {!posted && <div className="pt-2.5 flex items-center gap-2 flex-wrap"><ReshapeButton value={`split:${r.seq}`} label={`Split row ${r.seq} in two`}>Split in two</ReshapeButton><span className="text-[11.5px] text-ink-3">the second half waits on the first and takes what waits on this</span><ReshapeButton value={`remove:${r.seq}`} label={`Remove row ${r.seq}`}>Remove</ReshapeButton></div>}
         </details>
       ) : r.scope && <p className="text-[12.5px] text-ink-2">{r.scope}</p>}
     </article>

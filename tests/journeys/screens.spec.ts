@@ -90,6 +90,7 @@ test("a fresh member sees a meaningful empty state on every list, and the keyboa
   await expect(page).toHaveURL(/\/jobs\/J-PR/);
   const code = page.url().split("/").pop()!;
   await page.goto("/market");
+  await expect(page.locator(`a[href="/jobs/${code}"]`).first()).toBeVisible(); // the list streams in behind its skeleton
   await page.keyboard.press("Tab");
   for (let i = 0; i < 60; i++) {
     const href = await page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.getAttribute("href"));

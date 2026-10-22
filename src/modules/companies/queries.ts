@@ -53,8 +53,8 @@ export async function companyIdFromHandleOrId(v: string | undefined): Promise<st
 }
 
 /** The live "is this handle free?" (client call 2026-10-19, item 23): the verdict Join and a handle change give, and free ones near it. */
-export async function handleCheck(handle: string, selfCompanyId: string | null): Promise<{ ok: true } | { ok: false; why: string; try: string[] }> {
-  const why = await handleVerdict(db(), handle, selfCompanyId);
+export async function handleCheck(handle: string, selfCompanyId: string | null, selfPersonId: string | null = null): Promise<{ ok: true } | { ok: false; why: string; try: string[] }> {
+  const why = await handleVerdict(db(), handle, selfCompanyId, selfPersonId); // a person's own @tag is free for their own company
   if (!why) return { ok: true };
   return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId) : [] };
 }
