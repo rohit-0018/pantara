@@ -316,6 +316,7 @@ describe("companies.create with full Stage 3 details", () => {
       personName: "Rishabh Dev",
       acceptTerms: true,
       consent: { analytics: false },
+      to: "/start?step=who",
     }, { actor: null });
 
     expect(joinRes.ok).toBe(true);

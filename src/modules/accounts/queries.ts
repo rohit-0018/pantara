@@ -100,3 +100,8 @@ export async function verifyTargetFor(personId: string, email: string): Promise<
   const row = await db().selectFrom("email_codes").select("target_email").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return row?.target_email ?? email;
 }
+
+export async function personById(personId: string) {
+  return db().selectFrom("persons").selectAll().where("id", "=", personId).executeTakeFirst();
+}
+

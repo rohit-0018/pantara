@@ -19,8 +19,7 @@ async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
   return buf.length > 0 ? buf : undefined;
 }
 
-export async function createCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function createCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const kind = str(d, "kind") === "individual" ? "individual" : "company";
   const name = opt(d, "name");
   const handle = opt(d, "handle");
@@ -86,24 +85,21 @@ export async function createCompanyAction(_: Outcome | null, d: FormData): Promi
   return out;
 }
 
-export async function requestJoinAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function requestJoinAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const companyId = opt(d, "companyId");
   const companyName = opt(d, "companyName");
   const companyWebsite = opt(d, "companyWebsite");
   return requestJoin({ companyId, companyName, companyWebsite });
 }
 
-export async function decideJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function decideJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const requestId = str(d, "requestId");
   const decision = str(d, "decision") === "accept" ? "accept" : "decline";
   const role = str(d, "role") === "manager" ? "manager" : "viewer";
   return decideJoinRequest({ requestId, decision, role });
 }
 
-export async function withdrawJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> {
-  opFrom(d);
+export async function withdrawJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const requestId = str(d, "requestId");
   return withdrawJoinRequest({ requestId });
 }

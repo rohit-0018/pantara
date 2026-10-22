@@ -15,6 +15,7 @@ import { takeReport } from "../acts/reports";
 import { updateProfile } from "@/modules/accounts/acts/settings";
 import { faults, platformText, dbReachable, hostSettings, inviteLinks, auditLog, auditPage, companiesPage, companyForOps, opsCounts, platformStatus } from "../queries";
 import { updateCompany } from "@/modules/companies/acts/company";
+import { createCompany } from "@/modules/companies/acts/create";
 import { join } from "@/modules/accounts/acts/join";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -125,9 +126,12 @@ describe("invite links", () => {
     if (!made.ok) throw new Error(made.says);
     const { id, code } = made.shows as { id: string; code: string };
     const suffix = id.slice(-8);
-    const j1 = await join({ acceptTerms: true, email: `inv-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv-${suffix}`, companyName: "Invited Co", personName: "Test Person", inviteCode: code, device }, { actor: null });
+    const j1 = await join({ acceptTerms: true, email: `inv-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv-${suffix}`, personName: "Test Person", inviteCode: code, device }, { actor: null });
     expect(j1.ok).toBe(true);
-    const j2 = await join({ acceptTerms: true, email: `inv2-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv2-${suffix}`, companyName: "Late Co", personName: "Test Person", inviteCode: code, device: { ...device, ip: "10.9.0.2" } }, { actor: null });
+    if (!j1.ok || !j1.shows || !("personId" in j1.shows)) throw new Error("j1 failed");
+    const actor1 = await actorFor(j1.shows.personId);
+    await createCompany({ kind: "company", name: "Invited Co", handle: `inv-co-${suffix}` }, { actor: actor1 });
+    const j2 = await join({ acceptTerms: true, email: `inv2-${suffix}@example.test`, password: "correct-horse-battery-staple", handle: `inv2-${suffix}`, personName: "Test Person", inviteCode: code, device: { ...device, ip: "10.9.0.2" } }, { actor: null });
     expect(j2).toMatchObject({ ok: false, code: "invite-full" });
     const links = await inviteLinks();
     const link = links.find((l) => l.id === id)!;

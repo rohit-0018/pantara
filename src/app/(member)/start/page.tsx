@@ -6,8 +6,8 @@ import { readParams } from "@/core/params";
 import { PRoom, Label } from "@/ui/proto";
 import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { stepsFor } from "@/modules/accounts/onboarding";
-import { socialCardOf } from "@/modules/accounts/queries";
+import { stepsFor, WHO_STEPS } from "@/modules/accounts/onboarding";
+import { socialCardOf, personById } from "@/modules/accounts/queries";
 import { allFields, fieldsOf, companyById, myJoinRequests, searchCompanies } from "@/modules/companies/queries";
 import { onboardWorkAction, onboardLifeAction, onboardPlaceAction, skipOnboardingAction } from "@/app/_actions/onboarding";
 import { WhoStep } from "@/modules/accounts/ui/onboarding/WhoStep";
@@ -15,7 +15,6 @@ import { MeStep } from "@/modules/accounts/ui/onboarding/MeStep";
 import { CompanyStep } from "@/modules/accounts/ui/onboarding/CompanyStep";
 import { FindStep } from "@/modules/accounts/ui/onboarding/FindStep";
 
-import { db } from "@/core/db/client";
 import { CheckYourDetails } from "@/modules/accounts/ui/onboarding/CheckYourDetails";
 
 export const metadata = { title: "Get started" };
@@ -28,10 +27,12 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   if (!actor.verified) redirect("/verify?to=/start?step=who");
   if (!sp.step) redirect("/start?step=who");
   const canCompany = !!actor.companyId && allowed(actor, "company.edit", null).ok;
-  const steps = stepsFor(canCompany);
-  const at = Math.max(0, steps.findIndex((s) => s.id === sp.step));
-  const step = steps[at]!;
-  const next = steps[at + 1]?.id ?? "";
+  const stageSteps = stepsFor(canCompany);
+  const whoStep = WHO_STEPS.find((s) => s.id === sp.step);
+  const step = whoStep ?? stageSteps.find((s) => s.id === sp.step) ?? stageSteps[0]!;
+  const at = whoStep ? 0 : Math.max(0, stageSteps.findIndex((s) => s.id === sp.step));
+  const next = whoStep ? "" : stageSteps[at + 1]?.id ?? "";
+  const steps = whoStep ? [] : stageSteps;
   const [card, catalogue, mine, company, myReqs, searchResults, person] = await Promise.all([
     socialCardOf(actor.personId),
     allFields(),
@@ -39,11 +40,11 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     actor.companyId ? companyById(actor.companyId) : null,
     myJoinRequests(actor.personId),
     sp.q ? searchCompanies(sp.q) : [],
-    db().selectFrom("persons").selectAll().where("id", "=", actor.personId).executeTakeFirst(),
+    personById(actor.personId),
   ]);
   const hidden = <input type="hidden" name="next" value={next} />;
   const submit = next ? "Next" : "Finish";
-  const stepLabel = step.id === "who" ? "/start?step=who · REQUIRED" : step.id === "find" ? "/start?step=find" : `Step ${at + 1} of ${steps.length}`;
+  const stepLabel = step.id === "who" ? "/start?step=who · REQUIRED" : step.id === "find" ? "/start?step=find" : step.id === "me" ? "Your details" : step.id === "company" ? "Your company" : `Step ${at + 1} of ${steps.length}`;
   const stepTitle = step.id === "who" ? "Here for yourself, or for a company?" : step.id === "find" ? "Find your company" : step.title;
 
   return (
@@ -53,12 +54,14 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
           <Label tone="var(--color-oink-2)">{stepLabel}</Label>
           <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 52px)" }}>{stepTitle}</h1>
           <p className="text-[15px] text-oink-2 max-w-[56ch]">{step.why}</p>
-          <ol className="flex gap-2 flex-wrap" aria-label="Steps">
-            {steps.map((s, i) => (
-              <li key={s.id}><Link href={`/start?step=${s.id}`} aria-current={i === at ? "step" : undefined}
-                className={`inline-flex items-center gap-2 rounded-full px-3.5 h-8 text-[13px] font-semibold ${i === at ? "bg-brand text-ink" : "border border-oline text-oink hover:bg-brand-deep2"}`}>{i + 1}. {s.title}</Link></li>
-            ))}
-          </ol>
+          {steps.length > 0 && (
+            <ol className="flex gap-2 flex-wrap" aria-label="Steps">
+              {steps.map((s, i) => (
+                <li key={s.id}><Link href={`/start?step=${s.id}`} aria-current={i === at ? "step" : undefined}
+                  className={`inline-flex items-center gap-2 rounded-full px-3.5 h-8 text-[13px] font-semibold ${i === at ? "bg-brand text-ink" : "border border-oline text-oink hover:bg-brand-deep2"}`}>{i + 1}. {s.title}</Link></li>
+              ))}
+            </ol>
+          )}
         </div>
       </PRoom>
 

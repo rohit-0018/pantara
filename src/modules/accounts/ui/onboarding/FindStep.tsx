@@ -216,7 +216,7 @@ export function FindStep({ query = "", results = [], pendingRequests = [] }: Pro
                     {r.company_handle ? `@${r.company_handle} · ` : ""}Waiting for response
                   </span>
                 </div>
-                <ActForm action={withdrawJoinRequestAction} submit="Withdraw" tone="line" follow={false}>
+                <ActForm action={withdrawJoinRequestAction} submit="Withdraw" tone="line" follow={false} confirm="Withdraw this request?">
                   <input type="hidden" name="requestId" value={r.id} />
                 </ActForm>
               </div>

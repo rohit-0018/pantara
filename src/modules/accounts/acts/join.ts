@@ -123,9 +123,8 @@ export const join = defineAct({
       return did<JoinShows>(says, { href: destination, shows });
     }
     const says = invite ? `A six-digit code is on its way to ${input.email}; enter it and you are on ${invite.companyName} as ${invite.role}.` : `@${handle} is ready. A six-digit code is on its way to ${input.email}; enter it to start acting.`;
-    const to = input.to && input.to !== "/" ? safePath(input.to) : (invite ? "/" : "/start?step=who");
     return did<JoinShows>(says, {
-      href: `/verify?to=${encodeURIComponent(to)}`, shows,
+      href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows,
     });
   },
 });

@@ -148,11 +148,26 @@ export const createCompany = defineAct({
       await tx.updateTable("sessions").set({ company_id: companyId }).where("id", "=", actor.sessionId).execute();
     }
 
+    // If the person joined via an invite link, link this new company to the invite use
+    await tx
+      .updateTable("invite_uses")
+      .set({ company_id: companyId })
+      .where("person_id", "=", actor.personId)
+      .where("company_id", "is", null)
+      .execute();
+
+    const inviteUse = await tx
+      .selectFrom("invite_uses")
+      .select("invite_link_id")
+      .where("person_id", "=", actor.personId)
+      .where("company_id", "=", companyId)
+      .executeTakeFirst();
+
     await emit({
       name: "company.created",
       subjectType: "company",
       subjectId: companyId,
-      data: { handle, personId: actor.personId, inviteLinkId: null },
+      data: { handle, personId: actor.personId, inviteLinkId: inviteUse?.invite_link_id ?? null },
     });
 
     const says = input.kind === "individual" ? "Your record is ready." : `${name} is created.`;
