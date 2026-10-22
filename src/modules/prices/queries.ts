@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { visibleTo, realJob, FEW, viewerClass, beyondCommon, ANY_MEMBER, type Viewer } from "@/modules/jobs/queries";
 import { ttlCache } from "@/core/ttl-cache";
+import { quantile, settledSince } from "@/core/stats";
 
 /** The sample codes this viewer may open, in their order: a society-room or direct job is never named to a non-party (P4-3; SPEC §Prices · 3,
  *  §Societies · U5). Every figure here now reads only the jobs its viewer may see (24 E-6), so this is a second fence, not the only one. */
@@ -20,7 +21,7 @@ export async function typicalPrice(fieldId: string, jobTypeCode?: string | null,
     .where("state", "in", ["confirmed", "paid"]).where("field_id", "=", fieldId).where("currency", "=", currency).where(realJob)
     .where(visibleTo(viewer)) // only jobs this viewer may see: a direct or room job's price never moves the figure (24 E-6)
     .where("decided_by_operator", "=", false) // a split's or forced release's figure is not a price both sides settled at (0024)
-    .orderBy("confirmed_at", "desc").limit(200);
+    .where("confirmed_at", ">=", settledSince()).orderBy("confirmed_at", "desc");
   if (jobTypeCode) q = q.where("job_type_code", "=", jobTypeCode);
   const rows = await q.execute();
   const thin = rows.length < FEW;
@@ -29,14 +30,14 @@ export async function typicalPrice(fieldId: string, jobTypeCode?: string | null,
 
 /** The typical price of every field and currency, as typicalPrice(field, null, currency) with no viewer reads it, in one grouped read kept
  *  for a minute: the market shows one per field:currency on a page, and asked for them one after another (25 F-7). The same rows and the
- *  same quantiles as typicalPrice: the newest 200 settled public jobs of each pair. No viewer, so no viewer's jobs are in it. */
+ *  same quantiles as typicalPrice: every settled public job of each pair in the last year, as /prices reads it (QA row 38). No viewer, so no viewer's jobs are in it. */
 export function typicalPrices(): Promise<Map<string, Typical>> {
   return ttlCache("typical:anon", async () => {
     const rows = await db().selectFrom((eb) => eb.selectFrom("jobs").select(["field_id", "currency", "code", "price", "confirmed_at",
       sql<number | null>`extract(epoch from (coalesce(confirmed_at, paid_at) - accepted_at)) / 604800`.as("weeks"),
       sql<number>`row_number() over (partition by field_id, currency order by confirmed_at desc)`.as("rn")])
-      .where("state", "in", ["confirmed", "paid"]).where(realJob).where(visibleTo(null)).where("decided_by_operator", "=", false).as("x"))
-      .selectAll("x").where("x.rn", "<=", 200).orderBy("x.field_id").orderBy("x.currency").orderBy("x.rn").execute();
+      .where("state", "in", ["confirmed", "paid"]).where(realJob).where(visibleTo(null)).where("decided_by_operator", "=", false).where("confirmed_at", ">=", settledSince()).as("x"))
+      .selectAll("x").orderBy("x.field_id").orderBy("x.currency").orderBy("x.rn").execute();
     const by = new Map<string, typeof rows>();
     for (const r of rows) { const k = `${r.field_id}:${r.currency}`; const l = by.get(k) ?? []; l.push(r); by.set(k, l); }
     return new Map([...by].map(([k, rs]) => [k, typicalOf(rs, rs[0]!.currency, rs.map((r) => r.code), rs.slice(0, 24).map((r) => r.code).slice(0, 8))]));
@@ -48,7 +49,7 @@ function typicalOf(rows: { price: string | number | bigint; weeks: number | null
   const n = rows.length;
   if (n < FEW) return { currency, p25: null, p50: null, p75: null, n, thin: true, sample: thinSample, weeks: null };
   const vals = rows.map((r) => BigInt(r.price)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const q_ = (p: number) => vals[Math.min(vals.length - 1, Math.floor(vals.length * p))]!;
+  const q_ = (p: number) => quantile(vals, p);
   const weeks = rows.map((r) => Number(r.weeks ?? 0)).filter((w) => w > 0).sort((a, b) => a - b);
   return { currency, p25: q_(0.25), p50: q_(0.5), p75: q_(0.75), n, thin: false, sample, weeks: weeks.length ? weeks[Math.floor(weeks.length / 2)]! : null };
 }
@@ -67,7 +68,7 @@ export async function stats(p: StatsParams = {}, viewer: Viewer = null) {
 }
 /** The settled jobs stats() reads, under its params, for the rows `where` admits. */
 function statsBase(p: StatsParams, where: NonNullable<ReturnType<typeof beyondCommon>>) {
-  const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
+  const since = settledSince(p.days);
   let q = db().selectFrom("jobs").where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.currency", "=", p.currency ?? "GBP").where(realJob).where(where).where("jobs.confirmed_at", ">=", since).where("jobs.decided_by_operator", "=", false);
   if (p.field) q = q.where("jobs.field_id", "=", p.field);
   if (p.sizeMin !== undefined) q = q.where("jobs.price", ">=", p.sizeMin.toString());
@@ -76,7 +77,7 @@ function statsBase(p: StatsParams, where: NonNullable<ReturnType<typeof beyondCo
 }
 async function statsOf(p: StatsParams, viewer: Viewer) {
   const currency = p.currency ?? "GBP";
-  const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
+  const since = settledSince(p.days);
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.field_id", "f.name as field_name", "f.hue_room", "f.hue_deep", sql<number>`count(*)`.as("n"),
       sql<string | null>`percentile_cont(0.25) within group (order by jobs.price)::bigint::text`.as("p25"), sql<string | null>`percentile_cont(0.5) within group (order by jobs.price)::bigint::text`.as("p50"), sql<string | null>`percentile_cont(0.75) within group (order by jobs.price)::bigint::text`.as("p75"),
@@ -99,7 +100,7 @@ async function statsOf(p: StatsParams, viewer: Viewer) {
  *  direct job it is no party to is neither listed nor counted: a "hidden" count that moved from 0 to 1 under a narrow filter gave away
  *  that job's price and date (24 E-6, was P4-3). */
 export async function jobsBehind(fieldId: string, p: StatsParams = {}, viewer: Viewer = null) {
-  const since = new Date(Date.now() - (p.days ?? 365) * 86400_000);
+  const since = settledSince(p.days);
   let q = db().selectFrom("jobs").innerJoin("companies as h", "h.id", "jobs.holder_company_id").innerJoin("companies as c", "c.id", "jobs.company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.confirmed_at", "jobs.posted_at", "jobs.accepted_at", "h.name as holder_name", "h.handle as holder_handle", "c.name as poster_name"])
     .where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.field_id", "=", fieldId).where("jobs.currency", "=", p.currency ?? "GBP").where(realJob).where(visibleTo(viewer)).where("jobs.confirmed_at", ">=", since)

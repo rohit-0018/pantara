@@ -173,7 +173,7 @@ export function Chip({ children, href, active, hue, count, tone, className, file
   const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
-  return href ? <Link href={href} scroll={linkScroll} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
+  return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }
 
 /* ── Bars and clocks ──────────────────────────────────────────────────────── */

@@ -6,6 +6,8 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { consensusDoor, priceBoard, settledPrices } from "@/modules/prices/consensus-queries";
+import { pulse } from "@/modules/jobs/queries";
+import { dayEdge } from "@/core/params";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
@@ -49,5 +51,29 @@ describe("the network screen's reads", () => {
     expect(board.rows.find((r) => r.id === "PR")!.cells.at(-1)).toBeGreaterThanOrEqual(3);
     const sp = await settledPrices({ field: "PR" });
     expect(sp.byField.get("PR")!.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the network's date filter in the member's zone (QA row 48)", () => {
+  it("a job taken at 00:30 in Kolkata on the 18th is in from=18, not in to=17", async () => {
+    await fields();
+    const me = await company("Zone"); const other = await company("Zoned");
+    await job(me, other);
+    await db().updateTable("jobs").set({ accepted_at: new Date("2026-10-17T19:00:00Z") }).where("holder_company_id", "=", other.co.id).execute();
+    const range = (from?: string, to?: string) => networkEdges(me.co.id, { from: dayEdge(from, "Asia/Kolkata", "start"), to: dayEdge(to, "Asia/Kolkata", "end") });
+    expect((await range("2026-10-18", "2026-10-18")).map((e) => e.name)).toEqual(["Zoned"]);
+    expect((await range(undefined, "2026-10-17")).map((e) => e.name)).toEqual([]);
+  });
+});
+
+describe("Home's relationships read the network's lines", () => {
+  it("count each pair of companies once, whichever side posted (QA row 55)", async () => {
+    await fields();
+    const a = await company("PA"); const b = await company("PB"); const c = await company("PC");
+    const rel0 = (await pulse(null)).relationships; const lines0 = (await platformLines()).lines;
+    await job(a, b); await job(b, a); await job(a, c);
+    expect((await pulse(null)).relationships - rel0).toBe(2);
+    expect((await pulse(null)).relationships - rel0).toBe((await platformLines()).lines - lines0);
+    expect((await pulse(a.actor)).relationships - rel0).toBe(2);
   });
 });

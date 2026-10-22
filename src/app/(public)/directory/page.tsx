@@ -59,7 +59,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         </div>
         <Form action="/directory" scroll={false} role="search" className="flex gap-2 flex-wrap">
           {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-          <Input name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
+          <Input key={`q:${sp.q ?? ""}`} name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
           <button className="rounded-full bg-brand text-ink px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
         </Form>
         <div className="grid gap-2.5">
@@ -77,9 +77,9 @@ export default async function Directory({ searchParams }: { searchParams: Promis
             <summary className="cursor-pointer font-semibold w-fit py-1">More filters{moreFilters && " · on"}</summary>
             <Form action="/directory" scroll={false} className="mt-2 flex gap-2 flex-wrap items-end">
               {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-              <Input name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
-              <Select name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
-              <Select name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
+              <Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
+              <Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
+              <Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
               <button className="rounded-full border border-current px-4 py-2 text-[13px] font-semibold" type="submit">Apply</button>
             </Form>
           </details>

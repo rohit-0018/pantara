@@ -47,6 +47,7 @@ export function dayEdge(v: string | undefined, timeZone: string, edge: "start" |
   if (!v) return undefined;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim());
   if (!m) return date(v);
+  if (new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toISOString().slice(0, 10) !== m[0]) return undefined; // 2026-02-31 is no filter, never 3 March (QA row 48)
   if (edge === "start") return wallToInstant(`${m[1]}-${m[2]}-${m[3]}T00:00`, timeZone) ?? undefined;
   const next = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1)); // the day after, so a month's end rolls over
   const start = wallToInstant(`${next.toISOString().slice(0, 10)}T00:00`, timeZone);

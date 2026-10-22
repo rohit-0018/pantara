@@ -10,6 +10,7 @@ import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
 import { likeTerm } from "@/core/text";
 import { ttlCache } from "@/core/ttl-cache";
+import { quantile, settledSince } from "@/core/stats";
 import { handOnLapsed, HAND_ON_DAYS, type PaymentTerms } from "./schema";
 import { pastDeadline, PAST_DEADLINE } from "./reach";
 
@@ -221,12 +222,12 @@ export async function jobTypes() {
 export type TypicalRow = { fieldId: string; typeCode: string | null; currency: string; n: number; p25: string | null; p50: string | null; p75: string | null };
 export async function typicalPrices(): Promise<TypicalRow[]> {
   const rows = await db().selectFrom("jobs").select(["field_id", "job_type_code", "currency", sql<string[]>`array_agg(price::text order by price)`.as("prices"), sql<number>`grouping(job_type_code)`.as("whole")])
-    .where("state", "in", ["confirmed", "paid"]).where(realJob).where(visibleTo(ANY_MEMBER)).where("decided_by_operator", "=", false) // prices.typicalPrice's rule (0024)
+    .where("state", "in", ["confirmed", "paid"]).where(realJob).where(visibleTo(ANY_MEMBER)).where("decided_by_operator", "=", false).where("confirmed_at", ">=", settledSince()) // prices.typicalPrice's rule (0024)
     .groupBy(sql`grouping sets ((field_id, currency), (field_id, job_type_code, currency))`).execute();
   return rows.flatMap((r) => {
-    const vals = r.prices ?? []; const n = vals.length;
+    const vals = (r.prices ?? []).map(BigInt); const n = vals.length;
     if (Number(r.whole) === 0 && r.job_type_code === null) return []; // jobs posted with no type: already in the field's own row
-    const at = (p: number) => (n < FEW ? null : vals[Math.min(n - 1, Math.floor(n * p))]!);
+    const at = (p: number) => (n < FEW ? null : quantile(vals, p).toString());
     return [{ fieldId: r.field_id, typeCode: r.job_type_code, currency: r.currency, n, p25: at(0.25), p50: at(0.5), p75: at(0.75) }];
   });
 }
@@ -491,7 +492,8 @@ async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<
     db().selectFrom("jobs").select(["jobs.field_id", "jobs.currency", sql<number>`count(*)`.as("n"), sql<string>`sum(price)::text`.as("total")]).where(where).where(openJob()).groupBy(["jobs.field_id", "jobs.currency"]).execute(),
     // a working relationship is confirmed when both sides ticked at least one job between them; an operator's decision is not that (0024)
     // every figure reads only jobs the viewer may see: a direct or room job's price never moves a total a stranger reads (24 E-12)
-    db().selectFrom("jobs").select(sql<number>`count(distinct (company_id, holder_company_id)) filter (where ${notCommon("j2.company_id = jobs.company_id and j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
+    // each pair of companies once, whichever side posted, as the network draws one line (QA row 55)
+    db().selectFrom("jobs").select(sql<number>`count(distinct (least(company_id, holder_company_id), greatest(company_id, holder_company_id))) filter (where ${notCommon("((j2.company_id = jobs.company_id and j2.holder_company_id = jobs.holder_company_id) or (j2.company_id = jobs.holder_company_id and j2.holder_company_id = jobs.company_id))")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
     db().selectFrom("jobs").select(sql<number>`count(distinct holder_company_id) filter (where ${notCommon("j2.holder_company_id = jobs.holder_company_id")})`.as("n")).where(where).where(real).where("state", "in", ["confirmed", "paid"]).where("decided_by_operator", "=", false).executeTakeFirst(),
     db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("total"), sql<number>`count(*)`.as("n")]).where(where).where(real).where("state", "in", SETTLED_STATES).where("decided_by_operator", "=", false).groupBy("currency").execute(), // settled as Prices reads it (26 C-4)
   ]);

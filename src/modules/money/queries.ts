@@ -66,7 +66,7 @@ const FIGURES = (me: string) => {
     all: [sql`true`, AMT],
     toFund: [sql`${P} and h.state = 'pending'`, AMT], paidIn: [sql`${P} and (${HF} or ${RP})`, AMT], heldForYou: [sql`${NP} and (${HF} or ${RP})`, NET],
     received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, AMT],
-    sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then h.amount else coalesce(h.payee_minor, h.amount) end`],
+    sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, h.amount) end`],
     owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and (h.state = 'pending' or (h.state = 'held' and j.state = 'delivered'))`, AMT],
     held: [HF, AMT], settled: [SET, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, 0) end`], paid: [sql`h.state in ('released', 'split')`, AMT], refunds: [sql`h.state = 'refunded'`, AMT],
     // a release the operator has not confirmed is in the balance's ledger but not payable: the same rule as money.requestPayout

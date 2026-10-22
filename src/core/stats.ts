@@ -35,3 +35,12 @@ export function betaQuantile(p: number, a: number, b: number): number {
   for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (betaCdf(mid, a, b) < p) lo = mid; else hi = mid; }
   return (lo + hi) / 2;
 }
+
+// as /prices reads prices: a year, percentile_cont(p)::bigint (QA row 38)
+export const settledSince = (days = 365) => new Date(Date.now() - days * 86400_000);
+export function quantile(sorted: bigint[], p: number): bigint {
+  if (sorted.length === 0) return 0n;
+  const pos = p * (sorted.length - 1), lo = Math.floor(pos), a = Number(sorted[lo]!);
+  const x = a + (Number(sorted[Math.min(lo + 1, sorted.length - 1)]!) - a) * (pos - lo), r = Math.round(x);
+  return BigInt(r - x === 0.5 && r % 2 !== 0 ? r - 1 : r);
+}

@@ -144,7 +144,7 @@ describe("shared figures kept for a minute (25 F-6, F-7)", () => {
     for (const price of [1000, 2000, 3000, 4000]) await db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-XQ${crypto.randomUUID().slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.co.id, holder_company_id: b.co.id, title: "x", field_id: "PR", price, currency: cur, state: "paid", posted_at: new Date(), accepted_at: new Date(), confirmed_at: new Date(Date.now() - price), paid_at: new Date() }).execute();
     const all = await typicalPrices();
     expect(all.get(`PR:${cur}`)).toEqual(await typicalPrice("PR", null, cur));
-    expect(all.get(`PR:${cur}`)).toMatchObject({ n: 4, thin: false, p50: 3000n });
+    expect(all.get(`PR:${cur}`)).toMatchObject({ n: 4, thin: false, p50: 2500n }); // interpolated, as /prices reads it (QA row 38)
     expect(all.get("PR:XTZ") ?? noTypical("XTZ")).toEqual(await typicalPrice("PR", null, "XTZ"));
   });
 });
