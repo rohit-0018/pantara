@@ -35,6 +35,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   await acc.getByLabel("Headline").fill("Rollups, shipped on a date");
   await acc.getByRole("button", { name: "Save profile" }).click();
   await saved(page, "Your profile is updated.");
+  await expect(page).toHaveURL(/#account$/); // the act's own push lands before the next address is typed
   await page.goto("/settings#account");
   await expect(acc.getByLabel("Headline")).toHaveValue("Rollups, shipped on a date");
 

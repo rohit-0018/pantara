@@ -3,7 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "@/modules/accounts/acts/credentials";
-import { endSession, endOtherSessions, switchCompany, dismissMoved } from "@/modules/accounts/acts/sessions";
+import { endSession, endOtherSessions, switchCompany, dismissMoved, setSessionPlace, clearSessionPlace } from "@/modules/accounts/acts/sessions";
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
@@ -38,6 +38,8 @@ export async function confirm2faAction(_: Outcome | null, d: FormData): Promise<
 export async function recoveryCodesAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return regenerateRecoveryCodes({ password: str(d, "password") }); }
 export async function disable2faAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return disable2fa({ password: str(d, "password") }); }
 export async function endSessionAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return endSession({ sessionId: str(d, "sessionId") }); }
+export async function sessionPlaceAction(input: { lat: number; lon: number; accuracy?: number }): Promise<Outcome> { return setSessionPlace(input); }
+export async function clearPlaceAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return clearSessionPlace({ sessionId: str(d, "sessionId") }); }
 export async function endOthersAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return endOtherSessions({}); }
 export async function dismissMovedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissMoved({}); }
 export async function switchCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return switchCompany({ companyId: str(d, "companyId") }); }

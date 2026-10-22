@@ -29,6 +29,7 @@ import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
 import { PreferencesRoom, noticeSummary } from "@/modules/accounts/ui/settings/PreferencesRoom";
+import { DevicePlace } from "@/modules/accounts/ui/settings/DevicePlace";
 import { OverviewRoom, TILE_HUE, type OverviewTile } from "@/modules/accounts/ui/settings/OverviewRoom";
 import { setupSteps, initialsOf } from "@/modules/accounts/setup";
 import { prefsOf } from "@/modules/notifications/queries";
@@ -224,6 +225,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   <div className="font-semibold text-[15px]">{s.device_label || "A browser"}{s.current && <Pill className="ml-2 !bg-verified-room !text-verified-deep">this device</Pill>}</div>
                   {(s.network || s.country) ? <div className="text-ink-2">{[s.network, countryName(s.country)].filter(Boolean).join(" · ")}</div>
                     : sessions.some((x) => x.network || x.country) && <div className="text-ink-3">place not recorded</div>}
+                  {/* the device's own place, when its browser allowed it (0052), to about a kilometre; else the network's country above */}
+                  {s.place_lat !== null && s.place_lon !== null && (
+                    <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
+                      <span>Near <a className="underline font-mono text-[12px]" rel="noopener noreferrer" target="_blank" href={`https://www.openstreetmap.org/?mlat=${s.place_lat}&mlon=${s.place_lon}#map=12/${s.place_lat}/${s.place_lon}`}>{Number(s.place_lat).toFixed(2)}, {Number(s.place_lon).toFixed(2)}</a>{s.place_accuracy_m !== null && s.place_accuracy_m > 1500 && <> · within {Math.round(s.place_accuracy_m / 1000)} km</>} · from the device, {fmtDateTime(s.place_at, actor.settings)}</span>
+                      <ActForm action={A.clearPlaceAction} submit="Forget it" tone="line" follow={false} className="inline-block [&>div]:mt-0 [&_button]:!min-h-7 [&_button]:!py-0 [&_button]:text-[12px]"><input type="hidden" name="sessionId" value={s.id} /></ActForm>
+                    </div>
+                  )}
+                  {s.current && <DevicePlace has={s.place_lat !== null} />}
                   <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
                 </div>
               </div>
@@ -240,7 +249,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         )}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           {/* the country is looked up from the sign-in's address when the host sends none (core/geo.ts); DB-IP's licence asks for this link */}
-          {sessions.some((x) => x.country) ? <p className="text-[11.5px] text-ink-2">Countries are worked out from where each sign-in came from; the address itself is not kept. <a href="https://db-ip.com" className="underline">IP Geolocation by DB-IP</a></p> : <span />}
+          {sessions.some((x) => x.country) ? <p className="text-[11.5px] text-ink-2">Countries are worked out from where each sign-in came from; the address itself is not kept. A device&apos;s own place is kept only where its browser allowed location, to about a kilometre. <a href="https://db-ip.com" className="underline">IP Geolocation by DB-IP</a></p> : <p className="text-[11.5px] text-ink-2">A device&apos;s own place is kept only where its browser allowed location, to about a kilometre.</p>}
           {sessions.length > 1 && <ActForm action={A.endOthersAction} submit="Sign every other device out" tone="quiet" follow={false} className="[&>div]:mt-0"><span /></ActForm>}
         </div>
       </SettingsRoom>

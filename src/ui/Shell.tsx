@@ -14,6 +14,7 @@ import { newsOf } from "./said";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE } from "@/modules/assistant/guide";
 import { QuickFind } from "@/modules/search/ui/QuickFind";
+import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -92,7 +93,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
         </header>
-        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}</main>
         <QuickFind />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}

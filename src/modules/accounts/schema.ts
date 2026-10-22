@@ -42,6 +42,9 @@ export const ChangePasswordInput = z.object({ current: z.string().min(1).max(200
 export const ChangeEmailInput = z.object({ email, password: z.string().min(1).max(200) });
 export const ConfirmEmailChangeInput = z.object({ code });
 export const EndSessionInput = z.object({ sessionId: z.string().uuid() });
+/** A device's own location, from the browser once the person granted it (0052): kept to two decimals, about a kilometre. */
+export const SessionPlaceInput = z.object({ lat: z.coerce.number().min(-90).max(90), lon: z.coerce.number().min(-180).max(180), accuracy: z.coerce.number().min(0).max(10_000_000).optional() });
+export const ClearSessionPlaceInput = z.object({ sessionId: z.string().uuid() });
 export const SettingsInput = z.object({
   timezone: z.string().max(64).optional(),
   currency: z.enum(CURRENCIES).optional(),

@@ -10,7 +10,7 @@ export type OverviewTile = { tab: string; title: string; hue: string; facts: { w
 export const TILE_HUE: Record<string, string> = {
   account: "pr", security: "held", verification: "verified", display: "open", notifications: "fe", privacy: "in", company: "tk", people: "le", record: "cp",
 };
-const hueVars = (h: string) => ["held", "verified", "open"].includes(h)
+export const hueVars = (h: string) => ["held", "verified", "open"].includes(h)
   ? { bg: `var(--color-${h}-room)`, ink: `var(--color-${h}-deep)`, solid: `var(--color-${h})` }
   : { bg: `var(--color-d-${h}-room)`, ink: `var(--color-d-${h}-deep)`, solid: `var(--color-d-${h})` };
 

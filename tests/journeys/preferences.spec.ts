@@ -20,13 +20,13 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Sign-in and devices.*Second factor is off/ })).toBeVisible(); // the tile flags what waits
   const room = page.locator("#preferences");
-  await room.getByText("Your preferences, every one").click();
+  await room.getByText("Show all").click();
   const signing = room.getByRole("region", { name: "Signing in" });
   await expect(signing.getByText("None yet (you sign in with a provider)")).toBeVisible(); // joined with Google: no password
   await expect(signing.getByText("Google")).toBeVisible();
   await expect(room.getByRole("region", { name: "Your social card" }).getByText("Not written yet")).toBeVisible();
 
-  await room.getByRole("region", { name: "Who may reach you" }).getByRole("link", { name: "Change" }).first().click();
+  await room.getByRole("region", { name: "Who may reach you" }).getByRole("link", { name: /Who may write to you/ }).click(); // the row itself is the door
   await expect(page.locator("#privacy")).toBeVisible();
   await expect(room).toBeHidden();
 });
