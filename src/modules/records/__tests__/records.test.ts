@@ -519,3 +519,17 @@ describe("the score's words agree with its figures (26 V-14)", () => {
     expect([...(await credentialByToken(c.token))!.facts.licences!].sort()).toEqual(["FCA FCA-DEMO · a demonstration company's confirmation, not counted", "SRA SRA-REAL"]);
   });
 });
+
+describe("the poster's score on the wall", () => {
+  it("is read as each poster shows it: a score kept to members is none for a stranger, the figure for a member", async () => {
+    const { posterScores } = await import("../record-queries");
+    const shown = await company(); const kept = await company(); const member = await company();
+    await db().updateTable("companies").set({ score: 61 }).where("id", "=", shown.co.id).execute();
+    await db().updateTable("companies").set({ score: 47, score_audience: "members" }).where("id", "=", kept.co.id).execute();
+    const stranger = await posterScores(null, [shown.co.handle, kept.co.handle, shown.co.handle]);
+    expect(stranger.get(shown.co.handle)).toBe(61);
+    expect(stranger.get(kept.co.handle)).toBeNull();
+    expect((await posterScores(member.actor, [kept.co.handle])).get(kept.co.handle)).toBe(47);
+    expect((await posterScores(null, [])).size).toBe(0);
+  });
+});
