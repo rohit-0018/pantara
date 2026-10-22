@@ -24,7 +24,7 @@ export const requestToJoin = defineAct({
       if (open) return did(`Your request is with ${company.name} already.`, { href: "/start?step=sectors" });
     }
     const mine = await tx.selectFrom("join_requests").select(["company_id", "state", "decided_at"]).where("person_id", "=", actor.personId).execute();
-    if (mine.filter((m) => m.state === "open").length >= 5) throw new Refused("You have five requests waiting already. Wait for an answer, or withdraw one.", "too-many");
+    if (mine.filter((m) => m.state === "open").length >= 5) throw new Refused("You have five requests waiting already. Wait for an answer to one of them first.", "too-many");
     const week = Date.now() - 7 * 86_400_000;
     if (company && mine.some((m) => m.company_id === company.id && m.state === "declined" && m.decided_at && m.decided_at.getTime() > week)) throw new Refused(`${company.name} said no this week. You can ask again after seven days.`, "declined-recently");
     const id = uuidv7();
