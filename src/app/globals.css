@@ -5495,3 +5495,11 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 /* The line under a page title, the prototype's lead (Doorway: --t-title 17.5px, 1.4); 15px on a phone, where 17.5 wrapped to five lines. */
 .lead { font-size: 15px; line-height: 1.45; }
 @media (min-width: 768px) { .lead { font-size: 17.5px; line-height: 1.4; } }
+
+/* Onboarding tick tiles (pantara1 /onboarding): the tick is a drawn circle that fills with the tile, not a bare browser box. */
+.tick-box { appearance: none; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--color-ink-4); display: grid; place-content: center; background: transparent; transition: background-color .15s, border-color .15s; }
+.tick-box::after { content: ""; width: 10px; height: 6px; border-left: 2.5px solid var(--color-ink); border-bottom: 2.5px solid var(--color-ink); transform: translate(0, -1px) rotate(-45deg); opacity: 0; }
+.tick-box:checked { background: var(--color-brand); border-color: var(--color-brand); }
+.tick-box:checked::after { opacity: 1; }
+.tick-box:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.ob-form form > div:last-child > button[type="submit"] { height: 52px; padding: 0 30px; font-size: 16px; }

@@ -1,5 +1,5 @@
-// What the figures are read over, as chips that apply at once: the field and the period. Size and currency, and saving the view,
-// sit in one "More filters" fold. Saved views are chips too, each one answered when it is opened.
+// What the figures are read over, on one row (pantara1 /consensus): the field as one fold, the period as chips that apply at once,
+// the saved views, and size, currency and saving the view in one "More filters" fold. Saved views are chips too, each one answered when it is opened.
 import Link from "next/link";
 import Form from "next/form";
 import { Chip } from "@/ui/proto";
@@ -20,24 +20,27 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
   const shown = fields.filter((f) => withData.has(f.id) || f.id === sp.field);
   const more = !!(sp.min || sp.max || (sp.currency && sp.currency !== "GBP"));
   return (
-    <section aria-label="What the figures cover" className="grid gap-3">
-      <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap">
-        <Chip href={href({ field: undefined })} active={!sp.field}>All fields</Chip>
-        {shown.map((f) => <Chip key={f.id} href={href({ field: f.id })} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
-      </div>
-      <div className="flex gap-x-4 gap-y-2 flex-wrap items-center">
-        <div role="group" aria-label="Period" className="flex gap-1.5 flex-wrap">
-          {PERIODS.map(([v, l]) => <Chip key={v} href={href({ days: v === "365" ? undefined : v })} active={days === v}>{l}</Chip>)}
+    <section aria-label="What the figures cover" className="flex gap-x-3 gap-y-2 flex-wrap items-center">
+      <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold">
+          {sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : "All fields"}<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap mt-2">
+          <Chip href={href({ field: undefined })} active={!sp.field}>All fields</Chip>
+          {shown.map((f) => <Chip key={f.id} href={href({ field: f.id })} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
         </div>
-        {views.length > 0 && (
-          <div role="group" aria-label="Your saved views" className="flex gap-1.5 flex-wrap items-center">
-            <span className="text-[12.5px] font-semibold text-ink-2">Saved:</span>
-            {views.map((v) => <Chip key={v.id} href={`/prices?view=${v.id}`} active={sp.view === v.id} tone="quiet">{v.name}</Chip>)}
-          </div>
-        )}
+      </details>
+      <div role="group" aria-label="Period" className="flex gap-1.5 flex-wrap">
+        {PERIODS.map(([v, l]) => <Chip key={v} href={href({ days: v === "365" ? undefined : v })} active={days === v}>{l}</Chip>)}
       </div>
-      <details className="group" open={more}>
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
+      {views.length > 0 && (
+        <div role="group" aria-label="Your saved views" className="flex gap-1.5 flex-wrap items-center">
+          <span className="text-[12.5px] font-semibold text-ink-2">Saved:</span>
+          {views.map((v) => <Chip key={v.id} href={`/prices?view=${v.id}`} active={sp.view === v.id} tone="quiet">{v.name}</Chip>)}
+        </div>
+      )}
+      <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full md:ml-auto open:ml-0" open={more}>
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
         <div className="mt-3 rounded-[20px] bg-surface p-5 grid gap-4">
           <Form action="/prices" scroll={false} className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}

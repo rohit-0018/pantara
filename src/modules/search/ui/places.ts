@@ -14,7 +14,7 @@ const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; p
   { id: "paid", name: "Get paid", how: "Money held, released and paid out.", hue: hue("verified"), paths: ["/money", "/premium"] },
   { id: "known", name: "Be known", how: "Your record, and where people see it.", hue: hue("d-fe"), paths: ["/record", "/wire", "/network", "/societies", "/societies/new", "/race", "/seo", "/assistant"] },
   // not places: the doors to your own account, kept in the menu and out of the places grids
-  { id: "account", name: "Your account", how: "Notices, settings, help and the terms.", hue: hue("open"), paths: ["/notifications", "/settings", "/help", "/promises"] },
+  { id: "account", name: "Your account", how: "Notices, settings, help and the terms.", hue: hue("open"), paths: ["/notifications", "/settings", "/help", "/trust", "/promises"] },
 ];
 
 export const PLACE_GROUPS: PlaceGroup[] = GROUPS.map((g) => ({

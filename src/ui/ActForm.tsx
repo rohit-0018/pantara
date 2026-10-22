@@ -20,7 +20,7 @@ export function newOp(): string {
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 const FLEETING_MS = 4000;
 
-export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false }: {
+export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false, label }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
@@ -30,6 +30,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   /** A destructive act asks first (25 T-1, T-9, T-24, T-27): the first press says this sentence and turns the button into "Yes, …"; only
    *  the second press runs the act, and "Keep it" steps back. Never a browser confirm() dialog. */ confirm?: string;
   /** A toggle whose button reads the new state: its sentence clears after a moment (Differences 17). */ fleeting?: boolean;
+  /** Drawn in the button in place of `submit`, which stays the button's name: an icon act with its count (the Wire's like). */ label?: React.ReactNode;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -99,7 +100,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         {confirm && armed && <p role="alert" className="basis-full text-[13px] font-semibold text-disputed-deep max-w-[52ch]">{confirm}</p>}
-        <Button type="submit" tone={tone} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : submit}</Button>
+        <Button type="submit" tone={tone} aria-label={label && !(confirm && armed) ? submit : undefined} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : label ?? submit}</Button>
         {confirm && armed && <Button type="button" tone="quiet" onClick={() => setArmedAt(undefined)}>Keep it</Button>}
         {after}
         {busy && pending && <Busy what={busy} />}

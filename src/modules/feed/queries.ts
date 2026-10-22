@@ -6,7 +6,7 @@ import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 
-export type Lens = { kind: "all" } | { kind: "following" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
+export type Lens = { kind: "all" } | { kind: "following" } | { kind: "trending" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
 
 // the carried job is joined through the job visibility rule as it stands now: a job edited into a room after it was posted drops off the card
 // for everyone outside the room, code, title and price alike (P3-2, SPEC §Societies · U5)
@@ -18,6 +18,11 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
     "c.name as company_name", "c.handle as company_handle", "c.score as company_score", "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
     "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle"]);
 
+/** Trending (pantara1 Wire lens): likes and live replies a post drew in the last week, so an old post climbs only on new attention. */
+export const TREND_DAYS = 7;
+export const TREND = sql<number>`((select count(*) from post_likes l where l.post_id = p.id and l.at > now() - make_interval(days => ${TREND_DAYS}))
+  + (select count(*) from posts r where r.parent_id = p.id and r.deleted_at is null and r.created_at > now() - make_interval(days => ${TREND_DAYS})))`;
+
 export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Date; limit?: number } = {}) {
   const viewerCompanyId = viewer?.companyId ?? null;
   // the list hides removed posts; the thread page keeps the tombstone so replies stay coherent
@@ -25,6 +30,7 @@ export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Da
   if (opts.before) q = q.where("p.created_at", "<", opts.before);
   if (lens.kind === "topic") q = q.where("p.topic", "=", lens.topic);
   if (lens.kind === "field") q = q.where("p.field_id", "=", lens.fieldId);
+  if (lens.kind === "trending") q = q.where(TREND, ">", 0).clearOrderBy().orderBy(TREND, "desc").orderBy("p.created_at", "desc");
   if (lens.kind === "following") {
     if (!viewerCompanyId) return [];
     const follows = (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewerCompanyId).execute()).map((t) => t.topic);

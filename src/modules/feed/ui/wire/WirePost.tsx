@@ -10,6 +10,7 @@ import { Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
+import { Share } from "./Share";
 import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
 
@@ -33,6 +34,13 @@ export function Monogram({ name, hue, size = 38 }: { name: string; hue?: { room:
 }
 
 const flat = "[&>div]:mt-0"; // the act's button row sits in line with the counts
+// the acts under a post are small icons with their counts, a zero said by its absence (pantara1 Wire)
+const ICON = "inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-full text-ink-3 font-semibold hover:bg-sunk hover:text-ink";
+const ICONFORM = "[&_button]:min-h-8 [&_button]:h-8 [&_button]:px-2.5 [&_button]:gap-1.5 [&_button]:text-[12.5px] [&_button]:bg-transparent [&_button]:inline-flex [&_button]:items-center";
+
+function Heart({ on }: { on?: boolean }) {
+  return <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" /></svg>;
+}
 
 export function WirePost({ p, actor, job, replies = [], served, full = false, quiet = false, reply = false, headline = false }: {
   p: FeedPost; actor: Actor | null; job?: WireJob; replies?: ReplyPeek[]; served: number; full?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** drawn as a reply under its post */ reply?: boolean;
@@ -85,8 +93,8 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             <Link href={`/jobs/${p.job_code}`} className="font-display font-[800] text-[16.5px] tracking-[-0.02em] leading-tight hover:underline">{p.job_title}</Link>
             <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap text-[12px] text-ink-3">
               {p.job_price !== null && <Money minor={p.job_price} currency={p.job_currency ?? "GBP"} size={15} />}
-              {job && <span><b className="text-ink-2">{job.offers}</b> offer{job.offers === 1 ? "" : "s"}</span>}
-              {job && <span><b className="text-ink-2">{job.views}</b> view{job.views === 1 ? "" : "s"}</span>}
+              {job && job.offers > 0 && <span><b className="text-ink-2">{job.offers}</b> offer{job.offers === 1 ? "" : "s"}</span>}
+              {job && job.views > 0 && <span><b className="text-ink-2">{job.views}</b> view{job.views === 1 ? "" : "s"}</span>}
             </div>
             {job?.deadline && p.job_state && ["open", "accepted"].includes(p.job_state) && (
               <div className="grid gap-1"><Deplete from={job.accepted_at ?? job.posted_at} to={job.deadline} height={5} hue={job.hue_solid} /><span className="text-[11.5px] text-ink-3"><Clock to={job.deadline} fallback="due" /></span></div>
@@ -103,13 +111,14 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
         )}
 
         {!p.tombstone && (
-          <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
-            {!p.parent_id && !full && <Link href={thread} className="inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-sunk text-ink-2 font-semibold hover:bg-line"><svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" strokeLinejoin="round" /></svg>{p.reply_count} repl{p.reply_count === 1 ? "y" : "ies"}</Link>}
-            {!actor?.companyId && <span className="inline-flex items-center min-h-8 px-3 rounded-full bg-sunk text-ink-2 font-semibold">{p.like_count} like{p.like_count === 1 ? "" : "s"}</span>}
+          <div className="flex gap-1 flex-wrap items-center text-[12.5px] -ml-2.5">
+            {!p.parent_id && !full && <Link href={thread} aria-label={p.reply_count ? `${p.reply_count} repl${p.reply_count === 1 ? "y" : "ies"}` : "Reply"} className={ICON}><svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" strokeLinejoin="round" /></svg>{p.reply_count > 0 && <span>{p.reply_count}</span>}</Link>}
+            {!actor?.companyId && p.like_count > 0 && <span className={ICON} aria-label={`${p.like_count} like${p.like_count === 1 ? "" : "s"}`}><Heart />{p.like_count}</span>}
             {actor?.companyId && (p.liked
-              ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} tone="line" follow={false} fleeting className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>
-              : <ActForm gate={gate} action={A.likeAction} submit={`Like · ${p.like_count}`} tone="line" follow={false} fleeting className={flat}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
-            {!full && openJob && actor?.companyId && postGate.ok && <Chip href={`${thread}#offer`} tone="solid" className="min-h-8">Offer to fill it</Chip>}
+              ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} label={<><Heart on />{p.like_count}</>} tone="quiet" follow={false} fleeting className={`${flat} ${ICONFORM} [&_button]:text-disputed`}><input type="hidden" name="postId" value={p.id} /></ActForm>
+              : <ActForm gate={gate} action={A.likeAction} submit={p.like_count ? `Like · ${p.like_count}` : "Like"} label={<><Heart />{p.like_count > 0 && p.like_count}</>} tone="quiet" follow={false} fleeting className={`${flat} ${ICONFORM} [&_button]:text-ink-3`}><input type="hidden" name="postId" value={p.id} /></ActForm>)}
+            {!full && openJob && actor?.companyId && postGate.ok && <Link href={`${thread}#offer`} className={`${ICON} text-ink-2`}><svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>Offer to fill</Link>}
+            {!p.parent_id && <Share path={thread} className={ICON} />}
             {p.job_code && <span className="ml-auto text-[11.5px] text-ink-3">on <span className="font-mono whitespace-nowrap">{p.job_code}</span></span>}
             {/* More sits on the row with Like, not stacked under it; opened, it takes the row below (26 V-23) */}
             {full && actor?.companyId && gate.ok && (

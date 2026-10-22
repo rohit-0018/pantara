@@ -8,6 +8,7 @@ export const PLACES: { group: string; paths: string[] }[] = [
   { group: "Talk to people", paths: ["/inbox", "/wire"] },
   { group: "Know the market", paths: ["/network", "/race", "/seo", "/assistant"] },
   { group: "Belong somewhere", paths: ["/societies", "/record"] },
+  { group: "Run your account", paths: ["/trust"] },
 ];
 export const PLACE_HUE = ["var(--color-d-pr)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-sc)", "var(--color-d-in)", "var(--color-d-gr)", "var(--color-d-cm)"];
 // each place's name in its group's colour, as the prototype sets them; the deep shade, so it reads on paper
@@ -37,6 +38,7 @@ export const PLACE_LINE: Record<string, string> = {
   "/societies/new": "Start a room and choose its door.",
   "/race": "Four leaderboards. Only your counterparties can move you.",
   "/seo": "Where your site is invisible, and what to post.",
+  "/trust": "Report someone, or follow a disagreement.",
   "/assistant": "Ask anything. It answers from work actually finished.",
   "/search": "Find companies, jobs, rooms and messages.",
   "/notifications": "Everything that needs you, newest first.",

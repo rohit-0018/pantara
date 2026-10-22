@@ -11,12 +11,12 @@ export const WHO_OPTIONS = [
 export function WhoStep() {
   return (
     <ActForm action={onboardWhoAction} submit="Next" tone="dark" className="grid gap-4">
-      <fieldset className="grid gap-2">
+      <fieldset className="grid gap-2.5">
         <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Are you here for yourself, or for a company?</legend>
         {WHO_OPTIONS.map((o) => (
-          <label key={o.id} className="cursor-pointer rounded-[14px] px-4 py-3 grid gap-0.5 bg-sunk text-ink has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand">
-            <span className="flex items-center gap-2 font-semibold text-[14px]"><input type="radio" name="who" value={o.id} required className="accent-brand" />{o.label}</span>
-            <span className="text-[12.5px] opacity-80">{o.says}</span>
+          <label key={o.id} className="cursor-pointer flex items-start gap-3 rounded-[20px] px-4 py-4 bg-sunk text-ink transition-colors has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
+            <input type="radio" name="who" value={o.id} required className="tick-box mt-0.5" />
+            <span className="grid gap-0.5"><span className="font-semibold text-[15px]">{o.label}</span><span className="text-[13px] opacity-80">{o.says}</span></span>
           </label>
         ))}
       </fieldset>

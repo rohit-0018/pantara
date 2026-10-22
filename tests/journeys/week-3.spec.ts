@@ -166,7 +166,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await pb.locator('textarea[name="body"]').fill("We can.");
   await pb.getByRole("button", { name: "Reply" }).click();
   await expect(pb.getByText("We can.")).toBeVisible();
-  await pb.getByRole("button", { name: /Like · 0/ }).first().click();
+  await pb.getByRole("button", { name: "Like", exact: true }).first().click(); // a zero count is not said (pantara1 Wire)
   await expect(pb.getByRole("button", { name: /Liked · 1/ }).first()).toBeVisible();
   await a.close(); await b.close();
 });

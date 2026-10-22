@@ -1,15 +1,15 @@
 // The map (prototype legacy/src/components/NetworkMap.tsx, "Reach" arrangement), drawn on the server: you at the centre, a solid
 // line to every company you have a job with, a dotted line for a vouch, and the companies those lines reach on the outer rings,
-// each placed by the company that connects it. The dark room is the only light; the line takes the field's hue. Beside it, the
-// inspector reads you, and the people on the map in the order they are drawn.
+// each placed by the company that connects it. The dark room is the only light; the line takes the field's hue. The map takes the
+// column's full width with its filters in its toolbar; under it, the inspector reads you and the people on the map in the order drawn.
 import Link from "next/link";
 import { PRoom, Label } from "@/ui/proto";
 import type { MapNode } from "../network-queries";
 
 const RING_SAYS = ["you", "worked with directly", "one introduction away", "two introductions away"];
 
-export function NetworkMap({ nodes, undrawn, me, fields }: {
-  nodes: MapNode[]; undrawn: number;
+export function NetworkMap({ nodes, undrawn, me, fields, tools }: {
+  nodes: MapNode[]; undrawn: number; /** the field chips and filters, in the map's own toolbar (pantara1 network) */ tools?: React.ReactNode;
   me: { name: string; handle: string; companies: number; settled: number; reach: number; firstAt: string | null; dotted: number };
   fields: { name: string; deep: string; room: string }[];
 }) {
@@ -17,13 +17,14 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
   const firstRing = nodes.filter((n) => n.ring === 1);
   const labelled = firstRing.length <= 16;
   return (
-    <PRoom tone="dark" lit id="map" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] scroll-mt-20">
+    <PRoom tone="dark" lit id="map" className="grid gap-5 scroll-mt-20">
       <div className="grid gap-3 min-w-0">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
           <Label>The map</Label>
           <span className="text-[12.5px]" style={{ color: "var(--color-oink-2)" }}>Drawing {nodes.length - 1} compan{nodes.length - 1 === 1 ? "y" : "ies"}{undrawn > 0 ? `; ${undrawn} more in your reach are left off so the map stays readable` : ""}.</span>
         </div>
-        <svg viewBox="-370 -350 740 700" className="w-full h-auto max-h-[620px]" role="group" aria-label={`A map of ${firstRing.length} companies you have worked with and ${nodes.length - 1 - firstRing.length} more they reach`}>
+        {tools}
+        <svg viewBox="-370 -350 740 700" className="w-full h-auto max-h-[720px]" role="group" aria-label={`A map of ${firstRing.length} companies you have worked with and ${nodes.length - 1 - firstRing.length} more they reach`}>
           {[1, 2, 3].map((r) => <circle key={r} r={[0, 150, 245, 320][r]} fill="none" stroke="var(--color-oline)" strokeWidth="1" />)}
           {nodes.filter((n) => n.parent).map((n) => {
             const p = byId.get(n.parent!)!;
@@ -55,7 +56,7 @@ export function NetworkMap({ nodes, undrawn, me, fields }: {
         </div>
       </div>
 
-      <div className="grid gap-4 content-start min-w-0">
+      <div className="grid gap-4 content-start min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-start">
         <div className="rounded-[20px] p-4 grid gap-3" style={{ background: "var(--color-brand-deep2)" }}>
           <div className="flex items-center gap-2.5 min-w-0">
             <span aria-hidden className="w-8 h-8 rounded-[9px] bg-brand shrink-0" />
