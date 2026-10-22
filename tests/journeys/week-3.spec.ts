@@ -119,7 +119,9 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await pb.goto("/inbox");
   await expect(pb.getByText("1 new").first()).toBeVisible();
   await expect(pb.getByText(/\d+ requests? waiting on you · \d+ unread · \d+ job rooms?, opened when a job was accepted/)).toBeVisible(); // Figure 8 counters
-  await pb.getByText("Can we talk about the next vault?").click();
+  // the newest conversation is already open beside the list, so the line shows twice: the row opens it on its own page
+  await pb.getByRole("link", { name: /Can we talk about the next vault\?/ }).click();
+  await expect(pb).toHaveURL(/\/inbox\/[0-9a-f-]{36}/);
   await expect(pb.getByText("released")).toBeVisible();
   await a.close(); await b.close();
 });
