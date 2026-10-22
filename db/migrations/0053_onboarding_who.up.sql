@@ -1,4 +1,4 @@
--- 0052_onboarding_who · stage 1/3 onboarding: person handle, jurisdiction/contract law, company registration and join requests
+-- 0053_onboarding_who · stage 1/3 onboarding: person handle, jurisdiction/contract law, company registration and join requests
 alter table persons add column if not exists handle citext null unique;
 alter table persons add column if not exists country text null;
 alter table persons add column if not exists contract_law text null;

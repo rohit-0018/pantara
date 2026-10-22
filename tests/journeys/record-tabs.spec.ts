@@ -11,12 +11,19 @@ test("a stranger lands on a short overview; the score link and the tabs open the
   await page.getByLabel("Subject").fill(`g-tabs-${stamp}`);
   await page.getByLabel("Email").fill(`tabs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Tab Owner");
-  await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Tabbed ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(handle);
+  const personHandle = `u-${handle}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=who");
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(`Tabbed ${stamp}`);
+  await page.getByLabel("Company handle").fill(handle);
+  await page.getByRole("button", { name: "Create company" }).click();
 
   const s = await (await browser.newContext()).newPage();
   await s.goto(`/record/${handle}`);

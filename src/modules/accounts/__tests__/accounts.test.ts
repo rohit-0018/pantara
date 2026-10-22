@@ -609,12 +609,16 @@ describe("export and deletion", () => {
     expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
     // the cancelled deletion did nothing; a new one runs once its grace period is over
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
+    await db().updateTable("persons").set({ handle: "some-handle", country: "United Kingdom", contract_law: "English law" }).where("id", "=", a.personId).execute();
+    await db().insertInto("join_requests").values({ id: uuidv7(), person_id: a.personId, company_name: "Target Co", state: "pending" }).execute();
     const del2 = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
     expect(del2.ok).toBe(true);
     await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
     await runOnce(10_000, "test");
-    const gone = await db().selectFrom("persons").select(["state", "email", "name"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
+    const gone = await db().selectFrom("persons").select(["state", "email", "name", "handle", "country", "contract_law"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
     expect(gone.state).toBe("deleted"); expect(gone.email).toMatch(/@deleted\.invalid$/); expect(gone.name).toBeNull();
+    expect(gone.handle).toBeNull(); expect(gone.country).toBeNull(); expect(gone.contract_law).toBeNull();
+    expect(await db().selectFrom("join_requests").where("person_id", "=", a.personId).execute()).toHaveLength(0);
     expect(await actorForToken(a.token)).toBeNull();
     // the company is kept as a row (completed work stays on counterparties' records) but closed: not listed, cannot act
     const co = await db().selectFrom("companies").select(["state", "in_directory"]).where("id", "=", a.companyId).executeTakeFirstOrThrow();

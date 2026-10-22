@@ -209,6 +209,8 @@ not a link. Live shows 4 fields as not open.
 | Industries beyond crypto (restaurants, his example) | Kirill: which launch industries; each needs its field and job types first (Hospitality is drafted, not open) |
 | "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
+| Join request limits: 5 active requests ceiling and 30-day cooldown after decline | Kirill / Rohit: confirm cooldown duration and pending requests ceiling |
+| Social links privacy default: links are private to the member unless explicitly opted in for the public record | Kirill: confirm default privacy posture |
 
 ## Ours (no client needed)
 

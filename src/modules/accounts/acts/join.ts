@@ -15,6 +15,7 @@ import { JoinInput } from "../schema";
 import { claimableInvite } from "@/modules/companies/invites";
 import { issueCode } from "@/core/codes";
 import { z } from "zod";
+import { sql } from "kysely";
 import { handleReserved, handleVerdict, personNameProblem } from "@/modules/companies/names";
 import { inviteLinkProblem } from "../invite-link";
 
@@ -61,6 +62,8 @@ export const join = defineAct({
 
     // taken, kept for a redirect, held back, or a look-alike of another address (25 I-11): the live check's own verdict
     if (handle) {
+      // serialize handle reservation: two actors cannot claim the same address concurrently (SPEC §Account · 1).
+      await sql`select pg_advisory_xact_lock(hashtext(${handle}))`.execute(tx);
       const badHandle = await handleVerdict(tx, handle, null);
       if (badHandle) throw new Refused(badHandle, "handle-taken");
     }

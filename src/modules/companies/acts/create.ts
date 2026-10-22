@@ -1,4 +1,5 @@
 // companies.create — create your own record (individual) or a company, you as owner.
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -33,6 +34,11 @@ export const createCompany = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
 
+    // SPEC §Account · 1: resubmitting cannot create a second company
+    if (actor.companyId) throw new Refused("You already have a company set up.", "company-exists");
+    const existingOwner = await tx.selectFrom("memberships").select("company_id").where("person_id", "=", actor.personId).where("role", "=", "owner").where("removed_at", "is", null).executeTakeFirst();
+    if (existingOwner) throw new Refused("You already have a company set up.", "company-exists");
+
     const person = await tx.selectFrom("persons").selectAll().where("id", "=", actor.personId).executeTakeFirst();
     if (!person) throw new Refused("You are not signed in.", "person.self");
 
@@ -54,6 +60,8 @@ export const createCompany = defineAct({
     if (!rawHandle) throw new Refused("Pick a handle.", "handle-taken");
     const handle = rawHandle.trim().toLowerCase();
     if (handleReserved(handle)) throw new Refused("That handle is reserved: it would read as Pantara's own. Try another.", "handle-taken");
+    // serialize handle reservation: two actors cannot claim the same address concurrently (SPEC §Account · 1).
+    await sql`select pg_advisory_xact_lock(hashtext(${handle}))`.execute(tx);
     const badHandle = await handleVerdict(tx, handle, null, actor.personId);
     if (badHandle) throw new Refused(badHandle, "handle-taken");
 
@@ -98,6 +106,7 @@ export const createCompany = defineAct({
     // Update person details if provided
     const personPatch: {
       name?: string;
+      handle?: string;
       country?: string;
       contract_law?: string;
       currency?: string;
@@ -106,6 +115,7 @@ export const createCompany = defineAct({
       cv_public?: boolean;
     } = {};
     if (input.kind === "individual" && name && name !== person.name) personPatch.name = name;
+    if (input.kind === "individual" && handle && handle !== person.handle) personPatch.handle = handle;
     if (input.country?.trim()) personPatch.country = input.country.trim();
     if (input.contractLaw?.trim()) personPatch.contract_law = input.contractLaw.trim();
     if (input.currency) personPatch.currency = input.currency;
@@ -126,16 +136,34 @@ export const createCompany = defineAct({
         .execute();
     }
 
-    // Save optional social links
+    // Save optional social links: private by default, kept attached to person when private (SPEC §A company record · 1)
     if (input.links) {
-      const linkEntries: { kind: "website" | "x" | "other"; url: string }[] = [];
-      if (input.links.website?.trim()) linkEntries.push({ kind: "website", url: input.links.website.trim() });
-      if (input.links.x?.trim()) linkEntries.push({ kind: "x", url: input.links.x.trim() });
-      if (input.links.other?.trim()) linkEntries.push({ kind: "other", url: input.links.other.trim() });
+      const linkEntries: { kind: "website" | "x" | "other"; url: string; public: boolean }[] = [];
+      if (input.links.website?.trim()) {
+        linkEntries.push({
+          kind: "website",
+          url: input.links.website.trim(),
+          public: input.kind === "company" || Boolean(input.links.websitePublic),
+        });
+      }
+      if (input.links.x?.trim()) {
+        linkEntries.push({
+          kind: "x",
+          url: input.links.x.trim(),
+          public: Boolean(input.links.xPublic),
+        });
+      }
+      if (input.links.other?.trim()) {
+        linkEntries.push({
+          kind: "other",
+          url: input.links.other.trim(),
+          public: Boolean(input.links.otherPublic),
+        });
+      }
       for (const l of linkEntries) {
         await tx.insertInto("social_links").values({
           id: uuidv7(),
-          company_id: companyId,
+          company_id: l.public ? companyId : null,
           person_id: actor.personId,
           kind: l.kind,
           url: l.url,

@@ -9,12 +9,19 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   await page.getByLabel("Subject").fill(`g-prefs-${stamp}`);
   await page.getByLabel("Email").fill(`prefs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Pref Person");
-  await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Prefs ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(`prefs-${stamp}`);
+  const personHandle = `u-prefs-${stamp}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=who");
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(`Prefs ${stamp}`);
+  await page.getByLabel("Company handle").fill(`prefs-${stamp}`);
+  await page.getByRole("button", { name: "Create company" }).click();
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -38,11 +45,19 @@ test("Your data says how the export works and what is in it, from the list the e
   await page.getByLabel("Email").fill(`export-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Export Person");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Export ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(`export-${stamp}`);
+  const personHandle2 = `u-export-${stamp}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle2);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=who");
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(`Export ${stamp}`);
+  await page.getByLabel("Company handle").fill(`export-${stamp}`);
+  await page.getByRole("button", { name: "Create company" }).click();
 
   await page.goto("/settings#data");
   const room = page.locator("#data");

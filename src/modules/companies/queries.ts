@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { db } from "@/core/db/client";
 import { handleVerdict, handleSuggestions } from "./names";
+import { directory } from "@/modules/public/queries";
 
 export async function membersOf(companyId: string) {
   return db().selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id")
@@ -99,30 +100,16 @@ export async function myJoinRequests(personId: string) {
     .execute();
 }
 
-export async function searchCompanies(q: string, limit = 10) {
-  if (!q.trim()) return [];
-  const term = `%${q.trim().toLowerCase()}%`;
-  return db()
-    .selectFrom("companies")
-    .select((eb) => [
-      "id",
-      "name",
-      "handle",
-      "trade",
-      "location",
-      eb
-        .selectFrom("memberships")
-        .select(eb.fn.count("id").as("count"))
-        .whereRef("company_id", "=", "companies.id")
-        .where("removed_at", "is", null)
-        .as("member_count"),
-    ])
-    .where("state", "in", ["active", "restricted"])
-    .where("kind", "=", "company")
-    .where((eb) => eb.or([
-      eb("name", "ilike", term),
-      eb("handle", "ilike", term),
-    ]))
-    .limit(limit)
-    .execute();
+// SPEC §Directory · 1: company search respects directory visibility via directory()
+export async function searchCompanies(q?: string, limit = 10) {
+  if (!q?.trim()) return [];
+  const list = await directory({ q: q.trim(), limit });
+  return list.map((c) => ({
+    id: c.id,
+    name: c.name,
+    handle: c.handle,
+    trade: c.trade,
+    location: c.location,
+    member_count: null,
+  }));
 }

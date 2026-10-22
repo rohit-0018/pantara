@@ -35,37 +35,41 @@ export function WhoStep() {
 
   return (
     <div className="grid gap-6 max-w-[620px]">
-      <div className="grid gap-3">
+      <fieldset className="grid gap-3 border-0 p-0 m-0">
+        <legend className="sr-only">Choose who you are on Pantara</legend>
         {CHOICES.map((c) => {
           const isSelected = selected === c.id;
           return (
-            <div
+            <label
               key={c.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => setSelected(c.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelected(c.id);
-                }
-              }}
-              className={`rounded-[18px] p-5 text-left transition-all cursor-pointer select-none bg-surface border ${
+              htmlFor={`who-choice-${c.id}`}
+              className={`flex items-start gap-3.5 rounded-[18px] p-5 text-left transition-all cursor-pointer select-none bg-surface border ${
                 isSelected
                   ? "border-ink ring-1 ring-ink shadow-sm"
                   : "border-line hover:border-ink-3"
               }`}
             >
-              <h3 className="font-display font-[700] text-[16.5px] leading-snug text-ink mb-1">
-                {c.title}
-              </h3>
-              <p className="text-[13.5px] text-ink-2 leading-relaxed">
-                {c.desc}
-              </p>
-            </div>
+              <input
+                type="radio"
+                id={`who-choice-${c.id}`}
+                name="whoChoice"
+                value={c.id}
+                checked={isSelected}
+                onChange={() => setSelected(c.id)}
+                className="mt-1 h-4 w-4 text-ink border-line focus:ring-ink"
+              />
+              <div>
+                <span className="block font-display font-[700] text-[16.5px] leading-snug text-ink mb-1">
+                  {c.title}
+                </span>
+                <span className="block text-[13.5px] text-ink-2 leading-relaxed">
+                  {c.desc}
+                </span>
+              </div>
+            </label>
           );
         })}
-      </div>
+      </fieldset>
 
       <div>
         <button
@@ -79,3 +83,4 @@ export function WhoStep() {
     </div>
   );
 }
+

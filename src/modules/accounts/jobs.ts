@@ -87,11 +87,28 @@ registerJob("accounts.delete", async (payload) => {
     const kyc = await t.selectFrom("files").select(["id", "storage_key"]).where("owner_person_id", "=", personId).where("kind", "=", "check_document").execute();
     if (kyc.length) await t.deleteFrom("files").where("id", "in", kyc.map((f) => f.id)).execute();
     sealedGone = kyc.map((f) => f.storage_key);
+    // SPEC §Account · 6: account deletion clears handle, country, contract law and join requests
+    await t.deleteFrom("join_requests").where("person_id", "=", personId).execute();
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
-    await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
+    await t.updateTable("persons").set({
+      email: tomb,
+      email_pending: null,
+      name: null,
+      handle: null,
+      country: null,
+      contract_law: null,
+      cv_file_id: null,
+      headline: null,
+      bio: null,
+      password_hash: "deleted",
+      totp_secret_enc: null,
+      totp_enabled_at: null,
+      state: "deleted",
+      deleted_at: new Date(),
+    }).where("id", "=", personId).execute();
     await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
       kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
-      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents"],
+      removed: ["email", "name", "handle", "country", "contract law", "join requests", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
   });

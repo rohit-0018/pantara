@@ -42,8 +42,11 @@ export const CreateCompanyInput = z.object({
   links: z
     .object({
       website: z.string().trim().url().max(500).optional().or(z.literal("")),
+      websitePublic: z.boolean().optional(),
       x: z.string().trim().url().max(500).optional().or(z.literal("")),
+      xPublic: z.boolean().optional(),
       other: z.string().trim().url().max(500).optional().or(z.literal("")),
+      otherPublic: z.boolean().optional(),
     })
     .optional(),
   cvFile: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)).optional(),

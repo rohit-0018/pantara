@@ -11,12 +11,19 @@ test("a new member answers three questions; the record and the social card are f
   await page.getByLabel("Subject").fill(`g-start-${stamp}`);
   await page.getByLabel("Email").fill(`start-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Sam Starter");
-  await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Starter ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(handle);
+  const personHandle = `u-${handle}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=who");
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(`Starter ${stamp}`);
+  await page.getByLabel("Company handle").fill(handle);
+  await page.getByRole("button", { name: "Create company" }).click();
 
   await page.goto("/");
   await page.getByRole("link", { name: "Start", exact: true }).click();

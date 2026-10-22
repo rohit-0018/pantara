@@ -23,7 +23,8 @@ export async function join(page: Page, m: Member) {
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
   await page.goto("/start?step=who");
-  await page.getByRole("link", { name: /Set up a company/i }).click();
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/start\?step=company/);
   await page.getByLabel("Company name").fill(m.company);
   await page.getByLabel("Company handle").fill(m.handle);

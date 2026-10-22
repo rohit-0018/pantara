@@ -23,12 +23,20 @@ test("join with Google: no password, the address confirmed at once, signed in", 
   await expect(page).toHaveURL(/\/join\?via=1/);
   await expect(page.getByText(`Joining with Google as ${ada.email}`)).toBeVisible();
   await expect(page.getByLabel("Password")).toHaveCount(0);
-  await expect(page.getByLabel("Your name")).toHaveValue(ada.name);
-  await page.getByLabel("Company name").fill(`Okafor Audits ${stamp}`);
-  await page.getByLabel("Handle").fill(ada.handle);
+  const personHandle = `u-${ada.handle}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=who");
+  await page.getByLabel(/A company, I'm setting it up/i).check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(`Okafor Audits ${stamp}`);
+  await page.getByLabel("Company handle").fill(ada.handle);
+  await page.getByRole("button", { name: "Create company" }).click();
+
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
   expect(await mailsTo(ada.email)).not.toContain("verify-code");
 });

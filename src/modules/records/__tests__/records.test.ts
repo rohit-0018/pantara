@@ -24,6 +24,7 @@ import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { decideDispute, recordRelease } from "@/modules/money/acts/settle";
 import { holdForJob } from "@/modules/money/queries";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
+import { createCompany } from "@/modules/companies/acts/create";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
@@ -372,8 +373,10 @@ describe("a new record", () => {
     const out = await joinPantara({ acceptTerms: true, email: `${handle}@example.test`, password: "a-long-enough-password-1", handle, personName: "Test Person", device: { ua: "test", ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`, country: null } }, { actor: null });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
     const { personId, sessionToken } = out.shows;
-    const co0 = await makeCompany(personId, { name: "New Record Co" });
-    const companyId = co0.id;
+    // SPEC §A company record · 2: create company with real companies.create act
+    const actActor = (await actorForToken(sessionToken))!;
+    const coRes = shows(await createCompany({ kind: "company", name: "New Record Co", handle: `co-${handle}` }, { actor: actActor }));
+    const companyId = coRes.companyId;
     expect((await db().selectFrom("companies").select("score").where("id", "=", companyId).executeTakeFirstOrThrow()).score).toBe(0);
     await verifyEmail({ code: (await lastCodeFor(personId, "verify"))! }, { actor: (await actorForToken(sessionToken))! });
     const co = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", companyId).executeTakeFirstOrThrow();

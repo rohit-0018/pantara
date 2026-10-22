@@ -12,8 +12,7 @@ test("a taken handle is said at once on Join, with free ones offered; picking on
   await page.getByLabel("Email").fill(`first-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("First Owner");
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Harbor ${stamp}`);
-  await page.getByRole("textbox", { name: "Handle" }).fill(taken);
+  await page.getByRole("textbox", { name: /username|handle/i }).fill(taken);
   await expect(page.getByText(`@${taken} is free.`)).toBeVisible();
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
@@ -22,7 +21,7 @@ test("a taken handle is said at once on Join, with free ones offered; picking on
   // somebody else, signed out, tries it
   const next = await (await browser.newContext()).newPage();
   await next.goto("/join");
-  const box = next.getByRole("textbox", { name: "Handle" }); // "Free handles" is a label too
+  const box = next.getByRole("textbox", { name: /username|handle/i }); // "Free handles" is a label too
   await box.fill(taken);
   await expect(next.getByText("That handle is taken. Try another.")).toBeVisible();
   await expect(box).toHaveAttribute("aria-invalid", "true");

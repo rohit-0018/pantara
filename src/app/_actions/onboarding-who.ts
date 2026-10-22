@@ -43,16 +43,16 @@ export async function createCompanyAction(_: Outcome | null, d: FormData): Promi
   const rawX = opt(d, "linkX");
   const rawOther = opt(d, "linkOther");
 
-  const linkWebsite = isWebsitePublic || kind === "company" ? rawWebsite : undefined;
-  const linkX = isXPublic ? rawX : undefined;
-  const linkOther = isOtherPublic ? rawOther : undefined;
-
+  // SPEC §A company record · links: private by default, kept attached to person when unticked
   const links =
-    linkWebsite || linkX || linkOther
+    rawWebsite || rawX || rawOther
       ? {
-          website: linkWebsite || undefined,
-          x: linkX || undefined,
-          other: linkOther || undefined,
+          website: rawWebsite || undefined,
+          websitePublic: isWebsitePublic || kind === "company",
+          x: rawX || undefined,
+          xPublic: isXPublic,
+          other: rawOther || undefined,
+          otherPublic: isOtherPublic,
         }
       : undefined;
 

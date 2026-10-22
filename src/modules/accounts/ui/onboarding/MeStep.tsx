@@ -153,7 +153,7 @@ export function MeStep({
               <Input name="linkWebsite" type="url" placeholder="https://example.com" />
             </Field>
             <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
-              <input type="checkbox" name="linkWebsitePublic" value="true" defaultChecked className="rounded border-line text-brand focus:ring-brand" />
+              <input type="checkbox" name="linkWebsitePublic" value="true" className="rounded border-line text-brand focus:ring-brand" />
               <span>Public on my record</span>
             </label>
           </div>
@@ -163,7 +163,7 @@ export function MeStep({
                 <Input name="linkX" type="url" placeholder="https://x.com/username" />
               </Field>
               <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
-                <input type="checkbox" name="linkXPublic" value="true" defaultChecked className="rounded border-line text-brand focus:ring-brand" />
+                <input type="checkbox" name="linkXPublic" value="true" className="rounded border-line text-brand focus:ring-brand" />
                 <span>Public on my record</span>
               </label>
             </div>
@@ -172,7 +172,7 @@ export function MeStep({
                 <Input name="linkOther" type="url" placeholder="https://github.com/username" />
               </Field>
               <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
-                <input type="checkbox" name="linkOtherPublic" value="true" defaultChecked className="rounded border-line text-brand focus:ring-brand" />
+                <input type="checkbox" name="linkOtherPublic" value="true" className="rounded border-line text-brand focus:ring-brand" />
                 <span>Public on my record</span>
               </label>
             </div>

@@ -362,5 +362,111 @@ describe("companies.create with full Stage 3 details", () => {
     const postMemberships = await db().selectFrom("memberships").selectAll().where("person_id", "=", joinData.personId).execute();
     expect(postMemberships).toHaveLength(1);
     expect(postMemberships[0]?.role).toBe("owner");
+
+    // 3. Resubmitting cannot create a second company
+    const dupRes = await createCompany({
+      kind: "individual",
+    }, { actor });
+    expect(dupRes.ok).toBe(false);
+    if (!dupRes.ok) {
+      expect(dupRes.code).toBe("company-exists");
+    }
+  });
+
+  it("handle changed on me updates persons.handle", async () => {
+    const p = await makePerson({ verified: true });
+    await db().updateTable("persons").set({ name: "Ada Test", handle: "old-handle-1" }).where("id", "=", p.id).execute();
+    const actor = await actorFor(p.id, null, null);
+    const newHandle = fresh();
+
+    const res = await createCompany({
+      kind: "individual",
+      handle: newHandle,
+    }, { actor });
+
+    expect(res.ok).toBe(true);
+    const updatedPerson = await db().selectFrom("persons").selectAll().where("id", "=", p.id).executeTakeFirstOrThrow();
+    expect(updatedPerson.handle).toBe(newHandle);
+  });
+
+  it("keeps private links attached to person when unticked (company_id is null)", async () => {
+    const p = await makePerson({ verified: true });
+    await db().updateTable("persons").set({ name: "Ada Links", handle: "ada-links" }).where("id", "=", p.id).execute();
+    const actor = await actorFor(p.id, null, null);
+
+    const res = await createCompany({
+      kind: "individual",
+      links: {
+        website: "https://my-private-site.dev",
+        websitePublic: false,
+        x: "https://x.com/public-handle",
+        xPublic: true,
+      },
+    }, { actor });
+
+    expect(res.ok).toBe(true);
+    const coId = shows(res).companyId;
+
+    const privateLink = await db().selectFrom("social_links").selectAll().where("person_id", "=", p.id).where("kind", "=", "website").executeTakeFirstOrThrow();
+    expect(privateLink.company_id).toBeNull();
+    expect(privateLink.url).toBe("https://my-private-site.dev");
+
+    const publicLink = await db().selectFrom("social_links").selectAll().where("person_id", "=", p.id).where("kind", "=", "x").executeTakeFirstOrThrow();
+    expect(publicLink.company_id).toBe(coId);
+  });
+
+  it("enforces join request cap of 5 and cooldown after decline", async () => {
+    const requester = await makePerson({ verified: true });
+    const actor = await actorFor(requester.id, null, null);
+
+    // Create 5 target companies and request to join them
+    const targetCos: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const owner = await makePerson({ verified: true });
+      const co = await makeCompany(owner.id);
+      targetCos.push(co.id);
+      const req = await requestJoin({ companyId: co.id }, { actor });
+      expect(req.ok).toBe(true);
+    }
+
+    // 6th request fails cap
+    const owner6 = await makePerson({ verified: true });
+    const co6 = await makeCompany(owner6.id);
+    const req6 = await requestJoin({ companyId: co6.id }, { actor });
+    expect(req6.ok).toBe(false);
+    if (!req6.ok) {
+      expect(req6.code).toBe("too-many-requests");
+    }
+
+    // Decline one request and test cooldown
+    const firstReq = await db().selectFrom("join_requests").selectAll().where("company_id", "=", targetCos[0]!).where("person_id", "=", requester.id).executeTakeFirstOrThrow();
+    const co1Owner = await db().selectFrom("memberships").selectAll().where("company_id", "=", targetCos[0]!).where("role", "=", "owner").executeTakeFirstOrThrow();
+    const ownerActor = await actorFor(co1Owner.person_id, targetCos[0]!, "owner");
+    const dec = await decideJoinRequest({ requestId: firstReq.id, decision: "decline" }, { actor: ownerActor });
+    expect(dec.ok).toBe(true);
+
+    // Now re-asking the same declined company triggers cooldown
+    const reReq = await requestJoin({ companyId: targetCos[0]! }, { actor });
+    expect(reReq.ok).toBe(false);
+    if (!reReq.ok) {
+      expect(reReq.code).toBe("too-soon");
+    }
+  });
+
+  it("company search respects directory visibility", async () => {
+    const { searchCompanies } = await import("../queries");
+    const owner = await makePerson({ verified: true });
+    const pubName = `Public ${fresh()}`;
+    const hideName = `Hidden ${fresh()}`;
+    const publicCo = await makeCompany(owner.id, { name: pubName });
+    await db().updateTable("companies").set({ in_directory: true, state: "active" }).where("id", "=", publicCo.id).execute();
+    const hiddenCo = await makeCompany(owner.id, { name: hideName });
+    await db().updateTable("companies").set({ in_directory: false, state: "active" }).where("id", "=", hiddenCo.id).execute();
+
+    const results = await searchCompanies(pubName);
+    expect(results.some((c) => c.id === publicCo.id)).toBe(true);
+
+    const hiddenResults = await searchCompanies(hideName);
+    expect(hiddenResults.some((c) => c.id === hiddenCo.id)).toBe(false);
   });
 });

@@ -118,10 +118,13 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             />
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4 text-[13.5px]">
-          {next && <Link href={`/start?step=${next}`} className="underline font-semibold">Skip this question</Link>}
-          <ActForm action={skipOnboardingAction} submit="Skip the rest for now" tone="line" className="[&>div]:mt-0"><span /></ActForm>
-        </div>
+        {/* SPEC §Account · stage 1/3: who/me/company/find is required before entering the platform */}
+        {!whoStep && (
+          <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4 text-[13.5px]">
+            {next && <Link href={`/start?step=${next}`} className="underline font-semibold">Skip this question</Link>}
+            <ActForm action={skipOnboardingAction} submit="Skip the rest for now" tone="line" className="[&>div]:mt-0"><span /></ActForm>
+          </div>
+        )}
       </PRoom>
     </div>
   );
