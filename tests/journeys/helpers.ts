@@ -12,9 +12,9 @@ export function member(prefix: string): Member {
 
 export async function join(page: Page, m: Member) {
   await page.goto("/join");
-  await page.getByLabel("Company name").fill(m.company);
   await page.getByLabel("Your name").fill(`${m.company} Person`);
-  await page.getByLabel("Handle").fill(m.handle);
+  const personHandle = `u-${m.handle}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByLabel("Email").fill(m.email);
   await page.getByLabel("Password").fill(m.password);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -22,7 +22,13 @@ export async function join(page: Page, m: Member) {
   await expect(page).toHaveURL(/\/verify/);
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/start?step=who");
+  await page.getByRole("link", { name: /Set up a company/i }).click();
+  await expect(page).toHaveURL(/\/start\?step=company/);
+  await page.getByLabel("Company name").fill(m.company);
+  await page.getByLabel("Company handle").fill(m.handle);
+  await page.getByRole("button", { name: "Create company" }).click();
+  await page.goto("/");
   await expect(page.getByText(`You are in ${m.company}`)).toBeVisible();
 }
 

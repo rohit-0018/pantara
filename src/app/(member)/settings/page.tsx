@@ -105,6 +105,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4">
           <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
           <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} /></Field>
+          <div className="grid md:grid-cols-3 gap-4">
+            <Field label="Username (@tag)"><Input name="handle" defaultValue={me.handle ?? ""} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" placeholder="e.g. ada-okafor" /></Field>
+            <Field label="Country"><Input name="country" defaultValue={me.country ?? ""} maxLength={120} placeholder="e.g. United Kingdom" /></Field>
+            <Field label="Contract law" hint="Jurisdiction for contracts"><Input name="contractLaw" defaultValue={me.contract_law ?? ""} maxLength={120} placeholder="e.g. English law" /></Field>
+          </div>
           <Field label="Personal profile" hint="Shown alongside the company record when you choose to attach it."><Textarea name="bio" defaultValue={me.bio ?? ""} maxLength={2000} /></Field>
         </ActForm>
         <Well label="Preferences">
@@ -222,6 +227,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
                 <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                <Field label="Registered jurisdiction"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={120} placeholder="e.g. United Kingdom" /></Field>
+                <Field label="Registration number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={120} placeholder="e.g. 12345678" /></Field>
+                <div className="md:col-span-2"><Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={500} placeholder="https://" /></Field></div>
                 <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
                 <label className="flex items-start gap-2 text-[13px] md:col-span-2"><input type="checkbox" className="mt-1" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search. Unticked, you are not listed or found by search, here or on search engines; your record still opens to anyone you give its address, showing only what Record allows.</label>
               </ActForm>

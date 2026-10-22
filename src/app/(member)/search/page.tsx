@@ -7,7 +7,7 @@ import { hitDetails } from "@/modules/search/find-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { mySocieties } from "@/modules/societies/queries";
 import { PLACE_GROUPS, filterPlaces } from "@/modules/search/ui/places";
-import { Places } from "@/modules/search/ui/Places";
+import { Places } from "@/modules/search/ui/PlacesView";
 import { Hits } from "@/modules/search/ui/Hits";
 import { Label, Chip } from "@/ui/proto";
 import { Icon } from "@/ui/icons";

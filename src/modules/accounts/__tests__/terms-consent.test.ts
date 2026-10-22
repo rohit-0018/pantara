@@ -8,7 +8,7 @@ import { join } from "../acts/join";
 const PW = "a-long-enough-password-1";
 let n = 0;
 const device = () => ({ ua: "Mozilla/5.0 (X11; Linux) Chrome/130", ip: `10.25.${Math.floor(n / 250)}.${(n++ % 250) + 1}`, country: "GB" });
-const who = () => { const h = `tc${uuidv7().slice(-6)}`; return { email: `${h}@example.test`, password: PW, handle: h, companyName: `Terms ${h}`, personName: "Tia Terms", device: device() }; };
+const who = () => { const h = `tc${uuidv7().slice(-6)}`; return { email: `${h}@example.test`, password: PW, handle: h, personName: "Tia Terms", device: device() }; };
 
 describe("accounts.join and the terms", () => {
   it("refuses to open an account unless the box is ticked", async () => {

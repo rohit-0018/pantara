@@ -20,6 +20,14 @@ describe("handleVerdict", () => {
     expect(await handleVerdict(db(), h, null)).toBe(HANDLE_TAKEN);
     expect(await handleVerdict(db(), h, co.id)).toBeNull(); // its own handle is no obstacle to itself
     expect(await handleVerdict(db(), `${h.slice(0, 2)}-${h.slice(2)}`, null)).toMatch(new RegExp(`@${h}`)); // a hyphen away: a look-alike
+
+    // a person having the handle also marks it taken
+    const personHandle = fresh();
+    const p2 = await makePerson();
+    await db().updateTable("persons").set({ handle: personHandle }).where("id", "=", p2.id).execute();
+    expect(await handleVerdict(db(), personHandle, null)).toBe(HANDLE_TAKEN);
+    expect(await handleVerdict(db(), personHandle, null, p2.id)).toBeNull(); // free to the person themselves
+    expect(await handleVerdict(db(), `${personHandle.slice(0, 2)}-${personHandle.slice(2)}`, null)).toMatch(new RegExp(`@${personHandle}`));
   });
 
   it("keeps a company's old handle for its redirect, and frees it to that company alone", async () => {

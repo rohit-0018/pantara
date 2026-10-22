@@ -14,8 +14,9 @@ export async function GET(req: Request) {
   const actor = await viewer();
   const gate = await within("handle.check", rateSubject(actor?.personId, await headers()));
   if (!gate.ok) return NextResponse.json({ ok: false, says: gate.says }, { status: 429 });
-  // signed in, the company's own handle and its own old ones count as free for it (a handle change)
-  const self = actor?.companyId ?? null;
-  const r = await handleCheck(h, self);
+  // signed in, the company's own handle and its own old ones count as free for it (a handle change), as does person's own handle
+  const selfCompany = actor?.companyId ?? null;
+  const selfPerson = actor?.personId ?? null;
+  const r = await handleCheck(h, selfCompany, selfPerson);
   return NextResponse.json(r.ok ? { ok: true, says: `@${h} is free.` } : { ok: false, says: r.why, try: r.try }, { headers: { "cache-control": "no-store" } });
 }

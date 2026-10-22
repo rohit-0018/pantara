@@ -12,12 +12,16 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
   await page.getByLabel("Subject").fill(kim.sub);
   await page.getByLabel("Email").fill(kim.email);
   await page.getByLabel("Name").fill(kim.name);
-  await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Osei Studio ${stamp}`);
-  await page.getByLabel("Handle").fill(kim.handle);
+  const personHandle = `u-${kim.handle}`.slice(0, 30);
+  await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+
+  await page.goto("/start?step=company");
+  await page.getByLabel("Company name").fill(`Osei Studio ${stamp}`);
+  await page.getByLabel("Company handle").fill(kim.handle);
+  await page.getByRole("button", { name: "Create company" }).click();
 
   await page.goto("/settings#cards");
   const room = page.locator("#cards");

@@ -19,10 +19,14 @@ export async function settingsAction(_: Outcome | null, d: FormData): Promise<Ou
   return updateSettings({ timezone: opt(d, "timezone"), currency: opt(d, "currency"), dateFormat: opt(d, "dateFormat"), contactRule: opt(d, "contactRule") });
 }
 export async function profileAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return updateProfile({ name: str(d, "name"), headline: str(d, "headline"), bio: str(d, "bio") });
+  return updateProfile({ name: str(d, "name"), headline: str(d, "headline"), bio: str(d, "bio"), country: str(d, "country"), contractLaw: str(d, "contractLaw"), handle: str(d, "handle") });
 }
 export async function companyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return updateCompany({ name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"), description: str(d, "description"), inDirectory: d.get("inDirectory") === "on" });
+  return updateCompany({
+    name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"),
+    description: str(d, "description"), inDirectory: d.get("inDirectory") === "on",
+    registeredIn: str(d, "registeredIn"), website: str(d, "website"), registrationNumber: str(d, "registrationNumber"),
+  });
 }
 export async function fieldsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setFields({ worked: d.getAll("worked").map(String), wanted: d.getAll("wanted").map(String) });

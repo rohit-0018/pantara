@@ -8,13 +8,17 @@ import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { stepsFor } from "@/modules/accounts/onboarding";
 import { socialCardOf } from "@/modules/accounts/queries";
-import { allFields, fieldsOf, companyById } from "@/modules/companies/queries";
+import { allFields, fieldsOf, companyById, myJoinRequests, searchCompanies } from "@/modules/companies/queries";
 import { onboardWorkAction, onboardLifeAction, onboardPlaceAction, skipOnboardingAction } from "@/app/_actions/onboarding";
+import { WhoStep } from "@/modules/accounts/ui/onboarding/WhoStep";
+import { MeStep } from "@/modules/accounts/ui/onboarding/MeStep";
+import { CompanyStep } from "@/modules/accounts/ui/onboarding/CompanyStep";
+import { FindStep } from "@/modules/accounts/ui/onboarding/FindStep";
 
 export const metadata = { title: "Get started" };
 
 /** The few questions after joining, one at a time (client call 2026-10-19, items 16 and 24). Each answer lands where it already lives. */
-export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
+export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/start");
@@ -24,8 +28,13 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const at = Math.max(0, steps.findIndex((s) => s.id === sp.step));
   const step = steps[at]!;
   const next = steps[at + 1]?.id ?? "";
-  const [card, catalogue, mine, company] = await Promise.all([
-    socialCardOf(actor.personId), allFields(), actor.companyId ? fieldsOf(actor.companyId) : null, actor.companyId ? companyById(actor.companyId) : null,
+  const [card, catalogue, mine, company, myReqs, searchResults] = await Promise.all([
+    socialCardOf(actor.personId),
+    allFields(),
+    actor.companyId ? fieldsOf(actor.companyId) : null,
+    actor.companyId ? companyById(actor.companyId) : null,
+    myJoinRequests(actor.personId),
+    sp.q ? searchCompanies(sp.q) : [],
   ]);
   const hidden = <input type="hidden" name="next" value={next} />;
   const submit = next ? "Next" : "Finish";
@@ -46,6 +55,10 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
       </PRoom>
 
       <PRoom className="grid gap-5">
+        {step.id === "who" && <WhoStep />}
+        {step.id === "me" && <MeStep personName={actor.personName} personHandle={actor.companyHandle} />}
+        {step.id === "company" && <CompanyStep />}
+        {step.id === "find" && <FindStep query={sp.q} results={searchResults} pendingRequests={myReqs} />}
         {step.id === "work" && (
           <ActForm action={onboardWorkAction} submit={submit} tone="dark" className="grid gap-5">
             {hidden}

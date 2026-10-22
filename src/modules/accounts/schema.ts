@@ -15,13 +15,11 @@ export const JoinInput = z.object({
   password: password.optional(),
   /** The provider's identity, sealed by core/login-flow: the account is that provider's, and the address is the one it vouched for. */
   via: z.string().max(8000).optional(),
-  // both left out when joining from a colleague's invitation (no company of one's own); the act asks for them otherwise
+  // Left out when joining from a colleague's invitation; the act asks for it otherwise.
   handle: handle.optional(),
-  companyName: shortText(120).min(1, "Say the name: the company's, or yours if you join as an individual.").optional(),
-  /** The person's own name when they join for a company: a licence they confirm, or work they sign, names them (walkthrough B3). */
+  /** A licence they confirm, or work they sign, names the person rather than a company. */
   personName: shortText(120).optional(),
   to: z.string().max(500).optional(),
-  kind: z.enum(["company", "individual"]).default("company"),
   termsVersionId: z.string().uuid().optional(),
   /** The box on Join, ticked: the person read and accepts the terms and the data policy (client call 2026-10-19, item 25). The act refuses
    *  without it, so no way into an account skips it; the version they were shown (termsVersionId) is the one recorded. */
@@ -52,6 +50,9 @@ export const ProfileInput = z.object({
   name: shortText(120).optional(),
   headline: shortText(160).optional(),
   bio: shortText(2000).optional(),
+  country: shortText(120).optional(),
+  contractLaw: shortText(120).optional(),
+  handle: handle.optional(),
 });
 export const SocialLinkInput = z.object({ kind: z.enum(["website", "linkedin", "x", "github", "other"]), url: z.string().trim().url().max(500), onCompany: z.boolean().default(true) });
 export const RemoveSocialLinkInput = z.object({ id: z.string().uuid() });

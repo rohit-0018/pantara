@@ -81,7 +81,7 @@ describe("accounts.join through a provider", () => {
     // @spec §Account and access · 1 (signed in immediately); design/07 §Sign-in with a provider
     const id = who();
     const h = handle();
-    const out = await join({ acceptTerms: true, email: "typed@example.test", via: sealIdentity(id), handle: h, companyName: `Co ${h}`, personName: "Ada Okafor", device: device(), to: "/market" }, { actor: null });
+    const out = await join({ acceptTerms: true, email: "typed@example.test", via: sealIdentity(id), handle: h, personName: "Ada Okafor", device: device(), to: "/market" }, { actor: null });
     expect(out).toMatchObject({ ok: true, href: "/market" });
     if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error("join failed");
     const p = await db().selectFrom("persons").select(["email", "password_hash", "verified_at"]).where("id", "=", out.shows.personId).executeTakeFirstOrThrow();
@@ -97,7 +97,7 @@ describe("accounts.join through a provider", () => {
   it("sends the code when the provider has not confirmed the address", async () => {
     const id = who({ provider: "microsoft", emailVerified: false });
     const h = handle();
-    const out = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, companyName: `Co ${h}`, personName: "Ada", device: device() }, { actor: null });
+    const out = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, personName: "Ada", device: device() }, { actor: null });
     expect(out).toMatchObject({ ok: true, href: "/verify" });
     if (!out.ok || !out.shows || !("personId" in out.shows)) throw new Error("join failed");
     expect(await lastCodeFor(out.shows.personId, "verify")).toMatch(/^\d{6}$/);
@@ -105,7 +105,7 @@ describe("accounts.join through a provider", () => {
   });
   it("refuses a hand-off that ran out or was typed, a provider account already linked, and a plain join with no password", async () => {
     const h = handle();
-    const base = { handle: h, companyName: `Co ${h}`, personName: "Ada", device: device() };
+    const base = { handle: h, personName: "Ada", device: device() };
     expect(await join({ acceptTerms: true, ...base, email: "x@example.test", via: "expired" }, { actor: null })).toMatchObject({ ok: false, code: "bad-ticket" });
     expect(await join({ acceptTerms: true, ...base, email: "x@example.test" }, { actor: null })).toMatchObject({ ok: false, code: "input" });
     const id = who();
@@ -125,7 +125,7 @@ describe("accounts.signInWithProvider", () => {
   it("signs a linked account in and notes when", async () => {
     const id = who();
     const h = handle();
-    await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, companyName: `Co ${h}`, personName: "Ada", device: device() }, { actor: null });
+    await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, personName: "Ada", device: device() }, { actor: null });
     // the address changed at the provider: the subject still names the account
     const out = await signInWithProvider({ identity: sealIdentity({ ...id, email: "changed@example.test" }), device: device(), to: "/work" }, { actor: null });
     expect(out).toMatchObject({ ok: true, href: "/work" });
@@ -187,7 +187,7 @@ describe("accounts.connectLogin / disconnectLogin", () => {
   it("disconnects, but never the last way into an account with no password", async () => {
     const id = who();
     const h = handle();
-    const j = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, companyName: `Co ${h}`, personName: "Ada", device: device() }, { actor: null });
+    const j = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, personName: "Ada", device: device() }, { actor: null });
     if (!j.ok || !j.shows || !("sessionToken" in j.shows)) throw new Error("join failed");
     const actor = (await actorForToken(j.shows.sessionToken))!;
     expect(await disconnectLogin({ provider: "google" }, { actor })).toMatchObject({ ok: false, code: "last-way-in" });
@@ -206,7 +206,7 @@ describe("an account with no password", () => {
   async function providerOnly() {
     const id = who();
     const h = handle();
-    const j = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, companyName: `Co ${h}`, personName: "Ada", device: device() }, { actor: null });
+    const j = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, personName: "Ada", device: device() }, { actor: null });
     if (!j.ok || !j.shows || !("sessionToken" in j.shows)) throw new Error("join failed");
     return { id, personId: j.shows.personId, actor: (await actorForToken(j.shows.sessionToken))! };
   }

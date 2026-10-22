@@ -18,6 +18,8 @@ import { respondInvitationAction, respondHandOnAction, decideHandOnAction, decid
 import { declineSocietyInviteAction } from "@/app/_actions/societies";
 import { stateWord } from "@/ui/labels";
 import { invitesInOutbox, ROLE_SAYS } from "@/modules/companies/invites";
+import { joinRequestsFor } from "@/modules/companies/queries";
+import { decideJoinRequestAction } from "@/app/_actions/onboarding-who";
 
 export const metadata = { title: "Requests" };
 
@@ -67,7 +69,13 @@ export default async function Requests() {
     <div className="grid gap-6 pt-2"><NeedsCompany actor={actor} place="Requests" /><section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">{colleagueInvites.map(colleagueInviteCard)}</section></div>
   ) : <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const [societyInvites, invitations, jobAsks, sent] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200), requestsSentBy(actor.companyId)]); // this page lists every hand-on and counter-offer the inbox counts
+  const [societyInvites, invitations, jobAsks, sent, joinReqs] = await Promise.all([
+    societyInvitesFor(actor.companyId),
+    jobInvitationsFor(actor.companyId),
+    waitingOn(actor.companyId, 200),
+    requestsSentBy(actor.companyId),
+    allowed(actor, "company.manage_members", null).ok ? joinRequestsFor(actor.companyId) : [],
+  ]); // this page lists every hand-on and counter-offer the inbox counts
   // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
   const handOns = jobAsks.flatMap((w) => (w.kind === "hand_on" ? [w] : [])); const counters = jobAsks.flatMap((w) => (w.kind === "counter_offer" ? [w] : []));
   const gates = await acceptGatesFor(actor, invitations); // one trust read for every invitation (25 F-14)
@@ -79,7 +87,7 @@ export default async function Requests() {
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const tint = (k: string) => ({ background: `var(--color-${TINT[k] ?? "open"}-room)`, color: `var(--color-${TINT[k] ?? "open"}-deep)` });
   const row = "flex gap-2 flex-wrap items-center [&_form>div]:mt-0";
-  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + colleagueInvites.length;
+  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + colleagueInvites.length + joinReqs.length;
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
@@ -90,6 +98,28 @@ export default async function Requests() {
       {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers, invitations, hand-ons and counter-offers arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
           {colleagueInvites.map(colleagueInviteCard)}
+          {joinReqs.map((jr) => (
+            <article key={jr.id} id={jr.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Request to join your company</span><time className="font-mono" dateTime={new Date(jr.created_at).toISOString()}>{fmtDateTime(jr.created_at, tz)}</time></div>
+              <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><b>{jr.person_name || jr.person_email}</b>{jr.person_handle ? ` (@${jr.person_handle})` : ""} asks to join {actor.companyName}.</p>
+              <div className={row}>
+                <ActForm action={decideJoinRequestAction} submit="Accept as Viewer" tone="dark" follow={false}>
+                  <input type="hidden" name="requestId" value={jr.id} />
+                  <input type="hidden" name="decision" value="accept" />
+                  <input type="hidden" name="role" value="viewer" />
+                </ActForm>
+                <ActForm action={decideJoinRequestAction} submit="Accept as Manager" tone="line" follow={false}>
+                  <input type="hidden" name="requestId" value={jr.id} />
+                  <input type="hidden" name="decision" value="accept" />
+                  <input type="hidden" name="role" value="manager" />
+                </ActForm>
+                <ActForm action={decideJoinRequestAction} submit="Decline" tone="quiet" follow={false}>
+                  <input type="hidden" name="requestId" value={jr.id} />
+                  <input type="hidden" name="decision" value="decline" />
+                </ActForm>
+              </div>
+            </article>
+          ))}
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (

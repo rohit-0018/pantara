@@ -19,8 +19,8 @@ export async function joinAction(_: Outcome | null, data: FormData): Promise<Out
   // joining through a provider: its sealed identity comes from the /join cookie, never from the form (core/login-flow)
   const via = str(data, "via") ? await readJoinVia() ?? "expired" : undefined;
   const out = await join({
-    email: str(data, "email"), password: via ? undefined : str(data, "password"), via, handle: str(data, "handle"), companyName: str(data, "companyName"), personName: str(data, "personName") || undefined,
-    kind: str(data, "kind") ?? "company", inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined, to: str(data, "to") || undefined,
+    email: str(data, "email"), password: via ? undefined : str(data, "password"), via, handle: str(data, "handle"), personName: str(data, "personName") || undefined,
+    inviteCode: str(data, "inviteCode") || undefined, memberInviteToken: str(data, "memberInviteToken") || undefined, to: str(data, "to") || undefined,
     consent: { analytics: data.get("analytics") === "on" }, device: await deviceFromRequest(),
     acceptTerms: data.get("acceptTerms") === "on", termsVersionId: str(data, "termsVersionId") || undefined,
   }, { actor: null });

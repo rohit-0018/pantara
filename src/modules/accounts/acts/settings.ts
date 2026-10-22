@@ -4,7 +4,7 @@ import { defineAct, did, forgetTermsCache } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { personNameProblem } from "@/modules/companies/names";
+import { personNameProblem, handleReserved, handleVerdict } from "@/modules/companies/names";
 import { SettingsInput, ProfileInput, SocialLinkInput, RemoveSocialLinkInput, AcceptTermsInput, ConsentInput } from "../schema";
 
 export const updateSettings = defineAct({
@@ -36,7 +36,24 @@ export const updateProfile = defineAct({
     may(actor, "person.self", null);
     const bad = input.name && input.name !== actor.personName ? personNameProblem(input.name, actor.operator) : null; // 25 I-1
     if (bad) throw new Refused(bad, "name");
-    await tx.updateTable("persons").set({ name: input.name ?? null, headline: input.headline ?? null, bio: input.bio ?? null }).where("id", "=", actor.personId).execute();
+
+    const patch: Record<string, string | null> = {};
+    if (input.name !== undefined) patch.name = input.name || null;
+    if (input.headline !== undefined) patch.headline = input.headline || null;
+    if (input.bio !== undefined) patch.bio = input.bio || null;
+    if (input.country !== undefined) patch.country = input.country || null;
+    if (input.contractLaw !== undefined) patch.contract_law = input.contractLaw || null;
+    if (input.handle !== undefined && input.handle) {
+      const h = input.handle.trim().toLowerCase();
+      if (handleReserved(h)) throw new Refused("That handle is reserved: it would read as Pantara's own. Try another.", "handle-taken");
+      const badH = await handleVerdict(tx, h, null, actor.personId);
+      if (badH) throw new Refused(badH, "handle-taken");
+      patch.handle = h;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      await tx.updateTable("persons").set(patch).where("id", "=", actor.personId).execute();
+    }
     await emit({ name: "profile.changed", subjectType: "person", subjectId: actor.personId });
     return did("Your profile is updated.", { href: "/settings#account" });
   },

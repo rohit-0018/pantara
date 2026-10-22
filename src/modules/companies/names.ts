@@ -25,24 +25,26 @@ export function handleReserved(h: string): boolean {
 
 /** Why this handle cannot be taken, or null: reserved, or one character's look away from another company's (live or redirecting). An
  *  exact match is left to the caller's own "taken" check. */
-export async function handleProblem(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string | null> {
+export async function handleProblem(tx: Reads, handle: string, selfCompanyId: string | null, selfPersonId: string | null = null): Promise<string | null> {
   if (handleReserved(handle)) return "That handle is reserved: it would read as Pantara's own. Try another.";
   const skel = handleSkeleton(handle);
   const live = await tx.selectFrom("companies").select("handle").where(handleSkeletonSql("handle"), "=", skel).where("handle", "<>", handle)
     .$if(!!selfCompanyId, (q) => q.where("id", "<>", selfCompanyId!)).limit(1).executeTakeFirst();
   const old = live ? null : await tx.selectFrom("handle_history").select("old_handle as handle").where(handleSkeletonSql("old_handle"), "=", skel).where("old_handle", "<>", handle)
     .$if(!!selfCompanyId, (q) => q.where("company_id", "<>", selfCompanyId!)).limit(1).executeTakeFirst();
-  const near = live ?? old;
-  return near ? `That handle is too close to @${near.handle}, another company's address, and could be mistaken for it. Try one of your own.` : null;
+  const person = live || old ? null : await tx.selectFrom("persons").select("handle").where(handleSkeletonSql("handle"), "=", skel).where("handle", "<>", handle)
+    .$if(!!selfPersonId, (q) => q.where("id", "<>", selfPersonId!)).limit(1).executeTakeFirst();
+  const near = live ?? old ?? person;
+  return near ? `That handle is too close to @${near.handle}, another address, and could be mistaken for it. Try one of your own.` : null;
 }
 
 export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
 export const HANDLE_TAKEN = "That handle is taken. Try another.";
 
-/** Why this company (or a new one, selfCompanyId null) cannot take this handle, or null: its shape, reserved, taken (live, kept for
- *  another company's redirect, or held back), or a look-alike. The one verdict for joining, changing a handle and the live check as
+/** Why this company or person (selfCompanyId / selfPersonId null) cannot take this handle, or null: its shape, reserved, taken (live, kept for
+ *  another company's redirect, held back, or person's handle), or a look-alike. The one verdict for joining, changing a handle and the live check as
  *  somebody types (client call 2026-10-19, item 23), so the three can never disagree. */
-export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string | null> {
+export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: string | null = null, selfPersonId: string | null = null): Promise<string | null> {
   if (!HANDLE_RE.test(handle)) return "A handle is 3–30 lowercase letters, digits or hyphens, starting and ending with a letter or digit.";
   if (handleReserved(handle)) return "That handle is reserved: it would read as Pantara's own. Try another.";
   const live = await tx.selectFrom("companies").select("id").where("handle", "=", handle).executeTakeFirst();
@@ -50,16 +52,18 @@ export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: st
   const history = await tx.selectFrom("handle_history").select("company_id").where("old_handle", "=", handle).executeTakeFirst();
   if (history && history.company_id !== selfCompanyId) return HANDLE_TAKEN; // still redirects to the company that left it
   if (await tx.selectFrom("reserved_handles").select("handle").where("handle", "=", handle).executeTakeFirst()) return HANDLE_TAKEN;
-  return handleProblem(tx, handle, selfCompanyId);
+  const person = await tx.selectFrom("persons").select("id").where("handle", "=", handle).executeTakeFirst();
+  if (person && person.id !== selfPersonId) return HANDLE_TAKEN;
+  return handleProblem(tx, handle, selfCompanyId, selfPersonId);
 }
 
 /** Up to three free handles near a taken one: the name with a number, then with "hq" and "co". Each is put to the same verdict. */
-export async function handleSuggestions(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string[]> {
+export async function handleSuggestions(tx: Reads, handle: string, selfCompanyId: string | null = null, selfPersonId: string | null = null): Promise<string[]> {
   const base = handle.replace(/-\d+$/, "").slice(0, 25).replace(/-+$/, "") || "my-company";
   const out: string[] = [];
   for (const c of [`${base}-2`, `${base}-hq`, `${base}-co`, `${base}-3`, `${base}-team`, `${base}-4`]) {
     if (out.length >= 3) break;
-    if (c !== handle && !(await handleVerdict(tx, c, selfCompanyId))) out.push(c);
+    if (c !== handle && !(await handleVerdict(tx, c, selfCompanyId, selfPersonId))) out.push(c);
   }
   return out;
 }

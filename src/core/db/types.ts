@@ -109,6 +109,8 @@ export interface Companies {
   photo_file_id: string | null;
   plan: Generated<string>;
   race_opt_in: Generated<boolean>;
+  registered_in: string | null;
+  registration_number: string | null;
   score: Generated<number>;
   score_audience: Generated<string>;
   score_components: Generated<Json>;
@@ -121,6 +123,7 @@ export interface Companies {
   updated_at: Generated<Timestamp>;
   vat_number: string | null;
   vat_rate: Numeric | null;
+  website: string | null;
 }
 
 export interface CompanyFields {
@@ -441,7 +444,7 @@ export interface InviteLinks {
 
 export interface InviteUses {
   at: Generated<Timestamp>;
-  company_id: string;
+  company_id: string | null;
   invite_link_id: string;
   person_id: string;
 }
@@ -592,6 +595,18 @@ export interface LedgerEntries {
   job_id: string | null;
   kind: string;
   ref: string;
+}
+
+export interface JoinRequests {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  person_id: string;
+  role: Generated<string>;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface Licences {
@@ -755,7 +770,9 @@ export interface Payouts {
 
 export interface Persons {
   bio: string | null;
+  contract_law: string | null;
   contact_rule: Generated<string>;
+  country: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   date_format: Generated<string>;
@@ -763,6 +780,7 @@ export interface Persons {
   demo: Generated<boolean>;
   email: string;
   email_pending: string | null;
+  handle: string | null;
   headline: string | null;
   id: string;
   is_operator: Generated<boolean>;
@@ -1295,6 +1313,7 @@ export interface DB {
   job_views: JobViews;
   jobs: Jobs;
   jobs_queue: JobsQueue;
+  join_requests: JoinRequests;
   ledger_balances: LedgerBalances;
   ledger_entries: LedgerEntries;
   licences: Licences;

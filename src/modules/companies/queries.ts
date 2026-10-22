@@ -51,9 +51,62 @@ export async function companyIdFromHandleOrId(v: string | undefined): Promise<st
   return (await companyByHandle(t))?.company.id ?? null;
 }
 
-/** The live "is this handle free?" (client call 2026-10-19, item 23): the verdict Join and a handle change give, and free ones near it. */
-export async function handleCheck(handle: string, selfCompanyId: string | null): Promise<{ ok: true } | { ok: false; why: string; try: string[] }> {
-  const why = await handleVerdict(db(), handle, selfCompanyId);
+export async function handleCheck(handle: string, selfCompanyId: string | null = null, selfPersonId: string | null = null): Promise<{ ok: true } | { ok: false; why: string; try: string[] }> {
+  const why = await handleVerdict(db(), handle, selfCompanyId, selfPersonId);
   if (!why) return { ok: true };
-  return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId) : [] };
+  return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId, selfPersonId) : [] };
+}
+
+export async function joinRequestsFor(companyId: string) {
+  return db()
+    .selectFrom("join_requests as jr")
+    .innerJoin("persons as p", "p.id", "jr.person_id")
+    .select([
+      "jr.id",
+      "jr.person_id",
+      "jr.company_id",
+      "jr.role",
+      "jr.state",
+      "jr.created_at",
+      "p.name as person_name",
+      "p.handle as person_handle",
+      "p.email as person_email",
+    ])
+    .where("jr.company_id", "=", companyId)
+    .where("jr.state", "=", "pending")
+    .orderBy("jr.created_at", "desc")
+    .execute();
+}
+
+export async function myJoinRequests(personId: string) {
+  return db()
+    .selectFrom("join_requests as jr")
+    .innerJoin("companies as c", "c.id", "jr.company_id")
+    .select([
+      "jr.id",
+      "jr.company_id",
+      "jr.role",
+      "jr.state",
+      "jr.created_at",
+      "c.name as company_name",
+      "c.handle as company_handle",
+    ])
+    .where("jr.person_id", "=", personId)
+    .orderBy("jr.created_at", "desc")
+    .execute();
+}
+
+export async function searchCompanies(q: string, limit = 10) {
+  if (!q.trim()) return [];
+  const term = `%${q.trim().toLowerCase()}%`;
+  return db()
+    .selectFrom("companies")
+    .select(["id", "name", "handle", "trade", "location"])
+    .where("state", "in", ["active", "restricted"])
+    .where((eb) => eb.or([
+      eb("name", "ilike", term),
+      eb("handle", "ilike", term),
+    ]))
+    .limit(limit)
+    .execute();
 }

@@ -1,0 +1,198 @@
+// companies.requestJoin / decideJoinRequest / withdrawJoinRequest — join requests workflow
+import { defineAct, did } from "@/core/act";
+import { Refused } from "@/core/errors";
+import { may } from "@/core/authz";
+import { uuidv7 } from "@/core/ids";
+import { RequestJoinInput, DecideJoinRequestInput, WithdrawJoinRequestInput } from "../schema";
+
+export const requestJoin = defineAct({
+  name: "companies.requestJoin",
+  input: RequestJoinInput,
+  requires: "session",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+
+    const company = await tx
+      .selectFrom("companies")
+      .select(["id", "name", "state"])
+      .where("id", "=", input.companyId)
+      .executeTakeFirst();
+    if (!company) throw new Refused("That company does not exist.", "not-found");
+    if (company.state === "suspended" || company.state === "removed") {
+      throw new Refused("That company is not accepting members.", "company-inactive");
+    }
+
+    const existingMember = await tx
+      .selectFrom("memberships")
+      .select("id")
+      .where("company_id", "=", input.companyId)
+      .where("person_id", "=", actor.personId)
+      .where("removed_at", "is", null)
+      .executeTakeFirst();
+    if (existingMember) throw new Refused(`You are already on ${company.name}.`, "already-member");
+
+    const pending = await tx
+      .selectFrom("join_requests")
+      .select("id")
+      .where("company_id", "=", input.companyId)
+      .where("person_id", "=", actor.personId)
+      .where("state", "=", "pending")
+      .executeTakeFirst();
+    if (pending) throw new Refused(`You already asked to join ${company.name}. Waiting for their response.`, "already-requested");
+
+    const requestId = uuidv7();
+    await tx
+      .insertInto("join_requests")
+      .values({
+        id: requestId,
+        person_id: actor.personId,
+        company_id: input.companyId,
+        role: "viewer",
+        state: "pending",
+      })
+      .onConflict((oc) =>
+        oc.columns(["person_id", "company_id"]).doUpdateSet({
+          state: "pending",
+          role: "viewer",
+          decided_at: null,
+          decided_by: null,
+          updated_at: new Date(),
+        }),
+      )
+      .execute();
+
+    await emit({
+      name: "join_request.created",
+      subjectType: "company",
+      subjectId: input.companyId,
+      data: { personId: actor.personId, requestId },
+    });
+
+    return did<{ requestId: string }>(`Request sent to ${company.name}.`, { href: "/start", shows: { requestId } });
+  },
+});
+
+export const decideJoinRequest = defineAct({
+  name: "companies.decideJoinRequest",
+  input: DecideJoinRequestInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.manage_members", null);
+
+    const req = await tx
+      .selectFrom("join_requests")
+      .selectAll()
+      .where("id", "=", input.requestId)
+      .where("company_id", "=", actor.companyId!)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!req || req.state !== "pending") {
+      throw new Refused("That request is no longer waiting for a decision.", "bad-request");
+    }
+
+    const now = new Date();
+    if (input.decision === "accept") {
+      await tx
+        .updateTable("join_requests")
+        .set({
+          state: "accepted",
+          role: input.role,
+          decided_by: actor.personId,
+          decided_at: now,
+          updated_at: now,
+        })
+        .where("id", "=", req.id)
+        .execute();
+
+      // Ensure membership is created or restored
+      const existing = await tx
+        .selectFrom("memberships")
+        .select("id")
+        .where("company_id", "=", req.company_id)
+        .where("person_id", "=", req.person_id)
+        .executeTakeFirst();
+
+      if (existing) {
+        await tx
+          .updateTable("memberships")
+          .set({ role: input.role, removed_at: null })
+          .where("id", "=", existing.id)
+          .execute();
+      } else {
+        await tx
+          .insertInto("memberships")
+          .values({
+            id: uuidv7(),
+            person_id: req.person_id,
+            company_id: req.company_id,
+            role: input.role,
+            created_by: actor.personId,
+          })
+          .execute();
+      }
+
+      await emit({
+        name: "join_request.accepted",
+        subjectType: "company",
+        subjectId: req.company_id,
+        data: { personId: req.person_id, role: input.role },
+      });
+      await emit({
+        name: "member.joined",
+        subjectType: "company",
+        subjectId: req.company_id,
+        data: { personId: req.person_id, role: input.role },
+      });
+
+      return did(`Accepted as ${input.role}.`, { href: "/inbox/requests" });
+    }
+
+    await tx
+      .updateTable("join_requests")
+      .set({
+        state: "declined",
+        decided_by: actor.personId,
+        decided_at: now,
+        updated_at: now,
+      })
+      .where("id", "=", req.id)
+      .execute();
+
+    await emit({
+      name: "join_request.declined",
+      subjectType: "company",
+      subjectId: req.company_id,
+      data: { personId: req.person_id },
+    });
+
+    return did("Request declined.", { href: "/inbox/requests" });
+  },
+});
+
+export const withdrawJoinRequest = defineAct({
+  name: "companies.withdrawJoinRequest",
+  input: WithdrawJoinRequestInput,
+  requires: "session",
+  async run({ input, actor, tx }) {
+    may(actor, "person.self", null);
+
+    const req = await tx
+      .selectFrom("join_requests")
+      .selectAll()
+      .where("id", "=", input.requestId)
+      .where("person_id", "=", actor.personId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!req || req.state !== "pending") {
+      throw new Refused("That request is not pending.", "bad-request");
+    }
+
+    await tx
+      .updateTable("join_requests")
+      .set({ state: "withdrawn", updated_at: new Date() })
+      .where("id", "=", req.id)
+      .execute();
+
+    return did("Request withdrawn.", { href: "/start?step=find" });
+  },
+});

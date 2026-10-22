@@ -22,7 +22,7 @@ export function sessionPage<T extends { current: boolean; last_seen_at: Date | s
 }
 
 export async function settingsFor(personId: string) {
-  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at", "password_hash"])
+  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "handle", "headline", "bio", "country", "contract_law", "timezone", "currency", "date_format", "contact_rule", "totp_enabled_at", "state", "verified_at", "password_hash"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
   const has_password = hasPassword(password_hash); // the hash itself never leaves this function
   const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();
