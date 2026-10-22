@@ -60,7 +60,7 @@ async function lastSplit(companyId: string) {
   return (await holdsOf(companyId, 1, (q) => q.where("h.state", "in", ["released", "split"]).where("h.payee_minor", "is not", null).where("h.fee_minor", "is not", null)))[0] ?? null;
 }
 
-async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
+export async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
   if (jobIds.length === 0) return {};
   const rows = await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
     .select(["j.id as job_id", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
