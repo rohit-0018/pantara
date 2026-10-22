@@ -18,6 +18,7 @@ export const UpdateCompanyInput = z.object({
   registeredIn: shortText(80).optional(),
   website: shortText(300).optional(),
   registrationNumber: shortText(60).optional(),
+  registrationPending: z.boolean().optional(),
   inDirectory: z.boolean().optional(),
 });
 export const SetFieldsInput = z.object({ worked: z.array(z.string().max(8)).max(12), wanted: z.array(z.string().max(8)).max(12) });
@@ -32,6 +33,7 @@ export const CreateCompanyInput = z.object({
   registeredIn: shortText(80).optional(),
   website: shortText(300).optional(),
   registrationNumber: shortText(60).optional(),
+  registrationPending: z.boolean().optional(),
   size: z.enum(COMPANY_SIZES).optional(),
 });
 export const RequestToJoinInput = z.object({

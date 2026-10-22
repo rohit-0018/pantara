@@ -55,7 +55,7 @@ export async function onboardCompanyAction(_: Outcome | null, d: FormData): Prom
   const unregistered = d.get("notRegistered") === "on";
   return onward(await createCompany({
     kind: "company", name: opt(d, "name"), handle: opt(d, "handle"), registeredIn: opt(d, "registeredIn"), website: opt(d, "website"),
-    registrationNumber: unregistered ? undefined : opt(d, "registrationNumber"), size: opt(d, "size") as "1" | undefined,
+    registrationNumber: unregistered ? undefined : opt(d, "registrationNumber"), registrationPending: unregistered, size: opt(d, "size") as "1" | undefined,
   }));
 }
 

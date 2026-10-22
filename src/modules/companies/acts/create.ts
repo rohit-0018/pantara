@@ -30,7 +30,7 @@ export const createCompany = defineAct({
     const companyId = uuidv7();
     await tx.insertInto("companies").values({
       id: companyId, handle, name, kind: input.kind, size: solo ? "1" : input.size ?? null,
-      registered_in: input.registeredIn || null, website: input.website || null, registration_number: input.registrationNumber || null,
+      registered_in: input.registeredIn || null, website: input.website || null, registration_number: input.registrationPending ? null : input.registrationNumber || null, registration_pending: !!input.registrationPending,
     }).execute();
     await tx.insertInto("memberships").values({ id: uuidv7(), person_id: actor.personId, company_id: companyId, role: "owner", created_by: actor.personId }).execute();
     await tx.updateTable("sessions").set({ company_id: companyId, moved_from_company_id: null }).where("id", "=", actor.sessionId).execute();

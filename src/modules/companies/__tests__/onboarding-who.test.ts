@@ -46,6 +46,12 @@ describe("companies.create", () => {
     expect(await db().selectFrom("companies").select(["registered_in", "website", "registration_number", "size", "kind"]).where("handle", "=", h).executeTakeFirstOrThrow())
       .toEqual({ registered_in: "England and Wales", website: "https://fresh.example", registration_number: "12345678", size: "2-10", kind: "company" });
   });
+
+  it("a company number not confirmed yet is kept as that, not as a blank", async () => {
+    const p = await tagged(); const h = fresh();
+    expect((await createCompany({ kind: "company", name: `Pending ${h}`, handle: h, registrationNumber: "999", registrationPending: true }, { actor: p.actor })).ok).toBe(true);
+    expect(await db().selectFrom("companies").select(["registration_number", "registration_pending"]).where("handle", "=", h).executeTakeFirstOrThrow()).toEqual({ registration_number: null, registration_pending: true });
+  });
 });
 
 describe("join requests", () => {

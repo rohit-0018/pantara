@@ -22,7 +22,7 @@ export async function profileAction(_: Outcome | null, d: FormData): Promise<Out
   return updateProfile({ name: str(d, "name"), headline: str(d, "headline"), bio: str(d, "bio") });
 }
 export async function companyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return updateCompany({ name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"), description: str(d, "description"), ...(d.has("website") ? { registeredIn: str(d, "registeredIn"), website: str(d, "website"), registrationNumber: str(d, "registrationNumber") } : {}), inDirectory: d.get("inDirectory") === "on" });
+  return updateCompany({ name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"), description: str(d, "description"), ...(d.has("website") ? { registeredIn: str(d, "registeredIn"), website: str(d, "website"), registrationNumber: str(d, "registrationNumber"), registrationPending: d.get("registrationPending") === "on" } : {}), inDirectory: d.get("inDirectory") === "on" });
 }
 export async function fieldsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setFields({ worked: d.getAll("worked").map(String), wanted: d.getAll("wanted").map(String) });

@@ -6,6 +6,7 @@ alter table persons add column if not exists contract_law text null check (contr
 alter table companies add column if not exists registered_in text null check (char_length(registered_in) <= 80);
 alter table companies add column if not exists website text null check (char_length(website) <= 300);
 alter table companies add column if not exists registration_number text null check (char_length(registration_number) <= 60);
+alter table companies add column if not exists registration_pending boolean not null default false; -- "Company number: not confirmed yet" (Kirill 2026-10-21, stage 3)
 -- a person asking to join a company on Pantara, or naming one not found yet (company_id null, typed_* kept so it can be linked later)
 create table join_requests (
   id uuid primary key,

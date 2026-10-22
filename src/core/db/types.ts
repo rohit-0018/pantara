@@ -111,6 +111,7 @@ export interface Companies {
   race_opt_in: Generated<boolean>;
   registered_in: string | null;
   registration_number: string | null;
+  registration_pending: Generated<boolean>;
   score: Generated<number>;
   score_audience: Generated<string>;
   score_components: Generated<Json>;
