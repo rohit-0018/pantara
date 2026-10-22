@@ -60,6 +60,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const shown = page.rows.length;
   // a thin typical price is said once, here, not on every card (design/21 rule 2)
   const thin = [...typical.values()].filter((t) => !t || t.thin).length; const priced = typical.size - thin;
+  // a lens alone that finds nothing says what the lens is, not "every filter you set" (only one is set)
+  const alone = Object.entries(sp).filter(([k, v]) => v && k !== "cursor").map(([k]) => k);
+  const lensEmpty = alone.length === 1 && alone[0] === "recut" ? { title: "Nothing re-cut right now", what: "A job is re-cut when nobody took it and its poster posted it again. None of those is open now." }
+    : alone.length === 1 && alone[0] === "fits" ? { title: "Nothing open in your fields", what: "Nothing open is in a field your company has worked in. Add fields in Settings, or look at every open job." }
+    : null;
   const saveable = !!actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || (sp.state && sp.state !== "open"));
 
   return (
@@ -94,9 +99,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           <p className="text-[12.5px] text-ink-3 px-2">{priced === 0 ? "No field here has enough settled jobs for a typical price yet." : "A card with no typical price is in a field with too few settled jobs to say."}</p>
         )}
         {shown === 0 ? (
-          <EmptyState title={filtered ? "Nothing matches" : "No open jobs"}
-            what={filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
-            next={filtered ? { label: "Clear the filters", href: "/market", scroll: false } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
+          <EmptyState title={lensEmpty?.title ?? (filtered ? "Nothing matches" : "No open jobs")}
+            what={lensEmpty?.what ?? (filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one.")}
+            next={filtered ? { label: lensEmpty ? "See every open job" : "Clear the filters", href: "/market", scroll: false } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
         ) : (
           <MarketWall rows={page.rows} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} />
         )}

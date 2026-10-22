@@ -284,7 +284,8 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
   const who = by && (byHref ? <Link href={byHref} className="hover:underline truncate min-w-0 font-semibold" style={{ color: "var(--color-ink-2)" }}>{by}</Link> : <span className="truncate min-w-0">{by}</span>);
   return (
     // one card, three volumes: the price is the figure, the title is the claim, everything else is small (design/21 rule 4)
-    <article className={clsx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", wide && "md:col-span-2", state === "paid" && "bg-sunk", className)} style={{ boxShadow: `inset 5px 0 0 ${field.hue.solid}` }}>
+    // a column, the clock and the buttons at its foot: cards side by side in a row end level, whatever their titles run to
+    <article className={clsx("relative rounded-[20px] bg-surface p-5 flex flex-col gap-3 h-full min-w-0", wide && "md:col-span-2", state === "paid" && "bg-sunk", className)} style={{ boxShadow: `inset 5px 0 0 ${field.hue.solid}` }}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={field.id} hue={field.hue} size={22} />
@@ -300,9 +301,11 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
       {children}
       {move && <p className="rounded-[12px] px-3 py-2 text-[12.5px] font-semibold" style={{ background: h.room, color: h.deep }}>Your move: {move}</p>}
       {!move && waiting && <p className="rounded-[12px] px-3 py-2 text-[12.5px] bg-sunk text-ink-2">Waiting for {waiting}</p>}
+      <div className="mt-auto grid gap-3 min-w-0">
       {deadline && <div className="grid gap-1.5"><Deplete from={from} to={deadline} hue={h.solid} /><div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><TimeLeft to={deadline} fallback={note ? String(note) : "due"} />{who}</div></div>}
       {!deadline && (note || by) && <div className="flex justify-between gap-3 text-[12px]" style={{ color: "var(--color-ink-3)" }}><span>{note}</span>{who}</div>}
       {action && <div className="flex gap-2 flex-wrap items-start pt-1 empty:hidden">{action}</div>}
+      </div>
     </article>
   );
 }

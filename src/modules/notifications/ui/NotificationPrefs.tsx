@@ -1,29 +1,45 @@
-// Per-category preference rows (SPEC §Notifications · 4, 5; security cannot be turned off).
-import { Room, Meta, Select } from "@/ui/prim";
-import { ActForm } from "@/ui/ActForm";
-import { prefAction } from "@/app/_actions/notifications";
+// Per-category preference rows (SPEC §Notifications · 4, 5; security cannot be turned off), as one matrix since the Settings revamp
+// (2026-10-22): a kind per row, in the product as a switch and email as a three-way choice, each row saved the moment it changes, and a
+// first row that sets every kind at once.
+import { PRoom, H } from "@/ui/proto";
+import { InstantForm } from "@/ui/InstantForm";
+import { Switch, Choice } from "@/ui/Switch";
+import { Icon } from "@/ui/icons";
+import { prefAction, prefAllAction } from "@/app/_actions/notifications";
 import { prefsOf } from "../queries";
 import { CATEGORY_LABEL } from "../schema";
 
+const EMAIL = [{ value: "each", label: "Each time" }, { value: "digest", label: "Hourly digest" }, { value: "off", label: "Off" }];
+const grid = "grid gap-x-4 gap-y-2 items-center md:grid-cols-[minmax(0,1fr)_96px_284px_88px]";
+
 export async function NotificationPrefs({ personId }: { personId: string }) {
   const prefs = await prefsOf(personId);
+  const kinds = prefs.filter((p) => p.category !== "security");
+  const same = new Set(kinds.map((p) => `${p.product}|${p.email}`)).size === 1 ? kinds[0] : undefined;
   return (
-    <Room id="notifications" as="section">
-      <Meta>Notifications</Meta>
-      <p className="text-[13.5px] text-ink-2 mt-2">Per category: in the product, and by email as each one happens, as an hourly digest, or not at all. Security notices always reach you, by email as each one happens.</p>
-      <div className="grid gap-2 mt-4">
-        {prefs.map((p) => (
-          <ActForm key={p.category} action={prefAction} submit="Save" keep tone="line" follow={false} className="grid md:grid-cols-[1fr_auto_160px_auto] gap-3 items-center rounded-[12px] bg-sunk px-3 py-2 text-[13px]">
+    <PRoom id="notifications" className="grid gap-5 scroll-mt-20">
+      <H sub="Each kind of notice, in Pantara and by email: as each one happens, as an hourly digest, or not at all. A change saves the moment you make it.">Notifications</H>
+      <div className="grid rounded-[24px] border border-line overflow-hidden">
+        <InstantForm action={prefAllAction} className={`${grid} bg-sunk px-5 py-3.5`}>
+          <b className="text-[14px]">Every kind at once</b>
+          <Switch name="product" label="In Pantara, every kind" defaultChecked={same?.product ?? true} key={`all-p-${same?.product}`} />
+          <Choice label="Email, every kind" name="email" value={same?.email ?? ""} options={EMAIL} key={`all-e-${same?.email}`} />
+        </InstantForm>
+        <div aria-hidden className={`${grid} hidden md:grid px-5 pt-3 pb-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3`}><span>Kind</span><span>In Pantara</span><span>Email</span><span /></div>
+        {kinds.map((p) => (
+          <InstantForm key={p.category} action={prefAction} className={`${grid} px-5 py-3 border-t border-line-2 first-of-type:border-0`}>
             <input type="hidden" name="category" value={p.category} />
-            <span>{CATEGORY_LABEL[p.category]}</span>
-            <label className="flex items-center gap-2"><input type="checkbox" name="product" defaultChecked={p.product} disabled={p.category === "security"} />{p.category === "security" && <input type="hidden" name="product" value="on" />} in product</label>
-            {p.category === "security"
-              // security notices are mailed as each happens, always (core/notify ALWAYS_EMAIL): a digest choice here would be ignored
-              ? <><input type="hidden" name="email" value="each" /><span className="text-ink-2">emailed each time, always</span></>
-              : <Select name="email" aria-label={`Email for ${CATEGORY_LABEL[p.category]}`} defaultValue={p.email} className="py-1.5"><option value="each">email each</option><option value="digest">hourly digest</option><option value="off">no email</option></Select>}
-          </ActForm>
+            <span className="text-[14px]">{CATEGORY_LABEL[p.category]}</span>
+            <Switch name="product" label={`${CATEGORY_LABEL[p.category]} in Pantara`} defaultChecked={p.product} />
+            <Choice label={`Email for ${CATEGORY_LABEL[p.category]}`} name="email" value={p.email} options={EMAIL} />
+          </InstantForm>
         ))}
+        {/* security notices are mailed as each happens, always (core/notify ALWAYS_EMAIL): nothing here to change */}
+        <div className={`${grid} px-5 py-3.5 bg-sunk text-[13.5px] text-ink-2`}>
+          <span className="flex items-center gap-2.5 text-ink"><Icon name="lock" size={16} />{CATEGORY_LABEL.security}</span>
+          <span>Always</span><span>Each time, always</span><span />
+        </div>
       </div>
-    </Room>
+    </PRoom>
   );
 }

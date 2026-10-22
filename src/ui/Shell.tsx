@@ -39,7 +39,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   if (!actor) {
     return (
       <div className="min-h-full">
-        <header className="flex items-center justify-between px-5 h-14">
+        <header className="flex items-center justify-between px-5 h-14 mx-auto w-full max-w-[1440px]">
           <Link href="/welcome" className="flex items-center gap-2.5 text-[15px] font-bold tracking-[-0.02em] text-ink"><Mark size={26} />Pantara</Link>
           <nav className="flex items-center gap-3 sm:gap-4 text-[13px] whitespace-nowrap">
             <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
@@ -49,7 +49,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <Link href="/join" className="inline-flex items-center h-10 rounded-full bg-ink text-paper px-5 font-semibold">Join</Link>
           </nav>
         </header>
-        <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><LastSaid />{children}</main>
+        <main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none mx-auto w-full max-w-[1440px]">{/* one width on a big screen, as a member's pages have: every band of the front door lines up with the hero */}<LastSaid />{children}</main>
       </div>
     );
   }

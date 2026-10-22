@@ -38,8 +38,7 @@ export function TwoFactor({ enabled, codesLeft = 0 }: { enabled: boolean; /** un
   if (!setup) {
     return (
       <div>
-        <Meta>Second factor · off</Meta>
-        <Button type="button" tone="quiet" size="sm" className="mt-2" onClick={async () => { const o: Outcome = await enable2faAction(); if (o.ok && o.shows) setSetup(o.shows as { qr: string; secret: string }); }}>Turn on a second factor</Button>
+        <Button type="button" tone="brand" onClick={async () => { const o: Outcome = await enable2faAction(); if (o.ok && o.shows) setSetup(o.shows as { qr: string; secret: string }); }}>Turn on a second factor</Button>
       </div>
     );
   }

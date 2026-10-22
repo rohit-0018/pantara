@@ -62,8 +62,9 @@ export function MarketWall({ rows, solids, typical, actor, tz, facts }: { rows: 
   const cards = rows.slice(0, CARDS); const brief = rows.slice(CARDS);
   return (
     <div className="grid gap-8">
-      <div className="columns-1 md:columns-2 xl:columns-3 2xl:columns-4 gap-4">
-        {cards.map((j) => <div key={j.id} className="break-inside-avoid mb-4"><MarketCard j={j} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} /></div>)}
+      {/* a grid, not columns: the cards of a row stand the same height, so their buttons sit on one line */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {cards.map((j) => <div key={j.id} className="grid min-w-0"><MarketCard j={j} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} /></div>)}
       </div>
       {brief.length > 0 && (
         <section className="grid gap-2" aria-label="In brief">

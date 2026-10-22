@@ -10,7 +10,7 @@ import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "./FormCompany";
 
 /** A v4 id for the form's op; crypto.randomUUID is missing outside a secure context (a LAN address over http). */
-function newOp(): string {
+export function newOp(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6]! & 0x0f) | 0x40; b[8] = (b[8]! & 0x3f) | 0x80;
   const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");

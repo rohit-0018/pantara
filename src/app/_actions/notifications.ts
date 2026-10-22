@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { read, readAll, setPref } from "@/modules/notifications/acts/read";
+import { read, readAll, setPref, setPrefAll } from "@/modules/notifications/acts/read";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -10,4 +10,7 @@ export async function readAction(_: Outcome | null, d: FormData): Promise<Outcom
 export async function readAllAction(_: Outcome | null, __: FormData): Promise<Outcome> { opFrom(__); return readAll({}); }
 export async function prefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setPref({ category: str(d, "category"), product: d.get("product") === "on", email: str(d, "email") });
+}
+export async function prefAllAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return setPrefAll({ product: d.get("product") === "on", email: str(d, "email") });
 }

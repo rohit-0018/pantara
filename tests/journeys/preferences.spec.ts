@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 
 const stamp = Date.now().toString(36).slice(-6);
 
-test("Settings opens on every preference in one list, and each Change opens where it is set", async ({ page }) => {
+test("Settings opens on the Overview, every preference is in the list under it, and each Change opens where it is set", async ({ page }) => {
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Subject").fill(`g-prefs-${stamp}`);
@@ -17,8 +17,10 @@ test("Settings opens on every preference in one list, and each Change opens wher
   await expect(page).not.toHaveURL(/\/(join|verify)/);
 
   await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sign-in and devices.*Second factor is off/ })).toBeVisible(); // the tile flags what waits
   const room = page.locator("#preferences");
-  await expect(room.getByRole("heading", { name: "Your preferences" })).toBeVisible();
+  await room.getByText("Your preferences, every one").click();
   const signing = room.getByRole("region", { name: "Signing in" });
   await expect(signing.getByText("None yet (you sign in with a provider)")).toBeVisible(); // joined with Google: no password
   await expect(signing.getByText("Google")).toBeVisible();

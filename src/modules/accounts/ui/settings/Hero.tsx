@@ -1,41 +1,57 @@
-// The Settings door: who you are, which company you act as and in what role, and four facts about the account, each a door to
-// the tab that holds it. The tabs below are the index; this does not repeat them. Plain anchors: a hash change is what moves the tab.
-import { PRoom, Label } from "@/ui/proto";
+// The Settings band (revamp 2026-10-22): who you are, which company you act as and in what role, and what is left to set up, each step
+// a button to the place that does it. It replaces the four account facts, which the Overview tiles below now say once. Plain anchors: a
+// hash change is what moves the tab.
+import { Icon } from "@/ui/icons";
+import { IdentitySquare } from "@/ui/IdentitySquare";
+import type { SetupStep } from "@/modules/accounts/setup";
 
-export type Fact = { href: string; figure: React.ReactNode; label: string };
-
-export function Hero({ name, email, verified, company, facts }: {
-  name: string | null; email: string; verified: boolean;
+export function Hero({ name, email, verified, initials, company, steps }: {
+  name: string | null; email: string; verified: boolean; initials: string;
   company: { name: string; handle: string; role: string | null } | null;
-  facts: Fact[]; rooms?: { id: string; label: string }[];
+  steps: SetupStep[];
 }) {
+  const done = steps.filter((s) => s.done).length;
+  const left = steps.filter((s) => !s.done);
   return (
-    <PRoom tone="soft" className="grid gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-end">
-      <div className="grid gap-4 min-w-0" style={{ color: "var(--color-brand-ink)" }}>
-        <h1 className="font-display font-[800] text-[40px] md:text-[52px] tracking-[-0.04em] leading-[0.92]">Settings</h1>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-[20px] bg-surface p-4 grid gap-1 min-w-0 text-ink">
-            <Label tone="var(--color-ink-2)">You are</Label>
-            <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-tight truncate">{name ?? email}</span>
-            {(name || !verified) && <span className="text-[13px] text-ink-2 truncate">{name ? email : ""}{name && !verified ? " · " : ""}{verified ? "" : "not confirmed yet"}</span>}
+    <section aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
+      <div className="flex gap-5 md:gap-6 items-center min-w-0">
+        <span aria-hidden className="grid place-items-center shrink-0 size-[64px] md:size-[88px] rounded-[20px] md:rounded-[26px] bg-brand text-brand-deep font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.03em]">{initials}</span>
+        <div className="grid gap-2.5 min-w-0">
+          <h1 className="font-display font-[800] text-[30px] md:text-[44px] tracking-[-0.035em] leading-[0.95] [overflow-wrap:anywhere]"><span className="sr-only">Settings: </span>{name ?? email}</h1>
+          <div className="flex items-center gap-2.5 flex-wrap text-[14px] text-oink-2 min-w-0">
+            {name && <span className="truncate">{email}</span>}
+            {verified
+              ? <span className="inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-full text-[12px] font-bold bg-[rgba(18,183,106,0.18)] text-verdigris-lit"><Icon name="check" size={12} />Email confirmed</span>
+              : <a href="/verify" className="inline-flex items-center h-[26px] px-2.5 rounded-full text-[12px] font-bold bg-brand text-brand-deep">Confirm your email</a>}
           </div>
-          <a href="#companies" className="rounded-[20px] bg-surface p-4 grid gap-1 min-w-0 text-ink hover:bg-paper">
-            <Label tone="var(--color-ink-2)">Acting as</Label>
-            {company ? <>
-              <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-tight truncate">{company.name}</span>
-              <span className="text-[13px] text-ink-2 truncate">@{company.handle}{company.role && ` · ${company.role}`}</span>
-            </> : <span className="text-[14px] text-ink-2">No company yet. Join one from an invitation, or start one.</span>}
+          <a href="#companies" className="justify-self-start inline-flex items-center gap-2.5 min-h-10 pl-1.5 pr-2 rounded-[14px] bg-brand-deep2 text-[13.5px] hover:bg-oline max-w-full">
+            {company ? <><IdentitySquare handle={company.handle} size={28} /><span className="truncate">Acting as <b>{company.name}</b> <span className="text-oink-2">@{company.handle}</span>{company.role && ` · ${company.role}`}</span></>
+              : <span className="pl-2 text-oink-2">No company yet</span>}
+            <span className="shrink-0 inline-flex items-center h-7 px-2.5 rounded-[10px] bg-oline font-semibold text-[12.5px]">{company ? "Switch" : "Companies"}</span>
           </a>
         </div>
       </div>
-      <div className="hidden sm:grid grid-cols-2 gap-2" role="group" aria-label="The account at a glance">
-        {facts.map((f) => (
-          <a key={f.label} href={f.href} className="rounded-[20px] px-4 py-3 grid gap-0.5 bg-surface hover:bg-paper text-ink min-w-0">
-            <span className="font-display font-[800] text-[24px] tracking-[-0.03em] leading-none truncate">{f.figure}</span>
-            <span className="text-[12.5px] text-ink-2">{f.label}</span>
-          </a>
-        ))}
+
+      <div className="rounded-[28px] bg-brand-deep2 px-5 py-4 md:px-6 md:py-5 grid gap-3 min-w-0">
+        <div className="flex justify-between items-baseline gap-3">
+          <h2 className="text-[15px] font-bold">{left.length ? "Finish setting up" : "All set up"}</h2>
+          <span className="text-[13px] text-oink-2"><b className="font-display font-[800] text-[22px] text-oink tracking-[-0.03em]">{done}</b> of {steps.length} done</span>
+        </div>
+        <div aria-hidden className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((s, i) => <span key={s.key} className={`h-1.5 rounded-full ${i < done ? "bg-brand" : "bg-oline"}`} />)}
+        </div>
+        <ul className="grid sm:grid-cols-2 gap-x-5">
+          {/* what is left first, so the first button is the next thing to do */}
+          {[...left, ...steps.filter((s) => s.done)].map((s) => (
+            <li key={s.key} className={`flex items-center gap-3 min-h-10 text-[14px] ${s.done ? "text-oink-2" : "justify-between"}`}>
+              {s.done ? <><Icon name="check" size={16} className="text-verdigris-lit shrink-0" />{s.label}</> : <>
+                <span>{s.label}</span>
+                <a href={s.href} className={`shrink-0 inline-flex items-center h-8 px-3 rounded-full text-[13px] ${s === left[0] ? "bg-brand text-brand-deep font-bold" : "border border-oink-3 font-semibold"}`}>{s.act}<span className="sr-only">: {s.label.toLowerCase()}</span></a>
+              </>}
+            </li>
+          ))}
+        </ul>
       </div>
-    </PRoom>
+    </section>
   );
 }

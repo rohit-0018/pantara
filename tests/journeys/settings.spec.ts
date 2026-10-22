@@ -13,15 +13,17 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   await join(page, m);
 
   // preferences: the zone, the date format and the currency, read back in the list and used on other screens
-  await page.goto("/settings#account");
+  // each saves the moment it changes (Settings revamp): no Save button
+  await page.goto("/settings#display");
+  const disp = page.locator("section#display");
+  for (const [label, v] of [["Timezone", "America/New_York"], ["Currency", "USD"], ["Date format", "yyyy-MM-dd"]] as const) {
+    const form = disp.locator("form", { has: page.getByLabel(label) });
+    await form.getByLabel(label).selectOption(v);
+    await expect(form.locator("[aria-live]")).toContainText("Saved");
+  }
   const acc = page.locator("section#account");
-  await acc.getByLabel("Timezone").selectOption("America/New_York");
-  await acc.getByLabel("Currency").selectOption("USD");
-  await acc.getByLabel("Date format").selectOption("yyyy-MM-dd");
-  await acc.getByRole("button", { name: "Save preferences" }).click();
-  await saved(page, "Saved. Every screen uses it from now.");
   await page.goto("/settings#preferences");
-  const prefs = page.locator("section#preferences");
+  const prefs = page.locator("details#preferences");
   for (const v of ["America/New_York", "USD", "yyyy-MM-dd"]) await expect(prefs.getByText(v, { exact: true })).toBeVisible();
   await page.goto("/jobs/new");
   await expect(page.locator('select[name="currency"]')).toHaveValue("USD"); // a new job is in the member's currency
@@ -69,32 +71,30 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   await expect(page).toHaveURL(new RegExp(`/record/${next}`));
 
   // privacy and measurement, read back in the list
+  // each saves the moment it changes, and says so beside it
   await page.goto("/settings#privacy");
   const priv = page.locator("section#privacy");
-  await priv.getByLabel("Who may write to you").selectOption("worked_with");
-  await priv.getByRole("button", { name: "Save" }).first().click();
-  await saved(page, "Saved. Every screen uses it from now.");
-  await page.goto("/settings#privacy");
-  await priv.getByRole("checkbox", { name: /analytics/ }).check();
-  await priv.getByRole("checkbox", { name: /analytics/ }).locator("xpath=ancestor::form[1]").getByRole("button", { name: "Save" }).click();
-  await saved(page, "Allowed.");
-  await page.goto("/settings#privacy");
-  await priv.getByRole("checkbox", { name: /product news/ }).check();
-  await priv.getByRole("checkbox", { name: /product news/ }).locator("xpath=ancestor::form[1]").getByRole("button", { name: "Save" }).click();
-  await saved(page, "Allowed.");
+  await priv.getByRole("radio", { name: "Companies I have worked with" }).check();
+  await expect(priv.locator('form:has(input[name="contactRule"]) [aria-live]')).toContainText("Saved");
+  await priv.getByRole("switch", { name: /analytics/ }).check();
+  await expect(priv.locator('form:has(input[value="analytics"]) [aria-live]')).toContainText("Saved");
+  await priv.getByRole("switch", { name: /product news/ }).check();
+  await expect(priv.locator('form:has(input[value="product_mail"]) [aria-live]')).toContainText("Saved");
+  await page.reload();
+  await expect(priv.getByRole("switch", { name: /analytics/ })).toBeChecked();
   await page.goto("/settings#preferences");
   const row = (what: string) => prefs.getByText(what, { exact: true }).locator("xpath=..");
   await expect(row("Who may write to you").getByText("Only companies you have worked with")).toBeVisible();
   await expect(row("Non-essential analytics").getByText("On", { exact: true })).toBeVisible();
   await expect(row("Product news by email").getByText("On", { exact: true })).toBeVisible();
 
-  // an invitation, then withdrawn
-  await page.goto("/settings#company");
+  // an invitation, then withdrawn (People has its own tab since the revamp)
+  await page.goto("/settings#people");
   const invitee = `inv-${m.handle}@journey.test`;
   await page.getByLabel("Colleague's email").fill(invitee);
   await page.getByRole("button", { name: "Invite" }).click();
   await saved(page, `Invitation sent to ${invitee} as manager. It works for 7 days.`);
-  await page.goto("/settings#company");
+  await page.goto("/settings#people");
   const inv = page.getByText(invitee).locator("xpath=ancestor::div[1]");
   await inv.getByRole("button", { name: "Withdraw" }).click();
   await inv.getByRole("button", { name: "Yes, withdraw" }).click(); // the second press runs it
@@ -103,10 +103,11 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   // the password: the new one signs in, the old one no longer does
   const pw2 = "another-long-password-2";
   await page.goto("/settings#security");
+  await page.getByText("Change your password").click(); // the row opens in place
   await page.getByLabel("Current password").fill(m.password);
   await page.getByLabel("New password").fill(pw2);
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByText(/password/i).first()).toBeVisible();
+  await saved(page, "Password changed. Every other device was signed out."); // the act's own sentence, not any text with "password" in it
   const tryIn = async (email: string, pw: string) => {
     const p = await (await context(browser)).newPage();
     await p.goto("/enter"); await p.getByLabel("Email").fill(email); await p.getByLabel("Password").fill(pw);

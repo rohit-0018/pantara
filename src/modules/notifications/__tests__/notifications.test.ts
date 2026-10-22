@@ -3,7 +3,7 @@ import { db, tx } from "@/core/db/client";
 import { notify } from "@/core/notify";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { read, readAll, setPref } from "../acts/read";
+import { read, readAll, setPref, setPrefAll } from "../acts/read";
 import { inbox, prefsOf, countsOf, COUNT_CAP } from "../queries";
 import { unreadCount } from "@/core/notify";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
@@ -126,5 +126,17 @@ describe("notification counts at volume (25 F-10)", () => {
     const few = await makePerson();
     await db().insertInto("notifications").values({ id: crypto.randomUUID(), person_id: few.id, category: "jobs", kind: "job.accepted", title: "one", href: "/work" }).execute();
     expect(await countsOf(few.id)).toMatchObject({ capped: false, unreadCapped: false });
+  });
+
+  it("every kind at once sets each kind but security, which keeps its own rule (Settings revamp)", async () => {
+    const me = await makePerson();
+    const actor = await actorFor(me.id);
+    expect((await setPref({ category: "jobs", product: true, email: "each" }, { actor })).ok).toBe(true);
+    expect((await setPrefAll({ product: false, email: "digest" }, { actor })).ok).toBe(true);
+    const prefs = await prefsOf(me.id);
+    expect(prefs.filter((p) => p.category !== "security").every((p) => !p.product && p.email === "digest")).toBe(true);
+    expect(prefs.find((p) => p.category === "security")).toMatchObject({ product: true, email: "each" });
+    expect(prefs.some((p) => p.category === "ops")).toBe(false); // not an operator: no operator alerts to set
+    expect(await setPrefAll({ product: true }, { actor })).toMatchObject({ ok: false, code: "email-needed" }); // only the switch: no email guessed
   });
 });

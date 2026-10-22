@@ -1,10 +1,11 @@
 // Settings · Your preferences (client call 2026-10-19, item 18: "view your preferences across the board, across the platform"): every
 // choice this person and their company made, wherever it lives, read in one list in plain words, each with the one link that changes it.
-// Read only: the controls stay where they are, so there is still one place to change each thing and nothing can disagree.
+// Read only: the controls stay where they are, so there is still one place to change each thing and nothing can disagree. Since the
+// revamp (2026-10-22) it folds under the Overview tiles: the tiles say the few that matter, this says every one.
 import { HIDEABLE_FIELDS, audienceWords, fieldWords, type VisibilityMap } from "@/core/visibility";
 import { CATEGORY_LABEL } from "@/modules/notifications/schema";
+import { Icon } from "@/ui/icons";
 import { AUDIENCE_LABEL, audiences, SOCIAL_ITEMS } from "../../cards";
-import { SettingsRoom } from "./SettingsRoom";
 
 type Row = { what: string; value: string; href: string };
 type Group = { title: string; rows: Row[] };
@@ -54,8 +55,12 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
     ] }] : []),
   ];
   return (
-    <SettingsRoom id="preferences" title="Your preferences" sub="Every choice you have made across Pantara, in one list. Each one changes where its link goes.">
-      <div className="grid md:grid-cols-2 gap-4 items-start">
+    <details id="preferences" className="group rounded-[28px] bg-surface scroll-mt-20">
+      <summary className="flex items-center justify-between gap-3 cursor-pointer list-none px-6 py-4 min-h-14 [&::-webkit-details-marker]:hidden">
+        <span className="grid gap-0.5"><b className="text-[15px] font-[650]">Your preferences, every one</b><span className="text-[13px] text-ink-2">Every choice you have made across Pantara, in one list. Each one changes where its link goes.</span></span>
+        <span aria-hidden className="text-ink-2 transition-transform group-open:rotate-90"><Icon name="arrow" /></span>
+      </summary>
+      <div className="grid md:grid-cols-2 gap-4 items-start px-6 pb-6">
         {groups.map((g) => (
           <section key={g.title} className="rounded-[20px] border border-line p-4 grid gap-2 min-w-0" aria-label={g.title}>
             <h3 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{g.title}</h3>
@@ -70,8 +75,17 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
           </section>
         ))}
       </div>
-    </SettingsRoom>
+    </details>
   );
+}
+
+/** The notices in two words for the Overview tile: one way for all of them, or "Set per kind". */
+export function noticeSummary(notices: { category: string; product: boolean; email: string }[]): { product: string; email: string; same: boolean } {
+  const kinds = notices.filter((n) => n.category !== "security");
+  const same = new Set(kinds.map((n) => `${n.product}|${n.email}`)).size <= 1;
+  const n = kinds[0];
+  if (!same || !n) return { product: kinds.some((k) => k.product) ? "Some kinds" : "Off", email: "Set per kind", same };
+  return { product: n.product ? "Every kind" : "Off", email: ({ each: "Each time", digest: "Hourly digest", off: "Off" } as Record<string, string>)[n.email] ?? n.email, same };
 }
 
 /** Said once when every kind of notice is set the same (most people never change them), else one row a kind. */

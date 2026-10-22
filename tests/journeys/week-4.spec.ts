@@ -177,13 +177,13 @@ test("notifications: a preference is one row per kind; security cannot be switch
   await signIn(pa, poster.email, poster.password);
   await pa.goto("/settings#notifications");
   const row = pa.locator('form:has(input[name="category"][value="jobs"])');
-  await row.getByLabel(/Email for/).selectOption("digest");
-  await row.getByRole("button", { name: "Save" }).click();
+  await row.getByRole("radio", { name: "Hourly digest" }).check(); // saved the moment it changes
+  await expect(row.locator("[aria-live]")).toContainText("Saved");
   await pa.reload();
-  await expect(pa.locator('form:has(input[name="category"][value="jobs"]) select[name="email"]')).toHaveValue("digest", { timeout: 20_000 });
-  const sec = pa.locator('form:has(input[name="category"][value="security"])');
-  await expect(sec.locator('select[name="email"] option[value="off"]')).toHaveCount(0);
-  await expect(sec.locator('input[type="checkbox"][name="product"]')).toBeDisabled();
+  await expect(pa.locator('form:has(input[name="category"][value="jobs"])').getByRole("radio", { name: "Hourly digest" })).toBeChecked({ timeout: 20_000 });
+  // security notices have nothing to change: no form, and the row says they always reach you
+  await expect(pa.locator('form:has(input[name="category"][value="security"])')).toHaveCount(0);
+  await expect(pa.locator("section#notifications").getByText("Each time, always")).toBeVisible();
   await a.close();
 });
 
