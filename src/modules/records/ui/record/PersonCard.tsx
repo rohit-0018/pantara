@@ -9,8 +9,8 @@ type Person = { id: string; name: string | null; role: string; headline: string 
 
 const face = "[grid-area:1/1] rounded-[22px] p-5 grid gap-3 content-start min-w-0 [backface-visibility:hidden] motion-safe:transition-transform motion-safe:duration-500";
 
-export function PersonCard({ p, showRole }: { p: Person; showRole: boolean }) {
-  const [social, setSocial] = useState(false);
+export function PersonCard({ p, showRole, startSocial = false }: { p: Person; showRole: boolean; /** Settings' preview opens on the side being written */ startSocial?: boolean }) {
+  const [social, setSocial] = useState(startSocial);
   const name = p.name ?? "A member";
   const flip = p.social ? (
     <button type="button" onClick={() => setSocial((v) => !v)} aria-pressed={social}

@@ -916,6 +916,10 @@ input.switch:disabled { opacity: .55; cursor: not-allowed; }
 .seg input:checked + span { background: var(--color-brand-deep); color: var(--color-oink); }
 .seg input:focus-visible + span { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .seg:disabled { opacity: .6; }
+/* a segmented choice that fills its row on a phone, one equal part an option (Settings · Your cards) */
+.seg-fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.seg-fill span { justify-content: center; padding: 0 10px; }
+@media (min-width: 640px) { .seg-fill { display: inline-flex; justify-self: start; } .seg-fill span { padding: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { input.switch, input.switch::after { transition: none; } }
 /* the front door's reticule (DoorCursor): pantara1's square, a caret over text, a label over a place; centred on the pointer */
 .door-cursor {
