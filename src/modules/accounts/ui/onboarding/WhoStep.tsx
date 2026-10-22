@@ -1,49 +1,80 @@
-import Link from "next/link";
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const CHOICES = [
   {
     id: "me",
     href: "/start?step=me",
-    title: "Work under your own name",
-    desc: "Just you. You work and sign contracts as an individual. You can always set up a company later.",
-    badge: "Individual",
+    title: "Just me",
+    desc: "You'll work and get paid as yourself.",
   },
   {
     id: "company",
     href: "/start?step=company",
-    title: "Set up a company",
-    desc: "Trade under a registered business entity. Invite colleagues and assign roles once you are set up.",
-    badge: "Company",
+    title: "A company, I'm setting it up on Pantara",
+    desc: "You'll be its owner. You can add colleagues later, each with their own login.",
   },
   {
     id: "find",
     href: "/start?step=find",
-    title: "Join a company already here",
-    desc: "Find the company you work with on Pantara and send a join request directly to its owner.",
-    badge: "Colleague",
+    title: "A company that's already on Pantara",
+    desc: "Ask whoever runs it to add you. Your own account stays yours.",
   },
 ] as const;
 
 export function WhoStep() {
+  const [selected, setSelected] = useState<(typeof CHOICES)[number]["id"]>("me");
+  const router = useRouter();
+
+  const current = CHOICES.find((c) => c.id === selected) ?? CHOICES[0]!;
+
+  const handleNext = () => {
+    router.push(current.href);
+  };
+
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 md:grid-cols-3">
-        {CHOICES.map((c) => (
-          <Link
-            key={c.id}
-            href={c.href}
-            className="group rounded-[20px] bg-sunk p-5 flex flex-col justify-between gap-4 transition-all hover:bg-brand-deep hover:text-oink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <div className="grid gap-2">
-              <span className="inline-flex self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] bg-surface text-ink group-hover:bg-brand group-hover:text-ink">
-                {c.badge}
-              </span>
-              <h3 className="font-display font-[800] text-[18px] leading-tight">{c.title}</h3>
-              <p className="text-[13px] text-ink-2 group-hover:text-oink-2 leading-normal">{c.desc}</p>
+    <div className="grid gap-6 max-w-[620px]">
+      <div className="grid gap-3">
+        {CHOICES.map((c) => {
+          const isSelected = selected === c.id;
+          return (
+            <div
+              key={c.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelected(c.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelected(c.id);
+                }
+              }}
+              className={`rounded-[18px] p-5 text-left transition-all cursor-pointer select-none bg-surface border ${
+                isSelected
+                  ? "border-ink ring-1 ring-ink shadow-sm"
+                  : "border-line hover:border-ink-3"
+              }`}
+            >
+              <h3 className="font-display font-[700] text-[16.5px] leading-snug text-ink mb-1">
+                {c.title}
+              </h3>
+              <p className="text-[13.5px] text-ink-2 leading-relaxed">
+                {c.desc}
+              </p>
             </div>
-            <span className="text-[13px] font-semibold underline group-hover:text-brand">Continue →</span>
-          </Link>
-        ))}
+          );
+        })}
+      </div>
+
+      <div>
+        <button
+          type="button"
+          onClick={handleNext}
+          className="inline-flex items-center justify-center rounded-full px-6 py-2.5 text-[14px] font-semibold bg-ink text-surface hover:opacity-90 active:scale-[0.99] transition-all shadow-sm"
+        >
+          Next
+        </button>
       </div>
     </div>
   );

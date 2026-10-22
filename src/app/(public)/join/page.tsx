@@ -27,8 +27,9 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
   // After the join action the page re-renders signed in; an unconfirmed member belongs on /verify, not home.
   const sp = await readParams(searchParams);
   const already = await viewer();
-  const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : "";
-  if (already) redirect(already.verified ? safePath(sp.to) : `/verify${back}`); // the return path survives the re-render after joining
+  const defaultTo = sp.member ? "/" : "/start?step=who";
+  const back = sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : `?to=${encodeURIComponent(defaultTo)}`;
+  if (already) redirect(already.verified ? (sp.to && sp.to !== "/" ? safePath(sp.to) : (already.companyId ? "/" : "/start?step=who")) : `/verify${back}`); // the return path survives the re-render after joining
   const [terms, policy] = await Promise.all([termsCurrent("terms"), termsCurrent("data_policy")]);
   // back from a provider with an account Pantara has not seen: the address is the provider's and no password is asked (design/07)
   const via = sp.via ? openIdentity(await readJoinVia()) : null;
@@ -66,7 +67,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
         <Field label="Your name" hint="Your colleagues and counterparties see who did what."><Input name="personName" required maxLength={120} autoComplete="name" defaultValue={via?.name ?? undefined} placeholder="e.g. Ada Okafor" /></Field>
         {!via && <PasswordField label="Password" hint="At least 12 characters." name="password" required minLength={12} autoComplete="new-password" />}
         <input type="hidden" name="memberInviteToken" value={sp.member} />
-        {sp.to && <input type="hidden" name="to" value={sp.to} />}
+        <input type="hidden" name="to" value={sp.to ?? "/"} />
         {consent}
       </ActForm>
     </EntryCard>
@@ -80,14 +81,14 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ i
       {inviteWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{inviteWhy} You can still join on your own below.</p>}
       {linkWhy && <p role="status" className="rounded-[14px] px-4 py-3 text-[13.5px]" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>{linkWhy} {env().INVITE_ONLY ? "Joining needs a working code." : "You can still join on your own below; leave the code empty."}</p>}
       <LoginNote note={viaLost ? { tone: "no", says: "That sign-up took too long. Start again with the button below." } : null} />
-      <ProviderButtons providers={providers} query={{ invite: sp.invite, to: sp.to }} />
+      <ProviderButtons providers={providers} query={{ invite: sp.invite, to: sp.to ?? "/start?step=who" }} />
       <ActForm action={joinAction} submit="Join Pantara" className={entryForm}>
         {viaCard}
         <JoinWho name={via?.name ?? undefined} />
         {!via && <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></Field>}
         {!via && <PasswordField label="Password" hint="At least 12 characters." name="password" required minLength={12} autoComplete="new-password" />}
         {(env().INVITE_ONLY || sp.invite) && <Field label="Invite code"><Input name="inviteCode" defaultValue={linkWhy ? "" : sp.invite ?? ""} required={env().INVITE_ONLY} /></Field>}
-        {sp.to && <input type="hidden" name="to" value={sp.to} />}
+        <input type="hidden" name="to" value={sp.to ?? "/start?step=who"} />
         {consent}
       </ActForm>
     </EntryCard>

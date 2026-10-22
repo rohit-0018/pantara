@@ -15,35 +15,43 @@ import { MeStep } from "@/modules/accounts/ui/onboarding/MeStep";
 import { CompanyStep } from "@/modules/accounts/ui/onboarding/CompanyStep";
 import { FindStep } from "@/modules/accounts/ui/onboarding/FindStep";
 
+import { db } from "@/core/db/client";
+import { CheckYourDetails } from "@/modules/accounts/ui/onboarding/CheckYourDetails";
+
 export const metadata = { title: "Get started" };
 
 /** The few questions after joining, one at a time (client call 2026-10-19, items 16 and 24). Each answer lands where it already lives. */
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
-  if (!actor) redirect("/enter?to=/start");
-  if (!actor.verified) redirect("/verify?to=/start");
+  if (!actor) redirect("/enter?to=/start?step=who");
+  if (!actor.verified) redirect("/verify?to=/start?step=who");
+  if (!sp.step) redirect("/start?step=who");
   const canCompany = !!actor.companyId && allowed(actor, "company.edit", null).ok;
   const steps = stepsFor(canCompany);
   const at = Math.max(0, steps.findIndex((s) => s.id === sp.step));
   const step = steps[at]!;
   const next = steps[at + 1]?.id ?? "";
-  const [card, catalogue, mine, company, myReqs, searchResults] = await Promise.all([
+  const [card, catalogue, mine, company, myReqs, searchResults, person] = await Promise.all([
     socialCardOf(actor.personId),
     allFields(),
     actor.companyId ? fieldsOf(actor.companyId) : null,
     actor.companyId ? companyById(actor.companyId) : null,
     myJoinRequests(actor.personId),
     sp.q ? searchCompanies(sp.q) : [],
+    db().selectFrom("persons").selectAll().where("id", "=", actor.personId).executeTakeFirst(),
   ]);
   const hidden = <input type="hidden" name="next" value={next} />;
   const submit = next ? "Next" : "Finish";
+  const stepLabel = step.id === "who" ? "/start?step=who · REQUIRED" : step.id === "find" ? "/start?step=find" : `Step ${at + 1} of ${steps.length}`;
+  const stepTitle = step.id === "who" ? "Here for yourself, or for a company?" : step.id === "find" ? "Find your company" : step.title;
+
   return (
     <div className="grid gap-6 pt-2 max-w-[760px]">
       <PRoom tone="dark" lit>
         <div className="grid gap-4">
-          <Label tone="var(--color-oink-2)">Step {at + 1} of {steps.length}</Label>
-          <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 52px)" }}>{step.title}</h1>
+          <Label tone="var(--color-oink-2)">{stepLabel}</Label>
+          <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 52px)" }}>{stepTitle}</h1>
           <p className="text-[15px] text-oink-2 max-w-[56ch]">{step.why}</p>
           <ol className="flex gap-2 flex-wrap" aria-label="Steps">
             {steps.map((s, i) => (
@@ -56,7 +64,16 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
       <PRoom className="grid gap-5">
         {step.id === "who" && <WhoStep />}
-        {step.id === "me" && <MeStep personName={actor.personName} personHandle={actor.companyHandle} />}
+        {step.id === "me" && (
+          <MeStep
+            personName={person?.name ?? actor.personName}
+            personHandle={person?.handle ?? actor.companyHandle}
+            defaultCountry={person?.country}
+            defaultContractLaw={person?.contract_law}
+            defaultCurrency={person?.currency ?? actor.settings.currency}
+            defaultTimezone={person?.timezone ?? actor.settings.timezone}
+          />
+        )}
         {step.id === "company" && <CompanyStep />}
         {step.id === "find" && <FindStep query={sp.q} results={searchResults} pendingRequests={myReqs} />}
         {step.id === "work" && (
@@ -84,11 +101,19 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
           </ActForm>
         )}
         {step.id === "place" && (
-          <ActForm action={onboardPlaceAction} submit={submit} tone="dark" className="grid gap-4">
-            {hidden}
-            <input type="hidden" name="on" value={canCompany ? "company" : "card"} />
-            <Field label={canCompany ? "Where the company is" : "Where you are"} hint="A city or a region is enough."><Input name="place" maxLength={120} defaultValue={(canCompany ? company?.location : card?.place) ?? ""} placeholder="e.g. Lisbon" /></Field>
-          </ActForm>
+          <div className="grid gap-6">
+            <ActForm action={onboardPlaceAction} submit={submit} tone="dark" className="grid gap-4">
+              {hidden}
+              <input type="hidden" name="on" value={canCompany ? "company" : "card"} />
+              <Field label={canCompany ? "Where the company is" : "Where you are"} hint="A city or a region is enough."><Input name="place" maxLength={120} defaultValue={(canCompany ? company?.location : card?.place) ?? ""} placeholder="e.g. Lisbon" /></Field>
+            </ActForm>
+            <CheckYourDetails
+              country={person?.country}
+              contractLaw={person?.contract_law}
+              currency={person?.currency ?? actor.settings.currency}
+              timezone={person?.timezone ?? actor.settings.timezone}
+            />
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4 text-[13.5px]">
           {next && <Link href={`/start?step=${next}`} className="underline font-semibold">Skip this question</Link>}

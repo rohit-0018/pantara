@@ -23,8 +23,9 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
       <p className="text-[13.5px] text-ink-2">Nothing after a minute? Look in spam, then check the address and <Link href="/join" className="underline">join again</Link>.</p>
     </EntryCard>
   );
-  if (!actor) redirect(`/enter?to=${encodeURIComponent(sp.to ? `/verify?to=${encodeURIComponent(safePath(sp.to))}` : "/verify")}`); // sign in, confirm, then where they were going
-  if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
+  const defaultTo = actor?.companyId ? "/" : "/start?step=who";
+  if (!actor) redirect(`/enter?to=${encodeURIComponent(sp.to ? `/verify?to=${encodeURIComponent(safePath(sp.to, defaultTo))}` : `/verify?to=${encodeURIComponent(defaultTo)}`)}`); // sign in, confirm, then where they were going
+  if (actor.verified) redirect(sp.to && sp.to !== "/" ? safePath(sp.to) : defaultTo); // already confirmed: straight to where they were going
   // a test host sends no mail (console mailer): the code is shown here so testers can get in; production never reaches this branch
   // the address the newest code went to: after a correction that is the corrected one, whether or not it could be used
   const target = await verifyTargetFor(actor.personId, actor.email);
@@ -45,7 +46,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         </details>
       </>}>
       <ActForm action={verifyAction} submit="Confirm" className={entryForm}>
-        {sp.to && <input type="hidden" name="to" value={sp.to} />}
+        <input type="hidden" name="to" value={sp.to ?? defaultTo} />
         <CodeBox given={shownCode} />
       </ActForm>
     </EntryCard>

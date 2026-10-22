@@ -84,9 +84,9 @@ social_cards(person_id uuid pk → persons on delete cascade, line text null, ho
 companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
 files.sealed boolean default false (0048: stored AES-256-GCM under a key derived from APP_KEY; core/secret.ts sealBytes)
 persons.onboarded_at timestamptz null   -- 0049: the questions after joining finished or skipped; existing persons set to the migration time
-persons.handle citext unique, persons.country text null, persons.contract_law text null   -- 0052: person handle and jurisdiction
+persons.handle citext unique, persons.country text null, persons.contract_law text null, persons.cv_file_id uuid null fk, persons.cv_public bool default false   -- 0052: person handle, jurisdiction, CV
 companies.registered_in text null, companies.website text null, companies.registration_number text null   -- 0052: legal registration and web address
-join_requests(id uuid pk, person_id uuid fk, company_id uuid fk, role text check in ('owner','manager','viewer'), state text default 'pending' check in ('pending','accepted','declined','withdrawn'), decided_by uuid null fk, decided_at timestamptz null, at timestamptz)   -- 0052: request to join a company
+join_requests(id uuid pk, person_id uuid fk, company_id uuid null fk, company_name text null, company_website text null, role text check in ('owner','manager','viewer'), state text default 'pending' check in ('pending','accepted','declined','withdrawn'), decided_by uuid null fk, decided_at timestamptz null, at timestamptz)   -- 0052: request to join a company (existing or typed details)
 invite_uses(invite_link_id uuid fk, company_id uuid null fk, person_id uuid fk, at timestamptz, pk(invite_link_id, person_id))  -- 0052: company_id nullable when joining before company creation
 check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
   added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only

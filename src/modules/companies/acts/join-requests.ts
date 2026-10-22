@@ -5,6 +5,8 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { RequestJoinInput, DecideJoinRequestInput, WithdrawJoinRequestInput } from "../schema";
 
+export type RequestJoinShows = { requestId: string; companyName?: string };
+
 export const requestJoin = defineAct({
   name: "companies.requestJoin",
   input: RequestJoinInput,
@@ -12,33 +14,80 @@ export const requestJoin = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
 
-    const company = await tx
-      .selectFrom("companies")
-      .select(["id", "name", "state"])
-      .where("id", "=", input.companyId)
-      .executeTakeFirst();
-    if (!company) throw new Refused("That company does not exist.", "not-found");
-    if (company.state === "suspended" || company.state === "removed") {
-      throw new Refused("That company is not accepting members.", "company-inactive");
+    if (input.companyId) {
+      const company = await tx
+        .selectFrom("companies")
+        .select(["id", "name", "state"])
+        .where("id", "=", input.companyId)
+        .executeTakeFirst();
+      if (!company) throw new Refused("That company does not exist.", "not-found");
+      if (company.state === "suspended" || company.state === "removed") {
+        throw new Refused("That company is not accepting members.", "company-inactive");
+      }
+
+      const existingMember = await tx
+        .selectFrom("memberships")
+        .select("id")
+        .where("company_id", "=", input.companyId)
+        .where("person_id", "=", actor.personId)
+        .where("removed_at", "is", null)
+        .executeTakeFirst();
+      if (existingMember) throw new Refused(`You are already on ${company.name}.`, "already-member");
+
+      const pending = await tx
+        .selectFrom("join_requests")
+        .select("id")
+        .where("company_id", "=", input.companyId)
+        .where("person_id", "=", actor.personId)
+        .where("state", "=", "pending")
+        .executeTakeFirst();
+      if (pending) throw new Refused(`You already asked to join ${company.name}. Waiting for their response.`, "already-requested");
+
+      const requestId = uuidv7();
+      await tx
+        .insertInto("join_requests")
+        .values({
+          id: requestId,
+          person_id: actor.personId,
+          company_id: input.companyId,
+          company_name: company.name,
+          role: "viewer",
+          state: "pending",
+        })
+        .onConflict((oc) =>
+          oc.columns(["person_id", "company_id"]).doUpdateSet({
+            state: "pending",
+            role: "viewer",
+            decided_at: null,
+            decided_by: null,
+            updated_at: new Date(),
+          }),
+        )
+        .execute();
+
+      await emit({
+        name: "join_request.created",
+        subjectType: "company",
+        subjectId: input.companyId,
+        data: { personId: actor.personId, requestId },
+      });
+
+      return did<RequestJoinShows>(`Request sent to ${company.name}.`, { href: "/start?step=find", shows: { requestId, companyName: company.name } });
     }
 
-    const existingMember = await tx
-      .selectFrom("memberships")
-      .select("id")
-      .where("company_id", "=", input.companyId)
-      .where("person_id", "=", actor.personId)
-      .where("removed_at", "is", null)
-      .executeTakeFirst();
-    if (existingMember) throw new Refused(`You are already on ${company.name}.`, "already-member");
+    const companyName = input.companyName?.trim();
+    if (!companyName) {
+      throw new Refused("Say the company's name or pick a company from the list.", "company-name");
+    }
 
     const pending = await tx
       .selectFrom("join_requests")
       .select("id")
-      .where("company_id", "=", input.companyId)
       .where("person_id", "=", actor.personId)
+      .where("company_name", "=", companyName)
       .where("state", "=", "pending")
       .executeTakeFirst();
-    if (pending) throw new Refused(`You already asked to join ${company.name}. Waiting for their response.`, "already-requested");
+    if (pending) throw new Refused(`You already asked to join ${companyName}. Waiting for their response.`, "already-requested");
 
     const requestId = uuidv7();
     await tx
@@ -46,29 +95,18 @@ export const requestJoin = defineAct({
       .values({
         id: requestId,
         person_id: actor.personId,
-        company_id: input.companyId,
+        company_id: null,
+        company_name: companyName,
+        company_website: input.companyWebsite?.trim() || null,
         role: "viewer",
         state: "pending",
       })
-      .onConflict((oc) =>
-        oc.columns(["person_id", "company_id"]).doUpdateSet({
-          state: "pending",
-          role: "viewer",
-          decided_at: null,
-          decided_by: null,
-          updated_at: new Date(),
-        }),
-      )
       .execute();
 
-    await emit({
-      name: "join_request.created",
-      subjectType: "company",
-      subjectId: input.companyId,
-      data: { personId: actor.personId, requestId },
+    return did<RequestJoinShows>(`Request sent. You're on Pantara as yourself until ${companyName} answers.`, {
+      href: "/start?step=find",
+      shows: { requestId, companyName },
     });
-
-    return did<{ requestId: string }>(`Request sent to ${company.name}.`, { href: "/start", shows: { requestId } });
   },
 });
 
@@ -79,11 +117,12 @@ export const decideJoinRequest = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.manage_members", null);
 
+    const companyId = actor.companyId!;
     const req = await tx
       .selectFrom("join_requests")
       .selectAll()
       .where("id", "=", input.requestId)
-      .where("company_id", "=", actor.companyId!)
+      .where("company_id", "=", companyId)
       .forUpdate()
       .executeTakeFirst();
     if (!req || req.state !== "pending") {
@@ -108,7 +147,7 @@ export const decideJoinRequest = defineAct({
       const existing = await tx
         .selectFrom("memberships")
         .select("id")
-        .where("company_id", "=", req.company_id)
+        .where("company_id", "=", companyId)
         .where("person_id", "=", req.person_id)
         .executeTakeFirst();
 
@@ -124,7 +163,7 @@ export const decideJoinRequest = defineAct({
           .values({
             id: uuidv7(),
             person_id: req.person_id,
-            company_id: req.company_id,
+            company_id: companyId,
             role: input.role,
             created_by: actor.personId,
           })
@@ -134,13 +173,13 @@ export const decideJoinRequest = defineAct({
       await emit({
         name: "join_request.accepted",
         subjectType: "company",
-        subjectId: req.company_id,
+        subjectId: companyId,
         data: { personId: req.person_id, role: input.role },
       });
       await emit({
         name: "member.joined",
         subjectType: "company",
-        subjectId: req.company_id,
+        subjectId: companyId,
         data: { personId: req.person_id, role: input.role },
       });
 
@@ -161,7 +200,7 @@ export const decideJoinRequest = defineAct({
     await emit({
       name: "join_request.declined",
       subjectType: "company",
-      subjectId: req.company_id,
+      subjectId: companyId,
       data: { personId: req.person_id },
     });
 

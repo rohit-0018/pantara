@@ -117,11 +117,15 @@ export const join = defineAct({
       }
       const label = PROVIDER_LABEL[via!.provider];
       const says = invite ? `Joined with ${label}. ${seats.says}`.trim() : `@${handle} is ready. ${label} confirmed your address, so you can act now.`;
-      return did<JoinShows>(says, { href: seats.joined.length ? "/" : safePath(input.to), shows });
+      const destination = seats.joined.length
+        ? safePath(input.to, "/")
+        : (input.to && input.to !== "/" ? safePath(input.to) : "/start?step=who");
+      return did<JoinShows>(says, { href: destination, shows });
     }
     const says = invite ? `A six-digit code is on its way to ${input.email}; enter it and you are on ${invite.companyName} as ${invite.role}.` : `@${handle} is ready. A six-digit code is on its way to ${input.email}; enter it to start acting.`;
+    const to = input.to && input.to !== "/" ? safePath(input.to) : (invite ? "/" : "/start?step=who");
     return did<JoinShows>(says, {
-      href: input.to ? `/verify?to=${encodeURIComponent(safePath(input.to))}` : "/verify", shows,
+      href: `/verify?to=${encodeURIComponent(to)}`, shows,
     });
   },
 });

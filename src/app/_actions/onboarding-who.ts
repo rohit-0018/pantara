@@ -4,33 +4,80 @@ import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
 import { createCompany } from "@/modules/companies/acts/create";
 import { requestJoin, decideJoinRequest, withdrawJoinRequest } from "@/modules/companies/acts/join-requests";
+import type { Currency } from "@/core/money";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string).trim() : "");
+const opt = (d: FormData, k: string) => {
+  const v = str(d, k);
+  return v ? v : undefined;
+};
+
+async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
+  const f = d.get(k);
+  if (!f || typeof f === "string" || !("arrayBuffer" in f)) return undefined;
+  const buf = Buffer.from(await f.arrayBuffer());
+  return buf.length > 0 ? buf : undefined;
+}
 
 export async function createCompanyAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   opFrom(d);
   const kind = str(d, "kind") === "individual" ? "individual" : "company";
-  const name = str(d, "name");
-  const handle = str(d, "handle");
-  const registeredIn = str(d, "registeredIn") || undefined;
-  const website = str(d, "website") || undefined;
-  const registrationNumber = str(d, "registrationNumber") || undefined;
-  const location = str(d, "location") || undefined;
-  const trade = str(d, "trade") || undefined;
-  const country = str(d, "country") || undefined;
-  const contractLaw = str(d, "contractLaw") || undefined;
+  const name = opt(d, "name");
+  const handle = opt(d, "handle");
+  const registeredIn = opt(d, "registeredIn");
+  const size = opt(d, "size") as any;
+  const website = opt(d, "website");
+  const registrationNumber = opt(d, "registrationNumber");
+  const location = opt(d, "location");
+  const city = opt(d, "city");
+  const trade = opt(d, "trade");
+  const country = opt(d, "country");
+  const contractLaw = opt(d, "contractLaw");
+  const currency = opt(d, "currency") as Currency | undefined;
+  const timezone = opt(d, "timezone");
+
+  const isWebsitePublic = d.get("linkWebsitePublic") === "true" || d.get("linkWebsitePublic") === "on";
+  const isXPublic = d.get("linkXPublic") === "true" || d.get("linkXPublic") === "on";
+  const isOtherPublic = d.get("linkOtherPublic") === "true" || d.get("linkOtherPublic") === "on";
+
+  const rawWebsite = opt(d, "linkWebsite") || (kind === "company" ? website : undefined);
+  const rawX = opt(d, "linkX");
+  const rawOther = opt(d, "linkOther");
+
+  const linkWebsite = isWebsitePublic || kind === "company" ? rawWebsite : undefined;
+  const linkX = isXPublic ? rawX : undefined;
+  const linkOther = isOtherPublic ? rawOther : undefined;
+
+  const links =
+    linkWebsite || linkX || linkOther
+      ? {
+          website: linkWebsite || undefined,
+          x: linkX || undefined,
+          other: linkOther || undefined,
+        }
+      : undefined;
+
+  const cvFile = await fileOf(d, "cvFile");
+  const cvPublic = d.get("cvPublic") === "true" || d.get("cvPublic") === "on" || d.get("cvPublic") === "1";
 
   const out = await createCompany({
     kind,
     name,
     handle,
     registeredIn,
+    size,
     website,
     registrationNumber,
     location,
+    city,
     trade,
     country,
     contractLaw,
+    currency,
+    timezone,
+    links,
+    cvFile,
+    cvPublic,
   });
 
   if (out.ok) {
@@ -41,8 +88,10 @@ export async function createCompanyAction(_: Outcome | null, d: FormData): Promi
 
 export async function requestJoinAction(_: Outcome | null, d: FormData): Promise<Outcome> {
   opFrom(d);
-  const companyId = str(d, "companyId");
-  return requestJoin({ companyId });
+  const companyId = opt(d, "companyId");
+  const companyName = opt(d, "companyName");
+  const companyWebsite = opt(d, "companyWebsite");
+  return requestJoin({ companyId, companyName, companyWebsite });
 }
 
 export async function decideJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> {

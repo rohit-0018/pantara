@@ -598,7 +598,9 @@ export interface LedgerEntries {
 }
 
 export interface JoinRequests {
-  company_id: string;
+  company_id: string | null;
+  company_name: string | null;
+  company_website: string | null;
   created_at: Generated<Timestamp>;
   decided_at: Timestamp | null;
   decided_by: string | null;
@@ -775,6 +777,8 @@ export interface Persons {
   country: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
+  cv_file_id: string | null;
+  cv_public: Generated<boolean>;
   date_format: Generated<string>;
   deleted_at: Timestamp | null;
   demo: Generated<boolean>;

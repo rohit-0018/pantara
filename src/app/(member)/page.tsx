@@ -9,7 +9,7 @@ import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Em
 import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
-import { allFields } from "@/modules/companies/queries";
+import { allFields, myJoinRequests } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
 import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { onboardedAt } from "@/modules/accounts/queries";
@@ -49,6 +49,11 @@ export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
+  if (!actor.companyId) {
+    const reqs = await myJoinRequests(actor.personId);
+    if (reqs.some((r) => r.state === "pending")) redirect("/start?step=find");
+    redirect("/start?step=who");
+  }
   const [work, record, p, open, last, fields] = await Promise.all([
     actor.companyId ? workFigures(actor.companyId) : null, // figures only: Home never reads the whole work list (25 F-13)
     actor.companyId ? recordSummary(actor.companyId) : null,

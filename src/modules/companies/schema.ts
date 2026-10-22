@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { email, handle, shortText } from "../accounts/schema";
 
+import { CURRENCIES } from "@/core/money";
+
+export const COMPANY_SIZES = ["Just me", "2–10", "11–50", "51–200", "200+", "1", "2-10", "11-50", "51-200", "201+"] as const;
+
 export const role = z.enum(["owner", "manager", "viewer"]);
 
 export const InviteMemberInput = z.object({ email, role });
@@ -22,17 +26,36 @@ export const UpdateCompanyInput = z.object({
 });
 export const CreateCompanyInput = z.object({
   kind: z.enum(["company", "individual"]).default("company"),
-  name: shortText(120).min(1, "Say the name: your own, or the company's."),
-  handle,
+  name: shortText(120).optional(),
+  handle: handle.optional(),
   registeredIn: shortText(120).optional(),
+  size: z.enum(COMPANY_SIZES).optional(),
   website: z.string().trim().url("Use a working web address (https://…)").max(500).optional().or(z.literal("")),
   registrationNumber: shortText(120).optional(),
   location: shortText(120).optional(),
+  city: shortText(120).optional(),
   trade: shortText(120).optional(),
   country: shortText(120).optional(),
   contractLaw: shortText(120).optional(),
+  currency: z.enum(CURRENCIES).optional(),
+  timezone: shortText(64).optional(),
+  links: z
+    .object({
+      website: z.string().trim().url().max(500).optional().or(z.literal("")),
+      x: z.string().trim().url().max(500).optional().or(z.literal("")),
+      other: z.string().trim().url().max(500).optional().or(z.literal("")),
+    })
+    .optional(),
+  cvFile: z.instanceof(Buffer).or(z.instanceof(Uint8Array)).transform((b) => Buffer.from(b)).optional(),
+  cvFileId: z.string().uuid().optional(),
+  cvPublic: z.boolean().optional(),
 });
-export const RequestJoinInput = z.object({ companyId: z.string().uuid() });
+export const RequestJoinInput = z.object({
+  companyId: z.string().uuid().optional(),
+  companyName: shortText(120).optional(),
+  companyWebsite: z.string().trim().url("Use a working web address (https://…)").max(500).optional().or(z.literal("")),
+  notes: shortText(500).optional(),
+});
 export const DecideJoinRequestInput = z.object({
   requestId: z.string().uuid(),
   decision: z.enum(["accept", "decline"]),

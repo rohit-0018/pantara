@@ -33,7 +33,10 @@ export const verifyEmail = defineAct({
   rate: { gate: "code.person", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
-    if (actor.verified) return did("Your address is already confirmed.", { href: "/" });
+    if (actor.verified) {
+      const destination = actor.companyId ? safePath(input.to, "/") : (input.to && input.to !== "/" ? safePath(input.to) : "/start?step=who");
+      return did("Your address is already confirmed.", { href: destination });
+    }
     const { targetEmail } = await spendCode(tx, actor.personId, "verify", input.code);
     if (targetEmail && targetEmail.toLowerCase() !== actor.email.toLowerCase()) throw new Refused("That code is not right.", "wrong-code");
     await tx.updateTable("persons").set({ verified_at: new Date() }).where("id", "=", actor.personId).execute();
@@ -44,7 +47,10 @@ export const verifyEmail = defineAct({
       const ev = await emit({ name: "member.joined", subjectType: "company", subjectId: j.companyId, data: { personId: actor.personId, role: j.role } });
       await tellJoined(tx, j, { personId: actor.personId, name: actor.personName ?? actor.email }, ev.id); // owners hear a join at sign-up too (27 P-8)
     }
-    return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: seats.joined.length ? "/" : safePath(input.to) });
+    const destination = seats.joined.length
+      ? safePath(input.to, "/")
+      : (input.to && input.to !== "/" ? safePath(input.to) : "/start?step=who");
+    return did(seats.says ? `Confirmed. ${seats.says}` : "Confirmed. You can act now.", { href: destination });
   },
 });
 

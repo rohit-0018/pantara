@@ -57,6 +57,8 @@ export async function handleCheck(handle: string, selfCompanyId: string | null =
   return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId, selfPersonId) : [] };
 }
 
+import { sql } from "kysely";
+
 export async function joinRequestsFor(companyId: string) {
   return db()
     .selectFrom("join_requests as jr")
@@ -81,15 +83,16 @@ export async function joinRequestsFor(companyId: string) {
 export async function myJoinRequests(personId: string) {
   return db()
     .selectFrom("join_requests as jr")
-    .innerJoin("companies as c", "c.id", "jr.company_id")
+    .leftJoin("companies as c", "c.id", "jr.company_id")
     .select([
       "jr.id",
       "jr.company_id",
       "jr.role",
       "jr.state",
       "jr.created_at",
-      "c.name as company_name",
-      "c.handle as company_handle",
+      "jr.company_website",
+      sql<string>`coalesce(c.name, jr.company_name, 'Company')`.as("company_name"),
+      sql<string | null>`c.handle`.as("company_handle"),
     ])
     .where("jr.person_id", "=", personId)
     .orderBy("jr.created_at", "desc")
@@ -101,8 +104,21 @@ export async function searchCompanies(q: string, limit = 10) {
   const term = `%${q.trim().toLowerCase()}%`;
   return db()
     .selectFrom("companies")
-    .select(["id", "name", "handle", "trade", "location"])
+    .select((eb) => [
+      "id",
+      "name",
+      "handle",
+      "trade",
+      "location",
+      eb
+        .selectFrom("memberships")
+        .select(eb.fn.count("id").as("count"))
+        .whereRef("company_id", "=", "companies.id")
+        .where("removed_at", "is", null)
+        .as("member_count"),
+    ])
     .where("state", "in", ["active", "restricted"])
+    .where("kind", "=", "company")
     .where((eb) => eb.or([
       eb("name", "ilike", term),
       eb("handle", "ilike", term),
