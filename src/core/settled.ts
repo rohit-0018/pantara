@@ -29,3 +29,19 @@ export function realJob(eb: ExpressionBuilder<DB, "jobs">) {
   return eb.and([eb("jobs.demo", "=", false), eb("jobs.company_id", "not in", demoCos),
     eb.or([eb("jobs.holder_company_id", "is", null), eb("jobs.holder_company_id", "not in", demoCos)])]);
 }
+
+/** THE rule for demonstration rows in a figure, one for every page (Home, Market, Money, Prices, Welcome): a real job counts for everybody;
+ *  a demo job counts only on a demo company's own figures, for the jobs it posted or holds, so a demo account's Money, My Work and Home
+ *  strip are its own world. Every other demo row a page draws is marked and said as "shown, not counted" (demoShownLine). */
+export function countsFor(job: { demo: boolean; posterDemo: boolean; holderDemo: boolean; companyId: string; holderId: string | null }, viewer: { companyId: string | null; demo: boolean } | null): boolean {
+  if (!job.demo && !job.posterDemo && !job.holderDemo) return true;
+  return !!viewer?.companyId && viewer.demo && (job.companyId === viewer.companyId || job.holderId === viewer.companyId);
+}
+/** countsFor in SQL over a jobs alias `j`, for the viewer's company (null: a stranger, or a figure about the whole market, which counts real only). */
+export const countsForSql = (companyId: string | null, j = "jobs"): RawBuilder<SqlBool> =>
+  companyId
+    ? sql<SqlBool>`(${realSql(j)} or ((${col(j, "company_id")} = ${companyId} or ${col(j, "holder_company_id")} = ${companyId}) and exists (select 1 from companies me where me.id = ${companyId} and me.demo)))`
+    : realSql(j);
+/** The line every place that draws demo rows prints, so a figure of 0 over a wall of cards reads true. */
+export const demoShownLine = (n: number): string | null =>
+  n > 0 ? `${n} demonstration ${n === 1 ? "row is" : "rows are"} shown here and not counted in the figures.` : null;

@@ -103,12 +103,13 @@ export function H({ children, sub, level = 2, className, right }: { children: Re
   const Tag = (`h${level}` as "h1" | "h2" | "h3");
   const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[21px] md:text-[24px]" : "text-[17px]";
   // a page title stays in the display face; a section or band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
-  const face = level === 1 ? "font-display font-[800] leading-[0.92] tracking-[-0.035em]" : "font-sans font-[650] leading-[1.1] tracking-[-0.025em]";
+  const face = level === 1 ? "font-display font-[800] leading-[0.92] tracking-[-0.04em]" : "font-sans font-[650] leading-[1.1] tracking-[-0.025em]";
   return (
     <div className={clsx("flex items-end justify-between gap-4 flex-wrap", className)}>
       <div className="grid gap-1 min-w-0">
         <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
-        {sub && <p className="text-[13.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
+        {/* under a page title the line is the prototype's lead (Doorway: 17.5px, 1.4); under a section, its 13px claim */}
+        {sub && <p className={level === 1 ? "text-[15px] md:text-[17.5px] leading-[1.4] max-w-[52ch] mt-1" : "text-[13.5px]"} style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
       </div>
       {right && <div className="flex gap-2 items-center flex-wrap">{right}</div>}
     </div>

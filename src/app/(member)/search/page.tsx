@@ -41,7 +41,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
           <Label className="tracking-[0.16em]">Search</Label>
         </span>
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h1>
-        <p className="text-[13.5px] text-ink-2 max-w-[72ch]">Every place, grouped by what you came to do. Type to find companies, jobs, societies, the Wire and your own messages; you only ever see what you may see. <span className="font-mono text-[12px]">⌘K</span> opens the places from any page.</p>
+        <p className="lead text-ink-2 max-w-[60ch]">Every place, grouped by what you came to do. Type to find companies, jobs, rooms and your messages.</p>
         <Form action="/search" scroll={false} className="grid gap-3">
           <div className="flex items-center gap-2 rounded-full bg-surface pl-5 pr-2 h-16 focus-within:ring-2 focus-within:ring-brand">
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-3 shrink-0"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>

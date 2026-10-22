@@ -14,9 +14,9 @@ export function Places({ groups, onOpen }: { groups: PlaceGroup[]; onOpen?: () =
           </div>
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {g.places.map((p) => (
-              <Link key={p.path} href={p.path} onClick={onOpen} className="grid gap-1.5 content-start rounded-[20px] p-4 min-h-[96px] hover:brightness-[0.98]" style={{ background: g.hue.room, color: g.hue.deep }}>
-                <span className="flex items-center gap-2"><span aria-hidden className="w-[3px] h-[13px] rounded-[2px]" style={{ background: g.hue.solid }} /><span className="text-[14px] font-bold tracking-[-0.01em]">{p.name}</span><span className="ml-auto font-mono text-[11px]">{p.path}</span></span>
-                <span className="text-[12px] leading-[1.4]">{p.what}</span>
+              <Link key={p.path} href={p.path} onClick={onOpen} className="grid gap-1.5 content-start rounded-[20px] p-4 min-h-[84px] hover:brightness-[0.98]" style={{ background: g.hue.room, color: g.hue.deep }}>
+                <span className="flex items-center gap-2"><span aria-hidden className="w-[3px] h-[13px] rounded-[2px]" style={{ background: g.hue.solid }} /><span className="text-[14px] font-bold tracking-[-0.01em]">{p.name}</span><span aria-hidden className="ml-auto text-[13px]">→</span></span>
+                <span className="text-[12.5px] leading-[1.4]">{p.what}</span>
               </Link>
             ))}
           </div>

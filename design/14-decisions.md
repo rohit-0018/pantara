@@ -104,3 +104,9 @@ iPhone app exists; Facebook not offered (a professional network, and Meta's revi
 replace tested account code and keep users in sync with a second system, put personal data with a third party on a platform that holds money
 and identity checks, and cost more as members grow; Arctic costs nothing at any size. How it works and what it refuses: design/07
 §Sign-in with a provider.
+
+**2026-10-23 · One rule for demonstration rows.** `core/settled.ts countsFor` / `countsForSql`: a real job counts in every figure; a demo
+job counts only on a demo company's own figures (jobs it posted or holds), so a demo account's Home strip, Waiting on you and Money are its
+own world. Market-wide figures (Home's four, the Market door, Prices, Welcome) are real only for everybody. Every place that draws demo
+rows says how many are shown and not counted (`demoShown`, `demoShownLine`), and a "See all N" counts what it opens (the Market's own
+`marketCount`, demo rows included). Money adds "Paid between you": agreed work with no hold, read from jobs, under the same rule.
