@@ -46,9 +46,11 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
   const link = (t: SettingsTab, chip: boolean) => {
     const on = t.id === active;
     return (
+      // relative: the sr-only flag words are absolute, and with no positioned box above them they escaped the chip row's scroll and
+      // widened the page at 390 whenever a tab carried a flag (the verification check not done)
       <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
-        className={chip ? `flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-soft text-brand-ink" : "bg-surface text-ink"}`
-          : `flex items-center gap-3 min-h-11 px-3.5 rounded-[14px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-ink" : "text-ink hover:bg-sunk"}`}>
+        className={chip ? `relative flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-soft text-brand-ink" : "bg-surface text-ink"}`
+          : `relative flex items-center gap-3 min-h-11 px-3.5 rounded-[14px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-ink" : "text-ink hover:bg-sunk"}`}>
         {!chip && <Icon name={t.icon} />}
         <span className="flex-1">{t.label}</span>
         {t.flag && <><span aria-hidden className="size-2 rounded-full bg-brand" /><span className="sr-only">, {t.flag}</span></>}
