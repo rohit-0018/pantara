@@ -23,12 +23,21 @@ export const metadata = { title: "Get started" };
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
-  if (!actor) redirect("/enter?to=/start?step=who");
-  if (!actor.verified) redirect("/verify?to=/start?step=who");
-  if (!sp.step) redirect("/start?step=who");
+  const returnTo = sp.step ? `/start?step=${encodeURIComponent(sp.step)}` : "/start";
+  if (!actor) redirect(`/enter?to=${encodeURIComponent(returnTo)}`);
+  if (!actor.verified) redirect(`/verify?to=${encodeURIComponent(returnTo)}`);
+  if (!actor.companyId) {
+    const reqs = await myJoinRequests(actor.personId);
+    if (reqs.some((r) => r.state === "pending")) redirect("/start?step=find");
+    if (!sp.step || !WHO_STEPS.some((s) => s.id === sp.step)) redirect("/start?step=who");
+  }
   const canCompany = !!actor.companyId && allowed(actor, "company.edit", null).ok;
   const stageSteps = stepsFor(canCompany);
   const whoStep = WHO_STEPS.find((s) => s.id === sp.step);
+  // SPEC §Account · stage 1/3: a member with a company answers the questions, not how they work
+  if (actor.companyId && whoStep) {
+    redirect(`/start?step=${stageSteps[0]?.id ?? "work"}`);
+  }
   const step = whoStep ?? stageSteps.find((s) => s.id === sp.step) ?? stageSteps[0]!;
   const at = whoStep ? 0 : Math.max(0, stageSteps.findIndex((s) => s.id === sp.step));
   const next = whoStep ? "" : stageSteps[at + 1]?.id ?? "";
