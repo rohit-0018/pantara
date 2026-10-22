@@ -211,6 +211,7 @@ not a link. Live shows 4 fields as not open.
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
 - Onboarding stage 3 (2026-10-22): which contract laws to list (default England and Wales, Delaware, New York, Singapore, Switzerland), and the role an owner gives on accepting a join request (default manager). DEVIATIONS 2026-10-22.
+- Studio and projects (pantara1 parity, 2026-10-23): should a cut from a written-up trade be free (no model is asked; today it costs the same credits as a sentence)? Per-row "up front" and "when paid" in a plan? A "Tell me when a step opens" watch for outsiders on a project? DEVIATIONS 2026-10-23.
 
 ## Ours (no client needed)
 

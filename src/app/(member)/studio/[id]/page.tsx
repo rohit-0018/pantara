@@ -3,7 +3,7 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
-import { planById, templateQuestions } from "@/modules/studio/queries";
+import { planById, templateQuestions, postRoom } from "@/modules/studio/queries";
 import { fieldHues, shapeOf } from "@/modules/studio/studio-queries";
 import { jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
@@ -25,7 +25,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
-  const [plan, fields, types, hues] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues()]);
+  const [plan, fields, types, hues, room] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues(), postRoom(actor.companyId)]);
   if (!plan) notFound();
   // asked only while nothing of the plan is posted: after that the plan is the record of what went out
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
@@ -36,7 +36,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
       <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} />
       {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
       <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
-      {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} />}
+      {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} />}
       <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
     </div>
   );

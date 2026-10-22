@@ -66,3 +66,36 @@ export async function writtenTrades(companyId: string) {
   return db().selectFrom("cut_templates").select(["label", "title", "field_id"])
     .where((eb) => eb.or([eb("source", "=", "platform"), eb("company_id", "=", companyId)])).orderBy("label").limit(12).execute();
 }
+
+/** The same rows cut three ways (legacy/src/lib/making.ts "shapes"): as one job, every row in a line, and as the cut has them (only
+ *  the waits the rows carry). The price does not change with the shape; steps and "at once" are counted from the rows. Weeks are the
+ *  rows' own medians from settled work, added along the chain, and only when every row has one: one row short and no shape says. A
+ *  single job of the whole has no settled record to measure, so it carries none. */
+export function cutShapes<R extends ShapeRow>(rows: R[], priced: Record<number, { weeks?: number | null } | undefined>) {
+  const s = shapeOf(rows);
+  const weekOf = new Map(rows.map((r) => [r.seq, priced[r.seq]?.weeks ?? null]));
+  const known = rows.length > 0 && [...weekOf.values()].every((w) => typeof w === "number" && w > 0);
+  const round = (w: number) => Math.round(w * 10) / 10;
+  let wide: number | null = null;
+  if (known) {
+    const memo = new Map<number, number>();
+    const bySeq = new Map(rows.map((r) => [r.seq, r]));
+    const chain = (seq: number, seen: Set<number>): number => {
+      if (memo.has(seq)) return memo.get(seq)!;
+      if (seen.has(seq)) return 0;
+      seen.add(seq);
+      const deps = (bySeq.get(seq)?.dependsOn ?? []).filter((d) => bySeq.has(d) && d !== seq);
+      const v = weekOf.get(seq)! + (deps.length ? Math.max(...deps.map((d) => chain(d, seen))) : 0);
+      memo.set(seq, v); return v;
+    };
+    wide = round(Math.max(...rows.map((r) => chain(r.seq, new Set()))));
+  }
+  const line = known ? round([...weekOf.values()].reduce<number>((t, w) => t + (w ?? 0), 0)) : null;
+  return {
+    one: { jobs: 1, steps: 1, atOnce: 1, weeks: null },
+    line: { jobs: rows.length, steps: rows.length, atOnce: rows.length ? 1 : 0, weeks: line },
+    cut: { jobs: rows.length, steps: s.depth, atOnce: s.atOnce, weeks: wide },
+    /** the cut already runs one after another: "in order" and "as cut" are the same shape */
+    inLine: s.depth === rows.length,
+  };
+}

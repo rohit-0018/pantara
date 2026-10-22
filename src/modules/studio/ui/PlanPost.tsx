@@ -12,11 +12,25 @@ import { PickRows } from "./PickRows";
 
 type Row = { seq: number; title: string; price: bigint | null; currency: string; postedJobId?: string | null };
 
-export function PlanPost({ plan, actor }: { plan: { id: string; objective: string; rows: Row[] }; actor: Actor }) {
+type Room = { plan: string; open: number; maxOpen: number; projects: number; maxProjects: number };
+
+/** The plan's caps said before Post, not only in its refusal (legacy MakeDesk): open jobs, and whether a new project fits. */
+function Gates({ room, left, makesProject }: { room: Room; left: number; makesProject: boolean }) {
+  const fit = Math.max(0, room.maxOpen - room.open);
+  const notes: { tone: string; text: React.ReactNode }[] = [];
+  if (left > fit) notes.push({ tone: "var(--color-disputed)", text: <><b>{room.plan} allows {room.maxOpen} open jobs at once and you have {room.open} open,</b> so {fit === 0 ? "none" : fit} of these {left} fit{fit === 0 ? "s" : ""}. Post fewer rows, close some, or move up on <Link href="/premium" className="underline font-semibold">Plans</Link>.</> });
+  if (makesProject && left > 1 && room.projects >= room.maxProjects) notes.push({ tone: "var(--color-open)", text: <><b>You run {room.projects} project{room.projects === 1 ? "" : "s"} and {room.plan} allows {room.maxProjects}.</b> Two or more rows posted together make a project, so that would be refused. There is a way through: tick one row at a time. A single job is not a project and is not capped this way; you lose the order between them, and that is all you lose.</> });
+  if (!notes.length) return <p className="text-[12.5px] text-ink-2">{room.plan} allows {room.maxOpen} open jobs at once; you have {room.open}, so {left === 1 ? "this one fits" : `all ${left} fit`}.</p>;
+  return <div className="grid gap-2">{notes.map((n, i) => <p key={i} className="text-[13px] leading-[1.5] pl-3.5 max-w-[84ch]" style={{ boxShadow: `inset 3px 0 0 ${n.tone}` }}>{n.text}</p>)}</div>;
+}
+
+export function PlanPost({ plan, actor, room, hasProject }: { plan: { id: string; objective: string; rows: Row[] }; actor: Actor; room: Room; hasProject: boolean }) {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const left = plan.rows.filter((r) => !r.postedJobId).length;
   return (
     <PRoom tone="soft" className="grid gap-5">
       <H level={3} sub="Ticked rows go on the market as they were last saved. Two or more become a project, each waiting on the rows before it.">Post all or some</H>
+      <Gates room={room} left={left} makesProject={!hasProject} />
       <ActForm gate={canAct} action={postPlanAction} submit="Post" tone="brand"
         after={<Link href="/premium" className="text-[12.5px] font-semibold text-ink-2 underline">Open-job caps by plan</Link>} /* the cap refusal names Premium; the link lives here, not in the sentence */
         className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">

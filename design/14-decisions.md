@@ -104,3 +104,14 @@ iPhone app exists; Facebook not offered (a professional network, and Meta's revi
 replace tested account code and keep users in sync with a second system, put personal data with a third party on a platform that holds money
 and identity checks, and cost more as members grow; Arctic costs nothing at any size. How it works and what it refuses: design/07
 §Sign-in with a provider.
+
+## ADR-012 · A project reads by its order; a plan edits as a table
+
+Context: pantara1 parity (2026-10-23). The project page listed jobs as cards with a "what blocks what" sentence and an ▲▼ + Save order list;
+the Studio plan was a board of phase lanes with an Edit fold on each card.
+Decision: the project page is order-led as in the prototype's block page: five figures from the rows (ready now, waiting, in hand, closed n of
+m, worth and what of it is up front), "The order" drawn as a dependency graph (steps as columns, solid lines once what a job waited on has
+closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), each saying what it frees and what it waits on. Reordering
+moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
+drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
+the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).

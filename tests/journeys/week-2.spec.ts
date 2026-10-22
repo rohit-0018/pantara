@@ -130,11 +130,15 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true })).toBeVisible(); // the plan's total; the post panel says it again inside a longer line
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and on each of the three ways to cut it (the price does not change with the shape)
+  await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
+  await expect(page.getByText("The plan, drawn")).toBeVisible();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
-  await expect(page.getByText("Jobs in order", { exact: true })).toBeVisible();
-  await expect(page.getByText("blocked").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The order" })).toBeVisible(); // the dependency graph, drawn
+  await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
+  await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio");
   const own = page.getByRole("region", { name: "Your trades" });
