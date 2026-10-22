@@ -39,7 +39,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", // "due by" a day takes in that whole day
   };
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));
-  const [fields, rooms, page, total, door, overdue, matched] = await Promise.all([
+  const showMatched = !!actor?.companyId && !filtered && !sp.cursor;
+  const [fields, rooms, page, total, door, overdue, matched, matchedAll] = await Promise.all([
     fieldCatalogue(),
     actor?.companyId ? mySocieties(actor.companyId) : [],
     market({ ...filters, sort: (sp.sort as "newest") ?? "newest", cursor: sp.cursor, preferCurrency: actor?.settings.currency ?? "GBP" }, actor),
@@ -47,7 +48,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     marketDoor(actor),
     actor?.companyId ? overdueHeld(actor.companyId) : [],
     // Matched to you: open jobs in a field this company has worked in, the soonest due first; not drawn when the list already is that lens
-    actor?.companyId && !filtered && !sp.cursor ? market({ fits: true, sort: "deadline", limit: 6 }, actor).then((p) => p.rows) : [],
+    showMatched ? market({ fits: true, sort: "deadline", limit: 6 }, actor).then((p) => p.rows) : [],
+    showMatched ? marketCount({ fits: true }, actor) : 0, // its "All N" counts what the lens opens, demonstration rows and all (core/settled countsFor)
   ]);
   // what the field typically pays, next to the job (SPEC §The market · 5): one figure per field and currency on this page
   // read once for every field and currency, a minute at a time, with no viewer: the same figure typicalPrice(field, null, currency) says (25 F-7)
@@ -84,7 +86,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
       {matched.length > 0 && (
         <section className="grid gap-4 min-w-0" aria-label="Matched to you">
-          <H right={<Link href={qs({ fits: "1", cursor: undefined })} scroll={false} className="text-[13.5px] font-semibold underline">All {door.fits}</Link>}
+          <H right={<Link href={qs({ fits: "1", cursor: undefined })} scroll={false} className="text-[13.5px] font-semibold underline">All {matchedAll}</Link>}
             sub="In a field your company has worked in, the soonest due first.">Matched to you</H>
           <div className="flex gap-4 overflow-x-auto snap-x pb-2 min-w-0 items-start">
             {matched.map((j) => <div key={j.id} className="w-[300px] shrink-0 snap-start"><MarketCard j={j} solids={solids} typical={typical} actor={actor} tz={tz} facts={facts} /></div>)}

@@ -5,8 +5,9 @@ import { sql, type Expression, type ExpressionBuilder, type SqlBool } from "kyse
 import type { DB } from "@/core/db/types";
 import { ttlCache } from "@/core/ttl-cache";
 import { db } from "@/core/db/client";
-import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, marketWhere, openJob, viewerClass, commonTo, beyondCommon, type Viewer, type MarketParams } from "./queries";
 import { trustOf } from "@/core/trust";
+import { realSql } from "@/core/settled";
 import type { Actor } from "@/core/session";
 
 const WEEK_MS = 7 * 86400_000;
@@ -21,9 +22,7 @@ export async function marketDoor(viewer: Viewer) {
     // the common part's open jobs this company posted itself in a field it has worked in: they are not "matched to you"
     c ? openOf(commonTo(cls)).select(sql<number>`count(*)`.as("n")).where("jobs.company_id", "=", c)
       .where((eb) => eb.exists(eb.selectFrom("company_fields as cf").select("cf.field_id").where("cf.company_id", "=", c).whereRef("cf.field_id", "=", "jobs.field_id").where("cf.kind", "=", "worked"))).executeTakeFirst() : null,
-    // the demonstration rows the list shows and no figure counts: the door says how many, so "0 open" over a wall of cards reads true
-    db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n")).where(visibleTo(viewer)).where(takeable())
-      .where("jobs.direct", "=", false).where("jobs.visibility", "<>", "society").where(sql<boolean>`(jobs.demo or poster.demo)`).executeTakeFirst(),
+    demoShown(viewer),
   ]);
   const byField = new Map(common.byField.map((f) => [f.id, { ...f }]));
   for (const f of mine?.byField ?? []) { const x = byField.get(f.id); if (x) x.n += f.n; else byField.set(f.id, { ...f }); }
@@ -33,7 +32,7 @@ export async function marketDoor(viewer: Viewer) {
   const openN = common.open + (mine?.open ?? 0);
   return {
     open: openN,
-    demo: Number(demo?.n ?? 0),
+    demo: demo.open,
     withheld: Math.max(0, common.everywhere - openN),
     byField: [...byField.values()].sort((a, z) => a.position - z.position).map(({ position: _p, ...f }) => f),
     committed: [...byCurrency.values()].sort((a, z) => (z.total > a.total ? 1 : z.total < a.total ? -1 : 0)),
@@ -42,6 +41,15 @@ export async function marketDoor(viewer: Viewer) {
     closing: common.closing + (mine?.closing ?? 0),
     unlooked: common.unlooked + (mine?.unlooked ?? 0),
   };
+}
+/** The demonstration rows this viewer is shown and no market figure counts (core/settled countsFor): open on the market (what the Market
+ *  and Home's "Open right now" draw) and every posted one (Home's "Every job" bar), so "0 open" over a wall of cards reads true. */
+export async function demoShown(viewer: Viewer) {
+  const r = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select([
+    sql<number>`count(*) filter (where jobs.state = 'open' and (jobs.deadline is null or jobs.deadline > now()) and not jobs.direct and jobs.visibility <> 'society' and poster.state = 'active')`.as("open"),
+    sql<number>`count(*)`.as("all")])
+    .where(visibleTo(viewer)).where("jobs.state", "<>", "draft").where(sql<boolean>`not ${realSql("jobs")}`).executeTakeFirst();
+  return { open: Number(r?.open ?? 0), all: Number(r?.all ?? 0) };
 }
 const openOf = (where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<SqlBool>) => db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id")
   .where(where).where(openJob()); // openJob(): the one definition every open figure reads (26 C-4); past its deadline is not open, swept or not

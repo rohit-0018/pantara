@@ -5488,3 +5488,10 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .way-pin { position: static; height: auto; padding: 40px 0; }
   .way-cue { display: none; }
 }
+
+/* Display headings to pantara1's measure (legacy globals.css .display): every page title in the display face is weight 800 at −0.04em,
+   whatever tracking its own class carried (a few sat at −0.03em and read looser than the rest). */
+main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { font-weight: 800; letter-spacing: -0.04em; }
+/* The line under a page title, the prototype's lead (Doorway: --t-title 17.5px, 1.4); 15px on a phone, where 17.5 wrapped to five lines. */
+.lead { font-size: 15px; line-height: 1.45; }
+@media (min-width: 768px) { .lead { font-size: 17.5px; line-height: 1.4; } }

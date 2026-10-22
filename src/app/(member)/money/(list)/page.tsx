@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { moneyBoard, moneyList } from "@/modules/money/money-queries";
+import { moneyBoard, moneyList, offHold } from "@/modules/money/money-queries";
+import { OffHold } from "@/modules/money/ui/money/OffHold";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
@@ -31,7 +32,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
-  const [d, paged] = await Promise.all([moneyBoard(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null]);
+  const [d, paged, off] = await Promise.all([moneyBoard(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, offHold(actor.companyId)]);
   const canManage = allowed(actor, "company.money", null);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -54,8 +55,9 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
             more={paged.next ? { href: `/money?list=${list}&before=${paged.next}#${l.id}`, label: `Next ${MONEY_LIST}` } : null} />
         </div>;
       })()}
+      {tab === "now" && !list && <OffHold o={off} />}
       {tab === "now" && !list && (nothing
-        ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
+        ? off.total > 0 ? null : <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
         : <>
           <div className="grid gap-7 lg:grid-cols-2 items-start">
             <HoldList id="held-for-you" title="Held for your work" /* paid in for work you hold, not owed until it is delivered and ticked (26 C-26) */ rows={d.heldForYouNow} total={d.n.heldForYouNow} more={seeAll("heldForYouNow")} figure={d.direction.heldForYouNow} tone={TONE.heldForYou} fields={d.fields} tz={tz}

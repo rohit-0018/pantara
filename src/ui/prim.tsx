@@ -119,6 +119,7 @@ export function Figure({ value, label, n, thin, source }: { value: React.ReactNo
   );
 }
 
+/** A demo row's mark, quiet: a fact about the row, not a warning (the loud amber pill sat on every Wire post and Race row). */
 export function DemoMark() {
-  return <span className="ml-1 inline-flex items-center align-middle whitespace-nowrap rounded-full bg-delivered-room text-delivered-deep px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em]">Demonstration</span>;
+  return <span className="ml-1 inline-flex items-center align-middle whitespace-nowrap rounded-full border border-line text-ink-3 px-1.5 text-[10px] font-medium tracking-[0.02em] leading-[16px]" title="A sample row on this build, not counted in any figure">demo</span>;
 }

@@ -21,3 +21,8 @@ export async function premiumOf(companyId: string) {
 export async function pendingSubscriptions() {
   return db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
 }
+/** The rail's credits ring: what is left this month against the plan's monthly grant (the same figure as Plans' meter). */
+export async function creditsLeft(companyId: string) {
+  const [left, plan] = await Promise.all([creditsAvailable(db(), companyId), planFor(db(), companyId)]);
+  return { left, monthly: plan.creditsMonthly };
+}
