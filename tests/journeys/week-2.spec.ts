@@ -61,7 +61,11 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
   const row = po.locator("article", { hasText: code }); // one queue item per hold
-  await row.getByRole("button", { name: "Confirm it arrived" }).click();
+  // the reference is typed from the statement, not filled in for the operator
+  await expect(row.locator('input[name="reference"]')).toHaveValue("");
+  await row.locator('input[name="reference"]').fill("BANK-STATEMENT-1");
+  await expect(row.getByText(/That is not the reference this payer was given/)).toBeVisible(); // a reference that differs is said, not refused
+  await row.getByRole("button", { name: /^Confirm .+ arrived$/ }).click();
   await expect(po.getByText(/Nothing waiting in: .*Transfers to look for/)).toBeVisible(); // the queue emptied
   await expect(po.locator("article", { hasText: code })).toHaveCount(0);
   await pp.goto("/money");
