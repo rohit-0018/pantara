@@ -12,3 +12,5 @@ export const ToJobInput = z.object({ conversationId: z.string().uuid(), title: z
 /** The lines the platform writes into a thread on a company's behalf (a job cut from it, an introduction accepted): never "the terms agreed" (24 T-8). */
 export const cutNotice = (code: string) => `Posted as job ${code} and offered to you directly: /jobs/${code}`;
 export const isSystemNote = (body: string) => /^Posted as job J-[A-Z0-9]+ and offered to you directly: \/jobs\/J-[A-Z0-9]+$/.test(body.trim()) || /^Introduction accepted(\.|: )/.test(body);
+/** The job code a cut notice names, or null for any other line: the thread shows that line as the job it made, not as a message. */
+export const cutCodeOf = (body: string) => /^Posted as job (J-[A-Z0-9]+) and offered to you directly: \/jobs\/\1$/.exec(body.trim())?.[1] ?? null;

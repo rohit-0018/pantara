@@ -16,8 +16,8 @@ import { counterOffer } from "@/modules/jobs/acts/accept";
 import { apply as applyToRoom } from "@/modules/societies/acts/society";
 import { sha256 } from "@/core/secret";
 import { threadHref } from "../thread-href";
-import { cutNotice, isSystemNote } from "../schema";
-import { waitingOn, WAITING_CAP } from "../inbox-queries";
+import { cutNotice, isSystemNote, cutCodeOf } from "../schema";
+import { waitingOn, WAITING_CAP, standingsFor } from "../inbox-queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
@@ -114,6 +114,8 @@ describe("messages", () => {
     expect((await jobByCode(terms.code, b.actor))!.description).toMatch(/^900 for the bridge, two weeks\./);
     expect(await db().selectFrom("job_invitations").select("state").where("job_id", "=", job.id).where("company_id", "=", b.co.id).executeTakeFirst()).toEqual({ state: "sent" });
     expect((await thread(conversationId, b.co.id))!.messages.at(-1)!.body).toContain(`/jobs/${terms.code}`); // the line the thread draws as a link
+    expect(cutCodeOf((await thread(conversationId, b.co.id))!.messages.at(-1)!.body)).toBe(terms.code); // drawn as "Job cut from this conversation · <code>"
+    expect(cutCodeOf("Can you index our bridge for 900?")).toBeNull();
     // a job invitation is a request on the requests page, and its answer records who and when (S-2, C-6)
     expect((await jobInvitationsFor(b.co.id)).map((i) => i.code).sort()).toEqual([job.code, terms.code].sort());
     const inv = await db().selectFrom("job_invitations").select("id").where("job_id", "=", terms.jobId).where("company_id", "=", b.co.id).executeTakeFirstOrThrow();
@@ -405,5 +407,15 @@ describe("inbox at volume (25 F-1, F-9)", () => {
     const [room] = await conversationsFor(me.co.id);
     expect(room!.last).toMatchObject({ body: "third", company_id: me.co.id });
     expect(INBOX_PAGE).toBe(50);
+  });
+  it("the standing beside a name in a thread is the one the record shows this viewer: hidden from a stranger when kept for counterparties", async () => {
+    // @spec §How a record looks · 5
+    const a = await company(); const b = await company();
+    await db().updateTable("companies").set({ score: 64, score_audience: "public" }).where("id", "=", b.co.id).execute();
+    expect((await standingsFor(a.actor, [b.co.id, b.co.id])).get(b.co.id)).toBe(64);
+    await db().updateTable("companies").set({ score_audience: "counterparties" }).where("id", "=", b.co.id).execute();
+    expect((await standingsFor(a.actor, [b.co.id])).get(b.co.id)).toBeNull();
+    expect((await standingsFor(b.actor, [b.co.id])).get(b.co.id)).toBe(64); // its own people see it
+    expect((await standingsFor(a.actor, [])).size).toBe(0);
   });
 });
