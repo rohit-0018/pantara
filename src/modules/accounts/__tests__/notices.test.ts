@@ -24,7 +24,7 @@ const kinds = async (personId: string) => (await db().selectFrom("notifications"
 async function verified() {
   const handle = `n${uuidv7().slice(-7)}`;
   const email = `${handle}@example.test`;
-  const out = await join({ acceptTerms: true, email, password: PW, handle, companyName: `Test Co ${handle}`, personName: "Test Person", device: { ...device, ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } }, { actor: null });
+  const out = await join({ acceptTerms: true, email, password: PW, handle, personName: "Test Person", device: { ...device, ip: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } }, { actor: null });
   if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
   const token = out.shows.sessionToken;
   const personId = out.shows.personId;

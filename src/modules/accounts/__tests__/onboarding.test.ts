@@ -4,11 +4,13 @@ import { db } from "@/core/db/client";
 import { finishOnboarding } from "../acts/onboarding";
 import { onboardedAt } from "../queries";
 import { stepsFor, STEPS } from "../onboarding";
-import { actorFor, makePerson } from "../../../../tests/setup/helpers";
+import { actorFor, makePerson, makeCompany } from "../../../../tests/setup/helpers";
 
 describe("onboarding", () => {
   it("is finished once: the moment is kept, a second finish changes nothing and is not told again", async () => {
-    const p = await makePerson(); const actor = await actorFor(p.id);
+    const p = await makePerson();
+    expect(await finishOnboarding({ skipped: true }, { actor: await actorFor(p.id) })).toMatchObject({ ok: false, code: "who-first" }); // "who" is the one required question
+    const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id);
     expect(await onboardedAt(p.id)).toBeNull();
     expect(await finishOnboarding({ skipped: true }, { actor })).toMatchObject({ ok: true, says: expect.stringMatching(/Skipped/), href: "/" });
     const first = await onboardedAt(p.id);
@@ -19,8 +21,8 @@ describe("onboarding", () => {
     expect(told).toHaveLength(1);
   });
   it("asks about the company's work only of someone who may edit the company", () => {
-    expect(stepsFor(true).map((s) => s.id)).toEqual(STEPS.map((s) => s.id));
-    expect(stepsFor(false).map((s) => s.id)).toEqual(["life", "place"]);
+    expect(stepsFor(true).map((s) => s.id)).toEqual(STEPS.filter((s) => !("branch" in s)).map((s) => s.id));
+    expect(stepsFor(false).map((s) => s.id)).toEqual(["intent", "who", "sectors", "prefs", "done"]);
   });
   it("is refused to someone whose address is not confirmed yet", async () => {
     const p = await makePerson({ verified: false });

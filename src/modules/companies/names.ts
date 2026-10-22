@@ -42,9 +42,12 @@ export const HANDLE_TAKEN = "That handle is taken. Try another.";
 /** Why this company (or a new one, selfCompanyId null) cannot take this handle, or null: its shape, reserved, taken (live, kept for
  *  another company's redirect, or held back), or a look-alike. The one verdict for joining, changing a handle and the live check as
  *  somebody types (client call 2026-10-19, item 23), so the three can never disagree. */
-export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: string | null): Promise<string | null> {
+export async function handleVerdict(tx: Reads, handle: string, selfCompanyId: string | null, selfPersonId: string | null = null): Promise<string | null> {
   if (!HANDLE_RE.test(handle)) return "A handle is 3–30 lowercase letters, digits or hyphens, starting and ending with a letter or digit.";
   if (handleReserved(handle)) return "That handle is reserved: it would read as Pantara's own. Try another.";
+  // a person's @tag and a company's handle share one space (Kirill 2026-10-21, stage 1)
+  const person = await tx.selectFrom("persons").select("id").where("handle", "=", handle).executeTakeFirst();
+  if (person && person.id !== selfPersonId) return HANDLE_TAKEN;
   const live = await tx.selectFrom("companies").select("id").where("handle", "=", handle).executeTakeFirst();
   if (live && live.id !== selfCompanyId) return HANDLE_TAKEN;
   const history = await tx.selectFrom("handle_history").select("company_id").where("old_handle", "=", handle).executeTakeFirst();

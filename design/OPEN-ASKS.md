@@ -210,8 +210,11 @@ not a link. Live shows 4 fields as not open.
 | "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
+- Onboarding stage 3 (2026-10-22): which contract laws to list (default England and Wales, Delaware, New York, Singapore, Switzerland), and the role an owner gives on accepting a join request (default manager). DEVIATIONS 2026-10-22.
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
 - ~~One failing test (proxy, round 28 K-3)~~ fixed 2026-10-20: the sign-in redirect now carries the CSP too.
 - Remove the NeowaveStudio login from this machine's `gh` (`gh auth logout --user NeowaveStudio`).
+- Onboarding (Kirill 2026-10-21): his sector and sub-sector list (default: our 12 fields), whether equity/tokens become real payment kinds (default: preference only), and what "looking for people" should match (default: stored only). design/DEVIATIONS.md 2026-10-22.

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { db } from "@/core/db/client";
 import { handleVerdict, handleSuggestions } from "./names";
+import type { Actor } from "@/core/session";
 
 export async function membersOf(companyId: string) {
   return db().selectFrom("memberships").innerJoin("persons", "persons.id", "memberships.person_id")
@@ -56,4 +57,12 @@ export async function handleCheck(handle: string, selfCompanyId: string | null):
   const why = await handleVerdict(db(), handle, selfCompanyId);
   if (!why) return { ok: true };
   return { ok: false, why, try: /taken|too close/.test(why) ? await handleSuggestions(db(), handle, selfCompanyId) : [] };
+}
+
+/** Open asks to join this company, for its owners only (Kirill 2026-10-21, stage 3): nobody else is shown who asked. */
+export async function joinRequestsFor(actor: Actor) {
+  if (!actor.companyId || actor.role !== "owner") return [];
+  return db().selectFrom("join_requests").innerJoin("persons", "persons.id", "join_requests.person_id")
+    .select(["join_requests.id", "join_requests.created_at", "persons.name", "persons.handle", "persons.email"])
+    .where("join_requests.company_id", "=", actor.companyId).where("join_requests.state", "=", "open").where("persons.state", "=", "active").orderBy("join_requests.created_at", "desc").limit(100).execute();
 }

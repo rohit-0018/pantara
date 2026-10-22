@@ -37,14 +37,27 @@ async function verifiedJoined() {
 }
 async function joined(handle = `co${uuidv7().slice(-6)}`) {
   const email = `${handle}@example.test`;
-  const out = await join({ acceptTerms: true, email, password: PW, handle, companyName: `Test Co ${handle}`, personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+  const out = await join({ acceptTerms: true, email, password: PW, handle, personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
   if (!out.ok || !out.shows || !("sessionToken" in out.shows)) throw new Error(`join failed: ${JSON.stringify(out)}`);
+  // the company now comes from /start?step=who (companies.create); here it is set up directly so these tests keep an owner
+  const { id: companyId } = await makeCompany(out.shows.personId, { handle, name: `Test Co ${handle}` });
+  await db().updateTable("sessions").set({ company_id: companyId }).where("person_id", "=", out.shows.personId).execute();
   const actor = (await actorForToken(out.shows.sessionToken))!;
-  return { email, handle, actor, token: out.shows.sessionToken, personId: out.shows.personId, companyId: out.shows.companyId! };
+  return { email, handle, actor, token: out.shows.sessionToken, personId: out.shows.personId, companyId };
 }
 
 describe("accounts.join", () => {
-  it("writes person, company, owner membership, session and a verification code, and signs in immediately", async () => {
+  it("writes the person only, with their @tag, unticked usage data, a session and a verification code (Kirill 2026-10-21, stage 1)", async () => {
+    const h = `pp${uuidv7().slice(-6)}`;
+    const out = shows(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, personName: "Ada Okafor", device: { ...device, ip: freshIp() } }, { actor: null })) as { personId: string; companyId: string | null };
+    expect(out.companyId).toBeNull();
+    expect((await db().selectFrom("persons").select("handle").where("id", "=", out.personId).executeTakeFirstOrThrow()).handle).toBe(h);
+    expect(await db().selectFrom("memberships").select("id").where("person_id", "=", out.personId).execute()).toEqual([]);
+    expect((await db().selectFrom("consents").select("allowed").where("person_id", "=", out.personId).where("key", "=", "analytics").executeTakeFirstOrThrow()).allowed).toBe(false);
+    expect(await db().selectFrom("companies").select("id").where("handle", "=", h).execute()).toEqual([]);
+  });
+
+  it("writes person, session and a verification code, and signs in immediately", async () => {
     // @spec §Account and access · 1, 2; §People · U1
     const { actor, personId, companyId, email } = await joined();
     expect(actor.personId).toBe(personId);
@@ -62,31 +75,28 @@ describe("accounts.join", () => {
 
   it("refuses a weak password, a reserved handle and a taken handle with reasons", async () => {
     // @spec §Security · U5
-    const a = await join({ acceptTerms: true, email: "x@example.test", password: "password1234", handle: "fine-handle", companyName: "X", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+    const a = await join({ acceptTerms: true, email: "x@example.test", password: "password1234", handle: "fine-handle", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(a.ok).toBe(false); if (!a.ok) expect(a.code).toBe("weak-password");
-    const b = await join({ acceptTerms: true, email: "x@example.test", password: PW, handle: "admin", companyName: "X", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+    const b = await join({ acceptTerms: true, email: "x@example.test", password: PW, handle: "admin", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(b.ok).toBe(false); if (!b.ok) expect(b.code).toBe("handle-taken");
     const { handle } = await joined();
-    const c = await join({ acceptTerms: true, email: "y@example.test", password: PW, handle, companyName: "Y", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+    const c = await join({ acceptTerms: true, email: "y@example.test", password: PW, handle, personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(c.ok).toBe(false); if (!c.ok) expect(c.code).toBe("handle-taken");
   });
 
-  it("a company's person gives their own name, so what they confirm names them; an individual's name is the account's", async () => {
+  it("a person gives their own name, so what they confirm names them", async () => {
     // @spec §A company record · 6 (walkthrough B3)
     const h = `nm${uuidv7().slice(-6)}`;
-    expect(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, companyName: "Named Co", device: { ...device, ip: freshIp() } }, { actor: null })).toMatchObject({ ok: false, code: "name" });
-    expect(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, companyName: "Named Co", personName: "x".repeat(121), device: { ...device, ip: freshIp() } }, { actor: null })).toMatchObject({ ok: false, code: "input" });
-    const ok = shows(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, companyName: "Named Co", personName: "Ada Okafor", device: { ...device, ip: freshIp() } }, { actor: null }));
+    expect(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, device: { ...device, ip: freshIp() } }, { actor: null })).toMatchObject({ ok: false, code: "name" });
+    expect(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, personName: "x".repeat(121), device: { ...device, ip: freshIp() } }, { actor: null })).toMatchObject({ ok: false, code: "input" });
+    const ok = shows(await join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, personName: "Ada Okafor", device: { ...device, ip: freshIp() } }, { actor: null }));
     expect((await db().selectFrom("persons").select("name").where("id", "=", (ok as { personId: string }).personId).executeTakeFirstOrThrow()).name).toBe("Ada Okafor");
-    const i = `in${uuidv7().slice(-6)}`;
-    const solo = shows(await join({ acceptTerms: true, email: `${i}@example.test`, password: PW, handle: i, companyName: "Wren Okoro", kind: "individual", device: { ...device, ip: freshIp() } }, { actor: null }));
-    expect((await db().selectFrom("persons").select("name").where("id", "=", (solo as { personId: string }).personId).executeTakeFirstOrThrow()).name).toBe("Wren Okoro");
   });
 
   it("does not reveal an existing email: same success screen, the owner gets a mail", async () => {
     // @spec §Account and access · 4
     const { email } = await joined();
-    const again = await join({ acceptTerms: true, email, password: PW, handle: "another-one", companyName: "Z", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
+    const again = await join({ acceptTerms: true, email, password: PW, handle: "another-one", personName: "Test Person", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(again.ok).toBe(true);
     if (again.ok) expect(again.shows).toEqual({ pending: true });
     expect((await outbox(email)).map((m) => m.template)).toContain("already-registered");
@@ -96,11 +106,11 @@ describe("accounts.join", () => {
     // @spec §Account and access · 9, U3
     const op = await makePerson({ operator: true });
     await db().insertInto("invite_links").values({ id: uuidv7(), code: "LINK1", created_by: op.id, cap: 1 }).execute();
-    const ok = await join({ acceptTerms: true, email: "l1@example.test", password: PW, handle: "linked-one", companyName: "L", personName: "Test Person", inviteCode: "LINK1", device: { ...device, ip: freshIp() } }, { actor: null });
+    const ok = await join({ acceptTerms: true, email: "l1@example.test", password: PW, handle: "linked-one", personName: "Test Person", inviteCode: "LINK1", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(ok.ok).toBe(true);
     const link = await db().selectFrom("invite_links").select(["used"]).where("code", "=", "LINK1").executeTakeFirstOrThrow();
     expect(link.used).toBe(1);
-    const full = await join({ acceptTerms: true, email: "l2@example.test", password: PW, handle: "linked-two", companyName: "L", personName: "Test Person", inviteCode: "LINK1", device: { ...device, ip: freshIp() } }, { actor: null });
+    const full = await join({ acceptTerms: true, email: "l2@example.test", password: PW, handle: "linked-two", personName: "Test Person", inviteCode: "LINK1", device: { ...device, ip: freshIp() } }, { actor: null });
     expect(full.ok).toBe(false); if (!full.ok) expect(full.code).toBe("invite-full");
   });
 });
@@ -730,22 +740,18 @@ describe("last owner", () => {
 describe("names at the door (25 I-1, I-3, I-11)", () => {
   const joinAs = (over: Record<string, unknown>) => {
     const h = `nm-${uuidv7().slice(-8).replace(/[^a-z0-9]/g, "a")}`;
-    return join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, companyName: `Firm ${h}`, personName: "Ada Okafor", device: { ...device, ip: freshIp() }, ...over }, { actor: null });
+    return join({ acceptTerms: true, email: `${h}@example.test`, password: PW, handle: h, personName: "Ada Okafor", device: { ...device, ip: freshIp() }, ...over }, { actor: null });
   };
 
   it("nobody joins as Pantara, as a look-alike of a company already here, or at a look-alike of its address", async () => {
     const owner = await makePerson();
     await makeCompany(owner.id, { handle: "harbor-mint", name: "Harbor Mint Labs" });
-    expect(await joinAs({ companyName: "Pantara Support" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Pantara") });
     expect(await joinAs({ personName: "Pantara Staff" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Pantara") });
-    expect(await joinAs({ companyName: "Ηarbor Mint Labs" })).toMatchObject({ ok: false, code: "name", says: expect.stringContaining("Harbor Mint Labs") });
-    expect(await joinAs({ companyName: "Harbor​ Mint Labs" })).toMatchObject({ ok: false, code: "name" });
     expect(await joinAs({ handle: "pantara-ops" })).toMatchObject({ ok: false, code: "handle-taken" });
     expect(await joinAs({ handle: "harbor-mlnt" })).toMatchObject({ ok: false, code: "handle-taken", says: expect.stringContaining("@harbor-mint") });
-    // an individual may share a name with another individual; people do
-    expect((await joinAs({ kind: "individual", companyName: "Wren Okoro", personName: undefined })).ok).toBe(true);
-    expect((await joinAs({ kind: "individual", companyName: "Wren Okoro", personName: undefined })).ok).toBe(true);
-    expect(await joinAs({ kind: "individual", companyName: "Harbor Mint Labs", personName: undefined })).toMatchObject({ ok: false, code: "name" }); // but not a company's
+    // people may share a name; a company's name is checked when the company is made (companies.create)
+    expect((await joinAs({ personName: "Wren Okoro" })).ok).toBe(true);
+    expect((await joinAs({ personName: "Wren Okoro" })).ok).toBe(true);
   });
 
   it("a person's name cannot read as Pantara unless they are staff; a password is taken byte for byte, never cleaned", async () => {

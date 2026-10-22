@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { may } from "@/core/authz";
+import { Refused } from "@/core/errors";
 
 export const finishOnboarding = defineAct({
   name: "accounts.finishOnboarding",
@@ -9,6 +10,8 @@ export const finishOnboarding = defineAct({
   requires: "verified",
   async run({ input, actor, tx, emit }) {
     may(actor, "person.self", null);
+    if (!actor.companyId && !(await tx.selectFrom("join_requests").select("id").where("person_id", "=", actor.personId).executeTakeFirst()))
+      throw new Refused("Say first whether you are here as yourself or for a company.", "who-first"); // the one required question (Kirill 2026-10-21, stage 3)
     const r = await tx.updateTable("persons").set({ onboarded_at: new Date() }).where("id", "=", actor.personId).where("onboarded_at", "is", null).executeTakeFirst();
     if (Number(r.numUpdatedRows) > 0) await emit({ name: "person.onboarded", subjectType: "person", subjectId: actor.personId, data: { skipped: input.skipped } });
     return did(input.skipped ? "Skipped. Everything is in Settings when you want it." : "All set. Your answers are on your record and your social card.", { href: "/" });

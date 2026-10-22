@@ -8,7 +8,7 @@ import { societyInvitesFor } from "@/modules/societies/queries";
 import { requestsFor, requestsSentBy, vouchDetails, jobInvitationsFor } from "@/modules/messages/queries";
 import { acceptGatesFor } from "@/modules/jobs/queries";
 import { waitingOn } from "@/modules/messages/inbox-queries";
-import { Pill, ButtonLink } from "@/ui/prim";
+import { Pill, ButtonLink, Select } from "@/ui/prim";
 import { PRoom, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
@@ -18,6 +18,8 @@ import { respondInvitationAction, respondHandOnAction, decideHandOnAction, decid
 import { declineSocietyInviteAction } from "@/app/_actions/societies";
 import { stateWord } from "@/ui/labels";
 import { invitesInOutbox, ROLE_SAYS } from "@/modules/companies/invites";
+import { joinRequestsFor } from "@/modules/companies/queries";
+import { decideJoinRequestAction } from "@/app/_actions/onboarding-who";
 
 export const metadata = { title: "Requests" };
 
@@ -67,7 +69,8 @@ export default async function Requests() {
     <div className="grid gap-6 pt-2"><NeedsCompany actor={actor} place="Requests" /><section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">{colleagueInvites.map(colleagueInviteCard)}</section></div>
   ) : <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
-  const [societyInvites, invitations, jobAsks, sent] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200), requestsSentBy(actor.companyId)]); // this page lists every hand-on and counter-offer the inbox counts
+  const [societyInvites, invitations, jobAsks, sent] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200), requestsSentBy(actor.companyId)]);
+  const joinAsks = await joinRequestsFor(actor); // this page lists every hand-on and counter-offer the inbox counts
   // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
   const handOns = jobAsks.flatMap((w) => (w.kind === "hand_on" ? [w] : [])); const counters = jobAsks.flatMap((w) => (w.kind === "counter_offer" ? [w] : []));
   const gates = await acceptGatesFor(actor, invitations); // one trust read for every invitation (25 F-14)
@@ -79,17 +82,28 @@ export default async function Requests() {
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const tint = (k: string) => ({ background: `var(--color-${TINT[k] ?? "open"}-room)`, color: `var(--color-${TINT[k] ?? "open"}-deep)` });
   const row = "flex gap-2 flex-wrap items-center [&_form>div]:mt-0";
-  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + colleagueInvites.length;
+  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + colleagueInvites.length + joinAsks.length;
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
         <Link href="/inbox" className="inline-flex items-center min-h-6 text-[13px] font-semibold text-ink-2 hover:underline justify-self-start">← Inbox</Link>
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Requests</h1>
-        <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Nobody is told about a decline unless the request says so.</p>
+        <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Someone asking to join is told your answer; otherwise nobody is told about a decline unless the request says so.</p>
       </PRoom>
       {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers, invitations, hand-ons and counter-offers arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
           {colleagueInvites.map(colleagueInviteCard)}
+          {joinAsks.map((j) => (
+            <article key={j.id} id={j.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Asks to join your company</span><time className="font-mono" dateTime={new Date(j.created_at).toISOString()}>{fmtDateTime(j.created_at, tz)}</time></div>
+              <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><b>{j.name ?? j.email}</b>{j.handle ? ` · @${j.handle}` : ""} asks to be added. They stay on Pantara as themselves until you answer.</p>
+              <div className={row}>
+                <ActForm action={decideJoinRequestAction} submit="Accept" tone="dark" follow={false}><input type="hidden" name="requestId" value={j.id} /><input type="hidden" name="decision" value="accept" />
+                  <Select name="role" defaultValue="manager" aria-label="Their role" className="h-9 w-auto"><option value="manager">as manager</option><option value="viewer">as viewer</option></Select></ActForm>
+                <ActForm action={decideJoinRequestAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="requestId" value={j.id} /><input type="hidden" name="decision" value="decline" /></ActForm>
+              </div>
+            </article>
+          ))}
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (

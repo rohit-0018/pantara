@@ -16,6 +16,7 @@ export type Part = { table: string; col: string; key?: string; group: Group; say
 export const EXPORTED: Part[] = [
   { table: "persons", col: "id", group: "you", says: "Your account: name, email, timezone, currency and date format" },
   { table: "social_cards", col: "person_id", group: "you", says: "Your social card and who sees each item" },
+  { table: "onboarding_preferences", col: "person_id", group: "you", says: "What you said you came for when you joined: sectors, smallest job, cheque size" },
   { table: "social_links", col: "person_id", group: "you", says: "The links you added to your profile" },
   { table: "consents", col: "person_id", group: "you", says: "What you said yes or no to, and when" },
   { table: "terms_acceptances", col: "person_id", group: "you", says: "Each version of the terms you accepted" },
@@ -23,6 +24,7 @@ export const EXPORTED: Part[] = [
   { table: "notifications", col: "person_id", group: "you", says: "Every notice sent to you" },
   { table: "memberships", col: "person_id", group: "you", says: "The companies you are or were on, and your role" },
   { table: "invite_uses", col: "person_id", group: "you", says: "The invite links you joined by" },
+  { table: "join_requests", col: "person_id", group: "you", says: "Companies you asked to join, or named when they were not on Pantara" },
   { table: "saved_jobs", col: "person_id", group: "you", says: "Jobs you saved" },
   { table: "saved_searches", col: "person_id", group: "you", says: "Searches you saved" },
   { table: "price_alerts", col: "person_id", group: "you", says: "Price alerts you set" },

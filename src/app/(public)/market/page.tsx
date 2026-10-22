@@ -26,7 +26,8 @@ type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
   const read = await readParams(searchParams);
-  const sp = { ...read, field: fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined }; // an unknown shape of field code or currency is no filter, not a fault
+  const several = (read.field ?? "").split(",").map(fieldCode).filter((f): f is string => !!f);
+  const sp = { ...read, field: several.length > 1 ? several.join(",") : fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined }; // an unknown shape of field code or currency is no filter, not a fault
   const actor = await viewer();
   const member = !!actor?.companyId;
   const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;
@@ -34,7 +35,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   // a price range is in one currency: the one chosen, else the member's own (Settings), else pounds; amounts never compare across currencies
   const priceCur = sp.cur ?? (priceMin !== undefined || priceMax !== undefined ? actor?.settings.currency ?? "GBP" : undefined);
   const filters = {
-    q: sp.q?.slice(0, 120), field: sp.field?.slice(0, 8), state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
+    q: sp.q?.slice(0, 120), field: several.length > 1 ? undefined : sp.field?.slice(0, 8), fields: several.length > 1 ? several.slice(0, 12) : undefined, state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
     dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", // "due by" a day takes in that whole day
   };
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.fits || sp.recut || societyId || (sp.state && sp.state !== "open"));

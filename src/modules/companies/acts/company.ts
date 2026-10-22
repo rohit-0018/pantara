@@ -22,6 +22,10 @@ export const updateCompany = defineAct({
     if (input.location !== undefined) patch.location = input.location || null;
     if (input.size !== undefined) patch.size = input.size;
     if (input.description !== undefined) patch.description = input.description || null;
+    if (input.registeredIn !== undefined) patch.registered_in = input.registeredIn || null;
+    if (input.website !== undefined) patch.website = input.website || null;
+    if (input.registrationNumber !== undefined) patch.registration_number = input.registrationPending ? null : input.registrationNumber || null;
+    if (input.registrationPending !== undefined) patch.registration_pending = input.registrationPending;
     if (input.inDirectory !== undefined) patch.in_directory = input.inDirectory;
     if (!Object.keys(patch).length) return did("Nothing to change.");
     await tx.updateTable("companies").set(patch).where("id", "=", actor.companyId!).execute();

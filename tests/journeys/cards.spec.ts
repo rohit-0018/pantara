@@ -1,6 +1,7 @@
 // The work card and the social card, end to end (client call 2026-10-19, items 12–17): written in Settings, private until posted,
 // then flipped on the record by a stranger, who reads only the items marked Anyone.
 import { test, expect } from "@playwright/test";
+import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const kim = { sub: `g-card-${stamp}`, email: `kim-${stamp}@journey.test`, name: "Kim Osei", handle: `kim-${stamp}` };
@@ -13,11 +14,11 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
   await page.getByLabel("Email").fill(kim.email);
   await page.getByLabel("Name").fill(kim.name);
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Osei Studio ${stamp}`);
-  await page.getByLabel("Handle").fill(kim.handle);
+  await page.getByLabel("Username").fill(kim.handle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await setUp(page, { company: `Osei Studio ${stamp}`, handle: kim.handle });
 
   await page.goto("/settings#cards");
   const room = page.locator("#cards");

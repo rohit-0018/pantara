@@ -16,13 +16,13 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
 export async function settingsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return updateSettings({ timezone: opt(d, "timezone"), currency: opt(d, "currency"), dateFormat: opt(d, "dateFormat"), contactRule: opt(d, "contactRule") });
+  return updateSettings({ timezone: opt(d, "timezone"), currency: opt(d, "currency"), dateFormat: opt(d, "dateFormat"), contactRule: opt(d, "contactRule"), country: opt(d, "country"), contractLaw: opt(d, "contractLaw") as "delaware" | undefined });
 }
 export async function profileAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return updateProfile({ name: str(d, "name"), headline: str(d, "headline"), bio: str(d, "bio") });
 }
 export async function companyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return updateCompany({ name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"), description: str(d, "description"), inDirectory: d.get("inDirectory") === "on" });
+  return updateCompany({ name: opt(d, "name"), trade: str(d, "trade"), location: str(d, "location"), size: opt(d, "size"), description: str(d, "description"), ...(d.has("website") ? { registeredIn: str(d, "registeredIn"), website: str(d, "website"), registrationNumber: str(d, "registrationNumber"), registrationPending: d.get("registrationPending") === "on" } : {}), inDirectory: d.get("inDirectory") === "on" });
 }
 export async function fieldsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setFields({ worked: d.getAll("worked").map(String), wanted: d.getAll("wanted").map(String) });

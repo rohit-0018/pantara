@@ -1,5 +1,6 @@
 // The Trust Score in Settings (client call 2026-10-19, items 9–10): yours in full, and "the score only" for everybody else when you say so.
 import { test, expect } from "@playwright/test";
+import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const ana = { sub: `g-trust-${stamp}`, email: `ana-${stamp}@journey.test`, name: "Ana Lima", handle: `ana-${stamp}` };
@@ -11,11 +12,11 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await page.getByLabel("Email").fill(ana.email);
   await page.getByLabel("Name").fill(ana.name);
   await page.getByRole("button", { name: "Allow" }).click();
-  await page.getByLabel("Company name").fill(`Lima Labs ${stamp}`);
-  await page.getByLabel("Handle").fill(ana.handle);
+  await page.getByLabel("Username").fill(ana.handle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
   await expect(page).not.toHaveURL(/\/(join|verify)/);
+  await setUp(page, { company: `Lima Labs ${stamp}`, handle: ana.handle });
 
   await page.goto("/settings#trust");
   const room = page.locator("#trust");

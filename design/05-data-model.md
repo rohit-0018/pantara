@@ -84,6 +84,17 @@ social_cards(person_id uuid pk → persons on delete cascade, line text null, ho
 companies.score_detail text default 'full' check in ('full','score')   -- 0047: others read the score with its parts and changes, or the figure alone
 files.sealed boolean default false (0048: stored AES-256-GCM under a key derived from APP_KEY; core/secret.ts sealBytes)
 persons.onboarded_at timestamptz null   -- 0049: the questions after joining finished or skipped; existing persons set to the migration time
+persons.handle text null unique (the @tag, one space with companies.handle), persons.country text null, persons.contract_law text null
+  check in ('england-wales','delaware','new-york','singapore','switzerland')   -- 0053: sign-up makes the person only (Kirill 2026-10-21, stages 1, 3)
+companies.registered_in text null, companies.website text null, companies.registration_number text null   -- 0053: "A company, I'm setting it up"
+join_requests(id uuid pk, person_id uuid → persons, company_id uuid null → companies, typed_name text null, typed_website text null,
+  state text default 'open' check in ('open','accepted','declined','withdrawn'), role text null check in ('owner','manager','viewer'),
+  decided_by uuid null → persons, decided_at null, created_at; one open per (person_id, company_id); company_id or typed_name)
+  -- 0053: "a company that's already on Pantara"; not found, the typed name and website wait for Pantara to link it
+invite_uses.company_id nullable   -- 0053: an operator's invite link used by someone with no company yet
+onboarding_preferences(person_id uuid pk → persons on delete cascade, intents text[] (need/do/fund/people/other), intent_note ≤300, intent_other ≤160,
+  sectors/fund_industries text[] (field ids), subsectors text[] ('PR:Bridges', accounts/wants.ts), fund_stages text[], need_note ≤300, min_job_minor bigint null,
+  min_job_currency, accept_kinds text[], cheque_band, updated_at)   -- 0054: what a person came for at sign-up (Kirill 2026-10-21, stages 2, 4, 5); one row, merged step by step (accounts.savePreferences); exported and erased with the account
 check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
   added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in

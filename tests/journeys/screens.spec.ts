@@ -113,9 +113,8 @@ test("a stranger sent to sign in lands where they were going after joining and c
   await expect(page.getByText(/Sign in to open Market/)).toBeVisible();
   await page.getByText("Not a member yet?").getByRole("link", { name: "Join" }).click(); // the page link carries ?to; the top bar pill does not know it
   await expect(page).toHaveURL(/\/join\?to=%2Fmarket/);
-  await page.getByLabel("Company name").fill(m.company);
   await page.getByLabel("Your name").fill(`${m.company} Person`);
-  await page.getByLabel("Handle").fill(m.handle);
+  await page.getByLabel("Username").fill(m.handle);
   await page.getByLabel("Email").fill(m.email);
   await page.getByLabel("Password").fill(m.password);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();

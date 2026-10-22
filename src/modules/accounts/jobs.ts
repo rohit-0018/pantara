@@ -83,15 +83,17 @@ registerJob("accounts.delete", async (payload) => {
     await t.deleteFrom("email_codes").where("person_id", "=", personId).execute();
     await t.deleteFrom("login_links").where("person_id", "=", personId).execute(); // a provider must not open a closed account (design/07)
     await t.deleteFrom("social_cards").where("person_id", "=", personId).execute();
+    await t.deleteFrom("onboarding_preferences").where("person_id", "=", personId).execute();
+    await t.deleteFrom("join_requests").where("person_id", "=", personId).execute();
     // identity documents attached to checks (0048): rows and files both go; the check itself and its result stay, as the record's history
     const kyc = await t.selectFrom("files").select(["id", "storage_key"]).where("owner_person_id", "=", personId).where("kind", "=", "check_document").execute();
     if (kyc.length) await t.deleteFrom("files").where("id", "in", kyc.map((f) => f.id)).execute();
     sealedGone = kyc.map((f) => f.storage_key);
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
-    await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
+    await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, handle: null, country: null, contract_law: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
     await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
       kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
-      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents"],
+      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents", "onboarding answers", "join requests"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
   });

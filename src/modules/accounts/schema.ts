@@ -15,13 +15,11 @@ export const JoinInput = z.object({
   password: password.optional(),
   /** The provider's identity, sealed by core/login-flow: the account is that provider's, and the address is the one it vouched for. */
   via: z.string().max(8000).optional(),
-  // both left out when joining from a colleague's invitation (no company of one's own); the act asks for them otherwise
+  // the @tag, saved as persons.handle; left out when joining from a colleague's invitation
   handle: handle.optional(),
-  companyName: shortText(120).min(1, "Say the name: the company's, or yours if you join as an individual.").optional(),
-  /** The person's own name when they join for a company: a licence they confirm, or work they sign, names them (walkthrough B3). */
+  /** The person's own name: a licence they confirm, or work they sign, names them (walkthrough B3). */
   personName: shortText(120).optional(),
   to: z.string().max(500).optional(),
-  kind: z.enum(["company", "individual"]).default("company"),
   termsVersionId: z.string().uuid().optional(),
   /** The box on Join, ticked: the person read and accepts the terms and the data policy (client call 2026-10-19, item 25). The act refuses
    *  without it, so no way into an account skips it; the version they were shown (termsVersionId) is the one recorded. */
@@ -50,7 +48,12 @@ export const SettingsInput = z.object({
   currency: z.enum(CURRENCIES).optional(),
   dateFormat: z.enum(DATE_FORMATS).optional(),
   contactRule: z.enum(["anyone", "worked_with", "nobody"]).optional(),
+  country: shortText(80).optional(),
+  contractLaw: z.enum(["england-wales", "delaware", "new-york", "singapore", "switzerland"]).optional(),
 });
+/** The laws a contract can name (default list until the client sends his; design/OPEN-ASKS). */
+export const CONTRACT_LAWS = { "england-wales": "England and Wales", delaware: "Delaware", "new-york": "New York", singapore: "Singapore", switzerland: "Switzerland" } as const;
+export type ContractLaw = keyof typeof CONTRACT_LAWS;
 export const ProfileInput = z.object({
   name: shortText(120).optional(),
   headline: shortText(160).optional(),

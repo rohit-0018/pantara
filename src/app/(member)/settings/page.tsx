@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf } from "@/modules/accounts/queries";
+import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
@@ -41,6 +41,7 @@ import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 import { audienceWords } from "@/core/visibility";
 import { CURRENCIES } from "@/core/money";
+import { CONTRACT_LAWS } from "@/modules/accounts/schema";
 import { DATE_FORMATS } from "@/core/when";
 import { readParams, num } from "@/core/params";
 
@@ -66,10 +67,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   if (!actor) redirect("/enter?to=/settings");
   // one wave: everything that needs only the viewer is asked at once (it was seven waves, one after another)
   const co = actor.companyId;
-  const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team] = await Promise.all([
+  const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team, startedAt, wants] = await Promise.all([
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(co, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
     co ? companyById(co) : null, closingPlanFor(actor.personId), prefsOf(actor.personId), passed(actor.personId, co), co ? heldForMe(co) : 0, recoveryCodesLeft(actor.personId),
-    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null,
+    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId),
   ]);
   const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
   // the Trust Score reads the company's own record, so it says exactly what the record says
@@ -81,7 +82,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const canManage = allowed(actor, "company.manage_members", null);
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
   const steps = setupSteps({ verified: !!me.verified_at, hasPassword: me.has_password, logins: loginNames, twoFactor: !!me.totp_enabled_at, workCard: !!(me.headline || me.bio),
-    personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null });
+    personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
   const notice = noticeSummary(notices);
   const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
 
@@ -135,7 +136,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <OverviewRoom tiles={tiles}>
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
-            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} />
+            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants} />
         </OverviewRoom>
       </SettingsPanel>
 
@@ -191,6 +192,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </Row>
           <Row title="Currency" sub="What you post and plan in, and what a figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency.">
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          </Row>
+          <Row title="Country" sub="Where you are based. It suggests the law your contracts name.">
+            <ActForm action={A.settingsAction} submit="Save" keep tone="line" className="flex items-center gap-3 flex-wrap [&>div]:mt-0"><Input name="country" aria-label="Country" defaultValue={me.country ?? ""} maxLength={80} className="w-auto min-w-[220px]" /></ActForm>
+          </Row>
+          <Row title="Contract law" sub="The law your contracts name unless a job says otherwise.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">—</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
           </Row>
           <Row title="Date format" sub={`Today reads ${fmtDate(new Date(), actor.settings)}.`}>
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[160px]">{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
@@ -308,6 +315,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
                 <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
+                {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
+                {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
+                {!solo && <label className="flex items-center gap-2 text-[13px] self-end pb-2"><input type="checkbox" name="registrationPending" defaultChecked={company.registration_pending} /> Not confirmed yet</label>}
                 <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
                 <label className="flex items-start gap-2 text-[13px] md:col-span-2"><input type="checkbox" className="mt-1" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search. Unticked, you are not listed or found by search, here or on search engines; your record still opens to anyone you give its address, showing only what Record allows.</label>
               </ActForm>

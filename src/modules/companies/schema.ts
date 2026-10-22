@@ -15,7 +15,34 @@ export const UpdateCompanyInput = z.object({
   location: shortText(120).optional(),
   size: z.enum(["1", "2-10", "11-50", "51-200", "201+"]).optional(),
   description: shortText(4000).optional(),
+  registeredIn: shortText(80).optional(),
+  website: shortText(300).optional(),
+  registrationNumber: shortText(60).optional(),
+  registrationPending: z.boolean().optional(),
   inDirectory: z.boolean().optional(),
 });
 export const SetFieldsInput = z.object({ worked: z.array(z.string().max(8)).max(12), wanted: z.array(z.string().max(8)).max(12) });
 export const ChangeHandleInput = z.object({ handle });
+
+export const COMPANY_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
+/** "Just me" makes the person's own record from their @tag and name; "A company" names its own (Kirill 2026-10-21, stage 3). */
+export const CreateCompanyInput = z.object({
+  kind: z.enum(["individual", "company"]),
+  name: shortText(120).optional(),
+  handle: handle.optional(),
+  registeredIn: shortText(80).optional(),
+  website: shortText(300).optional(),
+  registrationNumber: shortText(60).optional(),
+  registrationPending: z.boolean().optional(),
+  size: z.enum(COMPANY_SIZES).optional(),
+});
+export const RequestToJoinInput = z.object({
+  companyId: z.string().uuid().optional(),
+  typedName: shortText(120).optional(),
+  typedWebsite: shortText(300).optional(),
+}).refine((i) => i.companyId || i.typedName, { message: "Pick a company, or type its name." });
+export const DecideJoinRequestInput = z.object({
+  requestId: z.string().uuid(),
+  accept: z.boolean(),
+  role: z.enum(["manager", "viewer"]).default("manager"),
+});
