@@ -9,8 +9,9 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, acceptGateFor, situationFacts, invitationsOf, wireOffersOn } from "@/modules/jobs/queries";
-import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo } from "@/modules/jobs/job-queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
+import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
+import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
 import { allFields } from "@/modules/companies/queries";
 import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
@@ -75,7 +76,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]);
-  const step = await stepNote(job.id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
+  const step = await stepNote(job.id, actor);
+  // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
+  const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
+  const offerStats = await offerersOf(offers.map((o) => o.by_company_id), job.field_id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
   const comps = await settledByCodes(typical.sample.filter((c) => c !== job.code).slice(0, 6), actor);
   const tz = actor?.settings ?? DEFAULT_FMT;
   const when = (d: Date | null) => d ? fmtDateTime(d, tz) : null;
@@ -135,6 +139,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : job.state === "open" && !job.viewerIsPoster && step ? { href: "#act", label: "See why it cannot be taken yet" } // a waiting project step (26 C-12)
     : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
     : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
+    : job.state === "open" && job.viewerIsPoster && offers.length ? { href: "#offers", label: offers.length === 1 ? "Decide on the offer" : "Decide on an offer" }
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
     : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
@@ -413,9 +418,15 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <dl className="rounded-[14px] bg-sunk px-4 py-2 grid text-[12px]">
               <div className="flex justify-between gap-3 py-1.5"><dt className="font-semibold text-ink-2">Deadline</dt><dd className="font-mono">{day(job.deadline) ?? "none"}</dd></div>
               {days !== null && live && <div className="flex justify-between gap-3 py-1.5 border-t border-line"><dt className="font-semibold text-ink-2">{days >= 0 ? "Days remaining" : "Days past it"}</dt><dd className="font-mono">{Math.abs(days)}</dd></div>}
+              {job.state === "accepted" && job.deadline && <>
+                <div className="flex justify-between gap-3 py-1.5 border-t border-line"><dt className="font-semibold text-ink-2">Grace after the deadline</dt><dd className="text-right">{OVERDUE_GRACE_DAYS} days</dd></div>
+                <div className="flex justify-between gap-3 py-1.5 border-t border-line"><dt className="font-semibold text-ink-2">The poster can take it back from</dt><dd className="font-mono">{day(new Date(job.deadline.getTime() + OVERDUE_GRACE_DAYS * 86_400_000))}</dd></div>
+              </>}
               <div className="flex justify-between gap-3 py-1.5 border-t border-line"><dt className="font-semibold text-ink-2">Who acts on its own</dt><dd className="text-right">{job.state === "open" && job.deadline ? "the hourly expiry" : "nobody"}</dd></div>
             </dl>
           </Card>
+
+          <OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} />
 
           <Card tone="soft" id="act" tabIndex={-1} className="grid gap-3 scroll-mt-24">
             <Label tone="var(--color-brand-ink)">Your options</Label>
@@ -425,13 +436,20 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <div className="grid gap-3">
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}
                 {job.state === "open" && (
-                  <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                  // folded, as the brick's "Your side" draws its moves: the reason box opens only for whoever means to withdraw
+                  <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
+                    <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">Withdraw it<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
+                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." /* destructive acts ask first (26 C-25) */ className="grid gap-2 mt-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                  </details>
                 )}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && !mayPost.ok && <p className="text-[13px] text-ink-2">{mayPost.why}</p>}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && mayPost.ok && (
                   <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
                 )}
-                <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
+                <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
+                  <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">Save it as a template<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
+                  <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2 mt-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
+                </details>
               </div>
             )}
             {actor?.companyId && !party && job.state !== "open" && <p className="text-[13px] text-ink-2">This job is between {job.poster_name} and {holder}; there is nothing here for you to move.</p>}
@@ -460,6 +478,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <Money minor={c.price} currency={c.currency} size={14} />
               </Link>
             ))}
+            <Link href={`/prices?field=${job.field_id}`} className="flex justify-between items-center gap-3 px-5 py-2.5 border-t border-line text-[13px] hover:bg-sunk"><span className="text-ink-2">Read next: what this costs</span><b>{job.field_name} prices →</b></Link>
             <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : <>typical price for {job.field_name}: <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled jobs</>}</p>
           </Card>
         </div>

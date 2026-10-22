@@ -76,3 +76,15 @@ export function daysTo(deadline: Date, now = new Date()): number {
   const ms = deadline.getTime() - now.getTime();
   return ms >= 0 ? Math.floor(ms / 86_400_000) : -Math.floor(-ms / 86_400_000);
 }
+
+/** The companies with an offer on a job, as the poster weighs them: the score their record shows this viewer, and how many jobs in this
+ *  job's field each has held to two ticks (pantara1 brick: "5 confirmed in this field · standing 85"). */
+export async function offerersOf(ids: string[], fieldId: string, viewer: Viewer) {
+  if (ids.length === 0) return new Map<string, { score: number | null; inField: number }>();
+  const [companies, done] = await Promise.all([
+    db().selectFrom("companies").select(["id", "score"]).where("id", "in", ids).execute(),
+    db().selectFrom("jobs").select("holder_company_id").where("state", "in", DONE).where("decided_by_operator", "=", false).where("field_id", "=", fieldId).where("holder_company_id", "in", ids).execute(),
+  ]);
+  const seen = new Map((await redactForViewer(db(), viewer, companies.map((c) => ({ id: c.id, score: c.score })))).map((c) => [c.id, c.score ?? null]));
+  return new Map(ids.map((id) => [id, { score: seen.get(id) ?? null, inField: done.filter((j) => j.holder_company_id === id).length }]));
+}
