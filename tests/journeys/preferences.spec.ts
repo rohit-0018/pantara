@@ -9,6 +9,8 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   await page.getByLabel("Subject").fill(`g-prefs-${stamp}`);
   await page.getByLabel("Email").fill(`prefs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Pref Person");
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/join\?via=1/);
   const personHandle = `u-prefs-${stamp}`.slice(0, 30);
   await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -22,6 +24,7 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   await page.getByLabel("Company name").fill(`Prefs ${stamp}`);
   await page.getByLabel("Company handle").fill(`prefs-${stamp}`);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -58,6 +61,7 @@ test("Your data says how the export works and what is in it, from the list the e
   await page.getByLabel("Company name").fill(`Export ${stamp}`);
   await page.getByLabel("Company handle").fill(`export-${stamp}`);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
 
   await page.goto("/settings#data");
   const room = page.locator("#data");

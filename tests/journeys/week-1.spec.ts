@@ -39,6 +39,7 @@ test("empty database: every public route renders without a fault code; gated rou
 
 test("join, confirm the email from the mailed code, see settings", async ({ page }) => {
   // @spec §Account · 1, 2; §Terms · 1
+  await page.goto("/join");
   await page.getByLabel("Your name").fill(`${member.company} Person`);
   await page.getByLabel(/username|handle/i).fill(member.handle);
   await page.getByLabel("Email").fill(member.email);
@@ -51,13 +52,17 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await page.getByLabel(/code/i).fill(code);
   await page.getByRole("button", { name: "Confirm" }).click();
 
-  await page.goto("/start?step=who");
+  await expect(page).toHaveURL(/\/start/);
+  if (!page.url().includes("step=who")) {
+    await page.goto("/start?step=who");
+  }
   await page.getByLabel(/A company, I'm setting it up/i).check();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/start\?step=company/);
   await page.getByLabel("Company name").fill(member.company);
   await page.getByLabel("Company handle").fill(member.handle);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
   await page.goto("/");
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
   await page.goto("/settings#people");

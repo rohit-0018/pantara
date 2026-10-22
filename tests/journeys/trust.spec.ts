@@ -10,6 +10,8 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await page.getByLabel("Subject").fill(ana.sub);
   await page.getByLabel("Email").fill(ana.email);
   await page.getByLabel("Name").fill(ana.name);
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/join\?via=1/);
   const personHandle = `u-${ana.handle}`.slice(0, 30);
   await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -23,6 +25,7 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await page.getByLabel("Company name").fill(`Lima Labs ${stamp}`);
   await page.getByLabel("Company handle").fill(ana.handle);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
 
   await page.goto("/settings#trust");
   const room = page.locator("#trust");

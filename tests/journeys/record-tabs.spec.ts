@@ -11,6 +11,8 @@ test("a stranger lands on a short overview; the score link and the tabs open the
   await page.getByLabel("Subject").fill(`g-tabs-${stamp}`);
   await page.getByLabel("Email").fill(`tabs-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Tab Owner");
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/join\?via=1/);
   const personHandle = `u-${handle}`.slice(0, 30);
   await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -24,6 +26,7 @@ test("a stranger lands on a short overview; the score link and the tabs open the
   await page.getByLabel("Company name").fill(`Tabbed ${stamp}`);
   await page.getByLabel("Company handle").fill(handle);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
 
   const s = await (await browser.newContext()).newPage();
   await s.goto(`/record/${handle}`);

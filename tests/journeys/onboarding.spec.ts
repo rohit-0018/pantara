@@ -11,6 +11,8 @@ test("a new member answers three questions; the record and the social card are f
   await page.getByLabel("Subject").fill(`g-start-${stamp}`);
   await page.getByLabel("Email").fill(`start-${stamp}@journey.test`);
   await page.getByLabel("Name").fill("Sam Starter");
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(page).toHaveURL(/\/join\?via=1/);
   const personHandle = `u-${handle}`.slice(0, 30);
   await page.getByLabel(/username|handle/i).fill(personHandle);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
@@ -24,6 +26,7 @@ test("a new member answers three questions; the record and the social card are f
   await page.getByLabel("Company name").fill(`Starter ${stamp}`);
   await page.getByLabel("Company handle").fill(handle);
   await page.getByRole("button", { name: "Create company" }).click();
+  await expect(page).toHaveURL(/\/start\?step=work/);
 
   await page.goto("/");
   await page.getByRole("link", { name: "Start", exact: true }).click();
