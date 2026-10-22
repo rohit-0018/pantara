@@ -57,13 +57,17 @@ test("market filters select without moving the viewport (QA row 10)", async ({ b
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 500 } });
   const page = await ctx.newPage();
   await page.goto("/market");
-  const filter = page.getByRole("link", { name: "Highest paid", exact: true });
-  await filter.scrollIntoViewIfNeeded();
+  // one row of menus (prototype · FilterBar): the order is a chip that opens its own options
+  const sort = page.locator("summary", { hasText: "Newest" });
+  await sort.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
-  await filter.click();
+  await sort.click();
+  await page.getByRole("link", { name: "Highest paid", exact: true }).click();
   await expect(page).toHaveURL(/\/market\?sort=price_desc$/);
-  await expect(filter).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("details[data-menu][open]")).toHaveCount(0); // the menu shut as its option was chosen
+  await page.locator("summary", { hasText: "Highest paid" }).click();
+  await expect(page.getByRole("link", { name: "Highest paid", exact: true })).toHaveAttribute("aria-current", "true");
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await ctx.close();
 });

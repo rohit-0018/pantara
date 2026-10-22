@@ -228,3 +228,4 @@ not a link. Live shows 4 fields as not open.
 - ~~One failing test (proxy, round 28 K-3)~~ fixed 2026-10-20: the sign-in redirect now carries the CSP too.
 - Remove the NeowaveStudio login from this machine's `gh` (`gh auth logout --user NeowaveStudio`).
 - Onboarding (Kirill 2026-10-21): his sector and sub-sector list (default: our 12 fields), whether equity/tokens become real payment kinds (default: preference only), and what "looking for people" should match (default: stored only). design/DEVIATIONS.md 2026-10-22.
+- Market (2026-10-23): should holding work past its deadline stop a company accepting more (the prototype says "You cannot take on more work yet")? Today it is a nudge only. And is Accept wanted back on the market card, or is opening the job first right? design/DEVIATIONS.md 2026-10-23.
