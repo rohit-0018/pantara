@@ -94,6 +94,22 @@ describe("verification", () => {
     expect(await db().selectFrom("notifications").selectAll().where("person_id", "=", owner.id).executeTakeFirst()).toBeDefined();
   });
 
+  it("a manager sees their own person check, never the owner's, and can start one", async () => {
+    // @spec §People inside a company · 3; §Account · 11; QA row 22
+    const owner = await makePerson();
+    const co = await makeCompany(owner.id);
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: owner.id, company_id: co.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: null, company_id: co.id, kind: "entity", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: null, company_id: co.id, kind: "investor", provider: "manual", state: "started" }).execute();
+    const manager = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: manager.id, company_id: co.id, role: "manager" }).execute();
+    expect((await checksFor(manager.id, co.id)).map((c) => c.kind).sort()).toEqual(["entity", "investor"]);
+    expect(await passed(manager.id, co.id)).toMatchObject({ person: false, entity: true });
+    expect((await startCheck({ kind: "person" }, { actor: await actorFor(manager.id, co.id, "manager") })).ok).toBe(true);
+    expect((await checksFor(manager.id, co.id)).filter((c) => c.kind === "person").map((c) => c.person_id)).toEqual([manager.id]);
+    expect((await checksFor(owner.id, co.id)).filter((c) => c.kind === "person").map((c) => [c.person_id, c.state])).toEqual([[owner.id, "passed"]]);
+  });
+
   it("recording a result is an operator act: a member gets 'Not found'", async () => {
     // @spec §Administration · U1
     const me = await makePerson();

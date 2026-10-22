@@ -17,6 +17,7 @@ import { respondRequestAction } from "@/app/_actions/messages";
 import { respondInvitationAction, respondHandOnAction, decideHandOnAction, decideCounterOfferAction } from "@/app/_actions/jobs";
 import { declineSocietyInviteAction } from "@/app/_actions/societies";
 import { stateWord } from "@/ui/labels";
+import { invitesInOutbox, ROLE_SAYS } from "@/modules/companies/invites";
 
 export const metadata = { title: "Requests" };
 
@@ -46,10 +47,25 @@ function sentAbout(r: Sent): React.ReactNode {
 }
 
 
+function colleagueInviteCard(i: Awaited<ReturnType<typeof invitesInOutbox>>[number]) {
+  const t = TINT.invitation ?? "open";
+  return (
+    <article key={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={{ background: `var(--color-${t}-room)`, color: `var(--color-${t}-deep)` }}>
+      <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Invitation to a company</span><span>Test host: no email is sent</span></div>
+      <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><b>{i.inviter}</b> invites you to {i.companyName} as {i.role}: {ROLE_SAYS[i.role] ?? i.role}.</p>
+      <div className="flex gap-2 flex-wrap items-center [&_form>div]:mt-0"><ButtonLink href={`/invite/${i.token}`} tone="dark">Open the invitation</ButtonLink></div>
+    </article>
+  );
+}
+
 export default async function Requests() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/inbox/requests");
-  if (!actor.companyId) return <NeedsCompany actor={actor} place="Requests" />;
+  // a test host sends no mail, so the invitation link is shown here, as the verify page shows its code (QA 53)
+  const colleagueInvites = actor.verified ? await invitesInOutbox(actor.email) : [];
+  if (!actor.companyId) return colleagueInvites.length ? (
+    <div className="grid gap-6 pt-2"><NeedsCompany actor={actor} place="Requests" /><section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">{colleagueInvites.map(colleagueInviteCard)}</section></div>
+  ) : <NeedsCompany actor={actor} place="Requests" />;
   const rows = await requestsFor(actor.companyId);
   const [societyInvites, invitations, jobAsks, sent] = await Promise.all([societyInvitesFor(actor.companyId), jobInvitationsFor(actor.companyId), waitingOn(actor.companyId, 200), requestsSentBy(actor.companyId)]); // this page lists every hand-on and counter-offer the inbox counts
   // hand-ons and counter-offers waiting on this company: the inbox counted them, so they are listed here too (24 T-2)
@@ -63,7 +79,7 @@ export default async function Requests() {
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const tint = (k: string) => ({ background: `var(--color-${TINT[k] ?? "open"}-room)`, color: `var(--color-${TINT[k] ?? "open"}-deep)` });
   const row = "flex gap-2 flex-wrap items-center [&_form>div]:mt-0";
-  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length;
+  const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + colleagueInvites.length;
   return (
     <div className="grid gap-6 pt-2">
       <PRoom className="grid gap-2">
@@ -73,6 +89,7 @@ export default async function Requests() {
       </PRoom>
       {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers, invitations, hand-ons and counter-offers arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
+          {colleagueInvites.map(colleagueInviteCard)}
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (

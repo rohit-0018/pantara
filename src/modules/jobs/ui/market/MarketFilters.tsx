@@ -64,9 +64,9 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
 
   return (
     <section className="grid gap-4 rounded-[28px] bg-surface p-4 md:p-6 min-w-0" aria-label="Filters">
-      <Form action="/market" scroll={false} className="flex gap-2 items-center min-w-0" role="search">
+      <Form action="/market" scroll={false} className="flex gap-2 items-center min-w-0" role="search">{/* keyed so a removed filter empties its box (QA row 10) */}
         <Keep sp={sp} except={["q"]} />
-        <Input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
+        <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="flex-1 min-w-0" />
         <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-5 h-11 text-[14px] font-semibold">Search</button>
       </Form>
 
@@ -99,8 +99,8 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <Keep sp={sp} except={["min", "max", "cur"]} />
             <input type="hidden" name="cur" value={priceCur} />
             <span className="text-[12px] font-semibold text-ink-3 w-full md:w-auto md:min-w-[64px] md:self-center">Price, {priceCur}</span>
-            <Input name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!w-[120px]" />
-            <Input name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!w-[120px]" />
+            <Input key={`min:${sp.min ?? ""}`} name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!w-[120px]" />
+            <Input key={`max:${sp.max ?? ""}`} name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!w-[120px]" />
             <button type="submit" className="rounded-full bg-sunk hover:bg-line px-4 h-11 text-[13.5px] font-semibold">Set price</button>
           </Form>
           <Row label="Due within">

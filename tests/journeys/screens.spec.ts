@@ -53,6 +53,21 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   await ctx.close();
 });
 
+test("market filters select without moving the viewport (QA row 10)", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 500 } });
+  const page = await ctx.newPage();
+  await page.goto("/market");
+  const filter = page.getByRole("link", { name: "Highest paid", exact: true });
+  await filter.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await filter.click();
+  await expect(page).toHaveURL(/\/market\?sort=price_desc$/);
+  await expect(filter).toHaveAttribute("aria-current", "true");
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await ctx.close();
+});
+
 test("a fresh member sees a meaningful empty state on every list, and the keyboard alone opens a job", async ({ browser }) => {
   // @spec §Every screen · 2, 3; §The platform underneath · 1
   const m = member("empty");

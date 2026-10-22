@@ -6,7 +6,7 @@ import { allowed, sayOnce } from "@/core/authz";
 import { moneyBoard, moneyList } from "@/modules/money/money-queries";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
-import { HoldList } from "@/modules/money/ui/HoldList";
+import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
 import { Door } from "@/modules/money/ui/money/Door";
 import { Tabs, isTab } from "@/modules/money/ui/money/Tabs";
 import { PaidInWhat } from "@/modules/money/ui/money/PaidInWhat";
@@ -23,7 +23,6 @@ const LISTS: Record<List, { id: string; title: string; tone: keyof typeof TONE }
   toFund: { id: "fund", title: "You owe", tone: "toFund" }, paidInHeld: { id: "paid-in", title: "You paid in, held", tone: "paidIn" },
   heldForYouNow: { id: "held-for-you", title: "Held for your work", tone: "heldForYou" }, paid: { id: "settled", title: "Paid", tone: "received" }, refunds: { id: "refunds", title: "Refunds", tone: "refund" },
 };
-const paidPick = (r: { iAmPayer: boolean; paidMinor: bigint; payeeMinor: bigint | null; amount: bigint }) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount);
 
 export default async function Money_({ searchParams }: { searchParams: Promise<{ tab?: string; list?: string; before?: string }> }) {
   const sp = await readParams(searchParams);

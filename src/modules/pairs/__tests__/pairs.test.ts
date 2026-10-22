@@ -5,6 +5,7 @@ import { openTo } from "../acts/access";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { isPublic } from "@/core/public-routes";
+import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 
@@ -68,5 +69,42 @@ describe("the concentration warning (26 C-19)", () => {
     expect(concentrationWords({ mine: 0.8, theirs: 0.1 }, "A", "B", false)).toBe("Most of A's confirmed work is with B; B works with others too.");
     expect(concentrationWords({ mine: 0.7, theirs: 0.9 }, "A", "B", false)).toBe("The two trade mostly with each other and little else.");
     expect(concentrationWords({ mine: 0.2, theirs: 0.3 }, "A", "B", false)).toBeNull();
+  });
+});
+
+async function confirmedJob(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price: string, currency: string) {
+  const j = shows(await post(body("Work", { price, currency }), { actor: poster.actor }));
+  for (const [act, who] of [[accept, holder], [deliver, holder], [confirm, holder], [confirm, poster]] as const) expect((await act({ jobId: j.jobId }, { actor: who.actor })).ok).toBe(true);
+}
+
+describe("the pair page concentration (SPEC §Two companies together · 5, U2)", () => {
+  it("a small job in a second currency does not read as 100%: the share is in the currency of most of the company's business (QA 44)", async () => {
+    await fields();
+    const a = await company("Alpha"); const b = await company("Beta"); const c = await company("Gamma");
+    await confirmedJob(a, b, "9000", "GBP");
+    await confirmedJob(a, c, "9000", "GBP");
+    await confirmedJob(a, b, "50", "EUR");
+    const p = (await pair(a.co.id, b.co.handle, a.actor))!;
+    expect(p.concentration.mine).toBeCloseTo(0.5, 3);
+    expect(p.concentration.theirs).toBe(1);
+  });
+
+  it("the main currency is the one most of the company's confirmed jobs are in, across all its work, never the larger sum of minor units (QA 44)", async () => {
+    await fields();
+    const a = await company("Alpha"); const b = await company("Beta"); const c = await company("Gamma");
+    await confirmedJob(a, c, "100", "GBP");
+    await confirmedJob(a, c, "100", "GBP");
+    await confirmedJob(a, b, "100000", "USD");
+    const p = (await pair(a.co.id, b.co.handle, a.actor))!;
+    expect(p.concentration.mine).toBe(0);
+    expect(p.concentration.theirs).toBe(1);
+  });
+
+  it("a tie between currencies goes to the earlier code, so job order cannot flip the figure (QA 44)", async () => {
+    await fields();
+    const a = await company("Alpha"); const b = await company("Beta"); const c = await company("Gamma");
+    await confirmedJob(a, b, "100", "GBP");
+    await confirmedJob(a, c, "100", "EUR");
+    expect((await pair(a.co.id, b.co.handle, a.actor))!.concentration.mine).toBe(0);
   });
 });

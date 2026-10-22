@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { typicalPrice, viewsOf } from "../queries";
+import { typicalPrice, typicalPrices, stats, viewsOf } from "../queries";
+import { typicalPrices as postingPrices } from "@/modules/jobs/queries";
+import { quantile } from "@/core/stats";
+import { sql } from "kysely";
 import { consensusDoor, priceBoard } from "../consensus-queries";
 import { saveView, deleteView } from "../acts/views";
 import { spOfView, statsOfView } from "../view-params";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 describe("typical price", () => {
-  it("is the median of settled work in the field and names its sample; under three it says it is thin", async () => {
+  it("is the median of settled work in the field and names its sample; under three it says it is thin; one middle over one year on every page, a tie rounded as Postgres does (QA row 38)", async () => {
     // @spec §The Studio · 3, U3; design/08
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
@@ -24,15 +27,47 @@ describe("typical price", () => {
     expect(await typicalPrice("PR")).toMatchObject({ n: 2, thin: true, p50: null });
     await settled(20000, "confirmed"); await settled(99999, "open"); await settled(500, "paid", true);
     const t = await typicalPrice("PR");
-    expect(t).toMatchObject({ n: 3, thin: false, p50: 20000n, p25: 10000n, p75: 30000n, currency: "GBP" });
+    expect(t).toMatchObject({ n: 3, thin: false, p50: 20000n, p25: 15000n, p75: 25000n, currency: "GBP" });
     expect(t.sample.length).toBe(3);
     expect(t.weeks).toBe(2);
     expect((await typicalPrice("PR", null, "EUR")).n).toBe(0);
     // a split an operator decided is not a price both sides settled at (verify-CD MUST-2; 0024)
     const decided = await settled(600, "paid", false, true);
     const after = await typicalPrice("PR");
-    expect(after).toMatchObject({ n: 3, p50: 20000n, p25: 10000n });
+    expect(after).toMatchObject({ n: 3, p50: 20000n, p25: 15000n });
     expect(after.sample).not.toContain(decided);
+    await settled(40000, "paid");
+    await db().insertInto("jobs").values({ id: uuidv7(), code: "J-PROLD01", company_id: a.id, holder_company_id: b.id, title: "x", field_id: "PR", price: 900000, currency: "GBP", state: "paid", posted_at: new Date(Date.now() - 430 * 86400_000), accepted_at: new Date(Date.now() - 420 * 86400_000), confirmed_at: new Date(Date.now() - 400 * 86400_000) }).execute();
+    const even = { n: 4, p25: 17500n, p50: 25000n, p75: 32500n };
+    expect(await typicalPrice("PR")).toMatchObject(even);
+    expect((await stats({ field: "PR" }))[0]).toMatchObject(even);
+    expect((await typicalPrices()).get("PR:GBP")).toMatchObject(even);
+    expect((await postingPrices()).find((r) => r.fieldId === "PR" && r.typeCode === null && r.currency === "GBP")).toMatchObject({ n: 4, p25: "17500", p50: "25000", p75: "32500" });
+    const pg = await sql<{ a: string; b: string }>`select percentile_cont(0.5) within group (order by x)::bigint::text as a, (select percentile_cont(0.5) within group (order by y)::bigint::text from (values (1), (2)) w(y)) as b from (values (2), (3)) v(x)`.execute(db());
+    expect([quantile([2n, 3n], 0.5), quantile([1n, 2n], 0.5)]).toEqual([BigInt(pg.rows[0]!.a), BigInt(pg.rows[0]!.b)]);
+    expect(quantile([], 0.5)).toBe(0n);
+  });
+});
+
+describe("one sample for every typical price (QA row 38)", () => {
+  it("over 200 settled jobs in a year, the job page, the market, Post a job and /prices read the same p50, for a field and a job type", async () => {
+    await db().insertInto("fields").values({ id: "QX", name: "Quantile Works", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 9 }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("job_types").values({ code: "QX-A", field_id: "QX", name: "Audit" }).onConflict((oc) => oc.doNothing()).execute();
+    const p = await makePerson(); const a = await makeCompany(p.id); const b = await makeCompany(p.id);
+    const now = Date.now();
+    const rows = Array.from({ length: 205 }, (_, i) => {
+      const id = uuidv7(); const old = i >= 200;
+      return { id, code: `J-QX${String(i).padStart(5, "0")}`, company_id: a.id, holder_company_id: b.id, title: "x", field_id: "QX", job_type_code: "QX-A", price: old ? 999999 : 1000 + i, currency: "GBP", state: "paid" as const,
+        posted_at: new Date(now - 300 * 86400_000), accepted_at: new Date(now - 290 * 86400_000), confirmed_at: new Date(now - (old ? 200 : 1) * 86400_000 - i * 60_000) };
+    });
+    await db().insertInto("jobs").values(rows).execute();
+    const all = { n: 205, p50: 1102n };
+    expect(await typicalPrice("QX")).toMatchObject(all);
+    expect(await typicalPrice("QX", "QX-A")).toMatchObject(all);
+    expect((await typicalPrices()).get("QX:GBP")).toMatchObject(all);
+    expect((await stats({ field: "QX" }))[0]).toMatchObject(all);
+    const posting = (await postingPrices()).filter((r) => r.fieldId === "QX" && r.currency === "GBP");
+    expect(posting.map((r) => [r.typeCode, r.n, r.p50]).sort()).toEqual([["QX-A", 205, "1102"], [null, 205, "1102"]].sort());
   });
 });
 
