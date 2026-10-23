@@ -4,6 +4,7 @@ import type { MoneyState, StateRow } from "../../queries";
 import type { OutsideJob } from "../../state-queries";
 import { TONE } from "./tones";
 import type { TileRow } from "./Tiles";
+import { possessive } from "@/ui/labels";
 
 export const STATE_META: Record<MoneyState, { name: string; why: string; title: string; fact: string; tone: { solid: string; deep: string } }> = {
   owed: { name: "Owed to you", why: "Delivered, not yet released", title: "Delivered, not yet released", fact: "You finished it. The money is still on the other side of a tick, or being confirmed.", tone: TONE.heldForYou },
@@ -12,7 +13,7 @@ export const STATE_META: Record<MoneyState, { name: string; why: string; title: 
   settled: { name: "Settled", why: "Actually moved, netted both ways", title: "Money that actually moved", fact: "Netted both ways: what came to you, less what you paid out.", tone: TONE.received },
 };
 
-const of = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+const of = possessive;
 
 export function reasonFor(state: MoneyState, h: StateRow): string {
   const me = h.iAmPayer ? h.payer_company_id : h.payee_company_id;

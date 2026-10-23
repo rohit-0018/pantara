@@ -77,7 +77,7 @@ registerJob("searches.evaluate", async (_payload, { cursor }) => {
       const won = await t.updateTable("saved_searches").set({ last_run_at: now, last_seen_count: rows.length, seen_until: newest }).where("id", "=", s.id)
         .where((eb) => (s.seen_until === null ? eb("seen_until", "is", null) : eb("seen_until", "=", s.seen_until))).executeTakeFirst();
       if (!fresh.length || !Number(won.numUpdatedRows)) return;
-      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new job${fresh.length === 1 ? "" : "s"} match "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: marketHref(p) });
+      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new ${fresh.length === 1 ? "job matches" : "jobs match"} "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: marketHref(p) });
     });
   }
   return searches.length < SEARCH_BATCH ? { done: true } : { done: false, cursor: searches[searches.length - 1]!.id };

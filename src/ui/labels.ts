@@ -78,3 +78,6 @@ export function actionWords(action: string): string {
   };
   return KNOWN[action] ?? action.replace(/^[a-z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }
+
+/** A name's possessive as it is said: Kestrel Audits' share, Halide's share (walkthrough 2026-10-23 $7). */
+export const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);

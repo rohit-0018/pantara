@@ -51,3 +51,24 @@ describe("a release waiting on the operator says when to expect it (26 C-32)", (
     expect(operator).not.toContain("being released");
   });
 });
+
+describe("a hand-back before the money was paid in owes nothing back (walkthrough 2026-10-23 J16)", () => {
+  const cancelled = { ...hold, state: "cancelled", payee_minor: null, fee_minor: null, rail_release_ref: null } as unknown as typeof hold;
+  const refunded = { ...hold, state: "refunded", payee_minor: null, fee_minor: null, rail_release_ref: null } as unknown as typeof hold;
+  it("the poster reads that nothing was held, never an amount owed back", () => {
+    const poster = say(job({ state: "handed_back", viewerIsPoster: true }), cancelled);
+    expect(poster).toContain("No money was held, so nothing is owed back.");
+    expect(poster).not.toContain("owed back to you");
+    expect(say(job({ state: "handed_back", viewerIsHolder: true }), cancelled)).not.toContain("goes back to");
+  });
+  it("a funded hand-back still reads the refund", () => {
+    expect(say(job({ state: "handed_back", viewerIsPoster: true }), refunded)).toContain("£1,200 is owed back to you; an operator sends it");
+    expect(say(job({ state: "handed_back", viewerIsHolder: true }), refunded)).toContain("The £1,200 goes back to R26 Works.");
+  });
+  it("the money road draws no step done for a cancelled hold", async () => {
+    const { MoneyRoad } = await import("../ui/job/parts");
+    const road = renderToStaticMarkup(<MoneyRoad hold={{ ...cancelled, rail_ref: null } as never} holds jobState="handed_back" poster="R26 Works" holder="Kestrel Audits" invoice={null} ticks={{ poster: false, holder: false }} />);
+    expect(road).toContain("No money was paid in");
+    expect(road).not.toContain("✓");
+  });
+});

@@ -1,8 +1,9 @@
 // What one hold waits on, in a member's words, and whether that move is the viewer's own. Read from the hold and its job; nothing guessed.
 import type { HoldRow } from "../../queries";
+import { possessive } from "@/ui/labels";
 
 export type Waiting = { text: string; mine: boolean };
-const of = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+const of = possessive;
 
 export function waitingOn(h: HoldRow): Waiting | null {
   const them = (h.iAmPayer ? h.payee_name : h.payer_name) ?? "the other side";

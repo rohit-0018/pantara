@@ -123,6 +123,11 @@ describe("accepting", () => {
     const { jobId, code } = await posted(poster.actor);
     const a = await company(); const b = await company();
     expect(await counterOffer({ jobId, price: "80000" }, { actor: a.actor })).toMatchObject({ ok: false, code: "same-terms" });
+    // a deadline-only offer on the job's own date is the same terms too (walkthrough 2026-10-23 J4)
+    const due = new Date(Date.now() + 20 * 86400_000); due.setUTCMilliseconds(0);
+    await db().updateTable("jobs").set({ deadline: due }).where("id", "=", jobId).execute();
+    expect(await counterOffer({ jobId, deadline: due.toISOString() }, { actor: a.actor })).toMatchObject({ ok: false, code: "same-terms" });
+    await db().updateTable("jobs").set({ deadline: null }).where("id", "=", jobId).execute();
     const o1 = shows(await counterOffer({ jobId, price: "95000", note: "Scope is bigger than it reads" }, { actor: a.actor }));
     const o2 = shows(await counterOffer({ jobId, price: "90000" }, { actor: b.actor }));
     expect((await offersOf(jobId, poster.actor)).map((o) => o.state)).toEqual(["proposed", "proposed"]);
@@ -434,7 +439,7 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await jobByCode(code, null))).toBeNull(); // signed out: no such job
     expect((await respondToInvitation({ invitationId: inv.id, decision: "accept" }, { actor: chosen.actor })).ok).toBe(true);
     expect((await jobByCode(code, poster.actor))!.holder_company_id).toBe(chosen.co.id);
-    expect(await post(body({ inviteCompanyId: poster.co.id }), { actor: poster.actor })).toMatchObject({ ok: false, code: "bad-company" });
+    expect(await post(body({ inviteCompanyId: poster.co.id }), { actor: poster.actor })).toMatchObject({ ok: false, code: "self", says: "That is your own company." }); // your own company is said as such, not as a paused one
     void stranger;
   });
 
@@ -555,6 +560,11 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await handOnsOf(j.jobId, third.actor)).find((h) => h.id === h3.handOnId)!.live).toBe(false);
     expect((await workList(third.co.id)).rows.find((r) => r.id === j.jobId)).toBeUndefined();
     expect((await waitingOn(third.co.id)).some((w) => w.kind === "hand_on")).toBe(false);
+    // the hourly run makes the lapse real in the row, not only on read, and says so to the three companies (walkthrough 2026-10-23 J18)
+    const heard = (await notices(third.p.id)).filter((k) => k === "job.hand_on_withdrawn").length;
+    await enqueue("jobs.expire"); await runOnce(10_000, "test");
+    expect(await state(h3.handOnId)).toBe("withdrawn");
+    expect((await notices(third.p.id)).filter((k) => k === "job.hand_on_withdrawn").length).toBe(heard + 1);
     const h4 = shows(await proposeHandOn({ jobId: j.jobId, toCompanyId: fourth.co.id, reason: "They have time." }, { actor: holder.actor }));
     expect(await state(h3.handOnId)).toBe("withdrawn");
     // the job moves (delivered here): every open hand-on closes and the receiver keeps no stale Accept (R-2, R-3)
@@ -693,7 +703,7 @@ describe("C.md group C fixes (2026-10-17)", () => {
     await posted(poster.actor, { title: `${tag} dollars`, price: "20000", currency: "USD" });
     await enqueue("searches.evaluate"); await runOnce(10_000, "test");
     const n = await db().selectFrom("notifications").select(["title", "href"]).where("person_id", "=", me.p.id).where("kind", "=", "search.matched").executeTakeFirstOrThrow();
-    expect(n.title).toContain("1 new job match");
+    expect(n.title).toContain("1 new job matches");
     expect(n.href).toBe(`/market?q=${tag}&pay=fiat&cur=GBP&min=100&max=300`);
   });
 

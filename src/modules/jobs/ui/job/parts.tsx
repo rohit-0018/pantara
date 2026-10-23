@@ -157,6 +157,8 @@ export type RoadHold = { state: string; amount: bigint; currency: string; rail_r
 export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, ticks }: { hold: RoadHold; holds: boolean; jobState: string; poster: string; holder: string; invoice: string | null; ticks: { poster: boolean; holder: boolean } }) {
   if (!holds) return <p className="text-[13px] text-ink-2">No money is held through Pantara on this job: the two sides settle it between them, and the record shows only the ticks.</p>;
   const s = hold?.state ?? null;
+  // a hold cancelled before it was paid in never held anything: the five steps would all read done (walkthrough 2026-10-23 J16)
+  if (s === "cancelled") return <p className="text-[13px] text-ink-2">No money was paid in: the hold was cancelled when the job ended, so nothing was held and nothing is owed back.</p>;
   const sent = !!hold?.rail_release_ref;
   const amt = hold ? <Money minor={hold.amount} currency={hold.currency} size={13} /> : null;
   // index of the step the money is on: 0 promised, 1 paid in, 2 held, 3 released, 4 reached (5 = all done)

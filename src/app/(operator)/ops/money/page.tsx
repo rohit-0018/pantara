@@ -12,7 +12,7 @@ import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { recordReleaseAction, recordRefundAction } from "@/app/_actions/money";
 import { ReceiptForm, DisputeForm, PayoutForm } from "@/modules/money/ui/ops/OpsForms";
-import { stateWord } from "@/ui/labels";
+import { possessive, stateWord } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Money queue" };
@@ -90,7 +90,7 @@ export default async function OpsMoney() {
         </Item>); })}</section>}
 
       {q.releases.length > 0 && <section id="releases" className="grid gap-3 scroll-mt-6">{head("releases")}{q.releases.map((h) => (
-        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`confirm it into ${h.payee_name ?? "the payee"}'s balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
+        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`confirm it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
           <ActForm action={recordReleaseAction} submit="Confirm the release" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
         </Item>))}</section>}
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input, Textarea } from "@/ui/prim";
 import { Choice } from "@/ui/Switch";
+import { possessive } from "@/ui/labels";
 import { fmt, toMinor } from "@/core/money";
 import { confirmReceiptAction, decideDisputeAction, recordPayoutAction } from "@/app/_actions/money";
 
@@ -40,13 +41,13 @@ export function DisputeForm({ holdId, jobId, held, amount, currency, payee, paye
   const shareOk = minor !== null && minor > 0n && minor < total;
   const options = held
     ? [{ value: "release", label: `Release to ${payee.name}` }, { value: "refund", label: `Refund ${payer.name}` }, { value: "split", label: "Split" }]
-    : [{ value: "release", label: `${payee.name}'s account stands` }, { value: "refund", label: `${payer.name}'s account stands` }];
+    : [{ value: "release", label: `${possessive(payee.name)} account stands` }, { value: "refund", label: `${possessive(payer.name)} account stands` }];
   const says = !decision ? null
     : !held ? (decision === "release" ? "The job closes as delivered. No money moves." : "The job closes as not delivered. No money moves.")
     : decision === "release" ? `All ${fmt(total, currency)} goes to ${payee.name}, less Pantara's fee, into their balance.`
     : decision === "refund" ? `All ${fmt(total, currency)} goes back to ${payer.name}; you then send it under Refunds to send.`
     : shareOk ? `${payee.name} gets ${fmt(minor!, currency)} less Pantara's fee; the other ${fmt(total - minor!, currency)} goes into ${payer.name}'s Pantara balance.`
-    : `Say ${payee.name}'s share: more than nothing and less than the ${fmt(total, currency)} held.`;
+    : `Say ${possessive(payee.name)} share: more than nothing and less than the ${fmt(total, currency)} held.`;
   return (
     <ActForm action={decideDisputeAction} submit="Decide" tone="dark" className="grid gap-3"
       confirm={says && (decision !== "split" || shareOk) ? `${says} Both sides read your reason. This cannot be undone.` : undefined}>
@@ -58,7 +59,7 @@ export function DisputeForm({ holdId, jobId, held, amount, currency, payee, paye
       </div>
       {decision === "split" && (
         <div className="grid sm:grid-cols-[220px_minmax(0,1fr)] gap-3 items-end">
-          <Field label={`${payee.name}'s share, ${currency}`}><Input name="payee" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} placeholder={`of ${fmt(total, currency)}`} required /></Field>
+          <Field label={`${possessive(payee.name)} share, ${currency}`}><Input name="payee" inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} placeholder={`of ${fmt(total, currency)}`} required /></Field>
         </div>
       )}
       {says && <p className={`text-[13px] ${decision === "split" && !shareOk ? "text-disputed-deep font-semibold" : "text-ink-2"}`}>{says}</p>}

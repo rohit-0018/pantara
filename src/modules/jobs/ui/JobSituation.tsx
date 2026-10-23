@@ -38,6 +38,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         ? <>An operator decided the dispute: split. {job.viewerIsHolder ? "You get" : `${holder} gets`} {net} after the fee; {fmt(back, hold.currency)} is credited to {job.viewerIsPoster ? "your" : `${job.poster_name}'s`} Pantara balance. Reason: {why}.{!landed && ` An operator confirms ${job.viewerIsHolder ? "your" : "the holder's"} share; you are told.`}</>
         : <>An operator decided the dispute: released to {job.viewerIsHolder ? "you" : holder}, {net ?? price} after the fee. Reason: {why}.{!landed && " An operator confirms it; you are told."}</>;
   }
+  // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)
+  const paidIn = !!hold && !["pending", "cancelled"].includes(hold.state);
   if (!d) switch (job.state) {
     case "open":
       text = job.viewerIsPoster && facts.offeredTo?.length ? <>Offered to {andList(facts.offeredTo)} directly; waiting on {facts.offeredTo.length === 1 ? "them" : "one of them"} to accept or decline. You are told either way.</>
@@ -89,9 +91,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
           : <>Taken back by {job.poster_name}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>;
         break;
       }
-      text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
+      text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? `The ${fmt(hold!.amount, hold!.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
         : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
-        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
+        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : `${fmt(hold!.amount, hold!.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
       text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;

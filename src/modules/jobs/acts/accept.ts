@@ -92,7 +92,10 @@ export const counterOffer = defineAct({
     const step = await stepNote(job.id, actor, tx); // terms on a step that cannot be taken yet could only make a holder of work that cannot start (27 S-7; 26 C-12)
     if (step) throw new Refused(stepWords(step), "blocked-step");
     if (input.price !== undefined && input.price !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, false); if (locked) throw new Refused(locked.says, locked.code); } // gap P2-10
-    if (input.price !== undefined && input.price === BigInt(job.price) && (!input.deadline || (job.deadline && input.deadline.getTime() === job.deadline.getTime()))) throw new Refused("That is the same price and deadline; accept the job instead.", "same-terms");
+    // the same terms are no offer, whichever of the two was typed: a deadline-only offer on the job's own date passed (walkthrough 2026-10-23 J4)
+    const samePrice = input.price === undefined || input.price === BigInt(job.price);
+    const sameDeadline = !input.deadline || (!!job.deadline && input.deadline.getTime() === new Date(job.deadline).getTime());
+    if (samePrice && sameDeadline) throw new Refused("That is the same price and deadline; accept the job instead.", "same-terms");
     await tx.updateTable("counter_offers").set({ state: "superseded" }).where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).where("state", "=", "proposed").execute();
     const id = uuidv7();
     await tx.insertInto("counter_offers").values({ id, job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, price: input.price ?? null, currency: job.currency, deadline: input.deadline ?? null, note: input.note ?? null }).execute();

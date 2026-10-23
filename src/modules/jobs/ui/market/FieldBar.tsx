@@ -1,12 +1,13 @@
 "use client";
 // The field spread (prototype · FieldBar): one bar, a segment per field in its own colour, each a door into that field. Two readings,
-// both true: where the money is and where the work is. Money is summed in one currency only; the server builds every href.
+// both true: where the money is and where the work is. Money is every open job in the viewer's currency, at the day's rate when several
+// are open (walkthrough 2026-10-23); the server converts and builds every href.
 import Link from "next/link";
 import { useState } from "react";
 
 export type BarField = { id: string; name: string; n: number; /** open money in the bar's currency, minor units as text */ money: string; hue: string; href: string; on: boolean };
 
-export function FieldBar({ fields, currency, otherCurrencies }: { fields: BarField[]; currency: string | null; /** open jobs priced in another currency: left out of the money reading */ otherCurrencies: number }) {
+export function FieldBar({ fields, currency, converted }: { fields: BarField[]; currency: string | null; /** jobs priced in other currencies were turned into this one at the day's rate */ converted: boolean }) {
   const [by, setBy] = useState<"money" | "jobs">(currency ? "money" : "jobs");
   const value = (f: BarField) => (by === "money" ? Number(f.money) : f.n);
   const total = fields.reduce((t, f) => t + value(f), 0);
@@ -30,7 +31,7 @@ export function FieldBar({ fields, currency, otherCurrencies }: { fields: BarFie
           </span>
         )}
         <span>
-          Width is {by === "money" ? `what is open in each field${otherCurrencies ? `, in ${currency}` : ""}` : "how many jobs are open in each field"}.
+          Width is {by === "money" ? `what is open in each field${converted ? `, in ${currency} at today's rate` : ""}` : "how many jobs are open in each field"}.
           {lead && total > 0 && <> {lead.name} is {Math.round((value(lead) / total) * 100)}% of it.</>}
         </span>
       </div>

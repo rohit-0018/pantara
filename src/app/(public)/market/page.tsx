@@ -2,6 +2,7 @@
 // where, the held work past its date, the settled tape, the one filter row, Matched to you with why, Browse | Swipe, the wall with its
 // projects and what is withheld. A reading (?fits, ?recut, ?quiet, ?soon) opens as its own view. Public: a stranger reads the same page.
 import { DEFAULT_FMT, fmtDate } from "@/core/when";
+import { fxRates } from "@/core/fx";
 import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -65,7 +66,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     showMatched ? marketCount({ fits: true }, actor) : 0, // its "All N" counts what the lens opens, demonstration rows and all (core/settled countsFor)
   ]);
   const ids = [...new Set([...page.rows, ...matched].map((j) => j.id))];
-  const [all, facts, tape, why] = await Promise.all([typicalPrices(), cardFacts(ids, actor), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>()]);
+  const [all, facts, tape, why, rates] = await Promise.all([typicalPrices(), cardFacts(ids, actor), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>(), fxRates()]);
   // the projects the wall's jobs belong to, in the order their first step comes: none when the shape asked for is a job on its own
   const projects = sp.shape === "solo" || sp.cursor ? [] : await wallProjects([...new Set(page.rows.map((j) => facts.steps.get(j.id)?.projectId).filter((x): x is string => !!x))].slice(0, 3), actor);
   // what the field typically pays, next to the job (SPEC §The market · 5): read once for every field and currency, a minute at a time (25 F-7)
@@ -104,7 +105,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         <LensHead readings={readings} lens={lens} figure={words.figure} label={words.label} fact={words.fact}
           fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id, href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
       ) : (
-        <MarketDoor door={door} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings}
+        <MarketDoor door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings}
           fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))} />
       )}
 

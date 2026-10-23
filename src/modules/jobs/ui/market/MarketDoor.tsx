@@ -6,6 +6,8 @@ import { ButtonLink } from "@/ui/prim";
 import { LensIcon, type LensName } from "./LensIcon";
 import { FieldBar } from "./FieldBar";
 import type { marketDoor } from "@/modules/jobs/market-queries";
+import { fieldMoneyIn } from "@/modules/jobs/field-money";
+import type { Rates } from "@/core/fx-pure";
 
 /** The Market's own room: the hue the prototype gives the market surface (its PR blue), from the tokens. */
 export const MARKET_HUE: Hue = { solid: "var(--color-d-pr)", room: "var(--color-d-pr-room)", deep: "var(--color-d-pr-deep)" };
@@ -13,14 +15,13 @@ export const MARKET_HUE: Hue = { solid: "var(--color-d-pr)", room: "var(--color-
 type Door = Awaited<ReturnType<typeof marketDoor>>;
 export type Reading = { id: LensName; name: string; n: number | null; sub?: string; href?: string; tone: string; on?: boolean };
 
-export function MarketDoor({ door, signedIn, member, canPost = true, readings, fieldHref, activeField }: {
-  door: Door; signedIn: boolean; member: boolean; /** false for a viewer or a restricted company: the doors to posting would only refuse */ canPost?: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
+export function MarketDoor({ door, signedIn, member, canPost = true, readings, fieldHref, activeField, currency, rates }: {
+  door: Door; /** the viewer's currency and the day's rates: the field bar's money is every open job, said in one currency */ currency: string; rates: Rates; signedIn: boolean; member: boolean; /** false for a viewer or a restricted company: the doors to posting would only refuse */ canPost?: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
 }) {
   const [main, ...others] = door.committed;
   const money = main ? compact(main.total, main.currency, false, true) : null;
-  // the money reading sums one currency: the one most is open in
-  const barCurrency = main?.currency ?? null;
-  const otherCurrencies = others.reduce((t, o) => t + o.n, 0);
+  // the field bar's money is every open job in the viewer's currency, at the day's rate when more than one currency is open
+  const converted = door.committed.some((c) => c.currency !== currency);
   return (
     <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-8 md:gap-10">
       <div className="grid justify-items-center text-center gap-3.5">
@@ -66,8 +67,8 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
       </div>
 
       {door.byField.length > 0 ? (
-        <FieldBar currency={barCurrency} otherCurrencies={otherCurrencies}
-          fields={door.byField.map((f) => ({ id: f.id, name: f.name, n: f.n, hue: f.hue.solid, on: f.id === activeField, href: fieldHref(f.id), money: (f.money.find((m) => m.currency === barCurrency)?.total ?? 0n).toString() }))} />
+        <FieldBar currency={door.committed.length ? currency : null} converted={converted}
+          fields={door.byField.map((f) => ({ id: f.id, name: f.name, n: f.n, hue: f.hue.solid, on: f.id === activeField, href: fieldHref(f.id), money: fieldMoneyIn(f.money, currency, rates).total.toString() }))} />
       ) : (
         <span className="text-[13px] text-center">Nothing real is open yet, so there is no spread by field to draw.</span>
       )}
