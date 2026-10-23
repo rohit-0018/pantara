@@ -23,7 +23,7 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
       <nav aria-label="Bands" className="flex gap-2 flex-wrap min-w-0">
         <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.sideCount}>Everything</Chip>
         {shown.map((x) => (
-          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]} className={b.counts[x.id] === 0 && b.band !== x.id ? "opacity-60" : undefined}>
+          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]}>
             <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}
           </Chip>
         ))}
