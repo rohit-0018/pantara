@@ -50,11 +50,11 @@ export const UNLISTED = "a company not in the directory";
 export const WALK = { FRONTIER: 2000, VISITED: 10_000, TIMEOUT_MS: 2000 } as const;
 
 /** Companies one line away from any of `frontier` and not yet seen, each with one company it was reached from. */
-async function nextHop(t: Tx, self: string, frontier: string[], seen: string[], cap: number) {
+async function nextHop(t: Tx, self: string, frontier: string[], seen: string[], cap: number, only = sql`true`) {
   const r = await sql<{ id: string; via: string }>`
     select distinct on (x.b) x.b as id, x.a as via from (
-      select company_id as a, holder_company_id as b from jobs where ${lineFor(self)} and company_id = any(${frontier}::uuid[])
-      union all select holder_company_id as a, company_id as b from jobs where ${lineFor(self)} and holder_company_id = any(${frontier}::uuid[])
+      select company_id as a, holder_company_id as b from jobs where ${lineFor(self)} and ${only} and company_id = any(${frontier}::uuid[])
+      union all select holder_company_id as a, company_id as b from jobs where ${lineFor(self)} and ${only} and holder_company_id = any(${frontier}::uuid[])
     ) x where not (x.b = any(${seen}::uuid[])) order by x.b, x.a limit ${cap}`.execute(t);
   return r.rows;
 }
@@ -73,14 +73,20 @@ export async function reachDepth(companyId: string): Promise<number> {
   return Math.min(3, Math.max(1, (await planFor(db(), companyId)).features.reach_depth));
 }
 
-/** Who is reachable within `depth` hops (≤ 3), with the hop count and one company it is reached through; bounded to 500 rows (SPEC · 3, U2). */
-export async function reach(companyId: string, depth = 3) {
+/** The map's filters as a condition on the jobs a walk crosses, so a narrowed map's outer rings narrow with its first ring (QA row 32). */
+const jobsMatching = (f: EdgeFilters) => sql.join([sql`true`,
+  ...(f.field ? [sql`field_id = ${f.field}`] : []), ...(f.from ? [sql`accepted_at >= ${f.from}`] : []),
+  ...(f.to ? [sql`accepted_at <= ${f.to}`] : []), ...(f.minPrice !== undefined ? [sql`price >= ${f.minPrice.toString()}`] : [])], sql` and `);
+
+/** Who is reachable within `depth` hops (≤ 3), with the hop count and one company it is reached through; bounded to 500 rows (SPEC · 3, U2).
+ *  With filters, the walk crosses only jobs that match them. */
+export async function reach(companyId: string, depth = 3, f: EdgeFilters = {}) {
   const d = Math.min(3, Math.max(1, depth));
   const found = new Map<string, { hops: number; via: string | null }>();
   await bounded(async (t) => {
     let frontier = [companyId];
     for (let hops = 1; hops <= d && frontier.length && found.size < WALK.VISITED; hops++) {
-      const next = await nextHop(t, companyId, frontier, [companyId, ...found.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - found.size));
+      const next = await nextHop(t, companyId, frontier, [companyId, ...found.keys()], Math.min(WALK.FRONTIER, WALK.VISITED - found.size), jobsMatching(f));
       for (const n of next) found.set(n.id, { hops, via: hops === 1 ? null : n.via });
       frontier = next.map((n) => n.id);
     }

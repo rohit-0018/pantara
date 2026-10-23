@@ -51,6 +51,9 @@ describe("the network", () => {
     expect(narrowed.map((e) => [e.name, e.kind])).toEqual([["A", "solid"], ["W", "dotted"]]);
     const r = await reach(me.co.id);
     expect(r.map((x) => [x.name, x.hops])).toEqual([["A", 1], ["V", 1], ["B", 2], ["C", 3]]); // the accepted job with V is a line too; D is four hops away: out of bounds; W (vouch only) is not reached
+    // a narrowed map's outer rings narrow too: over jobs of £20 or more only A is reached, its £10 job with B is not crossed (QA row 32)
+    expect((await reach(me.co.id, 3, { minPrice: 2000n })).map((x) => [x.name, x.hops])).toEqual([["A", 1]]);
+    expect((await reach(me.co.id, 3, { field: "FE" }))).toEqual([]);
     expect(await shortestPath(me.co.id, d.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }]);
     expect(await shortestPath(me.co.id, v.co.id)).toMatchObject([{ name: "Me" }, { name: "V" }]); // the same line the map draws
     expect(await shortestPath(me.co.id, w.co.id)).toBeNull(); // a vouch is not a path

@@ -34,7 +34,7 @@ describe("the network screen's reads", () => {
     expect((await networkEdges(me.co.id)).find((e) => e.name === "W")!.fields).toEqual(["PR"]);
     expect((await networkEdges(me.co.id, { field: "FE" })).map((e) => e.name)).toEqual([]); // the vouch is in PR
     expect((await networkEdges(me.co.id, { to: new Date(Date.now() - 86400_000) })).map((e) => e.name)).toEqual([]); // confirmed today
-    expect((await networkEdges(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A", "W"]); // a vouch has no size
+    expect((await networkEdges(me.co.id, { minPrice: 2000n })).map((e) => e.name)).toEqual(["A"]); // a vouch has no size, so a size bar drops it (QA row 32)
     const cap = await capabilityOfNetwork(me.co.id);
     expect(cap.find((c) => c.field_id === "PR")).toMatchObject({ people: 2 });
     const pl = await platformLines();

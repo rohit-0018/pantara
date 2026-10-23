@@ -1,36 +1,63 @@
-// The field: one board, every company with a place on it, in order. Only your row keeps a ground; the rest are ruled (legacy "The field").
+// The field: one board, every company with a place on it, in order, cut into bands at its real gaps after the podium. Only your row
+// keeps a ground; the rest are ruled. Each row carries its standing and where that standing has been over 90 days (legacy "The field").
 import Link from "next/link";
+import { Fragment } from "react";
 import { H, Empty } from "@/ui/proto";
 import { DemoMark } from "@/ui/prim";
-import type { RaceBoard } from "../race-queries";
-import { type BoardMeta, FACE_TONE, initials } from "./boards";
+import { IdentitySquare } from "@/ui/IdentitySquare";
+import { bands, type RaceBoard } from "../race-queries";
+import { type BoardMeta, FACE_TONE } from "./boards";
 
 const SHOWN = 30;
 
 export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
   const list = r.boards[board.id];
+  const shown = list.slice(0, SHOWN);
+  const cut = bands(shown, board.num, board.value);
   return (
     <section className="grid gap-4 min-w-0">
-      <H>{board.name}: the full board</H>
+      <H>{board.name}: the field</H>
       {list.length === 0 ? <Empty title="Nobody yet">Nobody on the boards has anything on {board.name} yet.</Empty> : (
         <ol className="grid">
-          {list.slice(0, SHOWN).map((e, i) => { const mine = e.id === r.myId; const face = e.face ? FACE_TONE[e.face] : null; const n = r.accepters[e.id] ?? 0; return (
-            <li key={e.id}>
-              <Link href={`/record/${e.handle}`} className="grid items-center gap-3 md:gap-4 px-3 md:px-4 py-3 rounded-[16px] hover:bg-surface" style={{ gridTemplateColumns: "28px 30px minmax(0,1fr) auto", ...(mine ? { background: board.hue.room } : { boxShadow: "inset 0 -1px 0 var(--color-line-2)", borderRadius: 0 }) }}>
-                <span className="font-mono text-[13px] font-bold text-ink-3">{i + 1}</span>
-                <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center font-mono font-bold text-[12px]" style={{ background: board.hue.room, color: board.hue.deep }}>{initials(e.name)}</span>
-                <span className="grid gap-0.5 min-w-0">
-                  <span className="flex items-center gap-1 min-w-0"><span className="text-[13.5px] font-semibold truncate" style={{ color: face?.deep }}>{e.name}</span>{e.demo && <span className="shrink-0"><DemoMark /></span>}</span>{/* the mark is never truncated away with a long name (26 V-28) */}
-                  <span className="flex gap-2 items-center text-[11.5px] text-ink-3 flex-wrap">{e.face && <b style={{ color: face?.deep }}>{e.face}</b>}<span>{n} {n === 1 ? "company" : "companies"} confirmed</span>{e.score !== null && <span className="hidden md:inline">· standing {e.score}</span>/* hidden from this viewer: no standing (P1-2) */}</span>
-                </span>
-                <span className="font-display font-[800] text-[18px] md:text-[20px] tracking-[-0.02em] text-right whitespace-nowrap">{board.value(e)}</span>
-              </Link>
-            </li>
-          ); })}
+          {shown.map((e, i) => {
+            const mine = e.id === r.myId; const face = e.face ? FACE_TONE[e.face] : null; const n = r.accepters[e.id] ?? 0;
+            const band = cut.find((b) => b.from === i); const range = r.range[e.id];
+            return (
+              <Fragment key={e.id}>
+                {band && (
+                  <li aria-hidden className="flex gap-2.5 items-baseline px-1 pt-3 pb-1">
+                    <span className="text-[13px] font-bold text-ink-2">{band.label}</span>
+                    {i === cut[0]?.from && <span className="text-[11.5px] text-ink-3">{band.one ? "a band of one value is that value" : "each band is cut at a real gap"}</span>}
+                  </li>
+                )}
+                <li>
+                  <Link href={`/record/${e.handle}`} className="grid items-center gap-3 md:gap-4 px-3 md:px-4 py-3 rounded-[16px] hover:bg-surface grid-cols-[24px_26px_minmax(0,1fr)_auto] md:grid-cols-[28px_26px_minmax(0,1fr)_auto_120px]" style={mine ? { background: board.hue.room } : { boxShadow: "inset 0 -1px 0 var(--color-line-2)", borderRadius: 0 }}>
+                    <span className="font-mono text-[13px] font-bold text-ink-3">{i + 1}</span>
+                    <IdentitySquare handle={e.handle} size={26} />
+                    <span className="grid gap-0.5 min-w-0">
+                      <span className="flex items-center gap-1 min-w-0"><span className="text-[13.5px] font-semibold truncate" style={{ color: face?.deep }}>{e.name}</span>{e.demo && <span className="shrink-0"><DemoMark /></span>}</span>{/* the mark is never truncated away with a long name (26 V-28) */}
+                      <span className="flex gap-2 items-center text-[11.5px] text-ink-3 flex-wrap">{e.face && <b style={{ color: face?.deep }}>{e.face}</b>}<span>{n} accepted</span>{e.score !== null && <span className="md:hidden">· standing {e.score}</span>}</span>
+                    </span>
+                    <span className="font-display font-[800] text-[18px] md:text-[20px] tracking-[-0.02em] text-right whitespace-nowrap">{board.value(e)}</span>
+                    {/* hidden from this viewer: no standing and no range (P1-2) */}
+                    <span className="hidden md:grid gap-1" title={range ? `standing ${e.score}; between ${range.lo} and ${range.hi} over the last 90 days` : undefined}>
+                      {e.score !== null && range && <>
+                        <span aria-hidden className="relative block h-1.5 rounded-full bg-sunk">
+                          <span className="absolute inset-y-0 rounded-full opacity-40" style={{ left: `${range.lo}%`, width: `${Math.max(2, range.hi - range.lo)}%`, background: board.hue.solid }} />
+                          <span className="absolute -inset-y-0.5 w-[3px] rounded-full" style={{ left: `calc(${e.score}% - 1.5px)`, background: board.hue.solid }} />
+                        </span>
+                        <span className="text-[10.5px] text-ink-3">standing {e.score}{range.hi > range.lo ? `, ${range.lo}–${range.hi}` : ""}</span>
+                      </>}
+                    </span>
+                  </Link>
+                </li>
+              </Fragment>
+            );
+          })}
         </ol>
       )}
       {list.length > SHOWN && <p className="text-[13px] text-ink-3">and {list.length - SHOWN} more on this board.</p>}
-      <p className="text-[12.5px] text-ink-3">Ties go to the higher standing you can see.</p>
+      <p className="text-[12.5px] text-ink-3">Ties go to the higher standing you can see. The bar beside a standing is where it has been over the last 90 days.</p>
     </section>
   );
 }

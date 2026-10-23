@@ -10,7 +10,7 @@ import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
 export type RoomHue = { solid: string; room: string; deep: string };
 const BRAND: RoomHue = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" };
 const LIVE = ["open", "accepted", "delivered"] as const;
-const SEATS = 6;
+const SEATS = 7;
 
 function h32(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 

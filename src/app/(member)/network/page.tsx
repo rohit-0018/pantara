@@ -39,10 +39,13 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const target = handle ? await companyByHandle(handle) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const depth = await reachDepth(actor.companyId); // the plan says how far reach goes, and the page says the same (25 T-25)
-  const [edges, within, holes, avail, fields, path, able, platform] = await Promise.all([
-    networkEdges(actor.companyId, { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min) }, actor),
+  const filters = { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min) };
+  const narrowed = !!(filters.field || filters.from || filters.to || filters.minPrice !== undefined);
+  const [edges, within, holes, avail, fields, path, able, platform, mapReach] = await Promise.all([
+    networkEdges(actor.companyId, filters, actor),
     reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
     capabilityOfNetwork(actor.companyId), platformLines(),
+    narrowed ? reach(actor.companyId, depth, filters) : null, // the map's outer rings obey the filter as its first ring does (QA row 32)
   ]);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const tz = actor.settings;
@@ -50,7 +53,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const filtered = !!(sp.field || sp.from || sp.to || sp.min);
   const solid = edges.filter((e) => e.kind === "solid");
-  const map = layoutMap({ id: actor.companyId, handle: actor.companyHandle ?? "", name: actor.companyName ?? "You" }, edges, within, (f) => (f && hue[f]?.hue_solid) || "var(--color-oink-3)");
+  const map = layoutMap({ id: actor.companyId, handle: actor.companyHandle ?? "", name: actor.companyName ?? "You" }, edges, mapReach ?? within, (f) => (f && hue[f]?.hue_solid) || "var(--color-oink-3)");
   const firstAt = solid.map((e) => e.first_at).filter((d): d is Date => !!d).sort((a, b) => +a - +b)[0];
   const onLines = [...new Set(edges.flatMap((e) => e.fields ?? []))].filter((f) => hue[f]).map((f) => ({ name: hue[f]!.name, room: hue[f]!.hue_room, deep: hue[f]!.hue_deep }));
   const nameOf = new Map(within.map((w) => [w.id, w.name]));
@@ -62,12 +65,12 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       <Door
         act={{ label: "Find a path to somebody", href: "#path" }} exportable={edges.length > 0 || filtered}
         figures={[
-          { figure: byHop[0]!, label: "companies you have worked with" },
-          { figure: platform.alone, label: "companies on the platform with no line yet" },
+          { figure: byHop[0]!, label: byHop[0] === 1 ? "company you have worked with" : "companies you have worked with" },
+          { figure: platform.alone, label: platform.alone === 1 ? "company on the platform with no line yet" : "companies on the platform with no line yet" },
           { figure: platform.lines, label: "lines drawn on the whole platform" },
         ]}
         ways={[
-          { href: "#map", name: "The map", figure: map.nodes.length - 1, label: "companies drawn" },
+          { href: "#map", name: "The map", figure: map.nodes.length - 1, label: map.nodes.length === 2 ? "company drawn" : "companies drawn" },
           { href: "#reach", name: "Who you can reach", figure: byHop[1]!, label: "one introduction away" },
           { href: "#gaps", name: "Where you know nobody", figure: holes.length, label: holes.length === 1 ? "open field" : "open fields", accent: "var(--color-delivered)" },
           { href: "#available", name: "Free for work", figure: available.length, label: "say so now" },
@@ -80,10 +83,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         : <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} />) : (
         <>
           <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines} tools={<Tools sp={sp} fields={fields} />}
-            me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
+            me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: mapReach ? mapReach.filter((w) => w.hops === 2).length : byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
 
           <section className="grid gap-4">
-            <H sub={filtered ? "Narrowed by the filter above: a company whose jobs fall outside it drops out. A vouch with no job behind it stays when its own field and date match." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
+            <H sub={filtered ? "Narrowed by the filter above: a company whose jobs fall outside it drops out. A vouch stays when its own field and date match; a smallest-job bar drops it, since a vouch has no size." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start">
               {edges.map((e) => {
                 const h = e.fields[0] ? hue[e.fields[0]] : undefined;
