@@ -64,7 +64,7 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
             <a href="#score" className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">How this score is made ↓</a>
           </>
         ) : (
-          <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {audienceWords(c.score_audience)} only.</p></div>
+          <div className="rounded-[20px] bg-surface p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p></div>
         )}
       </div>
     </PRoom>

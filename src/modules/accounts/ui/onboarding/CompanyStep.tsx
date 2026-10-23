@@ -16,7 +16,7 @@ export function CompanyStep() {
         <Field label="Website"><Input name="website" type="url" maxLength={300} placeholder="https://" /></Field>
         <Field label="Company number"><Input name="registrationNumber" maxLength={60} placeholder="e.g. 12345678" /></Field>
       </div>
-      <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="notRegistered" className="mt-1 accent-brand" /> Not confirmed yet.</label>
+      <label className="flex items-start gap-2 text-[13px] text-ink-2"><input type="checkbox" name="notRegistered" className="mt-1 accent-brand" /> Not registered yet, so no company number.</label>
     </ActForm>
   );
 }

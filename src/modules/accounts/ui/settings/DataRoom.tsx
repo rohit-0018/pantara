@@ -10,6 +10,8 @@ import { closingBlocked, type ClosingPlan } from "../../closing";
 import { EXPORTED, NOT_EXPORTED, GROUP_LABEL, EXPORT_DAYS, exportLive, type Group } from "../../export-contents";
 
 const GROUPS = Object.keys(GROUP_LABEL) as Group[];
+/** The export's state in words, not the job's ("Last export: done"). */
+const EXPORT_STATE: Record<string, string> = { queued: "waiting to start", running: "being built", done: "ready", failed: "it did not finish; build it again" };
 
 type Exp = { state: string; done_at: Date | string | null; file_id: string | null } | null | undefined;
 type Del = { scheduled_for: Date | string } | null | undefined;
@@ -20,11 +22,10 @@ export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; de
     <SettingsRoom id="data" title="Your data" sub="Take everything with you, or close the account.">
       <Well label="Export">
         {/* how it works and what is in it, from the list the export job reads (client call 2026-10-19, item 20) */}
-        <ol className="grid gap-1.5 text-[13.5px] text-ink-2 list-decimal pl-5 max-w-[68ch]">
-          <li>Press <b className="text-ink">Build my export</b>. Pantara gathers everything it holds about you as a person, in the background; it takes a minute or so.</li>
-          <li>A notice and an email say when it is ready. It is one file (JSON, which any text editor or spreadsheet tool opens), with a readme inside saying what each part is.</li>
-          <li>Download it here or from the email, signed in as you. Nobody else can open it, not your company and not Pantara staff, and it is stored encrypted. The link stops working after {EXPORT_DAYS} days; build a new one any time.</li>
-        </ol>
+        <div className="grid gap-1 text-[13.5px] text-ink-2 max-w-[68ch]">
+          <p>One file of everything Pantara holds about you as a person (JSON, with a readme inside). It takes a minute or so; a notice and an email say when it is ready.</p>
+          <p>Only you can open it, signed in, and it is stored encrypted. The link stops working after {EXPORT_DAYS} days; build a new one any time.</p>
+        </div>
         <details className="text-[13.5px] max-w-[68ch]">
           <summary className="cursor-pointer font-semibold">What is in the file</summary>
           <div className="grid gap-3 mt-3">
@@ -41,7 +42,7 @@ export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; de
             </section>
           </div>
         </details>
-        {exp && <p className="text-[13px] text-ink-2">Last export: {exp.state}{exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}{exp.state === "done" && exp.done_at && !exportLive(exp.done_at) ? ", and its link has run out" : ""}.</p>}
+        {exp && <p className="text-[13px] text-ink-2">Last export: {EXPORT_STATE[exp.state] ?? exp.state}{exp.done_at ? ` on ${fmtDate(exp.done_at, actor.settings)}` : ""}{exp.state === "done" && exp.done_at && !exportLive(exp.done_at) ? ", and its link has run out" : ""}.</p>}
         <div className="flex items-center gap-3 flex-wrap">
           <ActForm action={A.exportAction} submit="Build my export" tone="quiet" follow={false}><span /></ActForm>
           {exp?.state === "done" && exp.file_id && exp.done_at && exportLive(exp.done_at) && <a className="underline text-[13px]" href={`/f/${exp.file_id}`} download>Download the last one</a>}

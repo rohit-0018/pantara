@@ -68,7 +68,7 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | `/record/[handle]`, `/record` | same; `+ /record/[handle]/history`, `/record/settings` → `/settings#record` | |
 | `/life*` | — | not in SCOPE (Pantara Life) → DEVIATIONS |
 | `/pair/[handle]` | `/with/[handle]` | |
-| `/wire` | `/wire` | lenses Following · Trending (likes + replies in 7 days) · Everything · By field; icon acts, zero counts unsaid |
+| `/wire` | `/wire` | lenses Following · Trending (likes + replies in 7 days) · Everything · By field, on the heading's right; the Market's settled tape under it; icon acts, zero counts unsaid; reply, quote and offer open in place on the list; a long post folds after its first paragraph; the flank carries your Wire notices; an unknown `?lens=` says so |
 | `/inbox` | `/inbox`, `/inbox/[conversation]` | |
 | `/network` | `/network` | |
 | `/societies`, `/society/[id]` | `/societies`, `/societies/[slug]` | |

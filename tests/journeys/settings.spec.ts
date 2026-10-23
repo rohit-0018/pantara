@@ -22,13 +22,14 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
     await expect(form.locator("[aria-live]")).toContainText("Saved");
   }
   await expect(disp.getByLabel("Date format").locator("option", { hasText: "dd MMM" })).toHaveCount(0);
+  await expect(disp.getByLabel("Timezone").locator("option", { hasText: "America/" })).toHaveCount(0); // places, not ids
   const country = disp.locator("form", { has: page.getByLabel("Country") });
   await country.getByLabel("Country").selectOption("Singapore"); // picked from a list and saved as it changes, like the rest
   await expect(country.locator("[aria-live]")).toContainText("Saved");
   const acc = page.locator("section#account");
   await page.goto("/settings#preferences");
   const prefs = page.locator("details#preferences");
-  for (const v of ["America/New_York", "USD"]) await expect(prefs.getByText(v, { exact: true })).toBeVisible();
+  for (const v of [/^New York · GMT-[45]$/, "USD · US dollar"]) await expect(prefs.getByText(v)).toBeVisible(); // the zone as a place and its offset, never its id
   await expect(prefs.getByText(/^\d{4}-\d{2}-\d{2}$/)).toBeVisible(); // the format read as a date, never as its pattern
   await page.goto("/jobs/new");
   await expect(page.locator('select[name="currency"]')).toHaveValue("USD"); // a new job is in the member's currency
@@ -40,8 +41,10 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   await acc.getByLabel("Headline").fill("Rollups, shipped on a date");
   await acc.getByRole("button", { name: "Save profile" }).click();
   await saved(page, "Your profile is updated.");
-  await expect(page).toHaveURL(/#account$/); // the act's own push lands before the next address is typed
-  await page.goto("/settings#account");
+  await expect(page).toHaveURL(/#account$/);
+  // a full reload, not a hash change: the address already read #account, so the line above never waited for the act's own push, and a
+  // push landing after the next hash change took the page back off the company tab
+  await page.reload();
   await expect(acc.getByLabel("Headline")).toHaveValue("Rollups, shipped on a date");
 
   // the company: its trade is on the record, and off the directory it is not found
@@ -54,7 +57,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   await page.goto(`/record/${m.handle}`);
   await expect(page.getByText("Rollup engineering").first()).toBeVisible();
   await page.goto("/settings#company");
-  await co.getByRole("checkbox", { name: /Appear in the public directory/ }).uncheck();
+  await co.getByRole("switch", { name: /Listed in the directory/ }).uncheck();
   await co.getByRole("button", { name: "Save company" }).click();
   await saved(page, /^Saved\.$/);
   await page.goto("/settings#preferences");
@@ -62,8 +65,8 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
 
   // fields, kept on reload
   await page.goto("/settings#company");
-  await co.locator('input[name="worked"]').first().check();
-  await co.getByRole("button", { name: "Save fields" }).click();
+  await co.locator('label:has(input[name="worked"])').first().click(); // a chip that saves as it changes
+  await expect(co.locator('form:has(input[name="worked"]) [aria-live]')).toContainText("Saved");
   await page.goto("/settings#company");
   await expect(co.locator('input[name="worked"]').first()).toBeChecked();
 
@@ -71,7 +74,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   const next = `${m.handle}-x`.slice(0, 30);
   await page.goto("/settings#company");
   await co.getByLabel(/^Handle/).fill(next);
-  await co.getByRole("button", { name: "Change address" }).click();
+  await co.getByRole("button", { name: "Change handle" }).click();
   await expect(page.getByText(new RegExp(next)).first()).toBeVisible();
   await page.goto(`/record/${m.handle}`);
   await expect(page).toHaveURL(new RegExp(`/record/${next}`));

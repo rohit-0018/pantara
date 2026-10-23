@@ -11,7 +11,7 @@ import { within, peek, record } from "@/core/rate";
 import { dummyHash, verifyPassword, hasPassword, decrypt, hashCode, sha256 } from "@/core/secret";
 import { openSession, type DeviceInfo } from "@/core/session";
 import { notify } from "@/core/notify";
-import { fmtDateTime } from "@/core/when";
+import { fmtDateTime, zoneLabel } from "@/core/when";
 import { countryName } from "../mail";
 import { uuidv7, token as mintToken } from "@/core/ids";
 import { SignInInput, SignInSecondInput, RecoveryInput } from "../schema";
@@ -30,7 +30,7 @@ export async function finish(tx: Parameters<Parameters<typeof defineAct>[0]["run
     // through the one notification path, so it also stands on the notifications page; the mail keeps its own words (gap P4-7)
     // the place by name and the time in the person's own zone and format (26 N-17, N-28)
     const p = await tx.selectFrom("persons").select(["timezone", "date_format"]).where("id", "=", personId).executeTakeFirst();
-    const when = p ? `${fmtDateTime(new Date(), { timezone: p.timezone, dateFormat: p.date_format })} (${p.timezone})` : null;
+    const when = p ? `${fmtDateTime(new Date(), { timezone: p.timezone, dateFormat: p.date_format })} (${zoneLabel(p.timezone)})` : null;
     const where = `${device.ua ? describe(device.ua) : "a new device"}${device.country ? ` in ${countryName(device.country)}` : ""}`;
     await notify(tx, { personId, category: "security", kind: "security.new_device", title: "A new sign-in to Pantara", body: `From ${where}${when ? ` on ${when}` : ""}. If that was not you, end it here and change your password.`, href: "/settings#sessions", eventId: ev.id,
       mail: { template: "new-device", data: { device: device.ua ? describe(device.ua) : "a new device", country: device.country, when } } });

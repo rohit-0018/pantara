@@ -27,9 +27,8 @@ test("see your own Trust Score in Settings, then show others the figure only", a
   await stranger.goto(`/record/${ana.handle}#score`); // the score is a tab on the record
   await expect(stranger.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeVisible();
 
-  await room.getByLabel("What they see").selectOption("score");
-  await room.getByLabel("What they see").locator("xpath=ancestor::form").getByRole("button", { name: "Save" }).click();
-  await expect(room.getByText("Others who see your score see the figure only. You still see all of it.")).toBeVisible();
+  await room.getByLabel("What they see").selectOption("score"); // saved the moment it changes, no Save button
+  await expect(room.getByLabel("What they see").locator("xpath=ancestor::form").locator("[aria-live]")).toContainText("Others who see your score see the figure only. You still see all of it.");
   await expect(room.getByRole("heading", { name: /How the score of \d+ is made/ })).toBeVisible(); // still all of it for you
 
   await stranger.reload();

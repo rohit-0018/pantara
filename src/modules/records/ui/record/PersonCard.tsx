@@ -2,6 +2,7 @@
 // One person on a record as two cards, work and social, that flip (client call 2026-10-19, item 14). Both faces sit in one grid cell, so the
 // card is as tall as its taller face and nothing jumps; the face turned away is inert, so a screen reader and the keyboard meet one face at a time.
 import { useState } from "react";
+import { stateWord } from "@/ui/labels";
 import type { SocialCard } from "@/modules/accounts/cards";
 import { SocialFace, WORK_HUE, SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
 
@@ -20,7 +21,7 @@ export function PersonCard({ p, showRole, startSocial = false }: { p: Person; sh
   ) : null;
   const head = (tag: string, hue: string) => (
     <div className="flex items-center justify-between gap-2">
-      <b className="text-[15px] tracking-[-0.02em] min-w-0">{name}{showRole && <span className="font-normal text-ink-2"> · {p.role}</span>}</b>
+      <b className="text-[15px] tracking-[-0.02em] min-w-0">{name}{showRole && <span className="font-normal text-ink-2"> · {stateWord("role", p.role)}</span>}</b>
       <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] rounded-full px-2 py-0.5" style={{ background: hue, color: "var(--color-ink)" }}>{tag}</span>
     </div>
   );

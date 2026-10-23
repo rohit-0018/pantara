@@ -1,9 +1,11 @@
 // The Settings band (revamp 2026-10-22): who you are, which company you act as and in what role, and what is left to set up, each step
 // a button to the place that does it. It replaces the four account facts, which the Overview tiles below now say once. Plain anchors: a
 // hash change is what moves the tab.
+import { stateWord } from "@/ui/labels";
 import { Icon } from "@/ui/icons";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import type { SetupStep } from "@/modules/accounts/setup";
+import { SlimBand } from "./SlimBand";
 
 export function Hero({ name, email, verified, initials, company, steps }: {
   name: string | null; email: string; verified: boolean; initials: string;
@@ -13,7 +15,8 @@ export function Hero({ name, email, verified, initials, company, steps }: {
   const done = steps.filter((s) => s.done).length;
   const left = steps.filter((s) => !s.done);
   return (
-    <section aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
+    <>
+    <section id="settings-hero" aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
       <div className="flex gap-5 md:gap-6 items-center min-w-0">
         <span aria-hidden className="grid place-items-center shrink-0 size-[64px] md:size-[88px] rounded-[20px] md:rounded-[26px] bg-brand text-brand-deep font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.03em]">{initials}</span>
         <div className="grid gap-2.5 min-w-0">
@@ -25,7 +28,7 @@ export function Hero({ name, email, verified, initials, company, steps }: {
               : <a href="/verify" className="inline-flex items-center h-[26px] px-2.5 rounded-full text-[12px] font-bold bg-brand text-brand-deep">Confirm your email</a>}
           </div>
           <a href="#companies" className="justify-self-start inline-flex items-center gap-2.5 min-h-10 pl-1.5 pr-2 rounded-[14px] bg-brand-deep2 text-[13.5px] hover:bg-oline max-w-full">
-            {company ? <><IdentitySquare handle={company.handle} size={28} /><span className="truncate">Acting as <b>{company.name}</b> <span className="text-oink-2">@{company.handle}</span>{company.role && ` · ${company.role}`}</span></>
+            {company ? <><IdentitySquare handle={company.handle} size={28} /><span className="truncate">Acting as <b>{company.name}</b> <span className="text-oink-2">@{company.handle}</span>{company.role && ` · ${stateWord("role", company.role)}`}</span></>
               : <span className="pl-2 text-oink-2">No company yet</span>}
             <span className="shrink-0 inline-flex items-center h-7 px-2.5 rounded-[10px] bg-oline font-semibold text-[12.5px]">{company ? "Switch" : "Companies"}</span>
           </a>
@@ -53,5 +56,8 @@ export function Hero({ name, email, verified, initials, company, steps }: {
         </ul>
       </div>
     </section>
+    <SlimBand watch="settings-hero" name={name ?? email} initials={initials} company={company ? { name: company.name, role: company.role } : null} done={done} total={steps.length}
+      next={left[0] ? { label: left[0].label, act: left[0].act, href: left[0].href } : null} />
+    </>
   );
 }

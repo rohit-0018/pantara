@@ -5541,3 +5541,6 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .entry input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.font-mono) { padding-inline: 20px; font-size: 16px; }
 .entry input.pr-12:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.font-mono) { padding-right: 52px; }
 .entry .relative > label + span.absolute { right: 8px; bottom: 8px; }
+
+/* Settings: a room reached by its #address lands below the slim band that sticks once the full band has scrolled away */
+#settings-panels [id] { scroll-margin-top: 88px; }

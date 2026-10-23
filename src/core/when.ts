@@ -82,3 +82,33 @@ export function instantToWall(d: Date | string | number | null | undefined, time
   const t = parts(x, timeZone);
   return `${t.yyyy}-${t.MM}-${t.dd}T${t.HH}:${t.mm}`;
 }
+
+// Timezones in words (fix 2026-10-23): a person picks "London · GMT+1", never the stored id "Europe/London", from every zone the runtime
+// knows, grouped by region. The id is still what is kept and what every date is worked out in.
+/** ICU still lists some places by their old names; the names people use now, so a saved "Asia/Kolkata" is on the list and not twice. */
+const RENAMED: Record<string, string> = { "Asia/Calcutta": "Asia/Kolkata", "Africa/Asmera": "Africa/Asmara", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Rangoon": "Asia/Yangon", "Europe/Kiev": "Europe/Kyiv", "America/Godthab": "America/Nuuk", "Atlantic/Faeroe": "Atlantic/Faroe", "Pacific/Truk": "Pacific/Chuuk", "Pacific/Ponape": "Pacific/Pohnpei", "Pacific/Enderbury": "Pacific/Kanton" };
+const REGION: Record<string, string> = { Africa: "Africa", America: "Americas", Antarctica: "Antarctica", Arctic: "Arctic", Asia: "Asia", Atlantic: "Atlantic", Australia: "Australia", Europe: "Europe", Indian: "Indian Ocean", Pacific: "Pacific" };
+
+/** The offset from GMT at that moment: "GMT+1", "GMT-4", "GMT+5:30"; "GMT" itself for none. */
+export function zoneOffset(zone: string, d: Date = new Date()): string {
+  try { return (new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeZoneName: "shortOffset" }).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? zone).replace(/^GMT\+0$/, "GMT"); } catch { return zone; }
+}
+/** A zone as a person says it: the place, then its offset now ("New York · GMT-4", "Buenos Aires, Argentina · GMT-3", "UTC"). */
+export function zoneLabel(zone: string, d: Date = new Date()): string {
+  if (zone === "UTC" || zone === "Etc/UTC") return "UTC · no daylight saving";
+  const [, ...rest] = (RENAMED[zone] ?? zone).split("/");
+  if (!rest.length) return `${zone} · ${zoneOffset(zone, d)}`;
+  const place = rest.reverse().map((s) => s.replaceAll("_", " ")).join(", ");
+  return `${place} · ${zoneOffset(zone, d)}`;
+}
+/** Every zone, a group a region, each group by place name; `keep` (the saved one) is always on it even if the runtime lists it otherwise. */
+export function zoneGroups(keep?: string | null, d: Date = new Date()): { region: string; zones: { id: string; label: string }[] }[] {
+  const all = new Set<string>([...Intl.supportedValuesOf("timeZone").map((z) => RENAMED[z] ?? z), "UTC", ...(keep ? [keep] : [])]);
+  const by = new Map<string, { id: string; label: string }[]>();
+  for (const id of all) {
+    const region = id === "UTC" ? "Universal" : REGION[id.split("/")[0]!] ?? "Other";
+    by.set(region, [...(by.get(region) ?? []), { id, label: zoneLabel(id, d) }]);
+  }
+  const order = ["Universal", ...Object.values(REGION), "Other"];
+  return order.filter((r) => by.has(r)).map((region) => ({ region, zones: by.get(region)!.sort((a, z) => a.label.localeCompare(z.label)) }));
+}

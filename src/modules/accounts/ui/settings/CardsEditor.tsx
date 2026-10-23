@@ -53,7 +53,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] items-start">
       {/* the card people meet: first on a phone, beside the form (and staying in view) on a wide screen */}
-      <aside aria-label="How people see your card" className="lg:order-2 lg:sticky lg:top-20 grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
+      <aside aria-label="How people see your card" className="lg:order-2 lg:sticky lg:top-[88px] grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
         <div className="grid gap-2">
           <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">See it as</span>
           <fieldset className="seg seg-fill">
@@ -102,8 +102,9 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
               const field = `cards-${k}`;
               return (
                 <div key={k} className="grid gap-2.5 py-4 border-b border-line-2 last-of-type:border-0">
-                  <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
-                    <div className="grid gap-0.5 min-w-0">
+                  {/* a wrap, not two columns: in a narrow card the choice drops under the label instead of crushing it to a word a line */}
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div className="grid gap-0.5 min-w-0 flex-[1_1_180px]">
                       <label htmlFor={field} className="text-[14px] font-semibold">{i.label}</label>
                       <span id={`${field}-hint`} className="text-[12.5px] text-ink-3">{i.list ? `${i.hint.replace("One per line.", "")}Press Enter after each one.`.trim() : i.hint}</span>
                     </div>

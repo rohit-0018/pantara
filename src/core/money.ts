@@ -45,3 +45,7 @@ export function feeFor(priceMinor: bigint, bps: number): bigint {
 /** How long the operator's confirmation of a release takes on the manual rail, said wherever a release waits on it (26 C-32; SCOPE journey
  *  08). Our default target until the client sets one (DEVIATIONS 2026-10-18). */
 export const RELEASE_CONFIRM_WITHIN = "within two working days";
+
+/** A currency in words beside its code, for a choice ("GBP · Pound sterling"), so nobody has to know the code. */
+export const CURRENCY_NAME: Record<Currency, string> = { GBP: "Pound sterling", EUR: "Euro", USD: "US dollar", USDC: "USD Coin (a dollar stablecoin)" };
+export const currencyLabel = (c: string) => (c in CURRENCY_NAME ? `${c} · ${CURRENCY_NAME[c as Currency]}` : c);

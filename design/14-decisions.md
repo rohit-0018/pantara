@@ -154,3 +154,14 @@ side the field with the most companies that finished work (`modules/public/door.
 on a tie); the way a job travels sits in the prototype's peach room; the closing band is on the paper; the footer ends on the counts in
 figures. The way in (`accounts/ui/EntryCard`): one column, display heading, pill fields, a back link where there is a step before.
 /promises has a contents rail with each version's published date and the two ways out; /help is "Something is wrong" (no "we").
+
+## ADR-015 · The Wire's tape is the Market's; its acts open in place
+
+Context: pantara1 parity, round 3 (2026-10-23). pantara1's Wire has a tape of 90-day field medians against the 90 days before, a feed whose
+reply, quote and offer open under the post, and a Notifications panel in its flank.
+Decision: the Wire draws the Market's settled tape (`settledTape`, each price against its field's typical one where that exists, demo rows
+marked) rather than a second, median tape: with too few real settled jobs a median tape would be empty everywhere today, and one tape
+reads the same on both pages. On the list, reply, quote and offer open in place (`feed/ui/wire/Acts.tsx`), through the same acts and gates
+as the post's own page. The flank lists the viewer's own Wire notices (post.replied, request.offer) for the company acting, from
+`notifications.inbox` with a kinds filter. Settings keeps its full band and adds a slim one-line band, fixed at the top once the full one has
+scrolled away (canvas board 2).

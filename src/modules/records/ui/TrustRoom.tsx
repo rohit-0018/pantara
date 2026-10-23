@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { Select } from "@/ui/prim";
 import { Dial, Fig, Area, Label } from "@/ui/proto";
-import { ActForm } from "@/ui/ActForm";
+import { InstantForm } from "@/ui/InstantForm";
+import { AUDIENCE_CHOICES } from "@/core/visibility";
 import * as R from "@/app/_actions/records";
 import { fmtDate } from "@/core/when";
 import { SettingsRoom, Well } from "@/modules/accounts/ui/settings/SettingsRoom";
@@ -41,23 +42,22 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
       <Well label="Who sees it">
         {canEdit ? (
           <div className="grid md:grid-cols-2 gap-4">
-            <ActForm action={R.setScoreAudienceAction} submit="Save" keep tone="line" follow={false} className="grid gap-2">
+            {/* each saves as it changes, like every other choice in Settings (2026-10-23) */}
+            <InstantForm action={R.setScoreAudienceAction} className="grid gap-1.5">
               <label className="grid gap-1.5 text-[13px] font-semibold">Who sees the score
                 <Select name="audience" defaultValue={r.company.score_audience}>
-                  <option value="public">Everyone, signed in or not</option>
-                  <option value="members">Pantara members</option>
-                  <option value="counterparties">Only companies you have worked with</option>
+                  {AUDIENCE_CHOICES.filter((a) => a.value !== "nobody").map((a) => <option key={a.value} value={a.value}>{a.value === "public" ? "Everyone, signed in or not" : a.label}</option>)}
                 </Select>
               </label>
-            </ActForm>
-            <ActForm action={R.setScoreDetailAction} submit="Save" keep tone="line" follow={false} className="grid gap-2">
+            </InstantForm>
+            <InstantForm action={R.setScoreDetailAction} className="grid gap-1.5">
               <label className="grid gap-1.5 text-[13px] font-semibold">What they see
                 <Select name="detail" defaultValue={r.company.score_detail}>
                   <option value="full">The score and how it is made</option>
                   <option value="score">The score only</option>
                 </Select>
               </label>
-            </ActForm>
+            </InstantForm>
           </div>
         ) : <p className="text-[13px] text-ink-2">An owner or manager of the company chooses who sees the score and how much of it.</p>}
         <p className="text-[12.5px] text-ink-2">You always see all of it here and on your record.</p>

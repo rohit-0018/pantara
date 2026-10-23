@@ -8,8 +8,8 @@ import { Icon, type IconName } from "@/ui/icons";
 import { TILE_HUE, hueVars } from "./OverviewRoom";
 import { AUDIENCE_LABEL, audiences, SOCIAL_ITEMS } from "../../cards";
 import { INTENTS, ACCEPT_KINDS, CHEQUE_BANDS } from "../../wants";
-import { fmt } from "@/core/money";
-import { dateFormatLabel } from "@/core/when";
+import { fmt, currencyLabel } from "@/core/money";
+import { dateFormatLabel, zoneLabel } from "@/core/when";
 
 type Row = { what: string; value: string; href: string; tone?: "on" | "off" };
 type Group = { title: string; tab: string; icon: IconName; rows: Row[] };
@@ -45,8 +45,8 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
       ...(wants?.cheque_band ? [{ what: "Usual cheque", value: CHEQUE_BANDS.find((b) => b.id === wants.cheque_band)?.label ?? wants.cheque_band, href: "/start?step=prefs" }] : []),
     ] },
     { title: "How things are shown to you", tab: "display", icon: "sliders", rows: [
-      { what: "Timezone", value: me.timezone, href: "/settings#display" },
-      { what: "Currency", value: me.currency, href: "/settings#display" },
+      { what: "Timezone", value: zoneLabel(me.timezone), href: "/settings#display" },
+      { what: "Currency", value: currencyLabel(me.currency), href: "/settings#display" },
       { what: "Date format", value: dateFormatLabel(me.date_format, new Date(), me.timezone), href: "/settings#display" },
     ] },
     { title: "Who may reach you", tab: "privacy", icon: "eye", rows: [

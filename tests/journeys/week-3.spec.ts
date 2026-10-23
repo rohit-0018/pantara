@@ -46,9 +46,8 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // Work jumps to the wall on the overview
   await expect(pb.getByText(/counter-signed by/)).toBeVisible();
   await pb.goto("/settings#record");
-  await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
-  await pb.locator('form:has(input[name="field"][value="location"])').getByRole("button", { name: "Set" }).click();
-  await expect(pb.getByText(/Location: shown to counterparties/)).toBeVisible(); // field names in words (design/22 B17)
+  await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties"); // saved as it changes
+  await expect(pb.locator('form:has(input[name="field"][value="location"]) [aria-live]')).toContainText("Location: shown to companies you have worked with"); // field names in words (design/22 B17)
   await pb.goto("/settings#company"); // the company profile is its own tab
   await pb.locator('input[name="location"]').fill("Lisbon");
   await pb.getByRole("button", { name: "Save company" }).click();
@@ -158,7 +157,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await expect(pb.getByText("Welcome to the room.")).toBeVisible();
 
   await pa.goto("/wire");
-  await pa.locator('textarea[name="body"]').fill("Who can audit a second vault?");
+  await pa.locator('textarea[name="body"]').first().fill("Who can audit a second vault?"); // the composer; each post's reply and quote forms follow it
   await pa.getByRole("button", { name: "Post", exact: true }).click();
   await expect(pa).toHaveURL(/\/wire\/[0-9a-f-]{36}$/);
   const postUrl = pa.url();
@@ -168,5 +167,12 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await expect(pb.getByText("We can.")).toBeVisible();
   await pb.getByRole("button", { name: "Like", exact: true }).first().click(); // a zero count is not said (pantara1 Wire)
   await expect(pb.getByRole("button", { name: /Liked · 1/ }).first()).toBeVisible();
+  // on the list a quote opens in place under the post and lands as its own post (pantara1 Wire)
+  await pb.goto("/wire");
+  await pb.getByRole("button", { name: "Quote", exact: true }).first().click();
+  await pb.getByLabel("Your words on it").first().fill("Worth a look.");
+  await pb.getByRole("button", { name: "Quote it" }).first().click();
+  await expect(pb).toHaveURL(/\/wire\/[0-9a-f-]{36}$/);
+  await expect(pb.getByRole("heading", { name: "Worth a look." })).toBeVisible();
   await a.close(); await b.close();
 });
