@@ -102,8 +102,9 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
               const field = `cards-${k}`;
               return (
                 <div key={k} className="grid gap-2.5 py-4 border-b border-line-2 last-of-type:border-0">
-                  <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
-                    <div className="grid gap-0.5 min-w-0">
+                  {/* a wrap, not two columns: in a narrow card the choice drops under the label instead of crushing it to a word a line */}
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div className="grid gap-0.5 min-w-0 flex-[1_1_180px]">
                       <label htmlFor={field} className="text-[14px] font-semibold">{i.label}</label>
                       <span id={`${field}-hint`} className="text-[12.5px] text-ink-3">{i.list ? `${i.hint.replace("One per line.", "")}Press Enter after each one.`.trim() : i.hint}</span>
                     </div>

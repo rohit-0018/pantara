@@ -46,9 +46,8 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // Work jumps to the wall on the overview
   await expect(pb.getByText(/counter-signed by/)).toBeVisible();
   await pb.goto("/settings#record");
-  await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
-  await pb.locator('form:has(input[name="field"][value="location"])').getByRole("button", { name: "Set" }).click();
-  await expect(pb.getByText(/Location: shown to counterparties/)).toBeVisible(); // field names in words (design/22 B17)
+  await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties"); // saved as it changes
+  await expect(pb.locator('form:has(input[name="field"][value="location"]) [aria-live]')).toContainText("Location: shown to companies you have worked with"); // field names in words (design/22 B17)
   await pb.goto("/settings#company"); // the company profile is its own tab
   await pb.locator('input[name="location"]').fill("Lisbon");
   await pb.getByRole("button", { name: "Save company" }).click();

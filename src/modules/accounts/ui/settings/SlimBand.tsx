@@ -1,6 +1,7 @@
 "use client";
 // The Settings band shrunk to one line once it has scrolled away (revamp canvas, board 2): who you are, the company you act as, and how
 // much is left to set up with the next step's button, so a long room never loses who it is changing. Fixed over the page, so it moves nothing.
+import { stateWord } from "@/ui/labels";
 import { useEffect, useState } from "react";
 
 export function SlimBand({ watch, name, initials, company, done, total, next }: {
@@ -21,7 +22,7 @@ export function SlimBand({ watch, name, initials, company, done, total, next }: 
       <div className="mx-auto w-full max-w-[1600px] px-4 md:px-6">
         <div className={`h-14 md:h-16 rounded-[20px] md:rounded-[24px] bg-brand-deep text-oink-2 flex items-center gap-3 md:gap-3.5 pl-2.5 pr-2.5 md:px-5 text-[13.5px] min-w-0 ${shown ? "pointer-events-auto" : ""}`}>
           <span aria-hidden className="grid place-items-center shrink-0 size-9 rounded-[11px] bg-brand text-brand-deep font-display font-[800] text-[14px]">{initials}</span>
-          <span className="min-w-0 flex-1 truncate"><b className="text-oink font-semibold">{name}</b>{company && <span className="hidden sm:inline"> acting as {company.name}{company.role && ` · ${company.role}`}</span>}</span>
+          <span className="min-w-0 flex-1 truncate"><b className="text-oink font-semibold">{name}</b>{company && <span className="hidden sm:inline"> acting as {company.name}{company.role && ` · ${stateWord("role", company.role)}`}</span>}</span>
           <span className="shrink-0 text-[12.5px] whitespace-nowrap"><b className="font-display font-[800] text-[16px] text-oink">{done}</b> of {total} done</span>
           {next && <a href={next.href} className="shrink-0 inline-flex items-center h-8 px-3 rounded-full text-[13px] font-bold bg-brand text-brand-deep whitespace-nowrap">{next.act}<span className="sr-only">: {next.label.toLowerCase()}</span></a>}
         </div>

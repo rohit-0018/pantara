@@ -1,6 +1,7 @@
 // The Settings band (revamp 2026-10-22): who you are, which company you act as and in what role, and what is left to set up, each step
 // a button to the place that does it. It replaces the four account facts, which the Overview tiles below now say once. Plain anchors: a
 // hash change is what moves the tab.
+import { stateWord } from "@/ui/labels";
 import { Icon } from "@/ui/icons";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import type { SetupStep } from "@/modules/accounts/setup";
@@ -27,7 +28,7 @@ export function Hero({ name, email, verified, initials, company, steps }: {
               : <a href="/verify" className="inline-flex items-center h-[26px] px-2.5 rounded-full text-[12px] font-bold bg-brand text-brand-deep">Confirm your email</a>}
           </div>
           <a href="#companies" className="justify-self-start inline-flex items-center gap-2.5 min-h-10 pl-1.5 pr-2 rounded-[14px] bg-brand-deep2 text-[13.5px] hover:bg-oline max-w-full">
-            {company ? <><IdentitySquare handle={company.handle} size={28} /><span className="truncate">Acting as <b>{company.name}</b> <span className="text-oink-2">@{company.handle}</span>{company.role && ` · ${company.role}`}</span></>
+            {company ? <><IdentitySquare handle={company.handle} size={28} /><span className="truncate">Acting as <b>{company.name}</b> <span className="text-oink-2">@{company.handle}</span>{company.role && ` · ${stateWord("role", company.role)}`}</span></>
               : <span className="pl-2 text-oink-2">No company yet</span>}
             <span className="shrink-0 inline-flex items-center h-7 px-2.5 rounded-[10px] bg-oline font-semibold text-[12.5px]">{company ? "Switch" : "Companies"}</span>
           </a>

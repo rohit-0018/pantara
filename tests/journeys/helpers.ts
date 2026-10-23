@@ -65,7 +65,7 @@ export async function passIdentity(memberPage: Page, opsPage: Page, email: strin
   await cardOf().getByRole("button", { name: "Start" }).click();
   await expect(memberPage.getByText(/started/i).first()).toBeVisible({ timeout: 20_000 }); // the act's sentence or the pill, whichever lands first
   await memberPage.reload();
-  await expect(cardOf().getByText(/^Started$/).first()).toBeVisible({ timeout: 20_000 }); // the state pill after the page's own refresh
+  await expect(cardOf().getByText(/^Under review$/).first()).toBeVisible({ timeout: 20_000 }); // the state pill after the page's own refresh, in words
   await signIn(opsPage, OPERATOR.email, OPERATOR.password);
   await opsPage.goto("/ops/checks");
   const row = opsPage.getByText(email).first().locator("xpath=ancestor::*[contains(@class,'py-3')][1]");

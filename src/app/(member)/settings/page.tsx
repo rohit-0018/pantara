@@ -6,7 +6,7 @@ import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
 import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
-import { Field, Input, Select, Textarea, Meta, Pill } from "@/ui/prim";
+import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H, Chip } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
@@ -40,18 +40,23 @@ import { recordFor, liveComponents } from "@/modules/records/queries";
 import { closingPlanFor } from "@/modules/accounts/closing";
 import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/accounts/ui/settings/SettingsTabs";
 import { audienceWords } from "@/core/visibility";
-import { CURRENCIES } from "@/core/money";
+import { CURRENCIES, currencyLabel } from "@/core/money";
 import { CONTRACT_LAWS } from "@/modules/accounts/schema";
-import { DATE_FORMATS, dateFormatLabel } from "@/core/when";
+import { DATE_FORMATS, dateFormatLabel, zoneGroups, zoneLabel } from "@/core/when";
+import { stateWord } from "@/ui/labels";
+import { Tick } from "@/modules/accounts/ui/onboarding/Tick";
 import { countryNames } from "@/core/countries";
 import { readParams, num } from "@/core/params";
 
 export const metadata = { title: "Settings" };
 
-const TZ = ["Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Lisbon", "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "America/New_York", "America/Los_Angeles", "UTC"];
 const RULE: Record<string, string> = { anyone: "Anyone", worked_with: "Worked with", nobody: "Nobody" };
 const row = "rounded-[14px] bg-sunk px-4 py-3";
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+/** The kinds of link, in words; the stored kind stays the value (a lowercase "linkedin" read as a code, 2026-10-23). */
+const LINK_KIND: Record<string, string> = { website: "Website", linkedin: "LinkedIn", x: "X", github: "GitHub", other: "Other" };
+/** Head counts in words; the stored band stays the value ("2-10" and a dash as an option read as codes). */
+const SIZES = [["1", "Just one person"], ["2-10", "2–10 people"], ["11-50", "11–50 people"], ["51-200", "51–200 people"], ["201+", "More than 200 people"]] as const;
 /** A phone or a computer, from the device label the session kept ("Safari on iPhone"). */
 const deviceIcon = (label: string | null) => (/iphone|android|ipad|mobile/i.test(label ?? "") ? "phone" : "laptop");
 
@@ -102,15 +107,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
   const tiles: OverviewTile[] = [
     { tab: "account", title: "Profile and cards", hue: TILE_HUE.account!, facts: [{ what: "Headline", value: me.headline || "Not written yet" }, { what: "Social card", value: social?.posted_at ? "Posted" : social ? "Only you" : "Not written yet" }], note: "Work card shown first" },
-    { tab: "security", title: "Sign-in and devices", hue: TILE_HUE.security!, facts: [{ what: "Password", value: me.has_password ? "Set" : loginNames.length ? `Via ${loginNames[0]}` : "None" }, { what: "Signed in on", value: `${sessions.length} ${sessions.length === 1 ? "device" : "devices"}` }],
+    { tab: "security", title: "Sign-in and devices", hue: TILE_HUE.security!, facts: [{ what: "Password", value: me.has_password ? "Set" : loginNames.length ? `Via ${loginNames[0]}` : "None" }, { what: "Open sessions", value: String(sessions.length) } /* sessions, not devices: one browser opens many (2026-10-23) */],
       ...(me.totp_enabled_at ? { note: "Second factor on" } : { note: "Second factor is off", flag: true }) },
     { tab: "verification", title: "Verification", hue: TILE_HUE.verification!, facts: [...(company && !solo ? [{ what: company.name, value: checks.entity ? "Checked" : "Not checked" }] : []), { what: "You", value: checks.person ? "Checked" : "Not started" }],
       ...(checks.person ? {} : { note: "Needed to take work", flag: true }) },
-    { tab: "display", title: "Preferences", hue: TILE_HUE.display!, facts: [{ what: "Timezone", value: me.timezone }, { what: "Currency", value: me.currency }, { what: "Dates", value: fmtDate(new Date(), actor.settings) }] },
+    { tab: "display", title: "Preferences", hue: TILE_HUE.display!, facts: [{ what: "Timezone", value: zoneLabel(me.timezone) }, { what: "Currency", value: currencyLabel(me.currency) }, { what: "Dates", value: fmtDate(new Date(), actor.settings) }] },
     { tab: "notifications", title: "Notifications", hue: TILE_HUE.notifications!, facts: [{ what: "In Pantara", value: notice.product }, { what: "Email", value: notice.email }], ...(notice.same ? { note: "Same for every kind" } : {}) },
     { tab: "privacy", title: "Privacy and data", hue: TILE_HUE.privacy!, facts: [{ what: "Who may write", value: RULE[me.contact_rule] ?? me.contact_rule }, { what: "Analytics", value: me.consents.analytics ? "On" : "Off" }, { what: "Product news", value: me.consents.product_mail ? "On" : "Off" }],
       ...(held > 0 ? { note: `${held} message${held === 1 ? "" : "s"} held` } : {}) },
-    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Address", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: fields.wanted.length ? fields.wanted.slice(0, 2).map(fieldName).join(", ") + (fields.wanted.length > 2 ? ` +${fields.wanted.length - 2}` : "") : "None picked" }],
+    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Handle", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: fields.wanted.length ? fields.wanted.slice(0, 2).map(fieldName).join(", ") + (fields.wanted.length > 2 ? ` +${fields.wanted.length - 2}` : "") : "None picked" }],
       note: company.in_directory ? "Listed in the directory" : "Not in the directory" }] : []),
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
@@ -189,10 +194,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown to you. A change saves the moment you make it and every screen uses it from then.">
         <Rows>
           <Row title="Timezone" sub="Every date and time you read, and where a typed day starts and ends.">
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px]">{TZ.map((z) => <option key={z}>{z}</option>)}</Select></InstantForm>
+            {/* every zone, by region, as a place and its offset; the stored id stays the value (raw "Europe/London" ids, ten of them, 2026-10-23) */}
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px] max-w-full">
+              {zoneGroups(me.timezone).map((g) => <optgroup key={g.region} label={g.region}>{g.zones.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}</optgroup>)}
+            </Select></InstantForm>
           </Row>
-          <Row title="Currency" sub="What you post and plan in, and what a figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency.">
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          <Row title="Currency" sub="What you post and plan in. A price in another currency also shows roughly what it is in yours. Money held and paid stays in the job's own currency.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[220px] max-w-full">{CURRENCIES.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}</Select></InstantForm>
           </Row>
           <Row title="Country" sub="Where you are based. It suggests the law your contracts name.">
             {/* a list, not a box: a typed country saved with its own Save button beside rows that save as they change (fix 2026-10-23) */}
@@ -242,7 +250,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
         {/* this device first, then the rest by last seen, a page at a time: every session can be seen and ended alone (27 P-4) */}
         {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
-        {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">This host is not told where a sign-in comes from (no network or country reaches it), so each session shows its device and its times.</p>}
+        {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">Pantara cannot tell where these sign-ins came from, so each one shows its browser and when it was last used.</p>}
         <Rows label="Signed in now">
           {sess.rows.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-x-6 gap-y-3 flex-wrap px-5 py-4 md:px-6">
@@ -250,9 +258,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-[14px] bg-sunk"><Icon name={deviceIcon(s.device_label)} size={20} /></span>
                 <div className="grid gap-0.5 min-w-0 text-[13.5px]">
                   {/* where it began: the coarse network and the CDN's country, whichever the host could tell (SPEC §Settings · 3) */}
-                  <div className="font-semibold text-[15px]">{s.device_label || "A browser"}{s.current && <Pill className="ml-2 !bg-verified-room !text-verified-deep">this device</Pill>}</div>
+                  <div className="font-semibold text-[15px] flex items-center gap-x-2 gap-y-1 flex-wrap">{s.device_label || "A browser"}{s.current && <Pill className="!bg-verified-room !text-verified-deep">This device</Pill>}</div>
                   {(s.network || s.country) ? <div className="text-ink-2">{[s.network, countryName(s.country)].filter(Boolean).join(" · ")}</div>
-                    : sessions.some((x) => x.network || x.country) && <div className="text-ink-3">place not recorded</div>}
+                    : sessions.some((x) => x.network || x.country) && <div className="text-ink-3">Place not recorded</div>}
                   {/* the device's own place, when its browser allowed it (0052), to about a kilometre; else the network's country above */}
                   {s.place_lat !== null && s.place_lon !== null && (
                     <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
@@ -261,7 +269,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                     </div>
                   )}
                   {s.current && <DevicePlace has={s.place_lat !== null} />}
-                  <div className="text-ink-3 text-[12px]">began {fmtDateTime(s.created_at, actor.settings)} · last seen {fmtDateTime(s.last_seen_at, actor.settings)}</div>
+                  <div className="text-ink-3 text-[12px]">Signed in {fmtDateTime(s.created_at, actor.settings)} · last used {fmtDateTime(s.last_seen_at, actor.settings)}</div>
                 </div>
               </div>
               <ActForm action={A.endSessionAction} submit={s.current ? "Sign out" : "End"} tone="line" follow={s.current} className="[&>div]:mt-0"><input type="hidden" name="sessionId" value={s.id} /></ActForm>
@@ -291,7 +299,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <div className="grid gap-2 md:grid-cols-2">
             {companies.map((c) => (
               <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
-                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${c.role}`}{c.state !== "active" ? ` · ${c.state}` : ""}</span></div>
+                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></div>
                 {c.id === actor.companyId ? <Chip tone="brand" className="min-h-7">Acting as</Chip> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
                   <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
@@ -305,12 +313,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`} sub={solo ? "What your record says about you, where you are found, and its address." : "What the record says about the company, where it is found, and its address."}>
           <Well label="Links">
             {links.length === 0 ? <p className="text-[13px] text-ink-3">None yet. A company link shows on the record; a personal one stays on your profile.</p> : (
-              <ul className="grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{l.kind}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
+              <ul className="grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
                 {(l.person_id === actor.personId || (l.company_id && canEdit.ok)) && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
             )}
             <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
-              <Field label="Kind"><Select name="kind" defaultValue="website">{["website", "linkedin", "x", "github", "other"].map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>
-              <Field label="Link (https://…)"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
+              <Field label="Kind"><Select name="kind" defaultValue="website">{Object.entries(LINK_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+              <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
               {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> {solo ? "On your record" : "On the company"}</label>}
             </ActForm>
           </Well>
@@ -320,24 +328,27 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
-                <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                <Field label={solo ? "Size" : "How many people work there"}><Select name="size" defaultValue={company.size ?? ""}><option value="">Not said</option>{SIZES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
                 {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
                 {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
                 {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
-                {!solo && <label className="flex items-center gap-2 text-[13px] self-end pb-2"><input type="checkbox" name="registrationPending" defaultChecked={company.registration_pending} /> Not confirmed yet</label>}
+                {/* registration_pending: the company is not registered yet, so it has no number and a number typed beside it is not kept (companies/acts/company) */}
+                {!solo && <label className="flex items-start gap-2 text-[13px] self-end pb-2"><input type="checkbox" className="mt-0.5 accent-brand" name="registrationPending" defaultChecked={company.registration_pending} /> <span>Not registered yet, so no company number<span className="block text-[12px] text-ink-2">Ticked, any number above is cleared when you save.</span></span></label>}
                 <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
-                <label className="flex items-start gap-2 text-[13px] md:col-span-2"><input type="checkbox" className="mt-1" name="inDirectory" defaultChecked={company.in_directory} /> Appear in the public directory and search. Unticked, you are not listed or found by search, here or on search engines; your record still opens to anyone you give its address, showing only what Record allows.</label>
+                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
+                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Listed in the directory and search</b><span className="text-[12.5px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
+                  <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
+                </div>
               </ActForm>
-              <Well>
-                <ActForm action={A.fieldsAction} submit="Save fields" keep tone="dark">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div><Meta>Fields you have worked in</Meta><div className="grid gap-1 mt-2">{catalogue.map((f) => <label key={f.id} className="text-[13px] flex gap-2"><input type="checkbox" name="worked" value={f.id} defaultChecked={fields.worked.includes(f.id)} />{f.name}</label>)}</div></div>
-                    <div><Meta>Fields you want to be found for</Meta><div className="grid gap-1 mt-2">{catalogue.map((f) => <label key={f.id} className="text-[13px] flex gap-2"><input type="checkbox" name="wanted" value={f.id} defaultChecked={fields.wanted.includes(f.id)} />{f.name}</label>)}</div></div>
-                  </div>
-                </ActForm>
+              <Well label="Fields">
+                {/* chips in a wrap that save as they change, not two columns of twelve ticks and a Save button (2026-10-23) */}
+                <InstantForm action={A.fieldsAction} className="grid gap-4">
+                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
+                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
+                </InstantForm>
               </Well>
-              <ActForm action={A.handleAction} submit="Change address" tone="quiet" className="max-w-[360px]">
-                <Field label="Handle (your record's web address)" hint="The old handle keeps redirecting here."><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
+              <ActForm action={A.handleAction} submit="Change handle" tone="quiet" className="max-w-[360px]">
+                <Field label="Handle" hint={`Your record's address, /record/${company.handle}. The old one keeps sending people here.`}><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
               </ActForm>
             </>
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}

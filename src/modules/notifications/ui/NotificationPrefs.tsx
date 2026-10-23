@@ -36,8 +36,8 @@ export async function NotificationPrefs({ personId }: { personId: string }) {
         ))}
         {/* security notices are mailed as each happens, always (core/notify ALWAYS_EMAIL): nothing here to change */}
         <div className={`${grid} px-5 py-3.5 bg-sunk text-[13.5px] text-ink-2`}>
-          <span className="flex items-center gap-2.5 text-ink"><Icon name="lock" size={16} />{CATEGORY_LABEL.security}</span>
-          <span>Always</span><span>Each time, always</span><span />
+          <span className="grid gap-0.5"><span className="flex items-center gap-2.5 text-ink"><Icon name="lock" size={16} />{CATEGORY_LABEL.security}</span><span className="text-[12px]">Always on: they keep your account safe.</span></span>
+          <span>On</span><span>Each time</span><span />
         </div>
       </div>
     </PRoom>

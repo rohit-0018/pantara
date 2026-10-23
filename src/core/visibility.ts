@@ -13,9 +13,14 @@ export const HIDEABLE_FIELDS = ["trade", "location", "size", "description", "hea
 export type RecordField = (typeof HIDEABLE_FIELDS)[number] | (typeof COMPUTED_FIELDS)[number] | "score";
 
 /** An audience and a field in words, for replies and labels: never the stored code ("personal_profile", "public") (walkthrough B4, B7). */
-const AUDIENCE_WORDS: Record<Audience, string> = { public: "everyone", members: "members", counterparties: "counterparties", nobody: "nobody but you" };
+const AUDIENCE_WORDS: Record<Audience, string> = { public: "everyone", members: "Pantara members", counterparties: "companies you have worked with", nobody: "nobody but you" };
 export function audienceWords(a: string): string { return AUDIENCE_WORDS[a as Audience] ?? a; }
-export function fieldWords(f: string): string { const w = f.replaceAll("_", " "); return w.charAt(0).toUpperCase() + w.slice(1); }
+/** The audiences as a choice reads them, first letter up (a lowercase "everyone" read as a code, 2026-10-23). */
+export const AUDIENCE_CHOICES: { value: Audience; label: string }[] = [
+  { value: "public", label: "Everyone" }, { value: "members", label: "Pantara members" }, { value: "counterparties", label: "Companies you have worked with" }, { value: "nobody", label: "Only your company" },
+];
+const FIELD_WORDS: Record<string, string> = { summary: "Short summary", fields: "Fields worked in", social: "Social links", personal_profile: "Personal profiles" };
+export function fieldWords(f: string): string { const w = FIELD_WORDS[f] ?? f.replaceAll("_", " "); return w.charAt(0).toUpperCase() + w.slice(1); }
 
 const RANK: Record<ViewerKind, number> = { public: 0, member: 1, counterparty: 2, self: 3, operator: 3 };
 const NEEDS: Record<Audience, number> = { public: 0, members: 1, counterparties: 2, nobody: 4 };

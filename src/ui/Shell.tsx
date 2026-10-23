@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mark } from "./Mark";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
+import { stateWord } from "./labels";
 import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
 import { ScreenNote } from "./ScreenNote";
@@ -155,7 +156,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
   const me = companies.find((c) => c.id === actor.companyId);
   const who = me?.kind === "individual"
     ? <>You work as <b className="text-ink font-semibold">{actor.companyName}</b></>
-    : <>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</>;
+    : <>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {stateWord("role", actor.role)}</span>}</>;
   const others = companies.filter((c) => c.id !== actor.companyId);
   if (!others.length) return <span>{who}</span>;
   const news = others.reduce((n, c) => n + (c.unread ?? 0) + (c.messages ?? 0), 0); // seen without opening the menu (27 P-7)

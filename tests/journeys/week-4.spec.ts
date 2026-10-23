@@ -188,7 +188,7 @@ test("notifications: a preference is one row per kind; security cannot be switch
   await expect(pa.locator('form:has(input[name="category"][value="jobs"])').getByRole("radio", { name: "Hourly digest" })).toBeChecked({ timeout: 20_000 });
   // security notices have nothing to change: no form, and the row says they always reach you
   await expect(pa.locator('form:has(input[name="category"][value="security"])')).toHaveCount(0);
-  await expect(pa.locator("section#notifications").getByText("Each time, always")).toBeVisible();
+  await expect(pa.locator("section#notifications").getByText("Always on: they keep your account safe.")).toBeVisible();
   await a.close();
 });
 

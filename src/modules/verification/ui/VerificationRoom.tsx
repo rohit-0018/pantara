@@ -2,8 +2,9 @@
 import { fmtDate, type Fmt } from "@/core/when";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { Room, Meta, Card, Pill, Field, Textarea, Input } from "@/ui/prim";
+import { Card, Pill, Field, Textarea, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { SettingsRoom } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { startCheckAction, attachCheckDocumentAction, removeCheckDocumentAction } from "@/app/_actions/verification";
 import { checksFor, documentsOf } from "../queries";
 import { MAX_CHECK_DOCUMENTS } from "../acts/documents";
@@ -22,13 +23,19 @@ const DOCS: Record<keyof typeof KIND_LABEL, string> = {
   entity: "The certificate of incorporation, and something showing you may act for the company (a register extract or a board letter).",
   investor: "Proof of investor status: a signed investor statement, or your entry on a regulator's register.",
 };
+/** A check's state as people say it: under review, not "started". */
+const CHIP: Record<string, string> = { started: "Under review", passed: "Passed", failed: "Not passed", expired: "Expired" };
+const CHIP_HUE: Record<string, { room: string; deep: string } | undefined> = {
+  started: { room: "var(--color-held-room)", deep: "var(--color-held-deep)" }, passed: { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" },
+  failed: { room: "var(--color-disputed-room)", deep: "var(--color-disputed-deep)" },
+};
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 
 /** What happens after Start, said where the check waits: who looks at it, how the member hears, and what it opens. */
 const NEXT: Record<keyof typeof KIND_LABEL, string> = {
-  person: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided; Accept opens on every job the moment it passes.",
-  entity: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided.",
-  investor: "Under review. A person at Pantara checks it by hand. You get an email and a notification when it is decided; capital jobs open the moment it passes.",
+  person: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; Accept opens on every job the moment it passes.",
+  entity: "A person at Pantara checks it by hand. You get an email and a notification when it is decided.",
+  investor: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; capital jobs open the moment it passes.",
 };
 
 export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
@@ -38,10 +45,8 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
   const solo = actor.companyKind === "individual"; // an individual has no company to check; their identity check is the whole of it
   const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || (actor.companyId && !(solo && k === "entity")));
   return (
-    <Room id="verification" as="section">
-      <Meta>Verification</Meta>
-      <p className="text-[13.5px] text-ink-2 mt-2">Every check is dated and signed by its reviewer.</p>
-      <div className="grid gap-3 mt-4">
+    <SettingsRoom id="verification" title="Verification" sub="Every check is dated and signed by its reviewer.">
+      <div className="grid gap-3">
         {kinds.map((kind) => {
           const own = checks.filter((c) => c.kind === kind);
           const latest = own[0];
@@ -49,17 +54,22 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
           const can = kind === "person" ? { ok: true as const } : canCompany;
           return (
             <Card key={kind} tone="sunk" className="py-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="text-[13.5px]">
-                  <div className="font-semibold">{KIND_LABEL[kind]}{latest && <Pill className="ml-2">{stateWord("check", latest.state)}</Pill>}</div>
-                  <div className="text-ink-3 text-[12px]">{(solo && WHY_SOLO[kind]) || WHY[kind]}</div>
+              <div className="grid gap-3">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="text-[13.5px] min-w-0 flex-[1_1_260px]">
+                    <div className="font-semibold flex items-center gap-2 flex-wrap"><span>{KIND_LABEL[kind]}</span>{latest && <Pill hue={CHIP_HUE[latest.state]}>{CHIP[latest.state] ?? stateWord("check", latest.state)}</Pill>}</div>
+                    <div className="text-ink-3 text-[12px]">{(solo && WHY_SOLO[kind]) || WHY[kind]}</div>
+                  </div>
+                  {!open && !can.ok && <span className="text-[12px] text-ink-3">{can.why}</span>}
+                  {!open && can.ok && kind === "person" && <ActForm action={startCheckAction} submit={latest ? "Start again" : "Start"} tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="kind" value={kind} /></ActForm>}
                 </div>
-                {!open && (can.ok ? (
-                  <ActForm action={startCheckAction} submit={latest ? "Start again" : "Start"} tone="line" follow={false} className="grid gap-2">
+                {/* a check with a note: the box under the title, full width, and Start under it, like the identity check's row (2026-10-23) */}
+                {!open && can.ok && kind !== "person" && (
+                  <ActForm action={startCheckAction} submit={latest ? "Start again" : "Start"} tone="line" follow={false} className="grid gap-2 max-w-[620px]">
                     <input type="hidden" name="kind" value={kind} />
-                    {kind !== "person" && <Field label="Anything the reviewer should know"><Textarea name="note" maxLength={500} rows={2} /></Field>}
+                    <Field label="Anything the reviewer should know" hint="Optional."><Textarea name="note" maxLength={500} rows={2} /></Field>
                   </ActForm>
-                ) : <span className="text-[12px] text-ink-3">{can.why}</span>)}
+                )}
               </div>
               {latest?.state === "started" && <p className="mt-3 rounded-[12px] bg-surface px-3 py-2 text-[13px] leading-[1.45]">{NEXT[kind]}</p>}
               {latest?.state === "started" && (() => {
@@ -79,10 +89,10 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                       </ul>
                     )}
                     {mine.length < MAX_CHECK_DOCUMENTS && can.ok ? (
-                      <ActForm action={attachCheckDocumentAction} submit="Attach" tone="dark" follow={false} className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-end">
+                      <ActForm action={attachCheckDocumentAction} submit="Attach" tone="dark" follow={false} className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-start">
                         <input type="hidden" name="checkId" value={latest.id} />
                         <Field label="What it is"><Input name="label" maxLength={80} required placeholder={kind === "person" ? "Passport" : kind === "entity" ? "Certificate of incorporation" : "Investor statement"} /></Field>
-                        <Field label="File (PDF, PNG, JPEG or WebP; 10 MB)"><input type="file" name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field>
+                        <Field label="File" hint="PDF, PNG, JPEG or WebP, up to 10 MB."><input type="file" name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field>
                       </ActForm>
                     ) : mine.length >= MAX_CHECK_DOCUMENTS ? <p className="text-[12.5px] text-ink-2">That is the most a check takes ({MAX_CHECK_DOCUMENTS}). Remove one to add another.</p> : null}
                   </div>
@@ -92,8 +102,9 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                 <ul className="mt-3 grid gap-1 text-[12.5px] text-ink-2">
                   {own.map((c) => (
                     <li key={c.id}>
-                      {fmtDate(c.created_at, timezone)} · {stateWord("check", c.state)}
-                      {c.checked_at && <> on {fmtDate(c.checked_at, timezone)} by {c.checked_by_staff ? <>a named member of Pantara&apos;s staff, check <span className="font-mono">{checkRef(c.id)}</span></> : c.provider}</>}{/* who checked is on the row, by reference: support names them on request; their name and address stay off members' screens (26 C-17, 24 E-14) */}
+                      {/* one date a line: when it was decided, or when it began if it is not decided yet ("20 Oct · Passed on 20 Oct" said it twice) */}
+                      {c.checked_at ? <>{CHIP[c.state] ?? stateWord("check", c.state)} on {fmtDate(c.checked_at, timezone)}{fmtDate(c.created_at, timezone) !== fmtDate(c.checked_at, timezone) && <> (started {fmtDate(c.created_at, timezone)})</>}</> : <>Started on {fmtDate(c.created_at, timezone)}</>}
+                      {c.checked_at && <> by {c.checked_by_staff ? <>a named member of Pantara&apos;s staff, check <span className="font-mono">{checkRef(c.id)}</span></> : c.provider}</>}{/* who checked is on the row, by reference: support names them on request; their name and address stay off members' screens (26 C-17, 24 E-14) */}
                       {c.state === "failed" && c.notes && <> · {c.notes}</>}
                     </li>
                   ))}
@@ -103,6 +114,6 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
           );
         })}
       </div>
-    </Room>
+    </SettingsRoom>
   );
 }
