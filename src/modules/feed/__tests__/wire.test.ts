@@ -4,6 +4,7 @@ import { post, reply, follow } from "../acts/feed";
 import { feed } from "../queries";
 import { wireExtras, lensCounts, dayRules, wireFlank } from "../wire-queries";
 import { post as postJob } from "@/modules/jobs/acts/post";
+import { inbox } from "@/modules/notifications/queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
@@ -37,5 +38,13 @@ describe("the Wire's extras", () => {
     const f = await wireFlank(b.actor);
     expect(f.topics.find((t) => t.topic === tag)).toMatchObject({ n: 1, followed: true });
     expect(f.windows.find((w) => w.id === "24h")!.rows.map((r) => r.title)).toContain("Index the wire");
+
+    // the flank's notices: what happened to the poster's posts, for the company acting, and nothing else
+    const WIRE_KINDS = ["post.replied", "request.offer"];
+    const mine = await inbox(a.p.id, { kinds: WIRE_KINDS, companyId: a.co.id, limit: 5 });
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((n) => n.kind === "post.replied" && n.href === `/wire/${root.postId}`)).toBe(true);
+    expect(await inbox(b.p.id, { kinds: WIRE_KINDS, companyId: b.co.id })).toEqual([]);
+    expect(await inbox(a.p.id, { kinds: [] })).toEqual([]);
   });
 });

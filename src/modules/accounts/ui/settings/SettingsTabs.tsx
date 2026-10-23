@@ -60,7 +60,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
   };
   return (
     <div className="grid gap-5 lg:gap-8 lg:grid-cols-[256px_minmax(0,1fr)] items-start">
-      <nav aria-label="Settings sections" className="lg:sticky lg:top-4 min-w-0">
+      <nav aria-label="Settings sections" className="lg:sticky lg:top-[88px] min-w-0">
         <ul className="lg:hidden flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">{tabs.map((t) => <li key={t.id} className="shrink-0">{link(t, true)}</li>)}</ul>
         <div className="hidden lg:grid gap-[18px]">
           {groups.map((g) => (
@@ -71,7 +71,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
           ))}
         </div>
       </nav>
-      <div id="settings-panels" className="min-w-0 scroll-mt-4"><Active.Provider value={active}>{children}</Active.Provider></div>
+      <div id="settings-panels" className="min-w-0 scroll-mt-[88px]"><Active.Provider value={active}>{children}</Active.Provider></div>
     </div>
   );
 }

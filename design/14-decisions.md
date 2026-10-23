@@ -132,3 +132,14 @@ closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), e
 moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
 drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
 the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).
+
+## ADR-014 · The Wire's tape is the Market's; its acts open in place
+
+Context: pantara1 parity, round 3 (2026-10-23). pantara1's Wire has a tape of 90-day field medians against the 90 days before, a feed whose
+reply, quote and offer open under the post, and a Notifications panel in its flank.
+Decision: the Wire draws the Market's settled tape (`settledTape`, each price against its field's typical one where that exists, demo rows
+marked) rather than a second, median tape: with too few real settled jobs a median tape would be empty everywhere today, and one tape
+reads the same on both pages. On the list, reply, quote and offer open in place (`feed/ui/wire/Acts.tsx`), through the same acts and gates
+as the post's own page. The flank lists the viewer's own Wire notices (post.replied, request.offer) for the company acting, from
+`notifications.inbox` with a kinds filter. Settings keeps its full band and adds a slim one-line band, fixed at the top once the full one has
+scrolled away (canvas board 2).

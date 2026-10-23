@@ -1,5 +1,5 @@
 // The Wire's right flank: what is moving in the market (jobs settled lately, in the dark room; the jobs named most on the Wire
-// over three windows), the companies worth following from your fields, and the topics people post under, each one followable.
+// over three windows), the companies worth following from your fields, what happened to your own posts, and the topics people post under, each one followable.
 import { Approx } from "@/ui/Approx";
 import Link from "next/link";
 import type { Actor } from "@/core/session";
@@ -8,7 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { followAction, unfollowAction } from "@/app/_actions/feed";
 import type { WireFlankData } from "../../wire-queries";
 import { Windows } from "./Windows";
-import { Monogram } from "./WirePost";
+import { Monogram, ago } from "./WirePost";
 
 const money = (minor: string, currency: string) => { const m = compact(minor, currency); return `${m.negative ? "−" : ""}${m.symbol}${m.figure}${m.unit}`; };
 
@@ -23,7 +23,10 @@ function Panel({ title, sub, children }: { title: string; sub?: string; children
   );
 }
 
-export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Actor; gate: () => Gate; fields: { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string }[] }) {
+export type WireNotice = { id: string; title: string; href: string; read_at: Date | null; created_at: Date };
+
+export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlankData; actor: Actor; gate: () => Gate; fields: { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string }[];
+  /** what happened to your posts and jobs on the Wire, newest first; null when you act as no company */ notices: WireNotice[] | null; served: number }) {
   const lead = f.settled[0];
   return (
     <section className="grid gap-4 content-start min-w-0" aria-label="Around the Wire">
@@ -84,6 +87,25 @@ export function Flank({ f, actor, gate, fields }: { f: WireFlankData; actor: Act
           </ul>
         )}
       </Panel>
+
+      {notices && (
+        <Panel title="Notifications" sub="on your posts">
+          {notices.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing yet. A reply to your post, or an offer on a job you posted here, shows here.</p> : (
+            <ul className="grid">
+              {notices.map((n) => (
+                <li key={n.id} className="border-t border-line-2 first:border-t-0">
+                  <Link href={n.href} className="grid grid-cols-[8px_minmax(0,1fr)_auto] gap-2.5 items-baseline py-2.5 hover:bg-paper rounded-[12px]">
+                    <span aria-hidden className={`size-1.5 rounded-full self-center ${n.read_at ? "" : "bg-brand"}`} />
+                    <span className={`text-[13px] truncate ${n.read_at ? "text-ink-2" : "font-semibold"}`}>{n.title}{!n.read_at && <span className="sr-only"> (unread)</span>}</span>
+                    <span className="font-mono text-[11px] text-ink-3">{ago(served, n.created_at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href="/notifications" className="text-[12.5px] font-semibold text-ink-2 hover:underline justify-self-start">Every notification</Link>
+        </Panel>
+      )}
 
       <Panel title="Topics" sub="posted under in the last 30 days">
         {f.topics.length === 0 ? <p className="text-[12.5px] text-ink-3">No post carried a topic in the last 30 days.</p> : (
