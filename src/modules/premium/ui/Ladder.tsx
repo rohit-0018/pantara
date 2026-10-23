@@ -1,0 +1,46 @@
+// What each plan allows, on one axis per cap (legacy/src/components/Tiers.tsx CapacityLadder): a dot per plan where its cap sits and a
+// black tick where you are now, read from your own rows. The dots move when you pay; the tick does not. Log scale, so 3 and 12,000 share a rule.
+import { planHue } from "./plan-hue";
+import { capsOf, featuresOf, type PlanRow } from "./types";
+
+type Row = { key: string; label: string; of: (p: PlanRow) => number; show: (v: number) => string; mine?: number; unit?: string };
+
+export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: number; projects: number; rooms: number; credits: number }; /** your plan's code */ mine: string }) {
+  const n = (v: number) => v.toLocaleString("en-GB");
+  const rows: Row[] = [
+    { key: "open", label: "Jobs open at once", of: (p) => capsOf(p).open_jobs, show: n, mine: now.open_jobs },
+    { key: "projects", label: "Projects", of: (p) => capsOf(p).projects, show: n, mine: now.projects },
+    { key: "rooms", label: "Rooms you run", of: (p) => capsOf(p).rooms, show: n, mine: now.rooms },
+    { key: "credits", label: "Credits a month", of: (p) => p.credits_monthly, show: n, mine: now.credits, unit: " spent" },
+    { key: "reach", label: "Network reach", of: (p) => featuresOf(p).reach_depth ?? 2, show: (v) => `${v} steps` }, // a reach is not a usage: no tick
+  ];
+  return (
+    <div className="rounded-[24px] bg-surface overflow-hidden grid">
+      <div className="ladder-row bg-sunk py-3">
+        <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-ink-2">Capacity</span>
+        <span className="flex gap-x-4 gap-y-1 flex-wrap items-center">
+          {all.map((p) => <span key={p.code} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-2"><span aria-hidden className="w-[9px] h-[9px] rounded-full" style={{ background: planHue(p.code).solid }} />{p.name}</span>)}
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-2"><span aria-hidden className="w-[3px] h-[14px] rounded-full bg-ink" />You, now</span>
+        </span>
+        <span className="hidden md:block" />
+      </div>
+      {rows.map((r) => {
+        const vals = all.map((p) => r.of(p));
+        const max = Math.max(1, ...vals, r.mine ?? 0);
+        const at = (v: number) => `${((Math.log1p(Math.max(0, v)) / Math.log1p(max)) * 96).toFixed(2)}%`;
+        return (
+          <div key={r.key} className="ladder-row border-t border-line-2 py-2.5" role="group" aria-label={`${r.label}: ${all.map((p, i) => `${p.name} ${r.show(vals[i]!)}`).join(", ")}${r.mine !== undefined ? `; you ${n(r.mine)}` : ""}`}>
+            <span className="text-[13px] text-ink-2">{r.label}</span>
+            <span aria-hidden className="relative block h-[26px]">
+              <span className="absolute inset-x-0 top-3 h-0.5 rounded-full bg-line" />
+              {all.map((p, i) => <span key={p.code} title={`${p.name}: ${r.show(vals[i]!)}`} className="absolute top-[7px] w-3 h-3 rounded-full -ml-1.5" style={{ left: at(vals[i]!), background: planHue(p.code).solid }} />)}
+              {r.mine !== undefined && <span className="absolute top-px h-6 w-[3px] -ml-[1.5px] rounded-full bg-ink" style={{ left: at(r.mine) }} />}
+            </span>
+            <span className="font-mono text-[12px] text-ink-2 md:text-right">{r.mine !== undefined ? `you: ${n(r.mine)}${r.unit ?? ""}` : `yours: ${r.show(r.of(all.find((p) => p.code === mine) ?? all[0]!))}`}</span>
+          </div>
+        );
+      })}
+      <p className="bg-sunk px-[18px] py-3 text-[12px] text-ink-2">The dots move when you pay. The black tick does not: it is what you are running now. Credits are what you spent this month.</p>
+    </div>
+  );
+}

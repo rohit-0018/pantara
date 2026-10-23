@@ -1,16 +1,20 @@
-// The assistant, on the prototype's Analyst layout (legacy/src/app/analyst, .data/proto/_analyst.png): a dark room that says
-// what to do, one box, suggestions; beside it what it can and will not do; below, the conversations. A question about a screen
+// The assistant, on the prototype's Analyst layout (legacy/src/app/analyst, AskBox): a dark room that says what to do, one line
+// with Ask inside it, suggestions and the pool; beside it what it can do, or once something is asked, the working of the last answer;
+// below, the conversations, the pool by kind and what it will not do. A question about a screen
 // is free and open to anybody signed in (assistant.help); a question about a record needs a company (assistant.ask).
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { fmtDate } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { threads, quote, creditWords } from "@/modules/assistant/queries";
+import { threads, quote, creditWords, lastWorking } from "@/modules/assistant/queries";
+import { creditUse } from "@/modules/premium/queries";
+import { Pool } from "@/modules/premium/ui/Pool";
+import { Working } from "@/modules/assistant/ui/Working";
 import { guideFor } from "@/modules/assistant/guide";
-import { Field, Textarea, Pill } from "@/ui/prim";
+import { Pill } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { PRoom, Label, H, Fig } from "@/ui/proto";
+import { PRoom, Label, H } from "@/ui/proto";
 import { Suggest } from "@/modules/assistant/ui/Suggest";
 import { askAction, helpAction } from "@/app/_actions/assistant";
 import { readParams } from "@/core/params";
@@ -36,18 +40,19 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
   if (!actor) redirect(`/enter?to=${encodeURIComponent(about ? `/assistant?about=${about}` : "/assistant")}`);
   const guide = about ? guideFor(about) : null;
   const inCompany = !!actor.companyId;
-  const [list, q] = inCompany ? await Promise.all([threads(actor.companyId!, actor.personId), quote(actor.companyId!)]) : [[], null];
+  const [list, q, w, pool] = inCompany ? await Promise.all([threads(actor.companyId!, actor.personId), quote(actor.companyId!), lastWorking(actor.companyId!, actor.personId), creditUse(actor.companyId!)]) : [[], null, null, null];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: the record box gives way to the reason
   const suggestions = guide
     ? ["What can I do here?", "What do the words on this page mean?", "Where do I start on this page?"]
     : inCompany
       ? ["What have I delivered?", "What am I owed?", "Why is my score what it is?", "What is waiting on me?", "How do I post a job?"]
       : ["How do I post a job?", "What is the market?", "How does money get held?", "What does the operator overview show?"];
-  const box = (
-    <Field label="Your question" hint={guide ? (q ? `Questions about this screen are free; questions about your record cost ${q.credits} credit${q.credits === 1 ? "" : "s"} (${q.balance} left this month).` : "Questions about this screen are free. Questions about a record need a company to act as.") : q ? `${q.balance} credits this month. A question about a screen is free; one about your record costs ${creditWords(q.credits)}, drafting a job ${creditWords(q.draft)}, a cut (cut: …) ${creditWords(q.cut)}.` : "A question about a screen or a task is free. Questions about a record need a company to act as."}>
-      <Textarea id="ask" name="question" required minLength={3} maxLength={2000} rows={3} placeholder="Say what you want, or ask it anything" className="bg-surface text-ink text-[15px]" />
-    </Field>
-  );
+  // one line, the box with Ask inside it (legacy AskBox); the cost said once under it, short
+  const box = <input id="ask" name="question" required minLength={3} maxLength={2000} aria-label="Your question" placeholder="Say what you want, or ask it anything" autoComplete="off" className="ask-pill-input" />;
+  const cost = guide
+    ? (q ? `Questions about this screen are free; about your record, ${creditWords(q.credits)}.` : "Questions about this screen are free. Questions about a record need a company to act as.")
+    : q ? `About a screen, free · about your record, ${creditWords(q.credits)} · drafting a job, ${creditWords(q.draft)} · a cut, ${creditWords(q.cut)}.` : "A question about a screen or a task is free. Questions about a record need a company to act as.";
+  const can = (dark: boolean) => CAN.map(([t, d]) => <div key={t} className="grid gap-0.5"><span className={`font-semibold text-[14px] ${dark ? "text-oink" : ""}`}>{t}</span><span className={`text-[13px] ${dark ? "text-oink-2" : "text-ink-2"}`}>{d}</span></div>);
   return (
     <div className="grid gap-5 pt-2">
       <PRoom tone="dark" lit>
@@ -56,17 +61,22 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
             <Label>Pantara assistant</Label>
             <h1 className="font-display font-[800] leading-[0.92] tracking-[-0.04em] text-[38px] md:text-[56px]">Say what you want in a sentence.</h1>
             <p className="text-[15px] text-oink-2 max-w-[52ch]">Ask for anything. It answers from work that was actually finished here, names the rows it read, and says so when the record is too thin.</p>
-            <div className="[&_label>span:first-child]:text-oink-2 [&_label>span:last-child]:text-oink-2 [&_.field-hint]:text-oink-2">
-              {q
-                ? <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" busy="Reading the record">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>
-                : <ActForm action={helpAction} submit="Ask" tone="brand" busy="Looking it up">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>}
-            </div>
+            {q
+              ? <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" busy="Reading the record" className="ask-pill">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>
+              : <ActForm action={helpAction} submit="Ask" tone="brand" busy="Looking it up" className="ask-pill">{guide && <input type="hidden" name="screen" value={about!} />}{box}</ActForm>}
             <Suggest items={suggestions} dark />
+            <div className="grid gap-2">
+              {q && pool && (
+                <span className="flex items-center gap-3 flex-wrap">
+                  <span className="inline-flex items-baseline gap-2"><b className="text-[17.5px] tabular-nums text-oink">{q.balance.toLocaleString("en-GB")}</b><span className="text-[12px] text-oink-2">credits left, one pool with the Studio and SEO</span></span>
+                  <span aria-hidden className="w-[118px] h-[3px] rounded-full bg-[#ffffff24] overflow-hidden"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (pool.used / Math.max(1, pool.used + pool.left)) * 100)}%` }} /></span>
+                </span>
+              )}
+              <span className="text-[12px] text-oink-2 max-w-[60ch]">{cost}</span>
+            </div>
           </div>
           <div className="grid gap-4 content-start md:border-l md:border-oline md:pl-8">
-            <Label>What it can do</Label>
-            {CAN.map(([t, d]) => <div key={t} className="grid gap-0.5"><span className="font-semibold text-[14px] text-oink">{t}</span><span className="text-[13px] text-oink-2">{d}</span></div>)}
-            {q && <div className="grid grid-cols-2 gap-4 pt-3 border-t border-oline"><Fig value={q.balance} label="credits left this month" size={28} /><Fig value={list.length} label="conversations kept" size={28} /></div>}
+            {w ? <Working w={w} /> : <><Label>What it can do</Label>{can(true)}</>}
           </div>
         </div>
       </PRoom>
@@ -86,6 +96,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
       {about && !guide && <PRoom tone="sunk"><p className="text-[14px]">No screen answers to that address. Open the page you mean and use &ldquo;Ask about this page&rdquo;.</p></PRoom>}
 
       <div className="grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
+        <div className="grid gap-5 content-start min-w-0">
         <PRoom>
           <H sub={inCompany ? "Each one keeps its answers and the rows they came from." : "Questions about a screen are answered on the spot and not kept."}>Your conversations</H>
           {list.length > 0
@@ -95,7 +106,10 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
                 {inCompany && <a href="#ask" className="inline-flex items-center min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold">Ask your first question</a>}
               </div>}
         </PRoom>
+        {w && <PRoom><Label>What it can do</Label><div className="grid sm:grid-cols-2 gap-4 mt-3">{can(false)}</div></PRoom>}{/* the working took its place in the dark room */}
+        </div>
         <div className="grid gap-5 content-start">
+          {pool && <Pool u={pool} />}
           <PRoom tone="sunk">
             <Label>What it will not do</Label>
             <div className="grid gap-3 mt-3">{WONT.map(([t, d]) => <div key={t} className="grid gap-0.5"><span className="font-semibold text-[14px]">{t}</span><span className="text-[13px] text-ink-2">{d}</span></div>)}</div>

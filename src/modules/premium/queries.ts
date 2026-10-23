@@ -26,3 +26,23 @@ export async function creditsLeft(companyId: string) {
   const [left, plan] = await Promise.all([creditsAvailable(db(), companyId), planFor(db(), companyId)]);
   return { left, monthly: plan.creditsMonthly };
 }
+
+/** What each kind of credit spend is called on a page; a kind not named here is said as its own word. */
+export const SPEND_WORDS: Record<string, string> = { answer: "Questions", draft: "Job drafts", decompose: "Cuts", visibility: "SEO scans", search: "Searches", suggestion: "Suggestions" };
+
+/** One pool and what came out of it this month (legacy/src/app/analyst "One pool, and what has come out of it"): the ledger's spends less
+ *  their refunds since the first of the month (UTC, the grant's own month), by kind, biggest first; what is left; and each kind's price. */
+export async function creditUse(companyId: string, now = new Date()) {
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const [rows, left, plan, prices] = await Promise.all([
+    db().selectFrom("credit_ledger").select(["reason", (eb) => eb.fn.sum<number>("delta").as("n")]).where("company_id", "=", companyId).where("at", ">=", from)
+      .where((eb) => eb.or([eb("reason", "like", "spend:%"), eb("reason", "like", "refund:%")])).groupBy("reason").execute(),
+    creditsAvailable(db(), companyId),
+    planFor(db(), companyId),
+    db().selectFrom("credit_prices").select(["kind", "credits"]).orderBy("credits").execute(),
+  ]);
+  const net = new Map<string, number>();
+  for (const r of rows) { const kind = r.reason.slice(r.reason.indexOf(":") + 1); net.set(kind, (net.get(kind) ?? 0) - Number(r.n)); }
+  const kinds = [...net].filter(([, n]) => n > 0).map(([kind, n]) => ({ kind, label: SPEND_WORDS[kind] ?? kind, n })).sort((a, z) => z.n - a.n || a.kind.localeCompare(z.kind));
+  return { kinds, used: kinds.reduce((t, k) => t + k.n, 0), left, monthly: plan.creditsMonthly, seoIncluded: plan.features.seo_scan, prices: prices.map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind })) };
+}

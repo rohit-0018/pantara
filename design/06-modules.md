@@ -412,6 +412,11 @@ from the prototype's prices; acts `premium.subscribe` (rail checkout or a manual
 reference; the plan column moves only when the payment is confirmed),
 `premium.cancel`, `admin.activateSubscription` (operator, audited; also the webhook's
 path later); `/premium`; pending plan payments in `/ops/money`.
+2026-10-23 (pantara1 parity, reads only): `/premium` adds the line "Money buys capacity. It cannot buy a better place in
+anything anybody sees", bars for each cap you are against with the next plan's cap on the same axis (`ui/Ceiling`), "What
+each plan allows" as one log axis per cap with every plan's dot and your own tick (`ui/Ladder`, `#ladder`), the credit pool by
+kind (`#credits`, `creditUse`), and the eight moves money never buys; a fee that is the same on every plan is said once under
+the cards instead of on each.
 
 ## 21. `seo` — SCOPE §08.1 "Business analysis for corporate profiles … proposes solutions as bricks or blocks"
 

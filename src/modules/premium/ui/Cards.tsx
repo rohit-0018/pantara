@@ -11,13 +11,14 @@ const n = (v: number | string | null | undefined) => Number(v ?? 0).toLocaleStri
 export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me: Mine; canManage: boolean; pendingCode: string | null }) {
   const mineAt = all.findIndex((p) => p.code === me.plan.code);
   const nextUp = all[mineAt + 1]?.code ?? null;
+  const oneFee = new Set(all.map(feePct)).size === 1; // the same fee on every plan is said once above the cards, not three times
   return (
     <div id="plans" className="grid md:grid-cols-3 gap-3 scroll-mt-6 items-stretch">
       {all.map((p, i) => {
         const caps = capsOf(p); const f = featuresOf(p); const h = planHue(p.code); const mine = p.code === me.plan.code; const pending = p.code === pendingCode;
         const rows: [string, string][] = [
           ["Credits a month", n(p.credits_monthly)], ["Jobs open at once", n(caps.open_jobs)], ["Projects", n(caps.projects)], ["Rooms you run", n(caps.rooms)], // 12,000 not 12000 (26 V-43)
-          ["Network reach", `${f.reach_depth ?? 2} steps`], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ["Fee on work you post", feePct(p)],
+          ["Network reach", `${f.reach_depth ?? 2} steps`], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
         ];
         return (
           <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className="rounded-[28px] p-6 grid gap-5 content-start scroll-mt-6 min-w-0"
