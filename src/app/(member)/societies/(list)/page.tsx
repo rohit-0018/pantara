@@ -32,7 +32,7 @@ export default async function Societies({ searchParams }: { searchParams: Promis
               ? <Empty title="You are not in any room yet"><span className="block">{d.figures.canEnter} {d.figures.canEnter === 1 ? "room has a door" : "rooms have a door"} you clear now.</span>{d.figures.canEnter > 0 && <span className="block mt-3"><ButtonLink href="#open" tone="dark">See the rooms you can enter</ButtonLink></span>}</Empty>
               : <div className={grid}>{mine.map((s) => <RoomCard key={s.id} s={s} gate={!s.member && s.verdict?.clears ? gate() : canAct} />)}</div>}
             {/* how the doors divide across every room, in one line (pantara1 societies): each card already carries its own */}
-            <p className="text-[13px] text-ink-2">{Object.entries(d.doors).sort((a, b) => b[1] - a[1]).map(([k, n], i) => <span key={k}>{i > 0 && " · "}<b className="font-semibold">{doorWord(k).replace(/^./, (c) => c.toUpperCase())}</b> {n}</span>)}</p>
+            <p className="text-[13px] text-ink-2">Doors across every room: {Object.entries(d.doors).sort((a, b) => b[1] - a[1]).map(([k, n], i) => <span key={k}>{i > 0 && " · "}<b className="font-semibold tabular-nums">{n}</b> {doorWord(k)}</span>)}</p>
           </section>
           {rest.length > 0 && (
             <section id="open" className="grid gap-3.5 scroll-mt-20">

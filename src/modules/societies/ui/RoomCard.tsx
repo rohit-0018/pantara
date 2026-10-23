@@ -44,7 +44,7 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
             <span key={x.l} className="grid gap-0.5"><span className="font-display font-[800] text-[20px] tracking-[-0.035em] leading-none">{x.v ?? "—"}</span><span className="text-[10.5px]">{x.l}</span></span>
           ))}
         </div>
-        <span className="inline-flex items-center gap-2 text-[11.5px] font-semibold"><DoorMark kind={s.door_kind} ink={h.deep} />door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</span>
+        <span className="inline-flex items-center gap-2 text-[11.5px] font-semibold"><DoorMark kind={s.door_kind} ink={h.deep} />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</span>
         {s.member && <Link href={`/societies/${s.slug}`} className="justify-self-start rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">Open the room →</Link>}
         {!s.member && (
           <div className="rounded-[14px] bg-surface p-3 grid gap-1.5 text-[12.5px] text-ink">

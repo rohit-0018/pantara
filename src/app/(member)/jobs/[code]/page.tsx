@@ -493,7 +493,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               </Link>
             ))}
             <Link href={`/prices?field=${job.field_id}`} className="flex justify-between items-center gap-3 px-5 py-2.5 border-t border-line text-[13px] hover:bg-sunk"><span className="text-ink-2">Read next: what this costs</span><b>{job.field_name} prices →</b></Link>
-            <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `typical price for ${job.field_name}: too few settled jobs to say (${typical.n} so far)` : <>typical price for {job.field_name}: <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled jobs</>}</p>
+            <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `Typical price for ${job.field_name}: too few settled jobs to say yet (${typical.n} so far).` : <>Typical price for {job.field_name}: <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled jobs</>}</p>
           </Card>
         </div>
       </div>
