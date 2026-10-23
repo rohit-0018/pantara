@@ -22,12 +22,12 @@ export async function workMatch(had: Had, actor: Actor) {
   const priceMin = had?.min_job_minor || undefined;
   const currency = priceMin ? had?.min_job_currency ?? actor.settings.currency : undefined;
   const params = { fields, priceMin, currency };
-  return { n: await marketCount(params, actor, { realOnly: true }), sectors: fields?.length ?? 0, priceMin, currency, href: marketHref(params) };
+  return { n: await marketCount(params, actor), sectors: fields?.length ?? 0, priceMin, currency, href: marketHref(params) };
 }
 
 export async function fundMatch(actor: Actor) {
   const params = { fields: [CAPITAL] };
-  return { n: await marketCount(params, actor, { realOnly: true }), href: marketHref(params) };
+  return { n: await marketCount(params, actor), href: marketHref(params) };
 }
 
 export async function DoneStep({ had, actor, checkDetails }: { had: Had; actor: Actor; checkDetails?: React.ReactNode }) {

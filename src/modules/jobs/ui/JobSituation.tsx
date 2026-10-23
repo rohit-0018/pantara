@@ -91,7 +91,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       }
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? `The ${fmt(hold.amount, hold.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
         : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
-        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold && !["pending", "cancelled"].includes(hold.state) ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
+        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {hold ? (hold.rail_release_ref ? `${fmt(hold.amount, hold.currency)} was returned to you.` : `${fmt(hold.amount, hold.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
       text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;

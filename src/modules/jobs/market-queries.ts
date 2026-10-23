@@ -94,9 +94,9 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
 }
 
 /** How many rows market() returns in all for these filters: the same conditions, counted, so the heading and the list agree. */
-export async function marketCount(params: Omit<MarketParams, "sort" | "cursor" | "limit">, viewer: Viewer, opts: { realOnly?: boolean } = {}): Promise<number> {
+export async function marketCount(params: Omit<MarketParams, "sort" | "cursor" | "limit">, viewer: Viewer): Promise<number> {
   const r = await db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").select(sql<number>`count(*)`.as("n"))
-    .where(marketWhere(params, viewer)).where("poster.state", "=", "active").$if(!!opts.realOnly, (q) => q.where("jobs.demo", "=", false).where("poster.demo", "=", false)).executeTakeFirst();
+    .where(marketWhere(params, viewer)).where("poster.state", "=", "active").executeTakeFirst();
   return Number(r?.n ?? 0);
 }
 

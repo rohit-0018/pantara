@@ -116,7 +116,7 @@ export default async function Home() {
           <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
             <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={44} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
             {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={44} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled, all time" size={44} sub="a total shows once three jobs have settled" />}
+              : <Fig value="0" label="settled, all time" size={44} sub="nothing has settled yet" />}
             <Fig value={p.withRecord} label="companies with a record" size={44} />
             <Fig value={p.relationships} label="confirmed working relationships" size={44} />
             <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
