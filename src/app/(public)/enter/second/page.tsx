@@ -15,12 +15,12 @@ export default async function Second({ searchParams }: { searchParams: Promise<{
   if (await viewer()) redirect(safePath(sp.to)); // the second step done: straight to where they were going
   // the step is carried by a five-minute httpOnly cookie, never the address (25 T-28): without it there is nothing to finish
   if (!(await readSecondTicket())) return (
-    <EntryCard mark="code" title="Start again" lead="This step lasts five minutes after the password, and it has run out or was never started.">
+    <EntryCard title="Start again" lead="This step lasts five minutes after the password, and it has run out or was never started.">
       <p className="text-[14px]"><Link href={`/enter${sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : ""}`} className="font-semibold text-ink underline">Sign in again</Link></p>
     </EntryCard>
   );
   return (
-    <EntryCard mark="code" title="One more step" lead="The six digits your authenticator shows now." foot={<p>Lost the authenticator? Use a recovery code above, or <Link href="/help" className="font-semibold text-ink underline">reach a person</Link>.</p>}>
+    <EntryCard title="One more step" lead="The six digits your authenticator shows now." foot={<p>Lost the authenticator? Use a recovery code above, or <Link href="/help" className="font-semibold text-ink underline">reach a person</Link>.</p>}>
       <ActForm action={signInSecondAction} submit="Continue" className={entryForm}>
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <Field label="Authenticator code"><Input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" autoFocus placeholder="000000" className="font-mono text-[24px] tracking-[0.4em] text-center py-3.5" /></Field>

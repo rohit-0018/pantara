@@ -132,3 +132,12 @@ closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), e
 moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
 drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
 the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).
+
+**2026-10-23 · The front door and the way in, to pantara1 (r3-front).** /welcome: "Get started" is the dark pill; the settled strip runs
+edge to edge out through main's padding, repeated until one pass is wider than a screen so the loop has no gap (`modules/public/ui/
+SettledStrip`); the field tiles lead with the money open and "N open" in figures, then the kinds of job (client call item 2); the dark
+strip under them names the field you are now entering and, at its right, the biggest by money or what is on the table, and on the hiring
+side the field with the most companies that finished work (`modules/public/door.ts entering`, which never says "more than any other field"
+on a tie); the way a job travels sits in the prototype's peach room; the closing band is on the paper; the footer ends on the counts in
+figures. The way in (`accounts/ui/EntryCard`): one column, display heading, pill fields, a back link where there is a step before.
+/promises has a contents rail with each version's published date and the two ways out; /help is "Something is wrong" (no "we").
