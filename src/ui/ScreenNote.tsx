@@ -27,8 +27,8 @@ export function ScreenNote() {
   return (
     <div ref={box}>
       <button type="button" aria-expanded={open} aria-label={open ? "Close the notes on this screen" : "Open the notes on this screen"} onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] cursor-pointer ${open ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:text-ink"}`}>
-        <span aria-hidden className="w-4 h-4 rounded-full border border-current grid place-items-center text-[10px] font-bold">?</span>What is this page?
+        className={`inline-flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-full text-[12.5px] cursor-pointer ${open ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:text-ink"}`}>
+        <span aria-hidden className="w-4 h-4 rounded-full border border-current grid place-items-center text-[10px] font-bold">?</span><span className="hidden sm:inline">What is this page?</span>
       </button>
       {open && (
         <div className="absolute z-40 right-4 md:right-6 top-full mt-1 w-[min(760px,calc(100vw-2rem))] rounded-[20px] bg-surface border border-line p-5 text-[13px] text-ink-2 grid gap-4">

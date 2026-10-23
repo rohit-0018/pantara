@@ -6,7 +6,7 @@ import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
-import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
+import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE, MARKET_STATES } from "@/modules/jobs/queries";
 import { marketCount, demoShown } from "@/modules/jobs/market-queries";
 import { demoShownLine } from "@/core/settled";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
@@ -75,12 +75,17 @@ export default async function Home() {
   const overdue = work?.overdue ?? 0;
   const owed = new Map<string, bigint>(Object.entries(work?.owed ?? {}));
   const active = work?.active ?? 0;
+  const shelf = work ? [...work.moves, ...work.waiting] : [];
 
   const byField = fields.filter((f) => f.open || (p.byField[f.id] ?? 0) > 0).map((f) => ({ label: f.id, value: p.byField[f.id] ?? 0, hue: f.hue_solid, href: `/market?field=${f.id}` })).sort((a, z) => z.value - a.value);
-  const states = Object.keys(STATE_HUE).filter((s) => s !== "draft").map((s) => ({ label: STATE_HUE[s]!.label, value: p.byState[s] ?? 0, hue: STATE_HUE[s]!.solid }));
+  // the nine states past a draft (db/migrations/0002 jobs.state); the six the Market lists are doors to it
+  const states = Object.keys(STATE_HUE).filter((s) => s !== "draft").map((s) => ({ label: STATE_HUE[s]!.label, value: p.byState[s] ?? 0, hue: STATE_HUE[s]!.solid, href: MARKET_STATES.has(s) ? `/market?state=${s}` : undefined }));
   const allJobs = states.reduce((t, s) => t + s.value, 0);
-  const weeks = series.weeks.map((w) => Number(w.total) / 100);
-  const high = series.weeks.reduce((m, w) => (w.total > m ? w.total : m), 0n);
+  const weeks = series.weeks.map((w) => (w.n > 0 ? Number(w.total) / 100 : null)); // a week that settled nothing breaks the line; it is not a zero
+  const filled = series.weeks.filter((w) => w.n > 0);
+  const high = filled.reduce((m, w) => (w.total > m ? w.total : m), 0n);
+  const low = filled.reduce<bigint | null>((m, w) => (m === null || w.total < m ? w.total : m), null);
+  const gaps = series.weeks.length - filled.length;
   const places = PLACES.map((g) => ({ ...g, items: g.paths.map((path) => ({ path, g: guideFor(path) })).filter((x) => x.g) }));
   const openDemo = open.filter((j) => j.demo).length; const lastDemo = last.filter((j) => j.demo).length;
   const placeCount = places.reduce((t, g) => t + g.items.length, 0);
@@ -156,15 +161,17 @@ export default async function Home() {
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
-        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
-          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 1 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
-        {!work || work.moves.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
+        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list ${work.ready === 1 ? "needs" : "need"} your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. ${work.waiting.length > 0 ? "Your moves first, then what waits on the other side, soonest deadline first." : "Soonest deadline first."}`
+          : work && work.waiting.length > 0 ? "Nothing needs your move. These wait on the other side, soonest deadline first." : "Jobs you hold and jobs you posted, soonest deadline first."}
+          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{shelf.length > 1 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
+        {!work || shelf.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
           <Shelf id="shelf-waiting" tiles>
             {/* the prototype's tiles, in the field's colour: the clock where there is a deadline, and the move the member owes under it */}
-            {work.moves.map((j) => (
+            {/* the moves first; then, as the prototype fills its shelf, what is in play and waits on the other side, saying on whom */}
+            {shelf.map((j) => (
               <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<StateMark state={j.state} size="sm" className="shrink-0" />}
-                figure={j.deadline ? <TileClock from={j.accepted_at ?? j.posted_at} to={j.deadline} hue={stateHue(j.state).solid} /> : <Money minor={j.price} currency={j.currency} size={22} weight={800} className="font-display" />}
-                sub={j.fundWait ? `Waiting for ${j.fundWait}` : j.move ? <b>Your move: {j.move}</b> : (j.mine ? j.holder_name : j.poster_name) ?? undefined} />
+                figure={j.deadline && j.state !== "disputed" ? <TileClock from={j.accepted_at ?? j.posted_at} to={j.deadline} hue={stateHue(j.state).solid} /> : <Money minor={j.price} currency={j.currency} size={22} weight={800} className="font-display" />}
+                sub={j.fundWait ? `Waiting for ${j.fundWait}` : j.move ? <b>Your move: {j.move}</b> : j.waitsOn ? `Waiting on ${j.waitsOn}` : (j.mine ? j.poster_name : j.holder_name) ?? undefined} />
             ))}
           </Shelf>
         )}
@@ -194,7 +201,12 @@ export default async function Home() {
           {series.settledWeeks < 3 ? (
             <Empty title="Too few to say">{series.settledWeeks === 0 ? `Nothing settled in ${series.currency} in the last six months.` : `Only ${plural(series.settledWeeks, "week", "weeks")} in the last six months had settled work in ${series.currency}.`}</Empty>
           ) : (
-            <Area points={weeks} height={110} note={<><span>{shortWeek(series.weeks[0]!.week)}</span><span>weekly, settled in {series.currency} · high <Money minor={high} currency={series.currency} size={11} weight={500} /></span><span>{shortWeek(series.weeks[series.weeks.length - 1]!.week)}</span></>} />
+            // the prototype's scale at rest: the real low and high, and the empty weeks counted in words (legacy draw.tsx Area)
+            <Area points={weeks} height={110} note={<>
+              <span>{shortWeek(series.weeks[0]!.week)}{low !== null && <> · low <Money minor={low} currency={series.currency} size={11} weight={500} /></>}</span>
+              {gaps > 0 && <span className="font-sans">{plural(gaps, "week", "weeks")} settled nothing; the line breaks there rather than drawing a zero</span>}
+              <span>high <Money minor={high} currency={series.currency} size={11} weight={500} /> · {shortWeek(series.weeks[series.weeks.length - 1]!.week)}</span>
+            </>} />
           )}
           <div className="grid gap-2">
             <Label>Open work by field</Label>
@@ -224,7 +236,7 @@ export default async function Home() {
           </PRoom>
           <PRoom className="grid gap-3">
             <H level={3} sub={`${plural(allJobs, "real job", "real jobs")}, by the state each is in now${demo.all > 0 ? `; ${plural(demo.all, "demonstration row", "demonstration rows")} not counted` : ""}.`}>Every job on Pantara</H>
-            {allJobs > 0 && <StackBar parts={states} total={allJobs} />}
+            <StackBar parts={states} total={allJobs} />{/* every state named, with its count, even at nought: the legend says what a job can be */}
           </PRoom>
         </div>
       </div>
@@ -236,7 +248,7 @@ export default async function Home() {
           {places.map((g, gi) => g.items.length > 0 && (
             <div key={g.group} className="grid gap-2">
               <Label>{g.group}</Label>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-3">
                 {g.items.map(({ path, g: guide }) => (
                   <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
                     <b className="text-[13px] font-[650]" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>{/* content-start: a row stretched to its tallest card no longer spread the title from its line (26 V-37) */}

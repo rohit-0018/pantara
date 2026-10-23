@@ -12,7 +12,8 @@ import { ActForm } from "./ActForm";
 import { FormCompanyProvider } from "./FormCompany";
 import { newsOf } from "./said";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
-import { GUIDE } from "@/modules/assistant/guide";
+import { GUIDE, guideFor } from "@/modules/assistant/guide";
+import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 
@@ -59,6 +60,16 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   const inCompany = !!actor.companyId;
   const places = inCompany ? PLACES : ([{ n: "01", label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { n: "02", label: "Market", href: "/market", icon: "market" }, { n: "03", label: "Companies", href: "/directory", icon: "all" }] as const);
   const more = inCompany ? [...MORE, ...(actor.operator ? [{ label: "Operator", href: "/ops" }] : [])] : (actor.operator ? [{ label: "Operator", href: "/ops" }, { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }] : [{ label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }]);
+  // the phone's sheet: every place not on the bar, grouped as Home's map groups them, then the account's own doors
+  const onBar = new Set<string>(places.slice(0, 5).map((p) => p.href));
+  const sheet = [
+    ...SHEET_PLACES.map((g, gi) => ({ group: g.group, hue: PLACE_HUE[gi % PLACE_HUE.length]!, ink: PLACE_INK[gi % PLACE_INK.length]!,
+      items: g.paths.filter((path) => !onBar.has(path)).map((path) => ({ href: path === "/record" && actor.companyHandle ? `/record/${actor.companyHandle}` : path, name: guideFor(path)?.name ?? path, badge: 0 })) })),
+    { group: "Your account", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: [
+      { href: "/search", name: "Search", badge: 0 }, { href: "/notifications", name: "Notifications", badge: unread }, { href: "/settings", name: "You · settings", badge: 0 },
+      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0 }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0 })),
+    ] },
+  ].filter((g) => g.items.length > 0);
   return (
     <FormCompanyProvider companyId={actor.companyId}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <div className="min-h-full md:pl-[72px]">
@@ -81,7 +92,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
-        <header className="relative flex items-center justify-between gap-3 flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
+        <header className="relative flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
           <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
@@ -92,9 +103,15 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2"><ScreenNote /><AskPill /></div>
+          <div className="flex items-center gap-2 shrink-0"><ScreenNote /><AskPill /></div>
         </header>
-        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-24 md:pb-10 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
+          {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}
+          <footer className="mt-16 pt-5 border-t border-line flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-3">
+            <span className="font-semibold text-ink-2">Pantara</span>
+            <nav aria-label="Promises and help" className="flex gap-4 flex-wrap"><Link href="/promises" className="hover:text-ink hover:underline">What we promise</Link><Link href="/help#reach" className="hover:text-ink hover:underline">Reach a person</Link></nav>
+          </footer>
+        </main>
         <QuickFind />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
@@ -109,6 +126,22 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <div className="fixed bottom-14 inset-x-0 rounded-t-[24px] bg-paper px-4 pt-3 pb-4 text-[14px] max-h-[75vh] overflow-y-auto">
               <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
               <div className="font-display font-[800] text-[18px] tracking-[-0.02em] mb-3">Everything else</div>
+              {inCompany ? (
+                // the prototype's drawer (legacy MobileNav): the places by what you came to do, each on its group's colour; the five on the bar are left out
+                <div className="grid gap-4">
+                  {sheet.map((g) => (
+                    <div key={g.group} className="grid gap-1">
+                      <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 px-1">{g.group}</div>
+                      {g.items.map((it) => (
+                        <a key={it.href} href={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
+                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0" style={{ background: `color-mix(in srgb, ${g.hue} 16%, transparent)`, color: g.ink }}>{it.name.replace(/^The /, "").slice(0, 1)}</span>
+                          {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-ink px-1.5 text-[11px]">{it.badge}</span> : null}
+                        </a>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
               <div className="grid grid-cols-2 gap-2">
                 <a href="/search" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Search</a>
                 <a href="/notifications" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
@@ -116,6 +149,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
                 <a href="/settings" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">You · settings</a>
                 {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">{m.label}</a>)}
               </div>
+              )}
               <div className="mt-3 flex gap-2 flex-wrap">
                 <AskHere className="flex-1 text-center rounded-full bg-ink text-paper px-4 py-3 font-semibold" />
                 <form action={signOutAction}><button type="submit" className="rounded-full border border-line px-4 py-3">Log out</button></form>
@@ -153,9 +187,11 @@ export function SkipLink() {
  *  a switch right there: it used to sit only in Settings, off-screen on a phone (walkthrough 2026-10-17). */
 function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
   const me = companies.find((c) => c.id === actor.companyId);
+  // on a phone the bar is one line, as the prototype's is: the lead-in and the role give way, a long name is cut short
+  const name = <b className="text-ink font-semibold inline-block max-w-[32vw] sm:max-w-none truncate align-bottom">{actor.companyName}</b>;
   const who = me?.kind === "individual"
-    ? <>You work as <b className="text-ink font-semibold">{actor.companyName}</b></>
-    : <>You are in <b className="text-ink font-semibold">{actor.companyName}</b>{actor.role && <span className="text-ink-3"> · {actor.role}</span>}</>;
+    ? <><span className="hidden sm:inline">You work as </span>{name}</>
+    : <><span className="hidden sm:inline">You are in </span>{name}{actor.role && <span className="hidden sm:inline text-ink-3"> · {actor.role}</span>}</>;
   const others = companies.filter((c) => c.id !== actor.companyId);
   if (!others.length) return <span>{who}</span>;
   const news = others.reduce((n, c) => n + (c.unread ?? 0) + (c.messages ?? 0), 0); // seen without opening the menu (27 P-7)
