@@ -42,7 +42,8 @@ import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/account
 import { audienceWords } from "@/core/visibility";
 import { CURRENCIES } from "@/core/money";
 import { CONTRACT_LAWS } from "@/modules/accounts/schema";
-import { DATE_FORMATS } from "@/core/when";
+import { DATE_FORMATS, dateFormatLabel } from "@/core/when";
+import { countryNames } from "@/core/countries";
 import { readParams, num } from "@/core/params";
 
 export const metadata = { title: "Settings" };
@@ -194,13 +195,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
           </Row>
           <Row title="Country" sub="Where you are based. It suggests the law your contracts name.">
-            <ActForm action={A.settingsAction} submit="Save" keep tone="line" className="flex items-center gap-3 flex-wrap [&>div]:mt-0"><Input name="country" aria-label="Country" defaultValue={me.country ?? ""} maxLength={80} className="w-auto min-w-[220px]" /></ActForm>
+            {/* a list, not a box: a typed country saved with its own Save button beside rows that save as they change (fix 2026-10-23) */}
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="country" aria-label="Country" defaultValue={me.country ?? ""} className="w-auto min-w-[220px] max-w-full">
+              {!me.country && <option value="" disabled>Choose your country</option>}
+              {me.country && !countryNames().includes(me.country) && <option value={me.country}>{me.country}</option>}
+              {countryNames().map((c) => <option key={c}>{c}</option>)}
+            </Select></InstantForm>
           </Row>
           <Row title="Contract law" sub="The law your contracts name unless a job says otherwise.">
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">—</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">Not chosen yet</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
           </Row>
-          <Row title="Date format" sub={`Today reads ${fmtDate(new Date(), actor.settings)}.`}>
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[160px]">{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          <Row title="Date format" sub="How every date on Pantara is written for you.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[220px]">{DATE_FORMATS.map((c) => <option key={c} value={c}>{dateFormatLabel(c, new Date(), me.timezone)}</option>)}</Select></InstantForm>
           </Row>
         </Rows>
       </SettingsRoom>

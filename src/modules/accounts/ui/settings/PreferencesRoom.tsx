@@ -9,6 +9,7 @@ import { TILE_HUE, hueVars } from "./OverviewRoom";
 import { AUDIENCE_LABEL, audiences, SOCIAL_ITEMS } from "../../cards";
 import { INTENTS, ACCEPT_KINDS, CHEQUE_BANDS } from "../../wants";
 import { fmt } from "@/core/money";
+import { dateFormatLabel } from "@/core/when";
 
 type Row = { what: string; value: string; href: string; tone?: "on" | "off" };
 type Group = { title: string; tab: string; icon: IconName; rows: Row[] };
@@ -46,7 +47,7 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
     { title: "How things are shown to you", tab: "display", icon: "sliders", rows: [
       { what: "Timezone", value: me.timezone, href: "/settings#display" },
       { what: "Currency", value: me.currency, href: "/settings#display" },
-      { what: "Date format", value: me.date_format, href: "/settings#display" },
+      { what: "Date format", value: dateFormatLabel(me.date_format, new Date(), me.timezone), href: "/settings#display" },
     ] },
     { title: "Who may reach you", tab: "privacy", icon: "eye", rows: [
       { what: "Who may write to you", value: RULE[me.contact_rule] ?? me.contact_rule, href: "/settings#privacy", ...(me.contact_rule === "nobody" ? { tone: "off" as const } : {}) },
