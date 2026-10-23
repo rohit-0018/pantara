@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { post } from "../acts/post";
-import { market, pulse, workList, type MarketParams } from "../queries";
+import { market, pulse, workList, jobByCode, type MarketParams } from "../queries";
 import { marketDoor } from "../market-queries";
 import { typicalPrices, typicalPrice, noTypical } from "@/modules/prices/queries";
 import { consensusDoor } from "@/modules/prices/consensus-queries";
@@ -46,6 +46,20 @@ describe("reads that page and count", () => {
     expect(await of(null)).toBeUndefined();
     await paid();
     expect(await of(null)).toMatchObject({ n: 3, total: 3000n });
+  });
+
+  it("a room-only job names its room to whoever may read it, and to nobody else (pantara1 brick society chip)", async () => {
+    // GUIDELINES §5: an outsider, a member and a counterparty
+    const a = await company(); const outsider = await company();
+    const room = await makeRoom(a.co.id);
+    const code = `J-RM${crypto.randomUUID().replace(/[^A-Z0-9]/gi, "").slice(0, 5).toUpperCase()}`;
+    await db().insertInto("jobs").values({ id: crypto.randomUUID(), code, company_id: a.co.id, title: "Room job", field_id: "PR", price: 1000, currency: "GBP", state: "open", posted_at: new Date(), visibility: "society", society_id: room }).execute();
+    const seen = await jobByCode(code, a.actor);
+    expect(seen).toMatchObject({ society_name: "Room", society_slug: `room-${room.slice(-8)}` });
+    expect(await jobByCode(code, outsider.actor)).toBeNull(); // not in the room: no job, so no room name either
+    expect(await jobByCode(code, null)).toBeNull();
+    const open = shows(await post(body(), { actor: a.actor }));
+    expect(await jobByCode(open.code, null)).toMatchObject({ society_name: null, society_slug: null }); // a public job names no room
   });
 
   it("Older jobs pages by keyset under every sort: no row repeats, none is skipped, and a cursor that is not a job reads nothing", async () => {

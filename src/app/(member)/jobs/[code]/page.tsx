@@ -3,6 +3,7 @@ import { Amount } from "@/ui/Approx";
 import type { Metadata } from "next";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
+import { clsx } from "clsx";
 import { look } from "@/modules/jobs/acts/look";
 import { typicalPrice } from "@/modules/prices/queries";
 import { notFound, redirect } from "next/navigation";
@@ -12,6 +13,7 @@ import { fmt } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
+import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
 import { allFields } from "@/modules/companies/queries";
 import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
@@ -70,6 +72,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const offeredTo = sent.filter((i) => i.state === "sent").map((i) => i.name); // the poster's hero names who it is already offered to (24 T-7)
   // a dispute an operator decided closes the job, not two ticks: it must never read "both confirmed" (design/22 E6)
   const decided = history.filter((e) => e.name === "dispute.decided").at(-1) ?? null;
+  const disputedEv = history.filter((e) => e.name === "job.disputed").at(-1) ?? null;
   const ended = history.filter((e) => ["job.withdrawn", "job.handed_back", "job.expired"].includes(e.name)).at(-1)?.at ?? null;
   const canPost = actor ? allowed(actor, "job.poster", { companyId: job.company_id }) : { ok: false as const, why: "Sign in to act." };
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
@@ -109,11 +112,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const live = ["open", "accepted", "delivered"].includes(job.state);
   const holder = job.holder_name ?? "the holder";
   // a direct offer is seen by the two sides and the companies it was offered to, whatever its stored visibility (design/22 C6)
-  const visibleTo = job.direct ? "the poster and the companies it was offered to" : job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : "one society";
+  const visibleTo = job.direct ? "the poster and the companies it was offered to" : job.visibility === "public" ? "everyone" : job.visibility === "members" ? "members" : job.society_name ? `the members of ${job.society_name}` : "one society";
+  const room = job.visibility === "society" && job.society_slug ? { name: job.society_name!, href: `/societies/${job.society_slug}` } : null; // pantara1's society chip
   const days = job.deadline ? daysTo(job.deadline) : null;
 
   // ── what is left before it pays, at the door: every criterion, the delivery, the two ticks, the release ──
   const holderName = () => job.holder_name ?? "the holder";
+  // nobody holds an open job, so its rows wait on nobody nameable: said as pantara1's "unclaimed", not "waits on nobody yet"
+  const waitsOnHolder = (name: string | null) => (name ? { who: name } : { say: "nobody has taken it" });
   // a decided dispute has nothing left to tick: what remains is the operator's confirmation, said in the money road (verify C/D)
   const listLeft = !decided && (["open", "accepted", "delivered"].includes(job.state) || (job.state === "confirmed" && moneyShown));
   // each criterion carries a tick from each side; it is met when both have ticked it (a confirmation ticks every one on its side)
@@ -124,13 +130,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const canTick = !!mySide && !iConfirmed && !!actor && allowed(actor, "company.act", null).ok && (job.state === "delivered" || (mySide === "holder" && job.state === "accepted"));
   const left = [
     // one line for the criteria here; each one, with each side's tick, is listed once under What counts as done
-    ...(crit.length ? [{ key: "c", label: <><a className="underline" href="#done">Criteria met by both sides</a> · {met} of {crit.length}</>, done: met === crit.length, who: crit.some((c) => !c.holder) ? holderName() : crit.some((c) => !c.poster) ? job.poster_name : undefined }] : []),
-    { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, who: job.holder_name ?? "nobody yet" },
-    { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, who: job.holder_name ?? "nobody yet" },
+    ...(crit.length ? [{ key: "c", label: <><a className="underline" href="#done">Criteria met by both sides</a> · {met} of {crit.length}</>, done: met === crit.length, ...waitsOnHolder(crit.some((c) => !c.holder) ? job.holder_name : crit.some((c) => !c.poster) ? job.poster_name : null) }] : []),
+    { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, ...waitsOnHolder(job.holder_name) },
+    { key: "h", label: "The holder ticks that it was delivered as agreed", done: !!holderTick, ...waitsOnHolder(job.holder_name) },
     { key: "p", label: "The poster ticks that it is done", done: !!posterTick, who: job.poster_name },
     // both ticks release the hold at once; what is left is the operator's confirmation into the holder's balance, said as that (26 C-10:
     // "1 thing left" stood over a list whose every line read done, beside "Released £1,170")
-    ...(moneyShown ? [hold?.releasePending ? { key: "r", label: `An operator confirms the released money into ${possessive(holderName())} balance`, done: job.state === "paid", who: "an operator" } : { key: "r", label: "The held money is released", done: job.state === "paid" || !!hold?.rail_release_ref }] : []),
+    ...(moneyShown ? [hold?.releasePending ? { key: "r", label: `An operator confirms the released money into ${possessive(holderName())} balance`, done: job.state === "paid", who: "an operator" } : { key: "r", label: "The held money is released", done: job.state === "paid" || !!hold?.rail_release_ref, say: "on both ticks" }] : []),
   ];
 
   // ── the act at the door: which one is this reader's, and it lands on it ──
@@ -146,13 +152,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
     : null; // nothing for this reader to do: no bright button (it used to say "What is happening to it" even on a settled job)
 
+  const lift = !!primary?.href.startsWith("#"); // the bright move lands on this page's options or offers: on a phone they come first
   // ── how it is paid: when, and in what ──
   const upfront = (job.price * BigInt(job.paymentTerms.upfrontPct)) / 100n;
   const rest = job.price - upfront;
-  // said as the money moves: a held job is paid into the hold at once (the hold is the whole price), not "after the work"
-  const both = party ? "you both" : "both sides";
+  // the shape of the payment beside the figure, in pantara1's words: what comes on signing and what after; how the hold works is under The price
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
-    : `${upfront > 0n ? `${fmt(upfront, job.currency)} up front, as agreed · ` : ""}Paid into a hold when ${job.paymentTerms.hold === "on_post" ? "posted" : "accepted"} · released when ${both} tick it done`;
+    : upfront > 0n ? `${fmt(upfront, job.currency)} on signing · ${fmt(rest, job.currency)} after` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;
@@ -205,6 +211,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div className="flex gap-2.5 flex-wrap items-center">
             {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} noHold={!holdsFunds} className="" /> : <StateMark state={shownState} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
+            {room && <Chip href={room.href}>{room.name}</Chip>}
             {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
@@ -230,7 +237,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <div className="grid gap-1.5 w-[220px] max-w-full">
                   {live && <Deplete from={job.accepted_at ?? job.posted_at} to={job.deadline} height={8} hue={sh.solid} />}
                   <span className="text-[12.5px] md:text-right" style={{ color: "var(--room-ink-2)" }}>
-                    {live && <><Clock to={job.deadline} fallback={days! >= 0 ? `${days} days left` : `${-days!} days past the deadline`} /> · </>}due {when(job.deadline)}{overdue && <Pill className="ml-1">overdue</Pill>}
+                    {live ? <><Clock to={job.deadline} fallback={days! >= 0 ? `${days} days left` : `${-days!} days past the deadline`} /> · due {when(job.deadline)}</> : <>{job.delivered_at ? `Delivered ${day(job.delivered_at)} · was due` : "Was due"} {day(job.deadline)}</> /* off the road the clock says nothing; when it was due and delivered does */}{overdue && <Pill className="ml-1">overdue</Pill>}
                   </span>
                 </div>
               ) : <span className="text-[12.5px]" style={{ color: "var(--room-ink-2)" }}>no deadline</span>}
@@ -241,8 +248,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
         </div>
       </PRoom>
 
+      {/* on a phone the two columns dissolve into one list, so the move this reader came to make can sit under the door, not below
+          the whole record (audit: "on phone the right column, offer board included, comes after the whole left column") */}
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-8 items-start min-w-0">
-        <div className="grid gap-10 min-w-0">
+        <div className="grid gap-10 min-w-0 max-lg:contents">
           <Section>
             <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2}>What counts as done</H>
             <Card className="grid gap-4">
@@ -329,6 +338,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             )}
           </Section>
 
+          {(job.state === "disputed" || decided) && (
+            <Disagreement raisedBy={facts.disputedBy} against={holder} at={day(facts.disputedAt)} outside={!seeBetween}
+              reason={seeBetween ? String((disputedEv?.data as { reason?: string } | null)?.reason ?? "") || null : null}
+              decided={decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? ""), at: day(decided.at), noMoney: !!(decided.data as { noMoney?: boolean } | null)?.noMoney } : null}
+              held={!!hold && !["pending", "cancelled"].includes(hold.state)} roomHref={party && job.room_id ? `/inbox/${job.room_id}` : null} />
+          )}
+
           <div id="threads" className="grid gap-10 scroll-mt-24">
             <JobThreads job={job} actor={actor} tz={tz} />
           </div>
@@ -355,12 +371,11 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </Card>
           </Section>
 
-          {sits && (
+          {sits?.project && ( /* pantara1 draws Where it sits only for a job that belongs to something; a lone job has nothing to place */
             <Section>
-              <H level={2} sub={sits.project ? `Part of ${sits.project.title}, which is ${sits.project.done} of ${sits.project.total} closed.` : "This job stands alone. Nothing else depends on when it finishes."}>Where it sits</H>
-              {sits.project && <ProjectRoll code={sits.project.code} title={sits.project.title} jobs={sits.project.jobs} at={sits.project.at} total={sits.project.total} done={sits.project.done} />}
-              {sits.project && (
-                <div className="grid gap-5">
+              <H level={2} sub={`Part of ${sits.project.title}, which is ${sits.project.done} of ${sits.project.total} closed.`}>Where it sits</H>
+              <ProjectRoll code={sits.project.code} title={sits.project.title} jobs={sits.project.jobs} at={sits.project.at} total={sits.project.total} done={sits.project.done} />
+              <div className="grid gap-5">
                   <div className="grid gap-2.5">
                     <Label tone={sits.beforeOpen > 0 ? "var(--color-delivered-deep)" : undefined}>{sits.before.length ? (sits.beforeOpen > 0 ? "Must close before this can start" : "Closed before this could start") : "Nothing comes first"}</Label>
                     {sits.before.length === 0 ? <p className="text-[13px] text-ink-3">It can be taken the moment somebody wants it.</p> : sits.before.map((d) => <JobRow key={d.code} j={d} />)}
@@ -373,8 +388,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                     </>}
                   </div>
                   {sits.unseen > 0 && <p className="text-[12.5px] text-ink-3">{sits.unseen} more linked {sits.unseen === 1 ? "job is" : "jobs are"} not visible to you.</p>}
-                </div>
-              )}
+              </div>
             </Section>
           )}
 
@@ -394,14 +408,14 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
-                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.who}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>/* names only to the two sides and operators (24 E-7) */}{describe(e.name, e.data as Record<string, unknown>)}</span></li>
+                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.who}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>/* names only to the two sides and operators (24 E-7) */}{describe(e.name, e.data as Record<string, unknown>, seeBetween)}</span></li>
                 ))}
               </ul>
             </Card>
           </Section>
         </div>
 
-        <div className="grid gap-5 min-w-0">
+        <div className="grid gap-5 min-w-0 max-lg:contents">
           <Card className="grid gap-4">
             <Label>Who is on it</Label>
             <Party label="Posted by" name={job.poster_name} handle={job.poster_handle} score={parties.poster.score} confirmed={parties.poster.confirmed} />
@@ -426,9 +440,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </dl>
           </Card>
 
-          <OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} />
+          {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
 
-          <Card tone="soft" id="act" tabIndex={-1} className="grid gap-3 scroll-mt-24">
+          <Card tone="soft" id="act" tabIndex={-1} className={clsx("grid gap-3 scroll-mt-24", lift && "max-lg:order-first")}>
             <Label tone="var(--color-brand-ink)">Your options</Label>
             {step && (job.state === "open" ? !job.viewerIsPoster : job.state === "accepted" && job.viewerIsHolder) && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, job.state !== "open")}</p>}
             <JobControls job={job} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
@@ -459,7 +473,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           <Card className="grid gap-2.5">
             <Label>Where it is listed</Label>
-            <div><Chip href={`/market?field=${job.field_id}`} hue={fieldHue}>{job.field_name}</Chip></div>
+            <div className="flex gap-2 flex-wrap"><Chip href={`/market?field=${job.field_id}`} hue={fieldHue}>{job.field_name}</Chip>{room && <Chip href={room.href}>{room.name}</Chip>}</div>
             <p className="text-[13px] text-ink-2 leading-[1.5]">In one field, visible to {visibleTo}.{field?.gloss ? ` ${field.gloss}` : ""}</p>
           </Card>
 
@@ -487,7 +501,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   );
 }
 
-function describe(name: string, data: Record<string, unknown>): string {
+function describe(name: string, data: Record<string, unknown>, between: boolean): string {
+  if (name === "job.disputed" && data.reason && between) return ` · ${String(data.reason)}`; // the poster's reason is the two sides' business
   if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
   if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
   if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
