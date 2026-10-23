@@ -1,4 +1,5 @@
 import { db } from "@/core/db/client";
+import { sql } from "kysely";
 import { creditsAvailable, type Source } from "@/core/ports/engine";
 
 /** Each person's conversation, inside their company, readable by nobody else (SPEC §The assistant · 10, U4). */
@@ -21,3 +22,19 @@ export async function quote(companyId: string) {
 
 /** "1 credit", "4 credits", "free". */
 export const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
+
+/** The working of the person's last answer (legacy/src/components/Working.tsx "THE WORKING"): the rows it read, grouped by what they are, in
+ *  the order first read, beside the question it answered. Only an answer that read rows; nothing before the first question. */
+export async function lastWorking(companyId: string, personId: string) {
+  const a = await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id")
+    .select(["u.id", "u.thread_id", "u.sources", "u.credits", "u.created_at", "t.title"])
+    .where("t.company_id", "=", companyId).where("t.person_id", "=", personId).where("u.role", "=", "assistant")
+    .where(sql<boolean>`jsonb_array_length(coalesce(u.sources, '[]'::jsonb)) > 0`)
+    .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(1).executeTakeFirst();
+  if (!a) return null;
+  const q = await db().selectFrom("assistant_turns").select("body").where("thread_id", "=", a.thread_id).where("role", "=", "member").where("created_at", "<=", a.created_at)
+    .orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
+  const steps: { table: string; rows: Source[] }[] = [];
+  for (const s of (a.sources ?? []) as Source[]) { const g = steps.find((x) => x.table === s.table); if (g) g.rows.push(s); else steps.push({ table: s.table, rows: [s] }); }
+  return { threadId: a.thread_id, question: q?.body ?? a.title, credits: a.credits, at: a.created_at, rows: steps.reduce((t, g) => t + g.rows.length, 0), steps };
+}

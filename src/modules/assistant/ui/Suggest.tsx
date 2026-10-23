@@ -2,7 +2,7 @@
 // Suggestion chips under the question box (the prototype's Analyst): a press puts the words in the box, it does not send them.
 export function Suggest({ items, dark }: { items: string[]; dark?: boolean }) {
   const fill = (q: string) => {
-    const box = document.querySelector<HTMLTextAreaElement>('textarea[name="question"]');
+    const box = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="question"]');
     if (!box) return;
     box.value = q; box.focus(); box.setSelectionRange(q.length, q.length);
   };

@@ -9,6 +9,7 @@ import { cancelPlanAction } from "@/app/_actions/premium";
 import { stateWord } from "@/ui/labels";
 import { fmtDate, type Fmt } from "@/core/when";
 import { PREMIUM_HUE, planHue } from "./plan-hue";
+import { Ceiling } from "./Ceiling";
 import { capsOf, feePct, CAP_NAMES, type PlanRow, type Mine, type CapKey, type Holders } from "./types";
 
 type Sub = Mine["subscriptions"][number];
@@ -30,6 +31,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
   const keys: CapKey[] = ["open_jobs", "projects", "rooms"];
   const full = keys.filter((k) => me.usage[k] >= me.plan.caps[k]);
   const lifts = full.length ? all.filter((p) => p.monthly_minor > (mine?.monthly_minor ?? 0n) && full.every((k) => (capsOf(p)[k] ?? 0) > me.plan.caps[k]))[0] ?? null : null;
+  const nextUp = all[all.findIndex((p) => p.code === me.plan.code) + 1] ?? null; // the next plan's cap, marked on each bar you are against
   const pendingPlan = live?.state === "pending" ? all.find((p) => p.code === live.plan_code) : undefined;
   const h = planHue(me.plan.code);
   const ending = live?.state === "active" && live.cancelled_at && live.period_end ? live.period_end : null; // cancelled, running to the end of the paid month (25 T-24)
@@ -42,8 +44,10 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
           <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on {me.plan.name}
         </h1>
         <p className="text-[16px] md:text-[18px] leading-[1.4]">{mine ? price(mine) : ""} · {mine ? feePct(mine) : ""} fee on work you post and pay for.</p>
+        <p className="text-[14px] max-w-[60ch]" style={{ color: PREMIUM_HUE.deep }}>Money buys capacity. It cannot buy a better place in anything anybody sees.</p>
         {full.length > 0 && <p className="text-[14px] font-semibold">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
       </div>
+      <Ceiling nextName={nextUp?.name ?? null} rows={full.map((k) => ({ key: k, label: CAP_NAMES[k], used: me.usage[k], cap: me.plan.caps[k], next: nextUp ? capsOf(nextUp)[k] ?? null : null }))} />
       {live && (
         <div className="rounded-[20px] bg-surface text-ink p-4 md:p-5 grid gap-2">
           <div className="flex items-center gap-2 flex-wrap text-[14px]"><Pill>{stateWord("plan", live.state)}</Pill><b>{live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1)}</b>{pendingPlan && <span className="text-ink-2">· {price(pendingPlan)}</span>}</div>
@@ -57,7 +61,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
       )}
       <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
         {keys.map((k) => <Meter key={k} label={CAP_NAMES[k]} used={me.usage[k]} cap={me.plan.caps[k]} over={me.usage[k] >= me.plan.caps[k]} />)}
-        <Meter label="Credits left this month" used={me.credits} cap={me.plan.creditsMonthly} over={false} />
+        <a href="#credits" className="grid rounded-[18px] hover:ring-2 hover:ring-[var(--color-d-cp)]"><Meter label="Credits left this month" used={me.credits} cap={me.plan.creditsMonthly} over={false} sub="What they went on, below" /></a>
       </div>
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="What holds your slots">

@@ -5503,3 +5503,25 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .tick-box:checked::after { opacity: 1; }
 .tick-box:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .ob-form form > div:last-child > button[type="submit"] { height: 52px; padding: 0 30px; font-size: 16px; }
+
+/* The assistant's one-line box with Ask inside it (pantara1 AskBox): the ActForm's button row dissolves into the form's grid so the
+   button sits over the input's right end; the sentence an act returns falls to the rows under it. */
+.ask-pill { display: grid; gap: 10px; }
+.ask-pill > div:last-child { display: contents; }
+.ask-pill > .ask-pill-input, .ask-pill > div:last-child > button[type="submit"] { grid-area: 1 / 1; }
+.ask-pill > div:last-child > button[type="submit"] { justify-self: end; align-self: center; margin-right: 7px; height: 46px; padding: 0 22px; }
+.ask-pill-input { width: 100%; min-width: 0; min-height: 60px; padding: 0 112px 0 20px; border-radius: 20px; font-size: 16px; color: var(--color-oink); background: rgba(255,255,255,.05); outline: 1.5px solid rgba(255,255,255,.16); outline-offset: -1px; }
+.ask-pill-input::placeholder { color: var(--color-oink-2); }
+.ask-pill-input:focus { outline-color: var(--color-brand); }
+@media (min-width: 768px) { .ask-pill-input { font-size: 17.5px; } }
+.ask-pill.on-paper .ask-pill-input { color: var(--color-ink); background: var(--color-surface); outline-color: var(--color-line); min-height: 56px; font-size: 15px; }
+.ask-pill.on-paper .ask-pill-input::placeholder { color: var(--color-ink-3); }
+.ask-pill.on-paper .ask-pill-input:focus { outline-color: var(--color-brand); }
+
+/* Plans' capacity ladder (pantara1 Tiers CapacityLadder): label, the shared axis, the reading; on a phone the axis takes its own line. */
+.ladder-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px 16px; align-items: center; padding-left: 18px; padding-right: 18px; }
+@media (min-width: 768px) { .ladder-row { grid-template-columns: minmax(0,1fr) minmax(220px,46%) 150px; } }
+/* the act's sentence under the box, on the dark room: the paper-room deep tones read under 3:1 there */
+.ask-pill:not(.on-paper) > div:last-child > p.text-disputed-deep { color: #ffb8ad; }
+.ask-pill:not(.on-paper) > div:last-child > p.text-verified-deep { color: #a6ecc4; }
+.ask-pill:not(.on-paper) > div:last-child > p a { color: inherit; }

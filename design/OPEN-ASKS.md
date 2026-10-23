@@ -223,6 +223,8 @@ not a link. Live shows 4 fields as not open.
 - Onboarding stage 3 (2026-10-22): which contract laws to list (default England and Wales, Delaware, New York, Singapore, Switzerland), and the role an owner gives on accepting a join request (default manager). DEVIATIONS 2026-10-22.
 - Studio and projects (pantara1 parity, 2026-10-23): should a cut from a written-up trade be free (no model is asked; today it costs the same credits as a sentence)? Per-row "up front" and "when paid" in a plan? A "Tell me when a step opens" watch for outsiders on a project? DEVIATIONS 2026-10-23.
 
+- Assistant and Plans (pantara1 parity, 2026-10-23): call them "Analyst" and "Premium" as pantara1 does, or keep "Assistant" and "Plans"? Is the Clerk (contracts drafted from calls, on Operator and above) in scope, and does it share the credit pool? Should Plans sell anything beyond capacity (pantara1's Frames)? DEVIATIONS 2026-10-23.
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
