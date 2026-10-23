@@ -6,6 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { optInAction, optOutAction } from "@/app/_actions/race";
 import type { RaceBoard } from "../race-queries";
 import { BOARDS, type BoardMeta, ordinal } from "./boards";
+import { IdentitySquare } from "@/ui/IdentitySquare";
 
 const RACE = BOARDS[0]!.hue; // the Race's own hue is Height's amber
 
@@ -67,11 +68,13 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
         <div className="grid gap-3 md:gap-5 items-end" style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0,1fr))` }}>
           {podium.map((e) => { const n = top.indexOf(e) + 1; const h = Math.max(36, (board.num(e) / lead) * 150); return (
             <Link key={e.id} href={`/record/${e.handle}`} className="grid gap-2 justify-items-center content-end text-center min-w-0 hover:opacity-95">
+              <span className="rounded-[10px] bg-surface p-1"><IdentitySquare handle={e.handle} size={n === 1 ? 38 : 30} /></span>
               <span className="text-[13px] font-semibold break-words">{e.name}</span>
               <span className={n === 1 ? "font-display font-[800] text-[26px] md:text-[36px] leading-none" : "font-display font-[800] text-[20px] md:text-[28px] leading-none"}>{board.value(e)}</span>
               <span className="w-full rounded-t-[20px] grid justify-items-center pt-3" style={{ height: h, background: n === 1 ? board.hue.solid : "var(--color-brand-deep2)" }}>
                 <span className="font-display font-[800] text-[18px]" style={{ color: n === 1 ? "var(--color-ink)" : "var(--color-oink-2)" }}>{ordinal(n)}</span>
               </span>
+              <span className="text-[11.5px]" style={{ color: "var(--color-oink-3)" }}>{r.accepters[e.id] ?? 0} accepted their work</span>
             </Link>
           ); })}
         </div>

@@ -143,3 +143,19 @@ export async function heldForMe(companyId: string): Promise<number> {
     .select(db().fn.countAll<number>().as("n")).where("m.state", "=", "held").where("m.company_id", "<>", companyId).executeTakeFirst();
   return Number(r?.n ?? 0);
 }
+
+/** The conversations two companies are both in (direct and job rooms, not a society's room), newest first, each with how many lines
+ *  it holds and its latest delivered line, for the page the two share (pantara1 pair "What you have said to each other"). Read for the
+ *  viewer's own company only: what is said in a room never reaches a third party through the shared page. */
+export async function saidBetween(companyId: string, otherId: string, limit = 5) {
+  const rows = await db().selectFrom("conversations as c")
+    .innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "c.id").on("me.company_id", "=", companyId).on("me.left_at", "is", null))
+    .innerJoin("conversation_members as them", (j) => j.onRef("them.conversation_id", "=", "c.id").on("them.company_id", "=", otherId).on("them.left_at", "is", null))
+    .leftJoin("jobs as j", "j.id", "c.job_id")
+    .innerJoinLateral((eb) => eb.selectFrom("messages as m").select(["m.body", "m.created_at", "m.company_id"])
+      .whereRef("m.conversation_id", "=", "c.id").where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(SINCE_JOINED).orderBy("m.created_at", "desc").limit(1).as("l"), (j) => j.onTrue())
+    .select(["c.id", "c.kind", "c.title", "j.code as job_code", "l.body", "l.created_at", "l.company_id as said_by",
+      (eb) => eb.selectFrom("messages as m").select(sql<number>`count(*)`.as("n")).whereRef("m.conversation_id", "=", "c.id").where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(SINCE_JOINED).as("lines")])
+    .where("c.kind", "in", ["direct", "job"]).orderBy("l.created_at", "desc").limit(limit).execute();
+  return rows.map((r) => ({ ...r, lines: Number(r.lines ?? 0), mine: r.said_by === companyId }));
+}

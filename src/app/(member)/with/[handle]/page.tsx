@@ -17,6 +17,10 @@ import { EmptyState } from "@/ui/EmptyState";
 import { openToAction } from "@/app/_actions/pairs";
 import { possessive } from "@/ui/words";
 import { readParams } from "@/core/params";
+import { saidBetween } from "@/modules/messages/queries";
+import { mutualsWith, edgesFor } from "@/modules/network/queries";
+import { SaidToEachOther, InCommon } from "@/modules/pairs/ui/Between";
+import { Alone } from "@/modules/pairs/ui/Alone";
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }): Promise<Metadata> {
   const { handle } = await params; const sp = await readParams(searchParams);
@@ -37,6 +41,8 @@ export default async function With({ params, searchParams }: { params: Promise<{
   const meId = sp.of ? (await import("@/modules/companies/queries")).companyByHandle(sp.of.toLowerCase()).then((c) => c?.company.id ?? null) : actor!.companyId;
   const myId = await meId;
   if (!myId) { if (!actor) redirect(back); return <NeedsCompany actor={actor} place="The shared page" />; }
+  // a pair needs two: your own handle lists every company you do have a page with, rather than a dead end (pantara1 pair)
+  if (!sp.of && actor?.companyId && handle.toLowerCase() === actor.companyHandle) return <Alone lines={await edgesFor(actor.companyId, {}, actor)} />;
   const p = await pair(myId, handle.toLowerCase(), actor);
   if (!p) { if (!actor) redirect(back); notFound(); }
   const tz = actor?.settings ?? DEFAULT_FMT;
@@ -46,6 +52,8 @@ export default async function With({ params, searchParams }: { params: Promise<{
   const sums = (t: Record<string, bigint>) => Object.entries(t).map(([c, v]) => fmt(v, c)).join(" · ") || "—";
   const warn = concentrationWords(p.concentration, p.me.name, p.other.name, you); // said of the side it is true for (26 C-19)
   const canAct = actor ? allowed(actor, "company.act", null) : { ok: false as const, why: "" }; // a viewer reads: forms give way to the reason
+  // what the two have said and who both have worked with is the two sides' own business: read for the viewer's company only
+  const [said, common] = you ? await Promise.all([saidBetween(p.me.id, p.other.id), mutualsWith(p.me.id, p.other.id)]) : [[], { named: [], unlisted: 0 }];
   const who = p.access === "parties" ? (you ? "the two of you" : "the two companies") : p.access === "members" ? "any member" : "anyone";
   return (
     <div className="grid gap-6 pt-2 min-w-0">
@@ -97,13 +105,26 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-5 py-3.5 flex items-center justify-between gap-3 flex-wrap" style={{ boxShadow: `inset 4px 0 0 ${j.hue_deep}` }}>
               <div className="grid gap-1 min-w-0">
                 <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${j.code}`}>{j.title}</Link>
-                <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
+                <span className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{j.code}</span><Pill hue={{ room: j.hue_room, deep: j.hue_deep }}>{j.field_name}</Pill><StateMark state={j.state} size="sm" /><Ticks job={j} me={p.me} other={p.other} /><span>{j.posterIsMe ? `${p.me.name} posted` : `${p.other.name} posted`}{j.accepted_at && <> · accepted {fmtDate(j.accepted_at, tz)}</>}{j.confirmed_at && <> · confirmed {fmtDate(j.confirmed_at, tz)}</>}</span></span>
               </div>
               <span className="font-display font-[800] text-[17px] tracking-[-0.02em] whitespace-nowrap"><Amount minor={j.price} currency={j.currency} /></span>
             </li>
           ))}</ul>
         </section>
       )}
+      <SaidToEachOther rows={said} other={p.other.name} when={(d) => fmtDate(d, tz)} />
+      <InCommon named={common.named} unlisted={common.unlisted} other={p.other.name} />
     </div>
+  );
+}
+
+/** The two ticks, separately (pantara1 pair): a filled square for each side that confirmed the job. */
+function Ticks({ job, me, other }: { job: { confirmed_by: string[] | null; state: string }; me: { id: string; name: string }; other: { id: string; name: string } }) {
+  if (!["delivered", "confirmed", "paid", "disputed"].includes(job.state)) return null;
+  const by = job.confirmed_by ?? [];
+  return (
+    <span className="inline-flex gap-1 items-center" aria-label={[me, other].map((c) => `${c.name} ${by.includes(c.id) ? "ticked" : "has not ticked"}`).join(", ")}>
+      {[me, other].map((c) => <span key={c.id} title={`${c.name} ${by.includes(c.id) ? "ticked it" : "has not ticked"}`} className="size-[9px] rounded-[2px]" style={by.includes(c.id) ? { background: "var(--color-verified)" } : { outline: "1.5px solid var(--color-line)", outlineOffset: -1 }} />)}
+    </span>
   );
 }

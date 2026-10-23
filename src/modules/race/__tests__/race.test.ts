@@ -65,3 +65,14 @@ describe("the race", () => {
     expect(h.find((r) => r.name === `${tag} DemoHolder`)).toMatchObject({ height: 1, demo: true });
   });
 });
+
+describe("the field's bands (pantara1 race)", () => {
+  it("cuts the rows after the podium at the widest real gaps, labels each band by its own values, and says one value once", async () => {
+    const { bands } = await import("../race-queries");
+    const rows = [143, 86, 72, 55, 43, 42, 38, 33, 32, 32, 30].map((v) => ({ v }));
+    const b = bands(rows, (r) => r.v, (r) => String(r.v));
+    expect(b.map((x) => [x.from, x.label, x.one])).toEqual([[3, "55", true], [4, "43 — 42", false], [6, "38", true], [7, "33 — 30", false]]);
+    expect(bands([{ v: 9 }, { v: 9 }, { v: 9 }, { v: 9 }, { v: 9 }], (r) => r.v, (r) => String(r.v))).toEqual([{ from: 3, label: "9", one: true }]); // no gap, no cut
+    expect(bands(rows.slice(0, 3), (r) => r.v, (r) => String(r.v))).toEqual([]);
+  });
+});

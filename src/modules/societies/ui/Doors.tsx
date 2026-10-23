@@ -45,9 +45,10 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
           <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and only those show you their open jobs.</p>
           <div className="flex justify-center gap-3 flex-wrap">
             {d.rooms.slice(0, 12).map((r) => (
-              <Link key={r.id} href={`/societies/${r.slug}`} className="grid gap-1.5 justify-items-center w-[84px] hover:underline">
-                <span className="w-[64px] h-[64px] rounded-[14px] grid place-items-center font-display font-[800] text-[20px]" style={r.member ? { background: r.hue.room, color: r.hue.deep, boxShadow: `inset 0 0 0 3px ${r.hue.solid}` } : { background: "var(--color-surface)", color: r.hue.deep, boxShadow: `inset 0 0 0 2px ${r.hue.solid}` }}>
-                  {r.member ? r.openWork : <span aria-hidden className="text-[16px]">⌂</span>}
+              <Link key={r.id} href={`/societies/${r.slug}`} aria-label={r.member ? `${r.name}: you are inside, ${r.openWork} open jobs` : `${r.name}: you are not inside; ${doorWord(r.door_kind)}`} className="grid gap-1.5 justify-items-center w-[84px] hover:underline">
+                <span className="w-[64px] h-[64px] rounded-[14px] grid place-items-center font-display font-[800] text-[20px]" style={r.member ? { background: r.hue.solid, color: "var(--color-ink)" } : { background: "var(--color-surface)", color: r.hue.deep, boxShadow: `inset 0 0 0 2px ${r.hue.solid}` }}>
+                  {/* inside: the door stands open in the room's colour with its open work; outside: shut, a keyhole and how you get in */}
+                  {r.member ? r.openWork : <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden><circle cx="7" cy="6" r="4" fill="currentColor" opacity=".55" /><path d="M5 9h4l1 8H4Z" fill="currentColor" opacity=".55" /></svg>}
                 </span>
                 <span className="text-[11px] font-semibold leading-tight line-clamp-2">{r.name}</span>
                 <span className="text-[10.5px] leading-tight">{r.member ? "open jobs inside" : doorWord(r.door_kind)}</span>

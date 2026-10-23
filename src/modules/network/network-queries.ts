@@ -4,12 +4,15 @@
 import { sql } from "kysely";
 import type { Actor } from "@/core/session";
 import { db } from "@/core/db/client";
+import { realSql } from "@/core/settled";
 import { edgesFor, type EdgeFilters } from "./queries";
 
-/** First-degree edges, as edgesFor draws them, with a vouch line kept only when the vouch itself matches the field and the dates. */
+/** First-degree edges, as edgesFor draws them, with a vouch line kept only when the vouch itself matches the field and the dates, and never under a size bar. */
 export async function networkEdges(companyId: string, f: EdgeFilters = {}, viewer: Actor | null = null) {
   const edges = await edgesFor(companyId, f, viewer);
-  // a vouch has a field and a date (when it was confirmed) but no size, so a minimum job size does not drop it (the filter is on jobs)
+  // a vouch has a field and a date (when it was confirmed) but no size: under a smallest-job bar it cannot clear it, so the map drops it
+  // with the jobs below the bar rather than drawing it whatever the filter says (QA row 32)
+  if (f.minPrice !== undefined) return edges.filter((e) => e.kind === "solid");
   let q = db().selectFrom("vouches as v")
     .select([sql<string>`case when v.from_company_id = ${companyId} then v.to_company_id else v.from_company_id end`.as("other"), "v.field_id", "v.confirmed_at"])
     .where("v.state", "=", "confirmed").where((eb) => eb.or([eb("v.from_company_id", "=", companyId), eb("v.to_company_id", "=", companyId)]));
@@ -47,10 +50,11 @@ export async function platformLines() {
   const r = await sql<{ lines: number; alone: number }>`
     with p as (
       select distinct least(company_id, holder_company_id) as a, greatest(company_id, holder_company_id) as b
-      from jobs where state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null and demo = false
+      from jobs where state in ('accepted', 'delivered', 'confirmed', 'paid') and holder_company_id is not null and ${realSql()}
     )
     select (select count(*) from p)::int as lines,
-      (select count(*) from companies c where c.state = 'active' and not exists (select 1 from p where p.a = c.id or p.b = c.id))::int as alone`.execute(db());
+      -- a whole-platform figure counts real rows only (core/settled), on both sides: a demo company was counted as having no line
+      (select count(*) from companies c where c.state = 'active' and not c.demo and not exists (select 1 from p where p.a = c.id or p.b = c.id))::int as alone`.execute(db());
   const row = r.rows[0];
   return { lines: Number(row?.lines ?? 0), alone: Number(row?.alone ?? 0) };
 }
