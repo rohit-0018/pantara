@@ -23,7 +23,7 @@ export async function MeStep({ personId }: { personId: string }) {
           <Select name="contractLaw" defaultValue={p.contract_law ?? ""}><option value="">Suggest from my country</option>{Object.entries(CONTRACT_LAWS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</Select>
         </Field>
         <Field label="Currency for every figure"><Select name="currency" defaultValue={p.currency}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
-        <Field label="Timezone"><Select name="timezone" defaultValue={p.timezone}>{zones.map((z) => <option key={z} value={z}>{z}</option>)}</Select></Field>
+        <Field label="Timezone"><Select name="timezone" defaultValue={p.timezone}>{zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</Select></Field>
       </div>
       <Field label="One line about your work" hint="Optional."><Input name="headline" maxLength={160} defaultValue={p.headline ?? ""} placeholder="e.g. Front ends for DeFi teams" /></Field>
       <fieldset className="grid gap-3">

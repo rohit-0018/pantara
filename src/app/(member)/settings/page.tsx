@@ -86,6 +86,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
   const notice = noticeSummary(notices);
   const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
+  const picked = [...new Set([...fields.worked, ...fields.wanted])]; // worked in or wanted for: either is a field the company picked
 
   const tabs: SettingsTab[] = [
     { id: "overview", label: "Overview", sections: ["overview", "preferences"], group: "You", icon: "all" },
@@ -106,11 +107,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       ...(me.totp_enabled_at ? { note: "Second factor on" } : { note: "Second factor is off", flag: true }) },
     { tab: "verification", title: "Verification", hue: TILE_HUE.verification!, facts: [...(company && !solo ? [{ what: company.name, value: checks.entity ? "Checked" : "Not checked" }] : []), { what: "You", value: checks.person ? "Checked" : "Not started" }],
       ...(checks.person ? {} : { note: "Needed to take work", flag: true }) },
-    { tab: "display", title: "Preferences", hue: TILE_HUE.display!, facts: [{ what: "Timezone", value: me.timezone }, { what: "Currency", value: me.currency }, { what: "Dates", value: fmtDate(new Date(), actor.settings) }] },
+    { tab: "display", title: "Preferences", hue: TILE_HUE.display!, facts: [{ what: "Timezone", value: me.timezone.replace(/_/g, " ") }, { what: "Currency", value: me.currency }, { what: "Dates", value: fmtDate(new Date(), actor.settings) }] },
     { tab: "notifications", title: "Notifications", hue: TILE_HUE.notifications!, facts: [{ what: "In Pantara", value: notice.product }, { what: "Email", value: notice.email }], ...(notice.same ? { note: "Same for every kind" } : {}) },
     { tab: "privacy", title: "Privacy and data", hue: TILE_HUE.privacy!, facts: [{ what: "Who may write", value: RULE[me.contact_rule] ?? me.contact_rule }, { what: "Analytics", value: me.consents.analytics ? "On" : "Off" }, { what: "Product news", value: me.consents.product_mail ? "On" : "Off" }],
       ...(held > 0 ? { note: `${held} message${held === 1 ? "" : "s"} held` } : {}) },
-    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Address", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: fields.wanted.length ? fields.wanted.slice(0, 2).map(fieldName).join(", ") + (fields.wanted.length > 2 ? ` +${fields.wanted.length - 2}` : "") : "None picked" }],
+    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Address", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: picked.length ? picked.slice(0, 2).map(fieldName).join(", ") + (picked.length > 2 ? ` +${picked.length - 2}` : "") : "None picked" }],
       note: company.in_directory ? "Listed in the directory" : "Not in the directory" }] : []),
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
@@ -137,7 +138,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <OverviewRoom tiles={tiles}>
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
-            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants} />
+            map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(fieldName) }} />
         </OverviewRoom>
       </SettingsPanel>
 
@@ -189,7 +190,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown to you. A change saves the moment you make it and every screen uses it from then.">
         <Rows>
           <Row title="Timezone" sub="Every date and time you read, and where a typed day starts and ends.">
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px]">{TZ.map((z) => <option key={z}>{z}</option>)}</Select></InstantForm>
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px]">{TZ.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</Select></InstantForm>
           </Row>
           <Row title="Currency" sub="What you post and plan in, and what a figure in another currency is also said in, about, at the day's ECB rate (£8,500 ≈ $11.3k). Money held and paid stays in its job's own currency.">
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
@@ -320,7 +321,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
                 <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
                 <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
-                <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                <Field label="Size"><Select name="size" defaultValue={company.size ?? ""}><option value="">—</option>{([["1", "Just me"], ["2-10", "2–10"], ["11-50", "11–50"], ["51-200", "51–200"], ["201+", "200+"]] as const).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
                 {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
                 {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
                 {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}

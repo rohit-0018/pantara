@@ -52,7 +52,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             <div className="h-2 rounded-full bg-brand-deep2 overflow-hidden" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={asks.length} aria-valuenow={filled}>
               <span className="block h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${(filled / asks.length) * 100}%` }} />
             </div>
-            <p className="text-[13px] text-oink-2">{filled} of {asks.length} answered. Leave now and you come back to the first question still unanswered.</p>
+            <p className="text-[13px] text-oink-2">{filled === asks.length ? "Every question answered. Change any of them in Settings." : `${filled} of ${asks.length} answered. Leave now and you come back to the first question still unanswered.`}</p>
           </div>
           <ol className="flex gap-2 flex-wrap" aria-label="Steps">
             {steps.map((s, i) => (

@@ -51,7 +51,7 @@ export async function DoneStep({ had, actor, checkDetails }: { had: Had; actor: 
       {fund && (
         <section className="grid gap-3 rounded-[22px] border border-line p-5">
           <p className="text-[22px] font-bold tracking-[-0.01em]">
-            We have {fund.n} funding {fund.n === 1 ? "opportunity" : "opportunities"} in {had?.fund_industries.length || "every"} {had?.fund_industries.length === 1 ? "sector" : "sectors"} at {had?.fund_stages.length || "every"} {had?.fund_stages.length === 1 ? "stage" : "stages"}.
+            {had?.fund_industries.length || had?.fund_stages.length ? <>We have {fund.n} funding {fund.n === 1 ? "opportunity" : "opportunities"} in {had?.fund_industries.length || "every"} {had?.fund_industries.length && had.fund_industries.length > 1 ? "sectors" : "sector"} at {had?.fund_stages.length || "every"} {had?.fund_stages.length && had.fund_stages.length > 1 ? "stages" : "stage"}.</> : <>We have {fund.n} funding {fund.n === 1 ? "opportunity" : "opportunities"} open now.</>}
           </p>
           <p className="text-[13.5px] text-ink-2">You can look at every one now. Taking one up needs the investor check first.</p>
           <Link href={fund.href} className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-ink font-semibold">{fund.n ? "Take me to them" : "See the Market"}</Link>

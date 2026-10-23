@@ -6,7 +6,7 @@ export function EmptyState({ what, next, title, wide }: { title: string; what: s
   return (
     <div data-empty="true" className={wide ? "rounded-[20px] bg-sunk px-6 py-10 text-center" : "rounded-[20px] bg-sunk px-6 py-10 text-center max-w-[52ch] mx-auto"}>
       <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] mb-2">{title}</h2>
-      <Lead className="mx-auto max-w-[52ch]">{what}</Lead>
+      <div className="flex justify-center"><Lead className="max-w-[52ch] text-center">{what}</Lead></div>
       {next && <div className="mt-5"><ButtonLink href={next.href} scroll={next.scroll}>{next.label}</ButtonLink></div>}
     </div>
   );

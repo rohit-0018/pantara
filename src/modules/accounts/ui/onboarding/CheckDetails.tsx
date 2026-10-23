@@ -9,7 +9,7 @@ export async function CheckDetails({ personId }: { personId: string }) {
     ["Country", p.country ?? "Not said", "/start?step=me"],
     ["Law for contracts", p.contract_law ? CONTRACT_LAWS[p.contract_law as ContractLaw] ?? p.contract_law : "Not said", "/start?step=me"],
     ["Currency", p.currency, "/settings#display"],
-    ["Timezone", p.timezone, "/settings#display"],
+    ["Timezone", p.timezone.replace(/_/g, " "), "/settings#display"],
   ] as const;
   return (
     <section aria-labelledby="check-details" className="rounded-[14px] bg-sunk px-4 py-3 grid gap-2">
