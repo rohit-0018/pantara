@@ -4,6 +4,7 @@
 import { db } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
+import { stepsOf } from "./steps";
 
 const DONE = new Set(["confirmed", "paid"]);
 export type ChainLink = "done" | "running" | "open" | "blocked";
@@ -63,15 +64,18 @@ export async function projectBoard(companyId: string, viewer: Viewer) {
   };
 }
 
-/** One project's page: the base read, with each job's field mark and its link in the chain. */
+/** One project's page: the base read, with each job's field mark, its link in the chain, its step and what it frees (legacy block page). */
 export async function projectView(code: string, viewer: Viewer) {
   const p = await projectByCode(code, viewer);
   if (!p) return null;
   const ids = p.jobs.map((j) => j.id);
-  const marks = ids.length ? await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "f.id as field_id", "f.hue_solid"]).where("j.id", "in", ids).execute() : [];
+  const marks = ids.length ? await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "f.id as field_id", "f.hue_solid", "j.payment_terms"]).where("j.id", "in", ids).execute() : [];
   const markOf = new Map(marks.map((m) => [m.id, m]));
-  const jobs = p.jobs.map((j) => ({ ...j, field_id: markOf.get(j.id)?.field_id ?? "", hue_solid: markOf.get(j.id)?.hue_solid ?? j.hue_deep, link: j.derived as ChainLink, mine: !!viewer?.companyId && j.holder_company_id === viewer.companyId }));
+  const pct = (t: unknown) => { const v = Number((t as { upfrontPct?: unknown } | null)?.upfrontPct ?? 0); return Number.isFinite(v) && v > 0 ? Math.min(100, Math.round(v)) : 0; };
+  const base = p.jobs.map((j) => ({ ...j, field_id: markOf.get(j.id)?.field_id ?? "", hue_solid: markOf.get(j.id)?.hue_solid ?? j.hue_deep, link: j.derived as ChainLink, mine: !!viewer?.companyId && j.holder_company_id === viewer.companyId, upfrontPct: pct(markOf.get(j.id)?.payment_terms) }));
+  const order = stepsOf(base, p.deps);
+  const jobs = order.rows;
   const count = (l: ChainLink) => jobs.filter((j) => j.link === l).length;
-  return { ...p, jobs, chain: { done: count("done"), running: count("running"), open: count("open"), blocked: count("blocked") } };
+  return { ...p, jobs, steps: order.steps, deep: order.deep, figures: order.figures, upfront: order.upfront, chain: { done: count("done"), running: count("running"), open: count("open"), blocked: count("blocked") } };
 }
 export type ProjectView = NonNullable<Awaited<ReturnType<typeof projectView>>>;

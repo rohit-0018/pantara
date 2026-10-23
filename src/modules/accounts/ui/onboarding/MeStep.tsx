@@ -3,6 +3,7 @@ import { detailsOf } from "@/modules/accounts/queries";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input, Select } from "@/ui/prim";
 import { CURRENCIES } from "@/core/money";
+import { countryNames } from "@/core/countries"; // picked, not typed, so the law it suggests is never a guess (2026-10-23)
 import { CONTRACT_LAWS } from "@/modules/accounts/schema";
 import { onboardMeAction } from "@/app/_actions/onboarding-who";
 
@@ -12,7 +13,11 @@ export async function MeStep({ personId }: { personId: string }) {
   return (
     <ActForm action={onboardMeAction} submit="Next" tone="dark" className="grid gap-4">
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Country"><Input name="country" maxLength={80} defaultValue={p.country ?? ""} autoComplete="country-name" placeholder="e.g. United Kingdom" /></Field>
+        <Field label="Country"><Select name="country" defaultValue={p.country ?? ""} autoComplete="country-name">
+          <option value="">Choose your country</option>
+          {p.country && !countryNames().includes(p.country) && <option value={p.country}>{p.country}</option>}
+          {countryNames().map((c) => <option key={c}>{c}</option>)}
+        </Select></Field>
         <Field label="City" hint="If you like."><Input name="city" maxLength={120} autoComplete="address-level2" placeholder="e.g. London" /></Field>
         <Field label="Law for your contracts" hint="Suggested from your country if you leave it.">
           <Select name="contractLaw" defaultValue={p.contract_law ?? ""}><option value="">Suggest from my country</option>{Object.entries(CONTRACT_LAWS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</Select>

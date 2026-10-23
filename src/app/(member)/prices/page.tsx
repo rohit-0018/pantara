@@ -14,6 +14,7 @@ import { Spread } from "@/modules/prices/ui/Spread";
 import { Figures } from "@/modules/prices/ui/Figures";
 import { PRoom, H, Label, Area, Money, Chip } from "@/ui/proto";
 import { Conditions } from "@/modules/prices/ui/Conditions";
+import { Limits, Jumps } from "@/modules/prices/ui/Limits";
 import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
@@ -65,6 +66,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
         exportHref={`/prices/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][])}`}
         act={actor?.companyId ? (best && best.p50 !== null ? { label: "Price a job from this", href: `/jobs/new?price=${toDecimalString(best.p50)}&field=${best.fieldId}&currency=${best.currency}` /* 27 S-12 */ } : { label: fieldName ? `Post a job in ${fieldName}` : "Post a job", href: sp.field ? `/jobs/new?field=${sp.field}` : "/jobs/new" }) : undefined /* no figure, nothing to carry: the button says so */}
       />
+      <Jumps figures={rows.length > 0} alerts={!!actor?.companyId} />
       <Conditions sp={sp} fields={fields} withData={withData} views={views} member={!!actor?.companyId} gate={gate} currency={currency /* the currency the figures are read in, said as chosen */} />
       {answered.some((a) => a.rows.some((r) => !r.thin)) && (
         <div className="grid gap-1.5 text-[13px]">{answered.filter((a) => a.rows.some((r) => !r.thin)).map(({ v, rows: vr }) => (
@@ -78,7 +80,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       {rows.length === 0 ? <EmptyState title="Nothing settled in this view yet" what="Figures appear when real work is confirmed by both sides. Nothing here is estimated." next={{ label: "Open the market", href: "/market" }} /> : (
         <>
           <Spread rows={figured} prices={prices} hrefFor={qs} />
-          {best && (
+          {rows.length > 0 && (
             <section id="figures" className="grid gap-4 scroll-mt-20">
               <H>What a field pays</H>
               <Figures rows={figured} hrefFor={qs} member={!!actor?.companyId} active={sp.field} />
@@ -123,6 +125,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       )}
 
       <Board b={board} hrefFor={qs} />
+      <Limits />
 
       {actor?.companyId && (
         <section id="alerts" className="grid gap-3 scroll-mt-20">

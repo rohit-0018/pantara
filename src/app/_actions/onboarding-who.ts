@@ -16,8 +16,8 @@ const opt = (d: FormData, k: string) => str(d, k) || undefined;
 const onward = (out: Outcome): Outcome => (out.ok ? { ...out, href: NEXT } : out);
 
 /** A suggested law from the country typed, when none was picked. */
-const LAW_OF: [RegExp, ContractLaw][] = [[/^(uk|gb|united kingdom|england|wales|scotland|britain)/i, "england-wales"], [/^(us|usa|united states|america)/i, "delaware"], [/^singapore/i, "singapore"], [/^(switzerland|ch|schweiz|suisse)/i, "switzerland"]];
-const lawFor = (country: string): ContractLaw => LAW_OF.find(([re]) => re.test(country))?.[1] ?? "england-wales";
+const LAW_OF: [RegExp, ContractLaw][] = [[/^(uk|gb|united kingdom|england|wales|scotland|great britain|britain)$/i, "england-wales"], [/^(us|usa|united states|united states of america|america)$/i, "delaware"], [/^singapore$/i, "singapore"], [/^(switzerland|ch|schweiz|suisse|svizzera)$/i, "switzerland"]];
+const lawFor = (country: string): ContractLaw | undefined => LAW_OF.find(([re]) => re.test(country.trim()))?.[1]; // a country we cannot place gets no law, never a guessed one
 
 export async function onboardWhoAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const who = str(d, "who");
@@ -62,8 +62,8 @@ export async function onboardCompanyAction(_: Outcome | null, d: FormData): Prom
 export async function onboardFindAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const asked = await requestToJoin({ companyId: opt(d, "companyId"), typedName: opt(d, "typedName"), typedWebsite: opt(d, "typedWebsite") });
   if (!asked.ok) return asked;
-  const own = await createCompany({ kind: "individual" }); // "they stay as individual until owner accepts" (Kirill 2026-10-21, stage 3)
-  return onward(own.ok || own.code === "already-member" ? asked : own);
+  await createCompany({ kind: "individual" }); // "they stay as individual until owner accepts" (Kirill 2026-10-21, stage 3); a refusal here never undoes the request
+  return onward(asked);
 }
 
 export async function decideJoinRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

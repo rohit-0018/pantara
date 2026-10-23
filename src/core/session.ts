@@ -85,12 +85,12 @@ export async function openSession(t: Tx, personId: string, companyId: string | n
 }
 
 export async function revokeSession(t: Tx, sessionId: string, reason: string) {
-  await t.updateTable("sessions").set({ revoked_at: new Date(), revoked_reason: reason })
+  await t.updateTable("sessions").set({ revoked_at: new Date(), revoked_reason: reason, place_lat: null, place_lon: null, place_accuracy_m: null, place_at: null })
     .where("id", "=", sessionId).where("revoked_at", "is", null).execute();
 }
 
 export async function revokeAllSessions(t: Tx, personId: string, reason: string, except?: string) {
-  let q = t.updateTable("sessions").set({ revoked_at: new Date(), revoked_reason: reason })
+  let q = t.updateTable("sessions").set({ revoked_at: new Date(), revoked_reason: reason, place_lat: null, place_lon: null, place_accuracy_m: null, place_at: null })
     .where("person_id", "=", personId).where("revoked_at", "is", null);
   if (except) q = q.where("id", "<>", except);
   await q.execute();

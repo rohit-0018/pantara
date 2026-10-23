@@ -21,10 +21,15 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
     await form.getByLabel(label).selectOption(v);
     await expect(form.locator("[aria-live]")).toContainText("Saved");
   }
+  await expect(disp.getByLabel("Date format").locator("option", { hasText: "dd MMM" })).toHaveCount(0);
+  const country = disp.locator("form", { has: page.getByLabel("Country") });
+  await country.getByLabel("Country").selectOption("Singapore"); // picked from a list and saved as it changes, like the rest
+  await expect(country.locator("[aria-live]")).toContainText("Saved");
   const acc = page.locator("section#account");
   await page.goto("/settings#preferences");
   const prefs = page.locator("details#preferences");
-  for (const v of ["America/New_York", "USD", "yyyy-MM-dd"]) await expect(prefs.getByText(v, { exact: true })).toBeVisible();
+  for (const v of ["America/New_York", "USD"]) await expect(prefs.getByText(v, { exact: true })).toBeVisible();
+  await expect(prefs.getByText(/^\d{4}-\d{2}-\d{2}$/)).toBeVisible(); // the format read as a date, never as its pattern
   await page.goto("/jobs/new");
   await expect(page.locator('select[name="currency"]')).toHaveValue("USD"); // a new job is in the member's currency
   await page.goto("/settings#security");
@@ -124,6 +129,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   // the email: a code to the new address, then it signs in
   const email2 = `new-${m.email}`;
   await page.goto("/settings#account");
+  await acc.getByText("Change your address").click(); // the email row opens in place
   await acc.getByLabel("New email").fill(email2);
   await acc.getByLabel("Your password").fill(pw2);
   await acc.getByRole("button", { name: "Change email" }).click();

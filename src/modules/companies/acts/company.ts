@@ -62,7 +62,7 @@ export const changeHandle = defineAct({
     may(actor, "company.edit", null);
     const current = await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
     if (current.handle === input.handle) return did("That is already your address.");
-    const bad = await handleVerdict(tx, input.handle, actor.companyId); // taken, reserved, or a look-alike of another company's (25 I-11)
+    const bad = await handleVerdict(tx, input.handle, actor.companyId, actor.personId); // taken, reserved, or a look-alike of another company's (25 I-11)
     if (bad) throw new Refused(bad, "handle-taken");
     const history = await tx.selectFrom("handle_history").select("company_id").where("old_handle", "=", input.handle).executeTakeFirst();
     if (history) await tx.deleteFrom("handle_history").where("old_handle", "=", input.handle).execute();

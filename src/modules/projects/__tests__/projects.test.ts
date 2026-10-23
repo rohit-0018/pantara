@@ -126,7 +126,10 @@ describe("projects", () => {
     expect(refused).toMatchObject({ ok: false, code: "blocked-step" });
     if (!refused.ok) expect(refused.says).toContain(`waits on ${a.code} "A entity"`);
     const { cardFacts } = await import("@/modules/jobs/market-queries");
-    expect((await cardFacts([a.jobId, b.jobId], taker.actor)).waiting).toEqual(new Set([b.jobId])); // the market card offers no Accept
+    const facts = await cardFacts([a.jobId, b.jobId], taker.actor);
+    expect([...facts.waits.keys()]).toEqual([b.jobId]); // the market card says what it waits on, and how deep
+    expect(facts.waits.get(b.jobId)).toEqual({ codes: [a.code], unseen: 0, depth: 1 });
+    expect(facts.steps.get(b.jobId)).toMatchObject({ step: 2, of: 2 });
     // made to wait after it was taken: the holder is told the same, in the holder's words
     await removeDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     const took = await accept({ jobId: b.jobId }, { actor: taker.actor });

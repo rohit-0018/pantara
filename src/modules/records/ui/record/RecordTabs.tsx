@@ -1,17 +1,20 @@
 "use client";
-// A record as a short first screen and a row of tabs (client call 2026-10-19, items 6–7: "very overwhelming … they can scroll for ages"):
-// Overview first, then Work, Trust Score, People and Documents, each holding what the long page used to stack. Every panel is rendered by
-// the server and only hidden, so a link, search or screen reader still finds all of it. The tab follows the address's #section, so the
-// links that already name one (#score, #wall, #people) open the tab that holds it.
+// A record as a row of tabs over one long overview (client call 2026-10-19, items 6–7; the prototype's record is one page): the overview
+// holds the work, what was written about it and what is attached, and a tab that names a part of it is a jump link into it; the score's
+// workings and the people keep panels of their own. Every panel is rendered by the server and only hidden, so a link, search or screen
+// reader still finds all of it. The tab follows the address's #section, so the links that already name one (#score, #wall, #people) work.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
-export type RecordTab = { id: string; label: string; count?: number; sections?: string[] };
+/** `into`: the tab is a jump link to the section `id` inside that panel, never a panel itself. */
+export type RecordTab = { id: string; label: string; count?: number; sections?: string[]; into?: string };
 const Active = createContext<string>("");
 
 const tabFor = (tabs: RecordTab[], hash: string) => {
   const h = decodeURIComponent(hash.replace(/^#/, ""));
-  return tabs.find((t) => t.id === h || t.sections?.includes(h))?.id ?? null;
+  const t = tabs.find((x) => x.id === h || x.sections?.includes(h));
+  return t ? t.into ?? t.id : null;
 };
+const scrollTo = (id: string) => window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 0);
 
 export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: React.ReactNode }) {
   const [active, setActive] = useState(tabs[0]!.id);
@@ -23,14 +26,16 @@ export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: Re
       if (!t) return;
       setActive(t);
       const h = decodeURIComponent(window.location.hash.slice(1));
-      if (h && h !== t) window.setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 0); // a section inside the tab
+      if (h && h !== t) scrollTo(h); // a section inside the tab
     };
     const first = window.setTimeout(sync, 0); // the address a person arrived with; a timer, so the first paint is the server's
     window.addEventListener("hashchange", sync);
     return () => { window.clearTimeout(first); window.removeEventListener("hashchange", sync); };
   }, []);
-  const go = (e: React.MouseEvent, id: string) => {
+  const go = (e: React.MouseEvent, t: RecordTab) => {
     e.preventDefault();
+    if (t.into) { setActive(t.into); window.history.replaceState(null, "", `#${t.id}`); scrollTo(t.id); return; }
+    const id = t.id;
     setActive(id);
     window.history.replaceState(null, "", id === tabs[0]!.id ? window.location.pathname + window.location.search : `#${id}`);
     document.getElementById("record-tabs")?.scrollIntoView({ block: "nearest" });
@@ -40,10 +45,10 @@ export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: Re
       <nav id="record-tabs" aria-label="Record sections" className="sticky top-0 z-10 -mx-1 px-1 py-2 bg-paper/95 backdrop-blur scroll-mt-2 min-w-0">
         <ul className="flex gap-1.5 overflow-x-auto pb-0.5">
           {tabs.map((t) => {
-            const on = t.id === active;
+            const on = !t.into && t.id === active;
             return (
               <li key={t.id} className="shrink-0">
-                <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
+                <a href={`#${t.id}`} onClick={(e) => go(e, t)} aria-current={on ? "page" : undefined}
                   className={`flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
                   {t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
                 </a>

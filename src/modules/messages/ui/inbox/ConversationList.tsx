@@ -1,5 +1,6 @@
 // The left pane, read like a messenger (prototype InboxView): kind tabs with their unread counts, the search, and one row per
 // conversation with its mark, name, age and latest line; an unread one is bold with its count, the open one is filled with ink.
+// The tabs keep to one line (People · Job rooms · Societies · Archived · Requests); no tab is "All", the active one clicked again is.
 import Link from "next/link";
 import Form from "next/form";
 import { cx, Chip, StateMark } from "@/ui/proto";
@@ -10,28 +11,38 @@ import { since } from "./since";
 export type Row = Awaited<ReturnType<typeof conversationsFor>>[number];
 type Hit = Awaited<ReturnType<typeof searchMessages>>[number];
 
-const KINDS = [["", "All"], ["direct", "People"], ["job", "Job rooms"], ["society", "Societies"]] as const;
+const KINDS = [["direct", "People"], ["job", "Job rooms"], ["society", "Societies"]] as const;
 
 export function titleOf(c: { kind: string; title: string | null; job_code?: string | null; others: { name: string }[] }): string {
   if (c.kind === "job") return c.title?.startsWith(`${c.job_code} · `) ? c.title.slice((c.job_code ?? "").length + 3) : c.title ?? "";
   return c.title ?? c.others.map((o) => o.name).join(", ");
 }
 
-export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me, next, paged }: {
+export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me, next, paged, requests, onRequests = false, write }: {
   all: Row[]; rows: Row[]; kind: string; archived: boolean; q?: string; hits: Hit[]; openId?: string; tz: Fmt; now: number; me: string;
+  /** what waits on this company (the Requests tab's figure), and whether that view is the one open */ requests: number; onRequests?: boolean;
+  /** the New message door: the handle being written to, and whether no company has it */ write?: { with?: string; missing?: boolean };
   /** the last conversation on this page when older ones follow; `paged` when this is not the first page (P3-8) */ next?: string | null; paged?: boolean;
 }) {
   const keep = (k: string) => (k ? `/inbox?kind=${k}${archived ? "&archived=1" : ""}` : archived ? "/inbox?archived=1" : "/inbox");
   const unreadOf = (k: string) => all.filter((c) => c.unread > 0 && (!k || c.kind === k)).length;
   const qs = [kind ? `kind=${kind}` : "", archived ? "archived=1" : ""].filter(Boolean).join("&");
+  const tab = "!px-2.5 !gap-1 !text-[12.5px]"; // five tabs on one line in the 400–440px list column
   return (
-    <div className="grid gap-3 min-w-0">
+    <div className="grid gap-3 min-w-0 content-start">
+      <div className="flex items-center justify-between gap-3 min-h-10">
+        <h2 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{archived ? "Archived" : "Conversations"}</h2>
+        <NewMessage write={write} />
+      </div>
       {/* nothing to filter or search on a new account: the empty state says what goes here (26 V-49) */}
-      {(all.length > 0 || archived || q) && <>
-      {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29) */}
-      <nav className="flex gap-2 items-center flex-wrap" aria-label="Kind">
-        {KINDS.map(([k, label]) => { const u = unreadOf(k); return <Chip key={k} href={keep(k)} active={kind === k}>{label}{u > 0 && <span className="font-medium text-[11.5px]">{u} new</span>}</Chip>; })}
-        <Chip href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} tone="quiet">{archived ? "Back to inbox" : "Archived"}</Chip>
+      {(all.length > 0 || archived || q || requests > 0) && <>
+      {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29); one line, sliding sideways in its
+          own box if a narrow column cannot hold it, never wrapping onto a second (walkthrough 2026-10-23) */}
+      <nav className="flex gap-1 items-center flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none] -mx-0.5 px-0.5 py-0.5" aria-label="Kind">
+        {KINDS.map(([k, label]) => { const u = unreadOf(k); const on = !onRequests && kind === k; return <Chip key={k} className={tab} href={on ? keep("") : keep(k)} active={on}>{label}{u > 0 && <span className="font-medium text-[11px]">{u} new</span>}</Chip>; })}
+        <Chip className={tab} href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} active={archived && !onRequests}>Archived</Chip>
+        {/* the decisions waiting on you open in the right pane, not over the conversation (prototype: requests below the thread) */}
+        <Chip className={tab} href={onRequests ? "/inbox" : "/inbox?view=requests"} active={onRequests} tone={requests > 0 ? "brand" : undefined}>Requests{requests > 0 && <span className="font-medium text-[11.5px]">{requests}</span>}</Chip>
       </nav>
       <Form action="/inbox" scroll={false} className="flex gap-2">
         <input name="q" aria-label="Search your messages" defaultValue={q ?? ""} placeholder="Search your messages" maxLength={120} className="min-w-0 flex-1 h-10 rounded-full bg-surface px-4 text-[13px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand" />
@@ -86,6 +97,22 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
         </nav>
       )}
     </div>
+  );
+}
+
+/** "New message" as a small control in the list's header; the form opens under it (a conversation can also start from a company's record). */
+function NewMessage({ write }: { write?: { with?: string; missing?: boolean } }) {
+  return (
+    <details data-menu className="relative [&>summary::-webkit-details-marker]:hidden" open={!!write?.missing}>
+      <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90"><span aria-hidden className="text-[15px] leading-none">+</span>New message</summary>
+      <div className="absolute right-0 z-20 mt-2 w-[min(360px,calc(100vw-32px))] rounded-[20px] bg-surface border border-line p-4 grid gap-2">
+        <Form action="/inbox" scroll={false} className="grid gap-2">
+          <label className="grid gap-1 text-[12.5px] text-ink-2">To the company with the handle<input name="with" required defaultValue={write?.with ?? ""} placeholder="e.g. northwind" pattern="[a-z0-9\-]{2,40}" className="rounded-[10px] bg-surface border border-[#9b929f] px-3 py-2 text-[14px] text-ink w-full" /></label>
+          <span className="flex items-center gap-3 flex-wrap"><button type="submit" className="rounded-full bg-ink text-paper px-4 py-2 text-[13.5px] font-semibold">Write to them</button><Link href="/directory" className="text-[12.5px] underline text-ink-2">Find a company and its handle</Link></span>
+        </Form>
+        {write?.missing && <p className="text-[13px] text-disputed-deep">No company has the handle {write.with}. Find it on Companies; the handle is on its record, after the @.</p>}
+      </div>
+    </details>
   );
 }
 

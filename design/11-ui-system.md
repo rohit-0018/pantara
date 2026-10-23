@@ -58,7 +58,7 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 
 | Prototype | Product | Note |
 |---|---|---|
-| `/welcome`, `/onboarding`, `/enter`, `/forgot`, `/verify` | `/welcome`, `/join`, `/enter`, `/forgot`, `/reset`, `/verify` | |
+| `/welcome`, `/onboarding`, `/enter`, `/forgot`, `/verify` | `/welcome`, `/join`, `/start`, `/enter`, `/forgot`, `/reset`, `/verify` | `/start` with no step resumes at the first unanswered question |
 | `/` | `/` (home: waiting on you, market now, your standing) | real rows only |
 | `/market`, `/market/[lens]` | `/market` with filters as query params; lenses become saved searches + presets | §Market · 2 |
 | `/brick/[code]` | `/jobs/[code]` | |
@@ -68,7 +68,7 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | `/record/[handle]`, `/record` | same; `+ /record/[handle]/history`, `/record/settings` → `/settings#record` | |
 | `/life*` | — | not in SCOPE (Pantara Life) → DEVIATIONS |
 | `/pair/[handle]` | `/with/[handle]` | |
-| `/wire` | `/wire` | |
+| `/wire` | `/wire` | lenses Following · Trending (likes + replies in 7 days) · Everything · By field; icon acts, zero counts unsaid |
 | `/inbox` | `/inbox`, `/inbox/[conversation]` | |
 | `/network` | `/network` | |
 | `/societies`, `/society/[id]` | `/societies`, `/societies/[slug]` | |
@@ -76,9 +76,9 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | `/money`, `/money/[view]` | `/money`, `/money/[view]`, `/money/invoices/[n]` | |
 | `/premium` | `/premium` | purchasable |
 | `/analyst` | `/assistant` | |
-| `/consensus*` | `/prices` (the part that is in: SPEC §Prices) | Consensus later stage |
+| `/consensus*` | `/prices` (the part that is in: SPEC §Prices) + "What it cannot tell you" (`/consensus/limits`) | Consensus later stage |
 | `/seo`, `/evidence/[market]` | `/seo`, `/seo/[scan]` | |
-| `/trust` | `/settings#safety` (report, appeal) + `/reports` | |
+| `/trust` | `/trust` (your disputes, the reports you filed, the rules the writes enforce, report somebody by handle); appeals stay on `/help` | no block list: blocking is not built |
 | `/clerk`, `/flows`, `/workroom`, `/call/[id]` | — | later stage |
 | `/invites`, `/faults` | `/ops/invites`, `/ops/faults` + `/ops/queue`, `/ops/members`, `/ops/audit`, `/ops/settings`, `/ops/platform` | operator only |
 | — | `/settings`, `/search`, `/directory`, `/notifications`, `/c/[token]`, `/help`, `/promises` | new |

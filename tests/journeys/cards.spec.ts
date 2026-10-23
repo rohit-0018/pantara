@@ -24,10 +24,19 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
   const room = page.locator("#cards");
   await expect(room.getByText("Starts switched off. Add something first.")).toBeVisible();
   await room.getByLabel("In a line", { exact: true }).fill("Weekend sailor");
-  await room.getByLabel("Outside work", { exact: true }).fill("Sailing\nChess");
+  // a list is tags: Enter adds one, a comma too, and a tag still being typed is kept when the card is saved
+  const hobbies = room.getByLabel("Outside work", { exact: true });
+  await hobbies.fill("Sailing"); await hobbies.press("Enter");
+  await hobbies.fill("Chess,");
+  await expect(room.getByRole("button", { name: "Remove Chess" })).toBeVisible();
   await room.getByLabel("Charities I support", { exact: true }).fill("Ocean Trust");
-  await room.getByLabel("Who sees In a line").selectOption("anyone");
-  await room.getByLabel("Who sees Charities I support").selectOption("me");
+  await room.getByRole("group", { name: "Who sees In a line" }).getByLabel("Anyone").check();
+  await room.getByRole("group", { name: "Who sees Charities I support" }).getByLabel("Only me").check();
+  // the preview is the card people meet: a member is not shown what only you see
+  const preview = room.getByRole("complementary", { name: "How people see your card" });
+  await expect(preview.getByText(/A member does not see you on the record at all: your social card is not posted/)).toBeVisible();
+  await preview.getByLabel("You").check();
+  await expect(preview.getByText("Ocean Trust")).toBeVisible();
   await room.getByRole("button", { name: "Save the social card" }).click();
   await expect(room.getByText("Saved. Only you see it until you post it.")).toBeVisible();
 
@@ -38,6 +47,8 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
 
   await room.getByRole("button", { name: "Post my social card" }).click();
   await expect(room.getByText(/Posted\. People can flip your card/)).toBeVisible();
+  await preview.getByLabel("Signed out").check();
+  await expect(preview.getByText("Hidden from them: Outside work, Charities I support.")).toBeVisible();
 
   await stranger.reload();
   await stranger.getByRole("button", { name: /Flip to their social side/ }).click();

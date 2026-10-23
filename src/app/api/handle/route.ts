@@ -16,6 +16,6 @@ export async function GET(req: Request) {
   if (!gate.ok) return NextResponse.json({ ok: false, says: gate.says }, { status: 429 });
   // signed in, the company's own handle and its own old ones count as free for it (a handle change)
   const self = actor?.companyId ?? null;
-  const r = await handleCheck(h, self);
+  const r = await handleCheck(h, self, actor?.personId ?? null);
   return NextResponse.json(r.ok ? { ok: true, says: `@${h} is free.` } : { ok: false, says: r.why, try: r.try }, { headers: { "cache-control": "no-store" } });
 }

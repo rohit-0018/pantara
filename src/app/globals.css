@@ -916,6 +916,10 @@ input.switch:disabled { opacity: .55; cursor: not-allowed; }
 .seg input:checked + span { background: var(--color-brand-deep); color: var(--color-oink); }
 .seg input:focus-visible + span { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 .seg:disabled { opacity: .6; }
+/* a segmented choice that fills its row on a phone, one equal part an option (Settings · Your cards) */
+.seg-fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.seg-fill span { justify-content: center; padding: 0 10px; }
+@media (min-width: 640px) { .seg-fill { display: inline-flex; justify-self: start; } .seg-fill span { padding: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { input.switch, input.switch::after { transition: none; } }
 /* the front door's reticule (DoorCursor): pantara1's square, a caret over text, a label over a place; centred on the pointer */
 .door-cursor {
@@ -5484,3 +5488,18 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   .way-pin { position: static; height: auto; padding: 40px 0; }
   .way-cue { display: none; }
 }
+
+/* Display headings to pantara1's measure (legacy globals.css .display): every page title in the display face is weight 800 at −0.04em,
+   whatever tracking its own class carried (a few sat at −0.03em and read looser than the rest). */
+main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { font-weight: 800; letter-spacing: -0.04em; }
+/* The line under a page title, the prototype's lead (Doorway: --t-title 17.5px, 1.4); 15px on a phone, where 17.5 wrapped to five lines. */
+.lead { font-size: 15px; line-height: 1.45; }
+@media (min-width: 768px) { .lead { font-size: 17.5px; line-height: 1.4; } }
+
+/* Onboarding tick tiles (pantara1 /onboarding): the tick is a drawn circle that fills with the tile, not a bare browser box. */
+.tick-box { appearance: none; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--color-ink-4); display: grid; place-content: center; background: transparent; transition: background-color .15s, border-color .15s; }
+.tick-box::after { content: ""; width: 10px; height: 6px; border-left: 2.5px solid var(--color-ink); border-bottom: 2.5px solid var(--color-ink); transform: translate(0, -1px) rotate(-45deg); opacity: 0; }
+.tick-box:checked { background: var(--color-brand); border-color: var(--color-brand); }
+.tick-box:checked::after { opacity: 1; }
+.tick-box:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.ob-form form > div:last-child > button[type="submit"] { height: 52px; padding: 0 30px; font-size: 16px; }

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { safePath } from "@/core/public-routes";
 import { viewer } from "@/core/session";
 import { env } from "@/core/env";
-import { latestCodeFor, verifyTargetFor } from "@/modules/accounts/queries";
+import { latestCodeFor, verifyTargetFor, latestVerifyCodeId } from "@/modules/accounts/queries";
 import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
@@ -27,7 +27,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   if (actor.verified) redirect(safePath(sp.to)); // already confirmed: straight to where they were going
   // a test host sends no mail (console mailer): the code is shown here so testers can get in; production never reaches this branch
   // the address the newest code went to: after a correction that is the corrected one, whether or not it could be used
-  const target = await verifyTargetFor(actor.personId, actor.email);
+  const [target, codeKey] = await Promise.all([verifyTargetFor(actor.personId, actor.email), latestVerifyCodeId(actor.personId)]);
   const shownCode = env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production" ? await latestCodeFor(target, actor.personId) : null;
   return (
     <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{target}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
@@ -44,7 +44,8 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
           </ActForm>
         </details>
       </>}>
-      <ActForm action={verifyAction} submit="Confirm" className={entryForm}>
+      {/* keyed by the newest code: after "Send a new code" the old code's "not right" line goes with it (QA 2026-10-22) */}
+      <ActForm key={codeKey} action={verifyAction} submit="Confirm" className={entryForm}>
         {sp.to && <input type="hidden" name="to" value={sp.to} />}
         <CodeBox given={shownCode} />
       </ActForm>

@@ -28,6 +28,7 @@ import { SettingsRoom, Well, Rows, Row } from "@/modules/accounts/ui/settings/Se
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
+import { ProfileEditor } from "@/modules/accounts/ui/settings/ProfileEditor";
 import { PreferencesRoom, noticeSummary } from "@/modules/accounts/ui/settings/PreferencesRoom";
 import { DevicePlace } from "@/modules/accounts/ui/settings/DevicePlace";
 import { OverviewRoom, TILE_HUE, type OverviewTile } from "@/modules/accounts/ui/settings/OverviewRoom";
@@ -41,7 +42,8 @@ import { SettingsTabs, SettingsPanel, type SettingsTab } from "@/modules/account
 import { audienceWords } from "@/core/visibility";
 import { CURRENCIES } from "@/core/money";
 import { CONTRACT_LAWS } from "@/modules/accounts/schema";
-import { DATE_FORMATS } from "@/core/when";
+import { DATE_FORMATS, dateFormatLabel } from "@/core/when";
+import { countryNames } from "@/core/countries";
 import { readParams, num } from "@/core/params";
 
 export const metadata = { title: "Settings" };
@@ -140,33 +142,47 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </SettingsPanel>
 
       <SettingsPanel tab="account">
-      <SettingsRoom id="account" title="Profile" sub="Your own name and the words on your work card. Saved when you press Save.">
-        <ActForm action={A.profileAction} submit="Save profile" keep tone="dark" className="grid gap-4 max-w-[760px]">
-          <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Your name"><Input name="name" defaultValue={me.name ?? ""} maxLength={120} /></Field>
-            <Field label="Headline"><Input name="headline" defaultValue={me.headline ?? ""} maxLength={160} placeholder="e.g. Head of audits" /></Field>
-          </div>
-          <Field label="Personal profile" hint="Shown alongside the company record when you choose to attach it."><Textarea name="bio" defaultValue={me.bio ?? ""} maxLength={2000} /></Field>
-        </ActForm>
-        <Well label={<>Email · <span className="normal-case tracking-normal">{me.email}{me.email_pending && <> · changing to {me.email_pending}</>}</span></>}>{/* an address is never uppercased (26 V-41) */}
-          {me.email_pending ? (
-            <div className="grid gap-3">
-              <ActForm action={A.confirmEmailAction} submit="Confirm new address" tone="dark" className="grid gap-3 max-w-[320px]"><Field label="Code sent to the new address"><Input name="code" inputMode="numeric" maxLength={6} /></Field></ActForm>
-              {/* no code, or the new address typed wrong: send it again, or drop the change and start over (design/22 A6) */}
-              <div className="flex items-start gap-2 flex-wrap text-[13px]">
-                <ActForm action={A.resendEmailChangeAction} submit="Send the code again" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
-                <ActForm action={A.cancelEmailChangeAction} submit="Cancel the change" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
-              </div>
+      <SettingsRoom id="account" title="Profile" sub="Your name and the words on your work card, as people will read them. Saved when you press Save.">
+        <ProfileEditor me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null}
+          record={company ? { handle: company.handle, solo, attached: company.personal_profile_attached, canSwitch: canEdit.ok } : null} />
+        <Rows label="Email">
+          {/* the row opens in place, as the password does; a change waiting on its code stays open */}
+          <details className="group" open={!!me.email_pending}>
+            <summary className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <span className="grid gap-0.5 min-w-0 flex-[1_1_260px]">
+                <b className="text-[15px] font-[650] [overflow-wrap:anywhere]">{me.email}</b>{/* an address is never uppercased (26 V-41) */}
+                <span className="text-[13.5px] text-ink-2 [overflow-wrap:anywhere]">{me.email_pending ? <>Changing to <b className="text-ink">{me.email_pending}</b>: enter the code sent there.</> : me.verified_at ? "Confirmed. Sign-in, codes and notices go here." : "Not confirmed yet."}</span>
+              </span>
+              <span className="inline-flex items-center h-10 px-4 rounded-full border border-line bg-surface text-[13.5px] font-semibold group-open:hidden">{me.email_pending ? "Enter the code" : "Change your address"}</span>
+              <span className="hidden group-open:inline-flex items-center h-10 px-4 text-[13.5px] font-semibold text-ink-2">Close</span>
+            </summary>
+            <div className="px-5 pb-5 md:px-6">
+              {me.email_pending ? (
+                <div className="grid gap-3">
+                  <ActForm action={A.confirmEmailAction} submit="Confirm new address" tone="dark" className="grid gap-3 max-w-[320px]"><Field label="Code sent to the new address"><Input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></Field></ActForm>
+                  {/* no code, or the new address typed wrong: send it again, or drop the change and start over (design/22 A6) */}
+                  <div className="flex items-start gap-2 flex-wrap text-[13px]">
+                    <ActForm action={A.resendEmailChangeAction} submit="Send the code again" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
+                    <ActForm action={A.cancelEmailChangeAction} submit="Cancel the change" tone="line" follow={false} className="[&>div]:mt-0"><span /></ActForm>
+                  </div>
+                </div>
+              ) : me.has_password ? (
+                <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3 max-w-[760px]">
+                  {/* the account this form belongs to, for the password manager: told the username, it stops putting the saved address into the new
+                      address box, and with the row closed it fills nothing on its own (it filled both, so the form read as already typed) */}
+                  <input type="email" autoComplete="username" value={me.email} readOnly hidden aria-hidden tabIndex={-1} />
+                  <Field label="New email" hint="A code goes there. Your address changes when you enter it."><Input name="email" type="email" autoComplete="off" data-1p-ignore data-lpignore="true" /></Field>
+                  <PasswordField label="Your password" hint="To be sure it is you." name="password" autoComplete="current-password" />
+                </ActForm>
+              ) : (
+                // no password to prove it is you: the act would refuse (NO_PASSWORD_YET), so say the way round before anything is typed
+                <p className="text-[13.5px] text-ink-2 max-w-[62ch]">You sign in with {loginNames.join(" or ") || "a connected provider"}, so there is no password to prove it is you. Set one first with <a href="/forgot" className="font-semibold underline">Forgotten your password?</a> (a code comes to this address), then change the address here.</p>
+              )}
             </div>
-          ) : (
-            <ActForm action={A.emailAction} submit="Change email" tone="dark" className="grid md:grid-cols-2 gap-3 max-w-[760px]">
-              <Field label="New email"><Input name="email" type="email" /></Field>
-              <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
-            </ActForm>
-          )}
-        </Well>
+          </details>
+        </Rows>
       </SettingsRoom>
-        <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} />
+        <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} workShown={!company || company.personal_profile_attached} />
       </SettingsPanel>
 
       <SettingsPanel tab="display">
@@ -179,13 +195,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[120px]">{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
           </Row>
           <Row title="Country" sub="Where you are based. It suggests the law your contracts name.">
-            <ActForm action={A.settingsAction} submit="Save" keep tone="line" className="flex items-center gap-3 flex-wrap [&>div]:mt-0"><Input name="country" aria-label="Country" defaultValue={me.country ?? ""} maxLength={80} className="w-auto min-w-[220px]" /></ActForm>
+            {/* a list, not a box: a typed country saved with its own Save button beside rows that save as they change (fix 2026-10-23) */}
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="country" aria-label="Country" defaultValue={me.country ?? ""} className="w-auto min-w-[220px] max-w-full">
+              {!me.country && <option value="" disabled>Choose your country</option>}
+              {me.country && !countryNames().includes(me.country) && <option value={me.country}>{me.country}</option>}
+              {countryNames().map((c) => <option key={c}>{c}</option>)}
+            </Select></InstantForm>
           </Row>
           <Row title="Contract law" sub="The law your contracts name unless a job says otherwise.">
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">—</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">Not chosen yet</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
           </Row>
-          <Row title="Date format" sub={`Today reads ${fmtDate(new Date(), actor.settings)}.`}>
-            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[160px]">{DATE_FORMATS.map((c) => <option key={c}>{c}</option>)}</Select></InstantForm>
+          <Row title="Date format" sub="How every date on Pantara is written for you.">
+            <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[220px]">{DATE_FORMATS.map((c) => <option key={c} value={c}>{dateFormatLabel(c, new Date(), me.timezone)}</option>)}</Select></InstantForm>
           </Row>
         </Rows>
       </SettingsRoom>

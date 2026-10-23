@@ -9,6 +9,9 @@ import type { WorkRow } from "../../queries";
 import type { ProjectTag } from "../../work-queries";
 import { Moves } from "./Moves";
 import { Counterparty } from "./Counterparty";
+import { IfNothing } from "./IfNothing";
+import { IdentitySquare } from "@/ui/IdentitySquare";
+import { consequence } from "../../work-consequence";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86400_000;
@@ -37,8 +40,10 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
   const c = running ? countdown(r.deadline!, now) : null;
   const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
+  const ifNothing = consequence(r, now);
   return (
-    <article className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>
+    // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn
+    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />
@@ -60,16 +65,18 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
       {project && (
         <Link href={`/projects/${project.code}`} className="flex items-center justify-between gap-2 rounded-full bg-sunk px-3 h-8 text-[12px] hover:bg-line min-w-0">
           <span className="flex items-center gap-2 min-w-0"><span className="font-semibold tracking-[0.08em] text-[10.5px] text-ink-3">PROJECT</span><span className="font-semibold truncate">{project.title}</span></span>
-          <span className="text-[11px] text-ink-3 shrink-0 tabular-nums">{project.done} of {project.total} done{project.frees > 0 ? ` · frees ${project.frees}` : ""} →</span>
+          <span className="text-[11px] text-ink-3 shrink-0 tabular-nums">{project.done} of {project.total} done →</span>
         </Link>
       )}
+      {project && project.frees > 0 && <span className="text-[12px] font-semibold text-ink-2">Frees {project.frees} {project.frees === 1 ? "job" : "jobs"} for other people when it closes</span>}
+      {ifNothing && <IfNothing c={ifNothing} actor={actor} />}
       {(move || r.fundingNote || counts.length > 0 || other) && (
         <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", mineNow ? "bg-brand-soft" : "bg-sunk")}>
           {move && <Label tone={mineNow ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
           {move && <span className="font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
           {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
           {counts.length > 0 && <Link className="text-[12px] underline text-ink-2" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
-          {other && <Counterparty {...other} />}
+          {other && <span className="flex items-center gap-2 min-w-0">{other.handle && <IdentitySquare handle={other.handle} size={18} />}<Counterparty {...other} /></span>}
         </div>
       )}
       <Moves r={r} actor={actor} />

@@ -14,7 +14,8 @@ import { readParams } from "@/core/params";
 import { Amount } from "@/ui/Approx";
 import { pulse, lastSettled, FIGURES_SOURCE, FEW } from "@/modules/jobs/queries";
 import { guideFor } from "@/modules/assistant/guide";
-import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
+import { PLACES, PLACE_HUE, PLACE_INK, PLACE_LINE } from "@/modules/assistant/places";
+import { stepsFor } from "@/modules/accounts/onboarding";
 import { viewer } from "@/core/session";
 import { fxRates, convertMinor } from "@/core/fx";
 
@@ -23,7 +24,8 @@ export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyo
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five"];
 const count = (n: number) => WORDS[n] ?? String(n);
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
-const firstClause = (s: string) => s.split(/[:;(]/)[0]!.trim().replace(/[.,]$/, "");
+// the questions after joining, each one used (/start): the listed steps but the last, which only counts, and the one "who" opens
+const ANSWERS = stepsFor(true).filter((s) => s.id !== "done").length + 1;
 // what Pantara will not do, each one enforced by this build, not promised
 const REFUSALS: [string, string][] = [
   ["Nobody writes their own record", "Every line on a record is a job a counterparty ticked. You cannot add a word of it yourself."],
@@ -31,6 +33,7 @@ const REFUSALS: [string, string][] = [
   ["No price from too few jobs", `Under ${FEW} settled jobs in a field, Pantara shows no median rather than a guess.`],
   ["No message past your rule", "Who may write to you is enforced when a message is sent: one outside your rule is held until you open up."],
 ];
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 const ago = (d: Date | string | null) => { if (!d) return ""; const h = (Date.now() - new Date(d).getTime()) / 3600_000; return h < 1 ? "now" : h < 24 ? `${Math.round(h)}h` : `${Math.round(h / 24)}d`; };
 
 export default async function Welcome({ searchParams }: { searchParams: Promise<{ side?: string }> }) {
@@ -46,6 +49,9 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const closed = (p.byState.paid ?? 0) + (p.byState.confirmed ?? 0);
   const withWork = fields.filter((f) => f.open && (p.byField[f.id] ?? 0) > 0).length;
   const busiest = fields.filter((f) => f.open).map((f) => ({ f, n: p.byField[f.id] ?? 0 })).sort((a, z) => z.n - a.n)[0];
+  // the fields as the prototype orders them: by the money open in each, in pounds; a field with none keeps its catalogue place after them
+  const byMoney = fields.map((f, i) => ({ f, i, gbp: openGbp(f.id) })).sort((a, z) => (side === "do" ? z.gbp - a.gbp : 0) || a.i - z.i);
+  const richest = side === "do" ? byMoney.find((x) => x.f.open && x.gbp > 0) : undefined;
   const places = PLACES.map((g) => ({ ...g, items: g.paths.map((path) => ({ path, g: guideFor(path) })).filter((x) => x.g) }));
   const placeCount = places.reduce((t, g) => t + g.items.length, 0);
   const paidFig = paid ? compact(paid.total, paid.currency, false, true) : null;
@@ -114,14 +120,15 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <Link href="/welcome?side=need#fields" scroll={false} className="wsw-opt" data-on={side === "need" ? "" : undefined} aria-current={side === "need" ? "true" : undefined}>I need something<i>who has finished work here, and at what price</i></Link>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label="Fields">
-          {fields.map((f, i) => {
+          {byMoney.map(({ f, i, gbp }) => {
             const n = p.byField[f.id] ?? 0; const kinds = types[f.id] ?? [];
             const body = (<>
               <span className="font-mono text-[11px] font-bold">{String(i + 1).padStart(2, "0")}</span>
               <span className="display text-[20px] leading-[1.05] mt-auto" style={{ wordSpacing: 0 }}>{f.name}</span>
+              {side === "do" && n > 0 && <span className="text-[22px] font-[800] tracking-[-0.03em] leading-none"><Money minor={gbp} currency="GBP" size={22} weight={800} /></span>}
               {kinds.length > 0 && <span className="text-[11.5px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(" · ")}{kinds.length > 2 ? "…" : ""}</span>}
               {side === "need" && f.open ? needLine(doers[f.id], medians.find((m) => m.fieldId === f.id))
-                : <span className="text-[12px] font-semibold">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open` : <>Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></>}</span>}
+                : <span className="text-[12px] font-semibold">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open, committed and unclaimed` : <>Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></>}</span>}
             </>);
             const href = side === "need" ? ((doers[f.id]?.companies ?? 0) > 0 ? `/directory?field=${f.id}` : `/jobs/new?field=${f.id}`) : n > 0 ? `/market?field=${f.id}` : `/jobs/new?field=${f.id}`;
             const look = { background: f.hue_room, color: f.hue_deep };
@@ -132,6 +139,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
               : <div key={f.id} title={f.gloss ?? undefined} className={`${cls} border border-dashed`} style={{ ...look, borderColor: f.hue_deep }}>{body}</div>;
           })}
         </div>
+        {richest && <p className="text-[13.5px] text-ink-2">{richest.f.name} is the biggest, at <b className="text-ink"><Money minor={richest.gbp} currency="GBP" size={13.5} /></b> open.</p>}
         {busiest && busiest.n > 0 && p.open > 0 && (
           <Link href={`/market?field=${busiest.f.id}`} className="flex items-center justify-between gap-4 flex-wrap rounded-full bg-ink text-paper px-6 py-3 text-[13.5px]">
             <span>You are now entering <b>( {busiest.f.name} )</b>: {busiest.n} of the {p.open} jobs open right now {busiest.n === 1 ? "is" : "are"} in it, more than any other field</span>
@@ -145,35 +153,37 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
         after="It can also end without settling: disputed, expired, handed back. Each of those is on the record too.">
         <div className="way-refusals grid gap-3 lg:grid-cols-2 pt-6 max-w-[1400px] mx-auto">
           {REFUSALS.map(([b, line]) => <p key={b} className="way-refusal"><b>{b}</b><span>{line}</span></p>)}
+          <Link href="/promises" className="text-[13.5px] font-semibold underline underline-offset-2 justify-self-start">What else it will not do <span aria-hidden>→</span></Link>
         </div>
       </TheWay>
 
       {/* every place, as the prototype's front door lists them: what each one is for, in its group's colour */}
       <section className="grid gap-6" aria-labelledby="places-h">
         <h2 id="places-h" className="display" style={{ fontSize: "clamp(30px, 4.4vw, 62px)", wordSpacing: 0 }}>{cap(count(placeCount))} places.<br />Walk into any of them.</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
           {places.flatMap((g, gi) => g.items.map(({ path, g: guide }) => (
             <Link key={path} href={path} data-cursor-zone={g.group} className="grid gap-1 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
               <b className="text-[19px] font-[650] tracking-[-0.02em] leading-tight" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>
-              <span className="text-[13px] text-ink-2 leading-[1.4]">{firstClause(guide!.what)}</span>
+              <span className="text-[13px] text-ink-2 leading-[1.4]">{PLACE_LINE[path] ?? guide!.what}</span>
             </Link>
           )))}
         </div>
       </section>
 
+      {/* the closing band (legacy /welcome): the way in, said in the number of answers /start really asks */}
       {!actor && (
-        <section className="grid gap-6 justify-items-start" aria-labelledby="way-in">
+        <PRoom tone="brand" className="grid gap-6 justify-items-start" as="section">
           <h2 id="way-in" className="display max-w-[14ch]" style={{ fontSize: "clamp(40px, 6.4vw, 92px)", wordSpacing: 0 }}>Say what you want. Take what you want.</h2>
-          <p className="text-[16px] text-ink-2 max-w-[52ch]">Join in a minute and answer three quick questions. After that, every line on your record is written by someone you worked with.</p>
+          <p className="lead max-w-[52ch]">{cap(count(ANSWERS))} answers and you have a record. After that, every line on it is written by someone you worked with.</p>
           <div className="flex gap-2.5 flex-wrap">
-            <ButtonLink href="/join" tone="dark" size="lg">Get started →</ButtonLink>
-            <ButtonLink href="/market" tone="line" size="lg">Look around first</ButtonLink>
+            <ButtonLink href="/join" tone="dark" size="lg">Start with {count(ANSWERS)} answers →</ButtonLink>
+            <ButtonLink href="/market" tone="line" size="lg" className="bg-surface">Look around first</ButtonLink>
           </div>
-        </section>
+        </PRoom>
       )}
 
       <footer className="flex items-center justify-between gap-4 flex-wrap border-t border-line pt-5 pb-4">
-        <div className="text-[12.5px] text-ink-3 flex gap-4 flex-wrap"><span>Pantara · a market where the record is the product</span><Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link></div>
+        <div className="text-[12.5px] text-ink-3 flex gap-4 flex-wrap"><span>Pantara · a market where the record is the product</span>{closed > 0 && <span>{closed.toLocaleString("en-GB")} settled</span>}{p.withRecord > 0 && <span>{plural(p.withRecord, "company", "companies")} with a record</span>}<Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link></div>
         {!actor && <p className="text-[13.5px] text-ink-2">Already a member? <Link href="/enter" className="font-semibold text-ink underline">Sign in</Link></p>}
       </footer>
     </div>

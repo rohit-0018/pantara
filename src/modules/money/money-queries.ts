@@ -2,7 +2,9 @@
 // what it is paid in, how one settled job split, what is frozen and what went back. Built on dashboard(), so every figure is the
 // same rows the direction tiles count. Nothing is ever summed across currencies: each figure is per currency, and the page leads
 // with the currency most of the holds are in.
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { countsForSql } from "@/core/settled";
 import { dashboard, holdsOf, holdListPage, type HoldList } from "./queries";
 
 /** One currency's four positions; `settled` is received less paid out, netted both ways, and `net` is settled plus owed, minus owing. */
@@ -60,9 +62,33 @@ async function lastSplit(companyId: string) {
   return (await holdsOf(companyId, 1, (q) => q.where("h.state", "in", ["released", "split"]).where("h.payee_minor", "is not", null).where("h.fee_minor", "is not", null)))[0] ?? null;
 }
 
-async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
+export async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldHue>> {
   if (jobIds.length === 0) return {};
   const rows = await db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id")
     .select(["j.id as job_id", "f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep"]).where("j.id", "in", [...new Set(jobIds)]).execute();
   return Object.fromEntries(rows.map((r) => [r.job_id, { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep } }]));
 }
+
+/** Work agreed with no money held on Pantara (the poster chose no hold): the two sides pay each other directly, so no hold row exists and
+ *  the road above never sees it. Money still says what it is: both ticked and unpaid is owed or owing; taken or delivered is still running.
+ *  Figures count by core/settled countsFor (a demo company's own rows are its own); the rest are listed and said as not counted. */
+export async function offHold(companyId: string, limit = 12) {
+  const rows = await db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").leftJoin("companies as holder", "holder.id", "j.holder_company_id")
+    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "poster.name as poster_name", "holder.name as holder_name", countsForSql(companyId, "j").as("counts")])
+    .where((eb) => eb.or([eb("j.company_id", "=", companyId), eb.and([eb("j.holder_company_id", "=", companyId), eb("j.state", "<>", "handed_back")])]))
+    .where("j.state", "in", ["accepted", "delivered", "confirmed", "disputed"]).where("j.holder_company_id", "is not", null)
+    .where(sql<boolean>`not exists (select 1 from holds h where h.job_id = j.id)`)
+    .orderBy(sql`case j.state when 'confirmed' then 0 when 'delivered' then 1 else 2 end`).orderBy("j.price", "desc").orderBy("j.id").execute();
+  const all = rows.map((r) => ({ ...r, price: BigInt(r.price), issued: r.company_id === companyId, counts: !!r.counts, other: (r.company_id === companyId ? r.holder_name : r.poster_name) ?? "a company" }));
+  const sum = (pick: (r: (typeof all)[number]) => boolean) => {
+    const by: Record<string, bigint> = {}; let n = 0;
+    for (const r of all) if (r.counts && pick(r)) { by[r.currency] = (by[r.currency] ?? 0n) + r.price; n++; }
+    return { by, n };
+  };
+  return {
+    rows: all.slice(0, limit), total: all.length,
+    owing: sum((r) => r.issued && r.state === "confirmed"), owed: sum((r) => !r.issued && r.state === "confirmed"),
+    running: sum((r) => r.state !== "confirmed"), uncounted: all.filter((r) => !r.counts).length,
+  };
+}
+export type OffHold = Awaited<ReturnType<typeof offHold>>;

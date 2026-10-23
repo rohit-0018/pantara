@@ -1,5 +1,6 @@
 // The right pane (prototype InboxView + Composer): the open conversation's title and who is in it, its controls, the thread
-// with a date rule where the day changes and a time on every line, their bubbles left and ours right, and the composer.
+// with a date rule where the day changes and a time on every line, their bubbles left (name, standing, time) and ours right, a job cut
+// from the thread as its own chip, and the composer. "Book a call" is not here: there is no call behind it yet (Workroom, needs Kirill).
 import Link from "next/link";
 import { cx, Label, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -10,7 +11,8 @@ import type { thread } from "../../queries";
 import type { threadMarks } from "../../inbox-queries";
 import { clockOf } from "./since";
 import { threadHref, type ThreadKeep } from "../../thread-href";
-import { isSystemNote } from "../../schema";
+import { isSystemNote, cutCodeOf } from "../../schema";
+import { CutScope, CutButton, CutPanel, CutClose } from "./CutJob";
 import { CURRENCIES } from "@/core/money";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
@@ -35,7 +37,11 @@ function Body({ text }: { text: string }) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency = "GBP" }: { t: Thread; me: string; tz: Fmt; /** the member's own, the default for a job made from the thread */ currency?: string; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate; /** the side list's filters, carried through paging */ keep?: ThreadKeep }) {
+export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {}, currency = "GBP", level = 1, back = true }: {
+  t: Thread; me: string; tz: Fmt; /** the member's own, the default for a job made from the thread */ currency?: string; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate;
+  /** each member company's standing as its record shows it to this viewer (null: hidden from them) */ standings: Map<string, number | null>;
+  /** the side list's filters, carried through paging */ keep?: ThreadKeep; /** 2 when the page has its own h1 (the Inbox) */ level?: 1 | 2; /** the way back to the list, for a phone that shows the thread alone */ back?: boolean;
+}) {
   // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
   const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim() && !isSystemNote(m.body))?.body ?? ""; // a person's words, never a cut's notice (24 T-8)
   const others = t.members.filter((m) => m.company_id !== me);
@@ -44,27 +50,36 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency
   const delivered = lastMine ? marks.deliveredAt.get(lastMine.id) ?? null : null;
   const seen = !!(delivered && marks.othersReadTo && marks.othersReadTo >= delivered);
   const days = t.messages.map((m) => fmtDate(m.created_at, tz));
+  const Title = level === 1 ? "h1" : "h2";
+  const cuttable = t.kind === "direct" && others.length === 1; // the act cuts only between two companies (gap P3-1)
+  const hue = t.kind === "direct" ? { bg: "var(--color-d-fe-room)", fg: "var(--color-d-fe-deep)" } : t.kind === "job" ? { bg: "var(--color-held-room)", fg: "var(--color-held-deep)" } : { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)" };
+  const n = t.members.length;
   return (
-    <section className={pane} aria-label="Conversation">
+    <CutScope>
+    <section id={`thread-${t.id}`} className={pane} aria-label="Conversation">
       <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2">
-        <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
-          <Link className="inline-flex items-center min-h-6 hover:underline font-semibold" href="/inbox">← Inbox</Link>{/* 24px at least to tap (25 X-14) */}
-          {t.kind === "job" && <>· job room · <Link className="font-mono hover:underline" href={`/jobs/${t.job?.code}`}>{t.job?.code}</Link>{t.job?.state && <StateMark state={t.job.state} size="sm" />}</>}
-          {t.kind === "society" && <>· society room</>}
+        {(back || t.kind !== "direct" || t.me.muted) && <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
+          {back && <Link className="inline-flex items-center min-h-6 hover:underline font-semibold lg:hidden" href="/inbox">← Inbox</Link>}{/* 24px at least to tap (25 X-14); beside the list a wide screen needs no way back */}
+          {t.kind === "job" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> job room · <Link className="font-mono hover:underline" href={`/jobs/${t.job?.code}`}>{t.job?.code}</Link>{t.job?.state && <StateMark state={t.job.state} size="sm" />}</>}
+          {t.kind === "society" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> society room</>}
           {t.me.muted && <>· muted</>}
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span aria-hidden className="w-11 h-11 grid place-items-center text-[14px] font-bold font-display shrink-0" style={t.kind === "direct" ? { background: "var(--color-d-fe-room)", color: "var(--color-d-fe-deep)", borderRadius: 9999 } : t.kind === "job" ? { background: "var(--color-held-room)", color: "var(--color-held-deep)", borderRadius: 12 } : { background: "var(--color-d-gr-room)", color: "var(--color-d-gr-deep)", borderRadius: 12 }}>{initials(others[0]?.name ?? title)}</span>
-            <div className="grid gap-0.5 min-w-0">
-              <h1 className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere]">{title || "Conversation"}</h1>
+        </div>}
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="grid gap-1.5 min-w-0 flex-1 basis-[220px]">
+            <Title className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere]">{title || "Conversation"}</Title>
+            {/* who is in it, as faces and a count (prototype: avatars + "2 people"); the members of a room here are companies */}
+            <div className="flex items-center gap-2 min-w-0">
+              <span aria-hidden className="flex shrink-0">{t.members.slice(0, 6).map((m, i) => <span key={m.company_id} className={cx("w-[22px] h-[22px] grid place-items-center rounded-full text-[9.5px] font-bold font-display ring-2 ring-surface", i > 0 && "-ml-1.5")} style={m.company_id === me ? { background: "var(--color-ink)", color: "var(--color-paper)" } : { background: hue.bg, color: hue.fg }}>{initials(m.name)}</span>)}</span>
               <p className="text-[12.5px] text-ink-2 truncate">
-                {t.kind === "direct" && others.length === 1
+                {n} {n === 1 ? "company" : "companies"} ·{" "}
+                {cuttable
                   ? <><Link className="font-semibold hover:underline" href={`/record/${others[0]!.handle}`}>Their record</Link> · <Link className="hover:underline" href={`/with/${others[0]!.handle}`}>your shared page</Link></>
-                  : <>With {others.map((o) => <Link key={o.company_id} className="font-semibold hover:underline" href={`/record/${o.handle}`}>{o.name}</Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}{others.length > 1 && <> · {others.length + 1} companies</>}</>}
+                  : <>with {others.map((o) => <Link key={o.company_id} className="font-semibold hover:underline" href={`/record/${o.handle}`}>{o.name}</Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}</>}
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-2 shrink-0">
+          {cuttable && <CutButton />}
           <details data-menu className="relative shrink-0 [&>summary::-webkit-details-marker]:hidden">
             <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More</summary>
             <div className="absolute right-0 z-20 mt-2 w-[min(340px,calc(100vw-48px))] rounded-[20px] bg-surface border border-line p-4 grid gap-3 [&_form>div]:mt-0 [&_button]:whitespace-normal [&_button]:text-left">
@@ -76,8 +91,27 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency
               </ActForm>
             </div>
           </details>
+          </div>
         </div>
       </div>
+
+      {cuttable && (
+        <CutPanel>
+          <div className="rounded-[20px] bg-brand-soft p-4 md:p-5 grid gap-3">
+            <p className="text-[14px] text-ink leading-[1.5] max-w-[64ch]">It drafts a job from what was agreed in this thread. Check it here: nothing reaches {others[0]!.name} until you say yes, and it is offered to them directly, never put on the open Market.</p>
+            <ActForm gate={gate()} action={toJobAction} submit="Yes, do it" tone="dark" after={<CutClose />} className="grid md:grid-cols-2 gap-3">
+              <input type="hidden" name="conversationId" value={t.id} />
+              <Field label="Title"><Input name="title" required maxLength={160} /></Field>
+              <Field label="Field" hint={fields.some((f) => !f.open) ? "A field marked not open yet cannot be posted in until an operator opens it." : undefined}><Select name="fieldId" defaultValue={fields.find((f) => f.open)?.id}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select></Field>{/* as on Post work: a closed field is refused only after submit otherwise (24 T-6) */}
+              <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
+              <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+              <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
+              <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
+              <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>
+            </ActForm>
+          </div>
+        </CutPanel>
+      )}
 
       <div className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">
         {/* a log: a message that arrives on refresh is read out, and only that one; what was already there is not (25 X-9) */}
@@ -87,6 +121,19 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency
           {t.messages.length === 0 ? <p className="text-[13px] text-ink-3">Nothing said yet.</p> : t.messages.map((m, i) => {
             const mine = m.company_id === me;
             const rule = i === 0 || days[i] !== days[i - 1] ? days[i] : null;
+            const cut = cutCodeOf(m.body);
+            const standing = mine ? null : standings.get(m.company_id) ?? null;
+            if (cut) return ( // the line the cut act writes, shown as the job it made (prototype: "Job cut from this message · TK-0948")
+              <div key={m.id} className="grid gap-1.5">
+                {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
+                <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
+                  <Link href={`/jobs/${cut}`} className="inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold hover:underline max-w-full" style={{ background: "var(--color-d-le-room)", color: "var(--color-d-le-deep)" }}>
+                    <span className="truncate">Job cut from this conversation · <span className="font-mono">{cut}</span></span>
+                    <span className="font-mono text-[10.5px] font-normal shrink-0">{clockOf(m.created_at, tz)}</span>
+                  </Link>
+                </div>
+              </div>
+            );
             return (
               <div key={m.id} className="grid gap-1.5">
                 {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
@@ -94,6 +141,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency
                   <div className={cx("max-w-[86%] md:max-w-[78%] grid gap-1.5 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>
                     <span className={cx("inline-flex items-baseline gap-2 flex-wrap text-[12px]", mine && "flex-row-reverse")}>
                       {!mine && <span className="font-semibold text-ink">{m.company_name}{m.person_name && <span className="font-normal text-ink-2"> · {m.person_name}</span>}</span>}
+                      {standing !== null && <span className="rounded-[6px] px-1.5 py-px text-[10.5px] font-bold bg-brand-soft text-ink-2" title="Their standing, 0 to 100, as their record shows it to you">standing <span className="font-mono">{standing}</span></span>}
                       {mine && m.person_name && <span className="text-ink-3">{m.person_name}</span>}
                       <span className="font-mono text-[10.5px] text-ink-3">{clockOf(m.created_at, tz)}</span>
                       {m.state === "held" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)" }}>held · {m.held_reason}</span>}
@@ -110,29 +158,11 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, keep = {}, currency
         </div>
       </div>
 
-      {t.kind === "direct" && others.length === 1 && (
-        <details className="group border-t border-line-2 px-5 md:px-7 py-3 [&>summary::-webkit-details-marker]:hidden">
-          <summary className="cursor-pointer list-none inline-flex items-center gap-2 text-[13px] font-semibold text-brand-ink"><span aria-hidden className="w-[3px] h-3 rounded-[2px] bg-brand" />Cut a job from this<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
-          <div className="rounded-[20px] bg-brand-soft p-4 mt-3">
-            <p className="text-[13px] text-ink-2">It posts like any other job and is offered to {others[0]!.name} directly, with the terms carried across.</p>
-            <ActForm gate={gate()} action={toJobAction} submit="Post it" tone="dark" className="mt-3 grid md:grid-cols-2 gap-3">
-              <input type="hidden" name="conversationId" value={t.id} />
-              <Field label="Title"><Input name="title" required maxLength={160} /></Field>
-              <Field label="Field" hint={fields.some((f) => !f.open) ? "A field marked not open yet cannot be posted in until an operator opens it." : undefined}><Select name="fieldId" defaultValue={fields.find((f) => f.open)?.id}>{fields.map((f) => <option key={f.id} value={f.id} disabled={!f.open}>{f.name}{f.open ? "" : " (not open yet)"}</option>)}</Select></Field>{/* as on Post work: a closed field is refused only after submit otherwise (24 T-6) */}
-              <Field label="Price"><Input name="price" inputMode="decimal" required /></Field>
-              <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-              <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
-              <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
-              <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>
-            </ActForm>
-          </div>
-        </details>
-      )}
-
       <div className="sticky bottom-0 z-10 border-t border-line-2 bg-surface rounded-b-[40px] px-4 md:px-7 py-4">
         <Composer gate={gate()} action={sendAction} hidden={{ conversationId: t.id }} file />
       </div>
     </section>
+    </CutScope>
   );
 }
 

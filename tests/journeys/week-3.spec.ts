@@ -26,7 +26,7 @@ test("two companies, a confirmed job between them (the record needs real work)",
   await pb.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(pb).toHaveURL(/\/work$/); // the act's redirect: navigating earlier would abort the action
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Mark delivered" }).click();
+  await pb.getByRole("button", { name: "Declare done" }).click();
   await expect(pb.getByRole("button", { name: "Confirm delivery" })).toBeVisible();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
@@ -42,8 +42,8 @@ test("the record shows the counter-signed delivery; field visibility is one rule
   const pb = await b.newPage(); const pg = await g.newPage();
   await signIn(pb, holder.email, holder.password);
   await pb.goto(`/record/${holder.handle}`);
-  await expect(pb.getByText("Audit the vault").first()).toBeVisible(); // on the overview, under Latest confirmed work (the wall holds it too)
-  await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // the wall is a tab away (items 6–7)
+  await expect(pb.getByText("Audit the vault").first()).toBeVisible(); // on the overview, in the wall
+  await pb.getByRole("navigation", { name: "Record sections" }).getByRole("link", { name: /^Work/ }).click(); // Work jumps to the wall on the overview
   await expect(pb.getByText(/counter-signed by/)).toBeVisible();
   await pb.goto("/settings#record");
   await pb.locator('form:has(input[name="field"][value="location"]) select[name="audience"]').selectOption("counterparties");
@@ -72,7 +72,7 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   await pa.getByRole("button", { name: "Offer a vouch" }).click();
   await expect(pa.getByText(/sees one request/)).toBeVisible();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto(`/record/${holder.handle}#documents`); // vouches sit on their own tab; the address opens it
+  await pb.goto(`/record/${holder.handle}#documents`); // the address jumps to the vouches on the overview
   await expect(pb.getByText("None confirmed.")).toBeVisible();
   await pb.goto("/inbox/requests");
   await expect(pb.getByText(/offers to vouch for you/)).toBeVisible();
@@ -119,7 +119,9 @@ test("messages: the contact rule holds a message and releases it when the recipi
   await pb.goto("/inbox");
   await expect(pb.getByText("1 new").first()).toBeVisible();
   await expect(pb.getByText(/\d+ requests? waiting on you · \d+ unread · \d+ job rooms?, opened when a job was accepted/)).toBeVisible(); // Figure 8 counters
-  await pb.getByText("Can we talk about the next vault?").click();
+  // the newest conversation is already open beside the list, so the line shows twice: the row opens it on its own page
+  await pb.getByRole("link", { name: /Can we talk about the next vault\?/ }).click();
+  await expect(pb).toHaveURL(/\/inbox\/[0-9a-f-]{36}/);
   await expect(pb.getByText("released")).toBeVisible();
   await a.close(); await b.close();
 });
@@ -164,7 +166,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await pb.locator('textarea[name="body"]').fill("We can.");
   await pb.getByRole("button", { name: "Reply" }).click();
   await expect(pb.getByText("We can.")).toBeVisible();
-  await pb.getByRole("button", { name: /Like · 0/ }).first().click();
+  await pb.getByRole("button", { name: "Like", exact: true }).first().click(); // a zero count is not said (pantara1 Wire)
   await expect(pb.getByRole("button", { name: /Liked · 1/ }).first()).toBeVisible();
   await a.close(); await b.close();
 });

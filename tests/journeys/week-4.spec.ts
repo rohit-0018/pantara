@@ -27,7 +27,7 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await pb.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(pb).toHaveURL(/\/work$/);
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Mark delivered" }).click();
+  await pb.getByRole("button", { name: "Declare done" }).click();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(pb.getByText("you confirmed · waiting on the other side")).toBeVisible();
   await pa.goto(`/jobs/${code}`);
@@ -122,8 +122,13 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   await pa.getByRole("button", { name: "Post it" }).click();
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   await pa.goto("/market");
-  await expect(pa.getByRole("link", { name: "Fits my record" })).toBeVisible(); // Figure 9 lenses
-  await expect(pa.getByRole("link", { name: "Newly posted" })).toBeVisible();
+  // Figure 9 lenses: the door's five readings, each a door; one opens as its own view, with the way back and the readings as a row
+  for (const name of ["Matched to you", "Open now", "Re-cut", "Nobody has looked", "Closing soon"]) await expect(pa.getByRole("link", { name: new RegExp(`^${name}`) }).first()).toBeVisible();
+  await pa.getByRole("link", { name: /^Closing soon/ }).first().click();
+  await expect(pa).toHaveURL(/\/market\?soon=1$/);
+  await expect(pa.getByRole("navigation", { name: "Where you are" })).toContainText("The Market›Closing soon");
+  await expect(pa.getByRole("link", { name: /^Closing soon/ }).first()).toHaveAttribute("aria-current", "true");
+  await pa.goto("/market");
   await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field: on each card that has one, else said once over the list
   await pa.goto(`/societies/${poster.handle}-r3`);
   await expect(pa.getByText("Room-only indexing job").first()).toBeVisible(); // the poster, inside the room, finds it in the room

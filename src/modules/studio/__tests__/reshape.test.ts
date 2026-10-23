@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitRow, mergeRows, acyclic, type ShapeRow } from "../reshape";
+import { splitRow, mergeRows, dropRow, acyclic, type ShapeRow } from "../reshape";
 
 // 1 → 2 → 4, 1 → 3 → 4: a diamond, the shape that shows whether dependencies stay coherent
 const plan = (): ShapeRow[] => [
@@ -61,5 +61,17 @@ describe("splitting and merging plan rows", () => {
     expect(mergeRows(plan().map((x) => (x.seq === 3 ? { ...x, currency: "EUR" } : x)), 2, 3)).toMatchObject({ ok: false, says: expect.stringContaining("currencies") });
     expect(mergeRows(plan().map((x) => (x.seq === 3 ? { ...x, postedJobId: "00000000-0000-0000-0000-000000000000" } : x)), 2, 3)).toMatchObject({ ok: false });
     expect(mergeRows(plan(), 2, 8)).toMatchObject({ ok: false, says: "There is no row 8 to merge." });
+  });
+  it("a removed row: what waited on it waits on what it waited on; a posted row or the last row stays", () => {
+    // @spec §The Studio · 4
+    const r = dropRow(plan(), 2);
+    expect(r).toMatchObject({ ok: true });
+    if (!r.ok) return;
+    expect(r.rows.map((x) => x.seq)).toEqual([1, 3, 4]);
+    expect(r.rows.find((x) => x.seq === 4)!.dependsOn).toEqual([1, 3]);
+    expect(acyclic(r.rows)).toBe(true);
+    expect(dropRow(plan().map((x) => (x.seq === 2 ? { ...x, postedJobId: "00000000-0000-0000-0000-000000000000" } : x)), 2)).toMatchObject({ ok: false });
+    expect(dropRow([plan()[0]!], 1)).toMatchObject({ ok: false });
+    expect(dropRow(plan(), 9)).toMatchObject({ ok: false, says: "There is no row 9 to take out." });
   });
 });

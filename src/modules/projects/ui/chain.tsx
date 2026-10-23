@@ -1,5 +1,6 @@
 // A project's jobs as a chain of segments, in order: closed, in hand, open, waiting on an earlier job. The reader's own jobs are
 // outlined. The same drawing on the Projects list (the block) and in a project's head.
+import { StateMark } from "@/ui/proto";
 import type { ChainLink } from "../project-queries";
 
 export const LINK: Record<ChainLink, { label: string; hue: string }> = {
@@ -27,4 +28,10 @@ export function ChainLegend({ counts, mine }: { counts: Record<ChainLink, number
       {mine !== undefined && mine > 0 && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-[10px] h-[8px] rounded-[2px] outline outline-2 outline-oink" />yours <b className="text-oink">{mine}</b></span>}
     </span>
   );
+}
+
+/** A step's state: an open job that waits on an earlier one is not open to anybody yet, so it reads "Waiting", not "Open". */
+export function JobMark({ state, derived }: { state: string; derived: string }) {
+  if (derived === "blocked" && state === "open") return <span className="inline-flex items-center gap-1.5 rounded-full h-5 px-2 text-[11px] font-semibold bg-sunk text-ink-2 whitespace-nowrap"><span aria-hidden className="w-[3px] h-[10px] rounded-[2px] bg-ink-4" />Waiting</span>;
+  return <StateMark state={state} size="sm" />;
 }

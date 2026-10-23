@@ -57,7 +57,14 @@ export function Projects({ x }: { x: RecordExtras }) {
   );
 }
 
+/** Who may open what is attached, from the record's own field rule (Settings → Record); the file route applies the same rule. */
+const mayOpen = (a: string | undefined) => a === "members" ? "Pantara members" : a === "counterparties" ? "companies it has worked with" : a === "nobody" ? "only the company" : "anyone";
+
 export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
+  const self = r.viewerKind === "self";
+  const who = (f: "documents" | "licences") => (
+    <span className="text-[12px] text-ink-3">Who may open this: <b className="font-semibold text-ink-2">{mayOpen(r.map[f])}</b>{self && <> · <Link className="underline" href="/settings#record">change</Link></>}</span>
+  );
   return (
     <section id="licences" className="grid gap-3 scroll-mt-20">{/* a confirmed licence's notice lands here (gap P4-8) */}
       <H>Attached</H>
@@ -65,7 +72,7 @@ export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
         <ul className="grid gap-2">
           {r.licences.map((l) => (
             <li key={l.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
-              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}{l.confirmed_by_demo && !r.company.demo && <> · <DemoMark /> a demonstration company&apos;s confirmation, not counted in the score</>}</> : "declared, not yet confirmed by anyone outside the company"}</span></div>
+              <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px]"><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></span><span className="text-[12.5px] text-ink-2">{l.confirmed_at ? <>confirmed by {confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on {fmtDate(l.confirmed_at, tz)}{l.confirmed_by_demo && !r.company.demo && <> · <DemoMark /> a demonstration company&apos;s confirmation, not counted in the score</>}</> : "declared, not yet confirmed by anyone outside the company"}</span>{who("licences")}</div>
               <Pill hue={l.confirmed_at ? { room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" } : undefined}>licence</Pill>
             </li>
           ))}
@@ -73,7 +80,7 @@ export function Attached({ r, tz }: { r: RecordView; tz: Fmt | string }) {
             <li key={d.id} className={`rounded-[20px] bg-surface px-5 md:px-6 py-4 flex items-center justify-between gap-3 flex-wrap`}>
               <div className="flex items-start gap-3 min-w-0">
                 <span aria-hidden className="w-8 h-10 rounded-[6px] bg-sunk grid place-items-center font-mono text-[9.5px] font-bold text-ink-2 shrink-0">{d.mime === "application/pdf" ? "PDF" : "IMG"}</span>
-                <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px] truncate">{d.title}</span><span className="text-[12.5px] text-ink-2">{d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until, tz)}</>}</span></div>
+                <div className="grid gap-0.5 min-w-0"><span className="font-semibold text-[14px] truncate">{d.title}</span><span className="text-[12.5px] text-ink-2">{d.kind}{d.issued_by && <> · {d.issued_by}</>}{d.valid_until && <> · valid until {fmtDate(d.valid_until, tz)}</>}</span>{who("documents")}</div>
               </div>
               <a className="text-[13px] font-semibold hover:underline" href={`/f/${d.file_id}`}>Open →</a>
             </li>

@@ -4,7 +4,8 @@
 // recordFor already let through, and nothing here widens what a stranger reads.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import type { ViewerKind } from "@/core/visibility";
+import { redactForViewer, type ViewerKind } from "@/core/visibility";
+import type { Actor } from "@/core/session";
 
 const DONE = ["confirmed", "paid"] as const;
 // Every read here credits the company for counter-signed work, so a job an operator closed on a dispute is left out (0024).
@@ -67,4 +68,13 @@ export async function recordExtras(companyId: string, kind: ViewerKind, shownJob
     availability: availability ?? null,
     openPosted: openPosted ? Number(openPosted.n) : null,
   };
+}
+
+/** The score of each company that ticked work on the wall, as that company shows its score to this viewer (the same rule as every list):
+ *  a company that keeps its score from the viewer comes back null. A preview reads as a stranger, so it never shows more than one would. */
+export async function posterScores(viewer: Actor | null, handles: string[]): Promise<Map<string, number | null>> {
+  if (handles.length === 0) return new Map();
+  const rows = await db().selectFrom("companies").select(["id", "handle", "score"]).where("handle", "in", [...new Set(handles)]).execute();
+  const seen = await redactForViewer(db(), viewer, rows);
+  return new Map(seen.map((c) => [c.handle, c.score ?? null]));
 }

@@ -7,11 +7,13 @@ import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
 import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE } from "@/modules/jobs/queries";
+import { marketCount, demoShown } from "@/modules/jobs/market-queries";
+import { demoShownLine } from "@/core/settled";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { settledByWeek } from "@/modules/prices/queries";
 import { allFields } from "@/modules/companies/queries";
 import { guideFor } from "@/modules/assistant/guide";
-import { PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
+import { PLACES, PLACE_HUE, PLACE_INK, PLACE_LINE } from "@/modules/assistant/places";
 import { onboardedAt } from "@/modules/accounts/queries";
 import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
@@ -20,9 +22,6 @@ export const metadata = { title: "Home" };
 
 const hueOf = (r: { hue_solid: string; hue_room: string; hue_deep: string }): Hue => ({ solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep });
 const RECORD_HUE: Hue = { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" };
-
-/** Every place a member can open, grouped by what they came to do; the line under each is the screen's own guide. */
-
 
 /** The prototype's headline: each word rises twelve pixels into place, in CSS, so the served page is already the whole sentence (.rise). */
 function Rise({ text, from }: { text: string; from: string }) {
@@ -38,22 +37,17 @@ function Rise({ text, from }: { text: string; from: string }) {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const shortWeek = (w: string) => `${w.slice(8, 10)}/${w.slice(5, 7)}`;
 
-/** The map of places says what each is for in a breath: the guide's line up to its first stop, the rest is one press away on the place. */
-const firstClause = (what: string): string => {
-  const m = /^(.{12,}?)[.;:](\s|$)/.exec(what); const c = m ? m[1]! : what.replace(/\.$/, "");
-  if (c.length <= 110) return `${c}.`;
-  const cut = c.slice(0, 110).lastIndexOf(","); return `${cut > 40 ? c.slice(0, cut) : c.slice(0, 110)}.`;
-};
-
 export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
-  const [work, record, p, open, last, fields] = await Promise.all([
+  const [work, record, p, open, last, fields, listed, demo] = await Promise.all([
     actor.companyId ? workFigures(actor.companyId) : null, // figures only: Home never reads the whole work list (25 F-13)
     actor.companyId ? recordSummary(actor.companyId) : null,
     pulse(actor), openNow(actor, 6), lastSettled(actor, 6), allFields(),
+    marketCount({}, actor), // what "See all" opens: the Market's own list, demonstration rows and all
+    demoShown(actor), // the demo rows drawn here and counted in no figure (core/settled countsFor)
   ]);
   // the settled figure is said in one currency: the member's own when the record holds any, else the one most jobs settled in
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
@@ -88,6 +82,7 @@ export default async function Home() {
   const weeks = series.weeks.map((w) => Number(w.total) / 100);
   const high = series.weeks.reduce((m, w) => (w.total > m ? w.total : m), 0n);
   const places = PLACES.map((g) => ({ ...g, items: g.paths.map((path) => ({ path, g: guideFor(path) })).filter((x) => x.g) }));
+  const openDemo = open.filter((j) => j.demo).length; const lastDemo = last.filter((j) => j.demo).length;
   const placeCount = places.reduce((t, g) => t + g.items.length, 0);
   const settledFig = settled ? compact(settled.total, settled.currency, false, true) : null;
 
@@ -119,7 +114,7 @@ export default async function Home() {
             )}
           </div>
           <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
-            <Fig value={p.open} label="open jobs you can read" size={44} tone="var(--color-brand)" />
+            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={44} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
             {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={44} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
               : <Fig value="0" label="settled, all time" size={44} sub="nothing has settled yet" />}
             <Fig value={p.withRecord} label="companies with a record" size={44} />
@@ -143,8 +138,11 @@ export default async function Home() {
               </ol>
             </section>
           ) : last.length > 0 && (
-            <TheClose rows={last.map((j) => ({ code: j.code, title: j.title, hue: j.hue_room /* the field's light tint reads on the dark room; its solid does not */, price: j.price.toString(), currency: j.currency,
-              paid: j.state === "paid", hoursToTick: j.hoursToTick, holder: { name: j.holder_name, handle: j.holder_handle }, poster: { name: j.poster_name, handle: j.poster_handle } }))} />
+            <div className="grid gap-2">
+              <TheClose rows={last.map((j) => ({ code: j.code, title: j.title, hue: j.hue_room /* the field's light tint reads on the dark room; its solid does not */, price: j.price.toString(), currency: j.currency,
+                paid: j.state === "paid", hoursToTick: j.hoursToTick, holder: { name: j.holder_name, handle: j.holder_handle }, poster: { name: j.poster_name, handle: j.poster_handle } }))} />
+              {lastDemo > 0 && <p className="text-[11.5px] text-oink-2">{lastDemo === last.length ? "Each of these is a demonstration row, not counted in the figures above." : `${lastDemo} of these ${last.length} are demonstration rows, not counted in the figures above.`}</p>}
+            </div>
           )}
         </div>
       </PRoom>
@@ -153,13 +151,14 @@ export default async function Home() {
       <section className="grid gap-5">
         <H>How a job travels</H>
         <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
+        {demo.all > 0 && <p className="text-[12.5px] text-ink-3">Real jobs only; {plural(demo.all, "demonstration row is", "demonstration rows are")} not counted here.</p>}
       </section>
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
       <section className="grid gap-5">
         <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list need your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. Soonest deadline first.` : "Jobs you hold and jobs you posted, soonest deadline first."}
-          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 5 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
-        {!work || work.toMove === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
+          right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{work && work.moves.length > 1 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
+        {!work || work.moves.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
           <Shelf id="shelf-waiting" tiles>
             {/* the prototype's tiles, in the field's colour: the clock where there is a deadline, and the move the member owes under it */}
             {work.moves.map((j) => (
@@ -169,18 +168,20 @@ export default async function Home() {
             ))}
           </Shelf>
         )}
-        {work && work.toMove > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove - work.moves.length} more on your work list</Link>}
+        {work && work.toMove + work.uncounted > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove + work.uncounted - work.moves.length} more on your work list</Link>}
+        {work && work.uncounted > 0 && <p className="text-[12.5px] text-ink-3">{demoShownLine(work.uncounted)}</p>}
       </section>
 
       {/* Open right now: open jobs, the most looked at this week first */}
       <section className="grid gap-5">
-        <H sub="Most looked at this week." right={<><ButtonLink href="/market" tone="quiet" size="sm">See all {p.open}</ButtonLink>{open.length > 5 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
+        <H sub={openDemo > 0 ? `Most looked at this week. ${openDemo === open.length ? "All" : openDemo} of these are demonstration rows, not counted in the figures.` : "Most looked at this week."}
+          right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
           <Shelf id="shelf-open" tiles>
             {open.map((j) => (
               <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<FieldMark id={j.field_id} hue={hueOf(j)} size={26} />}
                 figure={<Money minor={j.price} currency={j.currency} size={32} weight={800} className="font-display leading-none" />}
-                sub={`${j.field_name} · ${j.looks > 0 ? `${plural(j.looks, "company", "companies")} looked this week` : "no looks this week"} · ${j.poster_name}`} />
+                sub={[j.field_name, j.looks > 0 && `${plural(j.looks, "look", "looks")} this week`, j.poster_name, j.demo && "demo"].filter(Boolean).join(" · ")} />
             ))}
           </Shelf>
         )}
@@ -197,7 +198,7 @@ export default async function Home() {
           )}
           <div className="grid gap-2">
             <Label>Open work by field</Label>
-            {byField.length === 0 ? <Empty title="No open work in any field" /> : <div className="overflow-hidden"><Columns items={byField} height={92} /></div>}
+            {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now{demo.open > 0 ? "; the jobs above are demonstration rows" : ""}.</p> : <div className="overflow-hidden"><Columns items={byField.filter((f) => f.value > 0)} height={92} /></div>}
           </div>
         </PRoom>
         <div className="grid gap-4 min-w-0">
@@ -222,24 +223,24 @@ export default async function Home() {
             <ButtonLink href={recordHref} tone="line" size="sm">Open your record</ButtonLink>
           </PRoom>
           <PRoom className="grid gap-3">
-            <H level={3} sub={`${allJobs.toLocaleString("en-GB")} jobs, in all ${states.length} states a job can be in.`}>Every job on Pantara</H>
-            {allJobs === 0 ? <Empty title="No jobs yet" /> : <StackBar parts={states} total={allJobs} />}
+            <H level={3} sub={`${plural(allJobs, "real job", "real jobs")}, by the state each is in now${demo.all > 0 ? `; ${plural(demo.all, "demonstration row", "demonstration rows")} not counted` : ""}.`}>Every job on Pantara</H>
+            {allJobs > 0 && <StackBar parts={states} total={allJobs} />}
           </PRoom>
         </div>
       </div>
 
       {/* Every place, with what each one is for */}
       <section className="grid gap-5">
-        <H sub={`${placeCount} places, and what each one is for.`}>Every place in Pantara</H>
+        <H sub={`${placeCount} places, and what each one is for.`}>Every place in Pantara</H>{/* account doors (Settings, Help, Terms) live in the menu, not here */}
         <div className="grid gap-5">
           {places.map((g, gi) => g.items.length > 0 && (
             <div key={g.group} className="grid gap-2">
               <Label>{g.group}</Label>
-              <div className="grid md:grid-cols-4 gap-x-6 gap-y-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">
                 {g.items.map(({ path, g: guide }) => (
                   <Link key={path} href={path === "/record" ? recordHref : path} className="grid gap-0.5 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
                     <b className="text-[13px] font-[650]" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>{/* content-start: a row stretched to its tallest card no longer spread the title from its line (26 V-37) */}
-                    <span className="text-[12.5px] text-ink-2 leading-[1.35]">{firstClause(guide!.what)}</span>
+                    <span className="text-[12.5px] text-ink-2 leading-[1.35]">{PLACE_LINE[path] ?? guide!.what}</span>
                   </Link>
                 ))}
               </div>

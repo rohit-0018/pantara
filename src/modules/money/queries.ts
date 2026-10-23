@@ -68,6 +68,8 @@ const FIGURES = (me: string) => {
     received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, AMT],
     sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, h.amount) end`],
     owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and (h.state = 'pending' or (h.state = 'held' and j.state = 'delivered'))`, AMT],
+    // held and not yet delivered: the third of the four states, apart from owed and owing so the four make one whole (legacy "Where it all is")
+    heldNow: [sql`${HF} and not (${NP} and j.state in ('delivered', 'confirmed', 'disputed')) and not (${P} and h.state = 'held' and j.state = 'delivered')`, AMT],
     held: [HF, AMT], settled: [SET, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, 0) end`], paid: [sql`h.state in ('released', 'split')`, AMT], refunds: [sql`h.state = 'refunded'`, AMT],
     // a release the operator has not confirmed is in the balance's ledger but not payable: the same rule as money.requestPayout
     unconfirmedToYou: [sql`${NP} and ${RP} and h.payee_minor is not null`, NET0], refundPending: [sql`${P} and h.state = 'refunded' and h.rail_release_ref is null`, AMT],
@@ -76,6 +78,25 @@ const FIGURES = (me: string) => {
   } as const;
 };
 export type Figure = keyof ReturnType<typeof FIGURES>;
+
+/** The four states of the viewer's money, one whole: owed to you, you owe, held (not yet delivered), settled (legacy/src/lib/money.ts linesFor). */
+export const MONEY_STATES = ["owed", "owing", "held", "settled"] as const;
+export type MoneyState = (typeof MONEY_STATES)[number];
+export const isMoneyState = (x: unknown): x is MoneyState => typeof x === "string" && (MONEY_STATES as readonly string[]).includes(x);
+const STATE_FIGURE: Record<MoneyState, Figure> = { owed: "owed", owing: "owing", held: "heldNow", settled: "settled" };
+/** Whose holds count as the viewer's money: their own company's, demo or not, so a demo account sees its own money.
+ *  The shared demo-row rule replaces this one function when it lands. */
+export const viewerHolds = (companyId: string) => sql<boolean>`(h.payer_company_id = ${companyId} or h.payee_company_id = ${companyId})`;
+
+/** The jobs behind one state's figure, largest first: the same condition and the same amount the figure sums, so the tiles add up to it. */
+export async function stateRows(companyId: string, state: MoneyState, limit: number) {
+  const [cond, val] = FIGURES(companyId)[STATE_FIGURE[state]];
+  const rows = await holdRow().select(sql<string>`(${val})::text`.as("shown")).where(viewerHolds(companyId)).where(sql<boolean>`${cond}`)
+    .orderBy(sql`${val}`, "desc").orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(Math.max(1, Math.min(limit, 200))).execute();
+  return rows.map((r) => ({ ...toHold(companyId)(r), shown: BigInt(r.shown) }));
+}
+export type StateRow = Awaited<ReturnType<typeof stateRows>>[number];
+export const stateFigure = (state: MoneyState): Figure => STATE_FIGURE[state];
 type ByCurrency = Record<string, bigint>;
 
 /** Per figure: the sum and the count in each currency, and the count over every currency. */

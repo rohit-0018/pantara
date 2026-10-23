@@ -6,7 +6,7 @@ import { member, join, context, signIn } from "./helpers";
 import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
-const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/settings", "/money", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -57,13 +57,17 @@ test("market filters select without moving the viewport (QA row 10)", async ({ b
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 500 } });
   const page = await ctx.newPage();
   await page.goto("/market");
-  const filter = page.getByRole("link", { name: "Highest paid", exact: true });
-  await filter.scrollIntoViewIfNeeded();
+  // one row of menus (prototype · FilterBar): the order is a chip that opens its own options
+  const sort = page.locator("summary", { hasText: "Newest" });
+  await sort.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
-  await filter.click();
+  await sort.click();
+  await page.getByRole("link", { name: "Highest paid", exact: true }).click();
   await expect(page).toHaveURL(/\/market\?sort=price_desc$/);
-  await expect(filter).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("details[data-menu][open]")).toHaveCount(0); // the menu shut as its option was chosen
+  await page.locator("summary", { hasText: "Highest paid" }).click();
+  await expect(page.getByRole("link", { name: "Highest paid", exact: true })).toHaveAttribute("aria-current", "true");
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await ctx.close();
 });
@@ -90,6 +94,7 @@ test("a fresh member sees a meaningful empty state on every list, and the keyboa
   await expect(page).toHaveURL(/\/jobs\/J-PR/);
   const code = page.url().split("/").pop()!;
   await page.goto("/market");
+  await expect(page.locator(`a[href="/jobs/${code}"]`).first()).toBeVisible(); // the list streams in behind its skeleton
   await page.keyboard.press("Tab");
   for (let i = 0; i < 60; i++) {
     const href = await page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.getAttribute("href"));

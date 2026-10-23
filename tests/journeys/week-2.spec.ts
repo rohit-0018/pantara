@@ -61,13 +61,22 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
   const row = po.locator("article", { hasText: code }); // one queue item per hold
-  await row.getByRole("button", { name: "Confirm it arrived" }).click();
+  // the reference is typed from the statement, not filled in for the operator
+  await expect(row.locator('input[name="reference"]')).toHaveValue("");
+  await row.locator('input[name="reference"]').fill("BANK-STATEMENT-1");
+  await expect(row.getByText(/That is not the reference this payer was given/)).toBeVisible(); // a reference that differs is said, not refused
+  await row.getByRole("button", { name: /^Confirm .+ arrived$/ }).click();
   await expect(po.getByText(/Nothing waiting in: .*Transfers to look for/)).toBeVisible(); // the queue emptied
   await expect(po.locator("article", { hasText: code })).toHaveCount(0);
   await pp.goto("/money");
-  await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
   await pp.getByRole("link", { name: /you paid in, held/ }).click(); // every figure on the money road opens the jobs behind it
-  await expect(pp).toHaveURL(/#paid-in$/);
+  await expect(pp).toHaveURL(/list=paidInHeld#paid-in$/);
+  await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
+  // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
+  await pp.goto("/money");
+  await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
+  await expect(pp).toHaveURL(/\/money\/held$/);
+  await expect(pp.getByRole("link", { name: new RegExp(`${code}`) })).toContainText("Locked while");
   await h.close(); await p.close(); await o.close();
 });
 
@@ -77,7 +86,10 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
   await signIn(ph, holder.email, holder.password);
   await ph.goto("/work");
-  await ph.getByRole("button", { name: "Mark delivered" }).click();
+  await ph.getByRole("button", { name: "Declare done" }).click(); // the card's move opens a panel that says what it does first
+  const panel = ph.getByRole("region", { name: "Declare it done?" });
+  await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
+  await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
   await expect(ph.getByText("Hold: £1,200 · held")).toBeVisible();
   await ph.getByRole("button", { name: "Confirm delivery" }).click();
@@ -100,6 +112,8 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
+  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,170"); // the state's figure: what moved to them, after the fee
+  await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
   await expect(ph.getByRole("link", { name: "£1,170 paid to you, from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
@@ -126,11 +140,15 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true })).toBeVisible(); // the plan's total; the post panel says it again inside a longer line
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and on each of the three ways to cut it (the price does not change with the shape)
+  await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
+  await expect(page.getByText("The plan, drawn")).toBeVisible();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
-  await expect(page.getByText("Jobs in order", { exact: true })).toBeVisible();
-  await expect(page.getByText("blocked").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The order" })).toBeVisible(); // the dependency graph, drawn
+  await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
+  await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio");
   const own = page.getByRole("region", { name: "Your trades" });

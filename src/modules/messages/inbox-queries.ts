@@ -3,6 +3,8 @@
 // Reads only; every act behind these cards is the act its own module already owns.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { redactForViewer } from "@/core/visibility";
+import type { Actor } from "@/core/session";
 import { requestsFor, vouchDetails, heldForMe, jobInvitationsFor } from "./queries";
 import { societyInvitesFor } from "@/modules/societies/queries";
 import { HAND_ON_DAYS } from "@/modules/jobs/schema";
@@ -125,4 +127,14 @@ export async function threadMarks(conversationId: string, companyId: string): Pr
   const reads = others.map((o) => (o.last_read_at ? new Date(o.last_read_at) : null));
   const othersReadTo = !reads.length || reads.some((r) => r === null) ? null : new Date(Math.min(...reads.map((r) => r!.getTime())));
   return { deliveredAt: new Map(msgs.map((m) => [m.id, m.delivered_at ? new Date(m.delivered_at) : null])), othersReadTo };
+}
+
+/** Each company's standing (0 to 100) as its record shows it to this viewer, null where its audience hides it: the badge beside a
+ *  name in a thread follows the same rule as the record and the Wire (SPEC §How a record looks · 5). */
+export async function standingsFor(viewer: Pick<Actor, "personId" | "companyId" | "operator">, companyIds: string[]): Promise<Map<string, number | null>> {
+  const ids = [...new Set(companyIds)];
+  if (!ids.length) return new Map();
+  const rows = await db().selectFrom("companies").select(["id", "score"]).where("id", "in", ids).execute();
+  const seen = await redactForViewer(db(), viewer, rows.map((r) => ({ id: r.id, score: r.score as number | null })));
+  return new Map(seen.map((r) => [r.id, r.score]));
 }

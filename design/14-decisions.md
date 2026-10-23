@@ -104,3 +104,31 @@ iPhone app exists; Facebook not offered (a professional network, and Meta's revi
 replace tested account code and keep users in sync with a second system, put personal data with a third party on a platform that holds money
 and identity checks, and cost more as members grow; Arctic costs nothing at any size. How it works and what it refuses: design/07
 §Sign-in with a provider.
+
+**2026-10-23 · One rule for demonstration rows.** `core/settled.ts countsFor` / `countsForSql`: a real job counts in every figure; a demo
+job counts only on a demo company's own figures (jobs it posted or holds), so a demo account's Home strip, Waiting on you and Money are its
+own world. Market-wide figures (Home's four, the Market door, Prices, Welcome) are real only for everybody. Every place that draws demo
+rows says how many are shown and not counted (`demoShown`, `demoShownLine`), and a "See all N" counts what it opens (the Market's own
+`marketCount`, demo rows included). Money adds "Paid between you": agreed work with no hold, read from jobs, under the same rule.
+
+## ADR-012 · My Work speaks the prototype's moves (2026-10-23)
+
+Context: the pantara1 audit of /work. The holder's verb was "Mark delivered" / "Deliver it now" while the prototype says "Declare done";
+a card's moves fired at once or sat behind "More"; nothing said what happens if a job is left alone.
+Decision: the deliver act is "Declare done" everywhere (work card, job page, market card, situation line, guide). A work card shows its
+moves as a row (Hand back · Hand on · Declare done; Confirm and Dispute once delivered; Edit · Offer directly · Withdraw · Take it back ·
+Post it again for the poster); each opens an inline panel in plain words, and the form in it runs the same act. "If you do nothing" is
+computed from the rules that run (jobs.expire for an open job; takeBackFrom and OVERDUE_GRACE_DAYS for a taken one), never a fixed
+14 days as in the prototype. "Ask them to tick" opens the job room: there is no nudge act, so none is invented. The developer note
+"Why there is no grouping by field or price" is gone. Keys: j/k, o, 1–9 (bands in drawn order), s, esc, ?.
+
+## ADR-013 · A project reads by its order; a plan edits as a table
+
+Context: pantara1 parity (2026-10-23). The project page listed jobs as cards with a "what blocks what" sentence and an ▲▼ + Save order list;
+the Studio plan was a board of phase lanes with an Edit fold on each card.
+Decision: the project page is order-led as in the prototype's block page: five figures from the rows (ready now, waiting, in hand, closed n of
+m, worth and what of it is up front), "The order" drawn as a dependency graph (steps as columns, solid lines once what a job waited on has
+closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), each saying what it frees and what it waits on. Reordering
+moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
+drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
+the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).

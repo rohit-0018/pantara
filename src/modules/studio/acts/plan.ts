@@ -21,7 +21,7 @@ import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, TailorPlanIn
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
-export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; basis?: "type" | "field"; typeN?: number };
+export type Priced = { p50: string | null; n: number; thin: boolean; sample: string[]; basis?: "type" | "field"; typeN?: number; /** the median weeks from taken to confirmed of the same jobs; absent on older plans, null when too few to say */ weeks?: number | null };
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
@@ -39,7 +39,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
   for (const r of rows) {
     const t = r.typeCode ? await typicalPrice(r.fieldId, r.typeCode, r.currency, viewer) : null; // the sample names only jobs the planner may open (P4-3)
     if (t && !t.thin) {
-      priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n };
+      priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n, weeks: t.weeks };
       weeksOf[r.seq] = t.weeks;
       out.push({ ...r, price: r.price ?? t.p50 ?? null });
       continue;
@@ -47,14 +47,14 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
     // too few of the exact type (or no type): the field's settled median, and the row says that is what it is
     const f = await fieldFigure(r.fieldId, r.currency);
     if (!f.thin) {
-      priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0 };
+      priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0, weeks: f.weeks };
       weeksOf[r.seq] = f.weeks;
       out.push({ ...r, price: r.price ?? f.p50 ?? null });
       continue;
     }
     // thin both ways: no figure, but the sample is still named, however small
     const sample = t && t.n >= f.n ? t.sample : f.sample;
-    priced[r.seq] = { p50: null, n: Math.max(t?.n ?? 0, f.n), thin: true, sample, basis: t && t.n >= f.n ? "type" : "field", typeN: t?.n ?? 0 };
+    priced[r.seq] = { p50: null, n: Math.max(t?.n ?? 0, f.n), thin: true, sample, basis: t && t.n >= f.n ? "type" : "field", typeN: t?.n ?? 0, weeks: null };
     weeksOf[r.seq] = null;
     out.push({ ...r, price: r.price ?? null });
   }

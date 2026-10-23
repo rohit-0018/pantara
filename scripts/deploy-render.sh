@@ -42,7 +42,7 @@ for i in $(seq 1 80); do
   past=1; for s in "${SERVICES[@]}"; do st=$(status "$s" "${DEP[$s]}"); case "$st" in created|queued|unknown) past=0;; esac; done
   [ $past = 1 ] && break; sleep 5
 done
-sleep 20 # the clone is the first step of the build; give it time to finish before closing the door
+sleep 75 # the clone is the first step of the build and Render retries it for up to a minute when a builder starts late (2026-10-23: closed at 20s, both clones failed); give it that minute before closing the door
 private || exit 1; trap - EXIT INT TERM
 rc=$refused
 for s in "${SERVICES[@]}"; do

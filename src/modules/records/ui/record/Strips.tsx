@@ -1,11 +1,12 @@
 // The strips under the hero (legacy/src/app/record/[handle]/page.tsx): who the work was for as one bar per counterparty, the facts
-// in a row of small figures, the owner's two doors (put work up, what you will accept), and the figures that matter. How the score is
-// made lives in Score.tsx.
-import { Approx } from "@/ui/Approx";
+// in a row of small figures, the owner's two doors (put work up, what you will accept), the figures that matter, and above the hero the
+// two cards a person shows (components/Halves.tsx): the work side this page is, and the social side a tab away. How the score is made
+// lives in Score.tsx.
 import Link from "next/link";
-import { fmtDate, type Fmt } from "@/core/when";
 import { span } from "@/modules/jobs/work-queries";
 import { H, Label, Fig, compact } from "@/ui/proto";
+import { SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
+import { RECORD_HUE } from "./Hero";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 
@@ -31,6 +32,7 @@ export function WhoAccepted({ r }: { r: RecordView }) {
           {drawn.length > 6 && <li>and {drawn.length - 6} more</li>}
         </ul>
         <p className="text-[13px] text-ink-2">Biggest single relationship: <b className="text-ink">{top.n}</b> of {shown}, <b className="text-ink">{Math.round((top.n / shown) * 100)}%</b>.{rows.length > drawn.length && <> The {rows.length - drawn.length} smallest are not drawn.</>}</p>
+        {rows.length > 1 && top.n > rows[1]!.n && <p className="text-[13px] text-ink-2 -mt-2">Most often: <Link className="underline font-semibold text-ink" href={`/record/${top.handle}`}>{top.name}</Link></p>/* a tie has no "most often" */}
       </div>
     </section>
   );
@@ -111,30 +113,6 @@ export function Figures({ r }: { r: RecordView }) {
   );
 }
 
-/** The overview's work: the newest few confirmed jobs as one line each, and the way to all of them on the Work tab (items 6–7). */
-export function LatestWork({ r, tz, shown = 3 }: { r: RecordView; tz: Fmt | string; shown?: number }) {
-  const rows = [...r.deliveries].sort((a, z) => new Date(z.confirmed_at ?? 0).getTime() - new Date(a.confirmed_at ?? 0).getTime()).slice(0, shown);
-  if (rows.length === 0) return null;
-  return (
-    <section className="grid gap-3" aria-labelledby="latest-h">
-      <H right={r.deliveriesTotal > rows.length ? <a href="#work" className="text-[13px] font-semibold underline">All {r.deliveriesTotal} on Work</a> : undefined}><span id="latest-h">Latest confirmed work</span></H>
-      <ul className="grid gap-2">
-        {rows.map((d) => {
-          const m = compact(d.price, d.currency, false, true);
-          return (
-            <li key={d.id} className="rounded-[16px] bg-surface px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 items-baseline" style={{ boxShadow: `inset 3px 0 0 ${d.hue_deep}` }}>
-              <Link href={`/jobs/${d.code}`} className="font-semibold text-[14px] truncate hover:underline">{d.title}</Link>
-              <span className="font-display font-[800] text-[16px] tracking-[-0.02em] whitespace-nowrap">{m.symbol}{m.figure}{m.unit}<Approx minor={d.price} currency={d.currency} style={{ fontSize: 12, fontWeight: 500, letterSpacing: 0, color: "var(--color-ink-3)" }} /></span>
-              <span className="text-[12.5px] text-ink-2 truncate">for <Link href={`/record/${d.poster_handle}`} className="underline">{d.poster_name}</Link>{d.confirmed_at && <> · {fmtDate(d.confirmed_at, tz)}</>}</span>
-              <span className="font-mono text-[11.5px] text-ink-3">{d.code}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /** On someone else's record, the companies you have both worked with (client call 2026-10-19, item 8): a reason to trust, or to ask. */
 export function Mutuals({ m, name }: { m: { named: { handle: string; name: string }[]; unlisted: number }; name: string }) {
   const n = m.named.length + m.unlisted;
@@ -150,5 +128,27 @@ export function Mutuals({ m, name }: { m: { named: { handle: string; name: strin
         <span className="text-ink-2">. Ask them about each other.</span>
       </p>
     </section>
+  );
+}
+
+/** The two sides of a record, first on the page (legacy components/Halves.tsx): the work side, which this page is, open; the social side
+ *  closed to a card that opens the people's cards. The social figure counts only the items this viewer may read (profilesFor). */
+export function Sides({ r }: { r: RecordView }) {
+  const shared = r.profiles.reduce((n, p) => n + (p.social ? Object.values(p.social).reduce<number>((k, v) => k + (Array.isArray(v) ? v.length : v ? 1 : 0), 0) : 0), 0);
+  const self = r.viewerKind === "self";
+  if (!shared && !self) return null; // nothing on the other side: no card pointing at it
+  const fig = "font-display font-[800] text-[24px] leading-none tracking-[-0.03em]";
+  return (
+    <div className="flex flex-col md:flex-row gap-3 items-stretch">
+      <div className="md:flex-[1.7] min-w-0 grid gap-1.5 content-center py-3 pl-4 pr-4" style={{ boxShadow: `inset 3px 0 0 ${RECORD_HUE.solid}` }}>
+        <b className="text-[15px] tracking-[-0.02em]">Work profile</b>
+        <span className="text-[12.5px] text-ink-2">Confirmed work only. Nobody can write a line of it about themselves.</span>
+        <span className="flex items-baseline gap-2"><span className={fig}>{r.deliveriesTotal}</span><span className="text-[12.5px] font-semibold">confirmed {r.deliveriesTotal === 1 ? "delivery" : "deliveries"}</span></span>
+      </div>
+      <a href={shared ? "#people" : "/settings#cards"} className="md:flex-1 min-w-0 grid gap-1.5 content-center rounded-[20px] px-4 py-3 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" style={{ background: SOCIAL_HUE.room, color: SOCIAL_HUE.deep }}>
+        <b className="text-[15px] tracking-[-0.02em]">Social side</b>
+        <span className="flex items-baseline gap-2"><span className={fig}>{shared}</span><span className="text-[12.5px] font-semibold">{shared ? (shared === 1 ? "thing shared outside work" : "things shared outside work") : "shared yet. Write your social card →"}</span></span>
+      </a>
+    </div>
   );
 }

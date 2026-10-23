@@ -1,5 +1,5 @@
 // The door of Money. One line says what waits on you; if you owe, the jobs to pay for stand right here with their buttons (the first
-// is the page's one bright button); then the money's road. Everything else on Money is a list behind one of the road's figures.
+// is the page's one bright button); then where it all stands, the four states, and the money's road. Every figure opens the jobs behind it.
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { PRoom, Label, FieldMark, Money } from "@/ui/proto";
@@ -10,11 +10,13 @@ import type { MoneyBoard } from "../../money-queries";
 import type { HoldRow } from "../../queries";
 import { MONEY_HUE, plural } from "./tones";
 import { Road } from "./Road";
+import { Stands } from "./Stands";
+import type { MoneyStates } from "../../state-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
-export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Gate[]; canPayOut: boolean }) {
+export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean }) {
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
   const ready = sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n))); // an owed balance is never offered as a payout (27 M-7)
   const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
@@ -65,6 +67,7 @@ export function Door({ d, fundGates, canPayOut }: { d: MoneyBoard; fundGates: Ga
           {d.n.toFund > d.toFund.length && <Link className="justify-self-start pl-3 text-[13.5px] font-semibold underline underline-offset-2" href="/money?list=toFund#fund">See all {d.n.toFund}</Link>}
         </section>
       )}
+      {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
       <Road d={d} />
     </PRoom>
   );

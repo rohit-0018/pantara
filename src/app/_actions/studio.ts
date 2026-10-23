@@ -5,7 +5,7 @@ import { toMinor } from "@/core/money";
 import { decompose, savePlan, postPlan, deletePlan, tailorPlan } from "@/modules/studio/acts/plan";
 import { saveAsTemplate, deleteTemplate } from "@/modules/studio/acts/templates";
 import { deadlineIn } from "@/modules/jobs/form";
-import { splitRow, mergeRows } from "@/modules/studio/reshape";
+import { splitRow, mergeRows, inLine, dropRow } from "@/modules/studio/reshape";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -24,8 +24,9 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
   // Split and Merge are the same save with the plan reshaped first, from what was typed (SPEC §The Studio · 4); savePlan checks the result
   const reshape = str(d, "reshape") ?? "";
   const split = /^split:(\d+)$/.exec(reshape);
-  if (split || reshape === "merge") {
-    const r = split ? splitRow(rows, Number(split[1])) : mergeRows(rows, Number(str(d, "mergeA")), Number(str(d, "mergeB")));
+  const drop = /^drop:(\d+)$/.exec(reshape);
+  if (split || drop || reshape === "merge" || reshape === "line") {
+    const r = split ? splitRow(rows, Number(split[1])) : drop ? dropRow(rows, Number(drop[1])) : reshape === "line" ? inLine(rows) : mergeRows(rows, Number(str(d, "mergeA")), Number(str(d, "mergeB")));
     if (!r.ok) return { ok: false, refused: true, says: r.says, code: "reshape" };
     const out = await savePlan({ planId: str(d, "planId"), rows: r.rows.map((x) => ({ ...x, price: x.price === null || x.price === undefined ? null : x.price.toString() })) });
     return out.ok ? { ...out, says: `${r.says} ${out.says}` } : out;

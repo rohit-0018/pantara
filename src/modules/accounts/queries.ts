@@ -95,6 +95,12 @@ export async function latestCodeFor(email: string, personId: string): Promise<st
   return typeof d?.code === "string" && d.personId === personId ? d.code : null; // never another account's code for the same address
 }
 
+/** The newest confirmation code's id: a new code starts the code form afresh. */
+export async function latestVerifyCodeId(personId: string): Promise<string> {
+  const row = await db().selectFrom("email_codes").select("id").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  return row?.id ?? "none";
+}
+
 /** The address the person's newest confirmation code went to: their own, or the one they corrected it to on the verify page. */
 export async function verifyTargetFor(personId: string, email: string): Promise<string> {
   const row = await db().selectFrom("email_codes").select("target_email").where("person_id", "=", personId).where("purpose", "=", "verify").orderBy("created_at", "desc").limit(1).executeTakeFirst();

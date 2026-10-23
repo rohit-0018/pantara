@@ -8,10 +8,12 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { searchesOf } from "@/modules/jobs/queries";
-import { savedCards } from "@/modules/jobs/market-queries";
+import { savedCards, cardFacts } from "@/modules/jobs/market-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { ButtonLink, Input, Select } from "@/ui/prim";
-import { PRoom, Label, Fig, H, JobCard, Chip } from "@/ui/proto";
+import { PRoom, Label, Fig, H, Chip } from "@/ui/proto";
+import { MarketCard, hueOf } from "@/modules/jobs/ui/market/MarketCard";
+import { typicalPrices } from "@/modules/prices/queries";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
@@ -32,7 +34,8 @@ export default async function Saved() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/market/saved");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Saved" />;
-  const [jobs, searches, fields] = await Promise.all([savedCards(actor.companyId, actor), searchesOf(actor.companyId), fieldCatalogue()]);
+  const [jobs, searches, fields, typical] = await Promise.all([savedCards(actor.companyId, actor), searchesOf(actor.companyId), fieldCatalogue(), typicalPrices()]);
+  const facts = await cardFacts(jobs.map((j) => j.id), actor);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const fieldName = (id: string) => fields.find((f) => f.id === id)?.name ?? id;
@@ -57,14 +60,15 @@ export default async function Saved() {
       <section className="grid gap-4 min-w-0" aria-label="Saved jobs">
         <H sub={jobs.length ? "Newest saved first. Remove one when you are done with it." : undefined}>Saved jobs</H>
         {jobs.length === 0 ? (
-          <EmptyState title="Nothing saved yet" what="On any open job, choose More, then Save for later, and it waits here." next={{ label: "Find a job to save", href: "/market" }} />
+          <EmptyState title="Nothing saved yet" what="On any open job on the Market, choose Save for later, or keep it in Swipe, and it waits here." next={{ label: "Find a job to save", href: "/market" }} />
         ) : (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
             {jobs.map((j) => (
-              <JobCard key={j.id} code={j.code} title={j.title} state={j.state} field={{ id: j.field_id, name: j.field_name, hue: { solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep } }}
-                price={j.price} currency={j.currency} deadline={j.state === "open" ? j.deadline : null} from={j.posted_at} href={`/jobs/${j.code}`}
-                note={`saved ${fmtDate(j.at, actor.settings)}`} by={j.poster_name} byHref={`/record/${j.poster_handle}`}
-                action={<ActForm gate={gate()} action={unsaveJobAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="jobId" value={j.id} /></ActForm>} />
+              <div key={j.id} className="grid gap-1.5 content-start min-w-0">
+                <MarketCard j={j} hue={hueOf(j, new Map([[j.field_id, j.hue_solid]]))} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={actor.settings} canSave={false}
+                  action={<ActForm gate={gate()} action={unsaveJobAction} submit="Remove" tone="quiet" follow={false} className="[&>div]:mt-0 [&_button]:w-full"><input type="hidden" name="jobId" value={j.id} /></ActForm>} />
+                <span className="text-[12px] text-ink-3 px-1">Saved {fmtDate(j.at, actor.settings)}</span>
+              </div>
             ))}
           </div>
         )}

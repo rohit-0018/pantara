@@ -49,7 +49,7 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
         </div>
         {self && (
           <div className="grid gap-2 justify-items-start">
-            <div className="flex gap-2 flex-wrap"><ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink><ButtonLink href="/settings#record" tone="quiet">Make a credential from this</ButtonLink></div>
+            <div className="flex gap-2 flex-wrap"><ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink><ButtonLink href="#credential" tone="quiet">Make a credential from this</ButtonLink>{!c.logo_file_id && <ButtonLink href="/settings#record" tone="quiet">Set a picture</ButtonLink>}</div>
             <p className="text-[13px] font-semibold">Your history. You cannot write a word of it.</p>
           </div>
         )}

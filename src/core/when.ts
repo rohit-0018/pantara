@@ -3,6 +3,12 @@
 export type Fmt = { timezone: string; dateFormat: string };
 export const DEFAULT_FMT: Fmt = { timezone: "Europe/London", dateFormat: "dd MMM yyyy" };
 export const DATE_FORMATS = ["dd MMM yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "MM/dd/yyyy"] as const;
+/** What a member reads when they pick one: the date itself, never the pattern ("dd MMM yyyy" read as code, 2026-10-23). The two
+ *  numeric ones that look alike say which number comes first. */
+export function dateFormatLabel(format: string, d: Date = new Date(), timezone = DEFAULT_FMT.timezone): string {
+  const shown = fmtDate(d, { timezone, dateFormat: format });
+  return format === "dd/MM/yyyy" ? `${shown} (day first)` : format === "MM/dd/yyyy" ? `${shown} (month first)` : shown;
+}
 
 const norm = (f: Fmt | string | null | undefined): Fmt => (typeof f === "string" ? { ...DEFAULT_FMT, timezone: f } : f ?? DEFAULT_FMT);
 const toDate = (d: Date | string | number | null | undefined): Date | null => { if (d === null || d === undefined) return null; const x = new Date(d); return Number.isNaN(x.getTime()) ? null : x; };

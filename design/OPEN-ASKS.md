@@ -137,6 +137,16 @@ a stranger's page went from 3.2 screens to 1.0 on a laptop and from 4.9 to 1.4 o
 | Item | Ask |
 |---|---|
 | Is the overview the right "important first"? | Kirill: what else must a stranger see before any press? |
+
+**Changed 2026-10-23 (the prototype's record, Rohit's call):** the Overview is the prototype's one long record again: who it worked for
+(biggest relationship, most often), the facts, Make / Availability, About, the figures, projects, the wall with where the work sits, the
+repeat discount, a credential made in place and the rooms, what the payers wrote, the work they accepted from others, what is attached
+(with who may open each) and the vouches. Above the header, the work side and the social side as two cards. "Work" and "Documents and
+vouches" are now jump links into the Overview; Trust Score and People keep tabs. This undoes the shorter first screen of items 6–7.
+
+| Item | Ask |
+|---|---|
+| Long Overview against "very overwhelming … scroll for ages" (items 6–7) | Kirill: is the long record with jump links acceptable, or should the wall and what is written move back behind tabs? |
 | The "we keep completed work" paragraph in Privacy (item 7, 19:45) | Kirill: send the wording he wants, or we shorten it |
 
 ## Preferences in one place (call 2026-10-19, item 18; built 2026-10-20)
@@ -211,6 +221,7 @@ not a link. Live shows 4 fields as not open.
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
 - Onboarding stage 3 (2026-10-22): which contract laws to list (default England and Wales, Delaware, New York, Singapore, Switzerland), and the role an owner gives on accepting a join request (default manager). DEVIATIONS 2026-10-22.
+- Studio and projects (pantara1 parity, 2026-10-23): should a cut from a written-up trade be free (no model is asked; today it costs the same credits as a sentence)? Per-row "up front" and "when paid" in a plan? A "Tell me when a step opens" watch for outsiders on a project? DEVIATIONS 2026-10-23.
 
 ## Ours (no client needed)
 
@@ -218,3 +229,4 @@ not a link. Live shows 4 fields as not open.
 - ~~One failing test (proxy, round 28 K-3)~~ fixed 2026-10-20: the sign-in redirect now carries the CSP too.
 - Remove the NeowaveStudio login from this machine's `gh` (`gh auth logout --user NeowaveStudio`).
 - Onboarding (Kirill 2026-10-21): his sector and sub-sector list (default: our 12 fields), whether equity/tokens become real payment kinds (default: preference only), and what "looking for people" should match (default: stored only). design/DEVIATIONS.md 2026-10-22.
+- Market (2026-10-23): should holding work past its deadline stop a company accepting more (the prototype says "You cannot take on more work yet")? Today it is a nudge only. And is Accept wanted back on the market card, or is opening the job first right? design/DEVIATIONS.md 2026-10-23.
