@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { instantToWall } from "@/core/when";
@@ -39,7 +40,8 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
     <div className="grid gap-5 pt-2">
       <header className="grid gap-2 px-1">
         <Display>Edit {job.code}</Display>
-        <Lead>{editable ? "Every change is written to the job's history with your name and the time." : job.holder_company_id ? "Somebody holds this job; talk to them in the job room." : `This job is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}; it cannot be edited.`}</Lead>
+        <Lead>{editable ? "Every change is written to the job's history with your name and the time." : job.holder_company_id ? <>{job.holder_name ?? "Somebody"} holds this job, so its terms are fixed. {job.room_id ? <>Talk to them in <Link className="underline" href={`/inbox/${job.room_id}`}>the job room</Link>.</> : "Talk to them in the job room."}</> : `This job is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}; it cannot be edited.`}</Lead>
+        {!editable && <p className="text-[13.5px]"><Link className="underline font-semibold" href={`/jobs/${job.code}`}>Back to {job.code}</Link></p> /* the page was a dead end once somebody held the job */}
       </header>
       {editable && (
         <PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
