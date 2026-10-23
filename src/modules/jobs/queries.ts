@@ -412,10 +412,10 @@ export async function workList(companyId: string, filters: WorkFilters = {}, pag
 }
 
 /** Home's line and its "waiting on you": counts and sums in SQL over every row, plus the first few moves, never the whole list (25 F-13). */
-export async function workFigures(companyId: string, moves = 6) {
+export async function workFigures(companyId: string, moves = 6, waiting = 6) {
   const now = Date.now(); const w = workSql(companyId, now); const base = workBase(companyId).as("w");
   const counts = countsForSql(companyId, "w"); // a real company's figures count no demo row; a demo company's own rows are its own (core/settled)
-  const [fig, owed, top] = await Promise.all([
+  const [fig, owed, top, rest] = await Promise.all([
     db().selectFrom(base).select([
       sql<number>`count(*) filter (where ${counts})`.as("total"),
       sql<number>`count(*) filter (where ${counts} and ${w.mine} and w.state in ('accepted', 'delivered', 'disputed'))`.as("held"),
@@ -427,12 +427,15 @@ export async function workFigures(companyId: string, moves = 6) {
     ]).executeTakeFirst(),
     db().selectFrom(base).select(["w.currency", sql<string>`sum(w.price)::text`.as("minor")]).where(sql<boolean>`${counts} and ${w.mine} and w.state in ('delivered', 'confirmed')`).groupBy("w.currency").execute(),
     db().selectFrom(base).selectAll("w").where(w.move).orderBy(WORK_ORDER).limit(moves).execute(),
+    // the rest of what is in play, waiting on the other side: the prototype's shelf shows these after the moves, each saying who it waits on
+    db().selectFrom(base).selectAll("w").where(sql<boolean>`not ${w.move} and w.state in ('accepted', 'delivered', 'disputed') and ${counts}`).orderBy(WORK_ORDER).limit(waiting).execute(),
   ]);
   return {
     total: Number(fig?.total ?? 0), held: Number(fig?.held ?? 0), overdue: Number(fig?.overdue ?? 0), active: Number(fig?.active ?? 0),
     toMove: Number(fig?.to_move ?? 0), ready: Number(fig?.ready ?? 0), /** moves drawn from demo rows this company's figures do not count */ uncounted: Number(fig?.uncounted ?? 0),
     owed: Object.fromEntries(owed.map((o) => [o.currency, BigInt(o.minor)])) as Record<string, bigint>,
     moves: top.map(workRow(companyId, new Date(now))),
+    /** in play and not this company's move, soonest deadline first: counted rows only */ waiting: rest.map(workRow(companyId, new Date(now))),
   };
 }
 

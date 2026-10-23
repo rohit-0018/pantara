@@ -214,6 +214,7 @@ export function StackBar({ parts, total, height = 16, legend = true, className, 
     <div className={clsx("grid gap-2", className)}>
       <div className="flex gap-[3px]" style={{ height }}>
         {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} className="rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
+        {sum === 0 && <span aria-hidden className="flex-1 rounded-full" style={{ background: "var(--room-line, var(--color-line))" }} />}{/* an empty track, so a whole of nothing still reads as a bar */}
       </div>
       {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
         {parts.map((p) => { const i = <><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] mr-1.5 align-middle" style={{ background: p.hue }} />{p.label} <b style={{ color: "var(--room-ink, var(--color-ink))" }}>{p.value}</b></>; return p.href ? <Link key={p.label} href={p.href} scroll={scroll} className="hover:underline">{i}</Link> : <span key={p.label}>{i}</span>; })}
@@ -238,19 +239,29 @@ export function Columns({ items, height = 72, className }: { items: { label: str
   );
 }
 
-/** A line over time, with its area under it; a flat line when there is one point. */
-export function Area({ points, height = 90, hue = "var(--color-brand)", className, note }: { points: number[]; height?: number; hue?: string; className?: string; note?: React.ReactNode }) {
-  const w = 600; const n = Math.max(1, points.length - 1); const max = Math.max(1, ...points); const min = Math.min(0, ...points);
+/** A line over time, with its area under it; a flat line when there is one point. A null is a week with nothing in it, not a zero:
+ *  the line lifts there and starts again, as the prototype's Area does (legacy draw.tsx), instead of dropping to the floor and back. */
+export function Area({ points, height = 90, hue = "var(--color-brand)", className, note }: { points: (number | null)[]; height?: number; hue?: string; className?: string; note?: React.ReactNode }) {
+  const w = 600; const n = Math.max(1, points.length - 1);
+  const real = points.filter((v): v is number => v !== null);
+  const max = Math.max(1, ...real); const min = Math.min(0, ...real);
   const y = (v: number) => height - ((v - min) / (max - min || 1)) * (height - 6) - 3;
-  const d = points.length ? points.map((v, i) => `${i === 0 ? "M" : "L"}${(i / n) * w},${y(v)}`).join(" ") : "";
+  const x = (i: number) => (i / n) * w;
+  // the runs of weeks with something in them, each its own stroke and its own fill
+  const runs: { i: number; v: number }[][] = [];
+  points.forEach((v, i) => { if (v === null) return; const last = runs[runs.length - 1]; if (last && last[last.length - 1]!.i === i - 1) last.push({ i, v }); else runs.push([{ i, v }]); });
+  const one = points.length === 1 && real.length === 1;
   return (
     <div className={clsx("grid gap-2", className)}>
-      <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points`}>
-        {points.length > 1 && <path d={`${d} L${w},${height} L0,${height} Z`} fill={hue} opacity="0.12" />}
-        {points.length > 1 && <path d={d} fill="none" stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-        {points.length === 1 && <line x1="0" x2={w} y1={y(points[0]!)} y2={y(points[0]!)} stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+      <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points${real.length < points.length ? `, ${points.length - real.length} with nothing` : ""}`}>
+        {!one && runs.map((r) => {
+          if (r.length === 1) { const p = r[0]!; return <line key={p.i} x1={Math.max(0, x(p.i) - 4)} x2={Math.min(w, x(p.i) + 4)} y1={y(p.v)} y2={y(p.v)} stroke={hue} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />; }
+          const d = r.map((p, k) => `${k === 0 ? "M" : "L"}${x(p.i)},${y(p.v)}`).join(" ");
+          return <g key={r[0]!.i}><path d={`${d} L${x(r[r.length - 1]!.i)},${height} L${x(r[0]!.i)},${height} Z`} fill={hue} opacity="0.12" /><path d={d} fill="none" stroke={hue} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></g>;
+        })}
+        {one && <line x1="0" x2={w} y1={y(real[0]!)} y2={y(real[0]!)} stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />}
       </svg>
-      {note && <div className="font-mono text-[10.5px] flex justify-between gap-2" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{note}</div>}
+      {note && <div className="font-mono text-[10.5px] flex justify-between gap-x-3 gap-y-1 flex-wrap" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{note}</div>}
     </div>
   );
 }

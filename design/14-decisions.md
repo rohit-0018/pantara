@@ -132,3 +132,16 @@ closed), and "The steps" grouping jobs by depth (`modules/projects/steps.ts`), e
 moves rows in place and saves at once through the same `projects.reorder` act. A Studio plan shows the three ways it could be cut, the plan
 drawn by step, and "The jobs" as one row each (title, kind, price, phase, waits on, Take it out); scope, checks, field and type fold under
 the row. Phases stay a column, not lanes. "Put them in order" and "Take it out" are reshapes of the same save (`studio/reshape.ts`).
+
+## ADR-014 · Home and the frame read like pantara1 (2026-10-23)
+
+Context: pantara1 parity, round 3. Home's shelf "Waiting on you" held only the member's moves, so a member with one move saw one lone card;
+the market line dropped to zero on a week that settled nothing; "Every job on Pantara" drew nothing at all with no real jobs; the phone's
+top bar ran to two lines and its More sheet was a flat grid.
+Decision: the shelf shows the moves first and then what is in play and waits on the other side (`workFigures().waiting`: accepted,
+delivered or disputed, not this company's move, counted rows only), each card saying on whom. `Area` takes nulls: an empty week breaks the
+line, and Home says the real low, the high and how many weeks settled nothing, as the prototype does. The state bar always draws, an empty
+track at nought, with all nine states past a draft named (db 0002: the prototype's eight had no Withdrawn); the six the Market lists are
+doors. On a phone the bar is one line (the lead-in and role give way, a long company name is cut, the two pills shrink to "?" and "Ask"),
+and More opens the places grouped as Home's map groups them (modules/assistant/places.ts), then the account's doors. The bottom bar stays:
+five places a thumb away beat the prototype's hamburger. Every member page ends with the prototype's foot: What we promise · Reach a person.

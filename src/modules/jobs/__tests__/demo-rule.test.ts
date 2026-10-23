@@ -52,6 +52,12 @@ describe("the one rule for demonstration rows (core/settled countsFor)", () => {
     const offDemo = await offHold(demoCo.id);
     expect(offDemo.owed).toEqual({ by: { GBP: 100000n }, n: 1 });
 
+    // Home's shelf after the moves: what waits on the other side, counted rows only (the demo one stays out)
+    await put(real.id, other.id, { title: "Theirs to deliver" }); await put(real.id, other.id, { title: "Demo, theirs", demo: true });
+    const after = await workFigures(real.id);
+    expect(after.moves.map((m) => m.move)).toEqual(["deliver", "deliver"]); // its own two holds, the demo one drawn and not counted
+    expect(after.waiting.map((m) => [m.title, m.waitsOn])).toEqual([["Theirs to deliver", `Company ${other.handle} to deliver`]]);
+
     const shown = await demoShown(await actorFor(pa.id, real.id, "owner"));
     expect(shown.all).toBeGreaterThanOrEqual(2); // the demo row and the demo company's job, both visible, both public
   });
