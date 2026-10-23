@@ -5503,3 +5503,6 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .tick-box:checked::after { opacity: 1; }
 .tick-box:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .ob-form form > div:last-child > button[type="submit"] { height: 52px; padding: 0 30px; font-size: 16px; }
+
+/* Settings: a room reached by its #address lands below the slim band that sticks once the full band has scrolled away */
+#settings-panels [id] { scroll-margin-top: 88px; }

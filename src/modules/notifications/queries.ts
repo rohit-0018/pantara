@@ -6,13 +6,15 @@ import { CATEGORIES } from "./schema";
  *  that company's message bodies, offers and money notices (24 E-2). Personal notices (no company) always stay. */
 export const stillMember = sql<boolean>`(notifications.company_id is null or exists (select 1 from memberships m where m.person_id = notifications.person_id and m.company_id = notifications.company_id and m.removed_at is null))`;
 
-export async function inbox(personId: string, opts: { before?: Date; limit?: number; category?: string } = {}) {
+export async function inbox(personId: string, opts: { before?: Date; limit?: number; category?: string; /** only these kinds (the Wire reads its own) */ kinds?: string[]; /** only notices for this company */ companyId?: string } = {}) {
   // the company a notice is for, named on its row (26 N-2)
   let q = db().selectFrom("notifications").leftJoin("companies", "companies.id", "notifications.company_id")
     .select(["notifications.id", "notifications.category", "notifications.kind", "notifications.title", "notifications.body", "notifications.href", "notifications.read_at", "notifications.created_at", "notifications.company_id", "companies.name as company"])
     .where("notifications.person_id", "=", personId).where("notifications.in_product", "=", true).where(stillMember).orderBy("notifications.created_at", "desc").limit(opts.limit ?? 50);
   if (opts.before) q = q.where("notifications.created_at", "<", opts.before);
   if (opts.category) q = q.where("notifications.category", "=", opts.category);
+  if (opts.kinds) q = opts.kinds.length ? q.where("notifications.kind", "in", opts.kinds) : q.where(sql<boolean>`false`);
+  if (opts.companyId) q = q.where("notifications.company_id", "=", opts.companyId);
   return q.execute();
 }
 

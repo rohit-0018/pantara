@@ -17,7 +17,7 @@ export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id:
       <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start min-w-0 [&>div]:mt-0 [&>div]:col-start-2 [&>div]:row-start-1 [&>div]:max-w-[240px] [&>div]:items-start">
         <label className="col-start-1 row-start-1 min-w-0">
           <span className="sr-only">Say something</span>
-          <textarea name="body" rows={1} required maxLength={2000} placeholder="Say something, or offer to fill a job"
+          <textarea name="body" rows={1} required maxLength={2000} placeholder="Say something, or ask for something"
             className="w-full min-h-11 h-[68px] sm:h-11 max-h-48 rounded-[22px] bg-sunk px-4 py-2.5 text-[14.5px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand resize-y" />
         </label>
         <details className="col-span-2 [&>summary::-webkit-details-marker]:hidden">

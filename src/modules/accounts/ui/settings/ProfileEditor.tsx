@@ -30,7 +30,7 @@ export function ProfileEditor({ me, role, record }: {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] items-start">
-      <aside aria-label="Your work card" className="lg:order-2 lg:sticky lg:top-20 grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
+      <aside aria-label="Your work card" className="lg:order-2 lg:sticky lg:top-[88px] grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
         <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Your work card</span>
         <PersonCard p={person} showRole={!!role} />
         {!person.headline && !person.bio && <p className="text-[12.5px] text-ink-2">Only your name shows until you add a headline or a few words about your work.</p>}

@@ -53,7 +53,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] items-start">
       {/* the card people meet: first on a phone, beside the form (and staying in view) on a wide screen */}
-      <aside aria-label="How people see your card" className="lg:order-2 lg:sticky lg:top-20 grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
+      <aside aria-label="How people see your card" className="lg:order-2 lg:sticky lg:top-[88px] grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
         <div className="grid gap-2">
           <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">See it as</span>
           <fieldset className="seg seg-fill">

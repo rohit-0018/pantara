@@ -4,6 +4,7 @@
 import { Icon } from "@/ui/icons";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import type { SetupStep } from "@/modules/accounts/setup";
+import { SlimBand } from "./SlimBand";
 
 export function Hero({ name, email, verified, initials, company, steps }: {
   name: string | null; email: string; verified: boolean; initials: string;
@@ -13,7 +14,8 @@ export function Hero({ name, email, verified, initials, company, steps }: {
   const done = steps.filter((s) => s.done).length;
   const left = steps.filter((s) => !s.done);
   return (
-    <section aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
+    <>
+    <section id="settings-hero" aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
       <div className="flex gap-5 md:gap-6 items-center min-w-0">
         <span aria-hidden className="grid place-items-center shrink-0 size-[64px] md:size-[88px] rounded-[20px] md:rounded-[26px] bg-brand text-brand-deep font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.03em]">{initials}</span>
         <div className="grid gap-2.5 min-w-0">
@@ -53,5 +55,8 @@ export function Hero({ name, email, verified, initials, company, steps }: {
         </ul>
       </div>
     </section>
+    <SlimBand watch="settings-hero" name={name ?? email} initials={initials} company={company ? { name: company.name, role: company.role } : null} done={done} total={steps.length}
+      next={left[0] ? { label: left[0].label, act: left[0].act, href: left[0].href } : null} />
+    </>
   );
 }
