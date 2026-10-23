@@ -85,7 +85,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
           <div className="flex items-center justify-between gap-2 min-w-0 text-[12px]">
             <Link href={`/record/${j.poster_handle}`} className="relative z-[1] inline-flex items-center gap-2 min-w-0 font-semibold text-ink-2 hover:underline">
               <IdentitySquare handle={j.poster_handle} size={20} /><span className="truncate">{j.poster_name}</span>
-              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-gold-deep)" }} title="Their Trust Score">{j.poster_score}</span>}
+              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-ink)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
             {looks > 0 && <span className="shrink-0 text-ink-3">{looks} {looks === 1 ? "look" : "looks"}</span>}
           </div>

@@ -36,6 +36,6 @@ export const createCompany = defineAct({
     await tx.updateTable("sessions").set({ company_id: companyId, moved_from_company_id: null }).where("id", "=", actor.sessionId).execute();
     await tx.updateTable("invite_uses").set({ company_id: companyId }).where("person_id", "=", actor.personId).where("company_id", "is", null).execute(); // the operator's link page counts what it produced
     await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle, personId: actor.personId, kind: input.kind } });
-    return did(`@${handle} exists, with you as its owner.`, { href: "/start?step=sectors", shows: { companyId, handle } });
+    return did(solo ? `Your record is ready at @${handle}.` : `@${handle} exists, with you as its owner.`, { href: "/start?step=sectors", shows: { companyId, handle } });
   },
 });

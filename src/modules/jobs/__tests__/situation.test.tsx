@@ -25,6 +25,10 @@ describe("a job's sentence tells a stranger nothing about its money (26 C-9; DEV
     expect(stranger).toContain("Handed back by Kestrel Audits");
     expect(stranger).not.toMatch(/money|£|Re-post/);
     expect(say(job({ state: "handed_back", viewerIsPoster: true, paymentTerms: { hold: "none" } }), null)).toContain("No money was held");
+    for (const state of ["pending", "cancelled"]) { // a hold never paid in owes nothing back (QA 2026-10-23)
+      const unpaid = say(job({ state: "handed_back", viewerIsPoster: true }), { ...hold, state, rail_release_ref: null });
+      expect(unpaid).toContain("No money was held"); expect(unpaid).not.toContain("owed back");
+    }
   });
 });
 

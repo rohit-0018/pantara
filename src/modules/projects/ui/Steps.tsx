@@ -25,7 +25,7 @@ const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} an
 
 function Days({ j, now }: { j: Job; now: number }) {
   if (DONE.has(j.state) || !j.deadline || !["open", "accepted", "delivered"].includes(j.state)) return <span className="text-[12px] text-ink-3 w-[52px] text-right">—</span>;
-  const d = Math.ceil((new Date(j.deadline).getTime() - now) / DAY);
+  const ms = new Date(j.deadline).getTime() - now; const d = ms >= 0 ? Math.floor(ms / DAY) : -Math.floor(-ms / DAY); // counted as every card counts (job-queries daysTo)
   return <span className={`text-[12px] w-[52px] text-right whitespace-nowrap ${d < 0 ? "text-disputed-deep font-semibold" : "text-ink-2"}`}>{d < 0 ? `${-d}d over` : `${d}d left`}</span>;
 }
 

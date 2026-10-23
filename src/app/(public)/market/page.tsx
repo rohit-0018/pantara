@@ -112,7 +112,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       {/* the price against its field's typical one, only for a real row and only where that figure exists */}
       <SettledTape rows={tape.map((r) => { const t = all.get(`${r.field_id}:${r.currency}`); return { ...r, delta: !r.demo && t && !t.thin && t.p50 ? Number(r.price - t.p50) / Number(t.p50) : null }; })} />
 
-      <MarketFilters sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} total={total} qs={qs} fieldCounts={fieldCounts}
+      <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} total={total} qs={qs} fieldCounts={fieldCounts}
         right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
 
       {matched.length > 0 && (

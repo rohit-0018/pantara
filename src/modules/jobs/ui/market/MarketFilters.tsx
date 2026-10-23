@@ -50,7 +50,8 @@ function Item({ href, on, children, count, hue }: { href: string; on: boolean; c
   );
 }
 
-export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right, fieldCounts }: {
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right, fieldCounts, dueSaid }: {
+  dueSaid?: string;
   sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
   /** how many jobs each field holds under every other filter that is on */ fieldCounts?: Map<string, number>;
 }) {
@@ -69,7 +70,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
     ...(roomName ? [[roomName, { society: undefined }] as [string, SP]] : []),
     ...(sp.min || sp.max ? [[`${priceCur} ${sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`}`, { min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.cur ? [[`in ${sp.cur}`, { cur: undefined, min: undefined, max: undefined }] as [string, SP]] : []),
-    ...(sp.due ? [[`due by ${sp.due}`, { due: undefined }] as [string, SP]] : []),
+    ...(sp.due ? [[`due by ${dueSaid ?? sp.due}`, { due: undefined }] as [string, SP]] : []),
   ];
   const sortName = SORTS.find(([v]) => v === sort)?.[1] ?? "Newest";
 

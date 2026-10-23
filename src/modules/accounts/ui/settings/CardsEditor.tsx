@@ -153,7 +153,7 @@ function Tags({ id, label, max, items, text, name, value, onText, onAdd, onRemov
             </li>
           ))}
         </ul>
-        {!full && <input id={id} aria-describedby={`${id}-hint`} value={text} maxLength={max} placeholder={items.length ? "Add another" : `Add to ${label.toLowerCase()}`}
+        {!full && <input id={id} aria-describedby={`${id}-hint`} value={text} maxLength={max} placeholder={items.length ? "Add another" : `Add to ${label.replace(/^\w/, (c) => c.toLowerCase())}`}
           onChange={(e) => { const v = e.target.value; if (/[,\n]/.test(v)) onAdd(v); else onText(v); }}
           onKeyDown={(e) => {
             if (e.key === "Enter") { e.preventDefault(); if (text.trim()) onAdd(text); } // Enter adds a tag; it never sends the whole form

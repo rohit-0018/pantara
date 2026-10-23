@@ -336,6 +336,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <Section id="timeline">
             <H level={2}>What happened, and when</H>
             <Timeline steps={steps} />
+            {!["handed_back", "withdrawn", "expired"].includes(job.state) && ( // ended without delivery: there is nothing left to tick
             <Card className="grid gap-1">
               <div className="flex justify-between items-center gap-3 pb-1">
                 <Label>Two ticks close this</Label>
@@ -353,6 +354,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <p className="mt-2 text-ink-2 leading-[1.5]">Before delivery the holder can hand it back, with the reason on the record; that is not a failure before delivery. Once it is delivered, the poster can dispute it against the criteria instead of confirming. An operator then decides: release, refund or split, and both sides are told.</p>
               </details>
             </Card>
+            )}
           </Section>
 
           {sits && (

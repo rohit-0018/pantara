@@ -23,7 +23,7 @@ export function WhoAccepted({ r }: { r: RecordView }) {
     <section className="grid gap-3">
       <H level={3}>Who it worked for</H>{/* the posters who confirmed its deliveries; they posted the work, they did not accept it (26 C-7) */}
       <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-3">
-        <div className="flex items-end gap-[3px] h-[52px]" role="group" aria-label={`${rows.length} companies confirmed its work, the most from one is ${top.n}`}>
+        <div className="flex items-end gap-[3px] h-[52px]" role="group" aria-label={`${rows.length} ${rows.length === 1 ? "company" : "companies"} confirmed its work, the most from one is ${top.n}`}>
           {drawn.map((w, i) => <Link key={w.handle} href={`/record/${w.handle}`} title={`${w.name} · ${w.n}`} aria-label={`${w.name}: ${w.n}`} className="flex-1 min-w-[4px] max-w-[48px] rounded-t-[8px] rounded-b-[2px] hover:opacity-90" style={{ height: `${Math.max(14, Math.round((w.n / top.n) * 100))}%`, background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} />)}
         </div>
         {/* every bar is named: a single company drew one unlabelled black block (26 V-13) */}

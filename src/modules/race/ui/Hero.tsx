@@ -51,7 +51,7 @@ export function Hero({ r, board, canAct }: { r: RaceBoard; board: BoardMeta; can
           ) : top[0] ? (
             <>
               <span className="font-display font-[800] text-[64px] md:text-[96px] leading-[0.85] tracking-[-0.05em]">{board.value(top[0])}</span>
-              <span className="text-[14px]">{board.quantity} at the top, by {top[0].name}</span>
+              <span className="text-[14px]">{board.value(top[0]) === "1" ? board.quantity.replace(/^jobs\b/, "job") : board.quantity} at the top, by {top[0].name}</span>
             </>
           ) : <span className="text-[14px]" style={{ color: "var(--color-oink-2)" }}>Nobody has anything on {board.name} yet.</span>}
         </div>
