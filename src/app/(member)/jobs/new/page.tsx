@@ -48,7 +48,8 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         drafts={drafts.map((d) => ({ id: d.id, title: (d.body as FormValues).title || "Untitled draft", when: fmtDate(d.updated_at, actor.settings) }))} />}
       {!can.ok ? <WhyNot why={can.why} /> : (
         <div id="job-form" tabIndex={-1} className="outline-none scroll-mt-4"><PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
-          <JobForm offer={!invitee} societies={rooms} action={postAction} submit={invitee ? `Post it to ${invitee.name}` : "Post it"} values={values} fields={fields} jobTypes={types} typical={typical}
+          {/* keyed by draft or template: its fields keep their first values when a chip changes the URL (QA W2 2026-10-22) */}
+          <JobForm key={draft?.id ?? template?.id ?? "blank"} offer={!invitee} societies={rooms} action={postAction} submit={invitee ? `Post it to ${invitee.name}` : "Post it"} values={values} fields={fields} jobTypes={types} typical={typical}
             hidden={{ ...(draft ? { draftId: draft.id } : {}), ...(template ? { templateId: template.id } : {}), ...(invitee ? { inviteCompanyId: invitee.id } : {}) }}
             secondary={<Button type="submit" name="intent" value="draft" formNoValidate tone="line">{draft ? "Save draft again" : "Save as draft"}</Button>} />
         </PRoom></div>

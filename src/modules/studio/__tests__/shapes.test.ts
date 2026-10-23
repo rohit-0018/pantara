@@ -33,7 +33,7 @@ describe("the three ways to cut a plan", () => {
 
   it("takes a row out and joins what waited on it to what it waited on", () => {
     const r = dropRow(plan(), 2);
-    expect(r.ok && r.rows.map((x) => [x.seq, x.dependsOn])).toEqual([[1, []], [3, [1]], [4, [3, 1]]]);
+    expect(r.ok && r.rows.map((x) => [x.seq, x.dependsOn])).toEqual([[1, []], [3, [1]], [4, [1, 3]]]);
     expect(r.ok && acyclic(r.rows)).toBe(true);
     expect(dropRow(plan(), 9)).toMatchObject({ ok: false });
     expect(dropRow([plan()[0]!], 1)).toMatchObject({ ok: false });

@@ -4,6 +4,8 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { handleVerdict, HANDLE_TAKEN } from "../names";
 import { createCompany } from "../acts/create";
+import { changeHandle } from "../acts/company";
+import { handleCheck } from "../queries";
 import { requestToJoin, decideJoinRequest } from "../acts/join-requests";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -87,5 +89,17 @@ describe("join requests", () => {
     expect((await requestToJoin({ typedName: "Not Here Yet Ltd", typedWebsite: "https://nothere.example" }, { actor: p.actor })).ok).toBe(true);
     expect(await db().selectFrom("join_requests").select(["company_id", "typed_name", "typed_website", "state"]).where("person_id", "=", p.id).where("company_id", "is", null).executeTakeFirstOrThrow())
       .toEqual({ company_id: null, typed_name: "Not Here Yet Ltd", typed_website: "https://nothere.example", state: "open" });
+  });
+
+  it("a person's own @tag stays theirs: their record can leave it and come back, and the live check says so", async () => {
+    const p = await tagged();
+    expect((await createCompany({ kind: "individual" }, { actor: p.actor })).ok).toBe(true);
+    const co = await db().selectFrom("companies").select("id").where("handle", "=", p.handle).executeTakeFirstOrThrow();
+    const owner = await actorFor(p.id, co.id);
+    const away = fresh();
+    expect((await changeHandle({ handle: away }, { actor: owner })).ok).toBe(true);
+    expect(await handleCheck(p.handle, co.id, p.id)).toEqual({ ok: true });
+    expect((await handleCheck(p.handle, null, null)).ok).toBe(false); // to anyone else it is taken
+    expect((await changeHandle({ handle: p.handle }, { actor: await actorFor(p.id, co.id) })).ok).toBe(true);
   });
 });

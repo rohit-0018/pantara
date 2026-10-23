@@ -92,6 +92,6 @@ export function dropRow<R extends ShapeRow>(rows: R[], seq: number): Reshaped<R>
   if (!row) return { ok: false, says: `There is no row ${seq} to take out.` };
   if (row.postedJobId) return { ok: false, says: `Row ${seq} is posted already; withdraw the job itself.` };
   if (rows.length === 1) return { ok: false, says: "This is the last row; discard the plan instead." };
-  const out = rows.filter((r) => r.seq !== seq).map((r) => (r.dependsOn.includes(seq) ? { ...r, dependsOn: [...new Set([...r.dependsOn.filter((d) => d !== seq), ...row.dependsOn])] } : r));
+  const out = rows.filter((r) => r.seq !== seq).map((r) => (r.dependsOn.includes(seq) ? { ...r, dependsOn: [...new Set([...r.dependsOn.filter((d) => d !== seq), ...row.dependsOn])].sort((x, y) => x - y) } : r));
   return { ok: true, rows: out, says: `Row ${seq} is taken out.` };
 }

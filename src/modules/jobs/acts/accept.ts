@@ -12,7 +12,7 @@ import { canReach, pastDeadline, PAST_DEADLINE } from "../reach";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import type { Tx } from "@/core/db/client";
-import { refuseWhileClosing } from "@/modules/accounts/closing";
+import { refuseWhileClosing, closingPlan } from "@/modules/accounts/closing";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
 
@@ -88,6 +88,7 @@ export const counterOffer = defineAct({
     may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
     const posterSide = await otherSideOf(tx, actor.personId, job.company_id); // 27 S-4
     if (posterSide) throw new Refused(bothSidesWords(posterSide), "both-sides");
+    await refuseWhileClosing(tx, actor); // an offer is a way to take the job, so the close's grace refuses it as taking does (27 P-11)
     const step = await stepNote(job.id, actor, tx); // terms on a step that cannot be taken yet could only make a holder of work that cannot start (27 S-7; 26 C-12)
     if (step) throw new Refused(stepWords(step), "blocked-step");
     if (input.price !== undefined && input.price !== BigInt(job.price)) { const locked = await priceLocked(tx, job.id, false); if (locked) throw new Refused(locked.says, locked.code); } // gap P2-10
@@ -125,6 +126,8 @@ export const decideCounterOffer = defineAct({
     const field = await tx.selectFrom("fields").select("requires_licence_kind").where("id", "=", job.field_id).executeTakeFirstOrThrow();
     const why = await whyCannotHold(tx, { companyId: offer.by_company_id, personId: offer.by_person_id }, { company_id: job.company_id, field_id: job.field_id, requires_licence_kind: field.requires_licence_kind });
     if (why) throw new Refused(`The offer can no longer be accepted. ${why}`, "not-allowed");
+    const closing = await tx.selectFrom("deletion_requests").select("id").where("person_id", "=", offer.by_person_id).where("state", "=", "scheduled").executeTakeFirst();
+    if (closing && (await closingPlan(tx, offer.by_person_id)).closes.some((c) => c.id === offer.by_company_id)) throw new Refused("The offer can no longer be accepted. The company that made it is closing, so it takes on no new work.", "closing"); // 27 P-11
     const offerSide = await otherSideOf(tx, actor.personId, offer.by_company_id); // the poster deciding also runs the company that offered (27 S-4)
     if (offerSide) throw new Refused(`You also run ${offerSide}, which made that offer. One person cannot act on both sides of the same job, so it cannot be accepted.`, "both-sides");
     const step = await stepNote(job.id, actor, tx); // a step still waiting on unconfirmed work cannot be handed to anyone yet (27 S-7; 26 C-12)

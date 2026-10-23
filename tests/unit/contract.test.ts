@@ -51,6 +51,12 @@ describe("act files", () => {
     }
   });
 
+  it("a job is written in one place: writeJob in jobs/acts/post.ts, which the form, the Studio, the assistant and the scan all call", () => {
+    // SPEC §The Studio U1; design/12-plan Week 2 day 4 (posting spy)
+    const writers = walk(SRC).filter((f) => !/__tests__/.test(f) && /insertInto\("jobs"\)/.test(readFileSync(f, "utf8")));
+    expect(writers.map((f) => f.slice(f.indexOf("src/")))).toEqual(["src/modules/jobs/acts/post.ts"]);
+  });
+
   it("routes never query the database; they read through a module's queries", () => {
     // GUIDELINES §1
     for (const f of walk(join(SRC, "app")).concat(walk(join(SRC, "ui")))) {
