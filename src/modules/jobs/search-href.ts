@@ -17,3 +17,10 @@ export function marketHref(p: SavedSearchParams): string {
   for (const [k, v] of pairs) if (v) u.set(k, v);
   return `/market${u.size ? `?${u}` : ""}`;
 }
+
+/** A saved field filter as the Market reads it: one code, or several (?field=PR,SC from the field picker or onboarding), matched as any of
+ *  them. Stored as the address had it, so a search with two fields was evaluated as one field "PR,SC" and never matched (walkthrough 2026-10-23). */
+export function fieldsOf(field?: string): { field?: string; fields?: string[] } {
+  const codes = (field ?? "").split(",").map((f) => f.trim()).filter(Boolean);
+  return codes.length > 1 ? { fields: codes.slice(0, 12) } : codes.length ? { field: codes[0] } : {};
+}

@@ -181,7 +181,7 @@ export const savePlan = defineAct({
     const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
     for (const r of input.rows) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
     const est = await estimate(rows, actor);
-    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title ? { objective: p.objective } : {}) }).where("id", "=", p.id).execute();
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(input.title && input.title.length >= 3 ? { objective: input.title } : {}) }).where("id", "=", p.id).execute(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
     await emit({ name: "studio.plan_saved", subjectType: "studio_plan", subjectId: p.id, data: { rows: input.rows.length } });
     return did(`Saved: ${input.rows.length} job${input.rows.length === 1 ? "" : "s"}, ${Object.entries(est.estimate.cost).map(([c, v]) => fmt(v, c)).join(" · ") || "no cost yet"}.`, { href: `/studio/${p.id}`, shows: est.estimate });
   },

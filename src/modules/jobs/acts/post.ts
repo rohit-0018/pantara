@@ -10,7 +10,7 @@ import { closeHandOns, closeWaiting } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
-import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL } from "../schema";
+import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
 
 type PostShows = { jobId: string; code: string };
@@ -28,6 +28,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
   await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
+  const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in");
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
@@ -44,7 +45,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   const code = publicCode("J", body.fieldId, await nextSequence(tx, "jobs"));
   await tx.insertInto("jobs").values({
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
-    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(body.paymentTerms),
+    price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null,
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
   }).execute();
@@ -137,6 +138,7 @@ export const edit = defineAct({
     if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
     const noCrypto = (changed.currency || changed.paymentTerms) && cryptoOffSays(changed.currency ? after.currency : "", after.paymentTerms.kinds.filter((k) => !((before.paymentTerms as { kinds?: string[] }).kinds ?? []).includes(k)));
     if (noCrypto) throw new Refused(noCrypto, "rail-off"); // a new USDC price or kind while the rail is off; what the job already says may stay (26 Q-5)
+    const mismatch = (changed.currency || changed.paymentTerms) && heldRailSays(after.currency, after.paymentTerms as PaymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in");
     if (changed.price || changed.currency || changed.paymentTerms) {
       // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
       // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)
@@ -157,7 +159,7 @@ export const edit = defineAct({
     }
     await tx.updateTable("jobs").set({
       title: merged.title, description: merged.description, field_id: merged.fieldId, job_type_code: merged.jobTypeCode ?? null, price: merged.price, currency: merged.currency,
-      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), payment_terms: JSON.stringify(merged.paymentTerms), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
+      deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
     }).where("id", "=", job.id).execute();
     await emit({ name: "job.edited", subjectType: "job", subjectId: job.id, data: { code: job.code, changed } });
     return did(`Saved. ${Object.keys(changed).length} thing${Object.keys(changed).length === 1 ? "" : "s"} changed; the history shows it.`, { href: `/jobs/${job.code}` });

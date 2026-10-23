@@ -5,7 +5,7 @@ import { db } from "@/core/db/client";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post } from "../acts/post";
 import { accept } from "../acts/accept";
-import { deliver, dispute } from "../acts/move";
+import { confirm, deliver, dispute } from "../acts/move";
 import { disputesOf } from "../dispute-queries";
 import { decideDispute } from "@/modules/money/acts/settle";
 import { reportCompany } from "@/modules/moderation/acts/appeals";
@@ -41,6 +41,17 @@ describe("trust and safety lists", () => {
     const [after] = await disputesOf(holder.co.id);
     expect(after!.decidedAt).toBeInstanceOf(Date);
     expect(after!.decision).toBe("refund");
+  });
+
+  it("a poster who confirmed cannot dispute after; the holder's side waiting does not reopen it", async () => {
+    await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+    const poster = await company(), holder = await company();
+    const { jobId } = shows(await post({ title: "Index the bridge events", description: "Subgraph plus a dashboard.", fieldId: "PR", price: "800", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
+    await accept({ jobId }, { actor: holder.actor });
+    await deliver({ jobId }, { actor: holder.actor });
+    expect((await confirm({ jobId }, { actor: poster.actor })).ok).toBe(true);
+    expect(await dispute({ jobId, reason: "Changed my mind" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "already-confirmed" });
+    expect((await db().selectFrom("jobs").select("state").where("id", "=", jobId).executeTakeFirstOrThrow()).state).toBe("delivered");
   });
 
   it("a report shows to the company that filed it, with what it is about, and not to the company reported", async () => {

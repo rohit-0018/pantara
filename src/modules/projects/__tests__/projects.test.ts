@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "../events";
-import { post } from "@/modules/jobs/acts/post";
+import { post, withdraw } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite, REINVITE_DAYS } from "../acts/project";
@@ -18,6 +18,22 @@ async function fields() { await db().insertInto("fields").values({ id: "PR", nam
 const job = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, price = "1000") => shows(await post({ title, description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
 
 describe("projects", () => {
+  it("a withdrawn step ends: it neither runs nor costs, and the project finishes without it", async () => {
+    await fields();
+    const me = await company(), h = await company();
+    const a = await job(me.actor, "A entity", "1000"), b = await job(me.actor, "B instrument", "2000");
+    const p = shows(await create({ title: "The raise", jobIds: [a.jobId, b.jobId] }, { actor: me.actor }));
+    expect((await withdraw({ jobId: b.jobId, reason: "Not needed any more" }, { actor: me.actor })).ok).toBe(true);
+    let v = (await projectByCode(p.code, me.actor))!;
+    expect(v.jobs.find((j) => j.code === b.code)!.derived).toBe("ended");
+    expect(v.totals).toEqual({ cost: { GBP: 1000n }, committed: {}, remaining: { GBP: 1000n } });
+    await accept({ jobId: a.jobId }, { actor: h.actor }); await deliver({ jobId: a.jobId }, { actor: h.actor });
+    await confirm({ jobId: a.jobId }, { actor: h.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
+    v = (await projectByCode(p.code, me.actor))!;
+    expect(v.state).toBe("done");
+    expect(v.totals.remaining).toEqual({});
+  });
+
   it("a project is jobs with an order; dependencies are rows; a loop is refused by the database; state, cost and timeline are derived", async () => {
     // @spec §Projects · 1, 2, 3, 5, 8, U1, U4, U5
     await fields();

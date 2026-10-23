@@ -8,6 +8,18 @@ export const PaymentTerms = z.object({
   upfrontPct: z.coerce.number().int().min(0).max(100).default(0),
 });
 export type PaymentTerms = z.infer<typeof PaymentTerms>;
+/** Held money is paid in the job's own currency (money/events ensureHold picks the rail from it), so "Paid in" must agree with it
+ *  while Pantara holds the money: a GBP job ticked USDC-only was asked for a bank transfer without a word (walkthrough 2026-10-23). */
+export function heldRailSays(currency: string, terms: Pick<PaymentTerms, "hold" | "kinds">): string | null {
+  if (terms.hold === "none") return null; // paid outside Pantara: "Paid in" is only what the two sides agreed
+  if (currency !== "USDC" && !terms.kinds.includes("fiat")) return `A ${currency} price is held and paid by bank or card. Tick that under Paid in, or price it in USDC to be paid in USDC.`;
+  return null;
+}
+/** A USDC price is paid in USDC: the form ticks bank or card by default, so a USDC price keeps that default from saying a bank transfer. */
+export function paidInFor(currency: string, terms: PaymentTerms): PaymentTerms {
+  if (currency !== "USDC" || terms.kinds.includes("usdc")) return terms;
+  return { ...terms, kinds: ["usdc", ...terms.kinds.filter((k) => k !== "fiat")] };
+}
 
 const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v));
 /** A job's price: more than nothing (a £0 job held £0 in escrow and padded the record's deliveries) and at most 10,000,000.00 (25 I-4). */

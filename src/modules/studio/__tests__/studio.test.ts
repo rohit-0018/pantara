@@ -115,6 +115,9 @@ describe("the Studio", () => {
     const saved = await savePlan({ planId, rows: edited }, { actor: me.actor });
     expect(saved.ok).toBe(true);
     if (saved.ok) expect(saved.says).toBe("Saved: 3 jobs, £2,800."); // money in words, never "GBP 280000"
+    // a new title renames the plan; it used to write the old objective back
+    expect((await savePlan({ planId, rows: edited, title: "Token launch, renamed" }, { actor: me.actor })).ok).toBe(true);
+    expect((await db().selectFrom("studio_plans").select("objective").where("id", "=", planId).executeTakeFirstOrThrow()).objective).toBe("Token launch, renamed");
     const self = await savePlan({ planId, rows: edited.map((r) => (r.seq === 2 ? { ...r, dependsOn: [2] } : r)) }, { actor: me.actor });
     expect(self).toMatchObject({ ok: false, code: "bad-dependency" });
     if (!self.ok) expect(self.says).toContain("Row 2 waits on itself");

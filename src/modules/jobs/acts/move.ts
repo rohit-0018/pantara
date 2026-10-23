@@ -292,6 +292,9 @@ export const dispute = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "delivered") throw new Refused(job.state === "confirmed" || job.state === "paid" ? "It is already confirmed; raise a report instead." : `Only a delivered job can be disputed; this one is ${STATE_LABEL[job.state] ?? job.state}.`, "not-delivered");
+    // the poster's confirmation stands: once given it is not taken back by a dispute (walkthrough 2026-10-23)
+    const confirmed = await tx.selectFrom("confirmations").select("at").where("job_id", "=", job.id).where("by_company_id", "=", job.company_id).executeTakeFirst();
+    if (confirmed) throw new Refused("You confirmed it already, so it can no longer be disputed; raise a report instead.", "already-confirmed");
     await tx.updateTable("jobs").set({ state: "disputed" }).where("id", "=", job.id).execute();
     await closeHandOns(tx, job, "The job is disputed.");
     const ev = await emit({ name: "job.disputed", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason, posterCompanyId: job.company_id, holderCompanyId: job.holder_company_id } });

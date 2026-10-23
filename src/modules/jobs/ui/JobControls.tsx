@@ -84,7 +84,7 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
         <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
       )}
       {job.state === "delivered" && party && iConfirmed && <Pill>you confirmed · waiting on the other side</Pill>}
-      {job.state === "delivered" && poster && side("It is not what I asked for",
+      {job.state === "delivered" && poster && !iConfirmed && side("It is not what I asked for",
         <ActForm action={A.disputeAction} submit="Dispute" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
       )}
     </div>

@@ -377,6 +377,27 @@ describe("saved jobs, saved searches, expiry", () => {
     expect(mine[0]!.body).not.toContain(room.code);
   });
 
+  it("a held GBP job cannot be posted as paid in USDC only: it would be funded by bank transfer without a word", async () => {
+    await fields();
+    const poster = await company();
+    expect(await post(body({ paymentTerms: { hold: "on_accept", kinds: ["usdc"], upfrontPct: 0 } }), { actor: poster.actor })).toMatchObject({ ok: false, code: "paid-in" });
+    expect((await post(body({ paymentTerms: { hold: "none", kinds: ["usdc"], upfrontPct: 0 } }), { actor: poster.actor })).ok).toBe(true);
+  });
+
+  it("a saved search over two fields matches a new job in either of them", async () => {
+    await fields();
+    const poster = await company(); const me = await company();
+    const tag = `zf${Date.now().toString(36)}`;
+    shows(await saveSearch({ name: "Two fields", params: { q: tag, field: "PR,CP" } }, { actor: me.actor }));
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test"); // first run: nothing new yet
+    await new Promise((r) => setTimeout(r, 20));
+    const capital = await posted(poster.actor, { title: `${tag} a round`, fieldId: "CP" });
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test");
+    const got = await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "search.matched").execute();
+    expect(got.length).toBe(1);
+    expect(got[0]!.body).toContain(capital.code);
+  });
+
   it("a viewer reads only: saving a job and asking a question are refused with the role named", async () => {
     // @spec §People inside a company · 3, U2
     await fields();

@@ -158,7 +158,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const rest = job.price - upfront;
   // the shape of the payment beside the figure, in pantara1's words: what comes on signing and what after; how the hold works is under The price
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
-    : upfront > 0n ? `${fmt(upfront, job.currency)} on signing · ${fmt(rest, job.currency)} after` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
+    // an up-front share is the agreed term; held money is not released early yet, so it is never said as paid on signing (walkthrough 2026-10-23)
+    : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;

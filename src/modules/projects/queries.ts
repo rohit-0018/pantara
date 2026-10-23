@@ -5,6 +5,8 @@ import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 
 const DONE = new Set(["confirmed", "paid"]);
+/** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
+const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
 
 export async function projectByCode(code: string, viewer: Viewer) {
   const p = await db().selectFrom("projects").innerJoin("companies as c", "c.id", "projects.company_id").selectAll("projects").select(["c.name as company_name", "c.handle as company_handle"]).where("projects.code", "=", code.toUpperCase()).executeTakeFirst();
@@ -27,19 +29,21 @@ export async function projectByCode(code: string, viewer: Viewer) {
   const all = jobs.map((j) => {
     const waitsOn = deps0.filter((d) => d.job_id === j.id).map((d) => byId.get(d.depends_on_job_id)).filter((x): x is NonNullable<typeof x> => !!x);
     const blockedBy = waitsOn.filter((d) => !DONE.has(d.state));
-    const derived = DONE.has(j.state) ? "done" : blockedBy.length ? "blocked" : j.state === "open" ? "open" : "running";
+    const derived = DONE.has(j.state) ? "done" : ENDED.has(j.state) ? "ended" : blockedBy.length ? "blocked" : j.state === "open" ? "open" : "running";
     return { ...j, price: BigInt(j.price), waitsOn: waitsOn.filter((d) => sees(d.id)).map((d) => d.code), blockedBy: blockedBy.filter((d) => sees(d.id)).map((d) => d.code), unseenBlockers: blockedBy.filter((d) => !sees(d.id)).length, derived };
   });
   const rows = all.filter((j) => sees(j.id));
   const deps = deps0.filter((d) => sees(d.job_id) && sees(d.depends_on_job_id));
   const cost: Record<string, bigint> = {}, committed: Record<string, bigint> = {}, remaining: Record<string, bigint> = {};
   for (const r of rows) {
+    if (ENDED.has(r.state)) continue; // a withdrawn, expired or handed-back step is not part of what the project costs or has left
     cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
-    if (r.state !== "open" && r.state !== "withdrawn" && r.state !== "expired" && r.state !== "handed_back") committed[r.currency] = (committed[r.currency] ?? 0n) + r.price;
+    if (r.state !== "open") committed[r.currency] = (committed[r.currency] ?? 0n) + r.price;
     if (!DONE.has(r.state)) remaining[r.currency] = (remaining[r.currency] ?? 0n) + r.price;
   }
   // the project is named by what can move: a chain always has later steps waiting, so "blocked" is only when nothing is held or open
-  const state = all.length === 0 ? "forming" : all.every((r) => r.derived === "done") ? "done" : all.some((r) => r.derived === "running") ? "running" : all.some((r) => r.derived === "open") ? "open" : all.some((r) => r.derived === "blocked") ? "blocked" : "forming";
+  const live = all.filter((r) => r.derived !== "ended");
+  const state = live.length === 0 ? "forming" : live.every((r) => r.derived === "done") ? "done" : live.some((r) => r.derived === "running") ? "running" : live.some((r) => r.derived === "open") ? "open" : live.some((r) => r.derived === "blocked") ? "blocked" : "forming";
   const timeline = rows.flatMap((r) => [
     r.posted_at && { at: r.posted_at, what: "posted" }, r.accepted_at && { at: r.accepted_at, what: "accepted" },
     r.delivered_at && { at: r.delivered_at, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, what: "confirmed" }, r.paid_at && { at: r.paid_at, what: "settled" },

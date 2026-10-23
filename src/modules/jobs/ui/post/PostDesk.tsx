@@ -139,7 +139,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
                 ))}
               </div>
             </fieldset>
-            <Field label="Up front, %" hint={live.hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : "The share you agree is theirs first. Pantara holds the whole price and releases it when you both tick it done."}><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
+            <Field label="Up front, %" hint={live.hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : "Recorded as the share you agree is theirs first. Pantara does not pay any of it early yet: it holds the whole price and releases it when you both tick it done."}><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
           </div>
         </Step>
         <div className="lg:hidden">{preview}</div>
