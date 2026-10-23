@@ -3,7 +3,7 @@
 // empty; nothing here is a demonstration row.
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
-import { PRoom, Label, Money, stateHue, compact, JOURNEY } from "@/ui/proto";
+import { stateHue, compact, JOURNEY } from "@/ui/proto";
 import { Canvas } from "@/ui/Canvas";
 import { TheWay } from "@/ui/TheWay";
 import { Mark } from "@/ui/Mark";
@@ -11,13 +11,14 @@ import { DoorCursor } from "@/ui/DoorCursor";
 import { fieldCatalogue, jobTypesByField, doersByField } from "@/modules/public/queries";
 import { stats } from "@/modules/prices/queries";
 import { readParams } from "@/core/params";
-import { Amount } from "@/ui/Approx";
 import { pulse, lastSettled, FIGURES_SOURCE, FEW } from "@/modules/jobs/queries";
 import { guideFor } from "@/modules/assistant/guide";
 import { PLACES, PLACE_HUE, PLACE_INK, PLACE_LINE } from "@/modules/assistant/places";
 import { stepsFor } from "@/modules/accounts/onboarding";
 import { viewer } from "@/core/session";
 import { fxRates, convertMinor } from "@/core/fx";
+import { FieldRail, type RailField } from "@/modules/public/ui/FieldRail";
+import { SettledStrip } from "@/modules/public/ui/SettledStrip";
 
 export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -34,7 +35,6 @@ const REFUSALS: [string, string][] = [
   ["No message past your rule", "Who may write to you is enforced when a message is sent: one outside your rule is held until you open up."],
 ];
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-const ago = (d: Date | string | null) => { if (!d) return ""; const h = (Date.now() - new Date(d).getTime()) / 3600_000; return h < 1 ? "now" : h < 24 ? `${Math.round(h)}h` : `${Math.round(h / 24)}d`; };
 
 export default async function Welcome({ searchParams }: { searchParams: Promise<{ side?: string }> }) {
   const actor = await viewer();
@@ -48,10 +48,10 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   const paid = p.settled[0];
   const closed = (p.byState.paid ?? 0) + (p.byState.confirmed ?? 0);
   const withWork = fields.filter((f) => f.open && (p.byField[f.id] ?? 0) > 0).length;
-  const busiest = fields.filter((f) => f.open).map((f) => ({ f, n: p.byField[f.id] ?? 0 })).sort((a, z) => z.n - a.n)[0];
   // the fields as the prototype orders them: by the money open in each, in pounds; a field with none keeps its catalogue place after them
-  const byMoney = fields.map((f, i) => ({ f, i, gbp: openGbp(f.id) })).sort((a, z) => (side === "do" ? z.gbp - a.gbp : 0) || a.i - z.i);
-  const richest = side === "do" ? byMoney.find((x) => x.f.open && x.gbp > 0) : undefined;
+  const rail: RailField[] = fields.map((f, i) => ({ id: f.id, name: f.name, open: f.open, pos: i + 1, gloss: f.gloss, room: f.hue_room, deep: f.hue_deep, kinds: types[f.id] ?? [],
+    n: p.byField[f.id] ?? 0, gbp: openGbp(f.id), companies: doers[f.id]?.companies ?? 0, settled: doers[f.id]?.settled ?? 0 }))
+    .sort((a, z) => (side === "do" ? z.gbp - a.gbp : 0) || a.pos - z.pos);
   const places = PLACES.map((g) => ({ ...g, items: g.paths.map((path) => ({ path, g: guideFor(path) })).filter((x) => x.g) }));
   const placeCount = places.reduce((t, g) => t + g.items.length, 0);
   const paidFig = paid ? compact(paid.total, paid.currency, false, true) : null;
@@ -62,12 +62,8 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     p.withRecord > 0 && { value: p.withRecord, label: "with a record" },
     p.relationships > 0 && { value: p.relationships, label: "confirmed lines" },
   ].filter(Boolean) as { value: React.ReactNode; label: string }[];
-  // a settled job's bar is as wide as what it settled for, within its own set
-  const prices = settledRows.map((r) => Number(r.price));
-  const lo = Math.min(...prices), hi = Math.max(...prices);
-  const width = (v: number) => (hi === lo ? 170 : Math.round(130 + ((Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * 170));
   const doors = (<>
-    <ButtonLink href={actor ? "/jobs/new" : "/join"} size="lg">{actor ? "Post a job →" : "Get started →"}</ButtonLink>
+    <ButtonLink href={actor ? "/jobs/new" : "/join"} tone="dark" size="lg">{actor ? "Post a job →" : "Get started →"}</ButtonLink>
     <ButtonLink href="/market" tone="line" size="lg" className="bg-surface">Look around first</ButtonLink>
   </>);
   return (
@@ -91,18 +87,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             <h2 id="settled-h" className="display" style={{ fontSize: "clamp(22px, 2.6vw, 32px)", wordSpacing: 0 }}>{closed.toLocaleString("en-GB")} closed, {p.open.toLocaleString("en-GB")} open right now</h2>
             <p className="text-[13px] text-ink-2 max-w-[36ch]">Every bar is a job that closed, as wide as it settled for, in its field&apos;s colour.</p>
           </div>
-          <div className={`settled-strip ${settledRows.length > 6 ? "settled-run" : ""}`}>
-            <ol className="settled-track">
-              {[...settledRows, ...(settledRows.length > 6 ? settledRows : [])].map((r, i) => (
-                <li key={`${r.id}-${i}`} aria-hidden={i >= settledRows.length || undefined}>
-                  <Link href={`/jobs/${r.code}`} tabIndex={i >= settledRows.length ? -1 : undefined} className="grid gap-1.5 rounded-[12px] px-2.5 py-2 hover:brightness-[1.03]" style={{ width: width(Number(r.price)), background: r.hue_room, color: r.hue_deep }}>
-                    <span aria-hidden className="h-[4px] rounded-full" style={{ background: r.hue_solid }} />
-                    <span className="flex items-baseline gap-1.5 min-w-0 text-[12px] whitespace-nowrap"><Money minor={r.price} currency={r.currency} size={13} weight={800} className="font-mono shrink-0" /><span className="truncate min-w-0">{r.field_name}{ago(r.paid_at ?? r.confirmed_at) && ` · ${ago(r.paid_at ?? r.confirmed_at)}`}</span></span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <SettledStrip rows={settledRows} />
           {p.open > 0 && <Link href="/market" className="text-[13px] font-semibold">All {p.open} open jobs <span aria-hidden>→</span></Link>}
         </section>
       )}
@@ -119,36 +104,11 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <Link href="/welcome?side=do#fields" scroll={false} className="wsw-opt" data-on={side === "do" ? "" : undefined} aria-current={side === "do" ? "true" : undefined}>I can do something<i>what is open to take</i></Link>
           <Link href="/welcome?side=need#fields" scroll={false} className="wsw-opt" data-on={side === "need" ? "" : undefined} aria-current={side === "need" ? "true" : undefined}>I need something<i>who has finished work here, and at what price</i></Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label="Fields">
-          {byMoney.map(({ f, i, gbp }) => {
-            const n = p.byField[f.id] ?? 0; const kinds = types[f.id] ?? [];
-            const body = (<>
-              <span className="font-mono text-[11px] font-bold">{String(i + 1).padStart(2, "0")}</span>
-              <span className="display text-[20px] leading-[1.05] mt-auto" style={{ wordSpacing: 0 }}>{f.name}</span>
-              {side === "do" && n > 0 && <span className="text-[22px] font-[800] tracking-[-0.03em] leading-none"><Money minor={gbp} currency="GBP" size={22} weight={800} /></span>}
-              {kinds.length > 0 && <span className="text-[11.5px] leading-[1.35]">{kinds.length} kind{kinds.length === 1 ? "" : "s"} of job: {kinds.slice(0, 2).join(" · ")}{kinds.length > 2 ? "…" : ""}</span>}
-              {side === "need" && f.open ? needLine(doers[f.id], medians.find((m) => m.fieldId === f.id))
-                : <span className="text-[12px] font-semibold">{!f.open ? "Not open for posting yet" : n > 0 ? `${n} open, committed and unclaimed` : <>Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></>}</span>}
-            </>);
-            const href = side === "need" ? ((doers[f.id]?.companies ?? 0) > 0 ? `/directory?field=${f.id}` : `/jobs/new?field=${f.id}`) : n > 0 ? `/market?field=${f.id}` : `/jobs/new?field=${f.id}`;
-            const look = { background: f.hue_room, color: f.hue_deep };
-            const cls = "rounded-[20px] p-4 grid gap-1.5 content-start min-h-[148px]";
-            // a field not open yet has no market to open: it is shown, and said, but is not a link
-            return f.open
-              ? <Link key={f.id} href={href} title={f.gloss ?? undefined} className={`${cls} hoverable`} style={look}>{body}</Link>
-              : <div key={f.id} title={f.gloss ?? undefined} className={`${cls} border border-dashed`} style={{ ...look, borderColor: f.hue_deep }}>{body}</div>;
-          })}
-        </div>
-        {richest && <p className="text-[13.5px] text-ink-2">{richest.f.name} is the biggest, at <b className="text-ink"><Money minor={richest.gbp} currency="GBP" size={13.5} /></b> open.</p>}
-        {busiest && busiest.n > 0 && p.open > 0 && (
-          <Link href={`/market?field=${busiest.f.id}`} className="flex items-center justify-between gap-4 flex-wrap rounded-full bg-ink text-paper px-6 py-3 text-[13.5px]">
-            <span>You are now entering <b>( {busiest.f.name} )</b>: {busiest.n} of the {p.open} jobs open right now {busiest.n === 1 ? "is" : "are"} in it, more than any other field</span>
-            <span aria-hidden>→</span>
-          </Link>
-        )}
+        <FieldRail fields={rail} side={side} medians={medians} few={FEW} />
       </section>
 
       {/* one job, scrolled through its states (legacy TheWay); then what Pantara refuses to do, each true of this build */}
+      <div className="rounded-[40px] px-5 md:px-8 pb-8 md:pb-10" style={{ background: "var(--color-d-tk-room)" }}>{/* the prototype's room for it; no overflow here, or the stage stops pinning */}
       <TheWay stations={JOURNEY.map((j) => { const h = stateHue(j.state); return { id: j.state, label: h.label, hue: h.solid, ink: h.deep, line: j.who }; })}
         after="It can also end without settling: disputed, expired, handed back. Each of those is on the record too.">
         <div className="way-refusals grid gap-3 lg:grid-cols-2 pt-6 max-w-[1400px] mx-auto">
@@ -156,6 +116,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <Link href="/promises" className="text-[13.5px] font-semibold underline underline-offset-2 justify-self-start">What else it will not do <span aria-hidden>→</span></Link>
         </div>
       </TheWay>
+      </div>
 
       {/* every place, as the prototype's front door lists them: what each one is for, in its group's colour */}
       <section className="grid gap-6" aria-labelledby="places-h">
@@ -172,28 +133,20 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
       {/* the closing band (legacy /welcome): the way in, said in the number of answers /start really asks */}
       {!actor && (
-        <PRoom tone="brand" className="grid gap-6 justify-items-start" as="section">
+        <section className="grid gap-6 justify-items-start py-4" aria-labelledby="way-in">
           <h2 id="way-in" className="display max-w-[14ch]" style={{ fontSize: "clamp(40px, 6.4vw, 92px)", wordSpacing: 0 }}>Say what you want. Take what you want.</h2>
-          <p className="lead max-w-[52ch]">{cap(count(ANSWERS))} answers and you have a record. After that, every line on it is written by someone you worked with.</p>
+          <p className="lead text-ink-2 max-w-[46ch]">{cap(count(ANSWERS))} answers and you have a record. After that, every line on it is written by someone you worked with.</p>
           <div className="flex gap-2.5 flex-wrap">
             <ButtonLink href="/join" tone="dark" size="lg">Start with {count(ANSWERS)} answers →</ButtonLink>
             <ButtonLink href="/market" tone="line" size="lg" className="bg-surface">Look around first</ButtonLink>
           </div>
-        </PRoom>
+        </section>
       )}
 
-      <footer className="flex items-center justify-between gap-4 flex-wrap border-t border-line pt-5 pb-4">
-        <div className="text-[12.5px] text-ink-3 flex gap-4 flex-wrap"><span>Pantara · a market where the record is the product</span>{closed > 0 && <span>{closed.toLocaleString("en-GB")} settled</span>}{p.withRecord > 0 && <span>{plural(p.withRecord, "company", "companies")} with a record</span>}<Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link></div>
-        {!actor && <p className="text-[13.5px] text-ink-2">Already a member? <Link href="/enter" className="font-semibold text-ink underline">Sign in</Link></p>}
+      <footer className="flex items-center justify-between gap-x-6 gap-y-2 flex-wrap border-t border-line pt-5 pb-4 text-[12.5px] text-ink-3">
+        <div className="flex gap-4 flex-wrap"><span>Pantara · a market where the record is the product</span><Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link>{!actor && <Link href="/enter" className="underline">Sign in</Link>}</div>
+        {(closed > 0 || p.withRecord > 0) && <span className="font-mono">{[closed > 0 && `${closed.toLocaleString("en-GB")} settled`, p.withRecord > 0 && plural(p.withRecord, "company", "companies") + " with a record"].filter(Boolean).join(" · ")}</span>}
       </footer>
     </div>
   );
-}
-
-/** A field read for someone who needs work done: who finished work in it, and its median once there are enough settlements to say one. */
-function needLine(d: { companies: number; settled: number } | undefined, m: { n: number; thin: boolean; p50: bigint | null; currency: string } | undefined) {
-  if (!d || d.companies === 0) return <span className="text-[12px] font-semibold">Nobody has finished work here yet<br /><span className="font-normal">Post the first job →</span></span>;
-  const who = `${d.companies} ${d.companies === 1 ? "company" : "companies"}, ${d.settled} settled`;
-  if (!m || m.thin || m.p50 === null) return <span className="text-[12px] font-semibold">{who}<br /><span className="font-normal">Under {FEW} settled in the last year, so no median</span></span>;
-  return <span className="text-[12px] font-semibold"><span className="text-[15px] font-bold"><Amount minor={m.p50} currency={m.currency} /></span> median<br /><span className="font-normal">{who}</span></span>;
 }

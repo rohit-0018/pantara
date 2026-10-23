@@ -145,3 +145,12 @@ track at nought, with all nine states past a draft named (db 0002: the prototype
 doors. On a phone the bar is one line (the lead-in and role give way, a long company name is cut, the two pills shrink to "?" and "Ask"),
 and More opens the places grouped as Home's map groups them (modules/assistant/places.ts), then the account's doors. The bottom bar stays:
 five places a thumb away beat the prototype's hamburger. Every member page ends with the prototype's foot: What we promise · Reach a person.
+
+**2026-10-23 · The front door and the way in, to pantara1 (r3-front).** /welcome: "Get started" is the dark pill; the settled strip runs
+edge to edge out through main's padding, repeated until one pass is wider than a screen so the loop has no gap (`modules/public/ui/
+SettledStrip`); the field tiles lead with the money open and "N open" in figures, then the kinds of job (client call item 2); the dark
+strip under them names the field you are now entering and, at its right, the biggest by money or what is on the table, and on the hiring
+side the field with the most companies that finished work (`modules/public/door.ts entering`, which never says "more than any other field"
+on a tie); the way a job travels sits in the prototype's peach room; the closing band is on the paper; the footer ends on the counts in
+figures. The way in (`accounts/ui/EntryCard`): one column, display heading, pill fields, a back link where there is a step before.
+/promises has a contents rail with each version's published date and the two ways out; /help is "Something is wrong" (no "we").

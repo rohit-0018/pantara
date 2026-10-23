@@ -5525,3 +5525,19 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .ask-pill:not(.on-paper) > div:last-child > p.text-disputed-deep { color: #ffb8ad; }
 .ask-pill:not(.on-paper) > div:last-child > p.text-verified-deep { color: #a6ecc4; }
 .ask-pill:not(.on-paper) > div:last-child > p a { color: inherit; }
+
+/* The front door's settled strip edge to edge (legacy .ws-strip): out through main's own padding; it runs at the speed its pass sets,
+   and with reduced motion the repeats that only fill the loop are not drawn (src/modules/public/ui/SettledStrip.tsx) */
+.settled-bleed { margin-inline: -16px; padding-inline: 16px; }
+@media (min-width: 768px) { .settled-bleed { margin-inline: -24px; padding-inline: 24px; } }
+.settled-run.settled-bleed { padding-inline: 0; }
+.settled-run .settled-track { animation-duration: var(--settled-secs, 60s); }
+.settled-track > li { position: relative; }
+@media (prefers-reduced-motion: reduce) { .settled-run .settled-track > li[aria-hidden] { display: none; } .settled-run.settled-bleed { padding-inline: 16px; } }
+
+/* The way in, to pantara1's fields (legacy .en input): tall pills, the text a size up; the border stays at 3:1 (prim inputClass, WCAG
+   1.4.11) where the prototype used a borderless sunk fill. A password's Show sits centred in the taller pill. */
+.entry input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 52px; border-radius: 9999px; }
+.entry input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.font-mono) { padding-inline: 20px; font-size: 16px; }
+.entry input.pr-12:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.font-mono) { padding-right: 52px; }
+.entry .relative > label + span.absolute { right: 8px; bottom: 8px; }

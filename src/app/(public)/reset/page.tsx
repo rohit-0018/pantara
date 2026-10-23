@@ -11,7 +11,7 @@ export default async function Reset({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const email = typeof sp.email === "string" && sp.email.length <= 254 ? sp.email : ""; // carried over from "Forgotten it?" so it is not typed twice
   return (
-    <EntryCard mark="code" title="Set a new password" lead="The code from the email, and the password you want from now on."
+    <EntryCard back={{ href: "/forgot", label: "Forgotten it?" }} title="Set a new password" lead="The code from the email, and the password you want from now on."
       foot={<p>No code arrived? <Link href="/forgot" className="font-semibold text-ink underline">Send another</Link></p>}>
       <ActForm action={resetAction} submit="Reset" className={entryForm}>
         <Field label="Email"><Input name="email" type="email" required autoComplete="email" placeholder="you@example.com" defaultValue={email} /></Field>

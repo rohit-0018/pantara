@@ -1,6 +1,7 @@
 // The tape (prototype · Tape): what settled most recently, moving across the Market, each row opening the job it settled. The price
 // against its field's typical one only where that figure exists; demonstration rows are marked. The strip pauses under a pointer or
-// focus and stands still for reduced motion, where it scrolls by hand instead.
+// focus and stands still for reduced motion, where it scrolls by hand instead. Each row is positioned: with no transform on the run (reduced
+// motion) an sr-only line had no box above it inside the clip, escaped it and widened the page to 1761px at 390.
 import Link from "next/link";
 import { compact, inkOn } from "@/ui/proto";
 import type { settledTape } from "@/modules/jobs/market-queries";
@@ -10,7 +11,7 @@ type Row = Awaited<ReturnType<typeof settledTape>>[number] & { delta: number | n
 function Item({ r, copy }: { r: Row; copy?: boolean }) {
   const c = compact(r.price, r.currency, false, true);
   return (
-    <Link href={`/jobs/${r.code}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="inline-flex items-baseline gap-2.5 px-[18px] h-[46px] leading-[46px] shrink-0 hover:bg-white/10">
+    <Link href={`/jobs/${r.code}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="relative inline-flex items-baseline gap-2.5 px-[18px] h-[46px] leading-[46px] shrink-0 hover:bg-white/10">
       <span className="font-mono text-[10px] font-bold px-[7px] py-[3px] rounded-[6px] leading-none self-center" style={{ background: r.hue_solid, color: inkOn(r.hue_solid) }}>{r.field_id}</span>
       <span className="font-mono text-[13px] font-bold text-oink">{c.symbol}{c.figure}{c.unit}</span>
       {r.delta !== null && <span className="font-mono text-[10.5px]" style={{ color: r.delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>{r.delta >= 0 ? "▲" : "▼"}{Math.abs(r.delta * 100).toFixed(1)}%<span className="sr-only"> against the typical price</span></span>}

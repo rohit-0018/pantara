@@ -24,7 +24,8 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
   if (await viewer()) redirect(safePath(sp.to));
   return (
     <EntryCard title="Sign in" lead={sp.to ? lead(shown(sp.to)) : "The address you joined with, and the password you set."}
-      foot={<p>Not a member yet? <Link href={sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join"} className="font-semibold text-ink underline">Join</Link></p>}>
+      foot={<><p>Not a member yet? <Link href={sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join"} className="font-semibold text-ink underline">Join</Link></p>
+        <p className="text-[12.5px] text-ink-3"><Link href="/welcome" className="underline">What Pantara is</Link>, and <Link href="/promises" className="underline">what it promises</Link>.</p></>}>
       {/* what a trip to a provider came back with; the act's sentence cannot ride in an address, so its code is said here */}
       <LoginNote note={loginSays(sp.login, sp.provider ?? "")} />
       <ProviderButtons providers={offeredProviders()} query={{ to: sp.to }} />

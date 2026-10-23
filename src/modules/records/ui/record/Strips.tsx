@@ -4,6 +4,7 @@
 // lives in Score.tsx.
 import Link from "next/link";
 import { span } from "@/modules/jobs/work-queries";
+import { SETTLED_STATES } from "@/core/settled";
 import { H, Label, Fig, compact } from "@/ui/proto";
 import { SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
 import { RECORD_HUE } from "./Hero";
@@ -93,14 +94,17 @@ export function OwnerDoors({ x }: { x: RecordExtras }) {
 /** Money per currency, never summed across them; the currency with the most settled jobs leads. */
 function settled(rows: Delivery[]) {
   const m = new Map<string, { minor: bigint; n: number }>();
-  for (const d of rows) if (d.state === "paid") { const c = m.get(d.currency) ?? { minor: 0n, n: 0 }; c.minor += d.price; c.n++; m.set(d.currency, c); }
+  // settled is both ticked (core/settled), paid through a hold or between the two sides: "paid" alone read 0 beside "1 work confirmed"
+  for (const d of rows) if ((SETTLED_STATES as readonly string[]).includes(d.state)) { const c = m.get(d.currency) ?? { minor: 0n, n: 0 }; c.minor += d.price; c.n++; m.set(d.currency, c); }
   const sorted = [...m.entries()].sort((a, z) => z[1].n - a[1].n);
   return { lead: sorted[0] ? { currency: sorted[0][0], minor: sorted[0][1].minor } : null, others: Math.max(0, sorted.length - 1) };
 }
 
 export function Figures({ r }: { r: RecordView }) {
-  const s = settled(r.deliveries);
-  const people = new Set(r.deliveries.map((d) => d.poster_handle)).size;
+  // a demo row is drawn with its mark but counts only on a demo company's own record, as deliveriesTotal does (24 E-8)
+  const counted = r.company.demo ? r.deliveries : r.deliveries.filter((d) => !d.demo);
+  const s = settled(counted);
+  const people = new Set(counted.map((d) => d.poster_handle)).size;
   const c = s.lead ? compact(s.lead.minor, s.lead.currency, false, true) : null;
   const box = "rounded-[20px] bg-surface p-5 md:p-6";
   return (

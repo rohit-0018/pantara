@@ -18,7 +18,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   const actor = await viewer();
   // a join with an address that already has an account opens no session; it must still read as a join (it never says the address exists)
   if (!actor && sp.sent) return (
-    <EntryCard mark="code" title="Check your email" lead="A message is on its way to the address you gave. It says what to do next."
+    <EntryCard title="Check your email" lead="A message is on its way to the address you gave. It says what to do next."
       foot={<p>Already confirmed your address? <Link href={`/enter${sp.to ? `?to=${encodeURIComponent(safePath(sp.to))}` : ""}`} className="font-semibold text-ink underline">Sign in</Link> · <Link href="/forgot" className="font-semibold text-ink underline">Forgotten your password?</Link></p>}>
       <p className="text-[13.5px] text-ink-2">Nothing after a minute? Look in spam, then check the address and <Link href="/join" className="underline">join again</Link>.</p>
     </EntryCard>
@@ -30,7 +30,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   const [target, codeKey] = await Promise.all([verifyTargetFor(actor.personId, actor.email), latestVerifyCodeId(actor.personId)]);
   const shownCode = env().MAIL_ADAPTER === "console" && env().APP_ENV !== "production" ? await latestCodeFor(target, actor.personId) : null;
   return (
-    <EntryCard mark="code" title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{target}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
+    <EntryCard title="Check your email" lead={<>Six digits went to <b className="text-ink [overflow-wrap:anywhere]">{target}</b>. Type them here and you can post and message. Taking work also needs an identity check, which a person reviews.</>}
       foot={<>
         <div className="flex items-center gap-2 flex-wrap justify-center">
           <span>Nothing arrived after a minute?</span>

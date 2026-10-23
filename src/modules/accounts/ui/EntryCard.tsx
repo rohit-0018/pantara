@@ -1,30 +1,29 @@
-// The way in (sign in, join, confirm, forgotten, reset, second step): one calm card in the middle of the page, the heading and one
-// line centred over it, the fields in a single column, the button full width where the eye ends up, and whatever the act said
-// straight under it in a box of its own colour. The foot holds the other doors.
+// The way in (sign in, join, confirm, forgotten, reset, second step), as pantara1's door (legacy /enter, .en): one column on the paper,
+// the heading in the display face and one line under it, small uppercase labels over tall pill fields, the button where the eye ends up,
+// whatever the act said straight under it in a box of its own colour, and the other doors at the foot.
+import Link from "next/link";
 import { clsx } from "clsx";
 
-/** Classes for an ActForm inside the card: the submit row stacks, the button fills it, the act's sentence sits under it. */
+/** Classes for an ActForm inside the column: the submit row stacks, the button is a tall pill, the act's sentence sits under it. */
 export const entryForm = clsx(
   "grid gap-4",
-  "[&>div:last-child]:mt-2 [&>div:last-child]:grid [&>div:last-child]:gap-3",
-  "[&>div:last-child>button]:w-full [&>div:last-child>button]:py-3 [&>div:last-child>button]:text-[15px]",
-  "[&>div:last-child>p:not(:empty)]:rounded-[14px] [&>div:last-child>p:not(:empty)]:px-4 [&>div:last-child>p:not(:empty)]:py-3 [&>div:last-child>p:not(:empty)]:text-center",
+  "[&>div:last-child]:mt-2 [&>div:last-child]:grid [&>div:last-child]:gap-3 [&>div:last-child]:justify-items-start",
+  "[&>div:last-child>button]:h-[52px] [&>div:last-child>button]:px-8 [&>div:last-child>button]:text-[15px]",
+  "[&>div:last-child>p:not(:empty)]:rounded-[14px] [&>div:last-child>p:not(:empty)]:px-4 [&>div:last-child>p:not(:empty)]:py-3 [&>div:last-child>p:not(:empty)]:justify-self-stretch",
   "[&>div:last-child>p.text-disputed-deep:not(:empty)]:bg-disputed-room [&>div:last-child>p.text-verified-deep:not(:empty)]:bg-verified-room",
 );
 
-export function EntryCard({ title, lead, children, foot, wide, mark = "door" }: { title: React.ReactNode; lead?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean; mark?: "door" | "code" }) {
+export function EntryCard({ title, lead, children, foot, wide, back }: { title: React.ReactNode; lead?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean; /** the step before this one (legacy /forgot "← Signing in") */ back?: { href: string; label: string } }) {
   return (
-    <div className="grid place-items-center pt-2 md:pt-8 pb-10">
-      <section className={clsx("w-full rounded-[40px] bg-surface px-6 py-8 md:px-10 md:py-10 grid gap-7", wide ? "max-w-[560px]" : "max-w-[460px]")}>
-        <header className="grid gap-3 justify-items-center text-center">
-          <span aria-hidden className="w-11 h-11 rounded-[14px] bg-brand grid place-items-center">
-            {mark === "code" ? <span className="font-mono font-bold text-[13px] text-ink">123</span> : <span className="w-4 h-4 rounded-full border-[2.5px] border-ink" />}
-          </span>
-          <h1 className="font-display font-[800] text-[32px] md:text-[38px] tracking-[-0.035em] leading-[0.95]">{title}</h1>
-          {lead && <p className="text-[14.5px] leading-[1.45] text-ink-2 max-w-[38ch]">{lead}</p>}
+    <div className="grid justify-items-center pt-4 md:pt-12 pb-16">
+      <section className={clsx("entry w-full grid gap-7", wide ? "max-w-[540px]" : "max-w-[460px]")}>
+        <header className="grid gap-3">
+          {back && <Link href={back.href} className="justify-self-start text-[13px] font-semibold text-ink-2 hover:text-ink">← {back.label}</Link>}
+          <h1 className="font-display font-[800] text-[40px] md:text-[52px] tracking-[-0.04em] leading-[0.95]">{title}</h1>
+          {lead && <p className="lead text-ink-2 max-w-[44ch]">{lead}</p>}
         </header>
         {children}
-        {foot && <div className="pt-5 grid gap-1.5 justify-items-center text-center text-[13.5px] text-ink-2" style={{ boxShadow: "inset 0 1px 0 var(--color-line)" }}>{foot}</div>}
+        {foot && <div className="pt-5 grid gap-1.5 justify-items-start text-[13.5px] text-ink-2 border-t border-line">{foot}</div>}
       </section>
     </div>
   );
