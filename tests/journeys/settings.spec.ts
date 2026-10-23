@@ -50,7 +50,7 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
   // the company: its trade is on the record, and off the directory it is not found
   await page.goto("/settings#company");
   const co = page.locator("section#company");
-  await co.getByLabel("Trade").fill("Rollup engineering");
+  await co.getByLabel("Trade", { exact: true }).fill("Rollup engineering");
   await co.getByLabel("Location").fill("Lisbon");
   await co.getByRole("button", { name: "Save company" }).click();
   await saved(page, /^Saved\.$/);

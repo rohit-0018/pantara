@@ -56,6 +56,12 @@ const readLive = (f: HTMLFormElement, price?: string): Live => {
   };
 };
 
+/** Over 10,000 in its currency with under seven days to go: posting is allowed, but a $232k pool due tomorrow could not be taken (2026-10-23). */
+export function rushed(price: string, deadline: string, now = Date.now()): boolean {
+  const p = Number(price.replace(/[,\s]/g, "")); const d = deadline ? new Date(deadline).getTime() : NaN;
+  return p > 10_000 && !Number.isNaN(d) && d - now < 7 * 86_400_000;
+}
+
 /** The price that settled for this type, else this field, in this currency; thin under three settled jobs. */
 function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: TypeOpt[]) {
   const field = fields.find((f) => f.id === live.fieldId);
@@ -105,6 +111,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} />
             <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
           </div>
+          {rushed(live.price, live.deadline) && <p role="status" className="rounded-[14px] bg-disputed-room text-disputed-deep px-4 py-3 text-[13px] font-semibold">Under a week for a job this size: nobody may be able to take it before it expires.</p>}
           {/* not a live region: the suggestion was read out alongside a refusal as if it were the error (25 X-4) */}
           <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap">
             {!t ? <span>Pick a field in step 1 and what that work settled at here shows up.</span>

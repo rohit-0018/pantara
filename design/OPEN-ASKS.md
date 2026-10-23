@@ -225,6 +225,11 @@ not a link. Live shows 4 fields as not open.
 
 - Assistant and Plans (pantara1 parity, 2026-10-23): call them "Analyst" and "Premium" as pantara1 does, or keep "Assistant" and "Plans"? Is the Clerk (contracts drafted from calls, on Operator and above) in scope, and does it share the credit pool? Should Plans sell anything beyond capacity (pantara1's Frames)? DEVIATIONS 2026-10-23.
 
+## Who checks that a job is done, and which trades (2026-10-23)
+
+- Who verifies the criteria? Today both sides tick each criterion; a criterion is met when both have, and money moves only when both confirm. In a dispute an operator decides: release, refund or split. Nobody else checks. For physical work (a pool's shell inspection) that is thin. Options: (1) keep it; (2) evidence per criterion: the holder attaches a file or photo when ticking and the poster sees it before confirming; (3) a named verifier per criterion, an inspector company that must tick too.
+- Construction & Trades was added as a field, with eight job types and a pool template ("A swimming pool built, from permit to first fill", six rows), on 2026-10-23 as a demo of work outside crypto. Which industries open at launch is still Kirill's call; it can be closed again in db/seed/system/fields.ts (open: false).
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

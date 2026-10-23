@@ -1,4 +1,4 @@
-// The choices each onboarding question offers, in Kirill's words (2026-10-21); sectors are the twelve fields until his list arrives.
+// The choices each onboarding question offers, in Kirill's words (2026-10-21); sectors are our fields until his list arrives.
 
 export const INTENT_EXAMPLES = [
   "We need our contracts audited before launch",

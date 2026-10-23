@@ -1,7 +1,12 @@
 // Money is bigint minor units + a currency (GUIDELINES §7). Two decimals everywhere we display, USDC included.
 export const CURRENCIES = ["GBP", "EUR", "USD", "USDC"] as const;
 export type Currency = (typeof CURRENCIES)[number];
-const SYMBOL: Record<Currency, string> = { GBP: "£", EUR: "€", USD: "$", USDC: "USDC " };
+const SYMBOL: Record<Currency, string> = { GBP: "£", EUR: "€", USD: "$", USDC: "" };
+/** What goes before and after a figure: a coin is said after it ("232,342 USDC"), never with a dollar sign or its code in front. */
+export function affix(currency: string): { before: string; after: string } {
+  if (currency === "USDC") return { before: "", after: " USDC" };
+  return { before: SYMBOL[currency as Currency] ?? `${currency} `, after: "" };
+}
 
 /** The most one job may be priced at, in minor units of any currency: 10,000,000.00. A larger figure is a typo or a probe, and it would skew
  *  price percentiles and fee maths for everyone (25 I-4). */
@@ -29,8 +34,8 @@ export function fmt(minor: bigint | number | string, currency: string): string {
   const abs = neg ? -n : n;
   const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const frac = (abs % 100n).toString().padStart(2, "0");
-  const sym = SYMBOL[currency as Currency] ?? `${currency} `;
-  return `${neg ? "−" : ""}${sym}${whole}${frac === "00" ? "" : `.${frac}`}`;
+  const { before, after } = affix(currency);
+  return `${neg ? "−" : ""}${before}${whole}${frac === "00" ? "" : `.${frac}`}${after}`;
 }
 
 /** Fee in minor units: round half to even on price × bps / 10000 (design/08). */

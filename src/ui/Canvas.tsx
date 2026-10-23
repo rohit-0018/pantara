@@ -1,4 +1,4 @@
-// The front door's canvas (legacy/src/components/Canvas.tsx): "Meet Pantara" set huge, the twelve fields laid over it as coloured
+// The front door's canvas (legacy/src/components/Canvas.tsx): "Meet Pantara" set huge, the fields laid over it (twelve slots: the busiest fields take them) as coloured
 // blocks, and the word changing colour where a block crosses it. The word is drawn once in ink and again over each white-ink block, clipped to
 // it; everything is in percentages of the hero, so a block and its clip are the same four numbers at
 // every width. The fields take the slots by how much open work they hold now, largest slot first: a reading of the market, not

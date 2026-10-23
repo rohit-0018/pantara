@@ -781,4 +781,38 @@ export const BASE_TEMPLATES: { label: string; title: string; field: string; matc
       ] },
     ],
   },
+  {
+    // the first trade outside crypto (2026-10-23), a demo until Kirill names the industries at launch: a pool, in the order a builder works
+    label: "swimming-pool",
+    title: "A swimming pool built, from permit to first fill",
+    field: "CT",
+    matches: ["swimming", "pool", "plunge", "gunite", "jacuzzi", "backyard"],
+    confidence: 0.6,
+    rows: [
+      { seq: 1, typeCode: "CT.PERMIT", field: "CT", title: "Pool design drawings and the local building permit", phase: "ground", dependsOn: [],
+        scope: "Drawings of the pool's size, depth, shell and equipment, sent to the local building office until the permit is granted. Digging and building are out.",
+        criteria: ["Drawings with the size, depth and equipment, signed off by the owner", "The building permit granted, with its number", "The permit posted on site where an inspector can see it"] },
+      { seq: 2, typeCode: "CT.GROUND", field: "CT", title: "Excavation to the drawings, with the spoil taken away", phase: "build", dependsOn: [1],
+        scope: "Digging the hole to the permitted size and depth, protecting buried services and taking the soil away. The shell and any pipework are out.",
+        criteria: ["The hole matches the drawings within 5 cm", "Buried services located and marked before digging", "Spoil removed and the site left safe and fenced"] },
+      { seq: 3, typeCode: "CT.SHELL", field: "CT", title: "Steel and sprayed concrete shell, passed at the shell inspection", phase: "build", dependsOn: [2],
+        scope: "The steel cage and the sprayed concrete (gunite) shell, cured, then inspected by the building office. Plumbing and finishes are out.",
+        criteria: ["Steel placed to the drawings before any concrete", "The shell passes the building office's inspection, with the report", "Cured for the time the concrete maker states"] },
+      { seq: 4, typeCode: "CT.PLUMB", field: "CT", title: "Pool plumbing and electrics: pump, filter, lights and bonding", phase: "build", dependsOn: [3],
+        scope: "Pipes, pump, filter, lights and the electrical bonding, fitted by licensed trades and tested under pressure. The finish inside the pool is out.",
+        criteria: ["Pipework holds pressure for 24 hours with no drop", "Electrics fitted and signed off by a licensed electrician", "Pump and filter run for an hour without a fault"] },
+      { seq: 5, typeCode: "CT.FINISH", field: "CT", title: "Interior finish, waterline tiles and the coping round the edge", phase: "build", dependsOn: [4],
+        scope: "The inside surface the owner chose, the tiles at the waterline and the coping stones round the edge. Filling the pool is out.",
+        criteria: ["The finish is the colour and surface the owner chose, with no cracks or hollow spots", "Waterline tiles level all the way round", "Coping fixed and grouted, safe to walk on"] },
+      { seq: 6, typeCode: "CT.HANDOVER", field: "CT", title: "First fill, water balanced and clear, and the final inspection", phase: "verify", dependsOn: [5],
+        scope: "Filling the pool, balancing the water, the final inspection and showing the owner how to run it. Weekly care after handover is out.",
+        criteria: ["The final inspection passed, with the report", "Water clear and balanced for 48 hours running", "The owner shown how to run the pump, filter and chemicals, with a written guide"] },
+    ],
+    questions: [
+      { id: "permit", ask: "Do you already have the permit and drawings?", options: [
+        { value: "no", label: "Not yet" },
+        { value: "yes", label: "Yes, the permit is granted", drop: [1] },
+      ] },
+    ],
+  },
 ];

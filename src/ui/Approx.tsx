@@ -3,7 +3,7 @@
 // in the tree, so every figure below reads it; a figure already in the member's currency, or with no rate yet, says nothing more.
 import { createContext, useContext } from "react";
 import { convertMinor, type Rates } from "@/core/fx-pure";
-import { fmt } from "@/core/money";
+import { affix, fmt } from "@/core/money";
 
 const Fx = createContext<{ to: string; rates: Rates } | null>(null);
 
@@ -14,9 +14,9 @@ export function FxProvider({ to, rates, children }: { to: string; rates: Rates; 
 // past ten thousand an estimate is said short ($10.8k), as the product's headline figures are; under it, whole units ($1,240)
 function short(minor: bigint, currency: string): string {
   if (minor < 1_000_000n) return fmt(minor, currency);
-  const whole = fmt(0n, currency).replace("0", "");
+  const { before, after } = affix(currency);
   const k = Number(minor / 100n) / 1000;
-  return k >= 1000 ? `${whole}${(k / 1000).toFixed(1).replace(/\.0$/, "")}m` : `${whole}${k.toFixed(1).replace(/\.0$/, "")}k`;
+  return k >= 1000 ? `${before}${(k / 1000).toFixed(1).replace(/\.0$/, "")}m${after}` : `${before}${k.toFixed(1).replace(/\.0$/, "")}k${after}`;
 }
 
 /** "≈ $10,780" when the viewer's currency is another one, else nothing. */

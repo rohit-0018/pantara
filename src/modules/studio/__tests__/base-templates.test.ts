@@ -73,4 +73,16 @@ describe("the base templates", () => {
       ["accept crypto payments at checkout for our merchants", "payments-product"], ["run validators and offer staking to delegators", "validator-business"]];
     for (const [s, label] of asks) { const out = await cut(s); expect(out.outcome === "answered" && out.label, s).toBe(label); }
   });
+
+  it("a pool in Miami is the first trade outside crypto: six rows from the permit to the first fill, each waiting on the one before", async () => {
+    for (const s of ["Build a swimming pool in my back garden in Miami", "I want a swimming pool in Miami"]) {
+      const out = await cut(s);
+      expect(out.outcome === "answered" && out.label, s).toBe("swimming-pool");
+      if (out.outcome !== "answered") continue;
+      expect(out.rows.map((r) => r.typeCode)).toEqual(["CT.PERMIT", "CT.GROUND", "CT.SHELL", "CT.PLUMB", "CT.FINISH", "CT.HANDOVER"]);
+      expect(out.rows.slice(1).every((r, i) => r.dependsOn.includes(out.rows[i]!.seq))).toBe(true);
+    }
+    // a liquidity pool is still the exchange's, and a drained pool still the incident's
+    expect(((await cut("we want to build a dex with liquidity pools and swaps")) as { label?: string }).label).toBe("dex-launch");
+  });
 });

@@ -1,4 +1,5 @@
-// The twelve fields of work and their hues, from the prototype (legacy/src/lib/taxonomy.ts, palette.ts). ADR-006: data, not code.
+// The fields of work and their hues: the prototype's twelve (legacy/src/lib/taxonomy.ts, palette.ts), and Construction & Trades, added
+// 2026-10-23 as a demo of work outside crypto (which industries open at launch is Kirill's call, design/OPEN-ASKS.md). ADR-006: data, not code.
 export const FIELDS = [
   { id: "PR", name: "Protocol Engineering", gloss: "Smart contracts, blockchain clients, bridges and indexers", open: true, requires: null, solid: "#2f6fed", room: "#e4ecfd", deep: "#1a3f8f" },
   { id: "SC", name: "Security & Audit", gloss: "Code reviews, security audits and proofs", open: true, requires: "audit-firm", solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" },
@@ -12,9 +13,10 @@ export const FIELDS = [
   { id: "CM", name: "Compliance", gloss: "Licences, registrations and regulatory filings", open: false, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
   { id: "CP", name: "Capital", gloss: "Investment, agreed and paid through Pantara", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
   { id: "IT", name: "Introductions", gloss: "Paid introductions, made only with the other side's consent", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f" },
+  { id: "CT", name: "Construction & Trades", gloss: "Building, renovation and site work", open: true, requires: null, solid: "#a8642e", room: "#f5e9df", deep: "#633a19" },
 ] as const;
 
-// Registry job types (44 real + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.
+// Registry job types (44 real + 8 construction + 2 flagged gaps the prototype refuses to post). Loaded once the jobs migration exists.
 export const JOB_TYPES: { code: string; field: string; name: string; gap?: boolean }[] = [
   { code: "PROTO.SOL.CORE", field: "PR", name: "Solidity core contract" },
   { code: "PROTO.SOL.PERIPH", field: "PR", name: "Solidity periphery contract" },
@@ -58,6 +60,14 @@ export const JOB_TYPES: { code: string; field: string; name: string; gap?: boole
   { code: "CAP.TOKEN", field: "CP", name: "Token warrant placement" },
   { code: "INT.WARM", field: "IT", name: "Warm introduction, subject consenting" },
   { code: "INT.DILIGENCE", field: "IT", name: "Reference call on a counterparty" },
+  { code: "CT.PERMIT", field: "CT", name: "Permits and design drawings" },
+  { code: "CT.GROUND", field: "CT", name: "Excavation and groundwork" },
+  { code: "CT.SHELL", field: "CT", name: "Concrete and structural shell" },
+  { code: "CT.PLUMB", field: "CT", name: "Plumbing" },
+  { code: "CT.ELEC", field: "CT", name: "Electrical" },
+  { code: "CT.FINISH", field: "CT", name: "Finishing and tiling" },
+  { code: "CT.LANDSCAPE", field: "CT", name: "Landscaping" },
+  { code: "CT.HANDOVER", field: "CT", name: "Inspection and handover" },
   { code: "GAP.MEV.POLICY", field: "PR", name: "MEV policy authoring for an appchain", gap: true },
   { code: "GAP.DAO.PAYROLL", field: "CM", name: "Multi-jurisdiction contributor payroll", gap: true },
 ];

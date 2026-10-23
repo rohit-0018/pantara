@@ -231,13 +231,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
               <Money minor={job.price} currency={job.currency} size={44} weight={800} tone={sh.deep} className="font-display" />
-              <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>{kinds.charAt(0).toUpperCase() + kinds.slice(1)}</span>
+              <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>Paid in {kinds}</span>{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
               <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-ink)" } : { background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{payLine}</span>
               {job.deadline ? (
                 <div className="grid gap-1.5 w-[220px] max-w-full">
                   {live && <Deplete from={job.accepted_at ?? job.posted_at} to={job.deadline} height={8} hue={sh.solid} />}
                   <span className="text-[12.5px] md:text-right" style={{ color: "var(--room-ink-2)" }}>
-                    {live ? <><Clock to={job.deadline} fallback={days! >= 0 ? `${days} days left` : `${-days!} days past the deadline`} /> · due {when(job.deadline)}</> : <>{job.delivered_at ? `Delivered ${day(job.delivered_at)} · was due` : "Was due"} {day(job.deadline)}</> /* off the road the clock says nothing; when it was due and delivered does */}{overdue && <Pill className="ml-1">overdue</Pill>}
+                    {live ? <><Clock to={job.deadline} fallback={days! >= 0 ? `${days} ${days === 1 ? "day" : "days"} left` : `${-days!} ${days === -1 ? "day" : "days"} past the deadline`} /> · due {when(job.deadline)}</> : <>{job.delivered_at ? `Delivered ${day(job.delivered_at)} · was due` : "Was due"} {day(job.deadline)}</> /* off the road the clock says nothing; when it was due and delivered does */}{overdue && <Pill className="ml-1">overdue</Pill>}
                   </span>
                 </div>
               ) : <span className="text-[12.5px]" style={{ color: "var(--room-ink-2)" }}>no deadline</span>}
