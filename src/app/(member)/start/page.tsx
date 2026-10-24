@@ -98,7 +98,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             <div className="ob-form grid gap-5">
               {step.id === "intent" && <IntentStep next={next} submit={submit} had={wants} />}
               {step.id === "who" && (actor.companyId ? <p className="text-[14px]">You act as <b>{actor.companyName}</b> already; add another company from Settings.</p> : <WhoStep />)}
-              {step.id === "me" && <MeStep personId={actor.personId} />}
+              {step.id === "me" && <MeStep personId={actor.personId} companyId={actor.companyId} settings={actor.settings} />}
               {step.id === "company" && <CompanyStep />}
               {step.id === "find" && <FindStep q={sp.q} actor={actor} />}
               {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={catalogue} />}

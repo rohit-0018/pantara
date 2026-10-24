@@ -169,6 +169,12 @@ export async function credentialsOf(companyId: string) {
   return db().selectFrom("credentials").select(["id", "token", "fields", "created_at", "expires_at", "revoked_at"]).where("company_id", "=", companyId).orderBy("created_at", "desc").execute();
 }
 
+/** The CVs the joining wizard saved (onboarding-who.ts), on the person's own account only: a shared company's documents are nobody's CV. */
+export async function cvsOf(companyId: string) {
+  return db().selectFrom("documents as d").innerJoin("files as f", "f.id", "d.file_id").innerJoin("companies as c", "c.id", "d.company_id").select(["d.id", "d.file_id", "d.created_at", "f.bytes"])
+    .where("d.company_id", "=", companyId).where("c.kind", "=", "individual").where("d.kind", "=", "other").where("d.title", "=", "CV").orderBy("d.created_at", "desc").execute();
+}
+
 /** Whether this person may confirm a licence: the act needs their own passed identity check (acts/documents.ts confirmLicence). */
 export async function personCheckPassed(personId: string): Promise<boolean> {
   return !!(await db().selectFrom("identity_checks").select("id").where("person_id", "=", personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst());

@@ -3,6 +3,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { Card, Pill, Field, Textarea, Input } from "@/ui/prim";
+import { FileInput } from "@/ui/FileInput";
 import { ActForm } from "@/ui/ActForm";
 import { SettingsRoom } from "@/modules/accounts/ui/settings/SettingsRoom";
 import { startCheckAction, attachCheckDocumentAction, removeCheckDocumentAction } from "@/app/_actions/verification";
@@ -92,7 +93,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
                       <ActForm action={attachCheckDocumentAction} submit="Attach" tone="dark" follow={false} className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 items-start">
                         <input type="hidden" name="checkId" value={latest.id} />
                         <Field label="What it is"><Input name="label" maxLength={80} required placeholder={kind === "person" ? "Passport" : kind === "entity" ? "Certificate of incorporation" : "Investor statement"} /></Field>
-                        <Field label="File" hint="PDF, PNG, JPEG or WebP, up to 10 MB."><input type="file" name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field>
+                        <Field label="File" hint="PDF, PNG, JPEG or WebP, up to 10 MB."><FileInput name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" /></Field>
                       </ActForm>
                     ) : mine.length >= MAX_CHECK_DOCUMENTS ? <p className="text-[12.5px] text-ink-2">That is the most a check takes ({MAX_CHECK_DOCUMENTS}). Remove one to add another.</p> : null}
                   </div>

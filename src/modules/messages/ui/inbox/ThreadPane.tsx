@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cx, Label, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
 import { Field, Input, Select, Textarea } from "@/ui/prim";
+import { FileInput } from "@/ui/FileInput";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { sendAction, muteAction, archiveAction, toJobAction, reportConversationAction, openAction } from "@/app/_actions/messages";
 import type { thread } from "../../queries";
@@ -189,7 +190,7 @@ function Composer({ gate, action, hidden, file, required }: { gate: { ok: true }
       {file && (
         <label className="order-last basis-full flex items-center gap-2 flex-wrap text-[12px] text-ink-3 pl-2">
           <span>Attach (PDF or image, 10 MB)</span>
-          <input type="file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[12.5px] min-w-0 max-w-full" />
+          <FileInput name="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[12.5px]" />
         </label>
       )}
     </ActForm>
