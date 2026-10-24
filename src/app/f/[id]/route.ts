@@ -1,6 +1,7 @@
 // Serve a stored file to somebody allowed to see it; the storage key is never exposed (design/07 §Files).
 import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
+import { env } from "@/core/env";
 import { fileForViewer, fileCachePolicy, fileCaching, readStored } from "@/core/files";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,10 @@ const EXT: Record<string, string> = { "application/json": ".json", "application/
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const file = await fileForViewer(id, await viewer());
+  const who = await viewer();
+  const file = await fileForViewer(id, who);
+  // signed out, a file's link (the export mail's among them) goes to sign in and back, as the invoice PDF does
+  if (!file && !who) return NextResponse.redirect(new URL(`/enter?to=${encodeURIComponent(`/f/${id}`)}`, env().APP_URL));
   if (!file) return new NextResponse("Not found", { status: 404 });
   if (file.scan_result === "infected") return new NextResponse("Not available", { status: 410 });
   // a logo or photo is kept by the browser that may see it; every other file is not (25 F-18). The check above runs on every request,
