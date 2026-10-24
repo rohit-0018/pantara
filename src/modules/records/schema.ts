@@ -6,6 +6,7 @@ export const UploadDocumentInput = z.object({ kind: z.enum(["licence", "certific
 export const UploadImageInput = z.object({ kind: z.enum(["logo", "photo"]) });
 export const DeclareLicenceInput = z.object({ kind: z.string().trim().min(2).max(60), number: z.string().trim().min(2).max(120), documentId: z.string().uuid().optional().nullable() });
 export const LicenceIdInput = z.object({ licenceId: z.string().uuid() });
+export const DocumentIdInput = z.object({ documentId: z.string().uuid() });
 export const SetVisibilityInput = z.object({ field: z.enum(HIDEABLE_FIELDS), audience: z.enum(["public", "members", "counterparties", "nobody"]) });
 /** The record's sections in the order a member may set. The score is not one of them: it always sits under the hero, so an order
  *  position for it meant nothing (walkthrough B7). */

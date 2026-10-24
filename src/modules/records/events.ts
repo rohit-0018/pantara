@@ -17,7 +17,7 @@ onEvent("identity.passed", "records.score", async (e, tx) => {
   await forCompanies(e, tx, ids);
 });
 // person.verified: a confirmed email is 8 points, and a new record otherwise read 0 / "not counted" until something else moved it
-for (const name of ["company.created", "company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "record.changed", "person.profile_changed", "person.verified", "password.reset"]) {
+for (const name of ["company.created", "company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "document.removed", "record.changed", "person.profile_changed", "person.verified", "password.reset"]) {
   onEvent(name, "records.score", async (e, tx) => {
     const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
     await forCompanies(e, tx, ids);

@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { uploadDocument, uploadImage, declareLicence, confirmLicence } from "@/modules/records/acts/documents";
+import { uploadDocument, removeDocument, uploadImage, removeImage, declareLicence, confirmLicence } from "@/modules/records/acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, unpinJob, hideJob, unhideJob, setScoreAudience, setScoreDetail, toggleViewers, attachPersonalProfile } from "@/modules/records/acts/looks";
 import { makeCredential, revokeCredential } from "@/modules/records/acts/credentials";
 import { SECTIONS } from "@/modules/records/schema";
@@ -18,6 +18,8 @@ async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
 export async function uploadDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return uploadDocument({ kind: str(d, "kind"), title: str(d, "title"), issuedBy: opt(d, "issuedBy"), validUntil: opt(d, "validUntil") ?? null, file: await fileOf(d, "file") });
 }
+export async function removeDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeDocument({ documentId: str(d, "documentId") }); }
+export async function removeImageAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeImage({ kind: str(d, "kind") }); }
 export async function uploadImageAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return uploadImage({ kind: str(d, "kind"), file: await fileOf(d, "file") }); }
 export async function declareLicenceAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return declareLicence({ kind: str(d, "kind"), number: str(d, "number"), documentId: opt(d, "documentId") ?? null }); }
 export async function confirmLicenceAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmLicence({ licenceId: str(d, "licenceId") }); }

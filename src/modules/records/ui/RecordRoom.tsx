@@ -6,6 +6,7 @@ import { recordFor, credentialsOf, licencesToConfirm, personCheckPassed } from "
 import { COMPUTED_SECTIONS, SECTION_WORDS, confirmerWords } from "../schema";
 import { fmtDate } from "@/core/when";
 import { Field, Input, Select, Textarea, Mono, Pill } from "@/ui/prim";
+import { FileInput } from "@/ui/FileInput";
 import { PRoom, Label, H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
@@ -80,13 +81,26 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
       <div className="grid md:grid-cols-2 gap-4">
         <div className="rounded-[20px] bg-sunk p-5 min-w-0">
           <Label>Documents</Label>
+          {r.documents.length > 0 && <ul className="mt-2 grid gap-1.5">{r.documents.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-surface px-3.5 py-2 text-[13px]">
+              <a href={`/f/${d.file_id}`} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate font-semibold hover:underline">{d.title}</a>
+              <span className="text-ink-3">{DOC_KINDS.find(([v]) => v === d.kind)?.[1] ?? d.kind} · {fmtDate(d.created_at, actor.settings)}</span>
+              <ActForm gate={gate()} action={A.removeDocumentAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${d.title} from your record? The file is deleted.`} className="[&>div]:mt-0"><input type="hidden" name="documentId" value={d.id} /></ActForm>
+            </li>))}</ul>}
           <ActForm gate={gate()} action={A.uploadDocumentAction} submit="Upload" tone="line" follow={false} className="mt-2 grid gap-2">
             <Field label="Kind"><Select name="kind" defaultValue="certificate">{DOC_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
             <Field label="Title"><Input name="title" required maxLength={160} /></Field>
-            <Field label="File" hint={`${FILE_HINT}, up to 10 MB.`}><input type="file" name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field>
+            <Field label="File" hint={`${FILE_HINT}, up to 10 MB.`}><FileInput name="file" required accept="application/pdf,image/png,image/jpeg,image/webp" /></Field>
           </ActForm>
-          <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload logo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="logo" /><Field label="Logo" hint={IMAGE_HINT}><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field></ActForm>
-          <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload photo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="photo" /><Field label="Photo" hint={`A person or a place, shown beside the logo. ${IMAGE_HINT}`}><input type="file" name="file" required accept="image/png,image/jpeg,image/webp" className="text-[13px] min-w-0 max-w-full" /></Field></ActForm>
+          {(["logo", "photo"] as const).map((kind) => { const id = kind === "logo" ? r.company.logo_file_id : r.company.photo_file_id; return id && (
+            <div key={kind} className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-surface px-3.5 py-2 text-[13px]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- served by our own /f route, as on the record (record/Hero.tsx) */}
+              <img src={`/f/${id}`} alt={`Your ${kind}`} width={40} height={40} decoding="async" className="size-10 rounded-[10px] object-cover bg-sunk shrink-0" />
+              <span className="flex-1 font-semibold">{kind === "logo" ? "Logo" : "Photo"} on your record</span>
+              <ActForm gate={gate()} action={A.removeImageAction} submit="Remove" tone="line" follow={false} confirm={`Remove the ${kind}? The file is deleted.`} className="[&>div]:mt-0"><input type="hidden" name="kind" value={kind} /></ActForm>
+            </div>); })}
+          <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload logo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="logo" /><Field label="Logo" hint={IMAGE_HINT}><FileInput name="file" required accept="image/png,image/jpeg,image/webp" /></Field></ActForm>
+          <ActForm gate={gate()} action={A.uploadImageAction} submit="Upload photo" tone="line" follow={false} className="mt-3 grid gap-2"><input type="hidden" name="kind" value="photo" /><Field label="Photo" hint={`A person or a place, shown beside the logo. ${IMAGE_HINT}`}><FileInput name="file" required accept="image/png,image/jpeg,image/webp" /></Field></ActForm>
           <ActForm gate={gate()} action={A.declareLicenceAction} submit="Declare licence" tone="line" follow={false} className="mt-3 grid grid-cols-2 gap-2"><Field label="Kind of licence" hint="Who issued it, e.g. SRA, FCA, an audit firm"><Input name="kind" required placeholder="e.g. FCA" /></Field><Field label="Number"><Input name="number" required /></Field></ActForm>
           {r.licences.length > 0 && <ul className="mt-2 text-[12.5px] grid gap-1">{r.licences.map((l) => <li key={l.id}>{l.kind.toUpperCase()} <Mono className="whitespace-nowrap">{l.number}</Mono> · {l.confirmed_at ? `confirmed by ${confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on ${fmtDate(l.confirmed_at, actor.settings)}${l.confirmed_by_demo && !r.company.demo ? " · a demonstration company's confirmation, not counted" : ""}` : "waiting for somebody outside the company to confirm it"}</li>)}</ul>}
         </div>

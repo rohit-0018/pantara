@@ -1,4 +1,4 @@
-// records.uploadDocument / uploadImage / declareLicence / confirmLicence — SPEC §A company record · 5, 6, U1, U2
+// records.uploadDocument / removeDocument / uploadImage / removeImage / declareLicence / confirmLicence — SPEC §A company record · 5, 6, U1, U2
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
@@ -6,7 +6,10 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { takeFile, prepareFile } from "@/core/files";
 import { notifyCompany } from "@/core/notify";
-import { UploadDocumentInput, UploadImageInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
+import { storage } from "@/core/ports/storage";
+import { afterCommit } from "@/core/db/client";
+import { log } from "@/core/log";
+import { UploadDocumentInput, UploadImageInput, DocumentIdInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
 
 /** "under 1 KB", "640 KB", "2.4 MB": a small file was reported as "0 KB" (walkthrough B2). */
 function sizeWords(bytes: number): string {
@@ -36,6 +39,27 @@ export const uploadDocument = defineAct({
   },
 });
 
+/** The removal is already committed; a storage error only leaves an unreferenced file behind, so it is logged, not reported. */
+const dropStored = (key: string) => storage().remove(key).catch((e) => log.error({ err: String(e) }, "stored file left after removal"));
+
+export const removeDocument = defineAct({
+  name: "records.removeDocument",
+  input: DocumentIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const d = await tx.selectFrom("documents as d").innerJoin("files as f", "f.id", "d.file_id").select(["d.id", "d.title", "f.id as file_id", "f.storage_key"])
+      .where("d.id", "=", input.documentId).where("d.company_id", "=", actor.companyId!).executeTakeFirst();
+    if (!d) throw new Refused("That document is not on your record.", "not-found");
+    await tx.updateTable("licences").set({ document_id: null }).where("document_id", "=", d.id).execute(); // the licence stays declared, without the file
+    await tx.deleteFrom("documents").where("id", "=", d.id).execute();
+    await tx.deleteFrom("files").where("id", "=", d.file_id).execute();
+    await emit({ name: "document.removed", subjectType: "company", subjectId: actor.companyId!, data: { documentId: d.id } });
+    afterCommit(tx, () => dropStored(d.storage_key)); // only once the rows are gone for good; a rollback keeps the file
+    return did(`${d.title} is off your record.`, { href: "/record" });
+  },
+});
+
 export const uploadImage = defineAct({
   name: "records.uploadImage",
   input: WithFile(UploadImageInput),
@@ -48,6 +72,25 @@ export const uploadImage = defineAct({
     await tx.updateTable("companies").set(input.kind === "logo" ? { logo_file_id: f.id } : { photo_file_id: f.id }).where("id", "=", actor.companyId!).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { [input.kind]: f.id } });
     return did(`${input.kind === "logo" ? "Logo" : "Photo"} updated.`, { href: "/record", shows: { fileId: f.id } });
+  },
+});
+
+export const removeImage = defineAct({
+  name: "records.removeImage",
+  input: UploadImageInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const c = await tx.selectFrom("companies").select(["logo_file_id", "photo_file_id"]).where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
+    const fileId = input.kind === "logo" ? c.logo_file_id : c.photo_file_id;
+    const words = input.kind === "logo" ? "Logo" : "Photo";
+    if (!fileId) throw new Refused(`There is no ${input.kind} to remove.`, "not-found");
+    const f = await tx.selectFrom("files").select("storage_key").where("id", "=", fileId).executeTakeFirst();
+    await tx.updateTable("companies").set(input.kind === "logo" ? { logo_file_id: null } : { photo_file_id: null }).where("id", "=", actor.companyId!).execute();
+    if (f) await tx.deleteFrom("files").where("id", "=", fileId).execute();
+    await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { [input.kind]: null } });
+    if (f) afterCommit(tx, () => dropStored(f.storage_key)); // after commit, as in removeDocument
+    return did(`${words} removed.`, { href: "/record" });
   },
 });
 

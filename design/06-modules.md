@@ -85,7 +85,7 @@ room. The `job.accept` gate lands with the jobs module in week 2.
 
 ## 5. `records` — §A company record (12+6), §How a record looks (11+6)
 
-Acts: `records.uploadDocument`, `records.declareLicence`, `records.confirmLicence` (by
+Acts: `records.uploadDocument`, `records.removeDocument`, `records.removeImage`, `records.declareLicence`, `records.confirmLicence` (by
 another person; DB refuses self), `records.setVisibility(field, audience)`,
 `records.setSections(order, shown)`, `records.setHeadline`, `records.pinJob`,
 `records.hideJob`, `records.setScoreAudience`, `records.setDirectoryListing`,
@@ -109,7 +109,7 @@ random key; `fileForViewer` follows the record's `documents` audience), `core/vi
 `core/stats.ts` (regularized incomplete beta → q05), `records/score.ts` (identity 20,
 profile 30, delivery 50 via Beta q05, paying 25, self cap 50; history row per change
 naming the cause; never reads vouches — a test greps), listeners on every event that can
-move it, acts uploadDocument/uploadImage/declareLicence/confirmLicence (verified outsider
+move it, acts uploadDocument/removeDocument/uploadImage/removeImage (the row, then its stored file after commit; a licence keeps its declaration)/declareLicence/confirmLicence (verified outsider
 only), setVisibility/setSections/setHeadline/pin/unpin/hide/unhide/setScoreAudience/
 toggleViewers/attachPersonalProfile, makeCredential/revokeCredential; `recordFor` (one
 resolver-driven read), `credentialByToken` (no session), pages `/record`,

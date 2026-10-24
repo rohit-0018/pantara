@@ -109,7 +109,7 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
   const top = <><CutShapes shapes={shapes} cost={cost} total={single} field={mainField} editable={editable} hue={hue} /><PlanDrawn rows={plan.rows} shape={shape} hues={hues} typeName={typeName} weeks={shapes.cut.weeks} /></>;
   if (!editable) return <div className="grid gap-8">{top}{table}</div>;
   return (
-    <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="grid gap-8" follow={false}>
+    <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="grid gap-8" follow={false} fleeting>
       <input type="hidden" name="planId" value={plan.id} />
       {/* the plan's name, saved with its rows: there was no field for it, so a rename never reached the save (walkthrough 2026-10-24 S6) */}
       <label className="grid gap-1 max-w-[720px]"><span className="text-[12px] font-semibold text-ink-2">Plan title</span>

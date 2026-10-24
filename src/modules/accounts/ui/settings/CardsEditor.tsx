@@ -161,7 +161,7 @@ function Tags({ id, label, max, items, text, name, value, onText, onAdd, onRemov
             else if (e.key === "Backspace" && !text && items.length) onRemove(items[items.length - 1]!);
           }}
           onBlur={() => text.trim() && onAdd(text)}
-          className="flex-1 min-w-[140px] h-8 px-2 bg-transparent text-[14px] text-ink placeholder:text-ink-3 outline-none" />}
+          className="flex-1 min-w-[140px] h-8 px-2 bg-transparent text-[14px] text-ink placeholder:text-ink-3" style={{ outline: "none" }} />}{/* the box draws the focus ring, so no second one inside it */}
       </div>
       {items.length > 0 && <span className="text-[12px] text-ink-3">{full ? `That is the most a list holds (${MAX_LIST}). Take one off to add another.` : `${items.length} of ${MAX_LIST}`}</span>}
     </div>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Children, cloneElement, isValidElement, useId } from "react";
+import { inputClass } from "./field-class"; // a leaf, so Select reads it without importing prim back
 
 type Tone = "paper" | "dark" | "brand" | "soft" | "sunk" | "deep";
 const TONE: Record<Tone, string> = {
@@ -42,12 +43,13 @@ export function Mono({ children, className }: { children: React.ReactNode; class
   return <span className={clsx("font-mono text-[12.5px]", className)}>{children}</span>;
 }
 
-type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line"; size?: "md" | "sm" | "lg"; className?: string; children: React.ReactNode };
+type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line" | "danger"; size?: "md" | "sm" | "lg"; className?: string; children: React.ReactNode };
 const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   brand: "bg-brand text-ink hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
   dark: "bg-brand-deep text-oink hover:bg-brand-deep2",
   quiet: "bg-sunk text-ink hover:bg-line",
   line: "border border-line text-ink hover:bg-sunk",
+  danger: "bg-disputed-deep text-white hover:bg-disputed-deep/90",
 };
 const btnClass = (p: BtnProps) => clsx("inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
 
@@ -92,9 +94,7 @@ export function Field({ label, hint, children, error, trail }: { label: string; 
   );
 }
 
-// a field is white with a border at 3:1 (WCAG 1.4.11), so it shows on a white card and on a grey one alike; the old sunk fill vanished
-// on every sunk card (operator money queue, job options, design/21)
-export const inputClass = "w-full rounded-[10px] bg-surface border border-[#9b929f] px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-3 outline-none focus:border-ink focus:ring-2 focus:ring-brand";
+export { inputClass };
 
 // A control outside <Field> must carry its own aria-label; a default here would override the Field label in the accessible name (WCAG 2.5.3).
 export function Input(p: React.ComponentProps<"input">) { // ComponentProps carries ref (React 19 passes it as a prop)
@@ -103,9 +103,7 @@ export function Input(p: React.ComponentProps<"input">) { // ComponentProps carr
 export function Textarea(p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea {...p} className={clsx(inputClass, "min-h-[120px]", p.className)} />;
 }
-export function Select(p: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...p} className={clsx(inputClass, p.className)} />;
-}
+export { Select } from "./Select";
 
 export function Rule() { return <hr className="border-line my-5" />; }
 

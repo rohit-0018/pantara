@@ -19,7 +19,7 @@ const deliveryFor = (alpha: number, beta: number) => Math.round(50 * Math.max(0,
 export const CAUSE: Record<string, string> = {
   "job.confirmed": "a job both sides confirmed", "job.paid": "a job settled", "identity.passed": "an identity check passed", "licence.confirmed": "a licence confirmed",
   "record.changed": "the record changed", "profile.changed": "the profile changed", "job.handed_back": "a job handed back", "dispute.decided": "a dispute decided",
-  "hold.released": "money released", "vouch.confirmed": "a vouch (no points)", "document.uploaded": "a document attached",
+  "hold.released": "money released", "vouch.confirmed": "a vouch (no points)", "document.uploaded": "a document attached", "document.removed": "a document removed",
   "company.changed": "the company details changed", "company.fields_changed": "the fields changed", "person.profile_changed": "a personal profile changed",
   "person.verified": "the email was confirmed", "password.reset": "the email was confirmed by a password reset", "identity.failed": "an identity check did not pass",
 };

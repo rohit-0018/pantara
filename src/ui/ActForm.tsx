@@ -21,7 +21,7 @@ export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outco
 const FLEETING_MS = 4000;
 
 export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false, label }: {
-  action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
+  action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line" | "danger"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
   /** Rendered after the primary button, so Enter in a field still submits the primary one. */ after?: React.ReactNode;
   /** From `allowed()`: when not ok the form is not drawn and the reason stands where it would be. */ gate?: { ok: true } | { ok: false; why: string };
   /** A settings form: after a save it goes on showing what was saved rather than the values it was drawn with. */ keep?: boolean;
@@ -29,7 +29,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   /** What a slow act is doing, shown with the seconds counting while it runs (an assistant answer can take most of a minute, 25 T-18). */ busy?: string;
   /** A destructive act asks first (25 T-1, T-9, T-24, T-27): the first press says this sentence and turns the button into "Yes, …"; only
    *  the second press runs the act, and "Keep it" steps back. Never a browser confirm() dialog. */ confirm?: string;
-  /** A toggle whose button reads the new state: its sentence clears after a moment (Differences 17). */ fleeting?: boolean;
+  /** A toggle whose button reads the new state, or a save: its sentence clears after a moment (Differences 17). */ fleeting?: boolean;
   /** Drawn in the button in place of `submit`, which stays the button's name: an icon act with its count (the Wire's like). */ label?: React.ReactNode;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in

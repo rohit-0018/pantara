@@ -10,10 +10,10 @@ import { storage } from "@/core/ports/storage";
 import "../events";
 import { createCompany } from "@/modules/companies/acts/create";
 import "@/modules/money/events"; // the hold a job creates on acceptance
-import { uploadDocument, uploadImage, declareLicence, confirmLicence } from "../acts/documents";
+import { uploadDocument, uploadImage, removeDocument, removeImage, declareLicence, confirmLicence } from "../acts/documents";
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers, unpinJob, unhideJob, attachPersonalProfile } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
-import { recordFor, credentialByToken, recordSummary } from "../queries";
+import { recordFor, credentialByToken, recordSummary, cvsOf } from "../queries";
 import { confirmerWords } from "../schema";
 import { causeFor, scoreParts } from "../ui/record/Score";
 import { computeScore, scoreSplit, type Components } from "../score";
@@ -171,6 +171,42 @@ describe("documents, licences, credentials", () => {
     expect(notice.title).not.toContain(outsider.p.email);
     expect(notice.title).toBe(`${outsiderCo.name} confirmed your SRA licence`);
     expect(await uploadDocument({ kind: "other", title: "Logo-ish", file: PNG }, { actor: me.actor })).toMatchObject({ ok: true, says: expect.stringContaining("under 1 KB") }); // not "0 KB"
+  });
+
+  it("a document, a logo or a photo uploaded by mistake can be removed, file and all, by the company only", async () => {
+    const me = await company(); const other = await company();
+    const doc = shows(await uploadDocument({ kind: "licence", title: "Wrong file", file: PDF }, { actor: me.actor }));
+    const lic = shows(await declareLicence({ kind: "sra", number: "42", documentId: doc.documentId }, { actor: me.actor }));
+    const key = (await db().selectFrom("files").select("storage_key").where("id", "=", doc.fileId).executeTakeFirstOrThrow()).storage_key;
+    expect(await removeDocument({ documentId: doc.documentId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const v = await makePerson();
+    await db().insertInto("memberships").values({ id: crypto.randomUUID(), person_id: v.id, company_id: me.co.id, role: "viewer" }).execute();
+    expect(await removeDocument({ documentId: doc.documentId }, { actor: await actorFor(v.id, me.co.id, "viewer") })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await removeDocument({ documentId: doc.documentId }, { actor: me.actor })).toMatchObject({ ok: true, says: "Wrong file is off your record." });
+    expect(await db().selectFrom("documents").select("id").where("id", "=", doc.documentId).executeTakeFirst()).toBeUndefined();
+    expect(await db().selectFrom("files").select("id").where("id", "=", doc.fileId).executeTakeFirst()).toBeUndefined();
+    await expect(storage().get(key)).rejects.toThrow();
+    expect(await db().selectFrom("licences").select(["document_id", "number"]).where("id", "=", lic.licenceId).executeTakeFirstOrThrow()).toEqual({ document_id: null, number: "42" });
+
+    const logo = shows(await uploadImage({ kind: "logo", file: PNG }, { actor: me.actor }));
+    expect(await removeImage({ kind: "photo" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await removeImage({ kind: "logo" }, { actor: me.actor })).toMatchObject({ ok: true, says: "Logo removed." });
+    expect((await db().selectFrom("companies").select("logo_file_id").where("id", "=", me.co.id).executeTakeFirstOrThrow()).logo_file_id).toBeNull();
+    expect(await db().selectFrom("files").select("id").where("id", "=", logo.fileId).executeTakeFirst()).toBeUndefined();
+    expect(await removeImage({ kind: "logo" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("the joining wizard's CVs are listed on a person's own account, each removable on its own; a shared company's are nobody's", async () => {
+    const me = await company();
+    await db().updateTable("companies").set({ kind: "individual" }).where("id", "=", me.co.id).execute();
+    const one = shows(await uploadDocument({ kind: "other", title: "CV", file: PDF }, { actor: me.actor }));
+    const two = shows(await uploadDocument({ kind: "other", title: "CV", file: Buffer.concat([PDF, Buffer.from("v2")]) }, { actor: me.actor }));
+    expect((await cvsOf(me.co.id)).map((c) => c.id)).toEqual([two.documentId, one.documentId]); // a second upload adds, as before; nothing is replaced
+    expect((await removeDocument({ documentId: one.documentId }, { actor: me.actor })).ok).toBe(true);
+    expect((await cvsOf(me.co.id)).map((c) => c.id)).toEqual([two.documentId]);
+    const shared = await company();
+    await uploadDocument({ kind: "other", title: "CV", file: PDF }, { actor: shared.actor });
+    expect(await cvsOf(shared.co.id)).toHaveLength(0);
   });
 
   it("a credential is checkable with no account, reads the live record, and says when it is revoked or expired", async () => {

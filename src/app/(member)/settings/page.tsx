@@ -8,7 +8,7 @@ import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, export
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
-import { PRoom, H, Chip } from "@/ui/proto";
+import { PRoom, H } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
 import { Switch, Choice } from "@/ui/Switch";
@@ -301,7 +301,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             {companies.map((c) => (
               <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
                 <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></div>
-                {c.id === actor.companyId ? <Chip tone="brand" className="min-h-7">Acting as</Chip> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
+                {c.id === actor.companyId ? <Pill hue={{ room: "var(--color-brand-soft)", deep: "var(--color-brand-ink)" }} className="gap-1"><Icon name="check" size={12} />Acting as this one</Pill> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
                   <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
               </div>
