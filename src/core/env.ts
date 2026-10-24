@@ -9,10 +9,15 @@ const envSchema = z.object({
   DATABASE_URL_UNPOOLED: z.string().min(1).optional(),
   DB_POOL_MAX: z.coerce.number().int().min(2).max(50).default(10), // a long-running server: one connection serialised every request and let an act that reads outside its transaction wait on itself (24 L-1)
   TEST_DATABASE_URL: z.string().optional(),
-  MAIL_ADAPTER: z.enum(["resend", "console", "outbox"]).default("console"),
+  MAIL_ADAPTER: z.enum(["resend", "gmail", "smtp", "console", "outbox"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
-  // mail kinds sent for real over SMTP while MAIL_ADAPTER stays console, e.g. "member-invite" (a Gmail stand-in until the client's domain)
-  MAIL_REAL: z.string().default("").transform((v) => v.split(",").map((t) => t.trim()).filter(Boolean)),
+  // a host trying out real mail: only these kinds go through MAIL_ADAPTER, e.g. "member-invite,export-ready"; every other kind is logged as
+  // console does, and its code still shows on screen. Empty, every kind is sent. Never in production, where every mail must go
+  MAIL_ONLY: z.string().default("").transform((v) => v.split(",").map((t) => t.trim()).filter(Boolean)),
+  // MAIL_ADAPTER=gmail: a Gmail account's app password; it signs in as GMAIL_USER, else as the address in MAIL_FROM
+  GMAIL_PSW: z.string().optional(),
+  GMAIL_USER: z.string().optional(),
+  // MAIL_ADAPTER=smtp: any other SMTP server
   SMTP_HOST: z.string().default("smtp.gmail.com"),
   SMTP_PORT: z.coerce.number().int().default(465),
   SMTP_USER: z.string().optional(),
@@ -54,6 +59,11 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+/** The adapters that put mail in an inbox; console and outbox only keep it. */
+export const SENDING_ADAPTERS: Env["MAIL_ADAPTER"][] = ["resend", "gmail", "smtp"];
+/** The Gmail login: GMAIL_USER, else the address in MAIL_FROM ("Pantara <pantara.team@gmail.com>"). */
+export const gmailUser = (e: Pick<Env, "GMAIL_USER" | "MAIL_FROM">) => e.GMAIL_USER || /<([^<>\s]+@[^<>\s]+)>|^([^<>\s]+@[^<>\s]+)$/.exec(e.MAIL_FROM.trim())?.slice(1).find(Boolean);
+
 const REQUIRED_IN_PRODUCTION: (keyof Env)[] = [
   "APP_KEY", "DATABASE_URL", "DATABASE_URL_UNPOOLED", "MAIL_ADAPTER", "MAIL_FROM", "SUPPORT_EMAIL",
   "STORAGE_ADAPTER", "ENGINE_ADAPTER", "RAIL_FIAT", "IDENTITY_ADAPTER", "CRON_SECRET",
@@ -69,7 +79,8 @@ function read(): Env {
   if (env.APP_ENV === "production") {
     const missing = REQUIRED_IN_PRODUCTION.filter((k) => process.env[k] === undefined);
     if (missing.length) throw new Error(`production is missing: ${missing.join(", ")}`);
-    if (env.MAIL_ADAPTER === "console") throw new Error("MAIL_ADAPTER=console prints codes and addresses to the log; production needs resend");
+    if (env.MAIL_ADAPTER === "console") throw new Error("MAIL_ADAPTER=console prints codes and addresses to the log; production needs resend, gmail or smtp");
+    if (env.MAIL_ONLY.length) throw new Error("MAIL_ONLY holds back every other mail; production sends them all");
     if (env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("STRIPE_SECRET_KEY is a test key in production");
   } else if (env.STRIPE_SECRET_KEY?.startsWith("sk_live_")) {
     throw new Error("STRIPE_SECRET_KEY is a live key outside production");
@@ -77,7 +88,11 @@ function read(): Env {
   // APP_ENV defaults to "local", so a host that forgot it would pass that test alone: the address must be this machine too
   const onThisMachine = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(env.APP_URL);
   if (env.LOGIN_TEST_PROVIDER && !(env.APP_ENV === "test" || (env.APP_ENV === "local" && onThisMachine))) throw new Error("LOGIN_TEST_PROVIDER signs anyone in as any address; it runs only in test, or local on localhost");
-  if (env.MAIL_REAL.length && !(env.SMTP_USER && env.SMTP_PASS)) throw new Error("MAIL_REAL needs SMTP_USER and SMTP_PASS");
+  // a mail adapter without its login would fail every send in the outbox, out of sight: refuse to start instead
+  if (env.MAIL_ADAPTER === "smtp" && !(env.SMTP_USER && env.SMTP_PASS)) throw new Error("MAIL_ADAPTER=smtp needs SMTP_USER and SMTP_PASS");
+  if (env.MAIL_ADAPTER === "gmail" && !(env.GMAIL_PSW && gmailUser(env))) throw new Error("MAIL_ADAPTER=gmail needs GMAIL_PSW, and GMAIL_USER or an address in MAIL_FROM");
+  if (env.MAIL_ADAPTER === "resend" && !env.RESEND_API_KEY) throw new Error("MAIL_ADAPTER=resend needs RESEND_API_KEY");
+  if (env.MAIL_ONLY.length && !SENDING_ADAPTERS.includes(env.MAIL_ADAPTER)) throw new Error("MAIL_ONLY picks kinds to send for real; it needs MAIL_ADAPTER=gmail, smtp or resend");
   // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
   if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
   return env;

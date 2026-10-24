@@ -3,8 +3,8 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { db, tx } from "@/core/db/client";
 import { due, enqueue, fromLondon, registerJob, runOnce, tickSchedules } from "@/core/jobs";
 import "@/core/jobs-core";
-import { deliverQueued, mailer, permanentMailError, queueMail, setMailerForTests, type Mailer } from "@/core/ports/mailer";
-import { env, _resetEnvForTests } from "@/core/env";
+import { deliverQueued, mailer, permanentMailError, queueMail, mailIsLogged, setMailerForTests, type Mailer } from "@/core/ports/mailer";
+import { env, gmailUser, _resetEnvForTests } from "@/core/env";
 import { uuidv7 } from "@/core/ids";
 import { makePerson } from "../setup/helpers";
 
@@ -103,14 +103,39 @@ describe("the mail outbox (L-5, L-6)", () => {
     expect(permanentMailError(new Error("no mail template x"))).toBe(true);
   });
 
-  it("a kind named in MAIL_REAL goes over SMTP while every other kind keeps the host's adapter; MAIL_REAL without the login refuses to start", () => {
+  it("MAIL_ADAPTER picks the provider; MAIL_ONLY sends only its kinds and logs the rest; each adapter refuses to start without its login", () => {
+    const at = (vars: Record<string, string>) => { vi.unstubAllEnvs(); for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v); _resetEnvForTests(); };
+    const login = { SMTP_USER: "pantara.test@example.test", SMTP_PASS: "app-password" };
     try {
-      vi.stubEnv("MAIL_REAL", "member-invite"); _resetEnvForTests();
-      expect(() => env()).toThrow(/MAIL_REAL needs SMTP_USER and SMTP_PASS/);
-      vi.stubEnv("SMTP_USER", "pantara.test@example.test"); vi.stubEnv("SMTP_PASS", "app-password"); _resetEnvForTests();
-      expect(mailer("member-invite").name).toBe("smtp");
-      expect(mailer("verify-code").name).toBe("outbox");
-      expect(mailer().name).toBe("outbox");
+      at({ MAIL_ADAPTER: "smtp" });
+      expect(() => env()).toThrow(/MAIL_ADAPTER=smtp needs SMTP_USER and SMTP_PASS/);
+      at({ MAIL_ADAPTER: "resend" });
+      expect(() => env()).toThrow(/MAIL_ADAPTER=resend needs RESEND_API_KEY/);
+      at({ MAIL_ADAPTER: "gmail", MAIL_FROM: "Pantara" });
+      expect(() => env()).toThrow(/MAIL_ADAPTER=gmail needs GMAIL_PSW, and GMAIL_USER or an address in MAIL_FROM/);
+      at({ MAIL_ADAPTER: "console", MAIL_ONLY: "member-invite" });
+      expect(() => env()).toThrow(/MAIL_ONLY .* needs MAIL_ADAPTER=gmail, smtp or resend/);
+
+      at({ MAIL_ADAPTER: "gmail", GMAIL_PSW: "app-password", MAIL_FROM: "Pantara <pantara.team@gmail.com>", MAIL_ONLY: "member-invite,export-ready" }); // staging today
+      expect(gmailUser(env())).toBe("pantara.team@gmail.com"); // signs in as the address it sends from
+      expect([mailer("member-invite").name, mailer("export-ready").name, mailer("verify-code").name]).toEqual(["gmail", "gmail", "console"]);
+      expect([mailIsLogged("member-invite"), mailIsLogged("verify-code")]).toEqual([false, true]);
+      at({ MAIL_ADAPTER: "gmail", GMAIL_PSW: "app-password", GMAIL_USER: "sender@gmail.com" });
+      expect(gmailUser(env())).toBe("sender@gmail.com");
+
+      at({ MAIL_ADAPTER: "smtp", ...login }); // every kind goes
+      expect([mailer("member-invite").name, mailer("verify-code").name, mailer().name]).toEqual(["smtp", "smtp", "smtp"]);
+      expect([mailIsLogged("member-invite"), mailIsLogged("verify-code")]).toEqual([false, false]);
+      at({ MAIL_ADAPTER: "smtp", MAIL_ONLY: "member-invite, export-ready", ...login }); // staging trying out mail
+      expect([mailer("member-invite").name, mailer("export-ready").name, mailer("verify-code").name]).toEqual(["smtp", "smtp", "console"]);
+      expect([mailIsLogged("member-invite"), mailIsLogged("verify-code")]).toEqual([false, true]);
+      at({ MAIL_ADAPTER: "resend", RESEND_API_KEY: "re_test", MAIL_ONLY: "member-invite" }); // the move to Resend is the adapter alone
+      expect([mailer("member-invite").name, mailer("verify-code").name]).toEqual(["resend", "console"]);
+      at({ MAIL_ADAPTER: "console" });
+      expect([mailer("member-invite").name, mailIsLogged("member-invite")]).toEqual(["console", true]);
+      at({ MAIL_ADAPTER: "outbox" }); // kept for tests to read, shown nowhere
+      expect([mailer("member-invite").name, mailIsLogged("member-invite")]).toEqual(["outbox", false]);
+
       expect(permanentMailError(new Error("smtp 550: no such user"))).toBe(true);
       expect(permanentMailError(new Error("smtp 421: try again later"))).toBe(false);
       expect(permanentMailError(new Error("smtp error: connection timeout"))).toBe(false);

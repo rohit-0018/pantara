@@ -1,7 +1,7 @@
 // Mail port. Every send is an outbox row; failures are rows an operator can see (SPEC §Account · U2).
 import { sql } from "kysely";
 import { db, type Tx } from "../db/client";
-import { env } from "../env";
+import { env, gmailUser } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { oneLine } from "../text";
@@ -77,30 +77,48 @@ export const resendMailer: Mailer = {
   },
 };
 
-let smtp: Transporter | null = null;
-export const smtpMailer: Mailer = {
-  name: "smtp",
-  async send(mail, r) {
-    const e = env();
-    smtp ??= nodemailer.createTransport({ host: e.SMTP_HOST, port: e.SMTP_PORT, secure: e.SMTP_PORT === 465, auth: { user: e.SMTP_USER, pass: e.SMTP_PASS } });
-    try {
-      const info = await smtp.sendMail({ from: e.MAIL_FROM, to: mail.to, subject: r.subject, text: r.text, html: r.html });
-      return { providerId: info.messageId ?? null };
-    } catch (err) {
-      const { responseCode, code } = err as { responseCode?: number; code?: string };
-      throw new Error(`smtp ${code === "EAUTH" ? "auth" : responseCode ?? "error"}: ${String(err instanceof Error ? err.message : err).slice(0, 300)}`);
-    }
-  },
-};
+type SmtpLogin = { host: string; port: number; user: string; pass: string };
+/** One SMTP sender; errors read "smtp <code>: …" so permanentMailError can tell a refused address from a fault that mends. */
+function smtpSender(name: string, login: () => SmtpLogin): Mailer {
+  let transport: Transporter | null = null;
+  return {
+    name,
+    async send(mail, r) {
+      const l = login();
+      transport ??= nodemailer.createTransport({ host: l.host, port: l.port, secure: l.port === 465, auth: { user: l.user, pass: l.pass } });
+      try {
+        const info = await transport.sendMail({ from: env().MAIL_FROM, to: mail.to, subject: r.subject, text: r.text, html: r.html });
+        return { providerId: info.messageId ?? null };
+      } catch (err) {
+        const { responseCode, code } = err as { responseCode?: number; code?: string };
+        throw new Error(`smtp ${code === "EAUTH" ? "auth" : responseCode ?? "error"}: ${String(err instanceof Error ? err.message : err).slice(0, 300)}`);
+      }
+    },
+  };
+}
+/** Any SMTP server, from SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS. */
+export const smtpMailer = smtpSender("smtp", () => { const e = env(); return { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER!, pass: e.SMTP_PASS! }; });
+/** A Gmail account with an app password (GMAIL_PSW); it signs in as GMAIL_USER, else as the address in MAIL_FROM, which Gmail sends from. */
+export const gmailMailer = smtpSender("gmail", () => { const e = env(); return { host: "smtp.gmail.com", port: 465, user: gmailUser(e)!, pass: e.GMAIL_PSW! }; });
 
 let override: Mailer | null = null;
 export function setMailerForTests(m: Mailer | null) { override = m; }
 
+/** Whether a mail of this kind is only printed to the log on this host: console, or a kind MAIL_ONLY holds back. Then a code or a link it
+ *  carries may be shown on screen (staging only), as nobody else will see it; a kind that goes by mail never is (QA 53). */
+export function mailIsLogged(template: string): boolean {
+  const e = env();
+  return e.MAIL_ADAPTER === "console" || (e.MAIL_ONLY.length > 0 && !e.MAIL_ONLY.includes(template));
+}
+
+/** The adapter MAIL_ADAPTER names; a kind held back by MAIL_ONLY is logged, as console does. Switching provider is MAIL_ADAPTER alone. */
 export function mailer(template?: string): Mailer {
   if (override) return override;
-  if (template && env().MAIL_REAL.includes(template)) return smtpMailer;
+  if (template && env().MAIL_ONLY.length && !env().MAIL_ONLY.includes(template)) return consoleMailer;
   switch (env().MAIL_ADAPTER) {
     case "resend": return resendMailer;
+    case "smtp": return smtpMailer;
+    case "gmail": return gmailMailer;
     case "outbox": return outboxOnlyMailer;
     default: return consoleMailer;
   }

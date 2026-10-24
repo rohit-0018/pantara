@@ -55,6 +55,19 @@ describe("people inside a company", () => {
     expect(spent.ok).toBe(false);
   });
 
+  it("a staging host that mails invitations (MAIL_ONLY) never reads a live invitation back on screen; one that holds them back does (QA 53)", async () => {
+    const { ownerActor } = await setup();
+    const colleague = await makePerson();
+    expect((await inviteMember({ email: colleague.email, role: "manager" }, { actor: ownerActor })).ok).toBe(true);
+    try {
+      for (const [k, v] of Object.entries({ MAIL_ADAPTER: "gmail", GMAIL_PSW: "app-password", MAIL_FROM: "Pantara <pantara.team@gmail.com>", MAIL_ONLY: "member-invite,export-ready" })) vi.stubEnv(k, v);
+      _resetEnvForTests();
+      expect(await invitesInOutbox(colleague.email)).toEqual([]); // it went by mail
+      vi.stubEnv("MAIL_ONLY", "export-ready"); _resetEnvForTests();
+      expect((await invitesInOutbox(colleague.email)).length).toBe(1); // held back, so the screen is the only way to it
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+
   it("on a host that sends no mail, the invited address can read its open invitation and link back from the outbox; a host that mails reads none (QA 53)", async () => {
     const { ownerActor } = await setup();
     const colleague = await makePerson();

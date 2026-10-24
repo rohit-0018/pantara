@@ -7,7 +7,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 
 | Item | Why it matters | Today on the host | From |
 |---|---|---|---|
-| Email: Resend account + API key + a sending domain the client owns (e.g. `mail.<domain>`) | No email reaches anyone: sign-up codes, invitations, resets, notices | `MAIL_ADAPTER=console`; codes shown on screen on staging only; invitations and export-ready mail can go out from a Gmail account meanwhile (`MAIL_REAL=member-invite,export-ready`, design/10) | Client (domain), Rohit (account) |
+| Email: Resend account + API key + a sending domain the client owns (e.g. `mail.<domain>`) | No email reaches anyone: sign-up codes, invitations, resets, notices | `MAIL_ADAPTER=console`; codes shown on screen on staging only; invitations and export-ready mail can go out from a Gmail account meanwhile (`MAIL_ADAPTER=gmail`, `GMAIL_PSW`, `MAIL_ONLY=member-invite,export-ready`, design/10); Resend later is `MAIL_ADAPTER=resend` + `RESEND_API_KEY` | Client (domain), Rohit (account) |
 | Own domain for the product | Email above, and a real address instead of `pantara.onrender.com` | Render subdomain | Client |
 
 ## Before Week 2 demo (money)
