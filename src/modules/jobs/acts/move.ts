@@ -84,6 +84,9 @@ export const proposeHandOn = defineAct({
     may(actor, "job.holder", { holderCompanyId: job.holder_company_id });
     if (job.state !== "accepted") throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job cannot be handed on.`, "not-held");
     if (input.toCompanyId === actor.companyId || input.toCompanyId === job.company_id) throw new Refused("Hand it on to a third company.", "bad-company");
+    // money in the USDC escrow is fixed to the holder's wallet for the life of the deal (ADR-016): handing back returns it to the poster
+    const inEscrow = await tx.selectFrom("holds").select("id").where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).where("rail_ref", "like", "escrow:%").executeTakeFirst();
+    if (inEscrow) throw new Refused("This job's USDC is held in the escrow for your wallet, so it cannot follow the job to another company. Hand it back instead: the money returns to the poster, who can offer it again.", "escrow-held");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
     if (!target || target.state !== "active") throw new Refused(`${job.holder_company_id ? "That company" : "This company"} cannot take work right now; an operator lifts that from the members page.`, "bad-company");
     // a society-only or direct job goes only to a company that may see it; the holder learns no more than that (gap P2-11)

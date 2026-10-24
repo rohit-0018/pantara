@@ -58,6 +58,25 @@ services:
         sync: false            # from the Stripe webhook endpoint https://<app>/api/webhooks/stripe
       - key: RAIL_CRYPTO
         value: usdc
+      # the USDC escrow (ADR-016, contracts/README.md): Arbitrum Sepolia and Pantara Test USDC until the mainnet deployment
+      - key: ESCROW_CHAIN_ID
+        value: "421614"
+      - key: ESCROW_RPC_URL
+        value: https://sepolia-rollup.arbitrum.io/rpc   # public and rate-limited: an Alchemy or Infura URL for real traffic
+      - key: ESCROW_EXPLORER
+        value: https://sepolia.arbiscan.io
+      - key: ESCROW_CONTRACT
+        value: "0xd5D148bb62e8AeD1C5a7fB76ae4d7F7C1b6E0d9E"
+      - key: ESCROW_TOKEN
+        value: "0xF59DBb46F062d68A82eAdA422ee14e709dF13A5e"
+      - key: ESCROW_AGENT_KEY
+        sync: false            # the agent's private key (0xfD54…Cf6A on Sepolia); it signs terms and settles deals
+      - key: FAUCET_PRIVATE_KEY
+        sync: false            # /faucet's wallet, holding test ETH and tUSDC; refused at boot on Arbitrum One
+      - key: FAUCET_USDC
+        value: "1000"
+      - key: FAUCET_ETH
+        value: "0.001"
       # sign-in with a provider: each button shows once both of its keys are set (design/07 §Sign-in with a provider)
       - key: GOOGLE_CLIENT_ID
         sync: false

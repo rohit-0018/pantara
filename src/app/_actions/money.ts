@@ -3,6 +3,8 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
+import { escrowTerms, escrowFunded } from "@/modules/money/acts/escrow";
+import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "@/modules/money/acts/payouts";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
@@ -12,6 +14,9 @@ const opt = (d: FormData, k: string) => { const v = str(d, k); return v === unde
 const money = (d: FormData, k: string) => { const v = opt(d, k); if (v === undefined) return undefined; const m = toMinor(v); return m === null ? "x" : m.toString(); };
 
 export async function fundHoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fundHold({ holdId: str(d, "holdId") }); }
+// the wallet's two steps (ADR-016): terms for the connected wallet to fund, then the funding transaction to check on chain
+export async function escrowTermsAction(holdId: string, payer: string): Promise<Outcome<EscrowShows>> { return escrowTerms({ holdId, payer }) as Promise<Outcome<EscrowShows>>; }
+export async function escrowFundedAction(holdId: string, txHash: string): Promise<Outcome> { return escrowFunded({ holdId, txHash }); }
 export async function confirmReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmReceipt({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function recordReleaseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRelease({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function recordRefundAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRefund({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }

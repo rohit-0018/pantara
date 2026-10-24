@@ -38,6 +38,7 @@ const schedules = [
   { name: "jobs.expire", cron: "5 * * * *", kind: "jobs.expire" },
   { name: "searches.evaluate", cron: "*/10 * * * *", kind: "searches.evaluate" },
   { name: "rails.reconcile", cron: "20 * * * *", kind: "rails.reconcile" },
+  { name: "money.escrowWatch", cron: "* * * * *", kind: "money.escrowWatch" }, // the USDC escrow and Pantara agree (ADR-016); a no-op with the escrow off
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },

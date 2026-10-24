@@ -15,6 +15,8 @@ import { toDecimalString, fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
 import { book, ACCOUNT } from "./acts/ledger";
 import { availableBalance } from "./acts/payouts";
+import { escrow, dealId, toUnits, toMinor } from "@/core/ports/chain";
+import { escrowRef, isEscrowRef, paidToWallets } from "./acts/escrow";
 
 const fmtMinor = (n: bigint) => toDecimalString(n);
 
@@ -29,8 +31,66 @@ registerJob("money.release", async (payload) => {
     return;
   }
   const r = await rail(h.rail).release(railHold(h, h.code), { payeeMinor: BigInt(h.payee_minor ?? 0), feeMinor: BigInt(h.fee_minor ?? 0), payeeDestinationRef: destRef });
-  if (r.status === "done") await tx((t) => finaliseRelease(t, h.id, r.ref, null));
+  // the escrow paid the wallets as it settled: read which, before the transaction, so the payouts name the addresses the money went to
+  const wallets = r.status === "done" && isEscrowRef(h.rail_ref) ? await escrow()?.deal(dealId(h.id)) : null;
+  if (r.status === "done") await tx(async (t) => { await finaliseRelease(t, h.id, r.ref, null); if (wallets) await paidToWallets(t, h.id, r.ref, wallets); });
   else log.info({ hold: h.id, rail: h.rail, says: "says" in r ? r.says : "" }, "release waits for an operator");
+});
+
+/** Escrow holds only: what the agent tells the contract as the job moves (ADR-016). Each is idempotent on chain (a deal already past the
+ *  step answers `already`), so a retry after a crash sends nothing twice. */
+async function escrowHold(holdId: string) {
+  const h = await db().selectFrom("holds").select(["id", "state", "rail", "rail_ref"]).where("id", "=", holdId).executeTakeFirst();
+  return h && h.rail === "usdc" && isEscrowRef(h.rail_ref) ? h : null;
+}
+registerJob("money.escrowDelivered", async (payload) => {
+  const h = await escrowHold(String(payload.holdId)); const chain = escrow();
+  // frozen too: a dispute opened before this job ran must not lose the delivery; the chain refuses it itself if the deal moved on
+  if (!h || !chain || (h.state !== "held" && h.state !== "frozen")) return;
+  const s = await chain.delivered(dealId(h.id));
+  log.info({ hold: h.id, ...("hash" in s ? { tx: s.hash } : { already: s.already }) }, "escrow: delivery recorded");
+});
+registerJob("money.escrowDispute", async (payload) => {
+  const h = await escrowHold(String(payload.holdId)); const chain = escrow();
+  if (!h || !chain || h.state !== "frozen") return;
+  const s = await chain.dispute(dealId(h.id)); // stops the review clock releasing it while an operator decides
+  log.info({ hold: h.id, ...("hash" in s ? { tx: s.hash } : { already: s.already }) }, "escrow: deal frozen");
+});
+
+const faultOnce = async (key: string, message: string) => {
+  const told = await db().selectFrom("faults").select("id").where("route", "=", "job:money.escrowWatch").where("message", "like", `%${key}%`).executeTakeFirst();
+  if (!told) await recordFault({ route: "job:money.escrowWatch", message });
+};
+
+/** Every minute: the chain and Pantara agree. (1) A deal funded on chain whose hold still says pending (the payer's tab closed before it
+ *  said so) is taken as held. (2) A settlement Pantara asked for and the chain has not confirmed is asked again. (3) A deal that moved on
+ *  chain without Pantara (the payer released from the wallet, the review clock ran out, a take-back after deliverBy) is raised for an
+ *  operator, never guessed into a job state. */
+registerJob("money.escrowWatch", async () => {
+  const chain = escrow();
+  if (!chain) return;
+  // (1) only holds whose terms were handed out in the last two days: the chain is not asked about every unfunded hold every minute
+  const asked = await db().selectFrom("events").select("subject_id").distinct().where("name", "=", "hold.escrow_terms").where("at", ">", new Date(Date.now() - 2 * 86_400_000)).execute();
+  const pending = asked.length ? await db().selectFrom("holds").select(["id", "amount"]).where("id", "in", asked.map((a) => a.subject_id)).where("state", "=", "pending").execute() : [];
+  for (const p of pending) {
+    const d = await chain.deal(dealId(p.id));
+    if (d.state === "none") continue;
+    if (d.amount !== toUnits(BigInt(p.amount))) { await faultOnce(p.id, `hold ${p.id}: the escrow holds ${fmtMinor(toMinor(d.amount))} USDC, the hold is ${fmtMinor(BigInt(p.amount))}; settle the deal back to the payer`); continue; }
+    await tx((t) => markHeld(t, p.id, escrowRef(p.id), (ev) => emitEvent(t, null, ev))).catch(async (e) => { if (isRefused(e)) await faultOnce(p.id, `hold ${p.id}: funded in the escrow, but ${e.why}`); else throw e; });
+  }
+  // (2) settled here, not yet on chain: release and refund jobs are idempotent there, so asking again is safe
+  const settling = await db().selectFrom("holds").select(["id", "state"]).where("rail", "=", "usdc").where("rail_ref", "like", "escrow:%").where("state", "in", ["released", "split", "refunded"]).where("rail_release_ref", "is", null).where("released_at", "<", new Date(Date.now() - 2 * 60_000)).execute();
+  for (const h of settling) {
+    const kind = h.state === "refunded" ? "money.refund" : "money.release";
+    const rows = await db().selectFrom("jobs_queue").select(["done_at", "failed_at"]).where("kind", "=", kind).where(sql<boolean>`payload->>'holdId' = ${h.id}`).execute();
+    if (!rows.some((r) => !r.done_at && !r.failed_at)) await enqueue(kind, { holdId: h.id });
+  }
+  // (3) still held here, already paid out there
+  const live = await db().selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").select(["holds.id", "jobs.code"]).where("holds.rail", "=", "usdc").where("holds.rail_ref", "like", "escrow:%").where("holds.state", "in", ["held", "frozen"]).limit(500).execute();
+  for (const h of live) {
+    const d = await chain.deal(dealId(h.id));
+    if (d.state === "released" || d.state === "refunded" || d.state === "settled") await faultOnce(h.id, `hold ${h.id} (${h.code}) is ${d.state} on chain but still held in Pantara: a party acted from their wallet, or the review period ran out. Decide the job to match`);
+  }
 });
 
 registerJob("money.refund", async (payload) => {

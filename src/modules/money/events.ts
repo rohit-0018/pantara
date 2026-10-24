@@ -8,6 +8,7 @@ import { fmt } from "@/core/money";
 import { planFor } from "@/core/plans";
 import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent } from "./acts/settle";
+import { enqueue } from "@/core/jobs";
 
 const emitWith = (tx: Tx, e: Emitted) => (ev: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) =>
   emitEvent(tx, e.actorPersonId ? { personId: e.actorPersonId, companyId: e.actorCompanyId } : null, ev);
@@ -68,5 +69,13 @@ for (const name of ["job.handed_back", "job.withdrawn", "job.expired"]) {
 }
 
 onEvent("job.disputed", "money.freeze", async (e, tx) => {
-  await tx.updateTable("holds").set({ state: "frozen" }).where("job_id", "=", e.subjectId).where("state", "=", "held").execute();
+  const frozen = await tx.updateTable("holds").set({ state: "frozen" }).where("job_id", "=", e.subjectId).where("state", "=", "held").returning(["id", "rail", "rail_ref"]).execute();
+  // in the escrow, the deal is frozen on chain too, so its review clock cannot release it while an operator decides (ADR-016)
+  for (const h of frozen) if (h.rail === "usdc" && h.rail_ref?.startsWith("escrow:")) await enqueue("money.escrowDispute", { holdId: h.id }, { tx });
+});
+
+// in the escrow, a delivery starts the deal's review clock on chain: if Pantara were gone, it would release itself after it (ADR-016)
+onEvent("job.delivered", "money.escrowDelivered", async (e, tx) => {
+  const held = await tx.selectFrom("holds").select("id").where("job_id", "=", e.subjectId).where("state", "=", "held").where("rail", "=", "usdc").where("rail_ref", "like", "escrow:%").execute();
+  for (const h of held) await enqueue("money.escrowDelivered", { holdId: h.id }, { tx });
 });

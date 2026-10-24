@@ -3,6 +3,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../env";
 import { toDecimalString } from "../money";
+import { escrow, dealId, toUnits, type Sent, type DealState } from "./chain";
 
 export type RailHold = { id: string; amount: bigint; currency: string; jobCode: string; payerCompanyId: string; payeeCompanyId: string | null; railRef: string | null };
 export type RailResult =
@@ -46,6 +47,34 @@ export const usdcRail: PaymentRail = {
   async refund() { return { status: "needs_operator", says: "An operator returns the USDC and records the transaction hash." }; },
   async payout() { return { status: "needs_operator", says: "An operator sends the payout in USDC and records the hash." }; },
 };
+
+/** USDC held in the escrow contract (ADR-016): Pantara's agent settles the deal between its two wallets. A hold paid the manual way
+ *  before the escrow was on (no `escrow:` reference) keeps the operator's path. Release pays the payee's wallet directly, so the release
+ *  reference is the settling transaction and there is no payout to send afterwards. */
+export const escrowRail: PaymentRail = {
+  name: "usdc",
+  async createHold(h) {
+    return { status: "needs_operator", ref: h.railRef ?? undefined, says: "Pay it in from your wallet: Fund from wallet." };
+  },
+  async release(h, split) {
+    const chain = escrow();
+    if (!chain || !h.railRef?.startsWith("escrow:")) return usdcRail.release(h, split);
+    return settled(await chain.settle(dealId(h.id), toUnits(split.payeeMinor + split.feeMinor)), ["settled", "released"]);
+  },
+  async refund(h) {
+    const chain = escrow();
+    if (!chain || !h.railRef?.startsWith("escrow:")) return usdcRail.refund(h);
+    return settled(await chain.settle(dealId(h.id), 0n), ["settled", "refunded"]);
+  },
+  async payout(p) { return usdcRail.payout(p); },
+};
+
+/** A deal already past settlement in the expected way is done (a retry after the transaction went through); any other state is a person's. */
+function settled(s: Sent, fine: DealState[]): RailResult {
+  if ("hash" in s) return { status: "done", ref: s.hash };
+  if (fine.includes(s.already)) return { status: "done", ref: `deal-${s.already}` };
+  return { status: "needs_operator", says: `The escrow deal is ${s.already}, not what Pantara expected; an operator must look at it on chain.` };
+}
 
 async function stripe(path: string, body: Record<string, string> | null, idempotencyKey?: string): Promise<Record<string, unknown>> {
   const key = env().STRIPE_SECRET_KEY;
@@ -99,7 +128,7 @@ export function rail(name?: string): PaymentRail {
   const which = name ?? env().RAIL_FIAT;
   if (which === "stripe") return stripeRail;
   if (which === "manual") return manualRail;
-  if (which === "usdc") return usdcRail;
+  if (which === "usdc") return escrow() ? escrowRail : usdcRail;
   throw new Error(`${which} rail is not wired yet`);
 }
 

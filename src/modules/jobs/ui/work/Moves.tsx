@@ -11,6 +11,8 @@ import * as A from "@/app/_actions/jobs";
 import type { WorkRow } from "../../queries";
 import type { CardMove } from "../../work-queries";
 import { fundHoldAction } from "@/app/_actions/money";
+import { EscrowFund } from "@/modules/money/ui/money/EscrowFund";
+import { escrowConfig } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
 import { takeBackRefusal, HAND_ON_DAYS } from "../../schema";
 import { Asks, type Ask } from "./Asks";
@@ -55,10 +57,11 @@ function Waiting({ r, actor }: { r: WorkRow; actor: Actor }) {
 function answerAsks(r: WorkRow, x: CardMove, actor: Actor): Ask[] {
   const on = <Link href={`/jobs/${r.code}#threads`} className="underline">the whole thread on the job</Link>;
   if (r.move?.startsWith("fund ") && x.hold) {
-    const h = x.hold;
+    const h = x.hold; const wallet = escrowConfig();
     return [{ key: "fund", label: "Fund it", primary: true, q: `Pay in ${h.currency} for this job?`,
-      note: <>You pay in <Amount minor={h.amount} currency={h.currency} />. Pantara holds it and releases it to {first(r.holder_name)} only when you both tick the job done.{h.rail === "manual" ? " You get the bank transfer details and a reference to quote; an operator confirms when it arrives." : h.rail === "usdc" ? " You get the address and a memo to quote; an operator confirms when it arrives." : ""}</>,
-      form: <ActForm action={fundHoldAction} follow={false} submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Pay by card" : h.rail === "usdc" ? "USDC instructions" : "Bank transfer details"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm> }];
+      note: <>You pay in <Amount minor={h.amount} currency={h.currency} />. Pantara holds it and releases it to {first(r.holder_name)} only when you both tick the job done.{h.rail === "manual" ? " You get the bank transfer details and a reference to quote; an operator confirms when it arrives." : h.rail === "usdc" ? (wallet ? " You pay it into the escrow from your own wallet; it is released to their wallet when you both tick." : " You get the address and a memo to quote; an operator confirms when it arrives.") : ""}</>,
+      form: h.rail === "usdc" && wallet ? <EscrowFund holdId={h.id} config={wallet} />
+        : <ActForm action={fundHoldAction} follow={false} submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Pay by card" : h.rail === "usdc" ? "USDC instructions" : "Bank transfer details"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm> }];
   }
   if (r.move === "answer a question" && x.question) {
     const q = x.question;

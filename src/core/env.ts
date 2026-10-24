@@ -1,6 +1,10 @@
 // The only reader of process.env (GUIDELINES §4). Fails loud in production; lists names, never values.
 import { z } from "zod";
 
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const PRIVATE_KEY = /^0x[0-9a-fA-F]{64}$/;
+const hexKey = (v: string) => (v.startsWith("0x") ? v : `0x${v}`);
+
 const envSchema = z.object({
   APP_ENV: z.enum(["local", "test", "staging", "production"]).default("local"),
   APP_URL: z.string().url().default("http://localhost:3000"),
@@ -37,6 +41,20 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RAIL_CRYPTO: z.enum(["usdc", "off"]).default("usdc"),
   USDC_TREASURY_ADDRESS: z.string().max(80).optional(),
+  // the USDC escrow on Arbitrum (ADR-016, contracts/): on when ESCROW_CONTRACT is set; otherwise USDC stays the operator-confirmed rail
+  ESCROW_CHAIN_ID: z.coerce.number().int().refine((n) => n === 421614 || n === 42161, "Arbitrum Sepolia (421614) or Arbitrum One (42161)").default(421614),
+  ESCROW_RPC_URL: z.string().url().default("https://sepolia-rollup.arbitrum.io/rpc"),
+  ESCROW_EXPLORER: z.string().url().default("https://sepolia.arbiscan.io"),
+  ESCROW_CONTRACT: z.string().regex(ADDRESS).optional(),
+  ESCROW_TOKEN: z.string().regex(ADDRESS).optional(),
+  /** Pantara's agent key: signs the terms a payer funds and settles deals between their two wallets; it can send money nowhere else */
+  ESCROW_AGENT_KEY: z.string().transform(hexKey).pipe(z.string().regex(PRIVATE_KEY)).optional(),
+  /** /faucet: a testnet wallet holding test ETH and Pantara Test USDC; never on Arbitrum One (read() refuses it) */
+  FAUCET_PRIVATE_KEY: z.string().transform(hexKey).pipe(z.string().regex(PRIVATE_KEY)).optional(),
+  FAUCET_USDC: z.coerce.number().int().min(1).max(100_000).default(1000),
+  FAUCET_ETH: z.string().regex(/^0\.\d{1,6}$/).default("0.001"),
+  /** Runs src/modules/money/__tests__/escrow-live.test.ts against the deployed escrow on Arbitrum Sepolia; every other test is offline */
+  ESCROW_LIVE_TEST: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // "Continue with …" (core/ports/login.ts): a provider shows on /enter and /join only when both of its values are set
   GOOGLE_CLIENT_ID: z.string().max(300).optional(),
   GOOGLE_CLIENT_SECRET: z.string().max(300).optional(),
@@ -95,6 +113,9 @@ function read(): Env {
   if (env.MAIL_ONLY.length && !SENDING_ADAPTERS.includes(env.MAIL_ADAPTER)) throw new Error("MAIL_ONLY picks kinds to send for real; it needs MAIL_ADAPTER=gmail, smtp or resend");
   // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
   if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
+  // half an escrow would take money it cannot settle: the contract, its token and the agent key come together
+  if (env.ESCROW_CONTRACT && (!env.ESCROW_TOKEN || !env.ESCROW_AGENT_KEY)) throw new Error("ESCROW_CONTRACT needs ESCROW_TOKEN and ESCROW_AGENT_KEY");
+  if (env.FAUCET_PRIVATE_KEY && env.ESCROW_CHAIN_ID === 42161) throw new Error("FAUCET_PRIVATE_KEY gives money away: it runs only on Arbitrum Sepolia");
   return env;
 }
 

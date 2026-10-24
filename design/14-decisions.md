@@ -165,3 +165,31 @@ reads the same on both pages. On the list, reply, quote and offer open in place 
 as the post's own page. The flank lists the viewer's own Wire notices (post.replied, request.offer) for the company acting, from
 `notifications.inbox` with a kinds filter. Settings keeps its full band and adds a slim one-line band, fixed at the top once the full one has
 scrolled away (canvas board 2).
+
+## ADR-016 · USDC is held by Pantara's own escrow contract on Arbitrum (2026-10-24)
+
+Context: ADR-004 kept a self-custody contract for after the month and runs USDC as a manual rail (an operator confirms
+each transfer by hash and sends releases, refunds and payouts by hand). Escrow.com was read as the fiat holder
+(2026-10-24): it pays non-US sellers by international wire only and runs its own disputes, so Pantara's operator split
+could not be carried out through it. For crypto users we chose an on-chain escrow on Arbitrum with Circle's native
+USDC; the client is to confirm.
+Decision: `contracts/PantaraEscrow.sol` (Foundry, apart from the Next app). One deal per hold, keyed by the hold id.
+Money leaves only to that deal's payer, its payee or the fee treasury. Pantara's server key (the recorder) signs the
+terms a payer may fund (EIP-712, so a deposit always matches its job) and starts the review clock at delivery; it cannot
+move money. A Safe multisig (the arbiter) decides disputes, by dividing the deal between the two sides only, and rotates
+the recorder. The payer confirms at any time; a delivered deal releases itself once its review period passes without a
+dispute (14 days by default); the payee can hand the money back; the payer can take it back when nothing was delivered
+by the deadline plus grace (27 S-2). Amounts are whole cents and the fee is feeFor()'s round half to even, so the ledger
+mirror and the chain agree to the cent. A transfer USDC refuses (a frozen address) is kept as owed, to be withdrawn by
+that address only. Not upgradeable; a new version is a new deployment for new holds.
+Dependencies: OpenZeppelin Contracts 5.1.0 and forge-std 1.9.4 through soldeer (pinned in `contracts/soldeer.lock`),
+used by the contract and its tests only; nothing is added to package.json.
+Consequences: the `usdc` rail adapter, a chain watcher job and the wallet screens are still to build; an external audit
+and a legal read of the arbiter's control (UK cryptoasset rules) come before any mainnet deployment.
+
+Amended 2026-10-24 (v2, wired in). Pantara's flow decides on the server (release when both tick, refund on a hand-back,
+the operator's split), so the server key became the agent: besides signing terms and recording delivery it may `settle`
+a deal between its two fixed wallets and freeze it with `dispute`. It still cannot send money anywhere else; the arbiter
+Safe replaces the agent and can settle in its place. Hand-on of a funded deal is refused, the payee's wallet being fixed.
+The browser wallet and the server both use viem 2.57.4 (signing EIP-712 terms, reading receipts, the wallet's approve and
+fund): one library for both sides, no wallet framework. Design/08 §The USDC escrow contract has the mapping.
