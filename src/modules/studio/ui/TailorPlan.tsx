@@ -16,7 +16,7 @@ export function TailorPlan({ planId, title, questions, answers, actor }: { planI
         <div className="grid md:grid-cols-2 gap-4">
           {questions.map((q) => (
             <fieldset key={q.id} className="grid gap-2 rounded-[20px] border border-line bg-surface p-4">
-              <legend className="text-[14px] font-semibold px-1">{q.ask}</legend>
+              <legend className="float-left w-full text-[14px] font-semibold leading-snug mb-1">{q.ask}</legend>{/* floated, a legend sits inside the card instead of across its top border (issue sheet #15) */}
               {q.options.map((o) => (
                 <label key={o.value} className="flex items-center gap-2 text-[13.5px] cursor-pointer">
                   <input type="radio" name={`answer.${q.id}`} value={o.value} defaultChecked={(answers[q.id] ?? q.options[0]!.value) === o.value} className="accent-[var(--color-brand-deep)]" />

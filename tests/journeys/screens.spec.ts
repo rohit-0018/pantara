@@ -28,6 +28,7 @@ test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
 
 test("member screens pass axe at desktop and at 390px; the market's first control is reachable by keyboard", async ({ browser }) => {
   // @spec §Every screen · 1, 2, 4
+  test.setTimeout(120_000); // 25 screens under axe, then each again at 390px: it ran at 59.7s of the default 60
   const m = member("screens");
   const ctx = await context(browser);
   const page = await ctx.newPage();
