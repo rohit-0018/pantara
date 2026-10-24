@@ -1,7 +1,8 @@
 // Every move a job allows, rendered only when may() allows it; the same forms serve /jobs/[code] and /work (SPEC §The work list · 5, U2; §Every screen · 7).
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { Field, Input, Textarea, Pill } from "@/ui/prim";
+import { Field, Input, Textarea, Pill, Button } from "@/ui/prim";
+import { fmtDateTime } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/jobs";
@@ -79,6 +80,13 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
         // overdue past the grace, or the holder can no longer act: the poster's remedy (27 S-2)
         <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
           <Field label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
+      {(() => { // overdue but inside the grace: the remedy is drawn, shut, with the minute it opens, so the poster knows it is coming (walkthrough 2026-10-24 J19)
+        const no = job.state === "accepted" && poster && job.deadline && new Date(job.deadline) < new Date() ? takeBackRefusal(job, job.holder_state ?? null) : null;
+        return no?.code === "not-overdue" && no.from ? (
+          <div className="grid gap-1 min-w-[260px]"><Button type="button" tone="line" disabled aria-describedby={`tb-${job.id}`}>Take it back</Button>
+            <span id={`tb-${job.id}`} className="text-[12.5px] text-ink-2">Opens {fmtDateTime(no.from, actor.settings)}, {OVERDUE_GRACE_DAYS} days after the deadline, if it is still not delivered.</span></div>
+        ) : null;
+      })()}
       {job.state === "delivered" && party && !iConfirmed && !compact && <p className="text-[12.5px] text-ink-2 max-w-[52ch]">Confirming ticks every criterion on your side. Once both sides have confirmed, any held money goes to the holder and cannot be taken back{poster ? "; dispute instead if something is not met" : ""}.</p>}
       {job.state === "delivered" && party && !iConfirmed && (
         <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>

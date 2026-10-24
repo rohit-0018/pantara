@@ -77,7 +77,7 @@ export function cutFromNamedTemplate(req: DecomposeRequest, label: string): Deco
 }
 
 /** A refusal in words a business owner reads without a glossary (26 C-5: "the registry has no types… it cannot be cut here"): what Pantara
- *  cannot do with the sentence, why in one clause, and what to do instead. `why` is the engine's own plain sentence when it has one. */
+ *  cannot do with the sentence, why in one clause, and what to do instead. `why` is the engine's own plain sentence when it has one, its own "Pantara cannot break this down because" taken off (S2). */
 export function refusal(objective: string, templates: CutTemplate[], near: Hit[], why?: string, fields: { id: string; name: string }[] = []): Refusal {
   const scope = fields.length ? ` Pantara can break down work in ${fields.length} field${fields.length === 1 ? "" : "s"} so far: ${fields.slice(0, 12).map((f) => f.name).join(", ")}.` : "";
   const instead = "You can still post it yourself as a single job (Post a job) and price it as you would quote.";
@@ -86,7 +86,7 @@ export function refusal(objective: string, templates: CutTemplate[], near: Hit[]
   const titles = templates.slice(0, 5).map((t) => t.title);
   return {
     outcome: "refused",
-    reason: why ? `Pantara cannot break this into jobs: ${why.replace(/^[A-Z]/, (c) => c.toLowerCase()).replace(/[.\s]+$/, "")}.${scope}`
+    reason: why ? `Pantara cannot break this into jobs: ${why.replace(/^(pantara|we|i) (cannot|can't|can not) (break|cut) (this|it)( down| into jobs)?( because|:|,)?\s*/i, "").replace(/^[A-Z]/, (c) => c.toLowerCase()).replace(/[.\s]+$/, "")}.${scope}`
       : closest
         ? `Pantara cannot break this into jobs on its own. The nearest kind of work set up here, "${closest.t.title}", shares only ${closest.n === 1 ? "one word" : `${closest.n} words`} with what you wrote, which is not enough to be sure it is the same work, and it will not guess.${scope}`
         : `Pantara cannot break this into jobs on its own: it does not match any kind of work set up here, and it will not guess.${scope}`,

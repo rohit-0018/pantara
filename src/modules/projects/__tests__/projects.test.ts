@@ -6,6 +6,7 @@ import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite, REINVITE_DAYS } from "../acts/project";
 import { projectByCode, projectsOf, invitationsFor } from "../queries";
+import { projectView, projectBoard } from "../project-queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -27,6 +28,13 @@ describe("projects", () => {
     let v = (await projectByCode(p.code, me.actor))!;
     expect(v.jobs.find((j) => j.code === b.code)!.derived).toBe("ended");
     expect(v.totals).toEqual({ cost: { GBP: 1000n }, committed: {}, remaining: { GBP: 1000n } });
+    // the page's chain has a word for an ended step, and the list's block leaves its price out (walkthrough 2026-10-23 R5: the page failed)
+    const view = (await projectView(p.code, me.actor))!;
+    expect(view.chain).toMatchObject({ open: 1, ended: 1 });
+    expect(view.jobs.find((j) => j.code === b.code)!.link).toBe("ended");
+    const block = (await projectBoard(me.co.id, me.actor)).yours.find((x) => x.code === p.code)!;
+    expect(block.cost).toEqual({ GBP: 1000n });
+    expect(block.segments.find((x) => x.code === b.code)!.link).toBe("ended");
     await accept({ jobId: a.jobId }, { actor: h.actor }); await deliver({ jobId: a.jobId }, { actor: h.actor });
     await confirm({ jobId: a.jobId }, { actor: h.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
     v = (await projectByCode(p.code, me.actor))!;

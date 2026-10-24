@@ -83,7 +83,7 @@ function JobRow({ r, est, hues, fields, types, editable, typeName }: { r: Row; e
   );
 }
 
-export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: { id: string; rows: Row[]; estimate: Estimate; state: string }; shape: ReturnType<typeof shapeOf<Row>>; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor }) {
+export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string }; shape: ReturnType<typeof shapeOf<Row>>; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor }) {
   const editable = plan.state !== "posted";
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const next = Math.max(0, ...plan.rows.map((r) => r.seq)) + 1;
@@ -111,6 +111,9 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
   return (
     <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="grid gap-8" follow={false}>
       <input type="hidden" name="planId" value={plan.id} />
+      {/* the plan's name, saved with its rows: there was no field for it, so a rename never reached the save (walkthrough 2026-10-24 S6) */}
+      <label className="grid gap-1 max-w-[720px]"><span className="text-[12px] font-semibold text-ink-2">Plan title</span>
+        <Input name="title" defaultValue={plan.objective.slice(0, 160)} minLength={3} maxLength={160} required className="text-[16px] font-semibold" /></label>
       {top}
       {table}
       <div className="grid md:grid-cols-2 gap-3 items-start">

@@ -6,7 +6,7 @@ import { allowed } from "@/core/authz";
 import { fmtDate } from "@/core/when";
 import { FieldMark, StateMark, Money, Deplete, Label, cx } from "@/ui/proto";
 import type { WorkRow } from "../../queries";
-import type { ProjectTag } from "../../work-queries";
+import type { ProjectTag, CardMove } from "../../work-queries";
 import { Moves } from "./Moves";
 import { Counterparty } from "./Counterparty";
 import { IfNothing } from "./IfNothing";
@@ -31,7 +31,7 @@ function countdown(deadline: Date | string, now: number): { n: number; unit: str
   return { n: Math.abs(d), unit: `${Math.abs(d) === 1 ? "day" : "days"} ${d > 0 ? "left" : "over"}`, over: d < 0 };
 }
 
-export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor; project?: ProjectTag; now: number }) {
+export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Actor; project?: ProjectTag; now: number; x?: CardMove }) {
   const tz = actor.settings;
   const counts = [r.offers > 0 && `${r.offers} offer${r.offers === 1 ? "" : "s"}`, r.questions > 0 && `${r.questions} question${r.questions === 1 ? "" : "s"}`, r.handOns > 0 && "a hand-on"].filter(Boolean);
   const move = whoseMove(r, actor);
@@ -79,7 +79,7 @@ export function WorkCard({ r, actor, project, now }: { r: WorkRow; actor: Actor;
           {other && <span className="flex items-center gap-2 min-w-0">{other.handle && <IdentitySquare handle={other.handle} size={18} />}<Counterparty {...other} /></span>}
         </div>
       )}
-      <Moves r={r} actor={actor} />
+      <Moves r={r} actor={actor} x={x} />
     </article>
   );
 }

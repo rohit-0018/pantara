@@ -35,7 +35,7 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
         </span>
         <Keys bands={keys} swap={workHref({ ...sp, side: b.side === "held" ? "issued" : "held", band: undefined })} />
         {b.side === "issued" && <Link href="/jobs/new" className={small}>Post a job</Link>}
-        <a href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to }, {}, "/work/export")} download className={small}>Export CSV</a>
+        <a href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to, side: b.side, band: b.band ?? undefined }, {}, "/work/export")} download className={small}>Export CSV</a>
         {/* the filters open under the row on a phone, as a panel under their button on a wide screen, so the row stays one line */}
         <details className="group md:relative open:basis-full md:open:basis-auto" open={narrowed}>
           <summary className={small}>More filters{narrowed ? " · on" : ""}</summary>

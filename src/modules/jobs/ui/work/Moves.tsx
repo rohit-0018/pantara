@@ -1,5 +1,6 @@
 // The moves on one My Work card, the prototype's way (legacy WorkActs): Hand back · Hand on · Declare done, each opening a panel that
 // says what the move does before it runs. The same acts and the same may() gate as the job page's controls.
+// Funding, answering a question and deciding an offer or a hand-on open a panel too (walkthrough 2026-10-24 W2).
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
@@ -8,6 +9,9 @@ import { Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import type { WorkRow } from "../../queries";
+import type { CardMove } from "../../work-queries";
+import { fundHoldAction } from "@/app/_actions/money";
+import { Amount } from "@/ui/Approx";
 import { takeBackRefusal, HAND_ON_DAYS } from "../../schema";
 import { Asks, type Ask } from "./Asks";
 
@@ -47,7 +51,40 @@ function Waiting({ r, actor }: { r: WorkRow; actor: Actor }) {
   );
 }
 
-export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
+/** The moves that wait on an answer, made on the card: what it is, said first, then the same act the job page or Money runs (W2). */
+function answerAsks(r: WorkRow, x: CardMove, actor: Actor): Ask[] {
+  const on = <Link href={`/jobs/${r.code}#threads`} className="underline">the whole thread on the job</Link>;
+  if (r.move?.startsWith("fund ") && x.hold) {
+    const h = x.hold;
+    return [{ key: "fund", label: "Fund it", primary: true, q: `Pay in ${h.currency} for this job?`,
+      note: <>You pay in <Amount minor={h.amount} currency={h.currency} />. Pantara holds it and releases it to {first(r.holder_name)} only when you both tick the job done.{h.rail === "manual" ? " You get the bank transfer details and a reference to quote; an operator confirms when it arrives." : h.rail === "usdc" ? " You get the address and a memo to quote; an operator confirms when it arrives." : ""}</>,
+      form: <ActForm action={fundHoldAction} follow={false} submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Pay by card" : h.rail === "usdc" ? "USDC instructions" : "Bank transfer details"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm> }];
+  }
+  if (r.move === "answer a question" && x.question) {
+    const q = x.question;
+    return [{ key: "answer", label: "Answer the question", primary: true, q: `${q.by} asks`,
+      note: <>“{q.body}” Your answer is shown on the job to everyone who can see it.{r.questions > 1 && <> {r.questions - 1} more {r.questions === 2 ? "waits" : "wait"} on {on}.</>}</>,
+      form: <ActForm action={A.answerAction} submit="Answer" tone="brand" className="grid gap-2"><input type="hidden" name="questionId" value={q.id} /><Field label="Your answer"><Textarea name="answer" rows={2} maxLength={4000} required /></Field></ActForm> }];
+  }
+  if (r.move === "decide an offer" && x.offer) {
+    const o = x.offer; const fields = (d: string) => <><input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value={d} /></>;
+    return [{ key: "offer", label: "Decide the offer", primary: true, q: `${o.by} proposes different terms`,
+      note: <>{o.price !== null ? <Amount minor={o.price} currency={o.currency} /> : "The same price"}, {o.deadline ? `by ${fmtDate(o.deadline, actor.settings)}` : "the same deadline"}.{o.note && <> “{o.note}”</>} Accepting gives them the job on these terms; refusing leaves it open.{r.offers > 1 && <> {r.offers - 1} more on {on}.</>}</>,
+      form: <div className="flex gap-2 flex-wrap"><ActForm action={A.decideCounterOfferAction} submit="Accept these terms" tone="brand" className={flat}>{fields("accept")}</ActForm><ActForm action={A.decideCounterOfferAction} submit="Refuse" tone="dark" className={flat}>{fields("refuse")}</ActForm></div> }];
+  }
+  if ((r.move === "decide a hand-on" || r.move === "accept a hand-on") && x.handOn) {
+    const h = x.handOn; const agree = r.move === "decide a hand-on";
+    const fields = (d: string) => <><input type="hidden" name="handOnId" value={h.id} /><input type="hidden" name="decision" value={d} /></>;
+    return [{ key: "handon", label: moveLabel(r.move), primary: true, q: agree ? `${h.from} wants to hand this to ${h.to}` : `${h.from} hands this job to you`,
+      note: <>“{h.reason}” {agree ? `If you agree, ${h.to} is asked to accept it; until then it stays with ${h.from}.` : `Accepting makes it yours, at its price and deadline; ${r.poster_name} has agreed.`}</>,
+      form: <div className="flex gap-2 flex-wrap">{agree
+        ? <><ActForm action={A.decideHandOnAction} submit="Agree" tone="brand" className={flat}>{fields("agree")}</ActForm><ActForm action={A.decideHandOnAction} submit="Refuse" tone="dark" className={flat}>{fields("refuse")}</ActForm></>
+        : <><ActForm action={A.respondHandOnAction} submit="Accept the job" tone="brand" className={flat}>{fields("accept")}</ActForm><ActForm action={A.respondHandOnAction} submit="Decline" tone="dark" className={flat}>{fields("decline")}</ActForm></>}</div> }];
+  }
+  return [];
+}
+
+export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the card's move needs, when it is made in place */ x?: CardMove }) {
   if (!actor.companyId || !allowed(actor, "company.act", null).ok) return null; // the page says why once
   const poster = actor.companyId === r.company_id;
   const holder = actor.companyId === r.holder_company_id;
@@ -73,6 +110,8 @@ export function Moves({ r, actor }: { r: WorkRow; actor: Actor }) {
       form: <ActForm action={A.confirmAction} submit="Confirm" tone="brand" className={flat}>{hid}</ActForm> });
     if (poster) asks.unshift({ key: "dispute", label: "Dispute", q: "Say it is not done?", note: "Name what is missing against the criteria. Any held money stays frozen until an operator decides.",
       form: <ActForm action={A.disputeAction} submit="Raise the dispute" tone="dark" className="grid gap-2">{hid}<Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm> });
+  } else if (r.move && x && answerAsks(r, x, actor).length) {
+    asks.push(...answerAsks(r, x, actor));
   } else if (r.move) {
     lead = <Link href={moveHref(r)} className={`${door} justify-self-start`}>{moveLabel(r.move)}</Link>;
   }

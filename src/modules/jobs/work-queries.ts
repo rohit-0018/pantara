@@ -183,3 +183,29 @@ export async function workBoard(companyId: string, filters: WorkFilters, opts: {
   };
 }
 export type WorkBoard = Awaited<ReturnType<typeof workBoard>>;
+
+/** What a card needs to make its move in place (walkthrough 2026-10-24 W2: Fund it and Answer left the page): the hold to fund, the
+ *  oldest unanswered question, the oldest offer and the hand-on waiting on this company, for the cards drawn only. */
+export type CardMove = {
+  hold?: { id: string; rail: string; rail_ref: string | null; amount: bigint; currency: string };
+  question?: { id: string; body: string; by: string };
+  offer?: { id: string; price: bigint | null; currency: string; deadline: Date | null; note: string | null; by: string };
+  handOn?: { id: string; state: string; reason: string; from: string; to: string };
+};
+export async function cardMoves(rows: Pick<WorkRow, "id" | "move">[]): Promise<Record<string, CardMove>> {
+  const ids = (m: (s: string) => boolean) => rows.filter((r) => r.move && m(r.move)).map((r) => r.id);
+  const fund = ids((m) => m.startsWith("fund ")), ask = ids((m) => m === "answer a question"), offer = ids((m) => m === "decide an offer"), on = ids((m) => m === "decide a hand-on" || m === "accept a hand-on");
+  const [holds, qs, offers, handOns] = await Promise.all([
+    fund.length ? db().selectFrom("holds").select(["id", "job_id", "rail", "rail_ref", "amount", "currency"]).where("job_id", "in", fund).where("state", "=", "pending").execute() : [],
+    ask.length ? db().selectFrom("job_questions as q").innerJoin("companies as c", "c.id", "q.asked_by_company_id").select(["q.id", "q.job_id", "q.body", "c.name as by"]).where("q.job_id", "in", ask).where("q.answered_at", "is", null).orderBy("q.created_at").execute() : [],
+    offer.length ? db().selectFrom("counter_offers as o").innerJoin("companies as c", "c.id", "o.by_company_id").select(["o.id", "o.job_id", "o.price", "o.currency", "o.deadline", "o.note", "c.name as by"]).where("o.job_id", "in", offer).where("o.state", "=", "proposed").orderBy("o.created_at").execute() : [],
+    on.length ? db().selectFrom("hand_ons as h").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id").select(["h.id", "h.job_id", "h.state", "h.reason", "f.name as from", "t.name as to"]).where("h.job_id", "in", on).where("h.state", "in", ["proposed", "poster_agreed"]).orderBy("h.created_at").execute() : [],
+  ]);
+  const out: Record<string, CardMove> = {};
+  const at = (id: string) => (out[id] ??= {});
+  for (const h of holds) at(h.job_id).hold ??= { id: h.id, rail: h.rail, rail_ref: h.rail_ref, amount: BigInt(h.amount), currency: h.currency };
+  for (const q of qs) at(q.job_id).question ??= { id: q.id, body: q.body, by: q.by };
+  for (const o of offers) at(o.job_id).offer ??= { id: o.id, price: o.price == null ? null : BigInt(o.price), currency: o.currency, deadline: o.deadline, note: o.note, by: o.by };
+  for (const h of handOns) at(h.job_id).handOn ??= { id: h.id, state: h.state, reason: h.reason, from: h.from, to: h.to };
+  return out;
+}

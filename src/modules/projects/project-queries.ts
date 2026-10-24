@@ -7,14 +7,17 @@ import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
 
 const DONE = new Set(["confirmed", "paid"]);
-export type ChainLink = "done" | "running" | "open" | "blocked";
+const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
+// "ended": a withdrawn, expired or handed-back step, drawn but out of the count (queries.ts derives it; the chain had no word for it and
+// the project page failed, walkthrough 2026-10-23 R5)
+export type ChainLink = "done" | "running" | "open" | "blocked" | "ended";
 export type Segment = { code: string; title: string; state: string; link: ChainLink; mine: boolean };
 export type Block = {
   id: string; code: string; title: string; hue: string; segments: Segment[]; total: number; done: number; blocked: number; mine: number;
   cost: Record<string, bigint>; owner_name?: string; part?: string; /** steps this reader may not see: counted, never drawn (P2-12) */ unseen: number;
 };
 
-const linkOf = (state: string, blocked: boolean): ChainLink => (DONE.has(state) ? "done" : blocked ? "blocked" : state === "open" ? "open" : "running");
+const linkOf = (state: string, blocked: boolean): ChainLink => (DONE.has(state) ? "done" : ENDED.has(state) ? "ended" : blocked ? "blocked" : state === "open" ? "open" : "running");
 
 async function blocksOf(ids: string[], companyId: string, viewer: Viewer): Promise<Map<string, Omit<Block, "id" | "code" | "title">>> {
   const out = new Map<string, Omit<Block, "id" | "code" | "title">>();
@@ -38,7 +41,7 @@ async function blocksOf(ids: string[], companyId: string, viewer: Viewer): Promi
       return { code: j.code, title: j.title, state: j.state, link: linkOf(j.state, blocked), mine: j.holder_company_id === companyId };
     });
     const cost: Record<string, bigint> = {};
-    for (const j of js) cost[j.currency] = (cost[j.currency] ?? 0n) + BigInt(j.price);
+    for (const j of js) if (!ENDED.has(j.state)) cost[j.currency] = (cost[j.currency] ?? 0n) + BigInt(j.price); // an ended step costs nothing, as on the project's page
     out.set(pid, {
       hue: js[0]?.hue_solid ?? "var(--color-brand)", segments, total: js.length, unseen: all.filter((j) => j.project_id === pid).length - js.length,
       done: segments.filter((s) => s.link === "done").length, blocked: segments.filter((s) => s.link === "blocked").length, mine: segments.filter((s) => s.mine).length, cost,
@@ -76,6 +79,6 @@ export async function projectView(code: string, viewer: Viewer) {
   const order = stepsOf(base, p.deps);
   const jobs = order.rows;
   const count = (l: ChainLink) => jobs.filter((j) => j.link === l).length;
-  return { ...p, jobs, steps: order.steps, deep: order.deep, figures: order.figures, upfront: order.upfront, chain: { done: count("done"), running: count("running"), open: count("open"), blocked: count("blocked") } };
+  return { ...p, jobs, steps: order.steps, deep: order.deep, figures: order.figures, upfront: order.upfront, chain: { done: count("done"), running: count("running"), open: count("open"), blocked: count("blocked"), ended: count("ended") } };
 }
 export type ProjectView = NonNullable<Awaited<ReturnType<typeof projectView>>>;
