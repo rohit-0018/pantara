@@ -3,10 +3,8 @@ import { registerJob } from "@/core/jobs";
 import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
 import { notify, notifyCompany } from "@/core/notify";
-import { market } from "./queries";
-import { fieldsOf, marketHref, type SavedSearchParams } from "./search-href";
-import { dayEdge } from "@/core/params";
-import { DEFAULT_FMT } from "@/core/when";
+import { searchMatches } from "./queries";
+import { marketHref, type SavedSearchParams } from "./search-href";
 import { closeHandOns, closeWaiting } from "./acts/move";
 import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
 
@@ -66,8 +64,7 @@ registerJob("searches.evaluate", async (_payload, { cursor }) => {
   const now = new Date();
   for (const s of searches) {
     const p = s.params as SavedSearchParams;
-    // read the way the Market reads the same address: "due by" a day takes in that whole day, a price range is in one currency
-    const { rows } = await market({ q: p.q, ...fieldsOf(p.field), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, { personId: s.person_id, companyId: s.company_id, operator: false });
+    const rows = await searchMatches(p, { personId: s.person_id, companyId: s.company_id, operator: false });
     // the watermark is the newest posting already announced, not the clock: a job posted while this ran is told on the next run, once
     const since = s.seen_until ?? s.last_run_at ?? new Date(0);
     const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > new Date(since) && r.holder_company_id === null);

@@ -5,6 +5,8 @@ import { uuidv7 } from "@/core/ids";
 import { db } from "@/core/db/client";
 import { post } from "../acts/post";
 import { saveSearch } from "../acts/saved";
+import { enqueue, runOnce } from "@/core/jobs";
+import "../jobs";
 import { SEARCH_CAP } from "../schema";
 import { CardPreview, type Live } from "../ui/post/CardPreview";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -71,5 +73,27 @@ describe("the saved-search cap is the company's, and says so (M8)", () => {
     for (let i = 0; i < 2; i++) shows(await saveSearch({ name: `Colleague ${i}`, params: { q: `c${i}` } }, { actor: colleague }));
     for (let i = 0; i < SEARCH_CAP - 2; i++) shows(await saveSearch({ name: `Mine ${i}`, params: { q: `m${i}` } }, { actor: me.actor }));
     expect(await saveSearch({ name: "One too many", params: { q: "x" } }, { actor: me.actor })).toMatchObject({ ok: false, code: "too-many", href: "/market/saved", says: expect.stringContaining("your colleagues saved") });
+  });
+});
+
+describe("a search over two fields counts and alerts like the Market reads it (M7, live retest 2026-10-24)", () => {
+  it("counts what matches at once, refuses the same search twice, and a new job in either field is one alert", async () => {
+    await fields(); const me = await owner(), them = await owner();
+    const tag = `twofield${uuidv7().slice(-6)}`;
+    shows(await post(body({ title: `${tag} pr`, fieldId: "PR" }), { actor: them.actor }));
+    shows(await post(body({ title: `${tag} sc`, fieldId: "SC" }), { actor: them.actor }));
+    const s = shows(await saveSearch({ name: "Both", params: { q: tag, field: "PR,SC" } }, { actor: me.actor }));
+    const row = await db().selectFrom("saved_searches").select(["last_seen_count"]).where("id", "=", s.searchId as string).executeTakeFirstOrThrow();
+    expect(row.last_seen_count).toBe(2); // not 0 until the next run
+    expect(await saveSearch({ name: "Again", params: { field: "SC,PR", q: tag } }, { actor: me.actor })).toMatchObject({ ok: false, code: "duplicate", href: "/market/saved", says: expect.stringContaining('"Both"') });
+
+    const alerts = async () => (await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).where("kind", "=", "search.matched").execute()).length;
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test");
+    expect(await alerts()).toBe(0); // jobs there when it was saved are not news
+    await new Promise((r) => setTimeout(r, 20));
+    shows(await post(body({ title: `${tag} sc later`, fieldId: "SC" }), { actor: them.actor }));
+    await enqueue("searches.evaluate"); await runOnce(10_000, "test");
+    expect(await alerts()).toBe(1);
+    expect((await db().selectFrom("saved_searches").select(["last_seen_count"]).where("id", "=", s.searchId as string).executeTakeFirstOrThrow()).last_seen_count).toBe(3);
   });
 });

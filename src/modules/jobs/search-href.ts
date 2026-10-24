@@ -24,3 +24,10 @@ export function fieldsOf(field?: string): { field?: string; fields?: string[] } 
   const codes = (field ?? "").split(",").map((f) => f.trim()).filter(Boolean);
   return codes.length > 1 ? { fields: codes.slice(0, 12) } : codes.length ? { field: codes[0] } : {};
 }
+
+/** The same search however it was set: empty keys dropped, fields in one order, so "SC,PR" and "PR,SC" are one search (saving it twice is refused). */
+export function searchKey(p: SavedSearchParams): string {
+  const field = (p.field ?? "").split(",").map((f) => f.trim()).filter(Boolean).sort().join(",");
+  const keys = Object.entries({ ...p, field }).filter(([, v]) => v !== undefined && v !== "").sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify(keys);
+}

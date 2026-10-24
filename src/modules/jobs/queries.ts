@@ -13,6 +13,9 @@ import { ttlCache } from "@/core/ttl-cache";
 import { quantile, settledSince } from "@/core/stats";
 import { handOnLapsed, HAND_ON_DAYS, type PaymentTerms } from "./schema";
 import { pastDeadline, PAST_DEADLINE } from "./reach";
+import { fieldsOf, type SavedSearchParams } from "./search-href";
+import { dayEdge } from "@/core/params";
+import { DEFAULT_FMT } from "@/core/when";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 
@@ -151,6 +154,13 @@ function afterCursor(keys: [(t: string) => RawBuilder<unknown>, "asc" | "desc"][
 }
 
 /** ONE query serves the market: filters, search, sort, paging, visibility (SPEC §The market · 1–4, 8, U1, U2, U5). */
+/** A saved search run as its saver, read the way the Market reads the same address: "due by" a day takes in that whole day, a price range
+ *  is in one currency, several fields match any of them. The count Saved shows and the alert a new match sends both come from here. */
+export async function searchMatches(p: SavedSearchParams, viewer: Viewer) {
+  const { rows } = await market({ q: p.q, ...fieldsOf(p.field), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, viewer);
+  return rows;
+}
+
 export async function market(params: MarketParams, viewer: Viewer) {
   const limit = Math.min(params.limit ?? 30, 100);
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")

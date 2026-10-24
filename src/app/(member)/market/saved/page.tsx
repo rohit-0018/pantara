@@ -88,7 +88,7 @@ export default async function Saved() {
                   <div className="flex gap-1.5 flex-wrap">{(describe(p, fieldName).length ? describe(p, fieldName) : ["every open job"]).map((d) => <Chip key={d} className="!min-h-7 !text-[12px]">{d}</Chip>)}</div>
                 </div>
                 <div className="grid text-right ml-auto">
-                  <span className="font-display font-[800] text-[22px] leading-none">{s.last_seen_count ?? 0}</span>
+                  <span className="font-display font-[800] text-[22px] leading-none">{(s.last_seen_count ?? 0) >= 100 ? "100+" : s.last_seen_count ?? 0}</span>{/* a run reads at most 100 */}
                   <span className="text-[12px] text-ink-3">matching{s.last_run_at && <> · checked {fmtDateTime(s.last_run_at, actor.settings)}</>}</span>
                 </div>
                 <ActForm gate={gate()} action={deleteSearchAction} submit="Delete" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="searchId" value={s.id} /></ActForm>
