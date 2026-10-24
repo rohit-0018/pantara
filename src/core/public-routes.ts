@@ -11,6 +11,7 @@ export const PUBLIC_ROUTES = [
   "/reset",
   "/help",
   "/promises",
+  "/faucet", // test USDC and ETH for trying the escrow on Arbitrum Sepolia; closed unless a faucet key is set (ADR-016)
   "/directory",
   "/market",
   "/record/",

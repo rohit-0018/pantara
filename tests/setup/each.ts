@@ -15,6 +15,8 @@ process.env.DATABASE_URL = url;
 process.env.DATABASE_URL_UNPOOLED = url;
 // mail templates exist in every test, as in the app through the registry; loaded after the env lines above, since an import would read the env first
 await import("@/modules/accounts/mail"); await import("@/modules/notifications/mail"); await import("@/modules/support/mail");
+// tests never touch a network: the USDC escrow and the faucet are off unless a test puts its fake in (setChainForTests)
+(await import("@/core/ports/chain")).setChainForTests(null);
 
 // every test starts as a fresh request: a form's op id and company held by opFrom (enterWith) would otherwise carry into the next test
 beforeEach(async () => { const { opFrom } = await import("@/core/op"); opFrom(new FormData()); });

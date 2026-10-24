@@ -548,6 +548,13 @@ mobile viewport screenshots for the five rail places.
 
 ---
 
+## 29. `faucet` — testnet only (ADR-016)
+
+`acts/claim.ts` (`faucet.claim`, signed out: one claim a day per wallet, three per network address, sent in `prepare`
+before the transaction opens), `queries.ts` (what is left, read from the chain), `ui/FaucetForm.tsx`, page `/faucet`.
+Closed unless `FAUCET_PRIVATE_KEY` and `ESCROW_TOKEN` are set; `env()` refuses the key on Arbitrum One. Tests:
+`__tests__/faucet.test.ts`.
+
 ## Cross-cutting rules every module obeys
 
 1. Reads in `queries.ts`, writes in `acts/`, nothing else touches the DB.

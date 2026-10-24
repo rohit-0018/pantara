@@ -88,12 +88,47 @@ interface PaymentRail {
 | Rail | What it covers | How the hold works | Status in the month |
 |------|----------------|--------------------|---------------------|
 | `stripe` (Stripe Connect, UK platform account) | Card, bank debit, and **neobank-funded** payments (a Revolut/Wise business pays by card or bank transfer); payouts to any UK/EU bank incl. Revolut/Wise accounts; invoices; stablecoin checkout where Stripe offers it | Payment captured to the platform balance; transfer to the connected account (payee) is created only at release; refund before release returns to payer | Build with Stripe test mode; switch keys for prod. Needs the client's Stripe account and KYB (Stripe does the onboarding of payees via Connect Express). |
-| `usdc` | Pay in USDC | As built (26 Q-22): a manual direct transfer. The payer sends the USDC to the treasury address (`USDC_TREASURY_ADDRESS`, or the operator's published `usdc_address`) quoting the hold's memo; an operator confirms the transfer by its transaction hash and the hold is `held`; release, refund and payouts are sent by an operator, who records each hash (core/ports/rail.ts `usdcRail`). No checkout provider and no contract. `RAIL_CRYPTO=off` offers no USDC. Later: an audited escrow contract with 2-of-3 release and a chain watcher job | Manual rail built; contract designed, not built |
+| `usdc` | Pay in USDC | As built (26 Q-22): a manual direct transfer. The payer sends the USDC to the treasury address (`USDC_TREASURY_ADDRESS`, or the operator's published `usdc_address`) quoting the hold's memo; an operator confirms the transfer by its transaction hash and the hold is `held`; release, refund and payouts are sent by an operator, who records each hash (core/ports/rail.ts `usdcRail`). No checkout provider and no contract. `RAIL_CRYPTO=off` offers no USDC. With `ESCROW_CONTRACT` set: the escrow contract on Arbitrum (ADR-016, §The USDC escrow contract below) | Manual rail built; escrow built, wired into every money flow and running on Arbitrum Sepolia; not audited |
 | `manual` | Bank transfer agreed outside, confirmed by an operator with a reference | Hold is `held` when the operator records receipt; release/refund are operator acts | Built in week 2 as the fallback and for the demo walkthroughs |
 
 Decision needed from the client (SCOPE §09 "Payment preferences: currencies, providers and
 fees"): confirm Stripe Connect as the fiat rail, which stablecoin route, and the fee. Until
 then the code runs the `manual` rail and the Stripe adapter in test mode.
+
+## The USDC escrow contract (ADR-016, 2026-10-24)
+
+`contracts/src/PantaraEscrow.sol` (v2) on Arbitrum. When `ESCROW_CONTRACT` is set, every USDC hold is held there; the
+lifecycle above is unchanged and Pantara's agent key tells the contract as the job moves. Money leaves a deal only to its
+payer's wallet, its payee's wallet or the fee treasury.
+
+| Pantara | Contract | Code |
+|---|---|---|
+| poster presses Fund from wallet | the agent signs `Terms` (deal id = hash of the hold id, payer = the connected wallet, payee = the holder's USDC payout destination, amount, fee bps, deliverBy = deadline + 14 days) | `money.escrowTerms` |
+| `hold.held` | the wallet approves and calls `fund(terms, signature)`; Pantara checks the receipt's `Funded` event for this deal and amount | `money.escrowFunded`, `markHeld` |
+| `job.delivered` | the agent calls `delivered(id)`: the review clock starts | `money.escrowDelivered` job |
+| `job.disputed`, frozen | the agent calls `dispute(id)`: the clock cannot release it | `money.escrowDispute` job |
+| both confirm, or an operator releases | the agent calls `settle(id, amount)`; the payee's wallet gets it less the fee | `money.release` job, `escrowRail.release` |
+| operator splits | `settle(id, share)`; fee on the share only; the rest to the payer's wallet | same |
+| hand-back, withdrawal, take-back, refund decision | `settle(id, 0)`: all back to the payer's wallet, no fee | `money.refund` job, `escrowRail.refund` |
+| hand-on of a held deal | refused: the payee's wallet is fixed in the deal; hand it back instead | `jobs.proposeHandOn` |
+
+- The hold's reference is `escrow:<deal id>`; the release or refund reference is the settling transaction's hash.
+- A release pays the wallets directly, so the shares credited to the two companies' balances are recorded at once as
+  payouts already settled to those wallets (`paidToWallets`): no balance shows money a payout could send a second time.
+  The payer's split share goes to the wallet that paid in, made a USDC destination if it was not one.
+- `money.escrowWatch` (every minute): a deal funded on chain whose hold is still pending (the tab closed) becomes held;
+  a settlement not yet on chain is asked again (every chain step is idempotent: a deal past it answers `already`); a deal
+  settled on chain while Pantara still holds it (a party acted from their wallet, the review clock ran out) is a fault,
+  raised once, never guessed into a job state.
+- The fee is computed on chain exactly as `feeFor()` (whole cents, round half to even). A payment USDC refuses becomes
+  `owed` and is withdrawn by its own address. Each key sends one transaction at a time, numbered from one count.
+- Without the escrow (no `ESCROW_CONTRACT`) USDC stays the operator-confirmed rail above; a hold paid that way keeps it.
+- `/faucet` (testnet only): 1,000 tUSDC and 0.001 ETH a claim, one a day per wallet and three per network address.
+
+Proven by `src/modules/money/__tests__/escrow.test.ts` (every flow against a fake chain), `escrow-live.test.ts`
+(`ESCROW_LIVE_TEST=true`: the acts and jobs against the deployed contract), `contracts/test` (Foundry: unit, fuzz,
+invariants) and `contracts/script/sepolia-run.sh` (every contract path on Arbitrum Sepolia). Addresses in
+`contracts/README.md`.
 
 ## Money dashboard (SCOPE Figure 7)
 

@@ -18,3 +18,9 @@ legacy/next-env.d.ts
 
 # git worktrees kept inside the repo folder (git worktree add .worktrees/<name>)
 .worktrees/
+
+# the USDC escrow (contracts/): Foundry build output and soldeer packages (pinned in soldeer.lock)
+contracts/out/
+contracts/cache/
+contracts/dependencies/
+contracts/broadcast/*/31337/

@@ -6,6 +6,9 @@ import { PRoom, Label, FieldMark, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { fundHoldAction } from "@/app/_actions/money";
+import { WhyNot } from "@/ui/WhyNot";
+import { EscrowFund } from "./EscrowFund";
+import { escrowConfig } from "../../escrow-config";
 import type { MoneyBoard } from "../../money-queries";
 import type { HoldRow } from "../../queries";
 import { MONEY_HUE, plural } from "./tones";
@@ -17,6 +20,7 @@ type Gate = { ok: true } | { ok: false; why: string };
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
 export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean }) {
+  const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
   const ready = sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n))); // an owed balance is never offered as a payout (27 M-7)
   const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
@@ -56,10 +60,11 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
+                  {h.rail === "usdc" && wallet ? (fundGates[i]?.ok === false ? <WhyNot why={fundGates[i].why} /> : <EscrowFund holdId={h.id} config={wallet} tone="dark" />) :
                   <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone="dark" /* the same action, the same button on every row (26 V-45) */
                     submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
                     <input type="hidden" name="holdId" value={h.id} />
-                  </ActForm>
+                  </ActForm>}
                 </div>
               </li>
             );

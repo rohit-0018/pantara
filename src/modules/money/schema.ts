@@ -18,7 +18,9 @@ export const AddDestinationInput = z.object({
   label: z.string().trim().min(1).max(80),
   currency: z.enum(CURRENCIES),
   details: z.string().trim().min(4, "The account details, or the connected account id.").max(200),
-});
+}).refine((v) => v.currency !== "USDC" || /^0x[0-9a-fA-F]{40}$/.test(v.details), { message: "A USDC wallet address on Arbitrum: 0x followed by 40 letters and digits.", path: ["details"] }); // the escrow pays this address directly (ADR-016)
+export const EscrowTermsInput = z.object({ holdId: z.string().uuid(), payer: z.string().trim().regex(/^0x[0-9a-fA-F]{40}$/, "Connect a wallet first.") });
+export const EscrowFundedInput = z.object({ holdId: z.string().uuid(), txHash: z.string().trim().regex(/^0x[0-9a-fA-F]{64}$/, "A transaction hash.") });
 export const DestinationIdInput = z.object({ destinationId: z.string().uuid() });
 export const RequestPayoutInput = z.object({ destinationId: z.string().uuid(), amount: minor });
 export const RecordPayoutInput = z.object({ payoutId: z.string().uuid(), reference: z.string().trim().min(2).max(120), state: z.enum(["sent", "settled", "failed"]) });
