@@ -6,11 +6,14 @@ export class Refused extends Error {
   afterRollback?: () => Promise<void>;
   /** Where the refusal can be seen afterwards (a kept conversation): the form offers a link to it (25 T-18). */
   href?: string;
-  constructor(public readonly why: string, public readonly code: string = "refused", opts: { afterRollback?: () => Promise<void>; href?: string } = {}) {
+  /** The form field the refusal is about, so the form marks and focuses it (walkthrough 2026-10-24 P9, P11). */
+  field?: string;
+  constructor(public readonly why: string, public readonly code: string = "refused", opts: { afterRollback?: () => Promise<void>; href?: string; field?: string } = {}) {
     super(why);
     this.name = "Refused";
     if (opts.afterRollback) this.afterRollback = opts.afterRollback;
     if (opts.href) this.href = opts.href;
+    if (opts.field) this.field = opts.field;
   }
 }
 

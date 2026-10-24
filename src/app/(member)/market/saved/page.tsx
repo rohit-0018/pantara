@@ -18,6 +18,7 @@ import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
 import { unsaveJobAction, deleteSearchAction } from "@/app/_actions/jobs";
+import { SEARCH_CAP } from "@/modules/jobs/schema";
 import { marketHref } from "@/modules/jobs/search-href";
 import { fmt } from "@/core/money";
 
@@ -28,7 +29,7 @@ type Params = Record<string, string>;
 const money = (minor: string, cur: string | undefined) => fmt(minor, cur ?? "GBP"); // £1,250, as every other screen says it (26 Q-32)
 
 /** A saved search in words, one chip per filter. */
-const describe = (p: Params, fieldName: (id: string) => string) => [p.q && `“${p.q}”`, p.field && fieldName(p.field), p.state && p.state !== "open" && p.state, p.priceMin && `from ${money(p.priceMin, p.currency)}`, p.priceMax && `up to ${money(p.priceMax, p.currency)}`, !p.priceMin && !p.priceMax && p.currency && `in ${p.currency}`, p.paymentKind && `paid in ${p.paymentKind === "usdc" ? "USDC" : "bank or card"}`, p.dueBefore && `due by ${p.dueBefore}`].filter((x): x is string => !!x);
+const describe = (p: Params, fieldName: (id: string) => string) => [p.q && `“${p.q}”`, p.field && p.field.split(",").map(fieldName).join(" or "), p.state && p.state !== "open" && p.state, p.priceMin && `from ${money(p.priceMin, p.currency)}`, p.priceMax && `up to ${money(p.priceMax, p.currency)}`, !p.priceMin && !p.priceMax && p.currency && `in ${p.currency}`, p.paymentKind && `paid in ${p.paymentKind === "usdc" ? "USDC" : "bank or card"}`, p.dueBefore && `due by ${p.dueBefore}`].filter((x): x is string => !!x);
 
 export default async function Saved() {
   const actor = await viewer();
@@ -75,7 +76,7 @@ export default async function Saved() {
       </section>
 
       <section className="grid gap-4 min-w-0" aria-label="Saved searches">
-        <H sub={searches.length ? "Each one opens on its results. You are told when a new job matches." : undefined}>Saved searches</H>
+        <H sub={`${searches.length} of ${SEARCH_CAP} kept for ${actor.companyName ?? "your company"}, shared by everyone in it.${searches.length ? " Each one opens on its results; you are told when a new job matches." : ""}`}>Saved searches</H>
         {searches.length === 0 ? (
           <EmptyState title="No saved searches" what="Set filters on the Market, then choose Save this search beside the count." next={{ label: "Set up a search", href: "/market" }} />
         ) : (

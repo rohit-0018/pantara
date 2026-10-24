@@ -439,7 +439,7 @@ describe("saved jobs, saved searches, expiry", () => {
     expect((await jobByCode(code, null))).toBeNull(); // signed out: no such job
     expect((await respondToInvitation({ invitationId: inv.id, decision: "accept" }, { actor: chosen.actor })).ok).toBe(true);
     expect((await jobByCode(code, poster.actor))!.holder_company_id).toBe(chosen.co.id);
-    expect(await post(body({ inviteCompanyId: poster.co.id }), { actor: poster.actor })).toMatchObject({ ok: false, code: "self", says: "That is your own company." }); // your own company is said as such, not as a paused one
+    expect(await post(body({ inviteCompanyId: poster.co.id }), { actor: poster.actor })).toMatchObject({ ok: false, code: "self", field: "inviteCompany", says: expect.stringMatching(/^That is your own company\./) }); // your own company is said as such, not as a paused one
     void stranger;
   });
 

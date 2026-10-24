@@ -28,7 +28,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
   await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
-  const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in");
+  const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
   if (!field) throw new Refused(`"${body.fieldId}" is not a field on Pantara. Pick one from the list.`, "bad-field");
   if (!field.open) throw new Refused("That field is not open for posting yet. An operator opens fields; ask from Help.", "field-closed");
@@ -61,7 +61,7 @@ export const post = defineAct({
     may(actor, "job.post", null);
     const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
     // the same words as offering a posted job (accept.ts offerDirect): your own company is not a paused one
-    if (input.inviteCompanyId && input.inviteCompanyId === actor.companyId) throw new Refused("That is your own company.", "self");
+    if (input.inviteCompanyId && input.inviteCompanyId === actor.companyId) throw new Refused("That is your own company. Offer it to another company's handle, or leave the box empty to post it on the market.", "self", { field: "inviteCompany" });
     if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
     if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
@@ -140,7 +140,7 @@ export const edit = defineAct({
     if (actor.companyState === "restricted" && (changed.title || changed.description || changed.criteria || changed.fieldId || changed.jobTypeCode || (changed.societyId && before.visibility === "society" && after.visibility === "society") || (REACH[after.visibility] ?? 2) > (REACH[before.visibility] ?? 2))) may(actor, "job.post", null);
     const noCrypto = (changed.currency || changed.paymentTerms) && cryptoOffSays(changed.currency ? after.currency : "", after.paymentTerms.kinds.filter((k) => !((before.paymentTerms as { kinds?: string[] }).kinds ?? []).includes(k)));
     if (noCrypto) throw new Refused(noCrypto, "rail-off"); // a new USDC price or kind while the rail is off; what the job already says may stay (26 Q-5)
-    const mismatch = (changed.currency || changed.paymentTerms) && heldRailSays(after.currency, after.paymentTerms as PaymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in");
+    const mismatch = (changed.currency || changed.paymentTerms) && heldRailSays(after.currency, after.paymentTerms as PaymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
     if (changed.price || changed.currency || changed.paymentTerms) {
       // money already paid in fixes the price it was paid against (design/22 E1); a hold not yet paid in follows a new price (its reference
       // is voided), but never a new currency or new terms: its rail, reference and very existence were set by them (review 2026-10-17 M2, S1)

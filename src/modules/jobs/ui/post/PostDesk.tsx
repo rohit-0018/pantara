@@ -52,7 +52,7 @@ const readLive = (f: HTMLFormElement, price?: string): Live => {
   return {
     title: s("title").trim(), fieldId: s("fieldId"), typeCode: s("jobTypeCode"), price: price ?? s("price"), currency: s("currency") || "GBP", deadline: s("deadline"),
     criteria: d.getAll("criteria").map(String).map((c) => c.trim()).filter(Boolean), visibility: s("visibility") || "public", hold: s("hold") || "on_accept",
-    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"),
+    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"), invite: s("inviteCompany"),
   };
 };
 
@@ -72,7 +72,8 @@ function typicalFor(rows: TypicalRow[], live: Live, fields: FieldOpt[], types: T
   return { row: whole ?? null, of: field.name };
 }
 
-export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, offer = false, fiatLabel = "bank transfer, from any bank or neobank", crypto = true, currencies = CURRENCIES }: {
+export function PostDesk({ action, submit, values, fields, jobTypes, societies, hidden, secondary, typical, code, offer = false, fiatLabel = "bank transfer, from any bank or neobank", crypto = true, currencies = CURRENCIES, ownHandle }: {
+  /** the poster's own handle: the card says so when the job is offered to it */ ownHandle?: string | null;
   /** draw "Offer it to one company instead": a handle there sends it to that company alone (26 C-11; SPEC L149) */ offer?: boolean;
   /** the host's fiat rail in words (core/rail-words): card only where it is taken */ fiatLabel?: string;
   /** RAIL_CRYPTO: USDC offered as a currency and a way to pay only while the rail is on (26 Q-5) */ crypto?: boolean; currencies?: readonly string[];
@@ -92,7 +93,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
   const t = typicalFor(typical, live, fields, jobTypes);
   const field = fields.find((f) => f.id === live.fieldId);
   const unit = live.currency;
-  const preview = <CardPreview live={live} field={field} typeName={jobTypes.find((x) => x.code === live.typeCode)?.name} code={code} society={societies.find((s) => s.id === (live.societyId || values.societyId || societies[0]?.id))?.name} />;
+  const preview = <CardPreview ownHandle={ownHandle} live={live} field={field} typeName={jobTypes.find((x) => x.code === live.typeCode)?.name} code={code} society={societies.find((s) => s.id === (live.societyId || values.societyId || societies[0]?.id))?.name} />;
 
   return (
     <div ref={wrap} onChange={() => read()} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">

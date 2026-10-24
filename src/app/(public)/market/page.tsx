@@ -103,7 +103,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     <div className="grid gap-8 pt-2 min-w-0">
       {lens && words ? (
         <LensHead readings={readings} lens={lens} figure={words.figure} label={words.label} fact={words.fact}
-          fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id, href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
+          fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id || several.includes(f.id), href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
       ) : (
         <MarketDoor door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings}
           fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))} />

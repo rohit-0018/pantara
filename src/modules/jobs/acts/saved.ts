@@ -4,7 +4,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { canReach } from "../reach";
-import { JobIdInput, SaveSearchInput, SearchIdInput } from "../schema";
+import { JobIdInput, SaveSearchInput, SearchIdInput, SEARCH_CAP } from "../schema";
 
 export const saveJob = defineAct({
   name: "jobs.saveJob",
@@ -37,7 +37,7 @@ export const saveSearch = defineAct({
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
     const n = await tx.selectFrom("saved_searches").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
-    if (Number(n.n) >= 20) throw new Refused("Twenty saved searches is the ceiling; delete one first.", "too-many");
+    if (Number(n.n) >= SEARCH_CAP) throw new Refused(`Your company already keeps ${SEARCH_CAP} saved searches, the most it can, counting those your colleagues saved. Delete one on Saved first.`, "too-many", { href: "/market/saved" }); // one cap per company, said as such (walkthrough 2026-10-24 M8)
     const id = uuidv7();
     await tx.insertInto("saved_searches").values({ id, company_id: actor.companyId!, person_id: actor.personId, name: input.name, params: JSON.stringify(input.params), last_run_at: new Date() }).execute();
     return did(`Saved as "${input.name}". You are told when something new matches.`, { href: "/market/saved", shows: { searchId: id } });

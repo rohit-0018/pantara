@@ -40,11 +40,12 @@ function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode;
   );
 }
 
-function Item({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
+function Item({ href, on, children, count, hue, tick }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string; /** one of several that can be on together: a box that ticks */ tick?: boolean }) {
   return (
     <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
+      {tick && <span aria-hidden className={cx("grid place-items-center w-4 h-4 rounded-[4px] border text-[11px] leading-none shrink-0", on ? "border-paper" : "border-line")}>{on ? "✓" : ""}</span>}
       {hue && <span aria-hidden className="w-2 h-2 rounded-[2px] shrink-0" style={{ background: hue }} />}
-      <span className="flex-1 min-w-0 truncate">{children}</span>
+      <span className="flex-1 min-w-0 truncate">{children}{tick && <span className="sr-only">{on ? " (picked; press to take it off)" : " (press to add)"}</span>}</span>
       {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-paper" : "text-ink-3")}>{count}</span>}
     </Link>
   );
@@ -57,13 +58,16 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
 }) {
   const sort = sp.sort ?? "newest";
   const off = (extra: SP) => qs({ ...extra, cursor: undefined });
-  const fieldName = sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : null;
+  // several fields at once (?field=PR,SC): each one in the menu toggles itself, and each picked one is its own pill (walkthrough 2026-10-24 M7)
+  const picked = (sp.field ?? "").split(",").map((f) => f.trim()).filter(Boolean);
+  const nameOf = (id: string) => fields.find((f) => f.id === id)?.name ?? id;
+  const toggled = (id: string) => { const next = picked.includes(id) ? picked.filter((f) => f !== id) : [...picked, id].slice(0, 12); return next.length ? next.join(",") : undefined; };
   const roomName = societyId ? rooms.find((r) => r.id === societyId)?.name ?? "a society" : null;
   const shape = SHAPES.find(([v]) => v && v === sp.shape)?.[1];
   // what is on, each a pill that takes itself off
   const on: [string, SP][] = [
     ...(sp.q ? [[`“${sp.q}”`, { q: undefined }] as [string, SP]] : []),
-    ...(fieldName ? [[fieldName, { field: undefined }] as [string, SP]] : []),
+    ...picked.map((id) => [nameOf(id), { field: toggled(id) }] as [string, SP]),
     ...(sp.state && sp.state !== "open" ? [[`State: ${sp.state}`, { state: undefined }] as [string, SP]] : []),
     ...(sp.pay ? [[sp.pay === "usdc" ? "Paid in USDC" : "Paid by bank or card", { pay: undefined }] as [string, SP]] : []),
     ...(shape ? [[shape, { shape: undefined }] as [string, SP]] : []),
@@ -91,12 +95,11 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
           <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="!h-8 !border-0 !bg-transparent !px-2 w-[132px] min-w-0 text-[13px]" />
           <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-3 h-[30px] text-[12.5px] font-semibold">Search</button>
         </Form>
-        {!fieldName && (
-          <Menu label="Field">
-            <Item href={off({ field: undefined })} on={!sp.field}>All fields</Item>
-            {fields.filter((f) => !fieldCounts || (fieldCounts.get(f.id) ?? 0) > 0).map((f) => <Item key={f.id} href={off({ field: f.id })} on={sp.field === f.id} hue={f.hue_solid} count={fieldCounts?.get(f.id)}>{f.name}</Item>)}
-          </Menu>
-        )}
+        <Menu label={picked.length ? `Fields · ${picked.length}` : "Field"}>
+          <span className="px-2.5 pt-1 pb-1.5 text-[12px] text-ink-3">Pick one or more; a job in any of them shows.</span>
+          <Item href={off({ field: undefined })} on={!picked.length}>All fields</Item>
+          {fields.filter((f) => picked.includes(f.id) || !fieldCounts || (fieldCounts.get(f.id) ?? 0) > 0).map((f) => <Item key={f.id} href={off({ field: toggled(f.id) })} on={picked.includes(f.id)} tick hue={f.hue_solid} count={fieldCounts?.get(f.id)}>{f.name}</Item>)}
+        </Menu>
         {(!sp.state || sp.state === "open") && (
           <Menu label="State">
             {STATES.map((s) => (
