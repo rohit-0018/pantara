@@ -14,9 +14,13 @@ import type { HoldRow } from "../../queries";
 import { MONEY_HUE, plural } from "./tones";
 import { Road } from "./Road";
 import { Stands } from "./Stands";
+import { Steps } from "./Steps";
 import type { MoneyStates } from "../../state-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
+/** A transfer or USDC already sent waits on an operator to see it; a card payment carries its reference before it is made. */
+const sentAlready = (h: HoldRow) => !!h.rail_ref && h.rail !== "stripe";
+const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "Sent, waiting for an operator to see it arrive", sent: true }] as const;
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
 export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean }) {
@@ -46,7 +50,11 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
       {d.toFund.length > 0 && (
         <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20">
           <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.n.toFund}</h2>
-          <ul className="grid">{d.toFund.map((h: HoldRow, i) => {
+          {/* by step: what you still have to send, then what you sent and an operator has to see arrive; never one flat list */}
+          {FUND_GROUPS.map((g) => ({ ...g, rows: d.toFund.map((h, i) => ({ h, i })).filter(({ h }) => g.sent === sentAlready(h)) })).filter((g) => g.rows.length > 0).map((g) => (
+          <div key={g.key} className="grid">
+          <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-ink-3 pl-3 pt-3">{g.title} · {g.rows.length}</h3>
+          <ul className="grid">{g.rows.map(({ h, i }: { h: HoldRow; i: number }) => {
             const f = d.fields[h.job_id];
             return (
               <li key={h.id} className="grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,300px)] gap-x-3 gap-y-2 items-center py-3.5 border-b border-line-2 last:border-0">
@@ -57,6 +65,7 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
                   {/* each rail's own instruction; a card payment carries no reference to quote */}
                   {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
                   {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show instructions again; an operator confirms receipt.</span>}
+                  <Steps h={h} />
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
@@ -69,6 +78,8 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
               </li>
             );
           })}</ul>
+          </div>
+          ))}
           {d.n.toFund > d.toFund.length && <Link className="justify-self-start pl-3 text-[13.5px] font-semibold underline underline-offset-2" href="/money?list=toFund#fund">See all {d.n.toFund}</Link>}
         </section>
       )}

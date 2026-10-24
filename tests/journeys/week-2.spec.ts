@@ -55,8 +55,12 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await signIn(pp, poster.email, poster.password);
   await pp.goto("/money");
   await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
+  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible(); // grouped by step, each row on its road
+  await expect(pp.locator("#fund").getByText("Waiting on you: your payment")).toBeVisible();
   await pp.getByRole("button", { name: "Fund it" }).click();
   await expect(pp.getByText(/Quote PT-/)).toBeVisible();
+  await expect(pp.getByRole("heading", { name: "Sent, waiting for an operator to see it arrive · 1" })).toBeVisible();
+  await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");

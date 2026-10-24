@@ -8,6 +8,7 @@ import { ButtonLink } from "@/ui/prim";
 import type { HoldRow } from "../queries";
 import type { FieldHue } from "../money-queries";
 import { waitingOn } from "./money/waiting";
+import { Steps } from "./money/Steps";
 
 export const paidPick = (r: { iAmPayer: boolean; paidMinor: bigint; payeeMinor: bigint | null; amount: bigint }) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount);
 
@@ -59,12 +60,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                     {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
                   </span>
                 )}
-                {w && (
-                  <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
-                    style={w.mine ? { background: "var(--color-brand-soft)", color: "var(--color-brand-ink)" } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
-                    {w.mine ? "Waiting on you:" : "Waiting on"} {w.text}
-                  </span>
-                )}
+                {!h.releasePending && <Steps h={h} />}
               </div>
               <span className="grid justify-items-end gap-0.5">
                 <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />
