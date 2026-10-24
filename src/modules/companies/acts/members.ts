@@ -33,11 +33,12 @@ export const inviteMember = defineAct({
     if (open) throw new Refused("An invitation to that address is already waiting.", "already-invited");
     const raw = mintToken(24);
     const id = uuidv7();
+    const expires = new Date(Date.now() + 7 * 86400_000);
     await tx.insertInto("member_invites").values({
       id, company_id: actor.companyId!, email: input.email, role: input.role, token_hash: sha256(raw),
-      invited_by: actor.personId, expires_at: new Date(Date.now() + 7 * 86400_000),
+      invited_by: actor.personId, expires_at: expires,
     }).execute();
-    await queueMail(tx, { to: input.email, template: "member-invite", data: { inviter: actor.personName ?? actor.email, company: actor.companyName, role: input.role, token: raw } });
+    await queueMail(tx, { to: input.email, template: "member-invite", data: { inviter: actor.personName ?? actor.email, company: actor.companyName, role: input.role, token: raw, until: expires.toISOString() } });
     await emit({ name: "member.invited", subjectType: "company", subjectId: actor.companyId!, data: { inviteId: id, role: input.role } });
     return did(`Invitation sent to ${input.email} as ${input.role}. It works for 7 days.`, { shows: { inviteId: id } });
   },

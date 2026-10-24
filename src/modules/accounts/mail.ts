@@ -1,7 +1,7 @@
 // Mail templates owned by accounts. Registered on import (side effect) — imported by the acts.
 import { registerTemplate } from "@/core/ports/mailer";
 import { env } from "@/core/env";
-import { quoteForMail } from "@/core/text";
+import { escapeHtml, quoteForMail } from "@/core/text";
 import { EXPORT_DAYS } from "./export-contents";
 
 const base = () => env().APP_URL;
@@ -66,10 +66,29 @@ registerTemplate("already-registered", () => ({
 
 // the company and inviter names are the member's own words: quoted, on one line, links and domains cut, and never first in the subject,
 // so a name like "Support — verify at evil.example" cannot read as Pantara's instruction (25 I-1)
-registerTemplate("member-invite", (d) => ({
-  subject: `Pantara: an invitation to join ${quoteForMail(d.company, 60)}`,
-  text: `${quoteForMail(d.inviter)} added you to the company ${quoteForMail(d.company)} on Pantara as ${d.role}.\n\nAccept at ${base()}/invite/${d.token}\n\nThe link works for 7 days. Pantara will never ask for your password in an email.`,
-}), { footer: () => "You get this because a member of a company on Pantara invited this address. If you do not know them, ignore it; nothing happens unless you accept." });
+const CAN: Record<string, string> = { owner: "do anything the company can do", manager: "post jobs, accept work and message for the company", viewer: "see the company's work, without acting for it" };
+const day = (iso: unknown) => { const d = new Date(String(iso)); return Number.isNaN(+d) ? null : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d); };
+registerTemplate("member-invite", (d) => {
+  const inviter = quoteForMail(d.inviter, 40), company = quoteForMail(d.company, 50), role = String(d.role);
+  const a = /^[aeiou]/.test(role) ? "an" : "a";
+  const link = `${base()}/invite/${d.token}`;
+  const until = day(d.until) ? `until ${day(d.until)}` : "for 7 days"; // a row queued before `until` was carried says the length instead
+  const can = `As ${a} ${role} you can ${CAN[role] ?? "act for the company"}.`;
+  return {
+    subject: `Pantara: ${quoteForMail(d.inviter, 30)} invited you to join ${quoteForMail(d.company, 40)}`,
+    text: `Hello,\n\n${inviter} invited you to join ${company} on Pantara as ${a} ${role}. ${can}\n\nAccept the invitation:\n${link}\n\nThe link works ${until}. New to Pantara? It lets you set a password and join in one step. Already a member? Sign in and accept it there.\n\nPantara is where companies ask for work, agree the terms and get paid, and both sides confirm every job.\n\nPantara will never ask for your password in an email.`,
+    html: `<div style="background:#fbf9f7;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#1b1420">`
+      + `<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px">`
+      + `<p style="margin:0 0 18px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#ff4d2e">PANTARA</p>`
+      + `<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#160c27">Join ${escapeHtml(company)}</h1>`
+      + `<p style="margin:0 0 20px;font-size:15px;line-height:1.55">${escapeHtml(inviter)} invited you to join ${escapeHtml(company)} on Pantara as ${a} <b>${escapeHtml(role)}</b>. ${escapeHtml(can)}</p>`
+      + `<p style="margin:0 0 20px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#160c27;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 24px;border-radius:999px">Accept the invitation</a></p>`
+      + `<p style="margin:0 0 12px;font-size:13px;line-height:1.55;color:#5c5265">The link works ${escapeHtml(until)}. New to Pantara? It lets you set a password and join in one step. Already a member? Sign in and accept it there.</p>`
+      + `<p style="margin:0 0 12px;font-size:12px;line-height:1.5;color:#6f6676;word-break:break-all">Button not working? Paste this into your browser: ${escapeHtml(link)}</p>`
+      + `<p style="margin:0;font-size:12px;color:#6f6676">Pantara will never ask for your password in an email.</p>`
+      + `</div></div>`,
+  };
+}, { footer: () => "You get this because a member of a company on Pantara invited this address. If you do not know them, ignore it; nothing happens unless you accept." });
 
 /** The generic notice mail (26 N-1, N-2, N-15): which company it is for, the notice, and a link through /n/<id> that acts as that company.
  *  Names a member wrote are quoted in the subject, which then starts with "Pantara:" so the name is never first; a member's own words in

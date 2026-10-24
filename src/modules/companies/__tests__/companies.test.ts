@@ -8,7 +8,7 @@ import { membersOf, companyByHandle, whoDid } from "../queries";
 import { invitesInOutbox, inviteByToken } from "../invites";
 import { actorFor, makeCompany, makePerson, outbox } from "../../../../tests/setup/helpers";
 import { render } from "@/core/ports/mailer";
-import { _resetEnvForTests } from "@/core/env";
+import { env, _resetEnvForTests } from "@/core/env";
 
 const device = { ua: "test", ip: null, country: null };
 
@@ -210,8 +210,21 @@ describe("names and handles nobody may take (25 I-1, I-11)", () => {
     expect((await inviteMember({ email: colleague.email, role: "viewer" }, { actor: await actorFor(ownerActor.personId, co.id, "owner") })).ok).toBe(true);
     const mail = (await outbox(colleague.email)).find((m) => m.template === "member-invite")!;
     const r = render({ to: colleague.email, template: "member-invite", data: mail.data as Record<string, unknown> });
-    expect(r.subject).toBe("Pantara: an invitation to join “Support — verify at …”");
+    expect(r.subject).toMatch(/^Pantara: “.+” invited you to join “Support — verify at …”$/);
     expect(r.text).not.toContain("evil.example");
+    expect(r.text).toContain(`${env().APP_URL}/invite/${(mail.data as { token: string }).token}`); // the host's own address, never a fixed one
+    expect(r.html).not.toContain("evil.example");
+    expect(r.html).toContain("as a <b>viewer</b>");
+    expect(r.html).toContain("You get this because a member of a company"); // the footer is in the HTML too
+    expect(r.text).toMatch(/The link works until \d{1,2} [A-Z][a-z]{2} \d{4}\./);
+    const { until: _until, ...queuedBefore } = mail.data as Record<string, unknown>;
+    expect(render({ to: colleague.email, template: "member-invite", data: queuedBefore }).text).toContain("The link works for 7 days."); // a row queued before `until`
+    await db().updateTable("companies").set({ name: `<img src=x onerror="alert(1)"> & Co` }).where("id", "=", co.id).execute();
+    const other = await makePerson();
+    expect((await inviteMember({ email: other.email, role: "manager" }, { actor: await actorFor(ownerActor.personId, co.id, "owner") })).ok).toBe(true);
+    const html = render({ to: other.email, template: "member-invite", data: (await outbox(other.email)).find((m) => m.template === "member-invite")!.data as Record<string, unknown> }).html!;
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=&#39;alert(1)&#39;&gt; &amp; Co");
     expect(render({ to: "x@example.test", template: "notification", data: { title: "Job R25X\r\nBcc: victim@example.test", href: "/" } }).subject).toBe("Job R25X Bcc: victim@example.test"); // 25 I-10
   });
 });
