@@ -51,7 +51,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   const code = await lastCode(member.email);
   await page.getByLabel(/code/i).fill(code);
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/start\?step=intent/);
+  await expect(page).toHaveURL(/\/start$/);
   await setUp(page, { company: member.company, handle: member.handle });
   await expect(page.getByText("Confirm your email to act")).toHaveCount(0);
   await page.goto("/settings#people");

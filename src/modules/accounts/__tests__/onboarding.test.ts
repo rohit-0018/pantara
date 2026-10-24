@@ -22,7 +22,7 @@ describe("onboarding", () => {
   });
   it("asks about the company's work only of someone who may edit the company", () => {
     expect(stepsFor(true).map((s) => s.id)).toEqual(STEPS.filter((s) => !("branch" in s)).map((s) => s.id));
-    expect(stepsFor(false).map((s) => s.id)).toEqual(["intent", "who", "sectors", "prefs", "done"]);
+    expect(stepsFor(false).map((s) => s.id)).toEqual(["who", "intent", "sectors", "prefs", "done"]);
   });
   it("is refused to someone whose address is not confirmed yet", async () => {
     const p = await makePerson({ verified: false });

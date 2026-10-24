@@ -5544,3 +5544,18 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 
 /* Settings: a room reached by its #address lands below the slim band that sticks once the full band has scrolled away */
 #settings-panels [id] { scroll-margin-top: 88px; }
+
+/* The questions after joining, as a wizard over the app (Rohit 2026-10-24): the app dims and blurs behind, the card rises once, and each
+   question slides in; still for anyone who asks for less motion. */
+.wiz-backdrop { background: color-mix(in srgb, var(--color-brand-deep) 62%, transparent); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); animation: wiz-fade 260ms var(--ease-out) both; }
+.wiz-card { box-shadow: 0 40px 120px -30px rgba(10, 4, 24, 0.65), 0 0 0 1px color-mix(in srgb, var(--color-oink) 8%, transparent); animation: wiz-rise 420ms var(--ease-out) both; }
+.wiz-rail::after { content: ""; position: absolute; inset: auto -30% -40% auto; width: 320px; height: 320px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-brand) 34%, transparent), transparent 70%); filter: blur(10px); }
+.wiz-rail > * { position: relative; z-index: 1; }
+.wiz-step { animation: wiz-step 360ms var(--ease-out) both; }
+.wiz-dot { transition: background-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
+[aria-current="step"] .wiz-dot, a:hover > .wiz-dot { transform: scale(1.08); }
+@keyframes wiz-fade { from { opacity: 0; } }
+@keyframes wiz-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+@keyframes wiz-step { from { opacity: 0; transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) { .wiz-backdrop, .wiz-card, .wiz-step { animation: none; } }

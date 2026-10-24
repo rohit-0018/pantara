@@ -230,6 +230,7 @@ not a link. Live shows 4 fields as not open.
 - Who verifies the criteria? Today both sides tick each criterion; a criterion is met when both have, and money moves only when both confirm. In a dispute an operator decides: release, refund or split. Nobody else checks. For physical work (a pool's shell inspection) that is thin. Options: (1) keep it; (2) evidence per criterion: the holder attaches a file or photo when ticking and the poster sees it before confirming; (3) a named verifier per criterion, an inspector company that must tick too.
 - Construction & Trades was added as a field, with eight job types and a pool template ("A swimming pool built, from permit to first fill", six rows), on 2026-10-23 as a demo of work outside crypto. Which industries open at launch is still Kirill's call; it can be closed again in db/seed/system/fields.ts (open: false).
 
+- Who pays the platform fee on a split (Week 2 retest $6, 2026-10-24)? Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).

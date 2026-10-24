@@ -98,7 +98,7 @@ describe("accounts.join through a provider", () => {
     const id = who({ provider: "microsoft", emailVerified: false });
     const h = handle();
     const out = await join({ acceptTerms: true, email: id.email, via: sealIdentity(id), handle: h, personName: "Ada", device: device() }, { actor: null });
-    expect(out).toMatchObject({ ok: true, href: `/verify?to=${encodeURIComponent("/start?step=intent")}` });
+    expect(out).toMatchObject({ ok: true, href: `/verify?to=${encodeURIComponent("/start")}` });
     if (!out.ok || !out.shows || !("personId" in out.shows)) throw new Error("join failed");
     expect(await lastCodeFor(out.shows.personId, "verify")).toMatch(/^\d{6}$/);
     expect((await db().selectFrom("persons").select("verified_at").where("id", "=", out.shows.personId).executeTakeFirstOrThrow()).verified_at).toBeNull();

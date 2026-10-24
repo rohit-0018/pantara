@@ -21,26 +21,29 @@ export async function join(page: Page, m: Member) {
   await expect(page).toHaveURL(/\/verify/);
   await page.getByLabel(/code/i).fill(await lastCode(m.email));
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/start\?step=intent/);
+  await expect(page).toHaveURL(/\/start$/); // the wizard opens on the required question (Rohit 2026-10-24)
   await setUp(page, { company: m.company, handle: m.handle });
 }
 
-/** Stage 3 after joining (Kirill 2026-10-21): "Just me" makes the person's own record at their @tag; otherwise a company they own. */
+/** Stage 3 after joining (Kirill 2026-10-21): "Just me" makes the person's own record at their @tag; otherwise a company they own. The
+ *  wizard holds every member page until it is finished or skipped (Rohit 2026-10-24), so the optional questions are skipped here. */
 export async function setUp(page: Page, as: "me" | { company: string; handle: string }) {
   await page.goto("/start?step=who");
   if (as === "me") {
     await page.getByRole("radio", { name: /Just me/ }).check();
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page).toHaveURL(/\/start\?step=me/);
-    return;
+  } else {
+    await page.getByRole("radio", { name: /I'm setting it up/ }).check();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/\/start\?step=company/);
+    await page.getByLabel("Company name").fill(as.company);
+    await page.getByLabel("Handle").fill(as.handle);
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/\/start\?step=intent/);
   }
-  await page.getByRole("radio", { name: /I'm setting it up/ }).check();
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page).toHaveURL(/\/start\?step=company/);
-  await page.getByLabel("Company name").fill(as.company);
-  await page.getByLabel("Handle").fill(as.handle);
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page).toHaveURL(/\/start\?step=sectors/);
+  await page.getByRole("button", { name: "Skip the rest for now" }).click();
+  await expect(page).toHaveURL(/\/$/);
 }
 
 let ipN = 10;

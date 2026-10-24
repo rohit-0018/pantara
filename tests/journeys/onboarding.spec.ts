@@ -1,10 +1,10 @@
-// The onboarding flow (Kirill 2026-10-21, stages 2 to 5): what brings you, you or a company, sectors, what is worth it, then the count of
+// The onboarding wizard (Kirill 2026-10-21, stages 2 to 5; Rohit 2026-10-24): you or a company first, then what brings you, sectors, what is worth it, then the count of
 // what fits; "Take me to them" opens the Market on exactly the jobs counted, and Home stops asking.
 import { test, expect } from "@playwright/test";
 
 const stamp = Date.now().toString(36).slice(-6);
 
-test("a new member goes intent → who → me → sectors → prefs → done, and lands on the Market showing the count", async ({ page }) => {
+test("a new member goes who → me → intent → sectors → prefs → done, and lands on the Market showing the count", async ({ page }) => {
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Subject").fill(`g-onb-${stamp}`);
@@ -14,18 +14,31 @@ test("a new member goes intent → who → me → sectors → prefs → done, an
   await page.getByRole("textbox", { name: "Username" }).fill(`onb-${stamp}`);
   await page.getByRole("checkbox", { name: /I have read and accept/ }).check();
   await page.getByRole("button", { name: "Join Pantara" }).click();
-  await expect(page).toHaveURL(/\/start(\?step=intent)?$/); // the provider confirmed the email, so stage 2 comes straight after Join
+  await expect(page).toHaveURL(/\/start$/); // the provider confirmed the email, so the wizard comes straight after Join
 
-  await expect(page.getByRole("heading", { name: "What brings you" })).toBeVisible();
-  await page.getByLabel("Say it in a sentence if you like").fill("I build front ends for DeFi teams");
-  await page.getByRole("checkbox", { name: /I do work for others/ }).check();
-  await page.getByRole("button", { name: "Next" }).click();
-
+  // the required question comes first, as a modal with no Skip and no close (Rohit 2026-10-24)
+  const wizard = page.getByRole("dialog", { name: "You or a company" });
+  await expect(wizard).toBeVisible();
+  await expect(page.getByText("Skip this question")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Skip the rest|Close/ })).toHaveCount(0);
+  await page.goto("/work"); // every member page opens the wizard until it is answered
+  await expect(page).toHaveURL(/\/start$/);
+  await page.goto("/start?step=sectors"); // nothing past it opens either
   await expect(page).toHaveURL(/step=who/);
   await page.getByText("Just me", { exact: false }).first().click();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/step=me/);
   await page.getByRole("link", { name: "Skip this question" }).click();
+
+  await expect(page.getByRole("heading", { name: "What brings you" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close and skip the rest" })).toBeVisible(); // optional now: Skip and close are offered
+  await page.getByLabel("Say it in a sentence if you like").fill("I build front ends for DeFi teams");
+  await page.getByRole("checkbox", { name: /I do work for others/ }).check();
+  await page.reload(); // a refresh keeps what was typed on the step, and the wizard stays where it was
+  await expect(page.getByRole("heading", { name: "What brings you" })).toBeVisible();
+  await expect(page.getByLabel("Say it in a sentence if you like")).toHaveValue("I build front ends for DeFi teams");
+  await expect(page.getByRole("checkbox", { name: /I do work for others/ })).toBeChecked();
+  await page.getByRole("button", { name: "Next" }).click();
 
   await expect(page.getByRole("heading", { name: "Your sectors", exact: true })).toBeVisible();
   await expect(page.getByText("What sectors do you work in?")).toBeVisible();

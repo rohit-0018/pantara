@@ -20,7 +20,7 @@ import { handleReserved, handleVerdict, personNameProblem } from "@/modules/comp
 import { inviteLinkProblem } from "../invite-link";
 
 
-const ONBOARD = "/start?step=intent"; // stage 2 comes first after the code, then "who" (Kirill 2026-10-21)
+const ONBOARD = "/start"; // the required question first ("who"), then what brings you (Rohit 2026-10-24)
 type JoinShows = { pending: true } | { personId: string; companyId: string | null; handle: string | null; sessionToken: string }; // no company of their own when joining from a colleague's invitation
 
 const Input = JoinInput.extend({ device: z.object({ ua: z.string().max(1000), ip: z.string().nullable(), country: z.string().nullable() }).optional() });

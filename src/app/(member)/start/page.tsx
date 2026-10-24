@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { readParams } from "@/core/params";
-import { PRoom, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { stepsFor, STEPS, answered, resumeAt } from "@/modules/accounts/onboarding";
-import { preferencesOf, askedToJoin } from "@/modules/accounts/queries";
+import { Mark } from "@/ui/Mark";
+import { stepsFor, STEPS, READS, answered, resumeAt, important } from "@/modules/accounts/onboarding";
+import { preferencesOf, askedToJoin, onboardedAt } from "@/modules/accounts/queries";
 import { allFields } from "@/modules/companies/queries";
 import { skipOnboardingAction } from "@/app/_actions/onboarding";
+import { signOutAction } from "@/app/_actions/auth";
 import { IntentStep } from "@/modules/accounts/ui/onboarding/IntentStep";
 import { WhoStep } from "@/modules/accounts/ui/onboarding/WhoStep";
 import { MeStep } from "@/modules/accounts/ui/onboarding/MeStep";
@@ -18,11 +19,13 @@ import { SectorsStep } from "@/modules/accounts/ui/onboarding/SectorsStep";
 import { PrefsStep } from "@/modules/accounts/ui/onboarding/PrefsStep";
 import { DoneStep } from "@/modules/accounts/ui/onboarding/DoneStep";
 import { CheckDetails } from "@/modules/accounts/ui/onboarding/CheckDetails";
-import { Lands } from "@/modules/accounts/ui/onboarding/Lands";
+import { WizardFrame } from "@/modules/accounts/ui/onboarding/WizardFrame";
 
 export const metadata = { title: "Get started" };
 
-/** The few questions after joining, one at a time (client call 2026-10-19, items 16 and 24). Each answer lands where it already lives. */
+/** The few questions after joining, one at a time, as a wizard over the app (client call 2026-10-19, items 16 and 24; Rohit 2026-10-24):
+ *  the required question first, with no Skip and no close until it is answered; then the optional ones, each with Skip. Every member page
+ *  opens here until the questions are finished or skipped (the member template), and a refresh lands on the same unanswered question. */
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; q?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
@@ -30,56 +33,88 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   if (!actor.verified) redirect("/verify?to=/start");
   const canCompany = !!actor.companyId && allowed(actor, "company.edit", null).ok;
   const steps = stepsFor(canCompany);
-  const [catalogue, wants, asked] = await Promise.all([allFields(), preferencesOf(actor.personId), actor.companyId ? true : askedToJoin(actor.personId)]);
+  const [catalogue, wants, asked, finished] = await Promise.all([allFields(), preferencesOf(actor.personId), actor.companyId ? true : askedToJoin(actor.personId), onboardedAt(actor.personId)]);
   const done = answered(wants, !!actor.companyId || asked);
   const want = sp.step ?? resumeAt(steps, done); // no step named: the first question still unanswered, which is what "come back" means
   const branch = STEPS.find((s) => "branch" in s && s.id === want);
   const at = Math.max(0, steps.findIndex((s) => s.id === (branch ? "who" : want))); // a "who" answer's own step counts as "who"
   const step = branch ?? steps[at]!;
-  if (!actor.companyId && at > steps.findIndex((s) => s.id === "who") && !asked) redirect("/start?step=who"); // "who" is the one required question
+  const imp = important(done);
+  if (imp && at > steps.findIndex((s) => s.id === "who")) redirect("/start?step=who"); // "who" is the one required question
   const next = steps[at + 1]?.id ?? "";
   const asks = steps.filter((s) => s.id !== "done");
   const filled = asks.filter((s) => done.has(s.id)).length;
   const submit = next ? "Next" : "Finish";
+  const optional = !imp && !("required" in step && step.required) && !(branch && imp);
+  const closeHref = finished ? "/settings#preferences" : undefined; // after the questions were finished, the wizard is a place to change an answer
+  const pct = Math.round((filled / asks.length) * 100);
   return (
-    <div className="grid gap-6 pt-2">
-      <PRoom tone="dark" lit>
-        <div className="grid gap-4">
-          <Label tone="var(--color-oink-2)">Step {at + 1} of {steps.length} · {step.title}</Label>
-          <h1 className="display" style={{ fontSize: "clamp(30px, 4.6vw, 52px)" }}>{step.title}</h1>
-          <p className="text-[15px] text-oink-2 max-w-[60ch]">{step.why}</p>
-          <div className="grid gap-2 max-w-[720px]">
-            <div className="h-2 rounded-full bg-brand-deep2 overflow-hidden" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={asks.length} aria-valuenow={filled}>
-              <span className="block h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${(filled / asks.length) * 100}%` }} />
+    <WizardFrame step={step.id} closable={!imp} closeHref={closeHref} labelledBy="wiz-title">
+      <div className="wiz-card grid md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] rounded-[32px] overflow-hidden">
+        <aside className="wiz-rail relative bg-brand-deep text-oink px-6 py-6 md:px-7 md:py-8 grid content-start gap-6">
+          <div className="flex items-center gap-2.5"><Mark size={26} /><span className="font-display font-[800] tracking-[-0.03em] text-[17px]">Getting started</span></div>
+          <div className="grid gap-2">
+            <div className="flex items-baseline justify-between text-[12.5px] text-oink-2"><span>{filled} of {asks.length} answered</span><span className="tabular-nums">{pct}%</span></div>
+            <div className="h-1.5 rounded-full bg-brand-deep2 overflow-hidden" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={asks.length} aria-valuenow={filled}>
+              <span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
             </div>
-            <p className="text-[13px] text-oink-2">{filled === asks.length ? "Every question answered. Change any of them in Settings." : `${filled} of ${asks.length} answered. Leave now and you come back to the first question still unanswered.`}</p>
           </div>
-          <ol className="flex gap-2 flex-wrap" aria-label="Steps">
-            {steps.map((s, i) => (
-              <li key={s.id}><Link href={`/start?step=${s.id}`} aria-current={i === at ? "step" : undefined}
-                className={`inline-flex items-center gap-2 rounded-full px-3.5 h-8 text-[13px] font-semibold ${i === at ? "bg-brand text-ink" : "border border-oline text-oink hover:bg-brand-deep2"}`}>{done.has(s.id) ? <span aria-label="answered">✓</span> : `${i + 1}.`} {s.title}</Link></li>
-            ))}
+          <ol className="grid gap-1 max-md:flex max-md:overflow-x-auto max-md:-mx-1 max-md:px-1" aria-label="Questions">
+            {steps.map((s, i) => {
+              const here = i === at; const tick = done.has(s.id);
+              const reach = !here && (!imp || s.id === "who"); // nothing past the required question opens until it is answered
+              const body = (
+                <>
+                  <span aria-hidden className={`wiz-dot grid place-items-center size-7 shrink-0 rounded-full text-[12px] font-bold ${here ? "bg-brand text-ink" : tick ? "bg-oink text-brand-deep" : "border border-oline text-oink-2"}`}>{tick && !here ? "✓" : i + 1}</span>
+                  <span className={`grid min-w-0 ${here ? "" : "max-md:hidden"}`}> {/* a phone shows the dots, and the title of the one it is on */}
+                    <span className={`text-[14px] font-semibold md:truncate ${here ? "text-oink" : "text-oink-2"}`}>{s.title}</span>
+                    {"required" in s && s.required && <span className="text-[11px] uppercase tracking-[0.08em] text-brand font-semibold">{tick ? "Answered" : "Needs an answer"}</span>}
+                  </span>
+                </>
+              );
+              const cls = `flex items-center gap-3 rounded-[16px] max-md:px-1.5 px-2.5 py-2 whitespace-nowrap md:whitespace-normal ${here ? "bg-brand-deep2" : reach ? "hover:bg-brand-deep2" : "opacity-50"}`;
+              return <li key={s.id}>{reach ? <Link href={`/start?step=${s.id}`} className={cls}>{body}</Link> : <span className={cls} aria-current={here ? "step" : undefined} aria-disabled={!here || undefined}>{body}</span>}</li>;
+            })}
           </ol>
-        </div>
-      </PRoom>
+          <div className="grid gap-3 text-[12.5px] text-oink-2 md:mt-auto">
+            <p className="max-md:hidden">{imp ? "Answer this one to open the rest. Leave now and you come back to it." : "Leave now and you come back to the first question still unanswered."}</p>
+            <form action={signOutAction}><button type="submit" className="underline underline-offset-2 hover:text-oink">Log out</button></form>
+          </div>
+        </aside>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] items-start">
-      <PRoom className="grid gap-5 ob-form">
-        {step.id === "intent" && <IntentStep next={next} submit={submit} had={wants} />}
-        {step.id === "who" && (actor.companyId ? <p className="text-[14px]">You act as <b>{actor.companyName}</b> already; add another company from Settings.</p> : <WhoStep />)}
-        {step.id === "me" && <MeStep personId={actor.personId} />}
-        {step.id === "company" && <CompanyStep />}
-        {step.id === "find" && <FindStep q={sp.q} actor={actor} />}
-        {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={catalogue} />}
-        {step.id === "prefs" && <PrefsStep next={next} submit={submit} had={wants} currency={actor.settings.currency} />}
-        {step.id === "done" && <DoneStep had={wants} actor={actor} checkDetails={<CheckDetails personId={actor.personId} />} />}
-        <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4 text-[13.5px]">
-          {next && !step.required && <Link href={`/start?step=${next}`} className="underline font-semibold text-ink-2">Skip this question</Link>}
-          {!["intent", "who", "done"].includes(step.id) && <ActForm action={skipOnboardingAction} submit="Skip the rest for now" tone="line" className="[&>div]:mt-0"><span /></ActForm>}
-        </div>
-      </PRoom>
-      <Lands steps={steps} at={branch ? branch.id : step.id} done={done} />
+        <section className="wiz-main relative bg-surface text-ink px-6 py-7 md:px-10 md:py-10 grid content-start gap-6 min-w-0">
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-[12px] uppercase tracking-[0.1em] font-semibold text-ink-3">Question {at + 1} of {steps.length}{imp ? " · required" : ""}</span>
+            {!imp && (closeHref
+              ? <Link href={closeHref} aria-label="Close" className="wiz-x grid place-items-center size-10 -mt-2 -mr-2 rounded-full hover:bg-sunk text-ink-2 text-[20px] leading-none">×</Link>
+              : <ActForm action={skipOnboardingAction} submit="Close and skip the rest" label={<span aria-hidden className="text-[20px] leading-none">×</span>} tone="quiet" className="-mt-2 -mr-2 [&>div]:mt-0 [&_button]:size-10 [&_button]:rounded-full [&_button]:p-0"><span /></ActForm>)}
+          </div>
+          <div key={step.id} className="wiz-step grid gap-6">
+            <header className="grid gap-2">
+              <h1 id="wiz-title" className="font-display font-[800] tracking-[-0.035em] leading-[1.02]" style={{ fontSize: "clamp(28px, 4vw, 44px)" }}>{step.title}</h1>
+              <p className="text-[15px] text-ink-2 max-w-[60ch]">{step.why}</p>
+              {READS[step.id].length > 0 && <p className="text-[12.5px] text-ink-3 max-w-[64ch]">This answer sets {READS[step.id].map((r) => r.what).join("; ")}.</p>}
+            </header>
+            <div className="ob-form grid gap-5">
+              {step.id === "intent" && <IntentStep next={next} submit={submit} had={wants} />}
+              {step.id === "who" && (actor.companyId ? <p className="text-[14px]">You act as <b>{actor.companyName}</b> already; add another company from Settings.</p> : <WhoStep />)}
+              {step.id === "me" && <MeStep personId={actor.personId} />}
+              {step.id === "company" && <CompanyStep />}
+              {step.id === "find" && <FindStep q={sp.q} actor={actor} />}
+              {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={catalogue} />}
+              {step.id === "prefs" && <PrefsStep next={next} submit={submit} had={wants} currency={actor.settings.currency} />}
+              {step.id === "done" && <DoneStep had={wants} actor={actor} checkDetails={<CheckDetails personId={actor.personId} />} />}
+            </div>
+            {/* Skip comes only once nothing important is left (Rohit 2026-10-24) */}
+            {optional && step.id !== "done" && (
+              <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4 text-[13.5px]">
+                {next && <Link href={`/start?step=${next}`} className="underline font-semibold text-ink-2">Skip this question</Link>}
+                {!finished && <ActForm action={skipOnboardingAction} submit="Skip the rest for now" tone="line" className="[&>div]:mt-0"><span /></ActForm>}
+              </div>
+            )}
+          </div>
+        </section>
       </div>
-    </div>
+    </WizardFrame>
   );
 }

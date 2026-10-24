@@ -10,7 +10,7 @@ import { updateSettings, updateProfile, addSocialLink } from "@/modules/accounts
 import { uploadDocument } from "@/modules/records/acts/documents";
 import { CONTRACT_LAWS, type ContractLaw } from "@/modules/accounts/schema";
 
-const NEXT = "/start?step=sectors";
+const NEXT = "/start?step=intent"; // the optional questions follow the required one (Rohit 2026-10-24)
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string).trim() : "");
 const opt = (d: FormData, k: string) => str(d, k) || undefined;
 const onward = (out: Outcome): Outcome => (out.ok ? { ...out, href: NEXT } : out);
