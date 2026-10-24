@@ -54,6 +54,9 @@ export function quoteForMail(s: unknown, max = 80): string {
   return `“${cut.replace(/[“”"]/g, "'")}”`;
 }
 
+/** Text set inside a mail's HTML: every character that could open a tag or an attribute is written as an entity. */
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 /** A mail subject on one line: no CR, LF, tab or line separator can start a new header, whoever wrote the text in it (25 I-10). */
 export const oneLine = (s: string) => s.replace(/[\r\n\t\u2028\u2029\u0085]+/g, " ").replace(/\s{2,}/g, " ").trim();
 

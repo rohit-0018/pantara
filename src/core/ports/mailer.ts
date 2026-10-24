@@ -4,7 +4,7 @@ import { db, type Tx } from "../db/client";
 import { env, gmailUser } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
-import { oneLine } from "../text";
+import { escapeHtml, oneLine } from "../text";
 import { encrypt, openSecret } from "../secret";
 import nodemailer, { type Transporter } from "nodemailer";
 
@@ -47,7 +47,9 @@ export function render(mail: Mail): Rendered {
   if (!t) throw new Error(`no mail template ${mail.template}`);
   const r = t(sealed(mail.template, mail.data, openSecret));
   // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
-  return { ...r, subject: oneLine(r.subject), text: `${r.text}\n\n-- \n${footerOf(mail)}\nPantara` };
+  const footer = footerOf(mail);
+  const html = r.html && `${r.html}<p style="max-width:520px;margin:16px auto 0;font:12px/1.5 Helvetica,Arial,sans-serif;color:#6f6676">${escapeHtml(footer)}</p>`;
+  return { ...r, subject: oneLine(r.subject), text: `${r.text}\n\n-- \n${footer}\nPantara`, ...(html ? { html } : {}) };
 }
 
 export const consoleMailer: Mailer = {
@@ -85,7 +87,7 @@ function smtpSender(name: string, login: () => SmtpLogin): Mailer {
     name,
     async send(mail, r) {
       const l = login();
-      transport ??= nodemailer.createTransport({ host: l.host, port: l.port, secure: l.port === 465, auth: { user: l.user, pass: l.pass } });
+      transport ??= nodemailer.createTransport({ host: l.host, port: l.port, secure: l.port === 465, auth: { user: l.user, pass: l.pass }, connectionTimeout: 15_000, socketTimeout: 30_000 });
       try {
         const info = await transport.sendMail({ from: env().MAIL_FROM, to: mail.to, subject: r.subject, text: r.text, html: r.html });
         return { providerId: info.messageId ?? null };
