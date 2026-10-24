@@ -1,9 +1,10 @@
 // Background work under concurrency and over time (design/24-gaps/reliability L-4, L-5, L-6, L-7, L-11, L-22, L-25).
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { db, tx } from "@/core/db/client";
 import { due, enqueue, fromLondon, registerJob, runOnce, tickSchedules } from "@/core/jobs";
 import "@/core/jobs-core";
-import { deliverQueued, permanentMailError, queueMail, setMailerForTests, type Mailer } from "@/core/ports/mailer";
+import { deliverQueued, mailer, permanentMailError, queueMail, setMailerForTests, type Mailer } from "@/core/ports/mailer";
+import { env, _resetEnvForTests } from "@/core/env";
 import { uuidv7 } from "@/core/ids";
 import { makePerson } from "../setup/helpers";
 
@@ -100,6 +101,22 @@ describe("the mail outbox (L-5, L-6)", () => {
     expect(permanentMailError(new Error("resend 429: slow down"))).toBe(false);
     expect(permanentMailError(new Error("fetch failed"))).toBe(false);
     expect(permanentMailError(new Error("no mail template x"))).toBe(true);
+  });
+
+  it("a kind named in MAIL_REAL goes over SMTP while every other kind keeps the host's adapter; MAIL_REAL without the login refuses to start", () => {
+    try {
+      vi.stubEnv("MAIL_REAL", "member-invite"); _resetEnvForTests();
+      expect(() => env()).toThrow(/MAIL_REAL needs SMTP_USER and SMTP_PASS/);
+      vi.stubEnv("SMTP_USER", "pantara.test@example.test"); vi.stubEnv("SMTP_PASS", "app-password"); _resetEnvForTests();
+      expect(mailer("member-invite").name).toBe("smtp");
+      expect(mailer("verify-code").name).toBe("outbox");
+      expect(mailer().name).toBe("outbox");
+      expect(permanentMailError(new Error("smtp 550: no such user"))).toBe(true);
+      expect(permanentMailError(new Error("smtp 421: try again later"))).toBe(false);
+      expect(permanentMailError(new Error("smtp error: connection timeout"))).toBe(false);
+      expect(permanentMailError(new Error("smtp auth: Invalid login: 535 Username and Password not accepted"))).toBe(false);
+      expect(permanentMailError(new Error("smtp 550: 5.4.5 Daily user sending limit exceeded"))).toBe(false);
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
 
   it("a code mail older than its code is dropped, not sent late; a claim left by a sender that died goes back in the queue", async () => {

@@ -6,6 +6,7 @@ import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { oneLine } from "../text";
 import { encrypt, openSecret } from "../secret";
+import nodemailer, { type Transporter } from "nodemailer";
 
 export type Mail = { to: string; template: string; data: Record<string, unknown> };
 export type Rendered = { subject: string; text: string; html?: string };
@@ -76,11 +77,28 @@ export const resendMailer: Mailer = {
   },
 };
 
+let smtp: Transporter | null = null;
+export const smtpMailer: Mailer = {
+  name: "smtp",
+  async send(mail, r) {
+    const e = env();
+    smtp ??= nodemailer.createTransport({ host: e.SMTP_HOST, port: e.SMTP_PORT, secure: e.SMTP_PORT === 465, auth: { user: e.SMTP_USER, pass: e.SMTP_PASS } });
+    try {
+      const info = await smtp.sendMail({ from: e.MAIL_FROM, to: mail.to, subject: r.subject, text: r.text, html: r.html });
+      return { providerId: info.messageId ?? null };
+    } catch (err) {
+      const { responseCode, code } = err as { responseCode?: number; code?: string };
+      throw new Error(`smtp ${code === "EAUTH" ? "auth" : responseCode ?? "error"}: ${String(err instanceof Error ? err.message : err).slice(0, 300)}`);
+    }
+  },
+};
+
 let override: Mailer | null = null;
 export function setMailerForTests(m: Mailer | null) { override = m; }
 
-export function mailer(): Mailer {
+export function mailer(template?: string): Mailer {
   if (override) return override;
+  if (template && env().MAIL_REAL.includes(template)) return smtpMailer;
   switch (env().MAIL_ADAPTER) {
     case "resend": return resendMailer;
     case "outbox": return outboxOnlyMailer;
@@ -104,7 +122,8 @@ export function permanentMailError(e: unknown): boolean {
   const m = String(e instanceof Error ? e.message : e);
   if (/no mail template/.test(m)) return true;
   const status = /^resend (\d{3})/.exec(m);
-  return !!status && status[1]!.startsWith("4") && status[1] !== "429";
+  if (status) return status[1]!.startsWith("4") && status[1] !== "429";
+  return /^smtp 55[0-4]/.test(m) && !/5\.4\.5|quota/i.test(m); // a refused address or message; a bad login or a day's quota mends, so it retries
 }
 
 /** Deliver due rows (called after commit and by the jobs runner). Rows are claimed first with FOR UPDATE SKIP LOCKED, so calls running at
@@ -129,7 +148,7 @@ export async function deliverQueued(limit = 20): Promise<number> {
     }
     try {
       const r = render(mail);
-      const { providerId } = await mailer().send(mail, r);
+      const { providerId } = await mailer(row.template).send(mail, r);
       await db().updateTable("mail_outbox").set({ state: "sent", provider_id: providerId, sent_at: new Date(), attempts: row.attempts + 1, locked_at: null, ...(secrets[row.template] ? { data: JSON.stringify(withoutSecrets(row.template, mail.data)) } : {}) }).where("id", "=", row.id).execute();
       sent++;
     } catch (e) {

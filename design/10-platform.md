@@ -29,6 +29,7 @@ APP_URL*            public base URL used in mails and links
 APP_KEY*            32-byte base64; encrypts TOTP secrets, signs file tokens
 DATABASE_URL*       postgres://… (pooled)       DATABASE_URL_UNPOOLED (migrations)
 MAIL_ADAPTER*       resend|console|outbox        RESEND_API_KEY  MAIL_FROM*  SUPPORT_EMAIL*
+MAIL_REAL           mail kinds sent over SMTP whatever MAIL_ADAPTER says, e.g. member-invite   SMTP_USER SMTP_PASS SMTP_HOST (smtp.gmail.com) SMTP_PORT (465)
 STORAGE_ADAPTER*    disk (the only adapter built) DISK_DIR
 ENGINE_ADAPTER*     claude|rules                 ANTHROPIC_API_KEY  ENGINE_MODEL ENGINE_MODEL_CHEAP ENGINE_PRICE_IN_MICRO ENGINE_PRICE_OUT_MICRO
 RAIL_FIAT*          stripe|manual                STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_CONNECT_CLIENT_ID

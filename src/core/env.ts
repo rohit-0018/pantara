@@ -11,6 +11,12 @@ const envSchema = z.object({
   TEST_DATABASE_URL: z.string().optional(),
   MAIL_ADAPTER: z.enum(["resend", "console", "outbox"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
+  // mail kinds sent for real over SMTP while MAIL_ADAPTER stays console, e.g. "member-invite" (a Gmail stand-in until the client's domain)
+  MAIL_REAL: z.string().default("").transform((v) => v.split(",").map((t) => t.trim()).filter(Boolean)),
+  SMTP_HOST: z.string().default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().default(465),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default("Pantara <no-reply@localhost>"),
   SUPPORT_EMAIL: z.string().default("support@localhost"),
   STORAGE_ADAPTER: z.enum(["disk"]).default("disk"), // only the disk adapter exists; an S3 one adds its value and settings with it (26 Q-7)
@@ -71,6 +77,7 @@ function read(): Env {
   // APP_ENV defaults to "local", so a host that forgot it would pass that test alone: the address must be this machine too
   const onThisMachine = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(env.APP_URL);
   if (env.LOGIN_TEST_PROVIDER && !(env.APP_ENV === "test" || (env.APP_ENV === "local" && onThisMachine))) throw new Error("LOGIN_TEST_PROVIDER signs anyone in as any address; it runs only in test, or local on localhost");
+  if (env.MAIL_REAL.length && !(env.SMTP_USER && env.SMTP_PASS)) throw new Error("MAIL_REAL needs SMTP_USER and SMTP_PASS");
   // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
   if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
   return env;
