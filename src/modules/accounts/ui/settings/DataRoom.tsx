@@ -53,7 +53,7 @@ export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; de
         {del ? (
           <div className="text-[13.5px]">Closing on {fmtDate(del.scheduled_for, actor.settings)}.<ActForm action={A.cancelDeleteAction} submit="Cancel" tone="line" follow={false}><span /></ActForm></div>
         ) : (
-          <ActForm action={A.deleteAction} submit="Close my account" tone="line" className="grid md:grid-cols-2 gap-3 max-w-[620px]">
+          <ActForm action={A.deleteAction} submit="Close my account" tone="danger" className="grid md:grid-cols-2 gap-3 max-w-[620px]">
             <p className="md:col-span-2 text-[13px]">What is removed: your email, name, profile, password, second factor, sessions, notifications and links. What is kept, under the terms: completed work on company records, the messages and posts you wrote (unsigned), support tickets, identity checks and their files, and the record of what you agreed to. Seven days&apos; grace.</p>
             {/* what happens to each company the person is on, said before they commit (SPEC §Settings · 8) */}
             {(plan.closes.length > 0 || plan.leaves.length > 0) && (
