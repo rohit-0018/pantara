@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
-import { Places } from "./Places";
+import { Places } from "./PlacesList";
 
 const OPEN_EVENT = "quickfind:open";
 
