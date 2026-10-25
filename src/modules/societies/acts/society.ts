@@ -225,8 +225,10 @@ export const transferRunning = defineAct({
   async run({ input, actor, tx, emit }) {
     const { s, role } = await runs(tx, actor, input.societyId);
     if (role !== "owner") throw new Refused("Only the owner hands the running over.", "not-owner");
-    const target = await tx.selectFrom("society_members").select("company_id").where("society_id", "=", s.id).where("company_id", "=", input.companyId).where("left_at", "is", null).executeTakeFirst();
+    if (input.companyId === actor.companyId) throw new Refused("You run it already; hand it to another member.", "self"); // else the room is left with no owner (QA W3-7)
+    const target = await tx.selectFrom("society_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.name", "c.state"]).where("m.society_id", "=", s.id).where("m.company_id", "=", input.companyId).where("m.left_at", "is", null).executeTakeFirst();
     if (!target) throw new Refused("They must be a member first.", "not-member");
+    if (!(LIVE_STATES as readonly string[]).includes(target.state)) throw new Refused(`${target.name} is ${target.state}; it cannot run the room now.`, "not-active"); // as for readmit and succession (QA W3-7)
     await tx.updateTable("society_members").set({ role: "owner" }).where("society_id", "=", s.id).where("company_id", "=", input.companyId).execute();
     await tx.updateTable("society_members").set({ role: "admin" }).where("society_id", "=", s.id).where("company_id", "=", actor.companyId!).execute();
     await tx.updateTable("societies").set({ owner_company_id: input.companyId }).where("id", "=", s.id).execute();

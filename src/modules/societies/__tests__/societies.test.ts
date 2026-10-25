@@ -231,6 +231,20 @@ describe("societies", () => {
     expect((await societyBySlug(slug, x.actor))!.me).toBe("member");
   });
 
+  it("running is handed only to a live company (QA W3-7)", async () => {
+    const owner = await company("Handing owner"); const gone = await company("Suspended heir"); const live = await company("Live heir");
+    const room = shows(await create({ slug: `hand-${crypto.randomUUID().slice(0, 8)}`, name: "Handover room", purpose: "A room to test who running can be handed to.", door: { kind: "open" } }, { actor: owner.actor }));
+    for (const m of [gone, live]) shows(await apply({ societyId: room.societyId }, { actor: m.actor }));
+    expect(await transferRunning({ societyId: room.societyId, companyId: owner.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "self" });
+    expect((await db().selectFrom("society_members").select("role").where("society_id", "=", room.societyId).where("company_id", "=", owner.co.id).executeTakeFirstOrThrow()).role).toBe("owner");
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", gone.co.id).execute();
+    expect(await transferRunning({ societyId: room.societyId, companyId: gone.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-active" });
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).owner_company_id).toBe(owner.co.id);
+    await db().updateTable("companies").set({ state: "restricted" }).where("id", "=", live.co.id).execute(); // restricted is still live
+    expect((await transferRunning({ societyId: room.societyId, companyId: live.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).owner_company_id).toBe(live.co.id);
+  });
+
   it("the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)", async () => {
     // @spec §Societies · 306
     const tag = `pg${Date.now().toString(36)}`;
