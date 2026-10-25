@@ -595,4 +595,14 @@ describe("record looks follow what the company set (QA W3)", () => {
     expect([ok, after.length, new Set(after).size]).toEqual([3, 5, 5]); // pins at once still stop at five, each in its own place
   });
 
+  it("revoking a credential that is another company's or already revoked is refused, with no event (W3-10b)", async () => {
+    const me = await company(); const other = await company();
+    const c = shows(await makeCredential({ fields: ["name"] }, { actor: me.actor }));
+    expect(await revokeCredential({ credentialId: c.credentialId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor })).ok).toBe(true);
+    expect(await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor })).toMatchObject({ ok: false, code: "already-revoked" });
+    const ev = await db().selectFrom("events").select("subject_id").where("name", "=", "credential.revoked").where("data", "@>", JSON.stringify({ credentialId: c.credentialId })).execute();
+    expect(ev.map((e) => e.subject_id)).toEqual([me.co.id]);
+  });
+
 });
