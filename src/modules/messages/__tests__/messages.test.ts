@@ -48,7 +48,9 @@ describe("messages", () => {
     expect(await unreadMessages(b.co.id)).toBe(1);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", b.p.id).execute()).map((n) => n.kind)).toContain("message.released");
     await updateSettings({ contactRule: "nobody" }, { actor: b.actor });
-    await archive({ conversationId }, { actor: b.actor }); // archiving the thread does not open the door
+    expect((await archive({ conversationId, on: true }, { actor: b.actor })).ok).toBe(true); // archiving the thread does not open the door
+    expect((await conversationsFor(b.co.id)).map((c) => c.id)).not.toContain(conversationId);
+    expect((await conversationsFor(b.co.id, { archived: true })).map((c) => c.id)).toContain(conversationId);
     const no = await send({ conversationId, body: "Still there?" }, { actor: a.actor });
     expect(no.ok).toBe(true); if (no.ok) expect(no.says).toContain("Held");
     expect((await thread(conversationId, b.co.id))!.messages.length).toBe(1);
