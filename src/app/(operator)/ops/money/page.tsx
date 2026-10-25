@@ -2,7 +2,7 @@
 // the one thing to do, with its form under it. Empty queues fold into one line instead of a block that says None.
 import { cardOn } from "@/core/rail-words";
 import { viewer } from "@/core/session";
-import { fmtDateTime } from "@/core/when";
+import { fmtDateTime, type Fmt } from "@/core/when";
 import Link from "next/link";
 import { opsMoney } from "@/modules/money/queries";
 import { pendingPlans } from "@/modules/admin/queries";
@@ -10,7 +10,7 @@ import { activateSubscriptionAction } from "@/app/_actions/premium";
 import { Mono, Field, Input } from "@/ui/prim";
 import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { recordReleaseAction, recordRefundAction } from "@/app/_actions/money";
+import { recordReleaseAction, recordRefundAction, dismissLateAction } from "@/app/_actions/money";
 import { ReceiptForm, DisputeForm, PayoutForm } from "@/modules/money/ui/ops/OpsForms";
 import { possessive, stateWord } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
@@ -33,7 +33,7 @@ function Item({ hue, amount, currency, top, line, todo, why = "To do", children 
 }
 
 const holdTop = (h: Hold) => <><Mono className="whitespace-nowrap">{h.code}</Mono> · <Link className="underline" href={`/jobs/${h.code}`}>{h.title}</Link></>;
-const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.state === "pending" && (h.payer_sent_at ? <> · <b>payer says sent {fmtDateTime(h.payer_sent_at, undefined)}</b></> : " · payer has not said it is sent")}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
+const holdLine = (h: Hold, when?: Fmt | string) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{(h.state === "pending" || h.state === "cancelled") && (h.payer_sent_at ? <> · <b>payer says sent {fmtDateTime(h.payer_sent_at, when)}</b></> : " · payer has not said it is sent")}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
 
 export default async function OpsMoney() {
   await operatorOnly();
@@ -41,6 +41,7 @@ export default async function OpsMoney() {
   const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "Payers who said the money is sent come first; the rest only opened the payment instructions. Either way, look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
+    { id: "late", title: "Sent after the job ended", hue: "#c2410c", n: q.lateClaims.length, says: "The payer said the transfer was sent, then the job ended (withdrawn, handed back, taken back or expired) before it arrived. Look for it: if it came, record it and it goes straight back to the payer; if nothing came, clear it and the payer is told." },
     { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length + q.disputedJobs.length, says: "The poster disputed a delivery. Read the job and its room, then decide: with money frozen, release, refund or split; with nothing held, whose account of the work stands. Both sides see your reason." },
     { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked, or an operator decided a dispute. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
@@ -71,13 +72,21 @@ export default async function OpsMoney() {
       </PRoom>
 
       {q.receipts.length > 0 && <section id="receipts" className="grid gap-3 scroll-mt-6">{head("receipts")}{q.receipts.map((h) => (
-        <Item key={h.id} hue={sec("receipts").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={<>find {h.payer_name}{"'"}s {h.rail === "usdc" ? "USDC payment" : "bank transfer"} of the full amount, then type the reference it arrived with. Only then is it held.</>}>
+        <Item key={h.id} hue={sec("receipts").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={<>find {h.payer_name}{"'"}s {h.rail === "usdc" ? "USDC payment" : "bank transfer"} of the full amount, then type the reference it arrived with. Only then is it held.</>}>
           {/* the reference is typed from the statement, never filled in from what was expected: a prefilled one confirmed money nobody had looked for */}
           <ReceiptForm holdId={h.id} expected={h.rail_ref} amount={h.amount.toString()} currency={h.currency} />
         </Item>))}</section>}
 
+      {q.lateClaims.length > 0 && <section id="late" className="grid gap-3 scroll-mt-6">{head("late")}{q.lateClaims.map((h) => (
+        <Item key={h.id} hue={sec("late").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={<>look for {h.payer_name}{"'"}s {h.rail === "usdc" ? "USDC payment" : "bank transfer"}. It is never held now: if it arrived it is owed back.</>}>
+          <div className="grid gap-3">
+            <ReceiptForm holdId={h.id} expected={h.rail_ref} amount={h.amount.toString()} currency={h.currency} late />
+            <ActForm action={dismissLateAction} submit="Nothing arrived: clear it" tone="line" confirm="Clear it? The payer is told no transfer arrived and to reach a person if they did send it."><input type="hidden" name="holdId" value={h.id} /></ActForm>
+          </div>
+        </Item>))}</section>}
+
       {q.disputes.length > 0 && <section id="disputes" className="grid gap-3 scroll-mt-6">{head("disputes")}{q.disputes.map((h) => (
-        <Item key={h.id} hue={sec("disputes").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={<>open <Link className="underline" href={`/jobs/${h.code}`}>the job</Link> and its room, weigh the criteria against what was delivered, then decide.</>}>
+        <Item key={h.id} hue={sec("disputes").hue} amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={<>open <Link className="underline" href={`/jobs/${h.code}`}>the job</Link> and its room, weigh the criteria against what was delivered, then decide.</>}>
           <DisputeForm holdId={h.id} held amount={h.amount.toString()} currency={h.currency} payee={{ name: h.payee_name ?? "the payee" }} payer={{ name: h.payer_name }} />
         </Item>))}</section>}
       {q.disputedJobs.length > 0 && <section className="grid gap-3">{q.disputes.length === 0 && <div id="disputes" className="scroll-mt-6">{head("disputes")}</div>}{q.disputedJobs.map((j) => {
@@ -90,12 +99,12 @@ export default async function OpsMoney() {
         </Item>); })}</section>}
 
       {q.releases.length > 0 && <section id="releases" className="grid gap-3 scroll-mt-6">{head("releases")}{q.releases.map((h) => (
-        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`confirm it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
+        <Item key={h.id} hue={sec("releases").hue} amount={h.payeeMinor ?? h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={`confirm it into ${h.payee_name ? possessive(h.payee_name) : "the payee's"} balance. ${h.rail === "usdc" ? "Their wallet" : "Their bank"} gets it when they ask for a payout, not now.`}>
           <ActForm action={recordReleaseAction} submit="Confirm the release" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Reference or note (kept on the job)"><Input name="reference" required /></Field></ActForm>
         </Item>))}</section>}
 
       {q.refunds.length > 0 && <section id="refunds" className="grid gap-3 scroll-mt-6">{head("refunds")}{q.refunds.map((h) => (
-        <Item key={h.id} hue={sec("refunds").hue} amount={h.amount - (h.payeeMinor ?? 0n)} currency={h.currency} top={holdTop(h)} line={holdLine(h)} todo={`send it back to ${h.payer_name}, then record the transfer reference.`}>
+        <Item key={h.id} hue={sec("refunds").hue} amount={h.amount - (h.payeeMinor ?? 0n)} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} todo={`send it back to ${h.payer_name}, then record the transfer reference.`}>
           <ActForm action={recordRefundAction} submit="Returned to payer" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="holdId" value={h.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>
         </Item>))}</section>}
 
@@ -114,7 +123,7 @@ export default async function OpsMoney() {
         <section id="watching" className="grid gap-3 scroll-mt-6">
           <H sub="Nothing for you to send yet. These are stuck between the parties; ask them, or wait for a dispute.">Watching</H>
           {[...q.unfunded.map((h) => ({ h, why: `Delivered ${fmtDateTime(h.delivered_at, when)}. The payer never funded the hold, so nothing can be released until they do.` })), ...q.waiting.map((h) => ({ h, why: `Delivered ${fmtDateTime(h.delivered_at, when)}. Over a week without the second tick; only the parties can release it.` }))].map(({ h, why }) => (
-            <Item key={h.id} hue="#98a2b3" amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h)} why="Why it is here" todo={why} />
+            <Item key={h.id} hue="#98a2b3" amount={h.amount} currency={h.currency} top={holdTop(h)} line={holdLine(h, when)} why="Why it is here" todo={why} />
           ))}
         </section>
       )}

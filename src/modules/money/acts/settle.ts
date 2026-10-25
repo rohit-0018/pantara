@@ -53,7 +53,9 @@ export async function refundIntent(tx: Tx, holdId: string, emit: Emit, why: stri
   const h = await lockHold(tx, holdId);
   if (h.state === "pending") {
     await tx.updateTable("holds").set({ state: "cancelled", decision_reason: why }).where("id", "=", h.id).execute();
-    await emit({ name: "hold.cancelled", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, why } });
+    const ev = await emit({ name: "hold.cancelled", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, why, ...(h.payer_sent_at ? { saidSent: true } : {}) } });
+    // the payer said the transfer was sent: it may still arrive. The operator keeps it in the queue (opsMoney lateClaims) and sends it back
+    if (h.payer_sent_at) await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.cancelled_after_sent", title: `${h.code} ended before your ${fmt(h.amount, h.currency)} arrived`, body: "You said the transfer was sent. If it arrives, an operator sends it back to you; you are told either way.", href: `/jobs/${h.code}`, eventId: ev.id });
     return h;
   }
   if (h.state !== "held" && h.state !== "frozen") return null;

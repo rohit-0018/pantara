@@ -14,7 +14,7 @@ import { sha256 } from "@/core/secret";
 import { sql } from "kysely";
 import { HoldIdInput, RecordRefInput } from "../schema";
 import { book, ACCOUNT } from "./ledger";
-import { releaseIntent } from "./settle";
+import { releaseIntent, refundIntent } from "./settle";
 
 export function railHold(h: { id: string; amount: string | bigint; currency: string; payer_company_id: string; payee_company_id: string | null; rail_ref: string | null }, jobCode: string): RailHold {
   return { id: h.id, amount: BigInt(h.amount), currency: h.currency, jobCode, payerCompanyId: h.payer_company_id, payeeCompanyId: h.payee_company_id, railRef: h.rail_ref };
@@ -122,6 +122,7 @@ export const markSent = defineAct({
     may(actor, "job.poster", { companyId: h.payer_company_id });
     if (h.state !== "pending") throw new Refused(h.state === "held" ? "It already arrived and is held." : `That hold is ${h.state}.`, "not-pending");
     if (h.rail !== "manual" && h.rail !== "usdc") throw new Refused("A card payment is seen as it is made; there is nothing to say.", "not-transfer");
+    if (h.rail === "usdc" && escrow()) throw new Refused("This job is paid into the escrow from your own wallet, and the chain shows when it lands: use Fund from wallet.", "use-wallet"); // ADR-016
     if (!h.rail_ref) throw new Refused("Get the payment details first: the transfer has to carry its reference.", "no-reference");
     if (h.payer_sent_at) return did("Already noted. An operator confirms when it arrives.", { href: "/money" });
     await tx.updateTable("holds").set({ payer_sent_at: new Date() }).where("id", "=", h.id).execute();
@@ -149,6 +150,50 @@ export const unmarkSent = defineAct({
     const ev = await emit({ name: "hold.payer_unsent", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code } });
     if (h.payee_company_id) await notifyCompany(tx, h.payee_company_id, { category: "money", kind: "hold.payer_unsent", title: `${h.code}: the payer has not sent ${fmt(h.amount, h.currency)} yet after all`, body: "They took back saying it was sent. Nothing is held; you are told when it arrives.", href: `/jobs/${h.code}`, eventId: ev.id });
     return did("Taken back: it shows as not sent yet. Say it is sent once the transfer has gone.", { href: "/money" });
+  },
+});
+
+/** A transfer the payer said was sent, on a job that ended before it arrived (the hold was cancelled). It arrived: the operator records it as
+ *  paid in, and it is owed straight back (held → refunded), so it lands in Refunds to send. Never released to anybody. */
+export const receiveLate = defineAct({
+  name: "money.receiveLate",
+  input: RecordRefInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    await lockJobOfHold(tx, input.holdId);
+    const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code"]).where("holds.id", "=", input.holdId).forUpdate("holds").executeTakeFirst();
+    if (!h) throw new Refused("No such hold.", "not-found");
+    if (h.state !== "cancelled" || !h.payer_sent_at) throw new Refused(`That hold is ${h.state}${h.payer_sent_at ? "" : " and nobody said it was sent"}; this is only for a transfer that arrived after its job ended.`, "not-late");
+    await tx.updateTable("holds").set({ state: "held", held_at: new Date(), rail_ref: input.reference }).where("id", "=", h.id).execute();
+    await book(tx, `fund:${h.id}`, h.currency, [
+      { account: ACCOUNT.custody(h.rail), amount: BigInt(h.amount), kind: "hold" },
+      { account: ACCOUNT.external(h.rail), amount: -BigInt(h.amount), kind: "hold" },
+    ], { jobId: h.job_id, holdId: h.id });
+    await emit({ name: "hold.arrived_late", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, railRef: input.reference } });
+    await refundIntent(tx, h.id, emit, "arrived after the job ended; sent back to the payer");
+    await audit(tx, actor, "money.receiveLate", "hold", h.id, input.reference, { amount: h.amount.toString(), currency: h.currency });
+    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.arrived_late", title: `${fmt(h.amount, h.currency)} for ${h.code} arrived after the job ended`, body: "It is being sent back to you; you are told when it has gone.", href: `/jobs/${h.code}` });
+    return did(`${h.code}: recorded as arrived and owed back to the payer; it is now under Refunds to send.`, { href: "/ops/money#refunds" });
+  },
+});
+
+/** The same, when nothing arrived: the claim is cleared, the payer is told to reach support if they did send it. */
+export const dismissLate = defineAct({
+  name: "money.dismissLate",
+  input: HoldIdInput,
+  requires: "operator",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "operator", null);
+    await lockJobOfHold(tx, input.holdId);
+    const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code"]).where("holds.id", "=", input.holdId).forUpdate("holds").executeTakeFirst();
+    if (!h) throw new Refused("No such hold.", "not-found");
+    if (h.state !== "cancelled" || !h.payer_sent_at) throw new Refused("There is no late transfer to clear on that hold.", "not-late");
+    await tx.updateTable("holds").set({ payer_sent_at: null }).where("id", "=", h.id).execute();
+    const ev = await emit({ name: "hold.late_dismissed", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code } });
+    await audit(tx, actor, "money.dismissLate", "hold", h.id, null, { amount: h.amount.toString(), currency: h.currency });
+    await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "hold.late_dismissed", title: `No transfer for ${h.code} arrived`, body: `Pantara found no ${fmt(h.amount, h.currency)} quoting ${h.rail_ref ?? "its reference"}. If you did send it, reach a person from the foot of any page with your bank's confirmation.`, href: `/jobs/${h.code}`, eventId: ev.id });
+    return did(`${h.code}: cleared; the payer is told nothing arrived.`, { href: "/ops/money" });
   },
 });
 

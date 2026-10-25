@@ -1,5 +1,6 @@
 // One sentence under the title of every job page: what is going on and whose move it is (clarity review, 2026-10-15).
 // "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road.
+import { saysItIsSent } from "@/modules/money/escrow-config";
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -40,6 +41,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   }
   // an unfunded hold was cancelled, not refunded: nothing was paid in, so nothing is owed back (walkthrough 2026-10-23 J16)
   const paidIn = !!hold && !["pending", "cancelled"].includes(hold.state);
+  // the payer said the transfer was sent before the job ended: it may still come, and is then owed back (said once, after the switch)
+  const lateSent = hold?.state === "cancelled" && !!hold.payer_sent_at;
   if (!d) switch (job.state) {
     case "open":
       text = job.viewerIsPoster && facts.offeredTo?.length ? <>Offered to {andList(facts.offeredTo)} directly; waiting on {facts.offeredTo.length === 1 ? "them" : "one of them"} to accept or decline. You are told either way.</>
@@ -53,7 +56,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         else if (job.viewerIsHolder) text = <>{job.poster_name} says {amt} is sent. Nothing is held until an operator sees it arrive; you are told when it does. You can mark it delivered before then, at your own risk until it is held.</>;
         else text = `Taken by ${holder}; ${job.poster_name} says the money is sent, and an operator confirms it arriving.`;
       } else if (hold?.state === "pending") {
-        if (job.viewerIsPoster) { move = true; text = hold.rail_ref && hold.rail !== "stripe"
+        if (job.viewerIsPoster) { move = true; text = saysItIsSent({ rail: hold.rail ?? "", rail_ref: hold.rail_ref ?? null })
           ? <>Send {fmt(hold.amount, hold.currency)} quoting {hold.rail_ref} so {holder} can start, then <Link className="underline" href="/money#fund">say it is sent on Money</Link>.</>
           : <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
         else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
@@ -80,7 +83,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       if (hold?.state === "pending" && !outsider) { // never paid in, so nothing is released until it is (27 M-1)
         const owed = fmt(hold.amount, hold.currency);
         if (hold.payer_sent_at) { text = <>Both confirmed. {job.viewerIsPoster ? "You said" : `${job.poster_name} says`} the {owed} transfer is sent; once an operator sees it arrive it is released to {job.viewerIsHolder ? "you" : holder}.</>; break; }
-        if (job.viewerIsPoster) { move = true; text = hold.rail_ref && hold.rail !== "stripe"
+        if (job.viewerIsPoster) { move = true; text = saysItIsSent({ rail: hold.rail ?? "", rail_ref: hold.rail_ref ?? null })
           ? <>Both confirmed, but the {owed} was never paid in. Send it quoting {hold.rail_ref}, then <Link className="underline" href="/money#fund">say it is sent on Money</Link>; it is released to {holder} as soon as it arrives.</>
           : <>Both confirmed, but the {owed} hold was never paid in · <Link className="underline" href="/money#fund">fund it on Money</Link> and it is released to {holder} as soon as it is in.</>; }
         else text = <>Both confirmed. Waiting on {job.poster_name} to fund {owed}; it is released to {job.viewerIsHolder ? "you" : holder} as soon as it is in.</>;
@@ -103,7 +106,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       }
       text = job.viewerIsHolder ? <>You handed it back{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? `The ${fmt(hold!.amount, hold!.currency)} goes back to ${job.poster_name}.` : ""} Nothing to do.</>
         : outsider ? <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. Nothing to do.</>
-        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : `${fmt(hold!.amount, hold!.currency)} is owed back to you; an operator sends it and you are told.`) : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
+        : <>Handed back by {holder}{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}. {paidIn ? (hold!.rail_release_ref ? `${fmt(hold!.amount, hold!.currency)} was returned to you.` : `${fmt(hold!.amount, hold!.currency)} is owed back to you; an operator sends it and you are told.`) : lateSent ? "No money had arrived when it ended." : "No money was held, so nothing is owed back."} Re-post it if you still need the work.</>;
       break;
     case "withdrawn":
       text = <>Withdrawn{facts.endedAt && ` on ${fmtDate(facts.endedAt, tz)}`}{job.withdrawn_reason && `: ${job.withdrawn_reason.replace(/[.!?]+$/, "")}`}. {facts.repostCode ? <>Re-posted as <Link className="underline" href={`/jobs/${facts.repostCode}`}>{facts.repostCode}</Link>.</> : "Nothing to do."}</>;
@@ -112,6 +115,8 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       text = <>Expired{job.deadline && ` on ${fmtDate(job.deadline, tz)}`} with nobody holding it. {job.viewerIsPoster ? "Re-post it with a new deadline, or leave it." : "Nothing to do."}</>;
       break;
   }
+  // the job ended before a transfer the payer said was sent arrived: it is owed back if it comes (opsMoney lateClaims)
+  if (text && lateSent && job.viewerIsPoster) text = <>{text} You said the {fmt(hold!.amount, hold!.currency)} transfer was sent: if it arrives, an operator sends it back to you, and you are told either way.</>;
   if (!text) return null;
   if (move && !canAct) { move = false; text = <>An owner or a manager on your side has the move: {text}</>; } // a viewer reads; the move is the company's, not theirs
   // on the job's hue room the quiet sentence sits on a lighter well in the room's own ink; the move is the brand's colour

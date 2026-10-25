@@ -1,4 +1,5 @@
 import { JumpLink } from "@/ui/JumpLink";
+import { saysItIsSent } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
 import type { Metadata } from "next";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
@@ -153,7 +154,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : job.state === "open" && job.viewerIsPoster && offers.length ? { href: "#offers", label: offers.length === 1 ? "Decide on the offer" : "Decide on an offer" }
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
     // said to be sent: the operator's move, so no bright button; details out and nothing said: saying it is the move (0055)
-    : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" && !hold.payer_sent_at ? { href: "/money#fund", label: hold.rail_ref && hold.rail !== "stripe" ? "Say the transfer is sent" : "Fund it" }
+    : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" && !hold.payer_sent_at ? { href: "/money#fund", label: saysItIsSent(hold) ? "Say the transfer is sent" : "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
     : null; // nothing for this reader to do: no bright button (it used to say "What is happening to it" even on a settled job)
@@ -322,7 +323,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <li>Funds {job.paymentTerms.hold === "none" ? "are not held through Pantara" : job.paymentTerms.hold === "on_post" ? "held from posting" : "held when accepted"}.</li>
                 <li>Paid in {job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(", ")}.</li>
                 {job.paymentTerms.upfrontPct > 0 && <li>{job.paymentTerms.upfrontPct}% up front.</li>}
-                {hold && seeMoney && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? (hold.rail_release_ref ? "refunded to the payer" : "refund owed to the payer; an operator sends it and both sides are told") : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && hold.payer_sent_at ? <> · {job.viewerIsPoster ? "you said it is sent" : "the payer says it is sent"}; an operator confirms it arrived</> : hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">{hold.rail_ref && hold.rail !== "stripe" ? "say it is sent" : "fund it"}</Link></>}</li>}
+                {hold && seeMoney && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? (hold.rail_release_ref ? "refunded to the payer" : "refund owed to the payer; an operator sends it and both sides are told") : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && hold.payer_sent_at ? <> · {job.viewerIsPoster ? "you said it is sent" : "the payer says it is sent"}; an operator confirms it arrived</> : hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">{saysItIsSent(hold) ? "say it is sent" : "fund it"}</Link></>}</li>}
                 <li>Visible to {visibleTo}.</li>
               </ul>
             </Card>
@@ -456,7 +457,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <Card tone="soft" id="act" tabIndex={-1} className={clsx("grid gap-3 scroll-mt-24", lift && "max-lg:order-first")}>
             <Label tone="var(--color-brand-ink)">Your options</Label>
             {step && (job.state === "open" ? !job.viewerIsPoster : job.state === "accepted" && job.viewerIsHolder) && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, job.state !== "open")}</p>}
-            <JobControls job={job} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
+            <JobControls job={{ ...job, sentSaid }} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
             {canPost.ok && (
               <div className="grid gap-3">
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}
@@ -464,7 +465,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   // folded, as the brick's "Your side" draws its moves: the reason box opens only for whoever means to withdraw
                   <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
                     <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">Withdraw it<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
-                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm="Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later." /* destructive acts ask first (26 C-25) */ className="grid gap-2 mt-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm={`Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later.${sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} /* destructive acts ask first (26 C-25) */ className="grid gap-2 mt-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
                   </details>
                 )}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && !mayPost.ok && <p className="text-[13px] text-ink-2">{mayPost.why}</p>}

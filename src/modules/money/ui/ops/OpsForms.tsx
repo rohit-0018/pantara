@@ -8,17 +8,18 @@ import { Field, Input, Textarea } from "@/ui/prim";
 import { Choice } from "@/ui/Switch";
 import { possessive } from "@/ui/labels";
 import { fmt, toMinor } from "@/core/money";
-import { confirmReceiptAction, decideDisputeAction, recordPayoutAction } from "@/app/_actions/money";
+import { confirmReceiptAction, receiveLateAction, decideDisputeAction, recordPayoutAction } from "@/app/_actions/money";
 
 // a bank keeps the letters of a reference and drops the rest as it pleases: compare those only
 const plain = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /** Confirm a transfer arrived: the reference is typed from the statement or the chain, never filled in from what was expected (design/08). */
-export function ReceiptForm({ holdId, expected, amount, currency }: { holdId: string; expected: string | null; amount: string; currency: string }) {
+/** `late`: the job ended before the money arrived, so recording it sends it straight back (money.receiveLate), never holds it. */
+export function ReceiptForm({ holdId, expected, amount, currency, late = false }: { holdId: string; expected: string | null; amount: string; currency: string; late?: boolean }) {
   const [ref, setRef] = useState("");
   const off = !!expected && ref.trim().length > 3 && !plain(ref).includes(plain(expected));
   return (
-    <ActForm action={confirmReceiptAction} submit={`Confirm ${fmt(amount, currency)} arrived`} tone="dark" className="grid gap-2 max-w-[560px]">
+    <ActForm action={late ? receiveLateAction : confirmReceiptAction} submit={late ? `It arrived: record ${fmt(amount, currency)} and send it back` : `Confirm ${fmt(amount, currency)} arrived`} tone="dark" className="grid gap-2 max-w-[560px]">
       <input type="hidden" name="holdId" value={holdId} />
       <Field label="Reference on the statement, or the transaction hash" hint={expected ? `Expected ${expected}. Type what it arrived with, not what was expected.` : "Type what it arrived with."}>
         <Input name="reference" value={ref} onChange={(e) => setRef(e.target.value)} required autoComplete="off" spellCheck={false} />

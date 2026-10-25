@@ -8,7 +8,8 @@ import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute, proposeHandOn } from "@/modules/jobs/acts/move";
-import { fundHold } from "../acts/fund";
+import { fundHold, markSent } from "../acts/fund";
+import { saysItIsSent } from "../escrow-config";
 import { escrowTerms, escrowFunded } from "../acts/escrow";
 import { decideDispute } from "../acts/settle";
 import { addPayoutDestination, availableBalance } from "../acts/payouts";
@@ -89,6 +90,12 @@ describe("the USDC escrow in the money flow (ADR-016)", () => {
     const f = fakeEscrow(); setChainForTests({ escrow: f.chain });
     const { poster, holder, jobId, hold } = await usdcJob();
     expect(await fundHold({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "use-wallet" });
+    // a memo given before the escrow was on is still not "sent" by word: the wallet pays it and the chain shows it (review #8)
+    await db().updateTable("holds").set({ rail_ref: "MEMO-OLD" }).where("id", "=", hold.id).execute();
+    expect(await markSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "use-wallet" });
+    expect(saysItIsSent({ rail: "usdc", rail_ref: "MEMO-OLD" })).toBe(false);
+    expect(saysItIsSent({ rail: "manual", rail_ref: "PT-1" })).toBe(true);
+    await db().updateTable("holds").set({ rail_ref: null }).where("id", "=", hold.id).execute();
 
     const { terms, tx: fundingTx } = await fundIt(f, hold.id, poster.actor);
     expect(terms.terms).toMatchObject({ id: dealId(hold.id), payer: PAYER_WALLET, payee: HOLDER_WALLET, amount: "1500000000", feeBps: 250 });

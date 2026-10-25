@@ -51,6 +51,15 @@ describe("a release waiting on the operator says when to expect it (26 C-32)", (
     expect(operator).not.toContain("being released");
   });
 
+  it("ended after the payer said it was sent: never 'nothing is owed back'; it is sent back if it arrives (review #1)", () => {
+    const late = { ...hold, state: "cancelled", payee_minor: null, fee_minor: null, rail_release_ref: null, rail: "manual", rail_ref: "PT-1", payer_sent_at: new Date() } as unknown as typeof hold;
+    const poster = say(job({ state: "handed_back", viewerIsPoster: true }), late);
+    expect(poster).not.toContain("nothing is owed back");
+    expect(poster).toContain("No money had arrived when it ended.");
+    expect(poster).toContain("You said the £1,200 transfer was sent: if it arrives, an operator sends it back to you");
+    expect(say(job({ state: "handed_back", viewerIsPoster: true }), { ...late, payer_sent_at: null } as unknown as typeof hold)).toContain("nothing is owed back");
+  });
+
   it("details out: the poster is told to send it and say so; said to be sent: it waits on an operator, for both sides (0055)", () => {
     const out = { ...hold, state: "pending", payee_minor: null, fee_minor: null, rail_release_ref: null, rail: "manual", rail_ref: "PT-J-X-1" } as unknown as typeof hold;
     expect(say(job({ state: "confirmed", viewerIsPoster: true }), out)).toContain("Send it quoting PT-J-X-1, then");

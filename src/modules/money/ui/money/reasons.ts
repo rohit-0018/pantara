@@ -1,5 +1,6 @@
 // One line per job behind a money figure: why its money is where it is, in a member's words (legacy linesFor's `why`). Read from the
 // hold and its job; nothing guessed. The four states, their names and what each one means.
+import { saysItIsSent } from "../../escrow-config";
 import type { MoneyState, StateRow } from "../../queries";
 import type { OutsideJob } from "../../state-queries";
 import { TONE } from "./tones";
@@ -28,7 +29,7 @@ export function reasonFor(state: MoneyState, h: StateRow): string {
     return ticked.includes(me ?? "") ? `Delivered, awaiting ${of(them)} tick` : "Delivered, awaiting your tick";
   }
   if (state === "owing") {
-    if (h.state === "pending") return saidSent(h) ? "You said it is sent; an operator confirms it arrived" : h.rail_ref && h.rail !== "stripe" ? `Details given; send it quoting ${h.rail_ref}` : h.job_state === "open" ? "Posted, not paid in yet" : "Taken, not paid in yet";
+    if (h.state === "pending") return saidSent(h) ? "You said it is sent; an operator confirms it arrived" : saysItIsSent(h) ? `Details given; send it quoting ${h.rail_ref}` : h.job_state === "open" ? "Posted, not paid in yet" : "Taken, not paid in yet";
     return ticked.includes(me ?? "") ? `You ticked; awaiting ${of(them)} tick` : "Delivered to you; yours to tick";
   }
   if (h.job_state === "open") return "Paid in from posting; nobody holds it yet";

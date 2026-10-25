@@ -84,7 +84,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
         <section className="wiz-main relative bg-surface text-ink px-6 py-7 md:px-10 md:py-10 grid content-start gap-6 min-w-0">
           <div className="flex items-start justify-between gap-4">
-            <span className="text-[12px] uppercase tracking-[0.1em] font-semibold text-ink-3">Question {at + 1} of {steps.length}{imp ? " · required" : ""}</span>
+            <span className="text-[12px] uppercase tracking-[0.1em] font-semibold text-ink-3">{/* the last step counts the Market for you: it is not a question, so it is never "Question 5 of 5" beside "4 of 4 answered" */}
+              {step.id === "done" ? "Your results" : <>Question {Math.max(1, asks.findIndex((x) => x.id === steps[at]?.id) + 1)} of {asks.length}</>}{imp ? " · required" : ""}</span>
             {!imp && (closeHref
               ? <Link href={closeHref} aria-label="Close" className="wiz-x grid place-items-center size-10 -mt-2 -mr-2 rounded-full hover:bg-sunk text-ink-2 text-[20px] leading-none">×</Link>
               : <ActForm action={skipOnboardingAction} submit="Close and skip the rest" label={<span aria-hidden className="text-[20px] leading-none">×</span>} tone="quiet" className="-mt-2 -mr-2 [&>div]:mt-0 [&_button]:size-10 [&_button]:rounded-full [&_button]:p-0"><span /></ActForm>)}

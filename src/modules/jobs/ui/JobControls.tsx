@@ -8,7 +8,8 @@ import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/jobs";
 import { takeBackRefusal, OVERDUE_GRACE_DAYS } from "../schema";
 
-export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean; /** the holder company's state: suspended or removed opens Take it back at once (27 S-2) */ holder_state?: string | null };
+export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean; /** the holder company's state: suspended or removed opens Take it back at once (27 S-2) */ holder_state?: string | null;
+  /** the poster said the transfer for this job is sent, and nothing arrived yet (0055): ending it now is said before the press */ sentSaid?: boolean };
 
 
 /** In a row, the less frequent moves fold under "More moves" rather than vanish: every move a job allows is reachable from the list (SPEC §The work list · 5). */
@@ -78,7 +79,7 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       )}
       {job.state === "accepted" && poster && !takeBackRefusal(job, job.holder_state ?? null) && own("Take it back",
         // overdue past the grace, or the holder can no longer act: the poster's remedy (27 S-2)
-        <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm="Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it." className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
+        <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm={`Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it.${job.sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
           <Field label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
       {(() => { // overdue but inside the grace: the remedy is drawn, shut, with the minute it opens, so the poster knows it is coming (walkthrough 2026-10-24 J19)
         const no = job.state === "accepted" && poster && job.deadline && new Date(job.deadline) < new Date() ? takeBackRefusal(job, job.holder_state ?? null) : null;

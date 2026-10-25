@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { fundHold, markSent, unmarkSent, confirmReceipt } from "@/modules/money/acts/fund";
+import { fundHold, markSent, unmarkSent, confirmReceipt, receiveLate, dismissLate } from "@/modules/money/acts/fund";
 import { escrowTerms, escrowFunded } from "@/modules/money/acts/escrow";
 import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
@@ -20,6 +20,8 @@ export async function unmarkSentAction(_: Outcome | null, d: FormData): Promise<
 export async function escrowTermsAction(holdId: string, payer: string): Promise<Outcome<EscrowShows>> { return escrowTerms({ holdId, payer }) as Promise<Outcome<EscrowShows>>; }
 export async function escrowFundedAction(holdId: string, txHash: string): Promise<Outcome> { return escrowFunded({ holdId, txHash }); }
 export async function confirmReceiptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirmReceipt({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
+export async function receiveLateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return receiveLate({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
+export async function dismissLateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismissLate({ holdId: str(d, "holdId") }); }
 export async function recordReleaseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRelease({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function recordRefundAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordRefund({ holdId: str(d, "holdId"), reference: str(d, "reference") }); }
 export async function decideDisputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideDispute({ holdId: opt(d, "holdId"), jobId: opt(d, "jobId"), decision: str(d, "decision"), payeeMinor: money(d, "payee"), reason: str(d, "reason") }); }

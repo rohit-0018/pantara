@@ -92,7 +92,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
                   <Link className="font-semibold text-[14.5px] hover:underline" href={`/jobs/${w.code}`}>{w.title}</Link>
                   <span className="flex items-center gap-2 flex-wrap text-[12.5px] text-ink-2"><span className="font-mono whitespace-nowrap">{w.code}</span><StateMark state={w.state} size="sm" />{w.what && <span>{w.what}</span>}</span>
                 </div>
-                <span className="text-[13px] font-semibold">{w.waitsOnMe && w.waitsOnThem ? "Waits on both" : w.waitsOnMe ? (mine ? "Waiting on you" : `Waits on ${p.me.name}`) : w.waitsOnThem ? `Waits on ${p.other.name}` : w.what === "under way" ? "Under way" : "Waits on nobody"}</span>
+                <span className="text-[13px] font-semibold">{w.waitsOnMe && w.waitsOnThem ? "Waits on both" : w.waitsOnMe ? (mine ? "Waiting on you" : `Waits on ${p.me.name}`) : w.waitsOnThem ? `Waits on ${p.other.name}` : w.what === "under way" ? "Under way" : w.what.startsWith("an operator") ? "Waits on an operator" : "Waits on nobody"}</span>
               </li>
             );
           })}</ul>

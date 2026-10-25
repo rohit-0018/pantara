@@ -25,8 +25,8 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
   const insider = party || !!viewer?.operator;
   const jobs = (await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
     .leftJoin(db().selectFrom("confirmations").select(["job_id", sql<string[]>`array_agg(by_company_id::text)`.as("confirmed_by")]).groupBy("job_id").as("cf"), (jn) => jn.onRef("cf.job_id", "=", "jobs.id"))
-    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount"]).where("state", "=", "pending").as("hp"), (jn) => jn.onRef("hp.job_id", "=", "jobs.id"))
-    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.company_id", "jobs.holder_company_id", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.withdrawn_reason", "hp.hold_amount", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
+    .leftJoin(db().selectFrom("holds").select(["job_id", "amount as hold_amount", "payer_sent_at as hold_sent_at"]).where("state", "=", "pending").as("hp"), (jn) => jn.onRef("hp.job_id", "=", "jobs.id"))
+    .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.company_id", "jobs.holder_company_id", "jobs.posted_at", "jobs.accepted_at", "jobs.delivered_at", "jobs.confirmed_at", "jobs.paid_at", "jobs.withdrawn_reason", "hp.hold_amount", "hp.hold_sent_at", "f.name as field_name", "f.hue_room", "f.hue_deep", "cf.confirmed_by"])
     .where((eb) => eb.or([eb.and([eb("jobs.company_id", "=", meId), eb("jobs.holder_company_id", "=", other.id)]), eb.and([eb("jobs.company_id", "=", other.id), eb("jobs.holder_company_id", "=", meId)])]))
     // a third party reads only the jobs it could open anywhere else: never a room-only job outside the room, never a direct offer (P3-3, §Societies · U5)
     .$if(!insider, (qb) => qb.where(visibleTo(viewer)))
@@ -42,12 +42,13 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
     const unfunded = j.state === "accepted" && j.hold_amount !== null && j.hold_amount !== undefined; // the poster pays before the holder owes delivery
     // funding is the two sides' business (DEVIATIONS 2026-10-17): a third party sees an accepted job as under way, waiting on nobody named (P3-3)
     if (!insider && j.state === "accepted") return { code: j.code, title: j.title, state: j.state, waitsOnMe: false, waitsOnThem: false, what: "under way" };
+    const sent = unfunded && !!j.hold_sent_at; // the poster said it is sent (0055): it waits on an operator, not on either side
     const onHolder = j.state === "accepted" && !unfunded;
-    const onPoster = j.state === "open" || unfunded;
+    const onPoster = j.state === "open" || (unfunded && !sent);
     const onBoth = j.state === "delivered";
     const confirmedBy = j.confirmed_by ?? [];
     const waitsOn = onBoth ? [j.company_id, j.holder_company_id].filter((c): c is string => !!c && !confirmedBy.includes(c)) : onHolder ? [j.holder_company_id!] : onPoster ? [j.company_id] : [];
-    const what = unfunded ? `to fund ${fmt(BigInt(j.hold_amount!), j.currency)}` : onHolder ? "to deliver" : onPoster ? "to accept somebody" : onBoth ? "to confirm" : j.state === "disputed" ? "an operator decides" : "";
+    const what = sent ? "an operator to see the transfer arrive" : unfunded ? `to fund ${fmt(BigInt(j.hold_amount!), j.currency)}` : onHolder ? "to deliver" : onPoster ? "to accept somebody" : onBoth ? "to confirm" : j.state === "disputed" ? "an operator decides" : "";
     return { code: j.code, title: j.title, state: j.state, waitsOnMe: waitsOn.includes(meId), waitsOnThem: waitsOn.includes(other.id), what };
   });
   // concentration: the share of each side's confirmed volume that is with the other (SPEC · 5, U2)

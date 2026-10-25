@@ -1,4 +1,5 @@
 // The assistant's tools are read-only queries scoped to the asking company; the company is injected here, never chosen by a model (design/09 §claude).
+import { saysItIsSent } from "@/modules/money/escrow-config";
 import { aboutIn } from "@/core/fx";
 import { saveDraft } from "@/modules/jobs/acts/post";
 import { db } from "@/core/db/client";
@@ -129,7 +130,7 @@ export const TOOLS: Tool[] = [
       if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.${isJobCode(code) ? "" : ` A job code is J-, two letters and five characters, like ${JOB_CODE_EXAMPLE}.`}` };
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
-      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail_release_ref", "payee_minor", "fee_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
+      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail", "rail_ref", "payer_sent_at", "rail_release_ref", "payee_minor", "fee_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
       // money is said only to a party and only when some was held: a hold never funded was cancelled, not refunded (27 S-14)
       const held = !!hold && !["pending", "cancelled"].includes(hold.state);
       const back = j.state === "handed_back" && !j.decided_by_operator ? (await situationFacts(j.id)).takenBack : false;
@@ -139,7 +140,8 @@ export const TOOLS: Tool[] = [
       const holder = j.holder_name ? `taken by ${j.viewerIsHolder ? "you" : j.holder_name}` : "nobody has taken it yet"; // "hold" is for money (26 C-7)
       const next: Record<string, string> = {
         open: j.viewerIsPoster ? "wait for applications, answer questions, decide offers, or invite a company" : "apply, counter-offer or ask a question",
-        accepted: hold?.state === "pending" ? (j.viewerIsPoster ? "fund the hold on Money; the holder works meanwhile" : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",
+        accepted: hold?.state === "pending" ? (hold.payer_sent_at ? (j.viewerIsPoster ? "you said the transfer is sent; an operator confirms when it arrives, then it is held" : "the poster says the transfer is sent; an operator confirms when it arrives; deliver when done")
+          : j.viewerIsPoster ? (saysItIsSent(hold) ? `send the transfer quoting ${hold.rail_ref}, then say it is sent on Money; the holder works meanwhile` : "fund the hold on Money; the holder works meanwhile") : "the poster funds the hold; deliver when done") : j.viewerIsHolder ? "deliver, then mark it delivered" : "wait for delivery",
         delivered: j.viewerIsPoster ? "confirm it is done, or dispute" : "wait for the poster's tick",
         // an operator-decided dispute reaches confirmed/paid/handed_back without both ticking or the holder giving it up (0024)
         confirmed: j.decided_by_operator ? `an operator decided the dispute${moneyMoves}` : `both ticked${moneyMoves}`,

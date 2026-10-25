@@ -13,7 +13,7 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { withdraw, edit } from "@/modules/jobs/acts/post";
-import { fundHold, markSent, unmarkSent, confirmReceipt } from "../acts/fund";
+import { fundHold, markSent, unmarkSent, confirmReceipt, receiveLate, dismissLate } from "../acts/fund";
 import { workList } from "@/modules/jobs/queries";
 import { stagesOf } from "../ui/money/stage";
 import { recordRelease, recordRefund, decideDispute, DECIDED_LINE } from "../acts/settle";
@@ -104,6 +104,40 @@ describe("the payer says the transfer is sent (0055)", () => {
     expect((await confirmReceipt({ holdId: hold.id, reference }, { actor: await operator() })).ok).toBe(true);
     expect(await markSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-pending" });
     expect(await unmarkSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-pending" }); // it arrived: nothing to take back
+  });
+});
+
+describe("a transfer said to be sent on a job that ended before it arrived (review 2026-10-25 #1)", () => {
+  it("stays in the operator's queue: arrived → recorded and owed straight back; never arrived → cleared; the payer is told each time", async () => {
+    await fields();
+    const op = await operator();
+    for (const arrives of [true, false]) {
+      const poster = await company(); const holder = await company();
+      const { jobId } = await postAndAccept(poster.actor, holder.actor);
+      const hold = (await holdForJob(jobId))!;
+      await fundHold({ holdId: hold.id }, { actor: poster.actor });
+      expect((await markSent({ holdId: hold.id }, { actor: poster.actor })).ok).toBe(true);
+      expect((await handBack({ jobId, reason: "Overcommitted" }, { actor: holder.actor })).ok).toBe(true); // the job ends before the money arrives
+      expect((await holdForJob(jobId))!.state).toBe("cancelled");
+      expect(await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).where("kind", "=", "hold.cancelled_after_sent").execute()).toHaveLength(1);
+      expect((await opsMoney()).lateClaims.map((h) => h.id)).toContain(hold.id); // not lost from the queue
+      expect(await receiveLate({ holdId: hold.id, reference: "X-1" }, { actor: poster.actor })).toMatchObject({ ok: false });
+      if (arrives) {
+        expect((await receiveLate({ holdId: hold.id, reference: "BANK-LATE-1" }, { actor: op })).ok).toBe(true);
+        const after = (await holdForJob(jobId))!;
+        expect(after.state).toBe("refunded"); // owed back, never held for anyone
+        expect((await opsMoney()).refunds.map((h) => h.id)).toContain(hold.id);
+        expect((await recordRefund({ holdId: hold.id, reference: "RF-LATE-1" }, { actor: op })).ok).toBe(true); // and sent back: the refund closes
+        expect((await opsMoney()).refunds.map((h) => h.id)).not.toContain(hold.id);
+        await balanced();
+      } else {
+        expect((await dismissLate({ holdId: hold.id }, { actor: op })).ok).toBe(true);
+        expect((await holdForJob(jobId))!.payer_sent_at).toBeNull();
+        expect(await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).where("kind", "=", "hold.late_dismissed").execute()).toHaveLength(1);
+      }
+      expect((await opsMoney()).lateClaims.map((h) => h.id)).not.toContain(hold.id);
+      expect(await dismissLate({ holdId: hold.id }, { actor: op })).toMatchObject({ ok: false, code: "not-late" }); // once only
+    }
   });
 });
 
