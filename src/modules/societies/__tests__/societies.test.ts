@@ -220,6 +220,17 @@ describe("societies", () => {
     expect((await decideApplication({ applicationId: app2.applicationId, decision: "admit" }, { actor: owner.actor })).ok).toBe(true);
   });
 
+  it("the owner of a one-member vote room votes, and one vote in favour admits at threshold 1 (QA W3-6)", async () => {
+    // @spec §Societies L309
+    const owner = await company("Solo voter");
+    const slug = `solo-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Solo vote room", purpose: "A new vote room whose only member is its owner.", door: { kind: "vote" } }, { actor: owner.actor }));
+    const x = await company("Solo applicant");
+    const app = shows(await apply({ societyId: room.societyId }, { actor: x.actor })) as { applicationId: string };
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).says).toContain("1 of 1 votes: admitted");
+    expect((await societyBySlug(slug, x.actor))!.me).toBe("member");
+  });
+
   it("the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)", async () => {
     // @spec §Societies · 306
     const tag = `pg${Date.now().toString(36)}`;

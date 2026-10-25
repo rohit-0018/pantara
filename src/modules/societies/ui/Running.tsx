@@ -1,5 +1,5 @@
 // Running the room: set the door, invite by handle, and decide the queue (admit, or refuse with a reason). Members of a voting
-// room who do not run it vote on the same queue.
+// room, runners too, vote on the same queue.
 import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
