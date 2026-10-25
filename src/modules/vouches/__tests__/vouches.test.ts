@@ -6,12 +6,13 @@ import "@/modules/records/events";
 import { offer, confirm, ignore, withdraw } from "../acts/vouch";
 import { vouchesOn, vouchesBy, pairVouch, vouchBetween } from "../queries";
 import { MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
+import { requestsSentBy } from "@/modules/messages/queries";
 import { computeScore } from "@/modules/records/score";
 import { recordFor } from "@/modules/records/queries";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm as confirmJob } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, rerunMigration, shows } from "../../../../tests/setup/helpers";
 
 async function company() {
   const p = await makePerson(); const co = await makeCompany(p.id);
@@ -59,9 +60,24 @@ describe("vouches", () => {
     expect(again.says).toBe(waiting.says); // the same sentence as before the ignore: nothing gives it away
     expect((await db().selectFrom("requests").select("id").where("to_company_id", "=", c.co.id).execute()).length).toBe(1);
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", c.p.id).where("kind", "=", "vouch.offered").execute()).length).toBe(1);
+    // the offerer's sent requests still say it waits on them (QA W3-2)
+    expect((await requestsSentBy(a.co.id)).map((r) => [r.kind, r.state])).toEqual([["vouch", "open"]]);
     // withdrawing the ignored offer works like withdrawing an open one
     expect((await withdraw({ vouchId: w.vouchId }, { actor: a.actor })).ok).toBe(true);
     expect(await vouchesBy(a.co.id)).toEqual([]);
+    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["expired"]);
+  });
+
+  it("0056 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)", async () => {
+    // @spec §Vouches · 4
+    await fields();
+    const a = await company(); const c = await company();
+    const w = shows(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect((await ignore({ vouchId: w.vouchId }, { actor: c.actor })).ok).toBe(true);
+    await db().updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", w.vouchId).execute(); // the old withdraw left the request declined
+    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["open"]);
+    await rerunMigration("0056_week3_recounts");
+    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["expired"]);
   });
 
   it("offer → withdraw → offer again rests 30 days, so the recipient is not asked again and again", async () => {

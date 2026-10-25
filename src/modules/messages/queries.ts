@@ -14,11 +14,13 @@ export async function requestsFor(companyId: string) {
 /** Requests this company sent, newest first, with whom they went to and what they are about: the sender sees what it asked and where it
  *  stands, as the receiver does (25 T-13: an introduction asked for was shown nowhere to the one who asked). */
 export async function requestsSentBy(companyId: string) {
-  return db().selectFrom("requests as r").innerJoin("companies as t", "t.id", "r.to_company_id")
+  const rows = await db().selectFrom("requests as r").innerJoin("companies as t", "t.id", "r.to_company_id")
     .leftJoin("jobs as j", (jn) => jn.onRef("j.id", "=", "r.subject_id").on("r.subject_type", "=", "job"))
     .leftJoin("companies as v", (jn) => jn.onRef("v.id", "=", "r.via_company_id").on("r.kind", "=", "introduction"))
     .select(["r.id", "r.kind", "r.subject_type", "r.body", "r.state", "r.created_at", "t.name as to_name", "t.handle as to_handle", "j.code as job_code", "j.title as job_title", "v.name as via_name", "v.handle as via_handle"])
     .where("r.from_company_id", "=", companyId).orderBy("r.created_at", "desc").limit(30).execute();
+  // an ignored vouch still reads as waiting to its offerer, who is never told it was refused (SPEC §Vouches · 4; QA W3-2)
+  return rows.map((r) => (r.kind === "vouch" && r.state === "declined" ? { ...r, state: "open" as const } : r));
 }
 
 /** Invitations to take a job that is still open, for the company invited (SPEC §Messages · 4: an invitation is a request). */

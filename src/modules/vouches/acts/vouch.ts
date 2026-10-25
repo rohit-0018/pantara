@@ -110,7 +110,8 @@ export const withdraw = defineAct({
     // an ignored offer still shows as offered to its maker, so withdrawing it must work the same way (SPEC §Vouches · 4)
     if (v.state !== "offered" && v.state !== "ignored" && v.state !== "confirmed") throw new Refused(`That vouch is already ${v.state}.`, "ended");
     await tx.updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", v.id).execute();
-    await tx.updateTable("requests").set({ state: "expired" }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).where("state", "=", "open").execute();
+    // an ignored offer's request reads as open to the offerer, so it ends with the vouch too (QA W3-2)
+    await tx.updateTable("requests").set({ state: "expired" }).where("subject_type", "=", "vouch").where("subject_id", "=", v.id).where("state", "in", ["open", "declined"]).execute();
     await emit({ name: "vouch.withdrawn", subjectType: "vouch", subjectId: v.id, data: { toCompanyId: v.to_company_id } });
     return did("Withdrawn from both records.");
   },
