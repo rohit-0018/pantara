@@ -150,7 +150,7 @@ export function custodyGeneral(currency: string, card = false): string {
     : card ? "Held money sits with the payment provider when paid by card, or with Pantara when paid by bank transfer, until it is released or returned." : "Held money sits with Pantara, paid in by bank transfer, until it is released or returned.";
 }
 
-export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null } | null;
+export type RoadHold = { state: string; amount: bigint; currency: string; rail_ref: string | null; payer_sent_at?: Date | string | null; rail_release_ref: string | null; payee_minor: string | number | bigint | null; fee_minor?: string | number | bigint | null } | null;
 
 /** Where the money is: the five steps a held payment takes from the poster to the holder, the step it is on lit, and whose move it is.
  *  Read from the hold row alone; the operator steps (confirm a transfer, send a release) are named because nothing moves without them. */
@@ -172,7 +172,11 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
     : { now: `Held. ${holder} marked it delivered; it is released when both sides tick it done.`, who: `${holder} and ${poster}` };
   const steps: { name: string; done: string; now: string; who: string }[] = [
     { name: "Promised", done: "The price was agreed before anybody took it; any change shows in the history.", now: jobState === "open" ? "Nobody has taken it yet, so nothing is asked of anyone." : "Waiting for the hold to be opened.", who: "Nobody yet" },
-    { name: "Paid in", done: "The money arrived and was confirmed.", now: hold?.rail_ref ? `${poster} has the payment reference and sends the money with it; an operator confirms it arrived, then it is held. Until then the holder works at their own risk.` : `${poster} sends the money. Until it arrives the holder works at their own risk.`, who: hold?.rail_ref ? `${poster}, then an operator` : poster },
+    { name: "Paid in", done: "The money arrived and was confirmed.",
+      // three different moments: no details yet, details out and nothing said, said to be sent (0055); only the last is the operator's move
+      now: hold?.payer_sent_at ? `${poster} says it is sent, quoting ${hold.rail_ref ?? "the reference"}. An operator confirms it arrived, then it is held. Until then the holder works at their own risk.`
+        : hold?.rail_ref ? `${poster} has the payment reference and has not said it is sent yet. An operator confirms it arrived, then it is held. Until then the holder works at their own risk.` : `${poster} sends the money. Until it arrives the holder works at their own risk.`,
+      who: hold?.payer_sent_at ? "An operator" : poster },
     { name: s === "frozen" ? "Frozen" : "Held", done: "Pantara held it until it was decided.", now: s === "frozen" ? "A dispute froze it. An operator decides: release, refund or split." : heldNow.now, who: s === "frozen" ? "An operator" : heldNow.who },
     { name: back ? "Refunded" : "Released", done: back ? "Released back to the payer." : s === "split" ? "An operator split it after a dispute." : ticks.poster && ticks.holder ? "Both ticks released it." : "An operator released it after a dispute.", now: back ? "Owed back to the payer. An operator sends it and records the reference." : `${ticks.poster && ticks.holder ? "Released by both ticks" : s === "split" ? "Split by an operator after a dispute" : "Released by an operator after a dispute"}. An operator confirms it into ${of(holder)} Pantara balance ${RELEASE_CONFIRM_WITHIN}; ${holder} then takes it out with a payout.`, who: "An operator" },
     { name: back ? "Back with the payer" : "Reached the holder", done: back ? "Returned to the payer, with its reference." : `It reached ${holder}${invoice ? `; invoice ${invoice}` : ""}.`, now: "", who: "" },

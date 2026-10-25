@@ -147,7 +147,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
     : job.state === "open" && job.viewerIsPoster && offers.length ? { href: "#offers", label: offers.length === 1 ? "Decide on the offer" : "Decide on an offer" }
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
-    : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" ? { href: "/money#fund", label: "Fund it" }
+    // said to be sent: the operator's move, so no bright button; details out and nothing said: saying it is the move (0055)
+    : ["accepted", "confirmed"].includes(job.state) && job.viewerIsPoster && hold?.state === "pending" && !hold.payer_sent_at ? { href: "/money#fund", label: hold.rail_ref && hold.rail !== "stripe" ? "Say the transfer is sent" : "Fund it" }
     : job.state === "accepted" && job.viewerIsHolder && hold?.state !== "pending" ? { href: "#act", label: "Deliver it" } // unfunded: delivering is at the holder's risk, so not pushed
     : job.state === "delivered" && party && !iConfirmed ? { href: "#act", label: "Tick your side" }
     : null; // nothing for this reader to do: no bright button (it used to say "What is happening to it" even on a settled job)
@@ -300,7 +301,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {seeMoney && <div className="grid gap-2"><Label>Where the money is</Label><MoneyRoad hold={hold} holds={holdsFunds} jobState={job.state} poster={job.poster_name} holder={holder} invoice={invoice?.number ?? null} ticks={{ poster: !!posterTick, holder: !!holderTick }} /></div>}
               {holdsFunds && seeMoney && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden">
-                  {[{ k: "Held", v: heldNow, note: "held now" }, { k: hold?.releasePending ? "Being released" : "Released", v: releasedNow, note: hold?.releasePending ? "to the holder after the fee; an operator confirms it" : "to the holder" }, { k: "Outstanding", v: outstanding, note: hold?.state === "pending" ? "not funded yet" : "promised, not held" }].map((x) => (
+                  {[{ k: "Held", v: heldNow, note: "held now" }, { k: hold?.releasePending ? "Being released" : "Released", v: releasedNow, note: hold?.releasePending ? "to the holder after the fee; an operator confirms it" : "to the holder" }, { k: "Outstanding", v: outstanding, note: hold?.state === "pending" ? (hold.payer_sent_at ? "said to be sent, not arrived" : "not funded yet") : "promised, not held" }].map((x) => (
                     <div key={x.k} className="grid gap-0.5 px-4 py-3.5" style={{ background: x.v > 0n ? "var(--color-sunk)" : "transparent" }}>
                       <Label>{x.k}</Label>
                       <Money minor={x.v} currency={job.currency} size={20} tone={x.v > 0n ? "var(--color-ink)" : "var(--color-ink-3)"} />
@@ -314,7 +315,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 <li>Funds {job.paymentTerms.hold === "none" ? "are not held through Pantara" : job.paymentTerms.hold === "on_post" ? "held from posting" : "held when accepted"}.</li>
                 <li>Paid in {job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(", ")}.</li>
                 {job.paymentTerms.upfrontPct > 0 && <li>{job.paymentTerms.upfrontPct}% up front.</li>}
-                {hold && seeMoney && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? (hold.rail_release_ref ? "refunded to the payer" : "refund owed to the payer; an operator sends it and both sides are told") : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">fund it</Link></>}</li>}
+                {hold && seeMoney && <li>Hold: {fmt(hold.amount, hold.currency)} · {hold.state === "split" ? `split: ${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back${hold.releasePending ? ", release pending" : ""}` : hold.state === "refunded" ? (hold.rail_release_ref ? "refunded to the payer" : "refund owed to the payer; an operator sends it and both sides are told") : hold.releasePending ? "release pending" : stateWord("hold_prose", hold.state)}{hold.decision_reason && <> · {hold.decision_reason}</>}{hold.rail_ref && hold.rail !== "stripe" && (hold.state === "held" || hold.state === "pending") && <> · reference <Mono>{hold.rail_ref}</Mono></>}{hold.state === "pending" && hold.payer_sent_at ? <> · {job.viewerIsPoster ? "you said it is sent" : "the payer says it is sent"}; an operator confirms it arrived</> : hold.state === "pending" && job.viewerIsPoster && <> · <Link className="underline" href="/money#fund">{hold.rail_ref && hold.rail !== "stripe" ? "say it is sent" : "fund it"}</Link></>}</li>}
                 <li>Visible to {visibleTo}.</li>
               </ul>
             </Card>

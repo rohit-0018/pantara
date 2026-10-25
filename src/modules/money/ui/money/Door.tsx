@@ -5,7 +5,8 @@ import { fmt } from "@/core/money";
 import { PRoom, Label, FieldMark, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { fundHoldAction } from "@/app/_actions/money";
+import { fundHoldAction, markSentAction } from "@/app/_actions/money";
+import { fmtDate, type Fmt } from "@/core/when";
 import { WhyNot } from "@/ui/WhyNot";
 import { EscrowFund } from "./EscrowFund";
 import { escrowConfig } from "../../escrow-config";
@@ -15,19 +16,23 @@ import { MONEY_HUE, plural } from "./tones";
 import { Road } from "./Road";
 import { Stands } from "./Stands";
 import { Steps } from "./Steps";
+import { saidSent } from "./stage";
 import type { MoneyStates } from "../../state-queries";
 
 type Gate = { ok: true } | { ok: false; why: string };
-/** A transfer or USDC already sent waits on an operator to see it; a card payment carries its reference before it is made. */
-const sentAlready = (h: HoldRow) => !!h.rail_ref && h.rail !== "stripe";
-const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "Sent, waiting for an operator to see it arrive", sent: true }] as const;
+/** You owe, by step: what you still have to send (details or not), then what you said is sent and an operator has to see arrive. A
+ *  reference alone is never "sent": it is only the details. */
+const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "You said it is sent · an operator confirms it arrived", sent: true }] as const;
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
-export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean }) {
+/** `list`: one list is open below, so the door is its heading: the road stays (its figures open the other lists), where it all stands folds,
+ *  and the jobs to pay for show only on their own list. */
+export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean; tz: Fmt | string; list?: string | null }) {
   const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
   const ready = sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n))); // an owed balance is never offered as a payout (27 M-7)
-  const said = d.toFund.length ? <>Pay in and the work starts. It is released to the holder only when you both tick it done.</>
+  const toSend = d.toFund.filter((h) => !saidSent(h)).length, sent = d.toFund.length - toSend;
+  const said = d.toFund.length ? <>{toSend > 0 && <>{plural(toSend, "job")} {toSend === 1 ? "needs" : "need"} your payment{sent ? "; " : ". "}</>}{sent > 0 && <>{plural(sent, "transfer")} you sent {sent === 1 ? "waits" : "wait"} on an operator to see {sent === 1 ? "it" : "them"} arrive. </>}Nothing is held until it arrives; then it is released to the holder only when you both tick it done.</>
     : ticks ? <>{plural(ticks, "delivered job")} {ticks === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
     : d.heldForYouNow.length ? <><b>{sums(d.direction.heldForYouNow)}</b> is held for you, before the fee. It is yours when both sides tick the work.</>
     : d.n.all ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>
@@ -47,11 +52,11 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
         <p className="text-[16px] md:text-[18px] leading-[1.4] max-w-[60ch]">{said}</p>
         {next && <ButtonLink href={next.href} className="justify-self-start mt-1">{next.label}</ButtonLink>}
       </div>
-      {d.toFund.length > 0 && (
+      {d.toFund.length > 0 && (!list || list === "toFund") && (
         <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20">
           <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.n.toFund}</h2>
           {/* by step: what you still have to send, then what you sent and an operator has to see arrive; never one flat list */}
-          {FUND_GROUPS.map((g) => ({ ...g, rows: d.toFund.map((h, i) => ({ h, i })).filter(({ h }) => g.sent === sentAlready(h)) })).filter((g) => g.rows.length > 0).map((g) => (
+          {FUND_GROUPS.map((g) => ({ ...g, rows: d.toFund.map((h, i) => ({ h, i })).filter(({ h }) => g.sent === saidSent(h)) })).filter((g) => g.rows.length > 0).map((g) => (
           <div key={g.key} className="grid">
           <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-ink-3 pl-3 pt-3">{g.title} · {g.rows.length}</h3>
           <ul className="grid">{g.rows.map(({ h, i }: { h: HoldRow; i: number }) => {
@@ -63,17 +68,25 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
                   <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
                   <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
                   {/* each rail's own instruction; a card payment carries no reference to quote */}
-                  {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> on the bank transfer; an operator confirms receipt.</span>}
-                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show instructions again; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> on the bank transfer{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
+                  {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show the payment details again{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
                   <Steps h={h} />
                 </div>
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
                   {h.rail === "usdc" && wallet ? (fundGates[i]?.ok === false ? <WhyNot why={fundGates[i].why} /> : <EscrowFund holdId={h.id} config={wallet} tone="dark" />) :
-                  <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone="dark" /* the same action, the same button on every row (26 V-45) */
-                    submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
-                    <input type="hidden" name="holdId" value={h.id} />
-                  </ActForm>}
+                  <div className="grid gap-2 justify-items-start">
+                    {/* details given, nothing said yet: "I've sent it" is the step, the details stay one press away */}
+                    {h.rail_ref && h.rail !== "stripe" && !h.payer_sent_at && fundGates[i]?.ok !== false && (
+                      <ActForm action={markSentAction} className="[&>div]:mt-0" follow={false} tone="dark" submit={h.rail === "usdc" ? "I've sent the USDC" : "I've sent the transfer"}>
+                        <input type="hidden" name="holdId" value={h.id} />
+                      </ActForm>
+                    )}
+                    <ActForm gate={fundGates[i]} action={fundHoldAction} className="[&>div]:mt-0" follow={false} tone={h.rail_ref && h.rail !== "stripe" ? "line" : "dark"} /* the same action, the same button on every row (26 V-45) */
+                      submit={h.rail_ref ? (h.rail === "stripe" ? "Back to the payment page" : "Show the payment details again") : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
+                      <input type="hidden" name="holdId" value={h.id} />
+                    </ActForm>
+                  </div>}
                 </div>
               </li>
             );
@@ -83,8 +96,8 @@ export function Door({ d, s, fundGates, canPayOut }: { d: MoneyBoard; s: MoneySt
           {d.n.toFund > d.toFund.length && <Link className="justify-self-start pl-3 text-[13.5px] font-semibold underline underline-offset-2" href="/money?list=toFund#fund">See all {d.n.toFund}</Link>}
         </section>
       )}
-      {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
-      <Road d={d} />
+      {!list && (d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
+      <Road d={d} /> {/* kept with a list open: its figures are how you move from one list to the next */}
     </PRoom>
   );
 }

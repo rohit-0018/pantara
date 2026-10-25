@@ -5,7 +5,7 @@ import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
-type Hold = { state: string; amount: bigint; currency: string; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
+type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -47,7 +47,12 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         : job.viewerIsPoster ? (canAct ? "Waiting for a company to accept. Nothing to do unless you want to offer it to one company below." : "Waiting for a company to accept.") : me ? null : canAct && needsCheck ? <>Open. Taking work needs a passed identity check, which a person reviews: <Link className="underline" href="/settings#verification">get verified</Link>, then accept it.</> : canAct && blocked ? <>Open, but you cannot take it yet: <Link className="underline" href="#act">see why</Link>.</> : !signedIn ? <>Open. <Link className="underline" href={`/enter?to=${encodeURIComponent(`/jobs/${job.code}`)}`}>Sign in</Link> or <Link className="underline" href={`/join?to=${encodeURIComponent(`/jobs/${job.code}`)}`}>join</Link> to accept it or propose different terms.</> : canAct ? "Open: accept it and it is yours to deliver by its deadline; or propose different terms." : "Open: an owner or a manager on your side may accept it or propose different terms.";
       break;
     case "accepted":
-      if (hold?.state === "pending") {
+      if (hold?.state === "pending" && hold.payer_sent_at) { // said to be sent: the operator's step now, not the poster's
+        const amt = fmt(hold.amount, hold.currency);
+        if (job.viewerIsPoster) text = <>You said the {amt} transfer is sent on {fmtDate(hold.payer_sent_at, tz)}. Waiting on an operator to see it arrive; then it is held and {holder} is told.</>;
+        else if (job.viewerIsHolder) text = <>{job.poster_name} says {amt} is sent. Nothing is held until an operator sees it arrive; you are told when it does. You can mark it delivered before then, at your own risk until it is held.</>;
+        else text = `Taken by ${holder}; ${job.poster_name} says the money is sent, and an operator confirms it arriving.`;
+      } else if (hold?.state === "pending") {
         if (job.viewerIsPoster) { move = true; text = <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
         else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
         else text = `Taken by ${holder}, waiting on ${job.poster_name} to fund it.`;
@@ -72,6 +77,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
     case "confirmed":
       if (hold?.state === "pending" && !outsider) { // never paid in, so nothing is released until it is (27 M-1)
         const owed = fmt(hold.amount, hold.currency);
+        if (hold.payer_sent_at) { text = <>Both confirmed. {job.viewerIsPoster ? "You said" : `${job.poster_name} says`} the {owed} transfer is sent; once an operator sees it arrive it is released to {job.viewerIsHolder ? "you" : holder}.</>; break; }
         if (job.viewerIsPoster) { move = true; text = <>Both confirmed, but the {owed} hold was never paid in · <Link className="underline" href="/money#fund">fund it on Money</Link> and it is released to {holder} as soon as it is in.</>; }
         else text = <>Both confirmed. Waiting on {job.poster_name} to fund {owed}; it is released to {job.viewerIsHolder ? "you" : holder} as soon as it is in.</>;
         break;

@@ -10,10 +10,18 @@ const DOT: Record<StepMark, { bg: string; fg: string; ring?: string }> = {
   next: { bg: "var(--color-sunk)", fg: "var(--color-ink-3)" },
 };
 
-export function Steps({ h }: { h: HoldRow }) {
+/** `quiet`: the row says what it waits on itself (a release being confirmed), so the steps do not say it twice. */
+export function Steps({ h, quiet = false }: { h: HoldRow; quiet?: boolean }) {
   const steps = stagesOf(h);
-  const w = waitingOn(h);
+  const w = quiet ? null : waitingOn(h);
   const on = steps.find((s) => s.mark === "now" || s.mark === "stop");
+  // a road walked to its end is one line, not six ticks on every settled row
+  if (!on) return (
+    <span className="justify-self-start inline-flex items-center gap-1.5 text-[12px] text-ink-2 mt-0.5">
+      <span aria-hidden className="w-4 h-4 rounded-full grid place-items-center text-[9.5px] font-bold" style={{ background: DOT.done.bg, color: DOT.done.fg }}>✓</span>
+      Every step done · {steps.at(-1)!.label.toLowerCase()}
+    </span>
+  );
   return (
     <div className="grid gap-1.5 mt-1">
       <ol aria-label="Where this payment stands" className="flex flex-wrap items-center gap-x-1 gap-y-1.5">

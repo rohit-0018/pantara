@@ -109,6 +109,29 @@ export const fundHold = defineAct({
   },
 });
 
+/** The payer says the transfer is on its way. A claim, never money: the hold stays pending, and only an operator's receipt holds it. It is
+ *  what tells "not sent yet" from "sent, not arrived" on Money, the job and the operator's queue. Saying it twice changes nothing. */
+export const markSent = defineAct({
+  name: "money.markSent",
+  input: HoldIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    await lockJobOfHold(tx, input.holdId);
+    const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code"]).where("holds.id", "=", input.holdId).forUpdate("holds").executeTakeFirst();
+    if (!h) throw new Refused("No such hold.", "not-found");
+    may(actor, "job.poster", { companyId: h.payer_company_id });
+    if (h.state !== "pending") throw new Refused(h.state === "held" ? "It already arrived and is held." : `That hold is ${h.state}.`, "not-pending");
+    if (h.rail !== "manual" && h.rail !== "usdc") throw new Refused("A card payment is seen as it is made; there is nothing to say.", "not-transfer");
+    if (!h.rail_ref) throw new Refused("Get the payment details first: the transfer has to carry its reference.", "no-reference");
+    if (h.payer_sent_at) return did("Already noted. An operator confirms when it arrives.", { href: "/money" });
+    await tx.updateTable("holds").set({ payer_sent_at: new Date() }).where("id", "=", h.id).execute();
+    const ev = await emit({ name: "hold.payer_sent", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code, amount: h.amount.toString(), currency: h.currency, rail: h.rail, railRef: h.rail_ref } });
+    const payee = h.payee_company_id;
+    if (payee) await notifyCompany(tx, payee, { category: "money", kind: "hold.payer_sent", title: `${h.code}: the payer says ${fmt(h.amount, h.currency)} is on its way`, body: "Nothing is held until an operator sees it arrive; you are told when it is.", href: `/jobs/${h.code}`, eventId: ev.id });
+    return did(`Noted. An operator looks for ${h.rail_ref} and confirms when it arrives; then the money shows as held.`, { href: "/money" });
+  },
+});
+
 export const confirmReceipt = defineAct({
   name: "money.confirmReceipt",
   input: RecordRefInput,

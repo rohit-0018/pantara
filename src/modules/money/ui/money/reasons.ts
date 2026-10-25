@@ -5,6 +5,7 @@ import type { OutsideJob } from "../../state-queries";
 import { TONE } from "./tones";
 import type { TileRow } from "./Tiles";
 import { possessive } from "@/ui/labels";
+import { saidSent } from "./stage";
 
 export const STATE_META: Record<MoneyState, { name: string; why: string; title: string; fact: string; tone: { solid: string; deep: string } }> = {
   owed: { name: "Owed to you", why: "Delivered, not yet released", title: "Delivered, not yet released", fact: "You finished it. The money is still on the other side of a tick, or being confirmed.", tone: TONE.heldForYou },
@@ -27,7 +28,7 @@ export function reasonFor(state: MoneyState, h: StateRow): string {
     return ticked.includes(me ?? "") ? `Delivered, awaiting ${of(them)} tick` : "Delivered, awaiting your tick";
   }
   if (state === "owing") {
-    if (h.state === "pending") return h.rail_ref ? "Transfer sent; an operator confirms it arrived" : h.job_state === "open" ? "Posted, not paid in yet" : "Taken, not paid in yet";
+    if (h.state === "pending") return saidSent(h) ? "You said it is sent; an operator confirms it arrived" : h.rail_ref && h.rail !== "stripe" ? `Details given; send it quoting ${h.rail_ref}` : h.job_state === "open" ? "Posted, not paid in yet" : "Taken, not paid in yet";
     return ticked.includes(me ?? "") ? `You ticked; awaiting ${of(them)} tick` : "Delivered to you; yours to tick";
   }
   if (h.job_state === "open") return "Paid in from posting; nobody holds it yet";

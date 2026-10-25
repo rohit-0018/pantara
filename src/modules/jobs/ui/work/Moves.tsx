@@ -10,7 +10,7 @@ import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import type { WorkRow } from "../../queries";
 import type { CardMove } from "../../work-queries";
-import { fundHoldAction } from "@/app/_actions/money";
+import { fundHoldAction, markSentAction } from "@/app/_actions/money";
 import { EscrowFund } from "@/modules/money/ui/money/EscrowFund";
 import { escrowConfig } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
@@ -61,7 +61,12 @@ function answerAsks(r: WorkRow, x: CardMove, actor: Actor): Ask[] {
     return [{ key: "fund", label: "Fund it", primary: true, q: `Pay in ${h.currency} for this job?`,
       note: <>You pay in <Amount minor={h.amount} currency={h.currency} />. Pantara holds it and releases it to {first(r.holder_name)} only when you both tick the job done.{h.rail === "manual" ? " You get the bank transfer details and a reference to quote; an operator confirms when it arrives." : h.rail === "usdc" ? (wallet ? " You pay it into the escrow from your own wallet; it is released to their wallet when you both tick." : " You get the address and a memo to quote; an operator confirms when it arrives.") : ""}</>,
       form: h.rail === "usdc" && wallet ? <EscrowFund holdId={h.id} config={wallet} />
-        : <ActForm action={fundHoldAction} follow={false} submit={h.rail_ref ? "Show instructions again" : h.rail === "stripe" ? "Pay by card" : h.rail === "usdc" ? "USDC instructions" : "Bank transfer details"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm> }];
+        // the details are out: saying it is sent is the move, the details stay one press away (0055)
+        : h.rail_ref && h.rail !== "stripe" ? <div className="grid gap-2 justify-items-start">
+          <ActForm action={markSentAction} follow={false} submit={h.rail === "usdc" ? "I've sent the USDC" : "I've sent the transfer"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm>
+          <ActForm action={fundHoldAction} follow={false} submit="Show the payment details again" tone="line" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm>
+        </div>
+        : <ActForm action={fundHoldAction} follow={false} submit={h.rail === "stripe" ? (h.rail_ref ? "Back to the payment page" : "Pay by card") : h.rail === "usdc" ? "USDC instructions" : "Bank transfer details"} tone="brand" className={flat}><input type="hidden" name="holdId" value={h.id} /></ActForm> }];
   }
   if (r.move === "answer a question" && x.question) {
     const q = x.question;

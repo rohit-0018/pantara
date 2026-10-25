@@ -1,13 +1,19 @@
 // What one hold waits on, in a member's words, and whether that move is the viewer's own. Read from the hold and its job; nothing guessed.
 import type { HoldRow } from "../../queries";
 import { possessive } from "@/ui/labels";
+import { saidSent } from "./stage";
 
 export type Waiting = { text: string; mine: boolean };
 const of = possessive;
 
 export function waitingOn(h: HoldRow): Waiting | null {
   const them = (h.iAmPayer ? h.payee_name : h.payer_name) ?? "the other side";
-  if (h.state === "pending") return h.iAmPayer ? (h.rail_ref ? { text: "an operator to see your transfer arrive", mine: false } : { text: "your payment", mine: true }) : { text: `${of(them)} payment`, mine: false };
+  if (h.state === "pending") {
+    // a reference is only the details; the payer's word that it is sent is what hands the step to the operator
+    const sent = saidSent(h), what = h.rail === "usdc" ? "USDC" : "transfer";
+    if (h.iAmPayer) return sent ? { text: `an operator to see your ${what} arrive`, mine: false } : h.rail_ref && h.rail !== "stripe" ? { text: `your ${what}, quoting ${h.rail_ref}`, mine: true } : { text: "your payment", mine: true };
+    return sent ? { text: `an operator to see ${of(them)} ${what} arrive`, mine: false } : { text: `${of(them)} payment`, mine: false };
+  }
   if (h.state === "frozen" || h.job_state === "disputed") return { text: "an operator to decide the dispute", mine: false };
   if (h.releasePending) return { text: "an operator to confirm the release", mine: false };
   if (h.refundPending) return { text: "the refund to be sent", mine: false };

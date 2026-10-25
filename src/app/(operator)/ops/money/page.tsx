@@ -33,14 +33,14 @@ function Item({ hue, amount, currency, top, line, todo, why = "To do", children 
 }
 
 const holdTop = (h: Hold) => <><Mono className="whitespace-nowrap">{h.code}</Mono> · <Link className="underline" href={`/jobs/${h.code}`}>{h.title}</Link></>;
-const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
+const holdLine = (h: Hold) => <>{h.payer_name} → {h.payee_name ?? "nobody yet"} · {stateWord("rail", h.rail)}{h.rail_ref && <> · reference <Mono>{h.rail_ref}</Mono></>}{h.state === "pending" && (h.payer_sent_at ? <> · <b>payer says sent {fmtDateTime(h.payer_sent_at, undefined)}</b></> : " · payer has not said it is sent")}{h.payeeMinor !== null && <> · payee share <Money minor={h.payeeMinor} currency={h.currency} size={12.5} exact /></>}{h.decision_reason && <> · {h.decision_reason}</>}</>;
 
 export default async function OpsMoney() {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
   const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
   const queues = [
-    { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "The payer opened the payment instructions; nobody has said the money was sent. Look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
+    { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "Payers who said the money is sent come first; the rest only opened the payment instructions. Either way, look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
     { id: "disputes", title: "Disputes to decide", hue: "#e02b54", n: q.disputes.length + q.disputedJobs.length, says: "The poster disputed a delivery. Read the job and its room, then decide: with money frozen, release, refund or split; with nothing held, whose account of the work stands. Both sides see your reason." },
     { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked, or an operator decided a dispute. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },

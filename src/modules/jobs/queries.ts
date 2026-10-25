@@ -328,7 +328,7 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
       sql<number>`(select count(*) from counter_offers x where x.job_id = jobs.id and x.state = 'proposed')`.as("offers"),
       sql<number>`(select count(*) from job_questions x where x.job_id = jobs.id and x.answered_at is null)`.as("questions"),
       sql<number>`(select count(*) from hand_ons x where x.job_id = jobs.id and x.state = 'proposed')`.as("hand_ons"),
-      "hp.amount as hold_amount", "hp.currency as hold_currency", offeredTo.as("offered"), sql<boolean>`jsonb_array_length(jobs.criteria) = 0`.as("no_criteria")])
+      "hp.amount as hold_amount", "hp.currency as hold_currency", "hp.payer_sent_at as hold_sent_at", offeredTo.as("offered"), sql<boolean>`jsonb_array_length(jobs.criteria) = 0`.as("no_criteria")])
     // a handed-back job keeps its last holder in the row (records and the pair page count it from there), but it is no longer theirs:
     // it leaves the holder's list and export and stays on the poster's (C.md C11 counted it under "You are doing")
     .where((eb) => eb.or([eb("jobs.company_id", "=", companyId), eb.and([eb("jobs.holder_company_id", "=", companyId), eb("jobs.state", "<>", "handed_back")]), ...(offered ? [offeredTo] : [])]))
@@ -358,7 +358,8 @@ export function workSql(companyId: string, now: number) {
   const overdue = sql<boolean>`coalesce(w.deadline < ${new Date(now)} and w.state in ('open', 'accepted', 'delivered'), false)`;
   const offered = sql<boolean>`(w.offered and not ${mine} and w.company_id <> ${me})`;
   const unfunded = sql<boolean>`(w.hold_amount is not null)`;
-  const move = sql<boolean>`(${offered} or (w.state = 'open' and not ${mine} and (w.offers > 0 or w.questions > 0)) or (w.state = 'accepted' and not ${mine} and (w.hand_ons > 0 or ${unfunded}))
+  // a transfer the poster said is sent is no longer their move: it waits on an operator to see it arrive (0055)
+  const move = sql<boolean>`(${offered} or (w.state = 'open' and not ${mine} and (w.offers > 0 or w.questions > 0)) or (w.state = 'accepted' and not ${mine} and (w.hand_ons > 0 or (${unfunded} and w.hold_sent_at is null)))
     or (w.state = 'accepted' and ${mine}) or (w.state = 'delivered' and not (${me}::text = any(coalesce(w.confirmed_by, '{}')))))`;
   const fundWait = sql<boolean>`(${unfunded} and ${mine} and w.state = 'accepted')`;
   return {
@@ -380,7 +381,8 @@ export function workRow(companyId: string, now = new Date()) {
     // what is this company's move right now (SPEC §The work list · 3, U3)
     let move: string | null = null;
     const unfunded = r.hold_amount !== null && r.hold_amount !== undefined; // a pending hold: the poster pays before the holder is owed anything
-    const fund = unfunded ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null;
+    const sent = unfunded && !!r.hold_sent_at; // the poster said the transfer is on its way; an operator has not seen it arrive yet
+    const fund = unfunded && !sent ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null;
     const offered = !!r.offered && !mine && r.company_id !== companyId;
     if (offered) move = "accept a hand-on";
     else if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
@@ -390,16 +392,16 @@ export function workRow(companyId: string, now = new Date()) {
     else if (r.state === "delivered" && !iConfirmed) move = "confirm";
     // who the row waits on when it is not this company's move (clarity review, 2026-10-15)
     const other = mine ? r.poster_name : r.holder_name ?? "a company";
-    const fundingNote = unfunded && mine ? `${r.poster_name} has not funded ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} yet; you are told when it is in` : null;
+    const fundingNote = unfunded && mine ? (sent ? `${r.poster_name} says ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} is sent; nothing is held until an operator sees it arrive, and you are told when it does` : `${r.poster_name} has not funded ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} yet; you are told when it is in`) : null;
     const waitsOn = move ? null
       : r.state === "open" ? "a company to accept"
-      : r.state === "accepted" ? (fund && mine ? `${r.poster_name} to ${fund}` : `${other} to deliver`)
+      : r.state === "accepted" ? (sent && !mine ? "an operator to see your transfer arrive" : fund && mine ? `${r.poster_name} to ${fund}` : `${other} to deliver`)
       : r.state === "delivered" ? `${other} to confirm`
       : r.state === "disputed" ? "an operator to decide the dispute"
       : null;
     const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
     // the holder may deliver before the money is in, but nothing tells them to: the card and the door wait on the funding
-    const fundWait = unfunded && mine && r.state === "accepted" ? `${r.poster_name} to ${fund}` : null;
+    const fundWait = unfunded && mine && r.state === "accepted" ? (sent ? `an operator to see the transfer from ${r.poster_name} arrive` : `${r.poster_name} to ${fund}`) : null;
     return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offered, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   };
 }

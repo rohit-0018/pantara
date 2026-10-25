@@ -59,12 +59,17 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(pp.locator("#fund").getByText("Waiting on you: your payment")).toBeVisible();
   await pp.getByRole("button", { name: "Fund it" }).click();
   await expect(pp.getByText(/Quote PT-/)).toBeVisible();
-  await expect(pp.getByRole("heading", { name: "Sent, waiting for an operator to see it arrive · 1" })).toBeVisible();
+  // the details alone are not a payment: it is still the payer's step until they say it is sent
+  await expect(pp.locator("#fund").getByText(/^Waiting on you: your transfer, quoting PT-/)).toBeVisible();
+  await pp.getByRole("button", { name: "I've sent the transfer" }).click();
+  await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
   await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
+  await expect(pp.getByRole("button", { name: "I've sent the transfer" })).toHaveCount(0);
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
   const row = po.locator("article", { hasText: code }); // one queue item per hold
+  await expect(row.getByText(/payer says sent/)).toBeVisible(); // the payer said it is sent: the operator looks for it first
   // the reference is typed from the statement, not filled in for the operator
   await expect(row.locator('input[name="reference"]')).toHaveValue("");
   await row.locator('input[name="reference"]').fill("BANK-STATEMENT-1");

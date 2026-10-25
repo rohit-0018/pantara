@@ -409,6 +409,7 @@ export interface Holds {
   payee_company_id: string | null;
   payee_minor: Int8 | null;
   payer_company_id: string;
+  payer_sent_at: Timestamp | null;
   rail: string;
   rail_ref: string | null;
   rail_release_ref: string | null;

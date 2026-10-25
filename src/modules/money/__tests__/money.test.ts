@@ -13,7 +13,9 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { withdraw, edit } from "@/modules/jobs/acts/post";
-import { fundHold, confirmReceipt } from "../acts/fund";
+import { fundHold, markSent, confirmReceipt } from "../acts/fund";
+import { workList } from "@/modules/jobs/queries";
+import { stagesOf } from "../ui/money/stage";
 import { recordRelease, recordRefund, decideDispute, DECIDED_LINE } from "../acts/settle";
 import { typicalPrice, stats, jobsBehind } from "@/modules/prices/queries";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "../acts/payouts";
@@ -60,6 +62,39 @@ describe("fee", () => {
     expect(feeFor(100n, 250)).toBe(2n);
     expect(feeFor(300n, 250)).toBe(8n);
     expect(feeFor(100000n, 250)).toBe(2500n);
+  });
+});
+
+describe("the payer says the transfer is sent (0055)", () => {
+  it("a reference is only the details; saying it is sent hands the step to the operator on Money, Work and the queue, and holds nothing", async () => {
+    await fields();
+    const poster = await company(); const holder = await company(); const other = await company();
+    const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
+    const hold = (await holdForJob(jobId))!;
+    expect(await markSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "no-reference" }); // nothing to quote yet
+    await fundHold({ holdId: hold.id }, { actor: poster.actor });
+    const row = async () => (await holdsOf(poster.co.id)).find((h) => h.id === hold.id)!;
+    expect(stagesOf(await row()).find((x) => x.mark === "now")?.key).toBe("paid"); // details out, nothing said: still the payer's step
+    expect((await workList(poster.co.id)).rows.find((r) => r.code === code)!.move).toMatch(/^fund /);
+    expect(await markSent({ holdId: hold.id }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect(await markSent({ holdId: hold.id }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await markSent({ holdId: hold.id }, { actor: poster.actor })).ok).toBe(true);
+    expect((await markSent({ holdId: hold.id }, { actor: poster.actor })).ok).toBe(true); // twice changes nothing
+    expect(await db().selectFrom("events").select("id").where("name", "=", "hold.payer_sent").where("subject_id", "=", hold.id).execute()).toHaveLength(1);
+    const r = await row();
+    expect(r.state).toBe("pending"); // a claim, never money
+    expect(r.payer_sent_at).not.toBeNull();
+    expect(stagesOf(r).find((x) => x.mark === "now")?.key).toBe("seen");
+    const mine = (await workList(poster.co.id)).rows.find((x) => x.code === code)!;
+    expect(mine.move).toBeNull();
+    expect(mine.waitsOn).toBe("an operator to see your transfer arrive");
+    expect((await workList(holder.co.id)).rows.find((x) => x.code === code)!.fundingNote).toMatch(/says .* is sent; nothing is held until an operator sees it arrive/);
+    expect(await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).where("kind", "=", "hold.payer_sent").execute()).toHaveLength(1);
+    const q = await opsMoney();
+    expect(q.receipts[0]!.id).toBe(hold.id); // said to be sent: first in the queue
+    const reference = r.rail_ref!;
+    expect((await confirmReceipt({ holdId: hold.id, reference }, { actor: await operator() })).ok).toBe(true);
+    expect(await markSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-pending" });
   });
 });
 

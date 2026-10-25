@@ -7,7 +7,7 @@ import { releasePendingSql, isReleasePending } from "./release-rule";
 export const UNOPENED = "(cannot be read: stored under another app key; ask the company to add it again)";
 
 const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
-  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
+  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
     "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", "payee.name as payee_name", "payee.handle as payee_handle", "h.fee_bps",
     // whose tick is in: a delivered job waits on the missing one, not on the payer by default
     sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
@@ -205,7 +205,8 @@ export async function opsMoney() {
     .orderBy("j.updated_at", "asc").limit(200).execute()).map((r) => ({ ...r, price: BigInt(r.price), holdAmount: r.hold_amount === null ? null : BigInt(r.hold_amount) }));
   return {
     waiting, unfunded, disputedJobs,
-    receipts: holds.filter((h) => h.state === "pending"),
+    // a payer who said it is sent first, oldest claim first: that money should be in the account (0055)
+    receipts: holds.filter((h) => h.state === "pending").sort((a, b) => (a.payer_sent_at ? 0 : 1) - (b.payer_sent_at ? 0 : 1) || +new Date(a.payer_sent_at ?? 0) - +new Date(b.payer_sent_at ?? 0)),
     releases: holds.filter((h) => h.state === "released" || h.state === "split"),
     refunds: holds.filter((h) => h.state === "refunded"),
     disputes: holds.filter((h) => h.state === "frozen"),

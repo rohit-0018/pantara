@@ -55,12 +55,12 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
                   {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} credited to your Pantara balance</>}
                   {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}
                 </span>
+                <Steps h={h} quiet={h.releasePending} />
                 {h.releasePending && (
                   <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
                     {h.state === "split" ? "Split" : "Released"} · {h.iAmPayer ? (h.state === "split" ? `${fmt(h.paidMinor, h.currency)} to ${h.payee_name ?? "the holder"}, ${fmt(h.amount - h.paidMinor, h.currency)} credited back to you; Pantara is confirming it` : `released to ${h.payee_name ?? "the holder"}; Pantara confirms it ${RELEASE_CONFIRM_WITHIN}`) : `on its way to your balance: Pantara confirms it ${RELEASE_CONFIRM_WITHIN}, then you can pay it out`}
                   </span>
                 )}
-                {!h.releasePending && <Steps h={h} />}
               </div>
               <span className="grid justify-items-end gap-0.5">
                 <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />

@@ -47,7 +47,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   return (
     <div className="grid gap-7 pt-2">
-      <Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} />
+      <Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} />
       <Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} />
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];

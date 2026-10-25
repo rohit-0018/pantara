@@ -2,6 +2,7 @@
 import { Kysely, PostgresDialect, type Transaction } from "kysely";
 import { Pool } from "pg";
 import { env } from "../env";
+import { log } from "../log";
 import type { DB } from "./types";
 
 export type Db = Kysely<DB>;
@@ -14,6 +15,9 @@ declare global {
 
 function make(url: string): Db {
   const pool = new Pool({ connectionString: url, max: env().APP_ENV === "production" ? env().DB_POOL_MAX : 5 });
+  // an idle connection the server ends (a restart, a failover, a dropped test database) is emitted here; with no listener Node treats it
+  // as uncaught and the process dies. The pool has already let that client go and opens a fresh one on the next query.
+  pool.on("error", (e) => log.warn({ err: String(e), code: (e as { code?: string }).code }, "idle database connection ended"));
   return new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 }
 
