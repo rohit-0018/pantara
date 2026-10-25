@@ -100,6 +100,7 @@ Routes: `/record` (own), `/record/[handle]`, `/record/[handle]/history`, `/c/[to
 Tests: resolver matrix (4 audiences × 3 viewer kinds × computed/not); self-confirm refused
 by the DB; vanity change leaves a redirect; view count stores nothing identifying;
 preview-as renders without changing the session.
+Week 3 fix 2026-10-25: `/record/[handle]` draws the switchable sections in the stored order through `drawnSections`, and the Documents and vouches tab and its count follow only what is drawn, the confirmed vouches the company gave included (QA W3-4); `member.joined`, `member.removed` and `member.left` recompute the score, and closing an account writes `member.left` for each company the person leaves, whose recount runs after the erasure commits (an after-commit listener; a failure is a fault, never a held erasure) (QA W3-5); `pinJob` locks the company row first (`for no key update`) and places a new pin after the last position, so pins at once keep the five-pin ceiling (QA W3-10a); `revokeCredential` refuses an unknown or already-revoked credential and emits nothing (QA W3-10b).
 Built 2026-10-14 (`records.test.ts`): migration 0004 (documents, licences with the
 self-confirm trigger, record_visibility, sections, pins, hidden jobs, views, view opt,
 credentials; vouches table with its confirmer trigger), `core/visibility.ts` (THE resolver:
@@ -127,6 +128,7 @@ Notifies: offer → to company's inbox as a `request`; never notify the offerer 
 Tests: duplicate pair refused; monthly ceiling; self-confirm refused by DB; score
 recompute reads zero vouch rows (test asserts the score query never joins `vouches`);
 network draws dotted for vouch, solid for a job.
+Week 3 fix 2026-10-25: an ignored offer reads as waiting in the offerer's sent requests (`requestsSentBy`) and a withdraw expires its declined request; migration 0056 expires those left declined before the fix (QA W3-2); the withdraw confirm says who may offer again and when (QA W3-10c).
 Built 2026-10-14 (`vouches.test.ts`): the four acts (offer writes one `requests` row for
 the recipient and nothing visible anywhere; ignore tells nobody; withdraw removes from
 both records), listener superseding on `job.confirmed`, queries, "Offer a vouch" on
@@ -228,6 +230,7 @@ Queries: `companies(params, viewer)` honouring `in_directory` and visibility; fi
 score, recency); `deliveredBy(company)`; `mutuals(viewer, company)`; `suggestSuppliers(job)`
 from confirmed work in that field, returns [] when none.
 Tests: ordering never reads plan/subscription; suppliers empty rather than padded.
+Week 3 fix 2026-10-25: a card's mutual count reads the viewer's `LINE` and the result's `OPEN_LINE`, the pair page's `mutualsWith` rule, so a direct or room-only job is never counted (QA W3-1).
 Built 2026-10-14 (`directory.test.ts`): `companies()` (one query: words, field, location,
 size, score floor, available now, delivered within N days; sorts by deliveries, score,
 recency, name; per result delivered count, last delivered, availability, companies in
@@ -249,6 +252,7 @@ Events: `society.created`, `society.applied`, `society.admitted`, `society.refus
 `society.left`, `society.transferred`.
 Tests: door evaluators (5 kinds) share one function with the gauge; society-scoped job
 invisible outside in the market query; ownerless refused.
+Week 3 fix 2026-10-25: every member of a vote room votes from the room page, runners too, beside their Admit/Refuse (QA W3-6); `transferRunning` goes only to a live company, active or restricted, and never to the owner itself (`self`) (QA W3-7); Hand running over and Leave ask first (QA W3-8).
 
 ## 12. `messages` — §Messages (11+7)
 
@@ -264,6 +268,7 @@ Events: `conversation.opened`, `message.sent`, `message.held`, `message.released
 parties.
 Tests: contact rule enforced in the act (not display); held then released on rule change;
 unread accurate after `read` act; job room created on accept.
+Week 3 fix 2026-10-25: `messages.toJob` refuses a company that cannot take work with `jobs.post`'s own wording (`CANNOT_TAKE_WORK` in `jobs/schema`, used by accept and move too; `bad-company`) (QA W3-12a).
 
 ## 13. `feed` — §The feed (8+5)
 
@@ -273,6 +278,7 @@ Acts: `feed.post` (rate-limited), `feed.reply`, `feed.like`, `feed.unlike`, `fee
 Queries: `feed(lens: all|following|topic, viewer)`, `post(id)`.
 Tests: rate limit; deleted post leaves replies readable with a tombstone; offer arrives
 as a request.
+Week 3 fix 2026-10-25: `feed.delete`, an upheld post report and an upheld appeal remove or restore a post only through `core/posts.setPostRemoved`, so a root's `reply_count` is its live replies; `feed.delete` emits and says Deleted only when it changed the post, so a second delete at once is refused `not-found`; migration 0056 recounts every root whose stored count differs from its live replies (QA W3-9).
 
 ## 14. `network` — §The network (9+6)
 
@@ -282,6 +288,7 @@ Queries: `mapFor(company, filters)` from the materialised edges, no cache of a f
 result; `reach(company, depth≤3)`; `shortestPath(a, b)`; `gaps(company)` (fields with no
 edge); `availableNow(field)`.
 Tests: edges from accepted jobs (settled counted separately); vouch edge flagged dotted; path bounded.
+Week 3 fix 2026-10-25: `askIntroduction` checks the middle party's line to the target over `OPEN_LINE`, the map's rule, so a private link is refused as no link (`no-path`) (QA W3-3); the availability form and its sentence name where it shows: the directory, Available now, supplier lists, if the company is listed (QA W3-10d).
 Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from accepted jobs with
 filters; dotted from confirmed vouches), `reach` (recursive CTE over the same accepted-job lines, ≤3 hops, 500 rows),
 `shortestPath` (≤6 hops, real jobs only), `gaps`, `availableNow`; acts `askIntroduction`

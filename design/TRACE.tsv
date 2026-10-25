@@ -172,3 +172,25 @@ section	lines	file	test
 §Every screen	6 (third audit SHOULD 1, 2)	src/modules/jobs/__tests__/post.test.ts	a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's
 §Messages	8 (third audit SHOULD 4)	src/modules/messages/__tests__/messages.test.ts	a held message is released when the two companies start a job together; sending is rate-limited per minute
 design/07 risks	SSRF (third audit SHOULD 8)	src/modules/seo/__tests__/seo.test.ts	a public site that redirects to a private address is refused at the hop, and a redirect loop stops
+§Finding a company	7 (QA W3-1)	src/modules/directory/__tests__/directory.test.ts	the mutual count on a card uses only open lines on the other side, as the pair page does (QA W3-1)
+§The network	5 (QA W3-3)	src/modules/network/__tests__/network.test.ts	an introduction asks over a line the asker could see: a direct job between the other two is refused as no job is (QA W3-3)
+§How a record looks	1, U1 (QA W3-4)	src/modules/records/__tests__/records.test.ts	the record draws its sections in the stored order, a switched-off one only for the company itself (W3-4)
+§A company record	U6 (QA W3-5)	src/modules/records/__tests__/records.test.ts	the score is recounted when a colleague with a passed identity check joins, and again when removed or when they leave (W3-5)
+§How a record looks	3 (QA W3-10a)	src/modules/records/__tests__/records.test.ts	a pin after an unpin takes a position no other pin has (W3-10a)
+§A company record	8 (QA W3-10b)	src/modules/records/__tests__/records.test.ts	revoking a credential that is another company's or already revoked is refused, with no event (W3-10b)
+§Vouches	4 (QA W3-2)	src/modules/vouches/__tests__/vouches.test.ts	an ignored offer still blocks a second one (the offerer's sent list reads it as waiting)
+§Societies	6, 8 (QA W3-6)	src/modules/societies/__tests__/societies.test.ts	the owner of a one-member vote room votes, and one vote in favour admits at threshold 1 (QA W3-6)
+§Societies	6 (QA W3-6)	src/modules/societies/__tests__/room-page.test.ts	draws the vote for the owner of a one-member vote room
+§Societies	9, U6 (QA W3-7)	src/modules/societies/__tests__/societies.test.ts	running is handed only to a live company (QA W3-7)
+§Societies	9, 14 (QA W3-8)	src/ui/__tests__/confirm.test.ts	Roster's Hand running over and RoomHero's Leave carry a confirm
+§The feed	U2 (QA W3-9)	src/modules/feed/__tests__/feed.test.ts	a root's reply count is its live replies: a deleted or upheld-removed reply lowers it once, a reversed removal raises it, a removed root keeps it
+§Messages	5 (QA W3-12a)	src/modules/messages/__tests__/messages.test.ts	cutting a job from a thread honours the other side's contact rule (and refuses a company that cannot take work)
+§Messages	6, 7 (QA W3-12b)	src/modules/messages/__tests__/messages.test.ts	the contact rule is enforced when a message is sent (now archives the thread for real)
+§How a record looks to other people	1, U1 (QA W3-4)	src/modules/records/__tests__/record-page.test.ts	sections come in the stored order; a switched-off one is gone for a visitor, tab and count too, and kept for the company
+§The feed	U2 (QA W3-9)	src/modules/feed/__tests__/feed.test.ts	0056 recounts a root whose replies were deleted before the fix (QA W3-9)
+§Vouches	4 (QA W3-2)	src/modules/vouches/__tests__/vouches.test.ts	0056 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)
+§Account and access	14 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
+§A company record	U6 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
+§Account and access	14 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
+§A company record	U6 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
+§How a record looks to other people	1, U1 (QA W3-4)	src/modules/records/__tests__/record-page.test.ts	documents on and vouches off: the tab shows and counts only the documents
