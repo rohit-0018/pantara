@@ -148,7 +148,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             ))}</ul>
           )}
           <div className="grid gap-1 pt-2">
-            <Label>Availability · shown on the market</Label>
+            <Label>Availability · shown in the directory and Available now</Label>
             <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="grid gap-2">
               {/* the same pills the job form uses, not raw browser boxes (26 V-42) */}
               <label className="justify-self-start inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="available" defaultChecked={!!avail?.available} className="accent-brand" /> Available for work</label>

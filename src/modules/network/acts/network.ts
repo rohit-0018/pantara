@@ -47,6 +47,6 @@ export const setAvailability = defineAct({
     await tx.insertInto("availability").values({ company_id: actor.companyId!, available: input.available, note: input.note || null, fields: input.fields ?? null, until: input.until ?? null, updated_at: new Date() })
       .onConflict((oc) => oc.column("company_id").doUpdateSet({ available: input.available, note: input.note || null, fields: input.fields ?? null, until: input.until ?? null, updated_at: new Date() })).execute();
     await emit({ name: "availability.changed", subjectType: "company", subjectId: actor.companyId!, data: { available: input.available, until: input.until?.toISOString() ?? null } });
-    return did(input.available ? "The market can see you are available for work." : "Marked as not available.", { href: "/network" });
+    return did(input.available ? "Shown as available on your directory card, in Available now and on job supplier lists, if you are listed in the directory." : "Marked as not available.", { href: "/network" });
   },
 });
