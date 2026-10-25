@@ -6,6 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import { mayWrite, noteWhy } from "@/modules/messages/contact";
 import { AskIntroductionInput, AvailabilityInput } from "../schema";
+import { sql } from "kysely";
+import { LINE, OPEN_LINE } from "../queries";
 
 export const askIntroduction = defineAct({
   name: "network.askIntroduction",
@@ -16,9 +18,10 @@ export const askIntroduction = defineAct({
     may(actor, "company.act", null);
     if (input.viaCompanyId === actor.companyId || input.toCompanyId === actor.companyId || input.viaCompanyId === input.toCompanyId) throw new Refused("An introduction needs three different companies.", "self");
     // the middle party must be a real counterparty of both (SPEC · 5: "a shared counterparty")
-    const worked = async (x: string, y: string) => !!(await tx.selectFrom("jobs").select("id").where("state", "in", ["accepted", "delivered", "confirmed", "paid"]) /* the same line the map and the path draw */.where((eb) => eb.or([eb.and([eb("company_id", "=", x), eb("holder_company_id", "=", y)]), eb.and([eb("company_id", "=", y), eb("holder_company_id", "=", x)])])).executeTakeFirst());
+    // via to target walks open lines only, as the map does, so the answer never tells of a private job between two others (QA W3-3)
+    const worked = async (x: string, y: string, line = LINE) => !!(await tx.selectFrom("jobs").select("id").where(sql<boolean>`${line}`) /* the same line the map and the path draw */.where((eb) => eb.or([eb.and([eb("company_id", "=", x), eb("holder_company_id", "=", y)]), eb.and([eb("company_id", "=", y), eb("holder_company_id", "=", x)])])).executeTakeFirst());
     if (!(await worked(actor.companyId!, input.viaCompanyId))) throw new Refused("Ask somebody you have actually worked with.", "not-counterparty");
-    if (!(await worked(input.viaCompanyId, input.toCompanyId))) throw new Refused("They have not worked with that company; the path on the map is drawn from real jobs only.", "no-path");
+    if (!(await worked(input.viaCompanyId, input.toCompanyId, OPEN_LINE))) throw new Refused("They have not worked with that company; the path on the map is drawn from real jobs only.", "no-path");
     const open = await tx.selectFrom("requests").select("id").where("kind", "=", "introduction").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", input.viaCompanyId).where("subject_id", "=", input.toCompanyId).where("state", "=", "open").executeTakeFirst();
     if (open) throw new Refused("That request is already waiting for them.", "already");
     // the middle party's contact rule decides whether the note travels; the request itself still arrives (27 S-9; SPEC §Messages · U1)

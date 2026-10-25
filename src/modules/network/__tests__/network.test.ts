@@ -207,4 +207,17 @@ describe("the network", () => {
     expect(again.ok && again.says).toContain("Your note was left off");
     expect((await requestsFor(a.co.id)).find((r) => r.state === "open")).toMatchObject({ kind: "introduction", body: null });
   });
+  it("an introduction asks over a line the asker could see: a direct job between the other two is refused as no job is (QA W3-3)", async () => {
+    // @spec §The network · 5
+    await fields();
+    const me = await company("Asker"); const b = await company("Middle"); const f = await company("Private"); const g = await company("Open"); const x = await company("Stranger");
+    await job(me, b); const bf = await job(b, f); await job(b, g);
+    await db().updateTable("jobs").set({ direct: true }).where("id", "=", bf.jobId).execute();
+    const privateLink = await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: f.co.id, body: "Please" }, { actor: me.actor });
+    const noLink = await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: x.co.id, body: "Please" }, { actor: me.actor });
+    expect(privateLink).toMatchObject({ ok: false, code: "no-path" });
+    expect(privateLink).toEqual(noLink);
+    expect((await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: g.co.id, body: "Please" }, { actor: me.actor })).ok).toBe(true);
+    expect((await requestsFor(b.co.id)).map((r) => r.subject_id)).toEqual([g.co.id]);
+  });
 });
