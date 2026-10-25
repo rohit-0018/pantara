@@ -26,7 +26,7 @@ export function Roster({ s, gate, me, tz }: { s: SocietyRoom; gate: Gate; me: st
             <div className="flex gap-2 flex-wrap pl-[38px]">
               {/* removing asks why and asks first: they are told the reason and stay out until a runner lets them back (25 T-1) */}
               <ActForm gate={gate} action={A.removeSocietyMemberAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${m.name}? They are told your reason and cannot rejoin until a runner lets them back in.`} className="flex gap-1 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={m.company_id} /><Input name="reason" required minLength={3} maxLength={1000} aria-label={`Why ${m.name} is removed`} placeholder="why, they are told" className="py-1 w-44 bg-surface" /></ActForm>
-              {s.me === "owner" && <ActForm gate={gate} action={A.transferRunningAction} submit="Hand running over" tone="line" follow={false}><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={m.company_id} /></ActForm>}
+              {s.me === "owner" && <ActForm gate={gate} action={A.transferRunningAction} submit="Hand running over" tone="line" follow={false} confirm={`Hand the running of ${s.name} to ${m.name}? They run the room from now on, and you stay on as an admin.`}><input type="hidden" name="societyId" value={s.id} /><input type="hidden" name="companyId" value={m.company_id} /></ActForm>}
             </div>
           )}
         </li>

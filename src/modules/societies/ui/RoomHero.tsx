@@ -30,7 +30,7 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
             <div className="flex gap-2 flex-wrap items-center">
               <span className="inline-flex items-center rounded-full bg-surface px-3 h-8 text-[12.5px] font-semibold">you are {s.me}</span>
               <ButtonLink href={`/jobs/new?society=${s.id}`} tone="brand">Post a job to this room</ButtonLink>
-              <ActForm gate={gate} action={A.leaveAction} submit="Leave" tone="line"><input type="hidden" name="societyId" value={s.id} /></ActForm>
+              <ActForm gate={gate} action={A.leaveAction} submit="Leave" tone="line" confirm={`Leave ${s.name}? You lose its posts and its room-only work, and come back only through its door.`}><input type="hidden" name="societyId" value={s.id} /></ActForm>
               <Link href="#room" className="text-[13px] font-semibold underline">Say something in the room</Link>
             </div>
           )}

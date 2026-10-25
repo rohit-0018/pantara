@@ -31,3 +31,14 @@ describe("every Withdraw asks first (26 C-25)", () => {
     expect(bare).toEqual([]);
   });
 });
+
+describe("handing a room's running over and leaving a room ask first (QA W3-8)", () => {
+  it("Roster's Hand running over and RoomHero's Leave carry a confirm", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const ui = join(process.cwd(), "src/modules/societies/ui");
+    const line = (f: string, submit: string) => readFileSync(join(ui, f), "utf8").split("\n").find((l) => l.includes(`submit="${submit}"`))!;
+    expect(line("Roster.tsx", "Hand running over")).toMatch(/confirm=\{`Hand the running of \$\{s\.name\} to \$\{m\.name\}\?/);
+    expect(line("RoomHero.tsx", "Leave")).toMatch(/confirm=\{`Leave \$\{s\.name\}\?/);
+  });
+});
