@@ -75,7 +75,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
                 <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
                   {h.rail === "usdc" && wallet ? (fundGates[i]?.ok === false ? <WhyNot why={fundGates[i].why} /> : <EscrowFund holdId={h.id} config={wallet} tone="dark" />) :
-                  <div className="grid gap-2 justify-items-start">
+                  <div className="grid gap-2 justify-items-stretch sm:justify-items-start [&_button]:w-full sm:[&_button]:w-auto">
                     {/* details given, nothing said yet: "I've sent it" is the step, the details stay one press away */}
                     {h.rail_ref && h.rail !== "stripe" && !h.payer_sent_at && fundGates[i]?.ok !== false && (
                       <ActForm action={markSentAction} className="[&>div]:mt-0" follow={false} tone="dark" submit={h.rail === "usdc" ? "I've sent the USDC" : "I've sent the transfer"}>

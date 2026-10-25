@@ -60,7 +60,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByRole("button", { name: "Fund it" }).click();
   await expect(pp.getByText(/Quote PT-/)).toBeVisible();
   // the details alone are not a payment: it is still the payer's step until they say it is sent
-  await expect(pp.locator("#fund").getByText(/^Waiting on you: your transfer, quoting PT-/)).toBeVisible();
+  await expect(pp.locator("#fund").getByText("Waiting on you: your transfer", { exact: true })).toBeVisible();
   await pp.getByRole("button", { name: "I've sent the transfer" }).click();
   await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
   await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();

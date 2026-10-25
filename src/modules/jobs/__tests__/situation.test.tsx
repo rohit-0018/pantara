@@ -50,6 +50,18 @@ describe("a release waiting on the operator says when to expect it (26 C-32)", (
     expect(operator).toContain("Waiting on R26 Works to fund £1,200; it is released to Kestrel Audits");
     expect(operator).not.toContain("being released");
   });
+
+  it("details out: the poster is told to send it and say so; said to be sent: it waits on an operator, for both sides (0055)", () => {
+    const out = { ...hold, state: "pending", payee_minor: null, fee_minor: null, rail_release_ref: null, rail: "manual", rail_ref: "PT-J-X-1" } as unknown as typeof hold;
+    expect(say(job({ state: "confirmed", viewerIsPoster: true }), out)).toContain("Send it quoting PT-J-X-1, then");
+    expect(say(job({ state: "accepted", viewerIsPoster: true }), out)).toContain("say it is sent on Money");
+    const sent = { ...out, payer_sent_at: new Date("2026-10-25T09:00:00Z") } as unknown as typeof hold;
+    const poster = say(job({ state: "accepted", viewerIsPoster: true }), sent);
+    expect(poster).toContain("You said the £1,200 transfer is sent on 25 Oct 2026. Waiting on an operator to see it arrive");
+    expect(poster).not.toContain("Your move");
+    expect(say(job({ state: "accepted", viewerIsHolder: true }), sent)).toContain("R26 Works says £1,200 is sent. Nothing is held until an operator sees it arrive");
+    expect(say(job({ state: "confirmed", viewerIsHolder: true }), sent)).toContain("R26 Works says the £1,200 transfer is sent; once an operator sees it arrive it is released to you");
+  });
 });
 
 describe("a hand-back before the money was paid in owes nothing back (walkthrough 2026-10-23 J16)", () => {

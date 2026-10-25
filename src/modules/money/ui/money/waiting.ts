@@ -11,7 +11,7 @@ export function waitingOn(h: HoldRow): Waiting | null {
   if (h.state === "pending") {
     // a reference is only the details; the payer's word that it is sent is what hands the step to the operator
     const sent = saidSent(h), what = h.rail === "usdc" ? "USDC" : "transfer";
-    if (h.iAmPayer) return sent ? { text: `an operator to see your ${what} arrive`, mine: false } : h.rail_ref && h.rail !== "stripe" ? { text: `your ${what}, quoting ${h.rail_ref}`, mine: true } : { text: "your payment", mine: true };
+    if (h.iAmPayer) return sent ? { text: `an operator to see your ${what} arrive`, mine: false } : h.rail_ref && h.rail !== "stripe" ? { text: `your ${what}`, mine: true } /* the row shows the reference to quote just above */ : { text: "your payment", mine: true };
     return sent ? { text: `an operator to see ${of(them)} ${what} arrive`, mine: false } : { text: `${of(them)} payment`, mine: false };
   }
   if (h.state === "frozen" || h.job_state === "disputed") return { text: "an operator to decide the dispute", mine: false };

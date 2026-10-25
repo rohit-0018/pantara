@@ -107,6 +107,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // DEVIATIONS 2026-10-17 "whether a job is funded is shown to the two sides only")
   const moneyShown = holdsFunds && seeMoney;
   const shownState = !seeMoney && job.state === "paid" ? "confirmed" : job.state;
+  // a hold not paid in yet, and whether the payer said the transfer is sent (0055): the operator's step then, not the poster's
+  const unpaid = moneyShown && hold?.state === "pending";
+  const sentSaid = unpaid && !!hold?.payer_sent_at;
   const sh = stateHue(shownState);
   const closedTicks = (job.state === "confirmed" || job.state === "paid") && !decided; // a decided dispute met nothing by ticks
   const live = ["open", "accepted", "delivered"].includes(job.state);
@@ -129,6 +132,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const mySide = job.viewerIsHolder ? "holder" : job.viewerIsPoster ? "poster" : null;
   const canTick = !!mySide && !iConfirmed && !!actor && allowed(actor, "company.act", null).ok && (job.state === "delivered" || (mySide === "holder" && job.state === "accepted"));
   const left = [
+    // the money comes first: nothing is held, so nothing can be released, until it is in; a job ticked before it was paid in still waits on it (27 M-1)
+    ...(moneyShown && hold && hold.state !== "cancelled" ? [{ key: "f", label: sentSaid ? "The transfer the poster says is sent arrives" : "The poster pays the money in", done: hold.state !== "pending", who: sentSaid ? "an operator" : job.poster_name }] : []),
     // one line for the criteria here; each one, with each side's tick, is listed once under What counts as done
     ...(crit.length ? [{ key: "c", label: <><a className="underline" href="#done">Criteria met by both sides</a> · {met} of {crit.length}</>, done: met === crit.length, ...waitsOnHolder(crit.some((c) => !c.holder) ? job.holder_name : crit.some((c) => !c.poster) ? job.poster_name : null) }] : []),
     { key: "d", label: "The holder marks it delivered", done: !!job.delivered_at, ...waitsOnHolder(job.holder_name) },
@@ -177,8 +182,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
   // ── who it waits on, said once ──
   const waitingOn = job.state === "open" ? "A company to accept it. Nobody has taken it, so there is no tick to wait for."
-    : job.state === "accepted" ? (seeMoney && hold?.state === "pending" ? `${job.poster_name} to fund the hold` : `${holder} to deliver`)
+    : job.state === "accepted" ? (sentSaid ? "An operator to see the transfer arrive" : seeMoney && hold?.state === "pending" ? `${job.poster_name} to fund the hold` : `${holder} to deliver`)
     : job.state === "delivered" ? (!holderTick && !posterTick ? "Both sides' ticks" : !holderTick ? `${possessive(holder)} tick` : `${possessive(job.poster_name)} tick`)
+    : job.state === "confirmed" && unpaid ? (sentSaid ? "An operator to see the transfer arrive; it is released as soon as it does" : `${job.poster_name} to pay the money in; it is released as soon as it arrives`)
     : job.state === "confirmed" && moneyShown ? "The held money to reach the holder"
     : job.state === "disputed" ? "An operator to decide the dispute"
     : null;
@@ -187,6 +193,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const ifNothing = job.state === "open" ? (job.deadline ? `If nobody accepts it by ${day(job.deadline)}, it expires. The poster is told and can re-post it with a new deadline.` : "It stays open until somebody accepts it or the poster withdraws it. It has no deadline, so it never expires.")
     : job.state === "accepted" ? (job.deadline ? `Past the deadline both sides are told and it shows as overdue on both work lists. It stays with the holder until it is delivered or handed back; if it is still not delivered ${OVERDUE_GRACE_DAYS} days after the deadline, the poster can take it back.` /* 27 S-2 */ : "Nothing moves on its own. It stays with the holder until it is delivered or handed back.")
     : job.state === "delivered" ? "Nothing moves on its own. Silence ticks for nobody: it waits until both sides confirm, or the poster disputes it."
+    : shownState === "confirmed" && unpaid ? (sentSaid ? `Nothing more is asked of either side. When an operator sees the transfer arrive it is released to ${holder} at once, and both sides are told.` : `Nothing moves on its own: the money was never paid in. It is released to ${holder} as soon as ${job.poster_name} pays it in and it arrives.`)
     : shownState === "confirmed" ? (moneyShown && job.state === "confirmed" ? "Nothing more is asked of either side. The release goes through the rail, and both sides are told when it lands." : "Nothing. Both sides confirmed and it is closed.")
     : job.state === "disputed" ? (!seeMoney ? "An operator decides the dispute, and both sides are told." : heldNow > 0n ? "The money stays frozen until an operator decides: release, refund or split." : "Nothing is held on it. An operator decides whose account of the work stands, and both sides are told.") // 27 S-1
     : job.state === "paid" ? "Nothing. It is closed and settled."

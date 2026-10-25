@@ -22,9 +22,17 @@ export function Steps({ h, quiet = false }: { h: HoldRow; quiet?: boolean }) {
       Every step done · {steps.at(-1)!.label.toLowerCase()}
     </span>
   );
+  const n = steps.indexOf(on) + 1;
   return (
     <div className="grid gap-1.5 mt-1">
-      <ol aria-label="Where this payment stands" className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+      {/* a phone has no room for six labels in a row: the step it is on, by name, over one bar per step */}
+      <div aria-hidden className="sm:hidden grid gap-1">
+        <span className={`text-[12px] leading-[1.25] ${on.mark === "stop" ? "text-disputed" : "text-ink"}`}><span className="text-ink-3">Step {n} of {steps.length} · </span><b>{on.label}</b>{steps[n] && <span className="text-ink-3"> · then {steps[n]!.label.toLowerCase()}</span>}</span>
+        <span className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((s) => <span key={s.key} className="h-[5px] rounded-full" style={{ background: s.mark === "done" ? DOT.done.bg : s.mark === "stop" ? DOT.stop.bg : s.mark === "now" ? "var(--color-ink)" : "var(--color-line)" }} />)}
+        </span>
+      </div>
+      <ol aria-label="Where this payment stands" className="hidden sm:flex flex-wrap items-center gap-x-1 gap-y-1.5">
         {steps.map((s, i) => {
           const d = DOT[s.mark];
           return (
