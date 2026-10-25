@@ -68,6 +68,9 @@ export const SaveTemplateInput = z.object({ jobId: z.string().uuid(), name: z.st
 export const DeleteTemplateInput = z.object({ templateId: z.string().uuid() });
 export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: price.optional() });
 
+export const CANNOT_TAKE_WORK = "That company cannot take work right now; an operator lifts that from the members page.";
+export const THIS_CANNOT_TAKE_WORK = "This company cannot take work right now; an operator lifts that from the members page.";
+
 export const STATE_LABEL: Record<string, string> = {
   draft: "Draft", open: "Open", accepted: "Taken", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
   withdrawn: "Withdrawn", expired: "Expired", handed_back: "Handed back", disputed: "Disputed",

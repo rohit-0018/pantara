@@ -10,7 +10,7 @@ import { closeHandOns, closeWaiting } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
-import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms } from "../schema";
+import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
 
 type PostShows = { jobId: string; code: string };
@@ -62,7 +62,7 @@ export const post = defineAct({
     const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
     // the same words as offering a posted job (accept.ts offerDirect): your own company is not a paused one
     if (input.inviteCompanyId && input.inviteCompanyId === actor.companyId) throw new Refused("That is your own company. Offer it to another company's handle, or leave the box empty to post it on the market.", "self", { field: "inviteCompany" });
-    if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
+    if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused(CANNOT_TAKE_WORK, "bad-company");
     if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");

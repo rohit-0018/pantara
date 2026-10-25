@@ -14,7 +14,7 @@ import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import type { Tx } from "@/core/db/client";
 import { refuseWhileClosing, closingPlan } from "@/modules/accounts/closing";
 import type { Actor } from "@/core/session";
-import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL } from "../schema";
+import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL, CANNOT_TAKE_WORK } from "../schema";
 
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 
@@ -183,7 +183,7 @@ export const invite = defineAct({
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so nobody could take it. Re-post it with a new deadline, then offer it.", "past-deadline");
     if (input.companyId === actor.companyId) throw new Refused("That is your own company.", "self");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.companyId).executeTakeFirst();
-    if (!target || target.state !== "active") throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
+    if (!target || target.state !== "active") throw new Refused(CANNOT_TAKE_WORK, "bad-company");
     const allowed = await mayWrite(tx, actor.companyId!, target.id); // the offer reaches them as a message would (24 A-4, as messages.toJob)
     if (!allowed.ok) throw new Refused(offerRefusal(target.name, allowed.rule), "contact-rule");
     const id = uuidv7();

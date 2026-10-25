@@ -7,6 +7,7 @@ import { myCases } from "@/modules/moderation/queries";
 import { THREAD_PAGE, INBOX_PAGE, conversationsFor, conversationsPage, thread, searchMessages, unreadMessages, requestsFor, jobInvitationsFor } from "../queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post, withdraw } from "@/modules/jobs/acts/post";
+import { CANNOT_TAKE_WORK } from "@/modules/jobs/schema";
 import { accept, respondToInvitation } from "@/modules/jobs/acts/accept";
 import "@/modules/jobs/events";
 import { post as wirePost, offer } from "@/modules/feed/acts/feed";
@@ -252,6 +253,11 @@ describe("messages", () => {
     await db().insertInto("conversation_members").values([a.co.id, b.co.id, c.co.id].map((company_id) => ({ conversation_id: room, company_id }))).execute();
     expect(await toJob({ conversationId: room, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor })).toMatchObject({ ok: false, code: "not-direct" });
     expect(await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: [] }, { actor: a.actor })).toMatchObject({ ok: false, code: "input" }); // what done means is required (gap P1-12)
+    // a suspended company cannot take work, so no job is cut and offered to it, in the words jobs.post uses (QA W3-12a)
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", b.co.id).execute();
+    expect(await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor })).toMatchObject({ ok: false, code: "bad-company", says: CANNOT_TAKE_WORK });
+    expect(await db().selectFrom("job_invitations").select("id").where("company_id", "=", b.co.id).execute()).toEqual([]);
+    await db().updateTable("companies").set({ state: "active" }).where("id", "=", b.co.id).execute();
     expect((await toJob({ conversationId, title: "Index the bridge", fieldId: "PR", price: "90000", criteria: ["Subgraph deployed"] }, { actor: a.actor })).ok).toBe(true);
   });
 

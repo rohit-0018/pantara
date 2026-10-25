@@ -10,6 +10,7 @@ import { takeFile, prepareFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
+import { CANNOT_TAKE_WORK } from "@/modules/jobs/schema";
 import { pastDeadline } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { fileReport } from "@/core/reports";
@@ -206,9 +207,10 @@ export const toJob = defineAct({
     may(actor, "job.post", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
     // a job is cut only in a two-company direct thread: in a room or an introduction there is no one "other side" to offer it to (gap P3-1)
-    const others = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).execute();
+    const others = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name", "co.state"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).execute();
     if (c.kind !== "direct" || others.length !== 1) throw new Refused("A job is cut only from a conversation between two companies. Post it from Post work and offer it to the company you want.", "not-direct");
     const other = others[0]!;
+    if (other.state !== "active") throw new Refused(CANNOT_TAKE_WORK, "bad-company"); // the invitation jobs.post would refuse (QA W3-12a)
     // the offer reaches the other side as a message would, so their contact rule applies here too (SPEC §Messages · 6, 7, U1; gap P3-1)
     const allowed = await mayWrite(tx, actor.companyId!, other.company_id);
     if (!allowed.ok) throw new Refused(offerRefusal(other.name, allowed.rule, " from here"), "contact-rule");
