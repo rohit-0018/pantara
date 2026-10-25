@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { companies, companiesPage, shortlistOf, suppliersFor } from "../queries";
+import { mutualsWith } from "@/modules/network/queries";
 import { shortlist, unshortlist } from "../acts/shortlist";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -47,6 +48,19 @@ describe("one delivered count everywhere (26 Q-12)", () => {
 });
 
 describe("the directory", () => {
+  it("the mutual count on a card uses only open lines on the other side, as the pair page does (QA W3-1)", async () => {
+    // @spec §Finding a company · 7
+    await fields();
+    const tag = `mut${Date.now().toString(36)}`;
+    const me = await company(`${tag} Me`); const b = await company(`${tag} B`); const f = await company(`${tag} F`); const g = await company(`${tag} G`);
+    await settle(me, b); const bf = await settle(b, f); await settle(b, g);
+    await db().updateTable("jobs").set({ direct: true }).where("id", "=", bf.jobId).execute(); // B and F share only a direct job
+    const card = async (id: string) => (await companies({ q: tag }, me.co.id)).find((r) => r.id === id)!.mutuals;
+    expect(await card(f.co.id)).toBe(0);
+    expect(await card(g.co.id)).toBe(1);
+    for (const x of [f, g]) { const m = await mutualsWith(me.co.id, x.co.id); expect(await card(x.co.id)).toBe(m.named.length + m.unlisted); }
+  });
+
   it("one query: filters, sort from the record, delivered counts, mutuals; listing choice honoured; nothing purchasable", async () => {
     // @spec §Finding a company · 1–5, 7, U1, U2
     await fields();

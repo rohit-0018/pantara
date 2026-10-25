@@ -7,6 +7,7 @@ import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 import { FEW } from "@/modules/jobs/queries";
 import { deliverySql, settledSql } from "@/core/settled";
+import { LINE, OPEN_LINE } from "@/modules/network/queries";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
   /** 1-based page of `limit` rows: the directory pages so every company can be reached by browsing (P2-8) */ page?: number };
@@ -72,16 +73,16 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     .filter((r) => !needle || [r.name, r.trade, r.description, r.headline].some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
   if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // self and counterparty views may see more than the SQL order assumed
   // mutuals: companies the viewer has worked with that have also worked with this result (SPEC §Finding a company · 7)
+  // the same rule as the pair page's mutualsWith: the viewer's own lines, the result's open lines only (QA W3-1)
   const ids = rows.map((r) => r.id);
   const mutuals = viewerCompanyId && ids.length ? (await sql<{ result_id: string; n: string }>`
-    with done as (select company_id, holder_company_id from jobs where state in ('confirmed', 'paid') and holder_company_id is not null),
-    partners as (
-      select holder_company_id as p from done where company_id = ${viewerCompanyId}
-      union select company_id as p from done where holder_company_id = ${viewerCompanyId}
+    with partners as (
+      select holder_company_id as p from jobs where ${LINE} and company_id = ${viewerCompanyId}
+      union select company_id as p from jobs where ${LINE} and holder_company_id = ${viewerCompanyId}
     ),
     links as (
-      select d.company_id as r, d.holder_company_id as p from done d where d.company_id = any(${ids}::uuid[]) and d.holder_company_id in (select p from partners)
-      union select d.holder_company_id as r, d.company_id as p from done d where d.holder_company_id = any(${ids}::uuid[]) and d.company_id in (select p from partners)
+      select company_id as r, holder_company_id as p from jobs where ${OPEN_LINE} and company_id = any(${ids}::uuid[]) and holder_company_id in (select p from partners)
+      union select holder_company_id as r, company_id as p from jobs where ${OPEN_LINE} and holder_company_id = any(${ids}::uuid[]) and company_id in (select p from partners)
     )
     select r as result_id, count(distinct p)::text as n from links where p <> ${viewerCompanyId} and p <> r group by r`.execute(db())).rows : [];
   return { rows: rows.map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), mutuals: Number(mutuals.find((m) => m.result_id === r.id)?.n ?? 0) })), page, more };
