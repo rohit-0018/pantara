@@ -579,4 +579,20 @@ describe("record looks follow what the company set (QA W3)", () => {
     expect(drawnSections((await recordFor(me.co.handle, me.actor))!.sections, true)).toEqual(["vouches", "documents", "deliveries", "about", "people"]);
   });
 
+  it("a pin after an unpin takes a position no other pin has (W3-10a)", async () => {
+    await fields();
+    const poster = await company(); const me = await company();
+    const [a, b, c] = [await settle(poster, me), await settle(poster, me), await settle(poster, me)];
+    for (const j of [a, b]) expect((await pinJob({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
+    await unpinJob({ jobId: a.jobId }, { actor: me.actor });
+    expect((await pinJob({ jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
+    const pins = await db().selectFrom("record_pins").select(["job_id", "position"]).where("company_id", "=", me.co.id).orderBy("position").execute();
+    expect(new Set(pins.map((p) => p.position)).size).toBe(2);
+    expect(pins.at(-1)!.job_id).toBe(c.jobId);
+    const more = [await settle(poster, me), await settle(poster, me), await settle(poster, me), await settle(poster, me), await settle(poster, me)];
+    const ok = (await Promise.all(more.map((j) => pinJob({ jobId: j.jobId }, { actor: me.actor })))).filter((o) => o.ok).length;
+    const after = (await db().selectFrom("record_pins").select("position").where("company_id", "=", me.co.id).execute()).map((p) => p.position);
+    expect([ok, after.length, new Set(after).size]).toEqual([3, 5, 5]); // pins at once still stop at five, each in its own place
+  });
+
 });

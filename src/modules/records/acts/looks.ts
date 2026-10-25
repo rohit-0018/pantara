@@ -55,10 +55,12 @@ export const pinJob = defineAct({
   name: "records.pinJob", input: JobIdInput, requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
+    await tx.selectFrom("companies").select("id").where("id", "=", actor.companyId!).forNoKeyUpdate().execute(); // pins at once queue here, so the ceiling and the last position hold (QA W3-10a)
     const j = await ownDelivery(tx, actor.companyId!, input.jobId);
-    const n = await tx.selectFrom("record_pins").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
+    const n = await tx.selectFrom("record_pins").select((eb) => [eb.fn.countAll<number>().as("n"), eb.fn.max<number | null>("position").as("last")]).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
     if (Number(n.n) >= 5) throw new Refused("Five pins is the ceiling; unpin one first.", "too-many");
-    await tx.insertInto("record_pins").values({ company_id: actor.companyId!, job_id: j.id, position: Number(n.n) }).onConflict((oc) => oc.doNothing()).execute();
+    // after the last one: an unpin leaves a gap, so the count could repeat a position (QA W3-10a)
+    await tx.insertInto("record_pins").values({ company_id: actor.companyId!, job_id: j.id, position: n.last === null ? 0 : Number(n.last) + 1 }).onConflict((oc) => oc.doNothing()).execute();
     await tx.deleteFrom("record_hidden_jobs").where("company_id", "=", actor.companyId!).where("job_id", "=", j.id).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { pinned: j.code } });
     return did(`${j.code} pinned to the top of your record.`, { href: "/record" });
