@@ -65,6 +65,12 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
   await expect(pp.locator("#fund").getByText("Waiting on an operator to see your transfer arrive")).toBeVisible();
   await expect(pp.getByRole("button", { name: "I've sent the transfer" })).toHaveCount(0);
+  // said too early: taken back (asked first), it is the payer's step again; then said once more
+  await pp.getByRole("button", { name: "Not sent yet", exact: true }).click();
+  await pp.getByRole("button", { name: "Yes, not sent yet" }).click();
+  await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible();
+  await pp.getByRole("button", { name: "I've sent the transfer" }).click();
+  await expect(pp.getByRole("heading", { name: "You said it is sent · an operator confirms it arrived · 1" })).toBeVisible();
 
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
@@ -83,6 +89,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await expect(pp.getByRole("heading", { name: "You paid in, held · 1", exact: true })).toBeVisible();
   // the four states: Held opens the jobs behind its figure, each a tile with why its money is there
   await pp.goto("/money");
+  await pp.getByText("See the breakdown").click(); // the four states are in the folded breakdown; the road above carries every figure
   await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
   await expect(pp).toHaveURL(/\/money\/held$/);
   await expect(pp.getByRole("link", { name: new RegExp(`${code}`) })).toContainText("Locked while");
@@ -121,6 +128,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await pp.goto(`/jobs/${code}`);
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
+  await ph.getByText("See the breakdown").click();
   await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,170"); // the state's figure: what moved to them, after the fee
   await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();

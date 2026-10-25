@@ -5,7 +5,7 @@ import { fmt } from "@/core/money";
 import { PRoom, Label, FieldMark, Money } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { fundHoldAction, markSentAction } from "@/app/_actions/money";
+import { fundHoldAction, markSentAction, unmarkSentAction } from "@/app/_actions/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import { WhyNot } from "@/ui/WhyNot";
 import { EscrowFund } from "./EscrowFund";
@@ -14,7 +14,6 @@ import type { MoneyBoard } from "../../money-queries";
 import type { HoldRow } from "../../queries";
 import { MONEY_HUE, plural } from "./tones";
 import { Road } from "./Road";
-import { Stands } from "./Stands";
 import { Steps } from "./Steps";
 import { saidSent } from "./stage";
 import type { MoneyStates } from "../../state-queries";
@@ -25,8 +24,8 @@ type Gate = { ok: true } | { ok: false; why: string };
 const FUND_GROUPS = [{ key: "send", title: "Needs your payment", sent: false }, { key: "sent", title: "You said it is sent · an operator confirms it arrived", sent: true }] as const;
 const sums = (by: Record<string, bigint>) => Object.entries(by).filter(([, v]) => v !== 0n).map(([c, v]) => fmt(v, c)).join(" and ");
 
-/** `list`: one list is open below, so the door is its heading: the road stays (its figures open the other lists), where it all stands folds,
- *  and the jobs to pay for show only on their own list. */
+/** `list`: one list is open below, so the door is its heading: the road stays (its figures open the other lists), and the jobs to pay for
+ *  show only on their own list. Where it all stands is in the page's breakdown, not here. */
 export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: MoneyBoard; s: MoneyStates; fundGates: Gate[]; canPayOut: boolean; tz: Fmt | string; list?: string | null }) {
   const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
@@ -86,6 +85,13 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
                       submit={h.rail_ref ? (h.rail === "stripe" ? "Back to the payment page" : "Show the payment details again") : h.rail === "stripe" ? "Fund it · pay by card" : h.rail === "usdc" ? "Fund it · USDC instructions" : "Fund it · bank transfer details"}>
                       <input type="hidden" name="holdId" value={h.id} />
                     </ActForm>
+                    {/* last and quietest: said too early: taken back while nothing arrived, so the operator does not look for money that is not coming */}
+                    {h.payer_sent_at && fundGates[i]?.ok !== false && (
+                      <ActForm action={unmarkSentAction} className="[&>div]:mt-0" follow={false} tone="quiet" submit="Not sent yet"
+                        confirm="Take back that it is sent? The operator stops looking for it and the holder is told it is not on its way yet.">
+                        <input type="hidden" name="holdId" value={h.id} />
+                      </ActForm>
+                    )}
                   </div>}
                 </div>
               </li>
@@ -96,7 +102,6 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
           {d.n.toFund > d.toFund.length && <Link className="justify-self-start pl-3 text-[13.5px] font-semibold underline underline-offset-2" href="/money?list=toFund#fund">See all {d.n.toFund}</Link>}
         </section>
       )}
-      {!list && (d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
       <Road d={d} /> {/* kept with a list open: its figures are how you move from one list to the next */}
     </PRoom>
   );

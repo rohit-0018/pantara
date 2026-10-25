@@ -8,6 +8,8 @@ import { moneyStates } from "@/modules/money/state-queries";
 import { WhereItIs } from "@/modules/money/ui/money/WhereItIs";
 import { WhenItMoves } from "@/modules/money/ui/money/WhenItMoves";
 import { StateRows } from "@/modules/money/ui/money/StateRows";
+import { Stands } from "@/modules/money/ui/money/Stands";
+import { Breakdown } from "@/modules/money/ui/money/Breakdown";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
@@ -61,9 +63,13 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
       {tab === "now" && !list && (nothing
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
         : <>
-          {d.n.all > 0 && <WhereItIs s={s} order={d.currencies} />}
-          <WhenItMoves d={d} s={s} />
-          {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the door has not */}
+          {/* the door and its road already say what waits and where each payment is; the rest of the reading folds (2026-10-25) */}
+          <Breakdown>
+            {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
+            {d.n.all > 0 && <WhereItIs s={s} order={d.currencies} />}
+            <WhenItMoves d={d} s={s} />
+            {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the door has not */}
+          </Breakdown>
           {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} total={d.n.refunds} more={seeAll("refunds")} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
         </>)}
       {tab === "payouts" && payoutGates && <WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} />}

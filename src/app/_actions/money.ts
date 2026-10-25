@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { fundHold, markSent, confirmReceipt } from "@/modules/money/acts/fund";
+import { fundHold, markSent, unmarkSent, confirmReceipt } from "@/modules/money/acts/fund";
 import { escrowTerms, escrowFunded } from "@/modules/money/acts/escrow";
 import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
@@ -15,6 +15,7 @@ const money = (d: FormData, k: string) => { const v = opt(d, k); if (v === undef
 
 export async function fundHoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fundHold({ holdId: str(d, "holdId") }); }
 export async function markSentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return markSent({ holdId: str(d, "holdId") }); }
+export async function unmarkSentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return unmarkSent({ holdId: str(d, "holdId") }); }
 // the wallet's two steps (ADR-016): terms for the connected wallet to fund, then the funding transaction to check on chain
 export async function escrowTermsAction(holdId: string, payer: string): Promise<Outcome<EscrowShows>> { return escrowTerms({ holdId, payer }) as Promise<Outcome<EscrowShows>>; }
 export async function escrowFundedAction(holdId: string, txHash: string): Promise<Outcome> { return escrowFunded({ holdId, txHash }); }

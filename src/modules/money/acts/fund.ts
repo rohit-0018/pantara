@@ -132,6 +132,26 @@ export const markSent = defineAct({
   },
 });
 
+/** Taken back: the payer had not sent it after all (a press too early, or the wrong job). Only while nothing arrived; the holder, told it was
+ *  on its way, is told it is not, so nobody counts on money that is not coming. */
+export const unmarkSent = defineAct({
+  name: "money.unmarkSent",
+  input: HoldIdInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    await lockJobOfHold(tx, input.holdId);
+    const h = await tx.selectFrom("holds").innerJoin("jobs", "jobs.id", "holds.job_id").selectAll("holds").select(["jobs.code"]).where("holds.id", "=", input.holdId).forUpdate("holds").executeTakeFirst();
+    if (!h) throw new Refused("No such hold.", "not-found");
+    may(actor, "job.poster", { companyId: h.payer_company_id });
+    if (h.state !== "pending") throw new Refused(h.state === "held" ? "It already arrived and is held; there is nothing to take back." : `That hold is ${h.state}.`, "not-pending");
+    if (!h.payer_sent_at) return did("It was not marked as sent; nothing changed.", { href: "/money" });
+    await tx.updateTable("holds").set({ payer_sent_at: null }).where("id", "=", h.id).execute();
+    const ev = await emit({ name: "hold.payer_unsent", subjectType: "hold", subjectId: h.id, data: { jobId: h.job_id, code: h.code } });
+    if (h.payee_company_id) await notifyCompany(tx, h.payee_company_id, { category: "money", kind: "hold.payer_unsent", title: `${h.code}: the payer has not sent ${fmt(h.amount, h.currency)} yet after all`, body: "They took back saying it was sent. Nothing is held; you are told when it arrives.", href: `/jobs/${h.code}`, eventId: ev.id });
+    return did("Taken back: it shows as not sent yet. Say it is sent once the transfer has gone.", { href: "/money" });
+  },
+});
+
 export const confirmReceipt = defineAct({
   name: "money.confirmReceipt",
   input: RecordRefInput,

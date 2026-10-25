@@ -13,7 +13,7 @@ import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { handBack, deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { withdraw, edit } from "@/modules/jobs/acts/post";
-import { fundHold, markSent, confirmReceipt } from "../acts/fund";
+import { fundHold, markSent, unmarkSent, confirmReceipt } from "../acts/fund";
 import { workList } from "@/modules/jobs/queries";
 import { stagesOf } from "../ui/money/stage";
 import { recordRelease, recordRefund, decideDispute, DECIDED_LINE } from "../acts/settle";
@@ -90,11 +90,20 @@ describe("the payer says the transfer is sent (0055)", () => {
     expect(mine.waitsOn).toBe("an operator to see your transfer arrive");
     expect((await workList(holder.co.id)).rows.find((x) => x.code === code)!.fundingNote).toMatch(/says .* is sent; nothing is held until an operator sees it arrive/);
     expect(await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).where("kind", "=", "hold.payer_sent").execute()).toHaveLength(1);
+    // taken back while nothing arrived: the payer's step again, the holder told it is not on its way; only the payer may
+    expect(await unmarkSent({ holdId: hold.id }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    expect((await unmarkSent({ holdId: hold.id }, { actor: poster.actor })).ok).toBe(true);
+    expect((await row()).payer_sent_at).toBeNull();
+    expect(stagesOf(await row()).find((x) => x.mark === "now")?.key).toBe("paid");
+    expect((await workList(poster.co.id)).rows.find((x) => x.code === code)!.move).toMatch(/^fund /);
+    expect(await db().selectFrom("notifications").select("kind").where("person_id", "=", holder.p.id).where("kind", "=", "hold.payer_unsent").execute()).toHaveLength(1);
+    expect((await markSent({ holdId: hold.id }, { actor: poster.actor })).ok).toBe(true); // and said again once it has gone
     const q = await opsMoney();
     expect(q.receipts[0]!.id).toBe(hold.id); // said to be sent: first in the queue
     const reference = r.rail_ref!;
     expect((await confirmReceipt({ holdId: hold.id, reference }, { actor: await operator() })).ok).toBe(true);
     expect(await markSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-pending" });
+    expect(await unmarkSent({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-pending" }); // it arrived: nothing to take back
   });
 });
 
