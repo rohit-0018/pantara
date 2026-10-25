@@ -8,6 +8,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Item | Why it matters | Today on the host | From |
 |---|---|---|---|
 | Email: Resend account + API key + a sending domain the client owns (e.g. `mail.<domain>`) | No email reaches anyone: sign-up codes, invitations, resets, notices | `MAIL_ADAPTER=console`; codes shown on screen on staging only; invitations and export-ready mail can go out from a Gmail account meanwhile (`MAIL_ADAPTER=gmail`, `GMAIL_PSW`, `MAIL_ONLY=member-invite,export-ready`, design/10); Resend later is `MAIL_ADAPTER=resend` + `RESEND_API_KEY` | Client (domain), Rohit (account) |
+| **Gmail on Render now (2026-10-25)** · PR #12 (the invitation as a proper email) is merged and live; the mail settings are not on Render yet | Until they are, prod sends no email at all. Once they are, every code comes by email only, so testers need real addresses | Render → pantara → Environment: `MAIL_ADAPTER=gmail`, `MAIL_FROM=Pantara <pantara.team@gmail.com>`, `GMAIL_PSW` (the Gmail app password, as a secret), `MAIL_ONLY` left empty; then save and redeploy. Check: invite a real address from Settings → People; it should arrive within a minute (look in Spam the first time) | Rohit (now) |
 | Own domain for the product | Email above, and a real address instead of `pantara.onrender.com` | Render subdomain | Client |
 
 ## Before Week 2 demo (money)
@@ -15,9 +16,9 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Item | Why it matters | Today on the host | From |
 |---|---|---|---|
 | Stripe test keys + webhook secret | Card / bank payments into held funds | `RAIL_FIAT=manual` (operator confirms by hand) | Client or Rohit |
-| Bank account text for bank-transfer payers | Payers see "not published" | `bank_details` empty | Client |
+| Bank account text for bank-transfer payers | Nobody can actually pay by transfer. Since 2026-10-25 Money shows each payment's steps and an "I've sent the transfer" button, but the payment details still say the account "has not been published yet" (8 test payments on Harbor Mint Labs wait at "You pay in") | `bank_details` empty; an operator publishes it on /ops/settings once known | Client (Kirill: the account name, sort code and account number or IBAN, and whose name it is in) |
 | USDC treasury address | Crypto payments have nowhere to go | `USDC_TREASURY_ADDRESS` not set | Client |
-| Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA) | Manual rail, "sits with Pantara" wording | Client decision |
+| Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA safeguarding); the SPEC says "no escrow", while Money and the job say "Nothing is held until it arrives; then it is released to the holder only when you both tick it done" | Manual rail, "sits with Pantara" wording | Client decision (Kirill: a regulated partner holds it, e.g. Mangopay, or the "held until both tick" wording changes) |
 | Dispute rule (operator decides release / refund / split?) | Held-funds disputes | Built as operator decides | Client confirm |
 | VAT rate and registration for the fee invoice | Fee invoices | Field stored, not applied | Client |
 | Fee 2.5% and plan prices (Standard / Operator / House) | Premium and invoices | Prototype figures | Client confirm |
@@ -231,6 +232,18 @@ not a link. Live shows 4 fields as not open.
 - Construction & Trades was added as a field, with eight job types and a pool template ("A swimming pool built, from permit to first fill", six rows), on 2026-10-23 as a demo of work outside crypto. Which industries open at launch is still Kirill's call; it can be closed again in db/seed/system/fields.ts (open: false).
 
 - Who pays the platform fee on a split (Week 2 retest $6, 2026-10-24)? Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.
+## Money's steps and "I've sent it" (2026-10-25; built and live)
+
+Money now shows each payment as six steps (job agreed, you pay in, payment arrives, work delivered, both tick done, released) with who it
+waits on. A bank or USDC payer presses "I've sent the transfer" once it has gone (0055), so an operator knows to look; "Not sent yet" takes
+it back while nothing has arrived. Only an operator's receipt holds money. The four states, "When it moves" and what is carried unpaid fold
+under "See the breakdown". The job page, Work and the operator's queue say the same.
+
+| Item | Our choice | Ask |
+|---|---|---|
+| "I've sent the transfer" step | A claim, never money: it moves the step to the operator and tells the holder; nothing is held until an operator confirms it arrived | Kirill: right, or should only the operator's receipt change what the payer sees? |
+| The breakdown folded | The door, the steps and the road stay open; the four states, "When it moves" and "carrying unpaid" are one press away | Kirill: is anything in the breakdown something a member must see without a press? |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
