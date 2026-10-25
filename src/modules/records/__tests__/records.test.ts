@@ -25,6 +25,7 @@ import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { decideDispute, recordRelease } from "@/modules/money/acts/settle";
 import { holdForJob } from "@/modules/money/queries";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
+import { inviteMember, acceptInvite, removeMember, leaveCompany } from "@/modules/companies/acts/members";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
@@ -605,4 +606,26 @@ describe("record looks follow what the company set (QA W3)", () => {
     expect(ev.map((e) => e.subject_id)).toEqual([me.co.id]);
   });
 
+  it("the score is recounted when a colleague with a passed identity check joins, and again when removed or when they leave (W3-5)", async () => {
+    // @spec §A company record · U6
+    const me = await company({ checked: false });
+    const colleague = await makePerson();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: colleague.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await tx((t) => recomputeScore(t, me.co.id, null)); // counted once before anyone joins
+    const score = async () => (await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score;
+    const rows = async () => (await db().selectFrom("score_history").select("id").where("company_id", "=", me.co.id).execute()).length;
+    const [s0, h0] = [await score(), await rows()];
+    shows(await inviteMember({ email: colleague.email, role: "manager" }, { actor: me.actor }));
+    const mail = await db().selectFrom("mail_outbox").select("data").where("template", "=", "member-invite").where("to_email", "=", colleague.email).executeTakeFirstOrThrow();
+    expect((await acceptInvite({ token: (mail.data as { token: string }).token }, { actor: await actorFor(colleague.id) })).ok).toBe(true);
+    const [s1, h1] = [await score(), await rows()];
+    expect(s1).toBeGreaterThan(s0!); expect(h1).toBe(h0 + 1);
+    expect((await removeMember({ personId: colleague.id }, { actor: me.actor })).ok).toBe(true);
+    expect(await score()).toBe(s0); expect(await rows()).toBe(h1 + 1);
+    await db().updateTable("memberships").set({ removed_at: null }).where("person_id", "=", colleague.id).where("company_id", "=", me.co.id).execute();
+    await tx((t) => recomputeScore(t, me.co.id, null)); // back on, counted
+    const h2 = await rows();
+    expect((await leaveCompany({}, { actor: await actorFor(colleague.id, me.co.id, "manager") })).ok).toBe(true);
+    expect(await score()).toBe(s0); expect(await rows()).toBe(h2 + 1);
+  });
 });

@@ -1,6 +1,6 @@
 // Everything that can move a score recomputes it inside the same transaction (design/04 §The score).
-import { onEvent, type Emitted } from "@/core/events";
-import type { Tx } from "@/core/db/client";
+import { onEvent, afterEvent, type Emitted } from "@/core/events";
+import { tx as inTx, type Tx } from "@/core/db/client";
 import { recomputeScore } from "./acts/score";
 
 async function forCompanies(e: Emitted, tx: Tx, ids: (string | null | undefined)[]) {
@@ -17,9 +17,11 @@ onEvent("identity.passed", "records.score", async (e, tx) => {
   await forCompanies(e, tx, ids);
 });
 // person.verified: a confirmed email is 8 points, and a new record otherwise read 0 / "not counted" until something else moved it
-for (const name of ["company.created", "company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "document.removed", "record.changed", "person.profile_changed", "person.verified", "password.reset"]) {
+for (const name of ["company.created", "company.changed", "company.fields_changed", "licence.confirmed", "document.uploaded", "document.removed", "record.changed", "person.profile_changed", "person.verified", "password.reset", "member.joined", "member.removed", "member.left"]) {
   onEvent(name, "records.score", async (e, tx) => {
     const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
     await forCompanies(e, tx, ids);
   });
 }
+// an account's erasure only writes member.left; its recount runs after the commit, a failure is a fault (QA W3-5)
+afterEvent("member.left", "records.scoreAfterErasure", async (e) => { if (d(e).by === "account-deleted") await inTx((t) => recomputeScore(t, e.subjectId, e.id)); });

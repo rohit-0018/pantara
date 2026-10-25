@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { TOTP } from "otpauth";
-import { Kysely, PostgresDialect } from "kysely";
+import { Kysely, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
-import { db, setDb } from "@/core/db/client";
+import { db, setDb, tx } from "@/core/db/client";
 import type { DB } from "@/core/db/types";
 import { env } from "@/core/env";
 import { join } from "../acts/join";
@@ -22,6 +22,8 @@ import { readFileSync } from "node:fs";
 import { join as joinPath } from "node:path";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
+import "@/modules/records/events";
+import { recomputeScore } from "@/modules/records/acts/score";
 import { actorFor, makePerson, makeCompany, outbox, lastCodeFor, shows } from "../../../../tests/setup/helpers";
 import { uuidv7 } from "@/core/ids";
 
@@ -644,6 +646,46 @@ describe("export and deletion", () => {
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
     const seat = await db().selectFrom("memberships").select("removed_at").where("person_id", "=", a.personId).where("company_id", "=", a.companyId).executeTakeFirstOrThrow();
     expect(seat.removed_at).not.toBeNull();
+  });
+
+  async function leavingCoOwner() {
+    const a = await verifiedJoined();
+    const colleague = await makePerson();
+    await db().insertInto("memberships").values({ id: uuidv7(), person_id: colleague.id, company_id: a.companyId, role: "owner" }).execute();
+    expect((await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: a.actor })).ok).toBe(true);
+    await db().insertInto("identity_checks").values({ id: uuidv7(), person_id: a.personId, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await tx((t) => recomputeScore(t, a.companyId, null));
+    await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
+    return a;
+  }
+  const scoreOf = async (id: string) => (await db().selectFrom("companies").select("score").where("id", "=", id).executeTakeFirstOrThrow()).score;
+  const historyOf = async (id: string) => (await db().selectFrom("score_history").select("id").where("company_id", "=", id).execute()).length;
+
+  it("a company the deleted person leaves recounts its score without them, once (QA W3-5)", async () => {
+    // @spec §Account and access · 14; §A company record · U6
+    const a = await leavingCoOwner();
+    const [s0, h0] = [await scoreOf(a.companyId), await historyOf(a.companyId)];
+    await runOnce(10_000, "test");
+    expect((await db().selectFrom("persons").select("state").where("id", "=", a.personId).executeTakeFirstOrThrow()).state).toBe("deleted");
+    expect(await scoreOf(a.companyId)).toBeLessThan(s0!); expect(await historyOf(a.companyId)).toBe(h0 + 1);
+  });
+
+  it("a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)", async () => {
+    // @spec §Account and access · 14; §A company record · U6
+    const a = await leavingCoOwner();
+    const s0 = await scoreOf(a.companyId);
+    await sql`create function fail_recount() returns trigger language plpgsql as $$ begin raise exception 'recount blocked'; end $$`.execute(db());
+    await sql.raw(`create trigger fail_recount before update on companies for each row when (old.id = '${a.companyId}') execute function fail_recount()`).execute(db());
+    try {
+      await runOnce(10_000, "test");
+    } finally {
+      await sql`drop function fail_recount() cascade`.execute(db());
+    }
+    const gone = await db().selectFrom("persons").select(["state", "email"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
+    expect(gone.state).toBe("deleted"); expect(gone.email).toMatch(/@deleted\.invalid$/);
+    expect((await db().selectFrom("deletion_requests").select("state").where("person_id", "=", a.personId).executeTakeFirstOrThrow()).state).toBe("done");
+    expect(await scoreOf(a.companyId)).toBe(s0);
+    expect(await db().selectFrom("faults").select("id").where("route", "=", "event:member.left").where("message", "like", "%recount blocked%").execute()).toHaveLength(1);
   });
 
   it("an open job or money still in the balance blocks a close; a closed poster's job cannot be taken (review 2026-10-17 M3)", async () => {
