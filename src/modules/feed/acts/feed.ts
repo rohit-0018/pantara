@@ -5,6 +5,7 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import { fileReport } from "@/core/reports";
+import { setPostRemoved } from "@/core/posts";
 import type { Tx } from "@/core/db/client";
 import { pastDeadline, PAST_DEADLINE, canReach } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
@@ -143,7 +144,7 @@ export const remove = defineAct({
     const p = await live(tx, input.postId);
     if (p.company_id !== actor.companyId && !actor.operator) throw new Refused("Only the company that posted it can delete it.", "not-yours");
     // soft: replies stay coherent under a tombstone (SPEC §The feed · U2)
-    await tx.updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", p.id).execute();
+    if (!(await setPostRemoved(tx, p.id, true))) throw new Refused("No such post.", "not-found"); // a delete that lost the race to another (QA W3-9)
     await emit({ name: "post.deleted", subjectType: "post", subjectId: p.id });
     return did("Deleted. Replies stay, under a note that the post was removed.", { href: p.parent_id ? `/wire/${p.parent_id}` : "/wire" });
   },

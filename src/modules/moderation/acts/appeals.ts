@@ -7,6 +7,7 @@ import { audit } from "@/core/audit";
 import { uuidv7, shortRef } from "@/core/ids";
 import { notify } from "@/core/notify";
 import { fileReport } from "@/core/reports";
+import { setPostRemoved } from "@/core/posts";
 import { changeMemberState } from "@/modules/admin/acts/members";
 import { AppealInput, ReportCompanyInput, DecideAppealInput } from "../schema";
 
@@ -74,7 +75,7 @@ export const decideAppeal = defineAct({
       await tx.updateTable("reports").set({ state: "appeal_decided" }).where("id", "=", a.report_id).execute();
       if (input.decision === "upheld") {
         const r = await tx.selectFrom("reports").select(["kind", "subject_id"]).where("id", "=", a.report_id).executeTakeFirstOrThrow();
-        if (r.kind === "post") await tx.updateTable("posts").set({ deleted_at: null }).where("id", "=", r.subject_id).execute();
+        if (r.kind === "post") await setPostRemoved(tx, r.subject_id, false);
         if (r.kind === "company") lifts = ["restricted"]; // a report only ever restricts; a suspension since then is a separate decision
       }
     } else if (input.decision === "upheld") {
