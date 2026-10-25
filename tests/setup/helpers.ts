@@ -1,4 +1,6 @@
 // Shared test helpers: make persons/companies/actors directly, read the outbox.
+import { readFileSync } from "node:fs";
+import { sql } from "kysely";
 import { db, tx } from "../../src/core/db/client";
 import { uuidv7 } from "../../src/core/ids";
 import { hashPassword } from "../../src/core/secret";
@@ -63,4 +65,9 @@ export async function makeRoom(ownerCompanyId: string) {
   const id = crypto.randomUUID();
   await db().insertInto("societies").values({ id, slug: `room-${id.slice(-8)}`, name: "Room", purpose: "A room for the test.", owner_company_id: ownerCompanyId, door_kind: "open" }).execute();
   return id;
+}
+
+/** Run a data-fix migration's up file again on the test database (it must be safe to repeat). */
+export async function rerunMigration(version: string) {
+  await sql.raw(readFileSync(`db/migrations/${version}.up.sql`, "utf8")).execute(db());
 }
