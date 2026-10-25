@@ -22,6 +22,8 @@ export function sectionOrder(stored: { section: string; position: number; shown:
   const all = [...known, ...SECTIONS.filter((s) => !known.some((k) => k.section === s)).map((section) => ({ section, position: 99, shown: true }))];
   return all.map((s, i) => ({ section: s.section, position: i, shown: s.shown || COMPUTED_SECTIONS.includes(s.section) }));
 }
+/** The sections a record draws for a viewer, in the member's order; one switched off is left out for all but the company itself (SPEC §How a record looks · 1, U1; QA W3-4). */
+export const drawnSections = (order: { section: Section; shown: boolean }[], self: boolean): Section[] => order.filter((s) => self || s.shown).map((s) => s.section);
 /** Who confirmed a licence, in words: "Ada Okafor of Heron Audit Ltd", or the company alone for a person who never gave a name. */
 export function confirmerWords(person: string | null | undefined, company: string | null | undefined): string | null {
   const p = person?.trim(); const c = company?.trim();

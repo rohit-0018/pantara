@@ -14,7 +14,7 @@ import { uploadDocument, uploadImage, removeDocument, removeImage, declareLicenc
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers, unpinJob, unhideJob, attachPersonalProfile } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary, cvsOf } from "../queries";
-import { confirmerWords } from "../schema";
+import { confirmerWords, drawnSections } from "../schema";
 import { causeFor, scoreParts } from "../ui/record/Score";
 import { computeScore, scoreSplit, type Components } from "../score";
 import { recomputeScore } from "../acts/score";
@@ -568,4 +568,15 @@ describe("the poster's score on the wall", () => {
     expect((await posterScores(member.actor, [kept.co.handle])).get(kept.co.handle)).toBe(47);
     expect((await posterScores(null, [])).size).toBe(0);
   });
+});
+
+describe("record looks follow what the company set (QA W3)", () => {
+  it("the record draws its sections in the stored order, a switched-off one only for the company itself (W3-4)", async () => {
+    // @spec §How a record looks · 1, U1
+    const me = await company();
+    await setSections({ sections: [{ section: "vouches", shown: true }, { section: "documents", shown: true }, { section: "deliveries", shown: true }, { section: "about", shown: false }, { section: "people", shown: true }] }, { actor: me.actor });
+    expect(drawnSections((await recordFor(me.co.handle, null))!.sections, false)).toEqual(["vouches", "documents", "deliveries", "people"]);
+    expect(drawnSections((await recordFor(me.co.handle, me.actor))!.sections, true)).toEqual(["vouches", "documents", "deliveries", "about", "people"]);
+  });
+
 });
