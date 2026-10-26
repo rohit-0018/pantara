@@ -143,7 +143,8 @@ describe("projects", () => {
     await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     expect(await stepNote(a.jobId, taker.actor)).toBeNull(); // nothing comes first
     const before = (await stepNote(b.jobId, taker.actor))!;
-    expect(before).toEqual({ step: 2, of: 2, waitsOn: [{ code: a.code, title: "A entity" }], unseen: 0 });
+    // what it waits on carries where it stands, and the step that can be taken now is named (J-CPAAAKE)
+    expect(before).toEqual({ step: 2, of: 2, waitsOn: [{ code: a.code, title: "A entity", state: "open", waiting: false }], unseen: 0, startHere: [{ code: a.code, title: "A entity" }] });
     expect(stepWords(before)).toBe(`This is step 2 of 2 in a project, and it waits on ${a.code} "A entity", not confirmed yet. It can be taken once that is confirmed; save it to find it again.`);
     // a waiting step cannot be taken: the refusal says what it waits on (26 C-12)
     const refused = await accept({ jobId: b.jobId }, { actor: taker.actor });
@@ -165,6 +166,20 @@ describe("projects", () => {
     expect(board.theirs.map((x) => x.code)).toEqual([p.code]);
     expect(board.figures.projects).toBe(1);
     expect((await projectByCode(p.code, taker.actor))!.timeline.find((t) => t.code === b.code && t.what === "accepted")).toMatchObject({ title: "B instrument" });
+  });
+
+  it("a step at the end of a chain says that what it waits on is itself waiting, and names the step that can be taken now", async () => {
+    // J-CPAAAKE: step 9 of 9 named three steps, each blocked too, and nothing said where the project could start
+    await fields();
+    const { stepNote } = await import("../queries");
+    const me = await company(); const taker = await company();
+    const a = await job(me.actor, "A entity"), b = await job(me.actor, "B instrument"), c = await job(me.actor, "C market");
+    const p = shows(await create({ title: "Chain", jobIds: [a.jobId, b.jobId, c.jobId] }, { actor: me.actor }));
+    await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
+    await setDependency({ projectId: p.id, jobId: c.jobId, dependsOnJobId: b.jobId }, { actor: me.actor });
+    expect(await stepNote(c.jobId, taker.actor)).toEqual({ step: 3, of: 3, waitsOn: [{ code: b.code, title: "B instrument", state: "open", waiting: true }], unseen: 0, startHere: [{ code: a.code, title: "A entity" }] });
+    await accept({ jobId: a.jobId }, { actor: taker.actor });
+    expect((await stepNote(c.jobId, taker.actor))!.startHere).toEqual([]); // the first step is taken: nothing open can start now
   });
 
   it("a holder of one step, an invited company and a direct invitee each see only the steps their visibility allows; the rest are counted, never named or priced", async () => {

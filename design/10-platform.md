@@ -13,7 +13,7 @@ Vercel, Neon and R2 were the first plan and are not used; the production host is
 | App | `next dev` :3000 | vitest / playwright | Render web service `pantara` (https://pantara.onrender.com), from `render.yaml`, deployed only by `scripts/deploy-render.sh` | not chosen yet (client input) |
 | DB | Docker `postgres:16` `pantara_dev` | Docker `pantara_test` (template cloned per test file) | Render Postgres 16 `pantara-db` (internal URL) | — |
 | Mail | console + outbox | outbox-only | Resend | Resend |
-| Storage | `./.data/files` | temp dir | disk adapter on the 10 GB persistent disk, `/var/data/files` | — |
+| Storage | `./.data/files` | temp dir | `STORAGE_ADAPTER=db`: files and backups in Postgres (0056), no persistent disk, so a deploy swaps instances without a gap (2026-10-26) | — |
 | Rails | `manual` + Stripe test | fakes | as `render.yaml` sets them | Stripe live |
 | Engine | `rules` (or `claude` with a dev key) | `rules` + recorded fixtures | `rules` until `ANTHROPIC_API_KEY` is set | `claude` |
 | Secrets | `.env.local` (gitignored) | none | Render environment | — |
@@ -30,7 +30,7 @@ APP_KEY*            32-byte base64; encrypts TOTP secrets, signs file tokens
 DATABASE_URL*       postgres://… (pooled)       DATABASE_URL_UNPOOLED (migrations)
 MAIL_ADAPTER*       resend|gmail|smtp|console|outbox   RESEND_API_KEY (resend)  GMAIL_PSW GMAIL_USER (gmail; the user defaults to MAIL_FROM's address)  SMTP_USER SMTP_PASS SMTP_HOST (smtp.gmail.com) SMTP_PORT (465) (smtp)  MAIL_FROM*  SUPPORT_EMAIL*
 MAIL_ONLY           not production: only these kinds go through the adapter, the rest are logged as console does, e.g. member-invite,export-ready
-STORAGE_ADAPTER*    disk (the only adapter built) DISK_DIR
+STORAGE_ADAPTER*    disk|db (db: bytes in Postgres; a mounted DISK_DIR is read for what is not moved yet) DISK_DIR
 ENGINE_ADAPTER*     claude|rules                 ANTHROPIC_API_KEY  ENGINE_MODEL ENGINE_MODEL_CHEAP ENGINE_PRICE_IN_MICRO ENGINE_PRICE_OUT_MICRO
 RAIL_FIAT*          stripe|manual                STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_CONNECT_CLIENT_ID
 RAIL_CRYPTO         usdc|off (off: no USDC offered) USDC_TREASURY_ADDRESS
@@ -79,6 +79,16 @@ production when a `*` is missing, printing the names.
   "the newest backup is N h old". Both directions stream (pg_dump → AES-GCM → file; file →
   decipher → `pg_restore` stdin): no whole dump in memory, no decrypted dump on disk. The
   `<db>_drill` database is dropped in a `finally`.
+- In Postgres (`STORAGE_ADAPTER=db`, 2026-10-26): a dump is `backup_chunks` rows of 4 MB and one `backup_dumps` row
+  holding its manifest, written only once the dump is whole (chunks with no dump row are a failed backup, swept after a
+  day). `pg_dump` leaves both tables' data out, so a dump never carries the ones before it; the files themselves
+  (`stored_blobs`) are now inside every dump, which they never were on the disk. Both directions still stream, one
+  chunk at a time. A dump beside the data guards against a bad migration or a wrong delete, not against losing the
+  server: that is the host's own backups, the first restore path above.
+- Moving off the disk: `storage.copy` (every 5 minutes) copies each file and each dump under `KEEP_DAYS` that
+  Postgres lacks, a batch a run, and logs `storage copy {copied, left}`; until then a read falls back to the disk.
+  When `left` is 0 the disk comes off the service, and with it the 45 s of 502s each deploy served (Render gives a
+  service with a disk no zero-downtime deploy).
 
 ## Logs, errors, metrics (SPEC §Platform · 9, 20)
 

@@ -4,7 +4,8 @@ import { registerJob } from "./jobs";
 import { deliverQueued } from "./ports/mailer";
 import { db } from "./db/client";
 import { sweepAttempts } from "./rate";
-import { runBackup, runRestoreDrill } from "./backup";
+import { runBackup, runRestoreDrill, copyBackupsFromDisk } from "./backup";
+import { copyFromDisk } from "./ports/storage";
 
 registerJob("core.mail", async () => { await deliverQueued(50); });
 
@@ -24,6 +25,9 @@ registerJob("core.sweep", async () => {
 });
 
 registerJob("core.backup", async () => { await runBackup(); });
+
+// STORAGE_ADAPTER=db with the old disk still mounted: its files and backups into Postgres, a batch a run; nothing to do once moved
+registerJob("core.storage_copy", async () => { await copyFromDisk(); await copyBackupsFromDisk(); });
 
 registerJob("core.restore_drill", async () => {
   const r = await runRestoreDrill();

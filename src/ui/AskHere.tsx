@@ -2,9 +2,11 @@
 // The one door to help from any screen: carries the path so the assistant answers about this page, free (design/09 §screen help).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { OPEN_ASSISTANT } from "./assistant-event";
 
 export function AskHere({ className }: { className?: string }) {
   const path = usePathname();
   if (!path || path.startsWith("/assistant")) return null;
-  return <Link href={`/assistant?about=${encodeURIComponent(path)}`} className={className}>Ask about this page</Link>;
+  // opens the panel and closes the phone's menu sheet it sits in; without a script it is a link to the assistant's page
+  return <Link href={`/assistant?about=${encodeURIComponent(path)}`} className={className} onClick={(e) => { e.preventDefault(); e.currentTarget.closest("details")?.removeAttribute("open"); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }}>Ask about this page</Link>;
 }

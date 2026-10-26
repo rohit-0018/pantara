@@ -2,7 +2,9 @@
 // pg_dump -Fc, encrypted with a key derived from APP_KEY, kept 30 days, in a folder per database; beside each dump a manifest of what it
 // holds (migrations, row counts read from the very snapshot pg_dump used). The drill restores the newest dump into a scratch database and
 // compares it with that manifest, never with live, which has moved on since (24 §1, L-10). Both stream: the dump never sits in memory
-// and the decrypted dump never touches disk (L-12, L-13).
+// and the decrypted dump never touches disk (L-12, L-13). Where they are kept follows STORAGE_ADAPTER: on the disk beside the files, or in
+// Postgres (0056: backup_chunks, 4 MB a row, and backup_dumps, the manifest; a dump leaves both tables' data out). In Postgres a backup is
+// a guard against a bad migration or a wrong delete; the host's own backups, per its plan, stay the guard against losing the server.
 import { spawn } from "node:child_process";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -18,6 +20,9 @@ import { log } from "./log";
 const COUNTED = ["persons", "companies", "memberships", "sessions", "events", "identity_checks", "notifications", "mail_outbox", "jobs_queue", "faults"] as const;
 const KEEP_DAYS = 30;
 const MAX_AGE_H = 26; // a nightly backup older than this means last night's did not happen
+const CHUNK = 4 * 1024 * 1024;
+const inDb = () => env().STORAGE_ADAPTER === "db";
+const DB_REF = "db:"; // latestBackup's answer for a dump kept in Postgres: db:<name>
 
 function key(): Buffer { return createHash("sha256").update(`${env().APP_KEY}:backup`).digest(); }
 function sourceUrl(): string { return env().DATABASE_URL_UNPOOLED ?? env().DATABASE_URL; }
@@ -47,17 +52,82 @@ export async function encryptStream(src: Readable, out: Writable): Promise<void>
   await pipeline(src, c, async function* (body: AsyncIterable<Buffer>) { yield iv; for await (const chunk of body) yield chunk; yield c.getAuthTag(); }, out);
 }
 
-/** The plaintext of an encrypted file as a stream. The tag is checked at the end: a tampered file errors after its bytes have flowed,
- *  so a reader must treat the stream's error as the verdict (the drill does: pipeline rejects, the drill fails). */
-export async function decryptStream(path: string): Promise<Readable> {
-  const size = (await stat(path)).size;
-  const fh = await open(path, "r");
-  const iv = Buffer.alloc(12), tag = Buffer.alloc(16);
-  try { await fh.read(iv, 0, 12, 0); await fh.read(tag, 0, 16, size - 16); } finally { await fh.close(); }
+/** An encrypted dump wherever it is kept: its size, a few bytes at a place, and its bytes from start to end (inclusive) as a stream. */
+type Source = { size: number; read(at: number, n: number): Promise<Buffer>; stream(start: number, end: number): Readable };
+
+function fileSource(path: string): Promise<Source> {
+  return stat(path).then((st) => ({
+    size: st.size,
+    async read(at, n) { const fh = await open(path, "r"); try { const b = Buffer.alloc(n); await fh.read(b, 0, n, at); return b; } finally { await fh.close(); } },
+    stream: (start, end) => createReadStream(path, { start, end }),
+  }));
+}
+
+/** A dump in backup_chunks, read one chunk at a time. */
+async function chunkSource(name: string): Promise<Source> {
+  const parts = await db().selectFrom("backup_chunks").select(["n", sql<number>`length(body)`.as("len")]).where("db", "=", dbName()).where("name", "=", name).orderBy("n").execute();
+  const spans = parts.reduce<{ n: number; from: number; len: number }[]>((a, p) => [...a, { n: p.n, from: (a.at(-1)?.from ?? 0) + (a.at(-1)?.len ?? 0), len: Number(p.len) }], []);
+  const body = async (n: number) => Buffer.from((await db().selectFrom("backup_chunks").select("body").where("db", "=", dbName()).where("name", "=", name).where("n", "=", n).executeTakeFirstOrThrow()).body);
+  const slice = async function* (start: number, end: number) {
+    for (const s of spans) if (s.from + s.len > start && s.from <= end) { const b = await body(s.n); yield b.subarray(Math.max(0, start - s.from), Math.min(s.len, end - s.from + 1)); }
+  };
+  return {
+    size: spans.reduce((t, s) => t + s.len, 0),
+    async read(at, n) { const out: Buffer[] = []; for await (const b of slice(at, at + n - 1)) out.push(b); return Buffer.concat(out); },
+    stream: (start, end) => Readable.from(slice(start, end)),
+  };
+}
+
+/** The plaintext of an encrypted dump as a stream: a file's path, or db:<name> for one in Postgres. The tag is checked at the end: a
+ *  tampered dump errors after its bytes have flowed, so a reader must treat the stream's error as the verdict (the drill does). */
+export async function decryptStream(ref: string): Promise<Readable> {
+  const src = ref.startsWith(DB_REF) ? await chunkSource(ref.slice(DB_REF.length)) : await fileSource(ref);
+  const iv = await src.read(0, 12), tag = await src.read(src.size - 16, 16);
   const d = createDecipheriv("aes-256-gcm", key(), iv);
   d.setAuthTag(tag);
-  const body = size > 28 ? createReadStream(path, { start: 12, end: size - 17 }) : Readable.from([]);
+  const body = src.size > 28 ? src.stream(12, src.size - 17) : Readable.from([]);
   return body.on("error", (e: Error) => d.destroy(e)).pipe(d);
+}
+
+/** Bytes written into backup_chunks, CHUNK at a time; `bytes()` once finished. */
+function chunkWriter(name: string) {
+  let held: Buffer[] = [], len = 0, n = 0, total = 0;
+  const flush = async () => { if (!len) return; const body = Buffer.concat(held); held = []; len = 0; await db().insertInto("backup_chunks").values({ db: dbName(), name, n: n++, body }).execute(); };
+  const out = new Writable({
+    write(c: Buffer, _e, cb) { held.push(c); len += c.length; total += c.length; (len >= CHUNK ? flush() : Promise.resolve()).then(() => cb(), cb); },
+    final(cb) { flush().then(() => cb(), cb); },
+  });
+  return { out, bytes: () => total };
+}
+
+/** The dumps kept in Postgres past KEEP_DAYS go, and chunks a failed backup left a day ago. */
+async function pruneDb() {
+  const old = new Date(Date.now() - KEEP_DAYS * 86400_000);
+  await db().deleteFrom("backup_dumps").where("db", "=", dbName()).where("created_at", "<", old).execute();
+  await sql`delete from backup_chunks c where c.db = ${dbName()} and c.created_at < now() - interval '1 day'
+    and not exists (select 1 from backup_dumps d where d.db = c.db and d.name = c.name)`.execute(db());
+}
+
+/** A dump and its manifest on the disk, before the move to Postgres, copied into it under the same name; the disk is left as it is.
+ *  Only those within KEEP_DAYS, and none Postgres holds already. */
+export async function copyBackupsFromDisk(): Promise<number> {
+  if (!inDb()) return 0;
+  const dir = join(env().DISK_DIR, "..", "backups", dbName());
+  const held = new Set((await db().selectFrom("backup_dumps").select("name").where("db", "=", dbName()).execute()).map((r) => r.name));
+  let copied = 0;
+  for (const f of (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".dump.enc") && !held.has(f))) {
+    const path = join(dir, f); const st = await stat(path);
+    if (Date.now() - st.mtimeMs > KEEP_DAYS * 86400_000) continue;
+    const manifest = await readFile(manifestOf(path), "utf8").then((s) => JSON.parse(s) as Manifest, () => null);
+    if (!manifest) continue; // a dump from before manifests: the drill could only compare it with live; not worth carrying
+    await db().deleteFrom("backup_chunks").where("db", "=", dbName()).where("name", "=", f).execute();
+    const w = chunkWriter(f);
+    await pipeline(createReadStream(path), w.out);
+    await db().insertInto("backup_dumps").values({ db: dbName(), name: f, bytes: w.bytes(), manifest: JSON.stringify(manifest), created_at: st.mtime }).execute();
+    copied += 1;
+  }
+  if (copied) log.info({ copied }, "backups copied from the disk");
+  return copied;
 }
 
 /** Run a command; its stdout goes to `out` (or is dropped), its stdin comes from `input`. Resolves with stderr on exit 0. */
@@ -95,16 +165,27 @@ export async function runBackup(): Promise<BackupResult> {
   const name = `pantara-${at.toISOString().replace(/[:.]/g, "-")}.dump.enc`;
   const partial = join(dir, `${name}.partial`);
   const src = connect(sourceUrl());
+  const chunks = inDb() ? chunkWriter(name) : null;
   try {
-    await mkdir(dir, { recursive: true });
+    if (!chunks) await mkdir(dir, { recursive: true });
     // one repeatable-read snapshot, exported to pg_dump: the manifest's counts are exactly what the dump holds
     const manifest = await src.transaction().setIsolationLevel("repeatable read").execute(async (t) => {
       const snap = (await sql<{ id: string }>`select pg_export_snapshot() as id`.execute(t)).rows[0]!.id;
       const state = await readState(t);
-      const r = await runTool("pg_dump", ["-Fc", "--no-owner", "--no-acl", `--snapshot=${snap}`, "-d", sourceUrl()], { out: (stdout) => encryptStream(stdout, createWriteStream(partial)) });
+      // the backups themselves stay out of the dump, or each would carry every one before it
+      const r = await runTool("pg_dump", ["-Fc", "--no-owner", "--no-acl", `--snapshot=${snap}`, "--exclude-table-data=backup_chunks", "--exclude-table-data=backup_dumps", "-d", sourceUrl()],
+        { out: (stdout) => encryptStream(stdout, chunks ? chunks.out : createWriteStream(partial)) });
       if (r.code !== 0) throw new Error(`pg_dump exited ${r.code}: ${r.stderr.slice(0, 400)}`);
       return { db: dbName(), at: at.toISOString(), ...state } satisfies Manifest;
     });
+    if (chunks) {
+      await db().insertInto("backup_dumps").values({ db: dbName(), name, bytes: chunks.bytes(), manifest: JSON.stringify(manifest), created_at: at }).execute();
+      await pruneDb();
+      const result: BackupResult = { at: at.toISOString(), ok: true, bytes: chunks.bytes(), where: `${DB_REF}${name}` };
+      await record("last_backup", result);
+      log.info(result, "backup");
+      return result;
+    }
     await writeFile(join(dir, manifestOf(name)), JSON.stringify(manifest));
     await rename(partial, join(dir, name));
     const bytes = (await stat(join(dir, name))).size;
@@ -121,8 +202,9 @@ export async function runBackup(): Promise<BackupResult> {
     log.info(result, "backup");
     return result;
   } catch (e) {
-    await unlink(partial).catch(() => {});
-    const result: BackupResult = { at: at.toISOString(), ok: false, bytes: 0, where: dir, note: redactSecrets(String(e)).slice(0, 500) };
+    if (chunks) await db().deleteFrom("backup_chunks").where("db", "=", dbName()).where("name", "=", name).execute().catch(() => {});
+    else await unlink(partial).catch(() => {});
+    const result: BackupResult = { at: at.toISOString(), ok: false, bytes: 0, where: chunks ? "postgres" : dir, note: redactSecrets(String(e)).slice(0, 500) };
     await record("last_backup", result).catch(() => {});
     log.error(result, "backup failed");
     throw e;
@@ -130,6 +212,10 @@ export async function runBackup(): Promise<BackupResult> {
 }
 
 export async function latestBackup(): Promise<string | null> {
+  if (inDb()) {
+    const row = await db().selectFrom("backup_dumps").select("name").where("db", "=", dbName()).orderBy("created_at", "desc").executeTakeFirst();
+    return row ? `${DB_REF}${row.name}` : null;
+  }
   const dir = backupDir();
   const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".dump.enc")).sort();
   const last = files.at(-1);
@@ -183,12 +269,16 @@ export async function runRestoreDrill(file?: string | null): Promise<DrillResult
   let created = false;
   try {
     path = file ?? (await latestBackup());
-    if (!path) return await finish(false, `no backup file to restore in ${backupDir()}`);
+    if (!path) return await finish(false, inDb() ? "no backup in Postgres to restore" : `no backup file to restore in ${backupDir()}`);
+    const kept = path.startsWith(DB_REF)
+      ? await db().selectFrom("backup_dumps").select(["created_at", "manifest"]).where("db", "=", dbName()).where("name", "=", path.slice(DB_REF.length)).executeTakeFirst()
+      : null;
     if (!file) {
-      const hours = (Date.now() - (await stat(path)).mtimeMs) / 3600_000;
+      const hours = (Date.now() - (kept ? kept.created_at.getTime() : (await stat(path)).mtimeMs)) / 3600_000;
       if (hours > MAX_AGE_H) return await finish(false, `the newest backup is ${Math.floor(hours)} h old; last night's backup did not happen`);
     }
-    const manifest = await readFile(manifestOf(path), "utf8").then((s) => JSON.parse(s) as Manifest, () => null);
+    const manifest = kept ? (typeof kept.manifest === "string" ? JSON.parse(kept.manifest) : kept.manifest) as Manifest
+      : await readFile(manifestOf(path), "utf8").then((s) => JSON.parse(s) as Manifest, () => null);
     const adminDb = connect(admin.toString());
     try {
       await sql.raw(`drop database if exists "${drillName}" with (force)`).execute(adminDb);

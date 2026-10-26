@@ -82,6 +82,22 @@ export interface Availability {
   updated_at: Generated<Timestamp>;
 }
 
+export interface BackupChunks {
+  body: Buffer;
+  created_at: Generated<Timestamp>;
+  db: string;
+  n: number;
+  name: string;
+}
+
+export interface BackupDumps {
+  bytes: Int8;
+  created_at: Generated<Timestamp>;
+  db: string;
+  manifest: Json;
+  name: string;
+}
+
 export interface CheckDocuments {
   added_by: string;
   check_id: string;
@@ -1190,6 +1206,14 @@ export interface SocietyVotes {
   vote: boolean;
 }
 
+export interface StoredBlobs {
+  body: Buffer;
+  bytes: number;
+  created_at: Generated<Timestamp>;
+  key: string;
+  mime: string;
+}
+
 export interface StudioPlans {
   answers: Generated<Json>;
   company_id: string;
@@ -1294,6 +1318,8 @@ export interface DB {
   admin_actions: AdminActions;
   appeals: Appeals;
   assistant_threads: AssistantThreads;
+  backup_chunks: BackupChunks;
+  backup_dumps: BackupDumps;
   assistant_turns: AssistantTurns;
   availability: Availability;
   check_documents: CheckDocuments;
@@ -1395,6 +1421,7 @@ export interface DB {
   society_invites: SocietyInvites;
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
+  stored_blobs: StoredBlobs;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;

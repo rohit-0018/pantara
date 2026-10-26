@@ -28,7 +28,9 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default("Pantara <no-reply@localhost>"),
   SUPPORT_EMAIL: z.string().default("support@localhost"),
-  STORAGE_ADAPTER: z.enum(["disk"]).default("disk"), // only the disk adapter exists; an S3 one adds its value and settings with it (26 Q-7)
+  // disk: files and backups under DISK_DIR. db: in Postgres (0056), so the host needs no persistent disk; while one is still mounted at
+  // DISK_DIR, a file not moved yet is read from it and the storage.copy schedule moves it (core/ports/storage.ts)
+  STORAGE_ADAPTER: z.enum(["disk", "db"]).default("disk"),
   DISK_DIR: z.string().default(".data/files"),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
   ANTHROPIC_API_KEY: z.string().optional(),
