@@ -89,7 +89,7 @@ describe("the feed", () => {
     expect((await db().selectFrom("posts").select("reply_count").where("id", "in", [r1.postId, r2.postId, r3.postId]).execute()).map((x) => x.reply_count)).toEqual([0, 0, 0]);
   });
 
-  it("0056 recounts a root whose replies were deleted before the fix (QA W3-9)", async () => {
+  it("0057 recounts a root whose replies were deleted before the fix (QA W3-9)", async () => {
     // @spec §The feed · U2
     const a = await company("A");
     const root = shows(await post({ body: "Stale count." }, { actor: a.actor }));
@@ -102,7 +102,7 @@ describe("the feed", () => {
     const right = shows(await post({ body: "Counted right." }, { actor: a.actor }));
     const xmin = async () => (await db().selectFrom("posts").select(sql<string>`xmin::text`.as("x")).where("id", "=", right.postId).executeTakeFirstOrThrow()).x;
     const x0 = await xmin();
-    await rerunMigration("0056_week3_recounts");
+    await rerunMigration("0057_week3_recounts");
     expect((await postWithReplies(root.postId, null))!.reply_count).toBe(1);
     expect((await postWithReplies(zero.postId, null))!.reply_count).toBe(0);
     expect(await xmin()).toBe(x0); // a root already right is not rewritten

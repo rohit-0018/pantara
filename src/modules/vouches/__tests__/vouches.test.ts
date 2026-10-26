@@ -68,7 +68,7 @@ describe("vouches", () => {
     expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["expired"]);
   });
 
-  it("0056 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)", async () => {
+  it("0057 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)", async () => {
     // @spec §Vouches · 4
     await fields();
     const a = await company(); const c = await company();
@@ -76,7 +76,7 @@ describe("vouches", () => {
     expect((await ignore({ vouchId: w.vouchId }, { actor: c.actor })).ok).toBe(true);
     await db().updateTable("vouches").set({ state: "withdrawn", ended_at: new Date() }).where("id", "=", w.vouchId).execute(); // the old withdraw left the request declined
     expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["open"]);
-    await rerunMigration("0056_week3_recounts");
+    await rerunMigration("0057_week3_recounts");
     expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["expired"]);
   });
 

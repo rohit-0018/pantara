@@ -187,8 +187,8 @@ design/07 risks	SSRF (third audit SHOULD 8)	src/modules/seo/__tests__/seo.test.t
 §Messages	5 (QA W3-12a)	src/modules/messages/__tests__/messages.test.ts	cutting a job from a thread honours the other side's contact rule (and refuses a company that cannot take work)
 §Messages	6, 7 (QA W3-12b)	src/modules/messages/__tests__/messages.test.ts	the contact rule is enforced when a message is sent (now archives the thread for real)
 §How a record looks to other people	1, U1 (QA W3-4)	src/modules/records/__tests__/record-page.test.ts	sections come in the stored order; a switched-off one is gone for a visitor, tab and count too, and kept for the company
-§The feed	U2 (QA W3-9)	src/modules/feed/__tests__/feed.test.ts	0056 recounts a root whose replies were deleted before the fix (QA W3-9)
-§Vouches	4 (QA W3-2)	src/modules/vouches/__tests__/vouches.test.ts	0056 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)
+§The feed	U2 (QA W3-9)	src/modules/feed/__tests__/feed.test.ts	0057 recounts a root whose replies were deleted before the fix (QA W3-9)
+§Vouches	4 (QA W3-2)	src/modules/vouches/__tests__/vouches.test.ts	0057 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)
 §Account and access	14 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
 §A company record	U6 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
 §Account and access	14 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)

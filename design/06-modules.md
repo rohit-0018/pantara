@@ -128,7 +128,7 @@ Notifies: offer → to company's inbox as a `request`; never notify the offerer 
 Tests: duplicate pair refused; monthly ceiling; self-confirm refused by DB; score
 recompute reads zero vouch rows (test asserts the score query never joins `vouches`);
 network draws dotted for vouch, solid for a job.
-Week 3 fix 2026-10-25: an ignored offer reads as waiting in the offerer's sent requests (`requestsSentBy`) and a withdraw expires its declined request; migration 0056 expires those left declined before the fix (QA W3-2); the withdraw confirm says who may offer again and when (QA W3-10c).
+Week 3 fix 2026-10-25: an ignored offer reads as waiting in the offerer's sent requests (`requestsSentBy`) and a withdraw expires its declined request; migration 0057 expires those left declined before the fix (QA W3-2); the withdraw confirm says who may offer again and when (QA W3-10c).
 Built 2026-10-14 (`vouches.test.ts`): the four acts (offer writes one `requests` row for
 the recipient and nothing visible anywhere; ignore tells nobody; withdraw removes from
 both records), listener superseding on `job.confirmed`, queries, "Offer a vouch" on
@@ -278,7 +278,7 @@ Acts: `feed.post` (rate-limited), `feed.reply`, `feed.like`, `feed.unlike`, `fee
 Queries: `feed(lens: all|following|topic, viewer)`, `post(id)`.
 Tests: rate limit; deleted post leaves replies readable with a tombstone; offer arrives
 as a request.
-Week 3 fix 2026-10-25: `feed.delete`, an upheld post report and an upheld appeal remove or restore a post only through `core/posts.setPostRemoved`, so a root's `reply_count` is its live replies; `feed.delete` emits and says Deleted only when it changed the post, so a second delete at once is refused `not-found`; migration 0056 recounts every root whose stored count differs from its live replies (QA W3-9).
+Week 3 fix 2026-10-25: `feed.delete`, an upheld post report and an upheld appeal remove or restore a post only through `core/posts.setPostRemoved`, so a root's `reply_count` is its live replies; `feed.delete` emits and says Deleted only when it changed the post, so a second delete at once is refused `not-found`; migration 0057 recounts every root whose stored count differs from its live replies (QA W3-9).
 
 ## 14. `network` — §The network (9+6)
 

@@ -1,4 +1,4 @@
--- 0056_week3_recounts · data fixes for the Week 3 review (2026-10-25).
+-- 0057_week3_recounts · data fixes for the Week 3 review (2026-10-25).
 -- W3-9: a root's reply_count is its live replies; deletes before the fix never lowered it.
 with live as (select r.id, (select count(*) from posts c where c.parent_id = r.id and c.deleted_at is null) as n from posts r where r.parent_id is null)
 update posts p set reply_count = live.n from live where p.id = live.id and p.reply_count is distinct from live.n;
