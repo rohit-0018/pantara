@@ -1,4 +1,4 @@
-# Render blueprint (Infrastructure as Code): one web service with a persistent disk, one cron job that drives the
+# Render blueprint (Infrastructure as Code): one web service (no disk: files live in Postgres), one cron job that drives the
 # background work, one Postgres. Apply it from the Render dashboard ("Blueprints" → New → this repo), then fill the
 # env vars marked sync: false. Every deploy runs `npm run release` (migrations, then the system seed) before traffic moves.
 services:
@@ -13,10 +13,8 @@ services:
     startCommand: npm run start
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: pantara-files
-      mountPath: /var/data
-      sizeGB: 10
+    # no persistent disk: files and backups are in Postgres (STORAGE_ADAPTER=db), so a deploy starts the new instance before it stops
+    # the old one. A disk turns that off (every deploy served ~45 s of 502s until 2026-10-26).
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -39,9 +37,7 @@ services:
       - key: TRUST_PROXY
         value: forwarded       # Render appends to X-Forwarded-For; the rightmost entry is the client (core/session.ts, S6)
       - key: STORAGE_ADAPTER
-        value: disk
-      - key: DISK_DIR
-        value: /var/data/files # on the persistent disk; backups land beside it in /var/data/backups
+        value: db
       - key: MAIL_ADAPTER
         value: resend
       - key: RESEND_API_KEY

@@ -33,6 +33,7 @@ const schedules = [
   { name: "sessions.sweep", cron: "15 3 * * *", kind: "core.sweep" },
   { name: "mail.retry", cron: "*/5 * * * *", kind: "core.mail" },
   { name: "backup.nightly", cron: "30 2 * * *", kind: "core.backup" },
+  { name: "storage.copy", cron: "*/5 * * * *", kind: "core.storage_copy" },
   { name: "restore.drill", cron: "0 4 * * 1", kind: "core.restore_drill" },
   { name: "notifications.digest", cron: "0 * * * *", kind: "notifications.digest" },
   { name: "jobs.expire", cron: "5 * * * *", kind: "jobs.expire" },
