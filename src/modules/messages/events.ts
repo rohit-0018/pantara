@@ -1,4 +1,4 @@
-// When a recipient opens up, held messages are released and delivered (SPEC §Messages · 8, U2).
+// When a recipient opens up, held messages are released and delivered (SPEC §Messages · 8, U2); one dismissed from Outside stays held.
 import { onEvent } from "@/core/events";
 import { notifyCompany } from "@/core/notify";
 import { mayWrite, unarchive } from "./acts/conversations";
@@ -10,7 +10,7 @@ onEvent("settings.changed", "messages.releaseHeld", async (e, tx) => {
   for (const { company_id } of companies) {
     const held = await tx.selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
       .innerJoin("companies as sender", "sender.id", "m.company_id")
-      .select(["m.id", "m.conversation_id", "m.company_id", "m.body", "sender.name as sender"]).where("m.state", "=", "held").where("cm.company_id", "=", company_id).where("m.company_id", "<>", company_id).execute();
+      .select(["m.id", "m.conversation_id", "m.company_id", "m.body", "sender.name as sender"]).where("m.state", "=", "held").where("m.dismissed_at", "is", null).where("cm.company_id", "=", company_id).where("m.company_id", "<>", company_id).execute();
     for (const h of held) {
       const a = await mayWrite(tx, h.company_id, company_id);
       if (!a.ok) continue;
@@ -30,7 +30,7 @@ for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, "messages.re
   for (const [from, to] of [[d.posterCompanyId, d.holderCompanyId], [d.holderCompanyId, d.posterCompanyId]] as const) {
     const held = await tx.selectFrom("messages as m").innerJoin("conversation_members as cm", "cm.conversation_id", "m.conversation_id")
       .innerJoin("companies as sender", "sender.id", "m.company_id")
-      .select(["m.id", "m.conversation_id", "m.body", "sender.name as sender"]).where("m.state", "=", "held").where("m.company_id", "=", from).where("cm.company_id", "=", to).execute();
+      .select(["m.id", "m.conversation_id", "m.body", "sender.name as sender"]).where("m.state", "=", "held").where("m.dismissed_at", "is", null).where("m.company_id", "=", from).where("cm.company_id", "=", to).execute();
     for (const h of held) {
       const a = await mayWrite(tx, from, to);
       if (!a.ok) continue;

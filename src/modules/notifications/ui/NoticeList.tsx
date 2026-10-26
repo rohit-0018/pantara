@@ -6,6 +6,7 @@ import { cx, Unbroken } from "@/ui/proto";
 import { Icon } from "@/ui/icons";
 import { readAction } from "@/app/_actions/notifications";
 import { stateWord } from "@/ui/labels";
+import { Faced } from "@/ui/FaceName";
 import type { inbox } from "../queries";
 
 type Row = Awaited<ReturnType<typeof inbox>>[number];
@@ -66,7 +67,7 @@ function Notice({ n, tz }: { n: Row; tz: Fmt }) {
       <span className="grid gap-0.5 min-w-0">
         <span className={cx("text-[14px] leading-snug [overflow-wrap:anywhere]", unread ? "font-[750] text-ink" : "font-medium text-ink-2")}><Unbroken text={n.title} /></span>
         {n.body && <span className="text-[13px] text-ink-2 leading-snug line-clamp-2 [overflow-wrap:anywhere]"><Unbroken text={n.body} /></span>}
-        <span className="text-[11.5px] text-ink-3"><span className="font-semibold" style={{ color: h.deep }}>{stateWord("category", n.category)}</span>{n.company && <> · for <span className="font-semibold text-ink-2">{n.company}</span></>} · <time dateTime={new Date(n.created_at).toISOString()}>{time}</time></span>
+        <span className="text-[11.5px] text-ink-3"><span className="font-semibold" style={{ color: h.deep }}>{stateWord("category", n.category)}</span>{n.company && <> · for <span className="font-semibold text-ink-2"><Faced face={n.company_face}>{n.company}</Faced></span></>} · <time dateTime={new Date(n.created_at).toISOString()}>{time}</time></span>
       </span>
     </>
   );

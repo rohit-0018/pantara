@@ -22,7 +22,7 @@ export function Closing({ reach, rooms }: { reach: { rule: string; reachable: nu
         </div>
         <div className="grid gap-1">
           <div className="flex items-baseline justify-between gap-3"><span className="text-[13.5px] font-semibold">Held under this rule</span><span className="font-mono text-[13.5px] font-bold">{reach.held}</span></div>
-          <span className="text-[12px] text-ink-3 leading-[1.45]">Messages from outside it wait, and arrive if you open up.</span>
+          <span className="text-[12px] text-ink-3 leading-[1.45]">Messages from outside it wait under <Link className="underline" href="/inbox?view=outside">Outside</Link>, where you release or dismiss each, and arrive if you open up.</span>
         </div>
         <p className="text-[12px] text-ink-3 leading-[1.45] pt-2 border-t border-line-2">Read from the contact rule of your company&rsquo;s owners, the strictest one, which is the rule applied when somebody sends.</p>
         <Link href="/settings#privacy" className={btn}>Change who may reach you</Link>

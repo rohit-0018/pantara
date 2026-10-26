@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { CATEGORIES } from "./schema";
+import { faceSql } from "@/core/faces";
 
 /** A notice sent on behalf of a company is listed only while the person is still a member of it: a removed member no longer reads
  *  that company's message bodies, offers and money notices (24 E-2). Personal notices (no company) always stay. */
@@ -9,7 +10,7 @@ export const stillMember = sql<boolean>`(notifications.company_id is null or exi
 export async function inbox(personId: string, opts: { before?: Date; limit?: number; category?: string; /** only these kinds (the Wire reads its own) */ kinds?: string[]; /** only notices for this company */ companyId?: string } = {}) {
   // the company a notice is for, named on its row (26 N-2)
   let q = db().selectFrom("notifications").leftJoin("companies", "companies.id", "notifications.company_id")
-    .select(["notifications.id", "notifications.category", "notifications.kind", "notifications.title", "notifications.body", "notifications.href", "notifications.read_at", "notifications.created_at", "notifications.company_id", "companies.name as company"])
+    .select(["notifications.id", "notifications.category", "notifications.kind", "notifications.title", "notifications.body", "notifications.href", "notifications.read_at", "notifications.created_at", "notifications.company_id", "companies.name as company", faceSql("companies.id").as("company_face")])
     .where("notifications.person_id", "=", personId).where("notifications.in_product", "=", true).where(stillMember).orderBy("notifications.created_at", "desc").limit(opts.limit ?? 50);
   if (opts.before) q = q.where("notifications.created_at", "<", opts.before);
   if (opts.category) q = q.where("notifications.category", "=", opts.category);

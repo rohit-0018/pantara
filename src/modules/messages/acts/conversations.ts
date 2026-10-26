@@ -20,7 +20,7 @@ import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInp
 // the contact rule lives in ../contact so jobs can apply it to direct offers without importing this file (24 A-4)
 export { mayWrite };
 
-async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
+export async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
   const c = await tx.selectFrom("conversations").selectAll().where("id", "=", conversationId).forUpdate().executeTakeFirst();
   if (!c) throw new Refused("No such conversation.", "not-found");
   const m = await tx.selectFrom("conversation_members").selectAll().where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
@@ -218,7 +218,7 @@ export const toJob = defineAct({
     const said = input.description ? null : (await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(50).execute()).find((m) => !isSystemNote(m.body)); // a person's words, never an earlier cut's notice (24 T-8)
     const terms = (input.description || said?.body || "").trim();
     const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other.name}.`;
-    const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
+    const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: input.paymentTerms, visibility: "members" }); // the terms chosen in the thread, held to the same rules as Post work (SPEC §Messages · 5, §Posting · 3)
     const out = await writeJob(tx, actor, body, { direct: true }); // offered to the other side of the conversation, not posted openly (SPEC §Posting · 5)
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
     await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
