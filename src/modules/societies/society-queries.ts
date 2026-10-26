@@ -6,6 +6,7 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { societies, societyBySlug } from "./queries";
 import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
+import { faceSql } from "@/core/faces";
 
 export type RoomHue = { solid: string; room: string; deep: string };
 const BRAND: RoomHue = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" };
@@ -32,10 +33,10 @@ async function seats(ids: string[]) {
   return out;
 }
 
-/** Confirmed work held by each room's current members: the same count as "jobs its members completed" on the room's page. */
+/** Confirmed work held by each room's current members since they joined: the same count as "jobs its members completed" on the room's page. */
 async function confirmedBy(ids: string[], viewer: Viewer) {
   if (!ids.length) return new Map<string, number>();
-  const rows = await db().selectFrom("jobs").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "jobs.holder_company_id").on("m.left_at", "is", null))
+  const rows = await db().selectFrom("jobs").innerJoin("society_members as m", (jn) => jn.onRef("m.company_id", "=", "jobs.holder_company_id").on("m.left_at", "is", null).onRef("jobs.confirmed_at", ">=", "m.joined_at"))
     // the same count as produced(): no operator-decided disputes (0024), only jobs this viewer may see, no demo job (24 E-11)
     .select(["m.society_id", sql<number>`count(*)`.as("n")]).where("m.society_id", "in", ids).where("jobs.state", "in", ["confirmed", "paid"]).where("jobs.decided_by_operator", "=", false)
     .where(visibleTo(viewer)).where(realJob).groupBy("m.society_id").execute();
@@ -87,7 +88,7 @@ export async function societyRoom(slug: string, viewer: Actor | null) {
   const ids = s.jobs.map((j) => j.id);
   const [pal, owner, marks] = await Promise.all([
     palette(),
-    db().selectFrom("companies").select(["name", "handle"]).where("id", "=", s.owner_company_id).executeTakeFirst(),
+    db().selectFrom("companies as c").select(["c.name", "c.handle", faceSql("c.id").as("face")]).where("c.id", "=", s.owner_company_id).executeTakeFirst(),
     ids.length ? db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id").select(["j.id", "f.id as field_id", "f.hue_solid", "j.posted_at", "j.holder_company_id"]).where("j.id", "in", ids).execute() : Promise.resolve([]),
   ]);
   const markOf = new Map(marks.map((m) => [m.id, m]));

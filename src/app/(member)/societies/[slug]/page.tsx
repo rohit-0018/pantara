@@ -35,7 +35,7 @@ export default async function Society({ params }: { params: Promise<{ slug: stri
         <Talk s={s} gate={canAct} tz={tz} />
         <div className="grid gap-7 min-w-0">
           {s.runner && <Running s={s} gate={canAct} fields={fields} tz={tz} />}
-          {s.me && s.door_kind === "vote" && s.queue.length > 0 && <Vote s={s} gate={canAct} />}
+          {s.me && s.votes && s.queue.length > 0 && <Vote s={s} gate={canAct} />}
           <Roster s={s} gate={canAct} me={actor?.companyId} tz={tz} />
         </div>
       </div>
