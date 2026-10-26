@@ -31,7 +31,8 @@ the client's own screenshots in SCOPE Figures 5–9.
   (arrows, Space, Enter, F4, or typing) open a 14px panel list in place of the browser's, with focus
   inside it; touch keeps the phone's own picker. Past ten options the list opens with a search box;
   a `hidden` option is a placeholder and is not listed. Hover is a soft fill; the keyboard adds a
-  persimmon bar; resting the mouse at the list's edge scrolls it.
+  persimmon bar; resting the mouse at the list's edge scrolls it. A scroll closes the list only
+  when it moves the select (a smooth scroll's last frame or another box scrolling leaves it open).
 - **Three faces**: Archivo for display (≥28px, weight ≤900, line-height 0.88, tracking
   −0.04em), Inter for UI, JetBrains Mono for figures, codes and ids. Nine-rung scale:
   10 / 11.5 / 13 / 15 / 17.5 / 20 / 24 / 32 / 44.

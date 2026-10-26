@@ -1,36 +1,70 @@
 section	lines	file	test
-§Account and access	1, 2	src/modules/accounts/__tests__/accounts.test.ts	writes person, company, owner membership, session and a verification code, and signs in immediately
-§People inside a company	U1	src/modules/accounts/__tests__/accounts.test.ts	writes person, company, owner membership, session and a verification code, and signs in immediately
+§The assistant	7	src/core/engine/__tests__/draft.test.ts	the rules place it in the field its words name, pick the type, and draw the checks from its parts
+§Account and access	1, 2	src/modules/accounts/__tests__/accounts.test.ts	writes person, session and a verification code, and signs in immediately
+§People inside a company	U1	src/modules/accounts/__tests__/accounts.test.ts	writes person, session and a verification code, and signs in immediately
 §Security and access control	U5	src/modules/accounts/__tests__/accounts.test.ts	refuses a weak password, a reserved handle and a taken handle with reasons
+§A company record	6 (walkthrough B3)	src/modules/accounts/__tests__/accounts.test.ts	a person gives their own name, so what they confirm names them
 §Account and access	4	src/modules/accounts/__tests__/accounts.test.ts	does not reveal an existing email: same success screen, the owner gets a mail
 §Account and access	9, U3	src/modules/accounts/__tests__/accounts.test.ts	counts an invite link and refuses one that is full
 §Account and access	4	src/modules/accounts/__tests__/accounts.test.ts	refuses unknown email and wrong password with the same sentence
 §Account and access	5, §Security · U4	src/modules/accounts/__tests__/accounts.test.ts	rate-limits after ten failures and says when to try again
 §Account and access	2	src/modules/accounts/__tests__/accounts.test.ts	unlocks acting with the right code and limits wrong tries to five
 §Security and access control	1	src/modules/accounts/__tests__/accounts.test.ts	unlocks acting with the right code and limits wrong tries to five
+§Security and access control	1	src/modules/accounts/__tests__/accounts.test.ts	a right code submitted twice at once is spent once; a wrong code with one pooled connection neither hangs nor loses the miss (26 Q-1, Q-15)
 §Account and access	3	src/modules/accounts/__tests__/accounts.test.ts	lets the address be corrected before it is confirmed
+§Account and access	3, 4	src/modules/accounts/__tests__/accounts.test.ts	answers a correction to an address that has an account exactly as any other, and tells that account's owner instead (design/22 A2)
+§People inside a company	1, 2, 3	src/modules/accounts/__tests__/accounts.test.ts	makes no company of their own, and takes the seat only when the address is confirmed, acting as the inviting company
+§Account and access	12	src/modules/accounts/__tests__/accounts.test.ts	makes no company of their own, and takes the seat only when the address is confirmed, acting as the inviting company
+§People inside a company	2 (withdraw before it is used)	src/modules/accounts/__tests__/accounts.test.ts	says why a withdrawn, mistyped or someone else's invitation cannot be used, and makes nothing
 §Account and access	6, U6	src/modules/accounts/__tests__/accounts.test.ts	answers the same for unknown and known addresses, and a reset signs every device out
 §Account and access	7, U1	src/modules/accounts/__tests__/accounts.test.ts	lists only your own; ending another person's is refused; ending others keeps the current
 §People inside a company	7	src/modules/accounts/__tests__/accounts.test.ts	switches between companies without signing out
+§People inside a company	7	src/modules/accounts/__tests__/accounts.test.ts	never switches back onto a suspended, removed or closed company, as sign-in would not (24 A-1)
+§Security and access control	U1	src/modules/accounts/__tests__/accounts.test.ts	never switches back onto a suspended, removed or closed company, as sign-in would not (24 A-1)
 §The platform underneath	5, U3	src/modules/accounts/__tests__/accounts.test.ts	saves timezone/currency/date format and refuses an unknown timezone
 §Terms and consent	1, 2, U1, U2	src/modules/accounts/__tests__/accounts.test.ts	records terms acceptance with version and time; a material version requires re-acceptance
+§The platform underneath	3	src/modules/accounts/__tests__/accounts.test.ts	ends this session only, records why, and the token opens nothing afterwards; nobody signed in is told to sign in
+§Terms and consent	3, U2	src/modules/accounts/__tests__/accounts.test.ts	the gate and the page read the same cached versions; under tests the cache is off, so a new version shows at once
 §The platform underneath	2	src/modules/accounts/__tests__/accounts.test.ts	changes the password with the current one and signs other devices out
 §Account and access	8	src/modules/accounts/__tests__/accounts.test.ts	changes the email only after the new address is verified
+§Account and access	8	src/modules/accounts/__tests__/accounts.test.ts	a pending change can be sent again or cancelled, and a cancelled code no longer works (design/22 A6)
 §The platform underneath	2, U2	src/modules/accounts/__tests__/accounts.test.ts	turns on a second factor, requires it at sign-in, and recovery codes work once
-§Account and access	13, 14, U7	src/modules/accounts/__tests__/accounts.test.ts	queues an export job and a deletion with a grace period; a sole owner is refused; cancel works
+§Security L555		src/modules/accounts/__tests__/accounts.test.ts	the sign-in ticket between the password and the second factor rides in a short httpOnly cookie for /enter, never the address (25 T-28)
+§The platform underneath	2	src/modules/accounts/__tests__/accounts.test.ts	a wrong second-factor or recovery code with one pooled connection neither hangs the site nor loses the miss (24 L-1)
+§The platform underneath	2, U2	src/modules/accounts/__tests__/accounts.test.ts	turning the second factor on asks for the password, and turning it on or off is a security notice by email (24 A-6)
+§Notifications	U2	src/modules/accounts/__tests__/accounts.test.ts	turning the second factor on asks for the password, and turning it on or off is a security notice by email (24 A-6)
+§Account and access	13, 14, U7	src/modules/accounts/__tests__/accounts.test.ts	queues an export job and a deletion with a grace period; cancel works; the job closes a company the person alone was on
+§The platform underneath	8	src/modules/accounts/__tests__/accounts.test.ts	queues an export job and a deletion with a grace period; cancel works; the job closes a company the person alone was on
+§Account and access	14	src/modules/accounts/__tests__/accounts.test.ts	refuses while other people are on a company the person alone owns, naming who could take it; a co-owner lets them leave
+§People inside a company	8 (never left with no owner)	src/modules/accounts/__tests__/accounts.test.ts	refuses while other people are on a company the person alone owns, naming who could take it; a co-owner lets them leave
+§Account and access	14	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
+§A company record	U6	src/modules/accounts/__tests__/accounts.test.ts	a company the deleted person leaves recounts its score without them, once (QA W3-5)
+§Account and access	14	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
+§A company record	U6	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
+§Account and access	14 (open obligations)	src/modules/accounts/__tests__/accounts.test.ts	refuses while work is live or money is held on the company that would close, listing the jobs; the job re-checks a week on
 §People inside a company	8, U5	src/modules/accounts/__tests__/accounts.test.ts	the database refuses removing or demoting the last owner
 §Account and access	13 (social links on the record)	src/modules/accounts/__tests__/accounts.test.ts	social links: added to the company or the person, listed for settings, removed only by their owner
+§Account and access	13	src/modules/accounts/__tests__/accounts.test.ts	a suspended company's links are neither added nor removed; the person's own still are (24 A-1)
+§Security and access control	U1	src/modules/accounts/__tests__/accounts.test.ts	a suspended company's links are neither added nor removed; the person's own still are (24 A-1)
+§Signed out	6, 7 (walkthrough B13: gates said only where, not what	src/modules/accounts/__tests__/gate-words.test.ts	names the destination, says what signing in gives there, and never names an operator screen
+§Account and access	1 (signed in immediately)	src/modules/accounts/__tests__/login-links.test.ts	makes an account with no password, the address already confirmed, the provider linked and the person signed in
+§The platform underneath	2	src/modules/accounts/__tests__/login-links.test.ts	still asks for the second factor
 §Administration	1, 2, U1, U5	src/modules/admin/__tests__/admin.test.ts	a crash writes a row the quoted code finds; operators are told once; seen and clear are audited
 §Administration	8, U6	src/modules/admin/__tests__/admin.test.ts	a member cannot touch faults and is told 'Not found'
 §Administration	3, U2	src/modules/admin/__tests__/admin.test.ts	an unreachable database is an explicit failure, never an empty list
 §Administration	5, U4	src/modules/admin/__tests__/admin.test.ts	suspending records the reason, tells the owners, stops acts for the company, and restoring reopens them
 §Administration	6	src/modules/admin/__tests__/admin.test.ts	a link is capped and countable, shows the companies it produced, and a withdrawn link stops working
 §Account and access	9, U3	src/modules/admin/__tests__/admin.test.ts	a link is capped and countable, shows the companies it produced, and a withdrawn link stops working
-§Account and access	U2	src/modules/admin/__tests__/admin.test.ts	a mail that fails five times is a failed row the operator sees on the platform page
+§Account and access	U2	src/modules/admin/__tests__/admin.test.ts	a mail that cannot be sent is a failed row the operator sees on the platform page
+§Administration	5, 7	src/modules/admin/__tests__/admin.test.ts	an operator takes an open or appealed report into review, named as its owner and audited; a taken, unknown or member's take is refused
+§Administration L522		src/modules/admin/__tests__/admin.test.ts	the audit log pages by (at, id) to its oldest row and filters by who, action and subject
+§Administration L519		src/modules/admin/__tests__/admin.test.ts	members page past the first screen and are found by name or handle
 §The assistant	1, 2, 4, 5, 10, 11, U1, U2, U4, U5, U6	src/modules/assistant/__tests__/assistant.test.ts	an empty record is refused, costs nothing and is recorded; an answer carries sources and is metered; threads are private; questions outside the shapes are refused by name
-§The assistant	7, U3	src/modules/assistant/__tests__/assistant.test.ts	draft a job: the assistant writes a draft with done criteria and hands it to the member; nothing reaches the market
-§The assistant	1, 8; §Every screen · 3	src/modules/assistant/__tests__/assistant.test.ts	screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused
-§The assistant	1, 3, 5, 8	src/modules/assistant/__tests__/assistant.test.ts	plain words: what waits on me, one job by code or from its page, how do I do a task, earnings; a cut goes through the Studio act and costs the Studio's credits only
+§The assistant	10	src/modules/assistant/__tests__/assistant.test.ts	assistant.help answers from the screen guide for anyone signed in, with no company and no credit; an unknown screen is refused; a guest must sign in (26 Q-24)
+§The assistant	1, 8 (help on every screen)	src/modules/assistant/__tests__/assistant.test.ts	screen help: every screen has a guide; a question about the page is answered from it for free, by path or by name, and an unknown screen is refused
+§The assistant	1, 3 (decompose and post through the Studio's act), 5, 8	src/modules/assistant/__tests__/assistant.test.ts	plain words: what waits on me, one job by code or from its page, how do I do a task, earnings; a cut goes through the Studio act and costs the Studio's credits only
+§The assistant	7, 11, U3, U5	src/modules/assistant/__tests__/assistant.test.ts	draft a job: a draft with field, type and done criteria from the description is saved through the drafts act and handed over; metered; a description it cannot place is refused and refunded
+§The assistant	4, U6	src/modules/assistant/__tests__/assistant.test.ts	a thin record is a refusal and costs nothing, even when the answer read a row or two
 §The assistant	6	src/modules/assistant/__tests__/assistant.test.ts	compare: two fields by what settled work pays, and one field over two periods; thin windows say so
 §People inside a company	1, 2, 3, U1	src/modules/companies/__tests__/companies.test.ts	invites by email, the invitee joins with their own login and role, the invite can be withdrawn
 §People inside a company	U2	src/modules/companies/__tests__/companies.test.ts	only an owner manages members; a manager is refused with the reason
@@ -38,27 +72,64 @@ section	lines	file	test
 §People inside a company	6	src/modules/companies/__tests__/companies.test.ts	transfers ownership and the old owner becomes a manager
 §A company record	4	src/modules/companies/__tests__/companies.test.ts	updates company fields, sets worked/wanted fields, and a handle change leaves a redirect
 §How a record looks to other people	4, U4	src/modules/companies/__tests__/companies.test.ts	updates company fields, sets worked/wanted fields, and a handle change leaves a redirect
+§People inside a company	3	src/modules/companies/__tests__/manager-reach.test.ts	the record's acts refuse a manager with the reason and still work for the owner
+§People inside a company	3	src/modules/companies/__tests__/manager-reach.test.ts	a manager still posts, accepts and messages
+§People inside a company	3, §Messages · 6	src/modules/companies/__tests__/manager-reach.test.ts	Settings shows a manager the reason instead of the company form, and says the contact rule is the owners' strictest (Q25)
+§People inside a company	3	src/modules/companies/__tests__/manager-reach.test.ts	Settings keeps a manager's own links under Your links and shows the company's read-only; the owner adds to both
+§Signed out	U4	src/modules/directory/__tests__/directory.test.ts	directory, search, the home card and the assistant count a real company's settled real work alike; a demo company counts its own demo work
+§Finding a company	7	src/modules/directory/__tests__/directory.test.ts	the mutual count on a card uses only open lines on the other side, as the pair page does (QA W3-1)
 §Finding a company	1–5, 7, U1, U2	src/modules/directory/__tests__/directory.test.ts	one query: filters, sort from the record, delivered counts, mutuals; listing choice honoured; nothing purchasable
+§Finding a company	2, U1 (C.md C8: an unbracketed `or` let them skip the listing, state and demo checks)	src/modules/directory/__tests__/directory.test.ts	a field filter never brings back a demo, opted-out or suspended company, whether it declared the field or delivered in it
 §Finding a company	8, 9, 10, U3, U4	src/modules/directory/__tests__/directory.test.ts	shortlists are per company and compare from the record; suppliers come from delivered work in the field, or nobody
+§Finding a company L234	U3	src/modules/directory/__tests__/directory.test.ts	a shortlist is stored per member: a colleague at the same company keeps a list of its own (SPEC l.234)
 §How a record looks to other people	5, U2	src/modules/directory/__tests__/directory.test.ts	lists obey the record's visibility: a hidden field and a members-only score vanish for a stranger, show to a member, and a filter on a hidden field cannot find it
 §A company record	7	src/modules/directory/__tests__/directory.test.ts	lists obey the record's visibility: a hidden field and a members-only score vanish for a stranger, show to a member, and a filter on a hidden field cannot find it
+§Finding a company	1	src/modules/directory/__tests__/directory.test.ts	the directory pages: every company past the first page is reached by browsing, none twice (P2-8)
 §The feed	1, 2, 3, 5, U2	src/modules/feed/__tests__/feed.test.ts	post, reply, like, quote; edits are recorded; a deleted post leaves its replies coherent under a tombstone; the record is attached
+§The feed	2, U2 (QA W3-9)	src/modules/feed/__tests__/feed.test.ts	a root's reply count is its live replies: a deleted or upheld-removed reply lowers it once, a reversed removal raises it, a removed root keeps it
+§The feed	U2	src/modules/feed/__tests__/feed.test.ts	0056 recounts a root whose replies were deleted before the fix (QA W3-9)
 §The feed	4, 6, 7, 8, U1, U3, U4, U5	src/modules/feed/__tests__/feed.test.ts	an offer on a job post reaches the poster as a request; topics narrow the feed; a report enters the queue; posting is rate-limited
+§The feed L382, L391 (gap P3-9)		src/modules/feed/__tests__/feed.test.ts	the posting limit is per member company, so a second colleague does not get a fresh allowance
+§Platform L577		src/modules/feed/__tests__/feed.test.ts	a post by a demo company carries the demonstration mark on the Wire and on its page, as the record does (25 T-20)
+§Administration L519 (the restriction's stated effect)		src/modules/feed/__tests__/feed.test.ts	a restricted company reads and likes the Wire but posts, replies, quotes and offers nothing, and is told why (27 S-5)
+§Messages L345-347, L353	U1	src/modules/feed/__tests__/feed.test.ts	a Wire offer obeys the poster's contact rule (the offer arrives without the note) and counts against the hourly message budget (27 S-9)
+§Security L544		src/modules/feed/__tests__/feed.test.ts	a Wire offer obeys the poster's contact rule (the offer arrives without the note) and counts against the hourly message budget (27 S-9)
+§The feed	1, U3	src/modules/feed/__tests__/wire-page.test.ts	the list reads signed out: posts drawn, no composer, a way to sign in; a members-only job it carries draws no card
+§The feed	2, U2	src/modules/feed/__tests__/wire-page.test.ts	a post reads signed out with its replies; Replies counts the live ones, not a removed reply's note (Q29); its link previews
+§The feed	1, U3	src/modules/feed/__tests__/wire-page.test.ts	signed out or signed in from elsewhere, a company that is not active reads nowhere: not its posts, its replies or its post page; operators still read it
+§The feed	1, 2, U3	src/modules/feed/__tests__/wire-page.test.ts	signed out or signed in from elsewhere, a quote of a not-active company reads as not public, the lens counts and 'The other N replies' count only what the reader can see
+§A job	U5	src/modules/jobs/__tests__/disputes.test.ts	a dispute: both sides see it, an outsider does not; decided by a person once decided
+§The market	1, 2	src/modules/jobs/__tests__/market-wall.test.ts	shapes and readings filter the list and its count alike; a step says what it waits on and how deep; its project is drawn for whoever may open it
+§Projects	2 (see which jobs are blocked)	src/modules/jobs/__tests__/market-wall.test.ts	shapes and readings filter the list and its count alike; a step says what it waits on and how deep; its project is drawn for whoever may open it
+§The market	5	src/modules/jobs/__tests__/market-wall.test.ts	a match says why from the company's own record; a re-cut says what it took off; the tape carries what settled and nothing offered to one company
+§Prices and market data	1	src/modules/jobs/__tests__/market-wall.test.ts	a match says why from the company's own record; a re-cut says what it took off; the tape carries what settled and nothing offered to one company
 §Posting work	1, 2, 3, 4, U1, U2	src/modules/jobs/__tests__/post.test.ts	post writes the job with a code, criteria and terms, and it is on the market at once; refusals name their reason
 §The market	U2	src/modules/jobs/__tests__/post.test.ts	post writes the job with a code, criteria and terms, and it is on the market at once; refusals name their reason
 §Posting work	6, U4	src/modules/jobs/__tests__/post.test.ts	a draft survives and is consumed by posting; the form maps money to minor units
 §Posting work	7, 8, U5, U6	src/modules/jobs/__tests__/post.test.ts	edit while open and unheld writes the diff to history; held or withdrawn jobs refuse; only the poster may
 §Posting work	9	src/modules/jobs/__tests__/post.test.ts	re-post copies a withdrawn job to a new open row linked to the old one, once
 §Posting work	10, U7	src/modules/jobs/__tests__/post.test.ts	a template is saved from a job and posts again without retyping
+§Posting work	1, 7, 9, 10	src/modules/jobs/__tests__/post.test.ts	a restricted company re-posts, posts from a template, offers and rewrites nothing; it may still narrow or re-price an open job (24 A-2)
+§A job	U1	src/modules/jobs/__tests__/post.test.ts	a restricted company re-posts, posts from a template, offers and rewrites nothing; it may still narrow or re-price an open job (24 A-2)
+§Posting work	5	src/modules/jobs/__tests__/post.test.ts	a direct offer respects the recipient's contact rule, as a job cut from a conversation does (24 A-4)
+§Messages	6, 7, U1	src/modules/jobs/__tests__/post.test.ts	a direct offer respects the recipient's contact rule, as a job cut from a conversation does (24 A-4)
+§Posting work	L145, L158	src/modules/jobs/__tests__/post.test.ts	a job posts only with what 'done' means: post, edit, re-post and template refuse an empty list; a draft stays free (gap P1-12)
+§What every screen owes	6 (third audit, SHOULD 1 and 2)	src/modules/jobs/__tests__/post.test.ts	a removal says what happened, a draft of another company is not 'saved', and a job joins only a project of the poster's
 §The market	1, 2, 3, 4, U1, U5	src/modules/jobs/__tests__/post.test.ts	one query: visibility, filters, search, sort and paging
 §Security and access control	U7	src/modules/jobs/__tests__/post.test.ts	one query: visibility, filters, search, sort and paging
+§Signed out	U4 (P5-1)	src/modules/jobs/__tests__/reads.test.ts	the pulse a stranger reads counts no demonstration job or company
+§The market	U5 (P2-7)	src/modules/jobs/__tests__/reads.test.ts	Older jobs pages by keyset under every sort: no row repeats, none is skipped, and a cursor that is not a job reads nothing
+§The work list	1, U4 (P2-15)	src/modules/jobs/__tests__/reads.test.ts	the work list pages instead of dropping rows past the cap, and says when more follow
+§A job	U3	src/modules/jobs/__tests__/work-consequence.test.ts	a held job before its deadline: the take-back date is the deadline plus the grace
 §A company record	6	src/modules/jobs/__tests__/work.test.ts	a licensed field is accepted only by a company whose licence of that kind is confirmed
 §A job	4, U2	src/modules/jobs/__tests__/work.test.ts	a licensed field is accepted only by a company whose licence of that kind is confirmed
 §A job	4, U1, U2	src/modules/jobs/__tests__/work.test.ts	twenty companies accept at the same instant: exactly one holds it, every other is refused with the reason
 §A job	9	src/modules/jobs/__tests__/work.test.ts	every refusal names its reason: own job, unverified identity, capital without investor check, licence field, restricted company, viewer role
 §A job	5, U4	src/modules/jobs/__tests__/work.test.ts	a counter-offer is a row; accepting it rewrites price and deadline and hands the job over in one transaction
+§A job	5	src/modules/jobs/__tests__/work.test.ts	a counter-offer at another price never lands on money already held or on payment instructions already issued (gap P2-10)
 §Posting work	5, U3	src/modules/jobs/__tests__/work.test.ts	a direct invitation is a row with its own state; accepting it takes the job through the same gate
 §A job	3, U3	src/modules/jobs/__tests__/work.test.ts	questions are a thread anyone who can see the job reads; only the poster answers
+§A job	3	src/modules/jobs/__tests__/work.test.ts	a question over 2000 characters is refused in words and nothing is kept
 §A job	6, 7, U5	src/modules/jobs/__tests__/work.test.ts	hand back before delivery records a reason and is not a failure; hand on needs the poster's agreement and moves the room
 §A job	U3	src/modules/jobs/__tests__/work.test.ts	deliver, then each side confirms; the state flips only when both rows exist; the database refuses a stranger's confirmation; dispute freezes
 §The market	6, 7, U3, U4	src/modules/jobs/__tests__/work.test.ts	saved jobs are per company; a saved search notifies on new matches once; an open job past its deadline expires
@@ -68,57 +139,153 @@ section	lines	file	test
 §Messages	U4	src/modules/jobs/__tests__/work.test.ts	a job handed on and handed back reopens the room to the former holder; editing into a room the poster is not in is refused
 §Societies	U5	src/modules/jobs/__tests__/work.test.ts	a job handed on and handed back reopens the room to the former holder; editing into a room the poster is not in is refused
 §Posting work	7	src/modules/jobs/__tests__/work.test.ts	a job handed on and handed back reopens the room to the former holder; editing into a room the poster is not in is refused
+§A job	9, U1 (third audit, MUST 2 and 4)	src/modules/jobs/__tests__/work.test.ts	a job changes hands only to a company that may hold it: a hand-on to a company with no passed check is refused, and so is accepting an offer from a company restricted since
+§A job	7, U5	src/modules/jobs/__tests__/work.test.ts	a hand-on goes only to a company that can see the job, and the receiver accepts or declines after the poster agrees (gap P2-11)
+§Societies	U5	src/modules/jobs/__tests__/work.test.ts	a hand-on goes only to a company that can see the job, and the receiver accepts or declines after the poster agrees (gap P2-11)
+§Posting work	5	src/modules/jobs/__tests__/work.test.ts	a hand-on goes only to a company that can see the job, and the receiver accepts or declines after the poster agrees (gap P2-11)
+§A job	7, U5	src/modules/jobs/__tests__/work.test.ts	an agreed hand-on never blocks the holder: either side withdraws it, it closes when the job moves, and it lapses after 7 days (review 23 R-2, R-3, R-7, R-8)
+§Societies	U5	src/modules/jobs/__tests__/work.test.ts	a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it
+§Posting work	5 (third audit, MUST 4 and 5)	src/modules/jobs/__tests__/work.test.ts	a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it
+§Posting work	5, U3	src/modules/jobs/__tests__/work.test.ts	a job offered straight to one company is not on the market: nobody else sees, takes, bids on, asks about or saves it; the invitee does
+§The market	U1 (C.md C6)	src/modules/jobs/__tests__/work.test.ts	a job offered straight to one company is not on the market: nobody else sees, takes, bids on, asks about or saves it; the invitee does
+§A job	9, U1	src/modules/jobs/__tests__/work.test.ts	an open job past its deadline cannot be taken, bid on or offered, even before the hourly expiry; the market no longer lists it
+§The market	1 (C.md C17)	src/modules/jobs/__tests__/work.test.ts	an open job past its deadline cannot be taken, bid on or offered, even before the hourly expiry; the market no longer lists it
+§The market	7, U4 (C.md C7)	src/modules/jobs/__tests__/work.test.ts	a saved search's notification opens the Market on every saved filter: words, field, price in major units, currency, payment and date
+§A job	6	src/modules/jobs/__tests__/work.test.ts	a handed-back job leaves the holder's work list and export, stays on the poster's, and keeps who held it in history
+§The work list	1, 8 (C.md C11)	src/modules/jobs/__tests__/work.test.ts	a handed-back job leaves the holder's work list and export, stays on the poster's, and keeps who held it in history
+§A job	2, 5, U6 (C.md C10)	src/modules/jobs/__tests__/work.test.ts	after a counter-offer is accepted, history says the offerer accepted the job and the poster decided the offer
+§The work list	6 (C.md C14)	src/modules/jobs/__tests__/work.test.ts	the work list's dates take in the whole of the last day in the member's zone; the counterparty filter finds a handle or a name in part
+§The market	2, 4 (C.md C7)	src/modules/jobs/__tests__/work.test.ts	a market price range and a price order never compare amounts across currencies
+§Messages	4	src/modules/messages/__tests__/calls.test.ts	a call asked for in a thread reaches the other side's requests; they accept it, and either side can call it off
+§Messages	U1	src/modules/messages/__tests__/calls.test.ts	there is nobody to book with in a job room, and the other side's contact rule applies as to a message
+§Messages	5	src/modules/messages/__tests__/cut-terms.test.ts	the cut job stores the payment terms chosen in the thread, as Post work would
+§Posting work	3	src/modules/messages/__tests__/cut-terms.test.ts	the cut job stores the payment terms chosen in the thread, as Post work would
+§Messages	5	src/modules/messages/__tests__/cut-terms.test.ts	a thread with a company that cannot take work shows the reason in place of Cut a job from this
 §Messages	1, 6, 7, 8, U1, U2	src/modules/messages/__tests__/messages.test.ts	the contact rule is enforced when a message is sent: anyone, worked_with, nobody; a held message is released when the recipient opens up
 §Messages	2, 3, 9, 11, U3, U4, U6	src/modules/messages/__tests__/messages.test.ts	the job room exists from acceptance with both parties; unread is accurate after the read act; mute silences; archive hides; attachments pass the file checks
 §Messages	4, 5, U5	src/modules/messages/__tests__/messages.test.ts	an agreed conversation becomes a priced job through the ordinary posting act, offered to the other side; requests are decided from the inbox
+§The network	5, U4	src/modules/messages/__tests__/messages.test.ts	an introduction is agreed by the middle party, then accepted by the company introduced, before the three share a room; nobody's contact rule holds a message there
+§Messages	4, 6, 7 (walkthrough 22 F, S-6)	src/modules/messages/__tests__/messages.test.ts	an introduction is agreed by the middle party, then accepted by the company introduced, before the three share a room; nobody's contact rule holds a message there
+§Messages	2, 11, U3 (walkthrough 22 F, M-1, C-12)	src/modules/messages/__tests__/messages.test.ts	a new message brings an archived thread back, unread and notified; loading a thread does not read it, the read act does
 §The feed	4, U1	src/modules/messages/__tests__/messages.test.ts	accepting a wire offer invites the offerer, who takes the job through the ordinary gate; a room with no message sorts by when it opened
 §A job	4	src/modules/messages/__tests__/messages.test.ts	accepting a wire offer invites the offerer, who takes the job through the ordinary gate; a room with no message sorts by when it opened
 §Messages	2	src/modules/messages/__tests__/messages.test.ts	accepting a wire offer invites the offerer, who takes the job through the ordinary gate; a room with no message sorts by when it opened
+§The feed	4, U1	src/modules/messages/__tests__/messages.test.ts	an offer from the wire goes only on an open job, and the poster cannot accept one whose job moved on (gap P3-7)
+§Messages	4, 6, 7, U1	src/modules/messages/__tests__/messages.test.ts	cutting a job from a thread honours the other side's contact rule and works only between two companies (gap P3-1)
 §Messages	11	src/modules/messages/__tests__/messages.test.ts	a conversation can be reported: the report names the other side, carries their last messages, and the reporter follows it from Help
 §A company record	10	src/modules/messages/__tests__/messages.test.ts	a conversation can be reported: the report names the other side, carries their last messages, and the reporter follows it from Help
 §Messages	8	src/modules/messages/__tests__/messages.test.ts	a held message is released when the two companies start a job together; sending is rate-limited per minute
 §Security and access control	5	src/modules/messages/__tests__/messages.test.ts	a held message is released when the two companies start a job together; sending is rate-limited per minute
+§Security L544, L553 (gap P4-6)		src/modules/messages/__tests__/messages.test.ts	sending checks the hourly cap as well as the minute one; counter-offers, room applications and request answers share it
+§Messages L344 (gap P3-5)		src/modules/messages/__tests__/messages.test.ts	a thread past one page shows its newest messages, oldest first, with the older ones a page away
+§Messages	345	src/modules/messages/__tests__/messages.test.ts	the inbox pages by keyset: every conversation is reached, latest first, none twice (P3-8)
+§How a record looks to other people	5	src/modules/messages/__tests__/messages.test.ts	the standing beside a name in a thread is the one the record shows this viewer: hidden from a stranger when kept for counterparties
+§Messages	8, U2	src/modules/messages/__tests__/outside.test.ts	only the recipient lists and releases a held message; released, it is delivered into the thread
+§Messages	8	src/modules/messages/__tests__/outside.test.ts	a dismissed message stays out, even when the recipient opens up, and still reads as held to its sender
 §A company record	10, 11, U5	src/modules/moderation/__tests__/moderation.test.ts	one queue with states, owners and decisions; the reporter follows it; an appeal can reverse a removal; every decision is audited
 §Administration	4, U3, U5	src/modules/moderation/__tests__/moderation.test.ts	one queue with states, owners and decisions; the reporter follows it; an appeal can reverse a removal; every decision is audited
+§A company record	11 (gap P1-8): the company gate refused every act and pointed at a support ticket	src/modules/moderation/__tests__/moderation.test.ts	a suspended company appeals its suspension from its detached session, and an upheld appeal lifts it
+§People inside a company (manager posts, accepts, messages)		src/modules/money/__tests__/money.test.ts	removing a destination: only a live one of your own, never while a payout to it is on its way; a manager is told payouts are the owner's (26 Q-2, Q-24, Q-26)
 §The network	1–6, U1–U4	src/modules/network/__tests__/network.test.ts	edges come from accepted jobs and count the settled ones (a vouch is dotted); reach is bounded; the shortest path is real; gaps name the fields; an introduction is a request
 §The network	7, U5	src/modules/network/__tests__/network.test.ts	availability is a stored flag others can see; the pair page is one query, readable by the parties unless opened
 §Two companies together	1–5, U1, U2, U4	src/modules/network/__tests__/network.test.ts	availability is a stored flag others can see; the pair page is one query, readable by the parties unless opened
+§The network	3, 4, U2, U3	src/modules/network/__tests__/network.test.ts	reach and the shortest path walk a dense, cyclic graph once per company, inside their bounds (P3-4)
+§The network	3, 4 ("a job you accepted is a line, and reach follows those lines")	src/modules/network/__tests__/network.test.ts	a line runs both ways: the path and reach read the same from either end of an open job, accepted or confirmed (25 T-11)
+§Messages L345-347, L353	U1 × §The network · 5	src/modules/network/__tests__/network.test.ts	an introduction's note obeys each recipient's contact rule: the request arrives, the words only where they are welcome (27 S-9)
+§The network	5	src/modules/network/__tests__/network.test.ts	an introduction asks over a line the asker could see: a direct job between the other two is refused as no job is (QA W3-3)
+§The network	1, 3 (SPEC l.124-128)	src/modules/network/__tests__/network.test.ts	the map's counter counts as dotted every line a card calls dotted, a vouched pair with an unticked job among them; a smallest job that is not a number is refused in words (W3 QA2)
+§Vouches	5, 8	src/modules/network/__tests__/plans-reach.test.ts	a vouched pair stays dotted on an accepted job and turns solid once both tick one
+§The network	8 (filter by size of job)	src/modules/network/__tests__/plans-reach.test.ts	compares the smallest job within the chosen currency
 §Notifications	1, 2, U1, U2	src/modules/notifications/__tests__/notifications.test.ts	a notice is a product row and a mail by default; reading opens its href; read-all clears the badge
+§Notifications	1, 2	src/modules/notifications/__tests__/notifications.test.ts	the page's chips: a category narrows the list, and each category counts its rows and its unread
 §Notifications	4, 5, U3, U4	src/modules/notifications/__tests__/notifications.test.ts	preferences govern the list and the mailer: off/off drops the row, email off is never digested, product off is mail-only; digest batches; security cannot be turned off
-§The Studio	3, U3	src/modules/prices/__tests__/prices.test.ts	is the median of settled work in the field and names its sample; under three it says it is thin
+§Notifications	5	src/modules/notifications/__tests__/notifications.test.ts	two digest runs at once mail each notice once (24 L-8)
+§Two companies together	U4	src/modules/pairs/__tests__/pair-page.test.ts	an outsider gets no page, so no concentration warning and no job list, until both sides open it
+§Two companies together	U4	src/modules/pairs/__tests__/pair-page.test.ts	opened to members, an outsider reads its concentration, and the setting says so to the owner (SPEC l.422 'computed and shown, not hidden'; W3 QA2)
+§Two companies together L425		src/modules/pairs/__tests__/pairs.test.ts	a page both sides open to anyone reads signed out; one side short of that keeps a stranger out (25 T-15)
+§People inside a company: a manager posts, accepts and messages		src/modules/premium/__tests__/premium.test.ts	a manager is told the plan is the owner's, in those words (26 Q-2)
+§The Studio	3, U3	src/modules/prices/__tests__/prices.test.ts	is the median of settled work in the field and names its sample; under three it says it is thin; one middle over one year on every page, a tie rounded as Postgres does (QA row 38)
+§Prices and market data	460, 464, 472	src/modules/prices/__tests__/prices.test.ts	a saved view reopens with its size; field, period and size narrow the board and the door's open count (P4-4, P4-5)
 §Prices and market data	1, 2, 3, 5, 6, 7, U1, U2, U3, U4, U5	src/modules/prices/__tests__/stats.test.ts	figures come from settled jobs and name their sample; a view is stored; an alert fires once per crossing; snapshots record movement
+§Prices and market data	7, U4 × §People inside a company (the P2-6 rule)	src/modules/prices/__tests__/stats.test.ts	a removed member's price alert stops firing; it fires again when they are taken back on (27 S-10)
 §Projects	1, 2, 3, 5, 8, U1, U4, U5	src/modules/projects/__tests__/projects.test.ts	a project is jobs with an order; dependencies are rows; a loop is refused by the database; state, cost and timeline are derived
+§Projects	6, U2	src/modules/projects/__tests__/projects.test.ts	taking away what blocks a step tells its holder, and a step blocked again is told again when it clears (gap P2-13)
 §Projects	7, U3	src/modules/projects/__tests__/projects.test.ts	a company is invited with a defined part and can join or decline
+§Projects	2 (see which jobs are blocked), 4, 9 (titles beside codes)	src/modules/projects/__tests__/projects.test.ts	a step that waits on another says so to whoever could take it, before and after accepting; a company holding a step sees the project listed
+§Messages L353 consent × §Projects	7	src/modules/projects/__tests__/projects.test.ts	a company that declined is not invited again, with a new note, until the wait is over (27 S-9)
+§Projects	2, 5 (see which jobs are blocked)	src/modules/projects/__tests__/steps.test.ts	groups jobs by how deep they sit, counts what each frees, and reads the head's figures from the rows
 §Signed out	2	src/modules/public/__tests__/public.test.ts	the directory and sitemap list only active, listed, non-demo companies
 §The platform underneath	U2, U3	src/modules/public/__tests__/public.test.ts	the directory and sitemap list only active, listed, non-demo companies
-§How a record looks to other people	1, 9, U4	src/modules/public/__tests__/public.test.ts	a record is found by a stranger only when listed and active; a member always; an old handle redirects
-§Security and access control	U7	src/modules/public/__tests__/public.test.ts	a record is found by a stranger only when listed and active; a member always; an old handle redirects
+§How a record looks to other people	1, 9, U4	src/modules/public/__tests__/public.test.ts	a record opens to a stranger when active, listed or not (leaving the directory only unlists it); a member always; an old handle redirects
+§Security and access control	U7	src/modules/public/__tests__/public.test.ts	a record opens to a stranger when active, listed or not (leaving the directory only unlists it); a member always; an old handle redirects
+§Signed out	U3	src/modules/public/__tests__/public.test.ts	the sitemap names open jobs a stranger may read, and no members-only, direct, demo or closed one (P5-8)
+§The network	7, U5	src/modules/records/__tests__/record-availability.test.ts	shows the stored flag to a stranger while the company is listed, and goes with the directory listing or a past date
+§How a record looks to other people	1, U1	src/modules/records/__tests__/record-page.test.ts	sections come in the stored order; a switched-off one is gone for a visitor, tab and count too, and kept for the company
+§How a record looks to other people	1, U1	src/modules/records/__tests__/record-page.test.ts	documents on and vouches off: the tab shows and counts only the documents
+§How a record looks to other people	1, U1	src/modules/records/__tests__/record-page.test.ts	the tab strip follows the stored section order too (Q28)
+§Vouches	4, 7	src/modules/records/__tests__/record-page.test.ts	pending or ignored, the record offers one back with the words for each; offering back confirms theirs
 §How a record looks to other people	4, 5, 7, 8, U2, U3, U6	src/modules/records/__tests__/records.test.ts	one rule decides what a kind of viewer sees; computed fields are exempt; preview only lowers
-§How a record looks to other people	1, 2, 3, 10, U1, U5	src/modules/records/__tests__/records.test.ts	views count a kind and a country, nothing identifying; sections, headline, pins and hides apply on the read
+§How a record looks to other people	1, 2, 3, 10, U1, U5	src/modules/records/__tests__/records.test.ts	views count a kind, a country and who opened it; sections, headline, pins and hides apply on the read
 §A company record	5, 6, U1, U2	src/modules/records/__tests__/records.test.ts	files are judged by bytes and capped; a licence is confirmed only by a verified outsider, and the database refuses a member
 §A company record	8, U4	src/modules/records/__tests__/records.test.ts	a credential is checkable with no account, reads the live record, and says when it is revoked or expired
 §A company record	2, 3, U6	src/modules/records/__tests__/records.test.ts	every component traces to rows, self-supplied facts cap at 50, each change writes history naming its cause, and vouches never enter it
 §Vouches	U5	src/modules/records/__tests__/records.test.ts	every component traces to rows, self-supplied facts cap at 50, each change writes history naming its cause, and vouches never enter it
+§A company record	2, U6	src/modules/records/__tests__/records.test.ts	counts the confirmed email the moment the code is entered, with history naming the cause
+§How a record looks to other people	2, 3	src/modules/records/__tests__/records.test.ts	unpin and unhide remove only the company's own row and say so; personal profiles toggle; a viewer is refused each
+§A company record L63, L78 × DEVIATIONS 2026-10-18		src/modules/records/__tests__/records.test.ts	a credential marks a licence a demonstration company confirmed as not counted, as the record does (27 S-11)
+§How a record looks to other people	1, U1	src/modules/records/__tests__/records.test.ts	the record draws its sections in the stored order, a switched-off one only for the company itself (W3-4)
+§A company record	U6	src/modules/records/__tests__/records.test.ts	the score is recounted when a colleague with a passed identity check joins, and again when removed or when they leave (W3-5)
+§A company record	l.56 (rules 3, Week 3 close QA)	src/modules/records/__tests__/score-rules3.test.ts	crossing into verified credits the lift to 50 to who they are, in words, so the row's parts add up to its change (W3 close QA)
 §Search	1–4, U1–U4	src/modules/search/__tests__/search.test.ts	one box, grouped and ranked; it never returns an id the owning module's query would not
 §Search	U2	src/modules/search/__tests__/search.test.ts	a word that appears only in a field the viewer may not see is no hit; a visible match still stems like Postgres does
 §How a record looks to other people	5	src/modules/search/__tests__/search.test.ts	a word that appears only in a field the viewer may not see is no hit; a visible match still stems like Postgres does
+§Search L500–502		src/modules/search/__tests__/search.test.ts	a job is found by its code; the exact company comes first; a demo company is found, marked (25 T-20, T-21, T-23)
+§Search L501, L503		src/modules/search/__tests__/search.test.ts	only inside a society narrows every kind, refuses a room the viewer is not in, and the date narrows societies too (25 T-22, T-23)
 §Societies	1–6, U1, U2, U3	src/modules/societies/__tests__/societies.test.ts	doors are data: open admits at once, score_min refuses with what would pass and the gauge shows the same number, field needs confirmed work, invite needs an invitation, vote needs a threshold
 §Societies	8, 9, 10, 11, 12, 13, 14, U4, U5, U6, U7	src/modules/societies/__tests__/societies.test.ts	running can be handed over and a room is never ownerless; room posts are for members; a scoped job is invisible outside the room, in the query
 §Societies	U4, 11, 12	src/modules/societies/__tests__/societies.test.ts	a member who left is a stranger to the room; room members ask and save on room-only jobs, outsiders are told there is no such job
 §A job	3	src/modules/societies/__tests__/societies.test.ts	a member who left is a stranger to the room; room members ask and save on room-only jobs, outsiders are told there is no such job
 §The market	6	src/modules/societies/__tests__/societies.test.ts	a member who left is a stranger to the room; room members ask and save on room-only jobs, outsiders are told there is no such job
+§Messages	4	src/modules/societies/__tests__/societies.test.ts	a society invitation can be declined, with who and when written; it stops waiting and a runner can invite again
+§Societies	3 (walkthrough 22 F, S-2)	src/modules/societies/__tests__/societies.test.ts	a society invitation can be declined, with who and when written; it stops waiting and a runner can invite again
+§Societies L309, L311 (gap P3-6)		src/modules/societies/__tests__/societies.test.ts	a vote door counts only current members, and refuses with the reason once the votes against make admission impossible or are a majority
+§Societies L309, L311		src/modules/societies/__tests__/societies.test.ts	a yes vote never refuses, and a threshold above the room's size leaves the application to a runner (review 23 R-4)
+§Societies L309		src/modules/societies/__tests__/societies.test.ts	the owner of a one-member vote room votes, and one vote in favour admits at threshold 1 (QA W3-6)
+§Societies	306	src/modules/societies/__tests__/societies.test.ts	the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)
+§Societies L311–315		src/modules/societies/__tests__/societies.test.ts	a removed company stays out until a runner lets it back in; remove needs a reason; the room card says an application is waiting (25 T-1, T-2, T-7)
+§Societies L317		src/modules/societies/__tests__/societies.test.ts	room posts take replies, threaded under the post they answer, one level deep (25 T-3)
+§Societies L311-312, L331 × §Administration	5	src/modules/societies/__tests__/societies.test.ts	an operator suspends the owner: the longest-standing live admin runs the room, is told what waits, and decides the queue
+§The Studio	4	src/modules/studio/__tests__/reshape.test.ts	a split row: the first half keeps what it waits on, the second waits on the first and takes over what waited on the whole
+§The Studio	4	src/modules/studio/__tests__/reshape.test.ts	a merge: the union of what both waited on minus each other, prices summed, checks joined up to five, scopes joined
+§The Studio	4	src/modules/studio/__tests__/reshape.test.ts	a removed row: what waited on it waits on what it waited on; a posted row or the last row stays
+§The Studio	3, 7	src/modules/studio/__tests__/shapes.test.ts	counts steps and people at once from the rows, and weeks only when every row has a measured duration
 §The Studio	1, 2, 11, U5 (legacy cutter checker sentences)	src/modules/studio/__tests__/studio.test.ts	cuts a sentence of the trade, refuses plain English that merely collides, and names what would pass
 §The Studio	1, 2, 3, 9, 11, U2, U3, U5	src/modules/studio/__tests__/studio.test.ts	decompose stores a priced plan and spends credits; a refusal stores the reason, costs nothing and returns zero rows
 §The Studio	4, 5, 6, 7, 9, U4	src/modules/studio/__tests__/studio.test.ts	a plan can be edited (rename, re-price, split, merge, delete, add, order, criteria), a loop is refused, and it survives reload
 §The Studio	8, 10, U1, U4	src/modules/studio/__tests__/studio.test.ts	posting goes through the one job writer: jobs land on the market with criteria, a project carries the dependencies, the plan is marked posted; unpriced rows refuse
 §Posting work	11	src/modules/studio/__tests__/studio.test.ts	posting goes through the one job writer: jobs land on the market with criteria, a project carries the dependencies, the plan is marked posted; unpriced rows refuse
+§The Studio	3, U3	src/modules/studio/__tests__/studio.test.ts	a row whose type has too few settled jobs is priced from its field's settled median, the figure /prices shows, and names its sample
+§Prices and market data	U5	src/modules/studio/__tests__/studio.test.ts	a row whose type has too few settled jobs is priced from its field's settled median, the figure /prices shows, and names its sample
 §Help and support	2, 3, U1, U2	src/modules/support/__tests__/support.test.ts	anybody can reach a person and gets a reference; the fault code attaches when it matches a recorded fault
 §Help and support	4	src/modules/support/__tests__/support.test.ts	an operator answers (mailed, kept as an event) and closes; a member cannot
 §Administration	U5	src/modules/support/__tests__/support.test.ts	an operator answers (mailed, kept as an event) and closes; a member cannot
+§Account and access	11, U4	src/modules/verification/__tests__/verification.test.ts	a company check is not started for a suspended or removed company, nor by a viewer (24 A-1)
+§Security and access control	U1	src/modules/verification/__tests__/verification.test.ts	a company check is not started for a suspended or removed company, nor by a viewer (24 A-1)
 §Account and access	11, U4	src/modules/verification/__tests__/verification.test.ts	starts a person check as a started row, refuses a second one, and the operator's decision is a dated row naming them
+§People inside a company	3	src/modules/verification/__tests__/verification.test.ts	a manager sees their own person check, never the owner's, and can start one
+§Account and access	11	src/modules/verification/__tests__/verification.test.ts	a manager sees their own person check, never the owner's, and can start one
 §Administration	U1	src/modules/verification/__tests__/verification.test.ts	recording a result is an operator act: a member gets 'Not found'
 §Vouches	1–6, 9, U1, U3	src/modules/vouches/__tests__/vouches.test.ts	offer → one request, invisible everywhere; confirm shows it on the record; ignore tells nobody; withdraw removes it
+§Vouches	4, 7, U4	src/modules/vouches/__tests__/vouches.test.ts	an ignored offer still blocks a second one with the waiting words, and no second request or email reaches the recipient
+§Vouches	4	src/modules/vouches/__tests__/vouches.test.ts	0056 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)
+§Vouches	7	src/modules/vouches/__tests__/vouches.test.ts	offer → withdraw → offer again rests 30 days, so the recipient is not asked again and again
 §Vouches	7, 8, U2, U4, U5, U6	src/modules/vouches/__tests__/vouches.test.ts	ceiling per month; the database refuses a confirmer from the wrong side; a real job supersedes; the score never reads vouches
+§Vouches L126, L136 (gaps P1-5, P1-6)		src/modules/vouches/__tests__/vouches.test.ts	one vouch per pair in either direction; the confirming side may withdraw it too; the database holds the unordered pair
+§Vouches L127, L136 (gap P1-7)		src/modules/vouches/__tests__/vouches.test.ts	offers to different companies at once cannot pass the monthly ceiling together
+§Vouches	4, 9	src/modules/vouches/__tests__/vouches.test.ts	a withdrawn offer reads Withdrawn to both sides, not Expired; 0062 relabels the ones withdrawn before
+§Vouches	1, 3, 4, L136	src/modules/vouches/__tests__/vouches.test.ts	an offer back to a company whose offer waits, or was ignored, confirms theirs: one vouch, on both records, told to them
+§Vouches	7, U4	src/modules/vouches/__tests__/vouches.test.ts	the offer back counts in the offering company's monthly ceiling, and is refused past it
+§Vouches	1	src/modules/vouches/__tests__/vouches.test.ts	the year picker reaches back 30 years, and the act takes what it offers, not one year more
 §What every screen owes	1, 2	tests/journeys/screens.spec.ts	signed-out screens pass axe and work at 390px
 §What every screen owes	1, 2, 4	tests/journeys/screens.spec.ts	member screens pass axe at desktop and at 390px; the market's first control is reachable by keyboard
 §What every screen owes	2, 3	tests/journeys/screens.spec.ts	a fresh member sees a meaningful empty state on every list, and the keyboard alone opens a job
@@ -164,6 +331,7 @@ section	lines	file	test
 §Security and access control	U2	tests/unit/contract.test.ts	is the one list and gates by prefix
 §Security and access control	2	tests/unit/contract.test.ts	a return path is a path on this site or the fallback
 §Signed out	7	tests/unit/contract.test.ts	a return path is a path on this site or the fallback
+§Notifications L486, L494 (gap P4-8): "/money" or "/help" leaves the reader to find the item		tests/unit/contract.test.ts	every notice links to the thing itself, never a bare section page
 §The platform underneath	5, U3	tests/unit/when.test.ts	
 §A job	9, U1 (third audit MUST 2, 4)	src/modules/jobs/__tests__/work.test.ts	a job changes hands only to a company that may hold it: a hand-on to a company with no passed check is refused, and so is accepting an offer from a company restricted since
 §Societies	U5; §Posting work · 5 (third audit MUST 4, 5)	src/modules/jobs/__tests__/work.test.ts	a room-only job takes no counter-offer from outside the room, and a direct offer on one needs the invitee inside it
@@ -194,3 +362,6 @@ design/07 risks	SSRF (third audit SHOULD 8)	src/modules/seo/__tests__/seo.test.t
 §Account and access	14 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
 §A company record	U6 (QA W3-5)	src/modules/accounts/__tests__/accounts.test.ts	a recount that fails after the erasure is a fault; the person is still erased (QA W3-5)
 §How a record looks to other people	1, U1 (QA W3-4)	src/modules/records/__tests__/record-page.test.ts	documents on and vouches off: the tab shows and counts only the documents
+§The network	3, 4	src/modules/network/__tests__/plans-reach.test.ts	a company that is not active is no link to pass through: the map's reach and the path finder agree
+§The feed	1, U3	src/modules/feed/__tests__/wire-page.test.ts	a suspended company's people, signed in without a company, read the public Wire: their own posts hidden like any stranger's
+§Two companies together	5, U2, U4	src/modules/pairs/__tests__/pair-page.test.ts	opened to members, an outsider's concentration counts only the jobs it may see, never a private direct job between the two (W3 close-out pair08)

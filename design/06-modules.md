@@ -18,6 +18,10 @@ Tests: act contract (refusal shape, transaction rollback on throw, event written
 tx, rate limit fails closed); `may` table coverage (every action has a rule); public route
 list is the only one (grep test); every act file calls `may(` (grep test); no DML outside
 acts (grep test); env schema rejects missing secrets.
+Week 3 close 2026-10-26: `core/faces.ts` holds the earned faces (Iron 75, Verdigris 125, Gold 200, worn only on the Race), the boards' `COUNTS` rule and `faceSql(ref)`, one subquery inside a row's own select so a list of names never asks per name; `ui/FaceName.tsx` (`Faced`, `FaceMark`) inks a name and marks it.
+Week 3 close review 2026-10-26: `faceSql` also needs the holder active, as the boards do (`race/queries.ts`).
+Week 3 close 2026-10-26: `core/scan` scans every upload with ClamAV's clamd over TCP (INSTREAM, `CLAMAV_HOST`/`CLAMAV_PORT`) from `prepareFile`/`takeFile`: infected (`file-infected`) or not checkable while on (`scan-unavailable`) it is refused and nothing is stored; off, a file is stored `unscanned` and /ops/platform says scanning is off (SPEC l.73). `may` has `company.record`, owner-only: the record, its documents, credentials, vouches, appeals and the company's checks (Spec l.35). `/wire/` is a public route.
+Week 3 close 2026-10-26 (faces everywhere): every other surface that names a company (market, Wire, societies, projects, inbox, network, shortlist, notifications, search, money, invoices, work, job threads, record lists, Trust) selects `faceSql` in its own row query and wraps the name in `Faced`.
 
 ## 2. `accounts` — §Account and access (14+7), §Settings (8+4), §Terms and consent (5+3)
 
@@ -33,7 +37,7 @@ account exists; dummy hash compare; 2FA step if enabled; writes session with dev
 `accounts.endOtherSessions`, `accounts.enable2fa` (TOTP + 10 recovery codes shown once),
 `accounts.disable2fa`, `accounts.useRecoveryCode`, `accounts.updateSettings` (timezone,
 currency, date format, contact rule), `accounts.updateProfile` (person name/headline/bio),
-`accounts.addSocialLink`, `accounts.removeSocialLink`, `accounts.requestExport` (job),
+`accounts.addSocialLink` (a company link needs `company.record`; /settings keeps the company's links under the company, read-only to a manager, and the person's under Your links in Profile), `accounts.removeSocialLink`, `accounts.requestExport` (job),
 `accounts.requestDeletion` (job, 7-day grace, shows what is kept), `accounts.acceptTerms`,
 `accounts.setConsent`, `accounts.switchCompany`, `accounts.joinViaInvite`.
 Queries: `sessionsFor(person)`, `settingsFor(person)`, `termsCurrent()`, `termsAcceptedBy`,
@@ -51,6 +55,8 @@ email; reset revokes all sessions; 2FA + recovery; rate limit after N failures t
 `after`; export job produces a file containing a seeded row; deletion keeps completed work;
 terms re-acceptance gate blocks acts when a material version is newer than the accepted one
 (§Terms · U2).
+Week 3 close 2026-10-26: Settings → Privacy has "Browse privately" (Visible / Partly private / Fully private, `accounts.updateSettings` `browseMode` → `persons.browse_mode`), refused with `plan` unless the company's plan has `browse_private` (Operator, House); Free reads what it does and the plans that include it (Plans p2, p4).
+Week 3 close 2026-10-26: the export lists `shortlists.person_id` (your shortlist) and `record_appearances.searcher_person_id` (companies that came up in your results) under You.
 
 ## 3. `companies` — §People inside a company (8+5)
 
@@ -65,6 +71,7 @@ Events: `member.invited`, `member.joined`, `member.role_changed`, `member.remove
 `ownership.transferred`, `company.changed`.
 Tests: last owner cannot be removed or demoted (DB trigger and act); removing ends only
 that company's sessions; every act records `actor_person_id` and `actor_company_id`.
+Week 3 close 2026-10-26: `updateCompany` (directory listing included), `setFields` and `changeHandle` are the owner's (`company.record`); a manager is told why and Settings shows the reason in place of the company form (Spec l.35; Q25). Settings' contact rule says the company takes the strictest rule its owners set.
 
 ## 4. `verification` — SCOPE p4 "Identity checks before work, and an investor check for capital bricks"; §Account · 11
 
@@ -98,9 +105,10 @@ Jobs: `score.recompute(company)` (also run inline by acts that move the score).
 Routes: `/record` (own), `/record/[handle]`, `/record/[handle]/history`, `/c/[token]`
 (credential, public), `/@[handle]` → redirect to `/record/[handle]`; OG image per record.
 Tests: resolver matrix (4 audiences × 3 viewer kinds × computed/not); self-confirm refused
-by the DB; vanity change leaves a redirect; view count stores nothing identifying;
+by the DB; vanity change leaves a redirect; a view stores who viewed and how they show (0058);
 preview-as renders without changing the session.
 Week 3 fix 2026-10-25: `/record/[handle]` draws the switchable sections in the stored order through `drawnSections`, and the Documents and vouches tab and its count follow only what is drawn, the confirmed vouches the company gave included (QA W3-4); `member.joined`, `member.removed` and `member.left` recompute the score, and closing an account writes `member.left` for each company the person leaves, whose recount runs after the erasure commits (an after-commit listener; a failure is a fault, never a held erasure) (QA W3-5); `pinJob` locks the company row first (`for no key update`) and places a new pin after the last position, so pins at once keep the five-pin ceiling (QA W3-10a); `revokeCredential` refuses an unknown or already-revoked credential and emits nothing (QA W3-10b).
+Week 3 close 2026-10-26: score rules 3 (`SCORE_RULES = 3`, `changesSince` names every rule a recount crosses): a verified company's checks and facts count 50 (`identity.verified`; `core/trust.verifiedCompany`), a confirmed job raises delivery only from a verified poster (`delivery.unverified` counts the rest), and `identity.passed` / `member.*` also recount the poster's holders (Milestones p1 §5); `confirmLicence` refuses `no-work-together` unless the confirmer's company has settled work with the holder (`core/trust.workedWith`), and `licencesToConfirm(personId, companyId)` lists only those; `computeScore` returns a `trace` and `recordFor` a `scoreTrace` the score panel lists under each part, a job the reader may not see told as "A private job" with only whether it counted and its month (SPEC l.56); `computeScore` for the trace runs once per request (React `cache`). No migration.
 Built 2026-10-14 (`records.test.ts`): migration 0004 (documents, licences with the
 self-confirm trigger, record_visibility, sections, pins, hidden jobs, views, view opt,
 credentials; vouches table with its confirmer trigger), `core/visibility.ts` (THE resolver:
@@ -116,6 +124,15 @@ toggleViewers/attachPersonalProfile, makeCredential/revokeCredential; `recordFor
 resolver-driven read), `credentialByToken` (no session), pages `/record`,
 `/record/[handle]` (+`?as=`), `/record/[handle]/history`, `/c/[token]`, Settings → Record.
 Not yet: OG image per record (week 4 every-screen pass), reports and appeals (moderation).
+Week 3 close 2026-10-26: the record's header shows the availability flag (`availabilityShown`) under the directory's rule: set, not past its date, the company listed (SPEC l.393).
+Week 3 close 2026-10-26: the record header names the company in its face's ink with the face's mark (`recordFor` company.face).
+Week 3 close 2026-10-26: the record's tab strip follows the stored section order, the Trust Score last (Q28); every look, document, licence-declaring and credential act is the owner's (`company.record`; confirming another company's licence stays `company.act`) (Spec l.35).
+Week 3 close 2026-10-26: who viewed (Plans p2 "BEING SEEN", p4 "Browsing privately", over SPEC l.110): `noteRecordView(..., actor)` stores the viewer's person, company and `browseModeOf` mode (their choice while their company's plan has `browse_private`, else visible); `recordFor().views` (`viewsOf`, own people, views switched on) is the count and countries over `max(30, views_days)` days plus `who` — visible by name and company link, partly private as "A member in <field> in <city>" (only what that company shows members), fully private counted only — on Operator (30 days) and House (365 days); Free and an Operator browsing privately get `why` instead (House keeps the list, `views_while_private`); `ui/record/Viewers`. `/record/[handle]` refuses a person's 121st distinct record in an hour with a slow-down page and one `record.views` fault an hour (`tooManyViews`, `VIEW_LIMIT` 120); `core.sweep` deletes views older than 365 days (`sweepViews`). Migration 0058.
+Week 3 close review 2026-10-26: a signed-in view goes through `admitRecordView`, awaited before the page draws: the hourly count and the insert run in one transaction under the person's advisory lock (`views:<person>`), so opens at once cannot all pass `VIEW_LIMIT`; a view that cannot be counted is refused (the slow-down page). Signed out stays fire-and-forget (`noteRecordView`).
+Week 3 close 2026-10-26: your views and searches over time (Plans p2 "BEING SEEN"): `viewsOf` adds `weeks` from `viewsByWeek(company, views_days)` (record views and `record_appearances` per Monday week, zeros kept) for Operator (30 days) and House (365); Free reads `weeksWhy` ("…come with Operator."). `Viewers` draws a bar a week for each with "The weeks as a table" beside it (`views-over-time.test.ts`).
+Week 3 close QA 2026-10-26: `who` lists each person by their latest view in the window, so one whose latest view was fully private is only counted, whatever older views showed; the weeks table's scrolling box is a focusable region (axe `scrollable-region-focusable`).
+Week 3 close QA 2026-10-26: a history row's parts are the parts as they counted (`scoreSplit`: checks and facts capped, 50 once verified), so they add up to its change; the row that turns a company verified reads "who they are +36: verified, so checks and facts count 50" (`score-rules3.test.ts`).
+Week 3 close 2026-10-26: rules 4 (Capital Tab p4 "report unwanted messages, which counts against the sender's trust score"): `components.conduct` is −5 per `conversation` report about the company that an operator upheld in the last 365 days and no appeal reversed, at most −20, the score never below 0; `report.decided` and `appeal.decided` recount the reported company in the act's transaction, and the daily `records.reportsAge` (`records/jobs.ts`, schedule 03:25) writes `report.aged_out` when one turns a year old; the trace lists the reports' dates to the company only, anyone else reads the count; Score shows a fifth part, "Reports about its messages" (`score-rules4.test.ts`).
 
 ## 6. `vouches` — §Vouches (9+6)
 
@@ -134,6 +151,9 @@ the recipient and nothing visible anywhere; ignore tells nobody; withdraw remove
 both records), listener superseding on `job.confirmed`, queries, "Offer a vouch" on
 another company's record, `/inbox/requests` (the one inbox of requests, owned by messages).
 Ceiling 5 a month (DEVIATIONS). The network's dotted line lands with the network module.
+Week 3 close 2026-10-26: a withdrawal marks its request `withdrawn` and reads "Withdrawn" to both sides (0062 relabels the old ones; Q30); an offer made back to a company whose offer waits or was ignored confirms theirs (`confirmed_by_offer`) and counts in the monthly ceiling (Q27); the year picker reaches back `VOUCH_YEARS` = 30; offer, confirm, ignore and withdraw are the owner's (Spec l.35).
+Week 3 close review 2026-10-26: the offer back's sentence names the field and year of their offer it confirms ("your offer confirms theirs: <field>, <year>"); the field and year just chosen are not kept.
+Week 3 close QA 2026-10-26 (NEW-F7-1): an ignored offer leaves the recipient's requests, so `vouchBetween` keeps `ignored` for the recipient (the offerer still reads `offered`) and the record of a company whose offer waits on you or you ignored draws "Offer a vouch" under "They offered you a vouch; offer one back and it confirms theirs." ("It also waits in your requests." while pending) (`record-page.test.ts`).
 
 ## 7. `jobs` — §Posting work (11+7), §A job (9+6), §The work list (8+4), §The market (10+5)
 
@@ -141,7 +161,7 @@ Acts: `jobs.saveDraft`, `jobs.post` (THE one posting act: used by the form, the 
 the assistant and "turn conversation into a job"; writes job + criteria + hold request if
 payment terms say so), `jobs.edit` (only `open` and unheld; writes `job.edited` with diff),
 `jobs.withdraw(reason)`, `jobs.repost`, `jobs.saveTemplate`, `jobs.postFromTemplate`,
-`jobs.invite(company)`, `jobs.respondToInvitation`, `jobs.ask`, `jobs.answer`,
+`jobs.invite(company)`, `jobs.respondToInvitation`, `jobs.ask` (over 2000 characters refused in words, nothing kept; the box sets no maxlength so a long paste is not cut short), `jobs.answer`,
 `jobs.accept` (FOR UPDATE; refuses with reason: held, not visible, own job, role,
 unverified, licence required, capital check), `jobs.counterOffer`, `jobs.decideCounterOffer`,
 `jobs.handBack(reason)` (before `delivered`; not a failure for the score if before any
@@ -178,6 +198,12 @@ counter-offer acceptance) and opens the job room. `JobControls` renders the move
 `/jobs/[code]`, `/work` and the market list from the same server actions. The 20-parallel
 accept test passes on real Postgres (`FOR UPDATE`). Society visibility refuses until the
 societies module exists. Money reacts to `job.accepted`/`job.confirmed` in the next step.
+Week 3 close 2026-10-26: the job page's parties (hero line and the two Party cards) carry each side's face (`partiesOf` face).
+Week 3 close 2026-10-26: by plan (Pantara-Plans.pdf p1–p2): open jobs 3 / 20 / no limit; saved searches 3 / 20 / no limit, Free's
+alerts one notice a day (`searches.daily`), the others' at once (`searches.evaluate` skips Free); job templates 3 for Free;
+how many are viewing a job (job page, cards, home) and the poster, terms and society filters on Operator and House, Free told
+they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
+Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
 
 ## 8. `projects` — §Projects (8+5)
 
@@ -220,6 +246,8 @@ re-price, split, merge, delete, add, order, criteria; loop refused), `postPlan` 
 `writeJob`, the one job writer, with `job.posted`; project + dependencies in the same
 transaction; unpriced rows refuse), `deletePlan`; pages `/studio`, `/studio/[id]`.
 A swapped adapter (`jev` fake) is proven to be what the act calls.
+Week 3 close 2026-10-26: a brief is cut to the plan's `studio_jobs` (Free 9, Operator 40, House no limit) with the act's
+sentence naming what was left out, a saved plan past it is refused, and the post panel says when a plan is at it (Plans p2).
 
 ## 10. `directory` — §Finding a company (10+4)
 
@@ -231,6 +259,7 @@ score, recency); `deliveredBy(company)`; `mutuals(viewer, company)`; `suggestSup
 from confirmed work in that field, returns [] when none.
 Tests: ordering never reads plan/subscription; suppliers empty rather than padded.
 Week 3 fix 2026-10-25: a card's mutual count reads the viewer's `LINE` and the result's `OPEN_LINE`, the pair page's `mutualsWith` rule, so a direct or room-only job is never counted (QA W3-1).
+Week 3 close 2026-10-26: shortlists are stored per member (`shortlists.person_id`; `shortlistOf(company, person, viewer)`), migration 0059 copying each company-wide list to every current member (SPEC l.234).
 Built 2026-10-14 (`directory.test.ts`): `companies()` (one query: words, field, location,
 size, score floor, available now, delivered within N days; sorts by deliveries, score,
 recency, name; per result delivered count, last delivered, availability, companies in
@@ -238,6 +267,8 @@ common), `shortlistOf` (compare from the record: score components, deliveries, v
 `suppliersFor(job)` (confirmed work in the field, same type first, nobody when none),
 acts shortlist/unshortlist; `/directory` rewritten, `/directory/shortlist` with invite to
 an open job through `jobs.invite`, supplier suggestions on the poster's open job page.
+Week 3 close 2026-10-26: each card's name carries its face (`companiesPage` face).
+Week 3 close 2026-10-26: `/directory`'s first page notes each company shown to a signed-in member of another company (`core/views.noteAppearances`, once a searcher a day, 0065; Plans p2).
 
 ## 11. `societies` — §Societies (14+7)
 
@@ -253,6 +284,7 @@ Events: `society.created`, `society.applied`, `society.admitted`, `society.refus
 Tests: door evaluators (5 kinds) share one function with the gauge; society-scoped job
 invisible outside in the market query; ownerless refused.
 Week 3 fix 2026-10-25: every member of a vote room votes from the room page, runners too, beside their Admit/Refuse (QA W3-6); `transferRunning` goes only to a live company, active or restricted, and never to the owner itself (`self`) (QA W3-7); Hand running over and Leave ask first (QA W3-8).
+Week 3 close 2026-10-26: door kinds are one registry, `DOORS` in `doors.ts` (words, asks, judge, `auto`, `votes`, spec), read by the schema, the action, both door forms (`DoorFields`), the cards, the act's words and the vote paths; `doorParams` refuses a field door with no field or an unknown one (SPEC L326, Q14); a company belongs to as many societies as its plan's `rooms` cap allows, joined or created (Free 1, Operator 7, House no limit; `seatsFull` in create, apply and every admit, counted under a lock on the company's row; the card and the door say it in place of Apply; a deciding vote for a full applicant is kept and the application waits, the queue and the applicant's door saying why, until a seat is free; Plans p3); a refusal stands until a runner invites or the door changes, in the act, the card and the notice (`refusalStands`, SPEC L313); `societies.setRole` lets the owner make and unmake admins (Make admin / Make member on the roster, SPEC L331); produced counts work confirmed since each member joined (SPEC L320); invite takes `LIVE_STATES` as readmit does and both refusals name the company (Q15); the vote door's counts say "1 vote" (0066 fixes the door's description); `suggestedRooms` and `ui/Suggested` put rooms in the chosen fields on /start's last step (Milestones p1 §5).
 
 ## 12. `messages` — §Messages (11+7)
 
@@ -269,6 +301,8 @@ parties.
 Tests: contact rule enforced in the act (not display); held then released on rule change;
 unread accurate after `read` act; job room created on accept.
 Week 3 fix 2026-10-25: `messages.toJob` refuses a company that cannot take work with `jobs.post`'s own wording (`CANNOT_TAKE_WORK` in `jobs/schema`, used by accept and move too; `bad-company`) (QA W3-12a).
+Week 3 close 2026-10-26: `messages.toJob` takes `paymentTerms` from the same fields as Post work (`jobs/ui/PaymentTermsFields`, `jobs/form` `termsFrom`) and `writeJob` holds them to the posting rules (Spec l.343, l.147); the thread header shows `CANNOT_TAKE_WORK` in place of "Cut a job from this" when the other company is not active (F11); the Outside tab (`/inbox?view=outside`, count from `heldForMe`) lists `heldFor(company)` a page of 50 at a time (`?held=` older) with `messages.release` (delivered into the thread) and `messages.dismiss` (`dismissed_at`: never released later, still held to its sender) (Scope p8 fig 8; Spec l.346, l.354); Book a call: `messages.bookCall` / `answerCall` (decline may suggest another time, a new row with `replaces`) / `cancelCall` on `calls`, a `call` kind in `waitingOn` and /inbox/requests, `call.*` notices, and `/call/[id]` (`callFor`) readable by the two companies only, a refusal naming nothing for anyone else (Scope p8 fig 8; prototype call page).
+Week 3 close 2026-10-26: the thread header's names carry their faces (`thread` members face).
 
 ## 13. `feed` — §The feed (8+5)
 
@@ -278,7 +312,11 @@ Acts: `feed.post` (rate-limited), `feed.reply`, `feed.like`, `feed.unlike`, `fee
 Queries: `feed(lens: all|following|topic, viewer)`, `post(id)`.
 Tests: rate limit; deleted post leaves replies readable with a tombstone; offer arrives
 as a request.
-Week 3 fix 2026-10-25: `feed.delete`, an upheld post report and an upheld appeal remove or restore a post only through `core/posts.setPostRemoved`, so a root's `reply_count` is its live replies; `feed.delete` emits and says Deleted only when it changed the post, so a second delete at once is refused `not-found`; migration 0057 recounts every root whose stored count differs from its live replies (QA W3-9).
+Week 3 fix 2026-10-25: `feed.delete`, an upheld post report and an upheld appeal remove or restore a post only through `core/posts.setPostRemoved`, so a root's `reply_count` is its live replies; `feed.delete` emits and says Deleted only when it changed the post, so a second delete at once is refused `not-found`; migration 0056 recounts every root whose stored count differs from its live replies (QA W3-9).
+Week 3 close 2026-10-26: `/wire` and `/wire/[id]` read signed out (public route; every act asks to sign in; a stranger reads the company, not the person's name; carried jobs through `visibleTo(null)`), a post's link previews with its text (Scope p8; Spec l.365; Q24); a thread's Replies count is its live replies (Q29).
+Week 3 close review 2026-10-26: signed out or signed in from another company, `feed` `base` and the reply peeks in `wireExtras` read only companies whose state is active (`readable`: operators still read it; a suspended company's people, signed in without a company, read the public Wire), so a not-active company's post page is not found. `ReplyPeek` carries no person's name. For any other reader a quote of such a post reads "a post that is not public" (`quote_hidden`, its words and name nulled), `lensCounts` counts active companies' posts only, and `reply_count` (and so "The other N replies") counts the live replies that reader can read.
+
+Week 3 close QA2 2026-10-26: the thread header's call, Cut a job and More wrap under the title on a phone, More's menu hanging from the header's right edge; the message history is a labelled region in the tab order (axe scrollable-region-focusable); the call page names who asked once when the person and the company share a name; the network map's "vouches, dotted" counts every line drawn dotted (a vouched pair with an unticked job too); Smallest job is a number field, and a value that is not a number reads "Smallest job must be a number" (`smallestJob`) instead of being dropped silently; the pair page's audience setting says an opened page shows its concentration.
 
 ## 14. `network` — §The network (9+6)
 
@@ -289,6 +327,8 @@ result; `reach(company, depth≤3)`; `shortestPath(a, b)`; `gaps(company)` (fiel
 edge); `availableNow(field)`.
 Tests: edges from accepted jobs (settled counted separately); vouch edge flagged dotted; path bounded.
 Week 3 fix 2026-10-25: `askIntroduction` checks the middle party's line to the target over `OPEN_LINE`, the map's rule, so a private link is refused as no link (`no-path`) (QA W3-3); the availability form and its sentence name where it shows: the directory, Available now, supplier lists, if the company is listed (QA W3-10d).
+Week 3 close 2026-10-26: reach by plan (`reach_depth` Free 1, Operator 2, House 3; `shortestPath(a, b, maxHops)`) said as the plan table says it (`reachWords`); `routes.ts` draws "How do I reach this person?" through work, then confirmed vouches, then shared societies (no company follows exist), within the plan's introductions, each kind of link read as distinct pairs in id order under its cap, never through a company with `hide_connections` (also kept out of `OPEN_LINE`, so reach, paths, mutuals and introductions obey it), with what the two have in common, the target's contact rule and, with no route, its rooms and fields; `askIntroduction` asks over any of those links and counts against `intro_monthly` (Free none, Operator 10, House no limit; calendar month UTC; refusals `plan`, `cap`); `/network/export` needs `export_network` (Operator, House) and answers 403 with the reason; a vouched pair stays dotted until a job both ticked; the smallest-job filter carries a currency (Plans p3-p4; SPEC l.124-128; Q23).
+Week 3 close review 2026-10-26: `reach` walks on only through active companies, as `routesTo` does (one that is not active is still named as the viewer's own counterparty), so the map's "two introductions away" and the path finder agree.
 Built 2026-10-14 (`network.test.ts`): `edgesFor` (solid from accepted jobs with
 filters; dotted from confirmed vouches), `reach` (recursive CTE over the same accepted-job lines, ≤3 hops, 500 rows),
 `shortestPath` (≤6 hops, real jobs only), `gaps`, `availableNow`; acts `askIntroduction`
@@ -296,6 +336,7 @@ filters; dotted from confirmed vouches), `reach` (recursive CTE over the same ac
 three-party room via messages) and `setAvailability`; `/network` (lines, reach, path
 finder, gaps, availability) and `/network/export` CSV. A drawn map is week 4 polish; the
 materialised edges view is unnecessary at this scale (one CTE per page).
+Week 3 close 2026-10-26: each company card on the Network carries its face (`edgesFor` face).
 
 ## 15. `pairs` — §Two companies together (7+4)
 
@@ -311,6 +352,9 @@ back, who waits on whom, concentration per side, vouch state; readable by the pa
 operators, or per `pair_access`), act `pairs.openTo`, `/with/[handle]` (+`?of=` for an
 opened pair), `PairLink` on the record, network, job page and conversation header
 (grep test).
+Week 3 close 2026-10-26: an outsider to `/with/<handle>?of=` gets no page until both sides open it (`pair-page.test.ts`, SPEC l.424); `Alone` names a line by its jobs, not its dash.
+Week 3 close 2026-10-26: both names in the pair page's title carry their faces (`pair` me/other face).
+Week 3 close 2026-10-26: to a third party the concentration (the pair's volume and each side's total) counts only the jobs `visibleTo` it, as the volume line does, so a private direct job never shows in the share; parties and operators keep the full figures (pair08).
 
 ## 16. `money` — SCOPE p4, p7 (08 has the design)
 
@@ -391,6 +435,7 @@ the asker) and `cut_objective` (the Studio's `decompose` act, so the assistant d
 through the same act and its credits; the ask is kind `cut`, unpriced); `guideByTask` answers
 "how do I …" with the screen that offers it; synonyms (earned, charge, what do I need to do);
 the thread stores `screen` (migration 0012) so follow-ups stay about the page.
+Week 3 close review 2026-10-26: `/call/:id` (A call) has its entry.
 
 ## 19. `race` — SCOPE §08.1 (prototype behaviour)
 
@@ -399,6 +444,8 @@ Queries: four boards from real rows: height (confirmed jobs), breadth (distinct 
 delivered), flow (paid volume per currency), chain (projects completed as holder). Earned
 faces at 75/125/200 confirmed jobs. No acts except `race.optIn/optOut`.
 Tests: a company with no confirmed work has no rank; only counterparty confirmations move it.
+Week 3 close 2026-10-26: each board in the prototype's shape: Height a podium and the field with "Discount repeat clients" (`?w=1`, the k-th job for one client counts 1/k), Breadth a grid of company × field (a table, scrolls in its own box), Flow a river, Chain a ladder of projects (filled finished, hollow running); each chip shows its leader's figure; a board opens 12, 36, 120, all (`?more=`, any other step refused by name). Chain counts finished projects (every live step confirmed or paid), a running one only between equals. Flow is `holds.payee_minor` of released holds the rail confirmed, paid to the holder, per currency (`?cur=`), never converted. Faces Iron/Verdigris/Gold. Demo companies are opted in (seed, 0063).
+Week 3 close QA 2026-10-26: a Breadth cell's figure takes `inkOn(hue_solid)` (ink or white, 4.52:1 at least on the thirteen hues); the Faces panel no longer fades a row nobody wears, only its mark (axe colour-contrast; `race-shapes.test.tsx`).
 
 ## 20. `premium` — SCOPE §08.1 (prototype's plans, purchasable, unlocking, credits)
 
@@ -424,6 +471,10 @@ anything anybody sees", bars for each cap you are against with the next plan's c
 each plan allows" as one log axis per cap with every plan's dot and your own tick (`ui/Ladder`, `#ladder`), the credit pool by
 kind (`#credits`, `creditUse`), and the eight moves money never buys; a fee that is the same on every plan is said once under
 the cards instead of on each.
+Week 3 close 2026-10-26: the plan table of Pantara-Plans.pdf p1–p2 (0064): `standard` is named Free everywhere; caps gain
+`searches`, `studio_jobs`, `templates` and features `instant_alerts`, `look_counts`, `more_filters` (`core/plan-shape`); the
+projects cap counts open projects only (`openProjectsOf`: a job of it still open, the PDF's "open blocks"); ops settings take
+"no limit" for open jobs and projects; the cards list every row of the table (`plan-table.test.ts`).
 
 ## 21. `seo` — SCOPE §08.1 "Business analysis for corporate profiles … proposes solutions as bricks or blocks"
 
@@ -471,6 +522,7 @@ active), jobs (the market's `visibleTo`, incl. society scope), societies and the
 searcher's own non-held messages, ranked by `ts_rank`, grouped; filters kind, field,
 since, state, inside one society. The parity test asserts no job or company id comes back
 that the owning module's query would not return for the same viewer. `/search`.
+Week 3 close 2026-10-26: `/search` notes the companies it shows to a signed-in member of another company (`core/views.noteAppearances`, once a searcher a day, 0065; Plans p2 "your views and searches over time").
 
 ## 24. `moderation` — §Administration · 4, §Company record · 11–12, §Feed · 7, §Messages · 11
 
@@ -485,6 +537,8 @@ Built 2026-10-14 (`moderation.test.ts`, `week-4.spec.ts`): `reportCompany`, `app
 and managers (`core/notifyCompany`) and `myCases` lists it as "against" so `/help` can show
 it with the report id to appeal. Found by the moderation journey: before this the author
 of a removed post was never told.
+Week 3 close 2026-10-26: `moderation.appeal` is the owner's (`company.record`); `suspendedToAppeal` lists the suspended companies a person owns (Spec l.35).
+Week 3 close 2026-10-26: an upheld report on a conversation takes 5 off the reported company's Trust Score for a year (records rules 4); upholding its appeal gives it back; Trust & Safety's rules say so (Capital Tab p4).
 
 ## 25. `admin` — §Administration (8+6), §Help and support (4+2)
 
@@ -552,6 +606,7 @@ Components: `EmptyState(what, next)`, `Loading`, `ErrorBoundary(faultCode)`, `De
 `aria-live` on act results.
 Tests: axe on every route in journeys; keyboard-only journey for join→post→accept;
 mobile viewport screenshots for the five rail places.
+Week 3 close 2026-10-26: `ActForm`'s button is disabled until the page has hydrated, so a press before the page settles is never lost (Help's Appeal, F11).
 
 ---
 
