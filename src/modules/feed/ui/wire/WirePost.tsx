@@ -8,6 +8,7 @@ import { fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import { Chip, FieldMark, StateMark, Money, Deplete, Clock } from "@/ui/proto";
 import { Input, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { Faced } from "@/ui/FaceName";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
 import { Share } from "./Share";
@@ -84,7 +85,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
       <div className="grid gap-2 min-w-0">
         <div className="grid gap-0.5">
           <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap text-[12.5px] text-ink-3">
-            <Link className="text-[14px] font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}>{p.company_name}</Link>{p.demo && <DemoMark />}
+            <Link className="text-[14px] font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link>{p.demo && <DemoMark />}
             <span className="font-mono text-[12px]">@{p.company_handle}</span>
             {verb && <span className="font-semibold text-ink-2">{verb}</span>}
             <time dateTime={new Date(p.created_at).toISOString()} title={fmtDateTime(p.created_at, tz)} className="font-mono text-[12px]">{ago(served, p.created_at)}</time>
@@ -99,7 +100,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
         {p.quote_of_id && (
           <div className="rounded-[20px] bg-sunk px-4 py-3 text-[13.5px]">
-            {p.quote_deleted ? <span className="italic text-ink-3">quoted post removed</span> : <><Link href={`/record/${p.quote_handle}`} className="font-semibold hover:underline">{p.quote_company}</Link> <span className="text-ink-2">{p.quote_body}</span></>}
+            {p.quote_deleted ? <span className="italic text-ink-3">quoted post removed</span> : p.quote_hidden ? <span className="italic text-ink-3">a post that is not public</span> : <><Link href={`/record/${p.quote_handle}`} className="font-semibold hover:underline"><Faced face={p.quote_face}>{p.quote_company}</Faced></Link> <span className="text-ink-2">{p.quote_body}</span></>}
           </div>
         )}
 
@@ -149,7 +150,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             {/* More sits on the row with Like, not stacked under it; opened, it takes the row below (26 V-23) */}
             {full && actor?.companyId && gate.ok && (
               <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
-                <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
+                <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span></summary>
                 <div className="mt-2 grid gap-3 rounded-[20px] bg-paper p-4">
                   <ActForm gate={postGate} action={A.quoteAction} submit="Quote" tone="line" className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" aria-label="Your words on it" placeholder="Your words on it" className="py-2 flex-1 min-w-[180px]" maxLength={2000} required /></ActForm>
                   {mine && <ActForm gate={gate} action={A.editPostAction} submit="Save edit" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Edit your post" defaultValue={p.body} className="py-2 flex-1 min-w-[180px]" maxLength={2000} /></ActForm>}
@@ -164,7 +165,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             <p className="text-[12px] text-ink-3">It goes under this post, for everybody who can read it. <Link href={thread} className="font-semibold text-ink-2 hover:underline">Open the thread</Link></p>
           </ActPanel>}
           {inline && !p.parent_id && <ActPanel id={`${p.id}-quote`}>
-            <p className="rounded-[14px] bg-surface px-3.5 py-2.5 text-[13px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink">{p.company_name}</b> {p.body}</p>
+            <p className="rounded-[14px] bg-surface px-3.5 py-2.5 text-[13px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink"><Faced face={p.company_face}>{p.company_name}</Faced></b> {p.body}</p>
             <ActForm gate={postGate} action={A.quoteAction} submit="Quote it" tone="dark" className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-start [&>div]:mt-0 [&>div]:max-w-[240px]"><input type="hidden" name="quoteOfId" value={p.id} /><label className="min-w-0"><span className="sr-only">Your words on it</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Say what you want to add; this post goes with it" className={BOX} /></label></ActForm>
           </ActPanel>}
           {inline && openJob && <ActPanel id={`${p.id}-offer`}>
@@ -187,7 +188,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
               <div key={r.id} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
                 <Monogram name={r.company_name} size={22} />
                 <div className="grid gap-0.5 min-w-0">
-                  <div className="flex items-baseline gap-2 flex-wrap text-[12px] text-ink-3"><Link href={`/record/${r.company_handle}`} className="font-semibold text-ink text-[12.5px] hover:underline">{r.company_name}</Link><span className="font-mono">{ago(served, r.created_at)}</span></div>
+                  <div className="flex items-baseline gap-2 flex-wrap text-[12px] text-ink-3"><Link href={`/record/${r.company_handle}`} className="font-semibold text-ink text-[12.5px] hover:underline"><Faced face={r.company_face}>{r.company_name}</Faced></Link><span className="font-mono">{ago(served, r.created_at)}</span></div>
                   <p className="text-[13.5px] text-ink-2 whitespace-pre-wrap break-words">{r.body}</p>
                 </div>
               </div>

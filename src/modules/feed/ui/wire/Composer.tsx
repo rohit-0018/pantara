@@ -14,7 +14,7 @@ export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id:
   return (
     <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
       <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />
-      <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start min-w-0 [&>div]:mt-0 [&>div]:col-start-2 [&>div]:row-start-1 [&>div]:max-w-[240px] [&>div]:items-start">
+      <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start min-w-0 [&>div]:mt-0 [&>div]:col-start-2 [&>div]:row-start-1 [&>div]:max-w-[240px] [&>div]:items-start max-sm:[&>div]:col-span-2 max-sm:[&>div]:col-start-1 max-sm:[&>div]:row-start-2 max-sm:[&>div]:max-w-none">
         <label className="col-start-1 row-start-1 min-w-0">
           <span className="sr-only">Say something</span>
           <textarea name="body" rows={1} required maxLength={2000} placeholder="Say something, or ask for something"

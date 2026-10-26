@@ -3,15 +3,16 @@
 // people are posting under, and what is moving in the market (jobs settled lately, jobs named most on the Wire).
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
+import { faceSql } from "@/core/faces";
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { instantToWall, fmtLong } from "@/core/when";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
-import { TREND } from "./queries";
+import { TREND, readable } from "./queries";
 
 export type WireJob = { id: string; field_id: string; field_name: string; hue_solid: string; hue_room: string; hue_deep: string; deadline: Date | null; posted_at: Date | null; accepted_at: Date | null; offers: number; views: number };
-export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; person_name: string | null };
+export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; company_face: string | null };
 
 /** The job each post carries, drawn as a card, and the first two replies under each post with how many more there are.
  *  The job is read through the visibility rule as it stands now; one the viewer may not see draws no card (P3-2). */
@@ -22,9 +23,9 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
     jobIds.length ? db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").select(["jobs.id", "jobs.field_id", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at"]).where("jobs.id", "in", jobIds).where(visibleTo(viewer)).execute() : [],
     jobIds.length ? db().selectFrom("requests").select(["subject_id", sql<number>`count(*)`.as("n")]).where("kind", "=", "offer").where("subject_type", "=", "job").where("subject_id", "in", jobIds).groupBy("subject_id").execute() : [],
     jobIds.length ? db().selectFrom("job_views").select(["job_id", sql<number>`coalesce(sum(count), 0)`.as("n")]).where("job_id", "in", jobIds).groupBy("job_id").execute() : [],
-    ids.length ? db().selectFrom("posts as r").innerJoin("companies as c", "c.id", "r.company_id").leftJoin("persons as pe", "pe.id", "r.person_id")
-      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", "pe.name as person_name", sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k")])
-      .where("r.parent_id", "in", ids).where("r.deleted_at", "is", null).orderBy("r.created_at").execute() : [],
+    ids.length ? db().selectFrom("posts as r").innerJoin("companies as c", "c.id", "r.company_id")
+      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face"), sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k")])
+      .where("r.parent_id", "in", ids).where("r.deleted_at", "is", null).where(readable(viewer, "c")).orderBy("r.created_at").execute() : [],
   ]);
   const o = new Map(offers.map((x) => [x.subject_id, Number(x.n)]));
   const v = new Map(views.map((x) => [x.job_id, Number(x.n)]));
@@ -33,7 +34,7 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
   for (const r of replies) {
     if (!r.parent_id || Number(r.k) > 2) continue;
     const list = byParent.get(r.parent_id) ?? [];
-    list.push({ id: r.id, parent_id: r.parent_id, body: r.body, created_at: r.created_at, company_name: r.company_name, company_handle: r.company_handle, person_name: r.person_name });
+    list.push({ id: r.id, parent_id: r.parent_id, body: r.body, created_at: r.created_at, company_name: r.company_name, company_handle: r.company_handle, company_face: r.company_face });
     byParent.set(r.parent_id, list);
   }
   return { jobs: byJob, replies: byParent };
@@ -41,7 +42,8 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
 
 /** How many posts each lens holds in all (the feed draws the newest forty), and the instant the page was served. */
 export async function lensCounts(viewer: Actor | null): Promise<{ everything: number; following: number | null; trending: number; served: number }> {
-  const root = () => db().selectFrom("posts as p").select(sql<number>`count(*)`.as("n")).where("p.parent_id", "is", null).where("p.deleted_at", "is", null);
+  const root = () => db().selectFrom("posts as p").select(sql<number>`count(*)`.as("n")).where("p.parent_id", "is", null).where("p.deleted_at", "is", null)
+    .where(sql<boolean>`exists (select 1 from companies c where c.id = p.company_id and ${readable(viewer, "c")})`); // as the list reads
   const [everything, trending] = (await Promise.all([root().executeTakeFirst(), root().where(TREND, ">", 0).executeTakeFirst()])).map((r) => Number(r?.n ?? 0)) as [number, number];
   let following: number | null = null;
   if (viewer?.companyId) {
@@ -68,21 +70,21 @@ export type HotRow = { code: string; title: string; state: string; price: string
 export type FlankWindow = { id: "24h" | "7d" | "30d"; label: string; rows: HotRow[]; thin: boolean };
 
 /** The right flank of the Wire. Every row is a row in the record; each list says so when it is empty. */
-export async function wireFlank(viewer: Actor) {
-  const cid = viewer.companyId;
+export async function wireFlank(viewer: Actor | null) {
+  const cid = viewer?.companyId;
   const myFields = cid ? (await db().selectFrom("company_fields").select("field_id").where("company_id", "=", cid).execute()).map((f) => f.field_id) : [];
   // worth following: companies in your fields, most confirmed deliveries first; a company that hides its fields from you is not suggested on them
   let wq = db().selectFrom("companies as c")
     // the delivered badge counts counter-signed real work only, as the record does (0024, 24 E-8, 26 Q-12)
     .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
-    .select(["c.id", "c.name", "c.handle", "c.score", sql<number>`coalesce(d.delivered, 0)`.as("delivered"), sql<string[]>`coalesce((select array_agg(cf.field_id order by cf.field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields")])
+    .select(["c.id", "c.name", "c.handle", "c.score", faceSql("c.id").as("face"), sql<number>`coalesce(d.delivered, 0)`.as("delivered"), sql<string[]>`coalesce((select array_agg(cf.field_id order by cf.field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").where("c.demo", "=", false);
   if (cid) wq = wq.where("c.id", "<>", cid);
   if (myFields.length) wq = wq.where(sql<boolean>`exists (select 1 from company_fields cf where cf.company_id = c.id and cf.field_id in (${sql.join(myFields)}))`);
   const candidates = await redactForViewer(db(), viewer, await wq.orderBy("delivered", "desc").orderBy("c.name").limit(12).execute());
   const worth = candidates.filter((c) => !myFields.length || !c.hidden.includes("fields")).slice(0, 4).map((c) => {
     const shared = myFields.length ? (Array.isArray(c.fields) ? c.fields : []).filter((f) => myFields.includes(f)) : [];
-    return { id: c.id, name: c.name, handle: c.handle, score: c.score as number | null, delivered: Number(c.delivered), shared: shared.length };
+    return { id: c.id, name: c.name, handle: c.handle, face: c.face, score: c.score as number | null, delivered: Number(c.delivered), shared: shared.length };
   });
 
   // topics and fields people posted under in the last thirty days
