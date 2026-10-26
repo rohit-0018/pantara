@@ -2,22 +2,24 @@
 import Link from "next/link";
 import { Label, Dial } from "@/ui/proto";
 import type { RaceBoard } from "../race-queries";
-import { BOARDS, FACE_TONE, ordinal } from "./boards";
+import { type BoardMeta, ordinal, listOf, placeOn } from "./boards";
+import { FACE_TONE } from "@/ui/FaceName";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 
 const NOT_READ = ["logins", "posts", "follows", "replies", "messages", "likes", "days present", "your plan", "what you pay Pantara"];
 
-export function Aside({ r }: { r: RaceBoard }) {
+export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
   const me = r.me;
+  const place = Object.fromEntries(boards.map((b) => [b.id, placeOn(r, b)]));
   return (
     <div className="grid gap-4 content-start">
       {me?.optedIn && (
         <div className="rounded-[20px] p-5 grid gap-3" style={{ background: "var(--color-d-tk-room)", color: "var(--color-d-tk-deep)" }}>
           <Label tone="var(--color-d-tk-deep)">Where you stand on all four</Label>
           {/* four empty tracks say nothing four times: unranked everywhere is one sentence */}
-          {BOARDS.every((b) => !me.place[b.id]) ? <p className="text-[13.5px] rounded-[14px] bg-surface text-ink px-3.5 py-3">You hold no place on any board yet. A place starts with the first job of yours a counterparty confirms.</p> : <ul className="grid gap-3">
-            {BOARDS.map((b) => { const p = me.place[b.id]; const n = r.boards[b.id].length; const at = p && n > 1 ? ((p - 1) / (n - 1)) * 100 : 0; return (
-              <li key={b.id}><Link href={b.id === "height" ? "/race" : `/race?b=${b.id}`} scroll={false} className="grid gap-1.5 rounded-[14px] bg-surface text-ink px-3.5 py-3 hover:bg-paper"
+          {boards.every((b) => !place[b.id]) ? <p className="text-[13.5px] rounded-[14px] bg-surface text-ink px-3.5 py-3">You hold no place on any board yet. A place starts with the first job of yours a counterparty confirms.</p> : <ul className="grid gap-3">
+            {boards.map((b) => { const p = place[b.id]; const n = listOf(r, b).length; const at = p && n > 1 ? ((p - 1) / (n - 1)) * 100 : 0; return (
+              <li key={b.id}><Link href={b.href} scroll={false} className="grid gap-1.5 rounded-[14px] bg-surface text-ink px-3.5 py-3 hover:bg-paper"
                 aria-label={`${b.name}: ${p ? `${ordinal(p)} of ${n}` : "no place yet"}`}>
                 <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{b.name}</span><span className="font-display font-[800] text-[18px] leading-none">{p ? ordinal(p) : <span className="text-[13px] font-semibold text-ink-3">no place</span>}</span></span>
                 {/* the board as a track, first on the left; your dot where you stand (pantara1 race) */}
@@ -38,9 +40,10 @@ export function Aside({ r }: { r: RaceBoard }) {
       <div className="rounded-[20px] bg-surface p-5 grid gap-3">
         <Label>Earned faces</Label>
         {r.faces.map((f) => (
-          <div key={f.name} className="grid items-center gap-3 py-1" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto", opacity: f.wearing ? 1 : 0.55 }}>
-            <span aria-hidden className="w-[30px] h-[30px] rounded-[10px]" style={{ background: FACE_TONE[f.name]?.ink }} />
-            <span className="grid gap-0.5"><b className="text-[13.5px]" style={{ color: FACE_TONE[f.name]?.deep }}>{f.name}</b><span className="text-[11.5px] text-ink-3">at {f.at} confirmed</span></span>
+          <div key={f.name} className="grid items-center gap-3 py-1" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }}>
+            {/* only the mark dims for a face nobody wears: an opacity on the row took its text under 4.5:1 (W3 close QA, axe) */}
+            <span aria-hidden className="w-[30px] h-[30px] rounded-[10px]" style={{ background: FACE_TONE[f.name]?.ink, opacity: f.wearing ? 1 : 0.55 }} />
+            <span className="grid gap-0.5"><b className="text-[13.5px]" style={{ color: FACE_TONE[f.name]?.write }}>{f.name}</b><span className="text-[11.5px] text-ink-3">at {f.at} confirmed</span></span>
             <span className="grid justify-items-end gap-0.5"><b className="font-display font-[800] text-[20px] leading-none" style={{ color: f.wearing ? FACE_TONE[f.name]?.ink : "var(--color-ink-3)" }}>{f.wearing}</b><span className="text-[11.5px] text-ink-2">{f.wearing === 1 ? "wears it" : "wear it"}{f.past > f.wearing && ` · ${f.past} past it`}</span></span>
           </div>
         ))}

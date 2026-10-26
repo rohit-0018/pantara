@@ -2,25 +2,28 @@
 // keeps a ground; the rest are ruled. Each row carries its standing and where that standing has been over 90 days (legacy "The field").
 import Link from "next/link";
 import { Fragment } from "react";
-import { H, Empty } from "@/ui/proto";
+import { H, Empty, Chip } from "@/ui/proto";
 import { DemoMark } from "@/ui/prim";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { bands, type RaceBoard } from "../race-queries";
-import { type BoardMeta, FACE_TONE } from "./boards";
+import { type BoardMeta, listOf } from "./boards";
+import { faceInk } from "@/ui/FaceName";
 
 const SHOWN = 30;
 
 export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
-  const list = r.boards[board.id];
+  const list = listOf(r, board);
+  const weighted = board.list === "weighted";
   const shown = list.slice(0, SHOWN);
   const cut = bands(shown, board.num, board.value);
   return (
     <section className="grid gap-4 min-w-0">
-      <H>{board.name}: the field</H>
-      {list.length === 0 ? <Empty title="Nobody yet">Nobody on the boards has anything on {board.name} yet.</Empty> : (
+      <H right={board.id === "height" ? <Chip href={weighted ? "/race" : "/race?w=1"} active={weighted} scroll={false}>Discount repeat clients {weighted ? "on" : "off"}</Chip> : undefined}
+        sub={board.id === "height" ? "Discounted, the k-th job for the same client counts for 1/k: a wide record outranks a deep one." : undefined}>{board.name}: the field</H>
+      {list.length === 0 ? <Empty title="Nobody yet">{board.empty}</Empty> : (
         <ol className="grid">
           {shown.map((e, i) => {
-            const mine = e.id === r.myId; const face = e.face ? FACE_TONE[e.face] : null; const n = r.accepters[e.id] ?? 0;
+            const mine = e.id === r.myId; const ink = faceInk(e.face); const n = e.accepters;
             const band = cut.find((b) => b.from === i); const range = r.range[e.id];
             return (
               <Fragment key={e.id}>
@@ -35,8 +38,8 @@ export function Field({ r, board }: { r: RaceBoard; board: BoardMeta }) {
                     <span className="font-mono text-[13px] font-bold text-ink-3">{i + 1}</span>
                     <IdentitySquare handle={e.handle} size={26} />
                     <span className="grid gap-0.5 min-w-0">
-                      <span className="flex items-center gap-1 min-w-0"><span className="text-[13.5px] font-semibold truncate" style={{ color: face?.deep }}>{e.name}</span>{e.demo && <span className="shrink-0"><DemoMark /></span>}</span>{/* the mark is never truncated away with a long name (26 V-28) */}
-                      <span className="flex gap-2 items-center text-[11.5px] text-ink-3 flex-wrap">{e.face && <b style={{ color: face?.deep }}>{e.face}</b>}<span>{n} accepted</span>{e.score !== null && <span className="md:hidden">· standing {e.score}</span>}</span>
+                      <span className="flex items-center gap-1 min-w-0"><span className="text-[13.5px] font-semibold truncate" style={{ color: ink }}>{e.name}</span>{e.demo && <span className="shrink-0"><DemoMark /></span>}</span>{/* the mark is never truncated away with a long name (26 V-28) */}
+                      <span className="flex gap-2 items-center text-[11.5px] text-ink-3 flex-wrap">{e.face && <b style={{ color: ink }}>{e.face}</b>}<span>{n} accepted</span>{e.score !== null && <span className="md:hidden">· standing {e.score}</span>}</span>
                     </span>
                     <span className="font-display font-[800] text-[18px] md:text-[20px] tracking-[-0.02em] text-right whitespace-nowrap">{board.value(e)}</span>
                     {/* hidden from this viewer: no standing and no range (P1-2) */}
