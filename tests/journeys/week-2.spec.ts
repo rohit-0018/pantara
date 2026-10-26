@@ -160,6 +160,8 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and on each of the three ways to cut it (the price does not change with the shape)
   await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
   await expect(page.getByText("The plan, drawn")).toBeVisible();
+  await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
+  await page.locator('input[name="seqs"][value="4"]').uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
@@ -170,5 +172,5 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await page.goto("/studio");
   const own = page.getByRole("region", { name: "Your trades" });
   await expect(own.getByText("Get my smart contracts audited and shipped to production")).toBeVisible();
-  await expect(own.getByText("4 jobs")).toBeVisible();
+  await expect(own.getByText("3 jobs")).toBeVisible(); // the three rows posted, not the fourth left behind
 });
