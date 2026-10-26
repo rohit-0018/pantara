@@ -30,7 +30,7 @@ export async function fundMatch(actor: Actor) {
   return { n: await marketCount(params, actor), href: marketHref(params) };
 }
 
-export async function DoneStep({ had, actor, checkDetails }: { had: Had; actor: Actor; checkDetails?: React.ReactNode }) {
+export async function DoneStep({ had, actor, checkDetails, rooms }: { had: Had; actor: Actor; checkDetails?: React.ReactNode; /** societies to join, drawn by the societies module (Milestones p1 §5) */ rooms?: React.ReactNode }) {
   const ticked = new Set(had?.intents ?? []);
   const funds = ticked.has("fund");
   const works = ticked.has("do") || (!funds && !ticked.has("need"));
@@ -63,6 +63,7 @@ export async function DoneStep({ had, actor, checkDetails }: { had: Had; actor: 
           <Link href="/jobs/new" className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-ink font-semibold">Post a job</Link>
         </section>
       )}
+      {rooms}
       {checkDetails}
       <ActForm action={finishOnboardingAction} submit="Get started" tone="line"><span /></ActForm>
     </div>

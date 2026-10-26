@@ -37,7 +37,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
         {/* a plain link on purpose: after a deploy only a full page load brings the new build; <Link> would keep the stale one */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="rounded-full bg-sunk px-5 py-2.5 text-[14px] font-semibold">Go to Home</a>
-        <a href={`/help${code ? `?fault=${code}` : ""}`} className="rounded-full px-5 py-2.5 text-[14px] font-semibold underline">Report this</a>
+        <a href={`/help${code ? `?fault=${code}` : ""}`} className="py-2.5 text-[14px] font-semibold underline">Report this</a>
       </div>
     </div>
   );

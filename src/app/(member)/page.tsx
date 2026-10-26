@@ -6,7 +6,7 @@ import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
-import { workFigures, pulse, openNow, lastSettled, FIGURES_SOURCE, MARKET_STATES } from "@/modules/jobs/queries";
+import { workFigures, pulse, openNow, lastSettled, viewerPlan, FIGURES_SOURCE, MARKET_STATES } from "@/modules/jobs/queries";
 import { marketCount, demoShown } from "@/modules/jobs/market-queries";
 import { demoShownLine } from "@/core/settled";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
@@ -42,12 +42,13 @@ export default async function Home() {
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
-  const [work, record, p, open, last, fields, listed, demo] = await Promise.all([
+  const [work, record, p, open, last, fields, listed, demo, plan] = await Promise.all([
     actor.companyId ? workFigures(actor.companyId) : null, // figures only: Home never reads the whole work list (25 F-13)
     actor.companyId ? recordSummary(actor.companyId) : null,
     pulse(actor), openNow(actor, 6), lastSettled(actor, 6), allFields(),
     marketCount({}, actor), // what "See all" opens: the Market's own list, demonstration rows and all
     demoShown(actor), // the demo rows drawn here and counted in no figure (core/settled countsFor)
+    viewerPlan(actor.companyId),
   ]);
   // the settled figure is said in one currency: the member's own when the record holds any, else the one most jobs settled in
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
@@ -188,7 +189,7 @@ export default async function Home() {
             {open.map((j) => (
               <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<FieldMark id={j.field_id} hue={hueOf(j)} size={26} />}
                 figure={<Money minor={j.price} currency={j.currency} size={32} weight={800} className="font-display leading-none" />}
-                sub={[j.field_name, j.looks > 0 && `${plural(j.looks, "look", "looks")} this week`, j.poster_name, j.demo && "demo"].filter(Boolean).join(" · ")} />
+                sub={[j.field_name, plan?.features.look_counts && j.looks > 0 && `${plural(j.looks, "look", "looks")} this week`, j.poster_name, j.demo && "demo"].filter(Boolean).join(" · ")} />
             ))}
           </Shelf>
         )}

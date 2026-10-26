@@ -42,7 +42,7 @@ const NEXT: Record<keyof typeof KIND_LABEL, string> = {
 export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
   const checks = await checksFor(actor.personId, actor.companyId);
   const docs = await documentsOf(checks.map((c) => c.id));
-  const canCompany = allowed(actor, "company.edit", null);
+  const canCompany = allowed(actor, "company.record", null);
   const solo = actor.companyKind === "individual"; // an individual has no company to check; their identity check is the whole of it
   const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || (actor.companyId && !(solo && k === "entity")));
   return (

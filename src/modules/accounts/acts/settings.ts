@@ -4,6 +4,7 @@ import { defineAct, did, forgetTermsCache } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
+import { planFor } from "@/core/plans";
 import { personNameProblem } from "@/modules/companies/names";
 import { SettingsInput, ProfileInput, SocialLinkInput, RemoveSocialLinkInput, AcceptTermsInput, ConsentInput } from "../schema";
 
@@ -23,6 +24,12 @@ export const updateSettings = defineAct({
     if (input.country) patch.country = input.country;
     if (input.contractLaw) patch.contract_law = input.contractLaw;
     if (input.contactRule) patch.contact_rule = input.contactRule;
+    if (input.browseMode) {
+      const plan = input.browseMode !== "visible" && actor.companyId ? await planFor(tx, actor.companyId) : null;
+      // Plans p2 "Browse privately": Operator and House
+      if (input.browseMode !== "visible" && !plan?.features.browse_private) throw new Refused(`Browsing privately comes with Operator and House; ${plan ? `${plan.name} does not include it` : "join or start a company on one of them first"}.`, "plan");
+      patch.browse_mode = input.browseMode;
+    }
     if (!Object.keys(patch).length) return did("Nothing to change.");
     await tx.updateTable("persons").set(patch).where("id", "=", actor.personId).execute();
     await emit({ name: "settings.changed", subjectType: "person", subjectId: actor.personId, data: patch });
@@ -49,7 +56,7 @@ export const addSocialLink = defineAct({
   input: SocialLinkInput,
   requires: "verified",
   async run({ input, actor, tx, emit }) {
-    if (input.onCompany) { may(actor, "company.live", null); may(actor, "company.edit", null); } else may(actor, "person.self", null); // 24 A-1
+    if (input.onCompany) { may(actor, "company.live", null); may(actor, "company.record", null); } else may(actor, "person.self", null); // 24 A-1
     if (!/^https?:\/\//.test(input.url)) throw new Refused("Links start with http:// or https://.", "bad-url");
     const owner = input.onCompany ? ["company_id", actor.companyId!] as const : ["person_id", actor.personId] as const;
     const had = await tx.selectFrom("social_links").select("id").where(owner[0], "=", owner[1]).where("kind", "=", input.kind).where("url", "=", input.url).executeTakeFirst();
@@ -68,7 +75,7 @@ export const removeSocialLink = defineAct({
   async run({ input, actor, tx, emit }) {
     const link = await tx.selectFrom("social_links").selectAll().where("id", "=", input.id).executeTakeFirst();
     if (!link) throw new Refused("That link is already gone.", "gone");
-    if (link.company_id) { if (link.company_id !== actor.companyId) throw new Refused("That link is not yours.", "not-yours"); may(actor, "company.live", null); may(actor, "company.edit", null); } // 24 A-1
+    if (link.company_id) { if (link.company_id !== actor.companyId) throw new Refused("That link is not yours.", "not-yours"); may(actor, "company.live", null); may(actor, "company.record", null); } // 24 A-1
     else if (link.person_id !== actor.personId) throw new Refused("That link is not yours.", "not-yours");
     await tx.deleteFrom("social_links").where("id", "=", input.id).execute();
     await emit({ name: "social_link.removed", subjectType: link.company_id ? "company" : "person", subjectId: link.company_id ?? link.person_id!, data: { id: input.id } });

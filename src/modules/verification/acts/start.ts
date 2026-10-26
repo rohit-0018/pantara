@@ -17,7 +17,7 @@ export const startCheck = defineAct({
     if (onCompany) {
       may(actor, "company.act", null);
       may(actor, "company.live", null); // 24 A-1
-      may(actor, "company.edit", null);
+      may(actor, "company.record", null);
     } else {
       may(actor, "person.self", null);
     }

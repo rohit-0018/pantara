@@ -58,7 +58,7 @@ describe("signed out", () => {
   it("the sitemap names open jobs a stranger may read, and no members-only, direct, demo or closed one (P5-8)", async () => {
     // @spec §Signed out · U3
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
-    const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const actor = await actorFor(p.id, co.id, "owner");
     const job = async (over: Record<string, unknown> = {}) => shows(await post({ title: "Sitemap job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor }));
     const open = await job(); const members = await job({ visibility: "members" }); const demo = await job(); const withdrawn = await job();
     await db().updateTable("jobs").set({ demo: true }).where("id", "=", demo.jobId).execute();

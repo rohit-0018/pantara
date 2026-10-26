@@ -20,6 +20,7 @@ export const UpdateCompanyInput = z.object({
   registrationNumber: shortText(60).optional(),
   registrationPending: z.boolean().optional(),
   inDirectory: z.boolean().optional(),
+  hideConnections: z.boolean().optional(),
 });
 export const SetFieldsInput = z.object({ worked: z.array(z.string().max(8)).max(12), wanted: z.array(z.string().max(8)).max(12) });
 export const ChangeHandleInput = z.object({ handle });

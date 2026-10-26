@@ -5,6 +5,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { stateWord } from "@/ui/labels";
 import { fmtDate } from "@/core/when";
 import { shortRef } from "@/core/ids";
+import { Faced } from "@/ui/FaceName";
 import type { Fmt } from "@/core/when";
 import type { DisputeRow } from "@/modules/jobs/dispute-queries";
 
@@ -22,7 +23,7 @@ export function Disputes({ rows, f }: { rows: DisputeRow[]; f: Fmt }) {
                 <Link href={`/jobs/${r.code}`} className="flex items-baseline gap-2 min-w-0 hover:underline"><Code>{r.code}</Code><span className="font-semibold text-[14.5px] truncate">{r.title}</span></Link>
                 <p className="text-[13px] text-ink-2">
                   {r.raisedByUs ? "You raised it" : "Raised against you"} on {fmtDate(r.raisedAt, f)}
-                  {r.other && <> · {r.raisedByUs ? "against" : "by"} <Link href={`/record/${r.other.handle}`} className="underline">{r.other.name}</Link></>}
+                  {r.other && <> · {r.raisedByUs ? "against" : "by"} <Link href={`/record/${r.other.handle}`} className="underline"><Faced face={r.other.face}>{r.other.name}</Faced></Link></>}
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-x-5 gap-y-0.5 text-[12.5px] md:text-right">
@@ -40,7 +41,7 @@ export function Disputes({ rows, f }: { rows: DisputeRow[]; f: Fmt }) {
   );
 }
 
-type Report = { id: string; kind: string; reason: string; state: string; decision: string | null; created_at: Date; decided_at: Date | null; subjectName: string | null; subjectHandle: string | null; appeal_decision: string | null };
+type Report = { id: string; kind: string; reason: string; state: string; decision: string | null; created_at: Date; decided_at: Date | null; subjectName: string | null; subjectHandle: string | null; subjectFace?: string | null; appeal_decision: string | null };
 const ABOUT: Record<string, string> = { post: "A post", conversation: "A conversation", job: "A job", company: "A company" };
 
 export function Reports({ rows, f, companyId }: { rows: Report[]; f: Fmt; companyId: string }) {
@@ -51,7 +52,7 @@ export function Reports({ rows, f, companyId }: { rows: Report[]; f: Fmt; compan
           {rows.map((r) => (
             <li key={r.id} className="rounded-[20px] bg-sunk px-4 py-3.5 grid gap-1">
               <div className="flex items-baseline gap-2 flex-wrap text-[14px]">
-                <span className="font-semibold">{r.subjectHandle && r.kind === "company" ? <Link href={`/record/${r.subjectHandle}`} className="hover:underline">{r.subjectName}</Link> : `${ABOUT[r.kind] ?? r.kind}${r.subjectName ? ` by ${r.subjectName}` : ""}`}</span>
+                <span className="font-semibold">{r.subjectHandle && r.kind === "company" ? <Link href={`/record/${r.subjectHandle}`} className="hover:underline"><Faced face={r.subjectFace}>{r.subjectName}</Faced></Link> : `${ABOUT[r.kind] ?? r.kind}${r.subjectName ? ` by ${r.subjectName}` : ""}`}</span>
                 <Link href={`/help?for=${companyId}#${shortRef("RP", r.id)}`} className="font-mono text-[12px] text-ink-3 hover:underline">{shortRef("RP", r.id)}</Link>
                 <span className="ml-auto text-[12.5px] font-semibold">{r.decision ? stateWord("decision", r.appeal_decision === "upheld" ? "overturned" : r.decision) : stateWord("report", r.state)}</span>
               </div>

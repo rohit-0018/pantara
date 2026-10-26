@@ -48,6 +48,7 @@ export const SettingsInput = z.object({
   currency: z.enum(CURRENCIES).optional(),
   dateFormat: z.enum(DATE_FORMATS).optional(),
   contactRule: z.enum(["anyone", "worked_with", "nobody"]).optional(),
+  browseMode: z.enum(["visible", "partly", "private"]).optional(),
   country: shortText(80).optional(),
   contractLaw: z.enum(["england-wales", "delaware", "new-york", "singapore", "switzerland"]).optional(),
 });

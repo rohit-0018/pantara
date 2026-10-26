@@ -32,7 +32,7 @@ export const appeal = defineAct({
   input: AppealInput,
   // a suspended company's sessions are detached from it and the "company" gate refuses it, yet appealing is its one way back
   // (SPEC §A company record · 11, gap P1-8). So this act alone runs as "verified" and names its company: the one acted as, or a
-  // suspended one the person is an owner or manager on. The company gate's other refusals (removed, closed) are kept here.
+  // suspended one the person is an owner on. The company gate's other refusals (removed, closed) are kept here.
   requires: "verified",
   rate: { gate: "appeals", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
@@ -42,7 +42,7 @@ export const appeal = defineAct({
     if (!m) throw new Refused("You are not on that company.", "not-yours");
     if (companyId !== actor.companyId && m.state !== "suspended") throw new Refused("Switch to that company to appeal for it.", "not-acting");
     if (m.state === "removed" || m.state === "closed") throw new Refused(`${m.name} is ${m.state}; reach support from this page.`, `company-${m.state}`);
-    may({ ...actor, companyId, role: m.role as Role }, "company.edit", null);
+    may({ ...actor, companyId, role: m.role as Role }, "company.record", null);
     if (input.reportId) {
       const r = await tx.selectFrom("reports").select(["id", "state", "kind", "subject_id", "subject_company_id"]).where("id", "=", input.reportId).executeTakeFirst();
       if (!r || r.subject_company_id !== companyId) throw new Refused("No such report.", "not-found"); // only the company it was decided against may appeal

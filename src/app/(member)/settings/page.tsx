@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { fmtDate, fmtDateTime } from "@/core/when";
 import { redirect } from "next/navigation";
 import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
-import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf } from "@/modules/accounts/queries";
+import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf, browsePlanOf } from "@/modules/accounts/queries";
 import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
@@ -67,23 +68,27 @@ function RoomLoading({ rows = 4 }: { rows?: number }) {
   return <div className="rounded-[40px] bg-surface px-6 py-7 md:px-10 md:py-9 grid gap-3" role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
 }
 
+// a company's contact rule is the strictest its owners set (messages/contact.ts; Q25)
+const STRICTEST = "Your company takes the strictest rule its owners set.";
+
 export default async function Settings({ searchParams }: { searchParams: Promise<{ sessions?: string; login?: string; provider?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/settings");
   // one wave: everything that needs only the viewer is asked at once (it was seven waves, one after another)
   const co = actor.companyId;
-  const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team, startedAt, wants] = await Promise.all([
+  const [me, sessions, companies, terms, exp, del, links, logins, social, company, closing, notices, checks, held, codesLeft, team, startedAt, wants, browse] = await Promise.all([
     settingsFor(actor.personId), sessionsFor(actor.personId, actor.sessionId), companiesOf(actor.personId), termsStatus(actor.personId), exportStatus(actor.personId), deletionStatus(actor.personId), socialLinksOf(co, actor.personId), loginLinksOf(actor.personId), socialCardOf(actor.personId),
     co ? companyById(co) : null, closingPlanFor(actor.personId), prefsOf(actor.personId), passed(actor.personId, co), co ? heldForMe(co) : 0, recoveryCodesLeft(actor.personId),
-    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId),
+    co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
   ]);
   const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
   // the Trust Score reads the company's own record, so it says exactly what the record says
   const own = company ? await recordFor(company.handle, actor) : null;
   const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
-  const canEdit = allowed(actor, "company.edit", null);
+  const canEdit = allowed(actor, "company.record", null);
+  const coLinks = links.filter((l) => l.company_id), myLinks = links.filter((l) => l.person_id === actor.personId);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
@@ -151,6 +156,16 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsRoom id="account" title="Profile" sub="Your name and the words on your work card, as people will read them. Saved when you press Save.">
         <ProfileEditor me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null}
           record={company ? { handle: company.handle, solo, attached: company.personal_profile_attached, canSwitch: canEdit.ok } : null} />
+        {company && <Well label="Your links">
+          {myLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet. Your links stay on your profile, not on {solo ? "your record" : "the company's record"}.</p> : (
+            <ul className="grid gap-1 text-[13px]">{myLinks.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>
+              <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm></li>)}</ul>
+          )}
+          <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
+            <Field label="Kind"><Select name="kind" defaultValue="website">{Object.entries(LINK_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
+          </ActForm>
+        </Well>}
         <Rows label="Email">
           {/* the row opens in place, as the password does; a change waiting on its code stays open */}
           <details className="group" open={!!me.email_pending}>
@@ -313,15 +328,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {company && (
         <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`} sub={solo ? "What your record says about you, where you are found, and its address." : "What the record says about the company, where it is found, and its address."}>
           <Well label="Links">
-            {links.length === 0 ? <p className="text-[13px] text-ink-3">None yet. A company link shows on the record; a personal one stays on your profile.</p> : (
-              <ul className="grid gap-1 text-[13px]">{links.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>{l.person_id && <span className="text-ink-3">· yours</span>}
-                {(l.person_id === actor.personId || (l.company_id && canEdit.ok)) && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
+            {coLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet. {solo ? "A link here shows on your record." : "A link here shows on the company's record."}</p> : (
+              <ul className="grid gap-1 text-[13px]">{coLinks.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>
+                {canEdit.ok && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
             )}
-            <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap">
+            {canEdit.ok && <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="onCompany" value="on" />
               <Field label="Kind"><Select name="kind" defaultValue="website">{Object.entries(LINK_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
               <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
-              {canEdit.ok && <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="onCompany" defaultChecked /> {solo ? "On your record" : "On the company"}</label>}
-            </ActForm>
+            </ActForm>}
           </Well>
           {canEdit.ok ? (
             <>
@@ -339,6 +353,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
                   <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Listed in the directory and search</b><span className="text-[12.5px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
                   <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
+                </div>
+                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
+                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Hide my connections</b><span className="text-[12.5px] text-ink-2">On, nobody is shown a route, a reach or a company in common through {solo ? "you" : "it"}; {solo ? "your" : "its"} own map stays as it is.</span></span>
+                  <Switch name="hideConnections" label="Hide my connections" defaultChecked={company.hide_connections} />
                 </div>
               </ActForm>
               <Well label="Fields">
@@ -370,10 +388,17 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="privacy">
       <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown, and each saves the moment you change it.">
         <Rows>
-          <Row stack title="Who may write to you" sub={held > 0 ? `Checked when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Checked when a message is sent, not just shown."}>
+          <Row stack title="Who may write to you" sub={`${held > 0 ? `Checked when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Checked when a message is sent, not just shown."}${company && !solo ? ` ${STRICTEST}` : ""}`}>
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap">
               <Choice label="Who may write to you" name="contactRule" value={me.contact_rule} options={[{ value: "anyone", label: "Anyone" }, { value: "worked_with", label: "Companies I have worked with" }, { value: "nobody", label: "Nobody" }]} />
             </InstantForm>
+          </Row>
+          <Row stack title="Browse privately" sub={browse?.allowed
+            ? `How you show in the "who viewed" of the records you open. Writing to someone, asking to take their work, asking for an introduction or offering a vouch always shows who you are.${browse.whileSeen ? "" : ` While private, your own "who viewed" shows only the count.`}`
+            : `Open any record without your name in its "who viewed": as "a member in your field and city", or only as one more view. It comes with Operator and House${browse ? `; ${browse.name} does not include it` : ""}.`}>
+            {browse?.allowed
+              ? <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Choice label="Browse privately" name="browseMode" value={me.browse_mode} options={[{ value: "visible", label: "Visible" }, { value: "partly", label: "Partly private" }, { value: "private", label: "Fully private" }]} /></InstantForm>
+              : <Link href="/premium" className="text-[13px] underline font-semibold w-fit">See the plans</Link>}
           </Row>
           <Row title="Non-essential analytics" sub="Helps us see which screens are hard to use. Never your work.">
             <InstantForm action={A.consentAction} className="flex items-center gap-3 flex-row-reverse"><input type="hidden" name="key" value="analytics" /><Switch name="allowed" label="Allow non-essential analytics" defaultChecked={!!me.consents.analytics} /></InstantForm>

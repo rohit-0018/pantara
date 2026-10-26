@@ -23,7 +23,7 @@ async function ownCheck(tx: Tx, actor: Actor, checkId: string) {
   const c = await tx.selectFrom("identity_checks").select(["id", "kind", "state", "person_id", "company_id"]).where("id", "=", checkId).forUpdate().executeTakeFirst();
   const mine = c && (c.person_id === actor.personId || (c.company_id !== null && c.company_id === actor.companyId));
   if (!c || !mine) throw new Refused("That check is not yours.", "not-found");
-  if (c.company_id) may(actor, "company.edit", null);
+  if (c.company_id) may(actor, "company.record", null);
   if (c.state !== "started") throw new Refused(`The ${KIND_LABEL[c.kind as keyof typeof KIND_LABEL].toLowerCase()} is ${c.state === "passed" ? "already passed" : "closed"}; documents go with a check under review. Start it again to send new ones.`, "not-open");
   return c;
 }

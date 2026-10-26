@@ -21,7 +21,7 @@ export const scan = defineAct({
     const running = await tx.selectFrom("visibility_scans").select("id").where("company_id", "=", actor.companyId!).where("state", "in", ["queued", "running"]).executeTakeFirst();
     if (running) throw new Refused("A scan is already running; it lands on this page when done.", "already-running");
     const plan = await planFor(tx, actor.companyId!);
-    // included on paid plans; on Standard it costs credits (quoted before the member commits, through the engine wrapper)
+    // included on paid plans; on Free it costs credits (quoted before the member commits, through the engine wrapper)
     const m = plan.features.seo_scan ? { credits: 0 } : await metered({ companyId: actor.companyId!, personId: actor.personId }, "visibility", { site: input.site }, async () => ({ outcome: "answered" as const }));
     const id = uuidv7();
     await tx.insertInto("visibility_scans").values({ id, company_id: actor.companyId!, requested_by: actor.personId, markets: JSON.stringify(input.markets), site: input.site, credits: m.credits }).execute();
