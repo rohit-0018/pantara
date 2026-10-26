@@ -118,6 +118,10 @@ describe("the assistant", () => {
     const { guideFor } = await import("../guide");
     expect(pages.filter((p) => !guideFor(p.replace(/:\w+/g, "x")))).toEqual([]);
     const before = (await quote(me.co.id)).balance;
+    // "this page" is the page it was asked from, not a page called "this" (the panel's first suggestion, 2026-10-26)
+    const onThis = await ask({ question: "What can I do on this page?", screen: "/market" }, { actor: me.actor });
+    expect(onThis.ok, onThis.ok ? "" : onThis.says).toBe(true);
+    expect(shows<{ sources: { id: string }[] }>(onThis).sources.map((s) => s.id)).toEqual(["/market"]);
     const here = await ask({ question: "What can I do here?", screen: "/money" }, { actor: me.actor });
     expect(here.ok).toBe(true); if (here.ok) { expect(said(here)).toContain("Money:"); expect(said(here)).toContain("Fund a hold"); expect((here.shows as { sources: { href: string }[] }).sources[0]!.href).toBe("/money"); }
     expect((await quote(me.co.id)).balance).toBe(before); // help is free
@@ -130,7 +134,7 @@ describe("the assistant", () => {
     const unknown = await ask({ question: "what is the treasure page for" }, { actor: me.actor });
     expect(unknown.ok).toBe(false); if (!unknown.ok) expect(unknown.says).toContain("No screen answers");
     const calls = await db().selectFrom("engine_calls").select(["kind", "outcome"]).where("company_id", "=", me.co.id).orderBy("created_at").execute();
-    expect(calls.map((c) => c.kind)).toEqual(["help", "help", "help", "answer", "help"]);
+    expect(calls.map((c) => c.kind)).toEqual(["help", "help", "help", "help", "answer", "help"]);
     const { threadId } = here.ok ? (here.shows as { threadId: string }) : { threadId: "" };
     const follow = await ask({ threadId, question: "and how does this work?" }, { actor: me.actor });
     expect(follow.ok).toBe(true); if (follow.ok) expect(said(follow)).toContain("Money:"); // the conversation remembers its screen

@@ -27,6 +27,11 @@ const SHAPES: { test: RegExp; tool: string; args: (m: RegExpMatchArray) => Recor
   { test: /\b(search|find|look up)\b\s+(.+)/i, tool: "search", args: (m) => ({ q: m[2] }) },
 ];
 
+/** The page a question names ("the money page"), or null; "this page" or "the current page" names the one it was asked from. */
+export function namedScreen(q: string): RegExpMatchArray | null {
+  const m = q.match(NAMED_SCREEN);
+  return m && !/^(?:this|that|current|the current|same)$/i.test(m[1]!.trim()) ? m : null;
+}
 /** Help about a screen is free; the act prices by this. */
 export const isHelpQuestion = (q: string, screen?: string | null) => NAMED_SCREEN.test(q) || HOW_TO.test(q) || (!!screen && HELP_SHAPE.test(q));
 const DRAFT = /\bdraft\b.*?\b(?:job|posting|listing)\b(?:\s*(?:for|to|about|on|:|-))?\s*(.*)$/is;
@@ -47,7 +52,7 @@ export async function answerByRules(req: AnswerRequest): Promise<AnswerResult> {
     if (r && !r.thin) return { outcome: "answered", text: r.text, sources: r.sources };
     if (r && req.question.match(JOB_CODE)) return { outcome: "refused", reason: r.text };
   }
-  const named = req.question.match(NAMED_SCREEN);
+  const named = namedScreen(req.question);
   const how = req.question.match(HOW_TO);
   if (how && !named) {
     const r = await req.call("screen_help", { task: how[1] });
