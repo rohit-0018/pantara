@@ -81,10 +81,19 @@ export async function stepNote(jobId: string, viewer: Viewer, q: Tx | ReturnType
       .where("d.project_id", "=", link.project_id).where("d.job_id", "=", jobId).where("jobs.state", "not in", [...DONE]).execute(),
   ]);
   if (!waits.length) return null;
-  const seen = await q.selectFrom("jobs").select("id").where("id", "in", waits.map((w) => w.id)).where(visibleTo(viewer)).execute();
-  const named = waits.filter((w) => seen.some((x) => x.id === w.id)).map((w) => ({ code: w.code, title: w.title }));
+  // the whole project's steps and links, to say whether what it waits on is itself waiting, and which step can be taken now (J-CPAAAKE:
+  // step 9 of 9 named three steps, each waiting too, and nothing said where the chain could start)
+  const [all, deps] = await Promise.all([
+    q.selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.code", "j.title", "j.state"]).where("pj.project_id", "=", link.project_id).orderBy("pj.position").execute(),
+    q.selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", link.project_id).execute(),
+  ]);
+  const stateOf = new Map(all.map((j) => [j.id, j.state]));
+  const waiting = (id: string) => deps.some((d) => d.job_id === id && !DONE.has(stateOf.get(d.depends_on_job_id) ?? ""));
+  const seen = new Set((await q.selectFrom("jobs").select("id").where("id", "in", all.map((j) => j.id)).where(visibleTo(viewer)).execute()).map((x) => x.id));
+  const named = waits.filter((w) => seen.has(w.id)).map((w) => ({ code: w.code, title: w.title, state: w.state, waiting: waiting(w.id) }));
+  const startHere = all.filter((j) => j.id !== jobId && j.state === "open" && seen.has(j.id) && !waiting(j.id)).map((j) => ({ code: j.code, title: j.title }));
   const position = await q.selectFrom("project_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("project_id", "=", link.project_id).where("position", "<=", link.position).executeTakeFirstOrThrow();
-  return { step: Number(position.n), of: Number(steps.n), waitsOn: named, unseen: waits.length - named.length };
+  return { step: Number(position.n), of: Number(steps.n), waitsOn: named, unseen: waits.length - named.length, startHere };
 }
 
 /** The sentence a blocked step carries: on the job page before Accept, and in what Accept says after. */
