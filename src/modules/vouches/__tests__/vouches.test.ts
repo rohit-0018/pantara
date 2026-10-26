@@ -1,12 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fmtDate } from "@/core/when";
 import { db } from "@/core/db/client";
 import "../events";
 import "@/modules/records/events";
 import { offer, confirm, ignore, withdraw } from "../acts/vouch";
 import { vouchesOn, vouchesBy, pairVouch, vouchBetween } from "../queries";
-import { MONTHLY_CEILING, REOFFER_DAYS } from "../schema";
-import { requestsSentBy } from "@/modules/messages/queries";
+import { MONTHLY_CEILING, REOFFER_DAYS, OfferInput, VOUCH_YEARS } from "../schema";
+import { OfferVouch } from "../ui/OfferVouch";
+import { renderToStaticMarkup } from "react-dom/server";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }), usePathname: () => "/" }));
+import { requestsSentBy, requestsFor } from "@/modules/messages/queries";
+import { stateWord } from "@/ui/labels";
 import { computeScore } from "@/modules/records/score";
 import { recordFor } from "@/modules/records/queries";
 import { post } from "@/modules/jobs/acts/post";
@@ -65,7 +69,7 @@ describe("vouches", () => {
     // withdrawing the ignored offer works like withdrawing an open one
     expect((await withdraw({ vouchId: w.vouchId }, { actor: a.actor })).ok).toBe(true);
     expect(await vouchesBy(a.co.id)).toEqual([]);
-    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["expired"]);
+    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["withdrawn"]);
   });
 
   it("0057 ends the request of an offer ignored and then withdrawn before the fix (QA W3-2)", async () => {
@@ -121,7 +125,6 @@ describe("vouches", () => {
     await fields();
     const a = await company(); const b = await company();
     const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
-    expect(await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).toMatchObject({ ok: false, code: "already-pair" });
     expect(await withdraw({ vouchId: v.vouchId }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-yours" }); // an open offer is only the offerer's to withdraw
     expect((await confirm({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
     const back = await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2025 }, { actor: b.actor });
@@ -168,5 +171,62 @@ describe("a vouch seen from the other company's record (26 C-18)", () => {
       [{ id: "x", handle: "x", name: "X", hops: 1, via: null }, { id: b.co.id, handle: "b", name: "B", hops: 2, via: "x" }], () => "#000");
     expect(m.nodes.filter((n) => n.id === b.co.id)).toHaveLength(1);
     expect(m.total).toBe(2);
+  });
+});
+
+describe("Week 3 close: withdrawn reads Withdrawn, an offer back confirms (Q30, Q27)", () => {
+  it("a withdrawn offer reads Withdrawn to both sides, not Expired; 0062 relabels the ones withdrawn before", async () => {
+    // @spec §Vouches · 4, 9
+    await fields();
+    const a = await company(); const c = await company();
+    const w = shows(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    expect((await withdraw({ vouchId: w.vouchId }, { actor: a.actor })).ok).toBe(true);
+    expect((await requestsSentBy(a.co.id)).map((r) => stateWord("request", r.state))).toEqual(["Withdrawn"]);
+    expect((await requestsFor(c.co.id)).map((r) => stateWord("request", r.state))).toEqual(["Withdrawn"]);
+    await db().updateTable("requests").set({ state: "expired" }).where("subject_id", "=", w.vouchId).execute(); // as withdraw left it before
+    await rerunMigration("0062_withdrawn_unscanned");
+    expect((await requestsSentBy(a.co.id)).map((r) => r.state)).toEqual(["withdrawn"]);
+  });
+
+  it("an offer back to a company whose offer waits, or was ignored, confirms theirs: one vouch, on both records, told to them", async () => {
+    // @spec §Vouches · 1, 3, 4, L136
+    await fields();
+    for (const ignoredFirst of [false, true]) {
+      const a = await company(); const b = await company();
+      const v = shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+      if (ignoredFirst) expect((await ignore({ vouchId: v.vouchId }, { actor: b.actor })).ok).toBe(true);
+      const said = await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2025 }, { actor: b.actor });
+      expect(said.ok && said.says).toContain("your offer confirms theirs: Protocol Engineering, 2026."); // theirs is kept, not the 2025 just chosen
+      const back = shows(said);
+      expect(back.vouchId).toBe(v.vouchId);
+      expect((await pairVouch(a.co.id, b.co.id)).map((x) => x.state)).toEqual(["confirmed"]);
+      expect((await vouchesOn(b.co.id)).length).toBe(1);
+      expect((await db().selectFrom("requests").select("state").where("subject_id", "=", v.vouchId).executeTakeFirstOrThrow()).state).toBe("accepted");
+      expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", a.p.id).execute()).map((n) => n.kind)).toContain("vouch.confirmed");
+      expect(await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).toMatchObject({ ok: false, code: "already-pair" });
+    }
+  });
+
+  it("the offer back counts in the offering company's monthly ceiling, and is refused past it", async () => {
+    // @spec §Vouches · 7, U4
+    await fields();
+    const a = await company(); const b = await company(); const c = await company();
+    const targets = await Promise.all(Array.from({ length: MONTHLY_CEILING - 1 }, () => company()));
+    for (const t of targets) shows(await offer({ toCompanyId: t.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor }));
+    shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor }));
+    shows(await offer({ toCompanyId: b.co.id, fieldId: "PR", year: 2026 }, { actor: c.actor }));
+    expect((await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).ok).toBe(true); // the fifth this month
+    expect(await offer({ toCompanyId: c.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).toMatchObject({ ok: false, code: "ceiling" });
+    expect((await db().selectFrom("vouches").select("state").where("from_company_id", "=", c.co.id).executeTakeFirstOrThrow()).state).toBe("offered");
+  });
+
+  it("the year picker reaches back 30 years, and the act takes what it offers, not one year more", async () => {
+    // @spec §Vouches · 1
+    const year = new Date().getFullYear();
+    const html = renderToStaticMarkup(OfferVouch({ toCompanyId: crypto.randomUUID(), fields: [{ id: "PR", name: "Protocol Engineering" }] }));
+    expect(html.match(/<option[^>]*>\d{4}<\/option>/g)?.length).toBe(VOUCH_YEARS + 1);
+    expect(html).toContain(`<option>${year - VOUCH_YEARS}</option>`);
+    expect(OfferInput.safeParse({ toCompanyId: crypto.randomUUID(), fieldId: "PR", year: year - VOUCH_YEARS }).success).toBe(true);
+    expect(OfferInput.safeParse({ toCompanyId: crypto.randomUUID(), fieldId: "PR", year: year - VOUCH_YEARS - 1 }).success).toBe(false);
   });
 });
