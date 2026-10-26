@@ -5,31 +5,35 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { reach, reachDepth, shortestPath, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
+import { reach, reachDepth, gaps, availabilityOf, availableNow } from "@/modules/network/queries";
+import { routesTo, reachFacts, networkPlan, introRefusal } from "@/modules/network/routes";
 import { networkEdges, capabilityOfNetwork, platformLines, layoutMap, concentration } from "@/modules/network/network-queries";
 import { companyByHandle } from "@/modules/companies/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
-import { Door, NETWORK_HUE } from "@/modules/network/ui/Door";
+import { Door } from "@/modules/network/ui/Door";
+import { Routes } from "@/modules/network/ui/Routes";
 import { NetworkMap } from "@/modules/network/ui/NetworkMap";
-import { Tools } from "@/modules/network/ui/Tools";
+import { Tools, smallestJob } from "@/modules/network/ui/Tools";
 import { Capability, Distance, Spread } from "@/modules/network/ui/Readings";
 import { H, Label, Chip, Money } from "@/ui/proto";
-import { Input, Textarea, Field } from "@/ui/prim";
+import { Input, Field } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
-import { askIntroductionAction, availabilityAction } from "@/app/_actions/network";
-import { readParams, fieldCode, dayEdge } from "@/core/params";
+import { Faced } from "@/ui/FaceName";
+import { availabilityAction } from "@/app/_actions/network";
+import { readParams, fieldCode, dayEdge, postCurrency } from "@/core/params";
 import { handleOf } from "@/modules/network/schema";
 
 export const metadata = { title: "Network" };
 
-// a filter that is not a date or a number is ignored, not a crash; "to" includes the whole of that day in the member's zone (QA rows 32, 48)
-const minor = (v?: string) => { if (!v) return undefined; const n = Number(String(v).replace(/[,£$€\s]/g, "")); return Number.isFinite(n) && n >= 0 ? BigInt(Math.round(n * 100)) : undefined; };
+// a date that is not a date is ignored, a smallest job that is not a number is refused by the filter, not a crash; "to" includes the whole
+// of that day in the member's zone (QA rows 32, 48)
+const minor = (v?: string) => smallestJob(v).minor;
 
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
 
-export default async function Network({ searchParams }: { searchParams: Promise<{ field?: string; from?: string; to?: string; min?: string; path?: string }> }) {
+export default async function Network({ searchParams }: { searchParams: Promise<{ field?: string; from?: string; to?: string; min?: string; cur?: string; path?: string }> }) {
   const read = await readParams(searchParams);
   const sp = { ...read, field: fieldCode(read.field) };
   const actor = await viewer();
@@ -39,20 +43,24 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const target = handle ? await companyByHandle(handle) : null;
   const available = await availableNow(sp.field); // the stored flag, read here as well as in the directory
   const depth = await reachDepth(actor.companyId); // the plan says how far reach goes, and the page says the same (25 T-25)
-  const filters = { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min) };
+  const filters = { field: sp.field, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end"), minPrice: minor(sp.min), minCurrency: postCurrency(sp.cur) ?? postCurrency(actor.settings.currency) ?? "GBP" };
   const narrowed = !!(filters.field || filters.from || filters.to || filters.minPrice !== undefined);
-  const [edges, within, holes, avail, fields, path, able, platform, mapReach] = await Promise.all([
+  const asking = target && target.company.id !== actor.companyId ? target.company.id : null;
+  const [edges, within, holes, avail, fields, found, able, platform, mapReach, { exportWhy, intros: allowance }] = await Promise.all([
     networkEdges(actor.companyId, filters, actor),
-    reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), target ? shortestPath(actor.companyId, target.company.id) : null,
+    reach(actor.companyId, depth), gaps(actor.companyId), availabilityOf(actor.companyId), fieldCatalogue(), asking ? routesTo(actor.companyId, asking, depth - 1) : null,
     capabilityOfNetwork(actor.companyId), platformLines(),
     narrowed ? reach(actor.companyId, depth, filters) : null, // the map's outer rings obey the filter as its first ring does (QA row 32)
+    networkPlan(actor.companyId),
   ]);
+  const facts = asking && !found?.direct ? await reachFacts(actor.companyId, asking, actor) : null;
+  const introWhy = introRefusal(allowance, fmtDate(allowance.resets, { ...actor.settings, timezone: "UTC" })); // said where the button would be
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const tz = actor.settings;
   const byHop = [1, 2, 3].map((h) => within.filter((w) => w.hops === h).length);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const filtered = !!(sp.field || sp.from || sp.to || sp.min);
-  const solid = edges.filter((e) => e.kind === "solid");
+  const solid = edges.filter((e) => e.jobs > 0); // every company worked with, a vouched one still dotted among them
   const map = layoutMap({ id: actor.companyId, handle: actor.companyHandle ?? "", name: actor.companyName ?? "You" }, edges, mapReach ?? within, (f) => (f && hue[f]?.hue_solid) || "var(--color-oink-3)");
   const firstAt = solid.map((e) => e.first_at).filter((d): d is Date => !!d).sort((a, b) => +a - +b)[0];
   const onLines = [...new Set(edges.flatMap((e) => e.fields ?? []))].filter((f) => hue[f]).map((f) => ({ name: hue[f]!.name, room: hue[f]!.hue_room, deep: hue[f]!.hue_deep }));
@@ -64,6 +72,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
     <div className="grid gap-8 pt-2">
       <Door
         act={{ label: "Find a path to somebody", href: "#path" }} exportable={edges.length > 0 || filtered}
+        exportWhy={exportWhy}
         figures={[
           { figure: byHop[0]!, label: byHop[0] === 1 ? "company you have worked with" : "companies you have worked with" },
           { figure: platform.alone, label: platform.alone === 1 ? "company on the platform with no line yet" : "companies on the platform with no line yet" },
@@ -82,8 +91,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         ? <EmptyState title={sp.field && hue[sp.field] ? `No lines in ${hue[sp.field]!.name}` : "No lines match the filter"} what={`None of your jobs${sp.field && hue[sp.field] ? ` in ${hue[sp.field]!.name}` : ""}${sp.from || sp.to || sp.min ? " inside these dates and amounts" : ""} drew a line. Your other lines are still there.`} next={{ label: "Show every line", href: "/network", scroll: false }} />
         : <EmptyState title="No lines yet" what="A line appears when a job is accepted between you and another company, and thickens as you both confirm." next={{ label: "Open the market", href: "/market" }} />) : (
         <>
-          <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines} tools={<Tools sp={sp} fields={fields} />}
-            me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: mapReach ? mapReach.filter((w) => w.hops === 2).length : byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.length - solid.length }} />
+          <NetworkMap nodes={map.nodes} undrawn={map.undrawn} fields={onLines} tools={<Tools sp={sp} fields={fields} currency={filters.minCurrency} />}
+            me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: mapReach ? mapReach.filter((w) => w.hops === 2).length : byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.filter((e) => e.kind === "dotted").length }} />
 
           <section className="grid gap-4">
             <H sub={filtered ? "Narrowed by the filter above: a company whose jobs fall outside it drops out. A vouch stays when its own field and date match; a smallest-job bar drops it, since a vouch has no size." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
@@ -93,16 +102,17 @@ export default async function Network({ searchParams }: { searchParams: Promise<
                 return (
                   <article key={e.id} className="rounded-[20px] bg-surface p-5 grid gap-2.5 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${h?.hue_solid ?? "var(--color-ink-4)"}` }}>
                     <div className="flex items-start justify-between gap-3">
-                      <Link className={`font-display font-[800] text-[18px] tracking-[-0.03em] leading-tight hover:underline min-w-0 ${e.kind === "dotted" ? "border-b border-dashed border-ink" : ""}`} href={`/record/${e.handle}`}>{e.name}</Link>
+                      <Link className={`font-display font-[800] text-[18px] tracking-[-0.03em] leading-tight hover:underline min-w-0 ${e.kind === "dotted" ? "border-b border-dashed border-ink" : ""}`} href={`/record/${e.handle}`}><Faced face={e.face}>{e.name}</Faced></Link>
                       {e.score !== null && <span className="text-[12px] text-ink-2 shrink-0 tabular-nums">score {e.score}</span>}
                     </div>
-                    {e.kind === "solid" ? (
+                    {e.jobs > 0 ? (
                       <div className="flex gap-x-4 gap-y-1 flex-wrap items-baseline text-[12.5px] text-ink-2">
                         <span title="Jobs that draw the line: accepted, delivered or confirmed. Your shared page also counts the ones handed back."><b className="text-ink">{e.jobs}</b> job{e.jobs === 1 ? "" : "s"} on the line, {e.settled} ticked by both</span>
                         {Object.entries(e.totals).map(([c, v]) => <Money key={c} minor={v} currency={c} size={14} />)}
                         {e.first_at && <span>{fmtDate(e.first_at, tz)} → {e.last_at && fmtDate(e.last_at, tz)}</span>}
                       </div>
                     ) : <span className="text-[12.5px] text-ink-2">vouch, dotted{e.last_at ? ` · confirmed ${fmtDate(e.last_at, tz)}` : ""}</span>}
+                    {e.jobs > 0 && e.kind === "dotted" && <span className="text-[12.5px] text-ink-2">vouch, dotted until you both tick a job</span>}
                     <div className="flex gap-1.5 flex-wrap items-center">
                       {e.fields.map((f) => hue[f] && <Chip key={f} hue={{ solid: hue[f].hue_solid, room: hue[f].hue_room, deep: hue[f].hue_deep }} className="min-h-7 px-3 text-[12px]">{hue[f].name}</Chip>)}
                       <PairLink handle={e.handle} className="ml-auto text-[12.5px] underline" />
@@ -122,33 +132,21 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       </section>
 
       <section className="grid gap-3.5 md:grid-cols-2 items-start">
-        <div id="path" className={`${panel} scroll-mt-20`}>
-          <Label>Shortest path</Label>
-          <Form action="/network" scroll={false} className="flex gap-2 items-end"><div className="flex-1 min-w-0"><Field label="To the company with the handle"><Input name="path" defaultValue={sp.path ?? ""} /></Field></div><button className="rounded-full bg-sunk px-4 py-2.5 text-[13px] font-semibold" type="submit">Find</button></Form>
-          {sp.path && (path ? (
-            <ol className="flex gap-1.5 flex-wrap items-center text-[13px]" aria-label="The path">
-              {path.map((c, i) => <li key={c.id} className="inline-flex items-center gap-1.5">{i > 0 && <span aria-hidden className="text-ink-3">→</span>}{c.handle ? <Link href={`/record/${c.handle}`} className="rounded-full px-3 h-8 inline-flex items-center font-semibold hover:underline" style={i === 0 || i === path.length - 1 ? { background: NETWORK_HUE.room, color: NETWORK_HUE.deep } : { background: "var(--color-sunk)" }}>{c.name}</Link> : <span className="rounded-full px-3 h-8 inline-flex items-center text-ink-3" style={{ background: "var(--color-sunk)" }}>{c.name}</span>/* not in the directory: not named (24 E-17) */}</li>)}
-            </ol>
-          ) : !target ? <p className="text-[13px] text-ink-3">No company has the handle {handle || sp.path}. The handle is on its record, after the @.</p>
-            : target.company.id === actor.companyId ? <p className="text-[13px] text-ink-3">That is your own handle.</p>
-            : <p className="text-[13px] text-ink-3">No path over real jobs within six hops.</p>)}
-          {path && path.length === 3 && path[1]!.handle && (
-            <ActForm gate={canAct} action={askIntroductionAction} submit={`Ask ${path[1]!.name} for an introduction`} tone="line" className="grid gap-2"><input type="hidden" name="viaCompanyId" value={path[1]!.id} /><input type="hidden" name="toCompanyId" value={path[2]!.id} /><Field label="What to say"><Textarea name="body" rows={2} required maxLength={1000} /></Field></ActForm>
-          )}
-        </div>
+        <Routes asked={sp.path} handle={handle} target={target ? { id: target.company.id, name: target.company.name, handle: target.company.handle } : null} isSelf={!!target && !asking}
+          introductions={depth - 1} found={found} facts={facts} allowance={allowance} gate={!canAct.ok ? canAct : introWhy ? { ok: false, why: introWhy } : canAct} />
 
         <div id="available" className={`${panel} scroll-mt-20`}>
           <Label>Available now</Label>
           {available.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has set the flag{sp.field ? " for this field" : ""}.</p> : (
             <ul className="grid gap-1.5">{available.slice(0, 10).map((a) => (
               <li key={a.id} className="rounded-[14px] bg-sunk px-3.5 py-2.5 grid gap-0.5 text-[13px]">
-                <Link className="font-semibold hover:underline" href={`/record/${a.handle}`}>{a.name}</Link>
+                <Link className="font-semibold hover:underline" href={`/record/${a.handle}`}><Faced face={a.face}>{a.name}</Faced></Link>
                 {(a.note || a.until) && <span className="text-[12px] text-ink-2">{a.note}{a.note && a.until && " · "}{a.until && `until ${fmtDate(a.until, tz)}`}</span>}
               </li>
             ))}</ul>
           )}
           <div className="grid gap-1 pt-2">
-            <Label>Availability · shown in the directory and Available now</Label>
+            <Label>Availability · shown on your record, in the directory and Available now</Label>
             <ActForm gate={canAct} action={availabilityAction} submit="Save" tone="line" follow={false} className="grid gap-2">
               {/* the same pills the job form uses, not raw browser boxes (26 V-42) */}
               <label className="justify-self-start inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand"><input type="checkbox" name="available" defaultChecked={!!avail?.available} className="accent-brand" /> Available for work</label>

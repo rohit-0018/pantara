@@ -10,7 +10,7 @@ import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setu
 import "@/modules/money/events"; // the hold a job creates on acceptance
 
 async function company(name: string) {
-  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  const p = await makePerson(); const co = await makeCompany(p.id, { name, plan: "house" });
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }

@@ -14,6 +14,7 @@ import { PRoom, Label, Fig, H, StateMark } from "@/ui/proto";
 import { NETWORK_HUE } from "@/modules/network/ui/Door";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
+import { Faced } from "@/ui/FaceName";
 import { openToAction } from "@/app/_actions/pairs";
 import { possessive } from "@/ui/words";
 import { readParams } from "@/core/params";
@@ -60,7 +61,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
       <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-6">
         <div className="grid gap-2.5 min-w-0">
           <Label>{you ? "Your shared page" : "Their shared page"} · it belongs to neither</Label>
-          <h1 className="font-display font-[800] text-[30px] md:text-[46px] leading-[0.98] tracking-[-0.04em] break-words"><Link className="hover:underline" href={`/record/${p.me.handle}`}>{p.me.name}</Link> <span aria-hidden>&amp;</span><span className="sr-only">and</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}>{p.other.name}</Link></h1>
+          <h1 className="font-display font-[800] text-[30px] md:text-[46px] leading-[0.98] tracking-[-0.04em] break-words"><Link className="hover:underline" href={`/record/${p.me.handle}`}><Faced face={p.me.face} size={14}>{p.me.name}</Faced></Link> <span aria-hidden>&amp;</span><span className="sr-only">and</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}><Faced face={p.other.face} size={14}>{p.other.name}</Faced></Link></h1>
           <p className="text-[15px] leading-[1.45] max-w-[64ch]">Every job between the two, open and finished, from the record. Who may open this page: {who}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
@@ -76,6 +77,7 @@ export default async function With({ params, searchParams }: { params: Promise<{
             <ButtonLink href={`/inbox?with=${p.other.handle}`} tone="quiet">Message them</ButtonLink>
             <details className="rounded-[20px] bg-surface text-ink">
               <summary className="cursor-pointer list-none px-5 py-2.5 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">Who may open this page</summary>
+              <p className="px-5 pb-2 text-[13px] text-ink-2 max-w-[52ch]">Once opened, the audience you both chose sees the whole page, its concentration figures included.</p>
               <ActForm gate={canAct} action={openToAction} submit="Set" tone="line" follow={false} className="flex gap-2 items-end flex-wrap px-4 pb-4 [&>div]:mt-0"><input type="hidden" name="otherCompanyId" value={p.other.id} /><Select name="audience" aria-label="Who may open this page" defaultValue={p.mine} className="py-1.5"><option value="parties">readable by the two of us</option><option value="members">readable by members</option><option value="public">readable by anyone</option></Select></ActForm>
             </details>
           </div>

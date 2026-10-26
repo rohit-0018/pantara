@@ -22,7 +22,7 @@ export function Alone({ lines }: { lines: Line[] }) {
                 <Link href={`/with/${l.handle}`} className="flex items-center gap-3 px-5 py-3 hover:bg-sunk">
                   <IdentitySquare handle={l.handle} size={30} />
                   <span className="text-[14px] font-semibold min-w-0 truncate flex-1">{l.name}</span>
-                  <span className="text-[12px] text-ink-3 whitespace-nowrap">{l.kind === "dotted" ? "a vouch, no job yet" : `${l.jobs} ${l.jobs === 1 ? "job" : "jobs"}`}</span>
+                  <span className="text-[12px] text-ink-3 whitespace-nowrap">{l.jobs === 0 ? "a vouch, no job yet" : `${l.jobs} ${l.jobs === 1 ? "job" : "jobs"}`}</span>
                 </Link>
               </li>
             ))}
