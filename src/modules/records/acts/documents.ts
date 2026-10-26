@@ -1,5 +1,6 @@
 // records.uploadDocument / removeDocument / uploadImage / removeImage / declareLicence / confirmLicence — SPEC §A company record · 5, 6, U1, U2
 import { z } from "zod";
+import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -9,6 +10,7 @@ import { notifyCompany } from "@/core/notify";
 import { storage } from "@/core/ports/storage";
 import { afterCommit } from "@/core/db/client";
 import { log } from "@/core/log";
+import { workedWith } from "@/core/trust";
 import { UploadDocumentInput, UploadImageInput, DocumentIdInput, DeclareLicenceInput, LicenceIdInput, confirmerWords } from "../schema";
 
 /** "under 1 KB", "640 KB", "2.4 MB": a small file was reported as "0 KB" (walkthrough B2). */
@@ -28,9 +30,9 @@ export const uploadDocument = defineAct({
   requires: "company",
   rate: { gate: "files.upload", subject: (_, a) => a.personId }, // 28 K-2
   // decoded before the transaction, a few at a time (28 K-2); the role is checked first so a viewer costs no decode
-  async prepare(input, actor) { may(actor, "company.edit", null); return { ...input, file: await prepareFile(input.file, DOCUMENT_TYPES) }; },
+  async prepare(input, actor) { may(actor, "company.record", null); return { ...input, file: await prepareFile(input.file, DOCUMENT_TYPES) }; },
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const f = await takeFile(tx, input.file, { kind: "document", ownerCompanyId: actor.companyId, allow: DOCUMENT_TYPES });
     const id = uuidv7();
     await tx.insertInto("documents").values({ id, company_id: actor.companyId!, kind: input.kind, file_id: f.id, title: input.title, issued_by: input.issuedBy || null, valid_until: input.validUntil ?? null }).execute();
@@ -47,7 +49,7 @@ export const removeDocument = defineAct({
   input: DocumentIdInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const d = await tx.selectFrom("documents as d").innerJoin("files as f", "f.id", "d.file_id").select(["d.id", "d.title", "f.id as file_id", "f.storage_key"])
       .where("d.id", "=", input.documentId).where("d.company_id", "=", actor.companyId!).executeTakeFirst();
     if (!d) throw new Refused("That document is not on your record.", "not-found");
@@ -65,9 +67,9 @@ export const uploadImage = defineAct({
   input: WithFile(UploadImageInput),
   requires: "company",
   rate: { gate: "files.upload", subject: (_, a) => a.personId }, // 28 K-2
-  async prepare(input, actor) { may(actor, "company.edit", null); return { ...input, file: await prepareFile(input.file, IMAGE_TYPES) }; },
+  async prepare(input, actor) { may(actor, "company.record", null); return { ...input, file: await prepareFile(input.file, IMAGE_TYPES) }; },
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const f = await takeFile(tx, input.file, { kind: input.kind, ownerCompanyId: actor.companyId, allow: IMAGE_TYPES });
     await tx.updateTable("companies").set(input.kind === "logo" ? { logo_file_id: f.id } : { photo_file_id: f.id }).where("id", "=", actor.companyId!).execute();
     await emit({ name: "record.changed", subjectType: "company", subjectId: actor.companyId!, data: { [input.kind]: f.id } });
@@ -80,7 +82,7 @@ export const removeImage = defineAct({
   input: UploadImageInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const c = await tx.selectFrom("companies").select(["logo_file_id", "photo_file_id"]).where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
     const fileId = input.kind === "logo" ? c.logo_file_id : c.photo_file_id;
     const words = input.kind === "logo" ? "Logo" : "Photo";
@@ -99,7 +101,7 @@ export const declareLicence = defineAct({
   input: DeclareLicenceInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     if (input.documentId) {
       const doc = await tx.selectFrom("documents").select("id").where("id", "=", input.documentId).where("company_id", "=", actor.companyId!).executeTakeFirst();
       if (!doc) throw new Refused("That document is not on your record.", "not-found");
@@ -129,6 +131,9 @@ export const confirmLicence = defineAct({
     if (actor.companyId && demoSide.find((c) => c.id === actor.companyId)?.demo && !demoSide.find((c) => c.id === l.company_id)?.demo) throw new Refused("A demonstration company cannot confirm a real company's licence.", "demo-confirmer");
     const trust = await tx.selectFrom("identity_checks").select("id").where("person_id", "=", actor.personId).where("kind", "=", "person").where("state", "=", "passed").executeTakeFirst();
     if (!trust) throw new Refused("Pass an identity check before confirming somebody's licence; the confirmation names you.", "unverified-confirmer");
+    // only a company that has settled work with the holder, either side, can confirm its licence (Milestones p1 §5 anti-gaming)
+    const worked = actor.companyId ? (await sql<{ ok: boolean }>`select ${workedWith(actor.companyId, l.company_id)} as ok`.execute(tx)).rows[0]?.ok : false;
+    if (!worked) throw new Refused(`Only a company that has finished work with ${l.name}, for them or with them as the client, can confirm its licence.`, "no-work-together");
     try {
       await tx.updateTable("licences").set({ confirmed_by_person_id: actor.personId, confirmed_by_company_id: actor.companyId, confirmed_at: new Date() }).where("id", "=", l.id).execute();
     } catch (e) {

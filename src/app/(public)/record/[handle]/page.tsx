@@ -4,20 +4,21 @@ import { Fragment, type ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { viewer, deviceFromRequest } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { noteRecordView } from "@/core/views";
+import { admitRecordView, noteRecordView, VIEW_LIMIT } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { drawnSections, type Section } from "@/modules/records/schema";
-import { recordExtras, posterScores } from "@/modules/records/record-queries";
+import { recordExtras, posterScores, availabilityShown } from "@/modules/records/record-queries";
 import { Hero } from "@/modules/records/ui/record/Hero";
 import { WhoAccepted, Facts, OwnerDoors, Figures, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
 import { mutualsWith } from "@/modules/network/queries";
 import { RecordTabs, RecordPanel, type RecordTab } from "@/modules/records/ui/record/RecordTabs";
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
+import { Viewers } from "@/modules/records/ui/record/Viewers";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
-import { Label, Chip } from "@/ui/proto";
-import { ButtonLink, Figure, Field, Input } from "@/ui/prim";
+import { Label, Chip, PRoom, H } from "@/ui/proto";
+import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
@@ -46,25 +47,33 @@ export default async function Record({ params, searchParams }: { params: Promise
   const sp = await readParams(searchParams);
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle)) notFound();
   const actor = await viewer();
-  const editGate = allowed(actor, "company.edit", null);
+  const editGate = allowed(actor, "company.record", null);
   const editOnce = sayOnce(editGate); // the reason once across the sections
   const actGate = allowed(actor, "company.act", null); // reporting is a company act too // pins, hides, vouches: an owner or a manager, not a viewer
   const previewAs: ViewerKind | null = sp.as === "public" || sp.as === "member" || sp.as === "counterparty" ? sp.as : null;
   const r = await recordFor(handle.toLowerCase(), actor, previewAs);
   if (!r) notFound();
   if (r.redirectedFrom) permanentRedirect(`/record/${r.company.handle}`);
-  if (!previewAs) void noteRecordView(r.company.id, r.viewerKind, (await deviceFromRequest()).country); // the edge's country, else the trusted address's
+  const counted = !previewAs && r.viewerKind !== "self" && r.viewerKind !== "operator";
+  const country = counted ? (await deviceFromRequest()).country : null; // the edge's country, else the trusted address's
+  if (counted && actor && !(await admitRecordView(r.company.id, r.viewerKind, country, actor))) return (
+    <PRoom className="grid gap-3 max-w-[640px]"><H level={2}>Slow down</H>
+      <p className="text-[14px]">You have opened more than {VIEW_LIMIT} records in the last hour. Opening this many is limited, whether you browse privately or not, to stop scraping and stalking, and Pantara has been told. Records you already opened this hour still open; try this one again in an hour.</p>
+    </PRoom>
+  );
+  if (counted && !actor) void noteRecordView(r.company.id, r.viewerKind, country);
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
   const own = self && actor?.companyId === c.id && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
-  const [given, x, fields, creds, scores] = await Promise.all([
+  const [given, x, fields, creds, scores, available] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
     fieldCatalogue(),
     self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
     posterScores(previewAs ? null : actor, r.deliveries.map((d) => d.poster_handle)),
+    availabilityShown(c.id),
   ]);
   const between = !self && actor?.companyId && !previewAs ? await vouchBetween(actor.companyId, c.id) : null;
   const mutuals = !self && actor?.companyId && !previewAs ? await mutualsWith(actor.companyId, c.id) : null;
@@ -74,10 +83,10 @@ export default async function Record({ params, searchParams }: { params: Promise
   const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
   const acts = !self && actor?.companyId && !previewAs ? (
     <div className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-3 text-ink">
-      <div className="flex gap-3 flex-wrap items-end">{between ? (
-        <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : between.state === "confirmed" ? `${c.name} vouches for you; you confirmed it.` : `${c.name} offered you a vouch; it waits in your requests.`}</span>
+      <div className="flex gap-3 flex-wrap items-end [&>p]:self-center">{between && (between.mine || between.state === "confirmed") ? (
+        <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : `${c.name} vouches for you; you confirmed it.`}</span>
           {(between.mine || between.state === "confirmed") && <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm>}</div>
-      ) : <OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} />}<ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
+      ) : <div className="grid gap-1">{between && <p className="text-[13.5px]">{`They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}`}</p>}<OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div>}<ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
       {/* reporting is rare: one quiet line until it is wanted, so the two everyday moves lead (redesign rule 3; call 2026-10-19, item 6) */}
       <details className="text-[13px] [&[open]>summary]:mb-2"><summary className="cursor-pointer text-ink-2 font-semibold w-fit">Report this company</summary>
       <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm></details>
@@ -110,12 +119,17 @@ export default async function Record({ params, searchParams }: { params: Promise
   };
   // the overview is the prototype's one long record; Work and Documents jump into it, and only the score's workings and the people keep
   // panels of their own. A tab with nothing behind it for a visitor is left out; the company keeps it, to fill it
+  const placed: [Section | undefined, RecordTab][] = [
+    ["deliveries", { id: "work", label: "Work", count: r.deliveriesTotal, sections: ["wall", "voices", "accepted"], into: "overview" }],
+    ...(attached || vouched ? [[docsAt, { id: "documents", label: "Documents and vouches", count: docs, sections: ["attached", "licences"], into: "overview" }] as [Section | undefined, RecordTab]] : []),
+    ...(show("people") && (self || r.profiles.length > 0) ? [["people", { id: "people", label: "People", count: r.profiles.length }] as [Section | undefined, RecordTab]] : []),
+  ];
+  const rank = (k: Section | undefined) => { const i = k ? drawn.indexOf(k) : -1; return i < 0 ? drawn.length : i; };
+  // the tab strip follows the stored section order, as the overview does; the score is no section, so it comes last (QA W3-4, Q28)
   const tabs: RecordTab[] = [
     { id: "overview", label: "Overview", sections: ["about", "credential"] },
-    { id: "work", label: "Work", count: r.deliveriesTotal, sections: ["wall", "voices", "accepted"], into: "overview" },
-    ...(attached || vouched ? [{ id: "documents", label: "Documents and vouches", count: docs, sections: ["attached", "licences"], into: "overview" }] : []),
+    ...placed.sort(([a], [b]) => rank(a) - rank(b)).map(([, t]) => t),
     ...(r.score ? [{ id: "score", label: "Trust Score", sections: ["score", "raise-h"] }] : []),
-    ...(show("people") && (self || r.profiles.length > 0) ? [{ id: "people", label: "People", count: r.profiles.length }] : []),
   ];
   return (
     <div className="grid gap-8 pt-2 min-w-0">
@@ -129,7 +143,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Sides r={r} />
-      <Hero r={r} tz={tz} acts={acts} views={self && r.views ? <div className="rounded-[20px] bg-surface p-4 w-full text-ink grid gap-1"><Figure value={r.views.n} label="opened your record in 30 days" source={r.views.countries.length ? `from ${r.views.countries.join(", ")}` : "country unknown"} />{r.views.countries.length > 0 && <a href="https://db-ip.com" className="text-[11px] text-ink-2 underline">IP Geolocation by DB-IP</a>}</div> : null} />
+      <Hero r={r} tz={tz} acts={acts} available={available} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
       <RecordTabs tabs={tabs}>
         <RecordPanel tab="overview">
           <WhoAccepted r={r} />

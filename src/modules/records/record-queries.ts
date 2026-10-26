@@ -4,6 +4,7 @@
 // recordFor already let through, and nothing here widens what a stranger reads.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { faceSql } from "@/core/faces";
 import { redactForViewer, type ViewerKind } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 
@@ -20,12 +21,12 @@ export async function recordExtras(companyId: string, kind: ViewerKind, shownJob
     // the poster's own tick on each job this company held, with the sentence they wrote; the job page shows these lines to members
     // only, so a stranger reads none of them here either
     !signedIn ? [] : db().selectFrom("confirmations as c").innerJoin("jobs as j", "j.id", "c.job_id").innerJoin("companies as p", "p.id", "c.by_company_id")
-      .select(["j.id as job_id", "j.code", "c.note", "c.at", "p.name", "p.handle"])
+      .select(["j.id as job_id", "j.code", "c.note", "c.at", "p.name", "p.handle", faceSql("p.id").as("face")])
       .whereRef("c.by_company_id", "=", "j.company_id").where("j.holder_company_id", "=", companyId).where("j.state", "in", [...DONE]).where("j.decided_by_operator", "=", false)
       .orderBy("c.at", "desc").limit(400).execute(),
     // the other direction: this company's tick on work somebody else held; a job its holder hid stays off for everyone but the poster
     !signedIn ? [] : db().selectFrom("confirmations as c").innerJoin("jobs as j", "j.id", "c.job_id").innerJoin("companies as h", "h.id", "j.holder_company_id")
-      .select(["j.id", "j.code", "j.title", "c.note", "c.at", "h.name", "h.handle"])
+      .select(["j.id", "j.code", "j.title", "c.note", "c.at", "h.name", "h.handle", faceSql("h.id").as("face")])
       .where("c.by_company_id", "=", companyId).whereRef("j.company_id", "=", "c.by_company_id").where("j.state", "in", [...DONE]).where("j.decided_by_operator", "=", false)
       .$if(!self, (q) => q.where(sql<boolean>`not exists (select 1 from record_hidden_jobs r where r.job_id = j.id and r.company_id = j.holder_company_id)`))
       .orderBy("c.at", "desc").limit(200).execute(),
@@ -57,7 +58,7 @@ export async function recordExtras(companyId: string, kind: ViewerKind, shownJob
   for (const n of said) byWho.set(n.handle, [...(byWho.get(n.handle) ?? []), n]);
   const voices = [...byWho.values()].map((rows) => {
     const sorted = [...rows].sort((a, z) => new Date(z.at).getTime() - new Date(a.at).getTime());
-    return { name: rows[0]!.name, handle: rows[0]!.handle, n: rows.length, first: sorted[sorted.length - 1]!.at, last: sorted[0]!.at, latest: sorted.find((r) => r.note) ?? sorted[0]! };
+    return { name: rows[0]!.name, handle: rows[0]!.handle, face: rows[0]!.face, n: rows.length, first: sorted[sorted.length - 1]!.at, last: sorted[0]!.at, latest: sorted.find((r) => r.note) ?? sorted[0]! };
   }).sort((a, z) => z.n - a.n || new Date(z.last).getTime() - new Date(a.last).getTime());
   return {
     voices, acceptances: said.length,
@@ -77,4 +78,11 @@ export async function posterScores(viewer: Actor | null, handles: string[]): Pro
   const rows = await db().selectFrom("companies").select(["id", "handle", "score"]).where("handle", "in", [...new Set(handles)]).execute();
   const seen = await redactForViewer(db(), viewer, rows);
   return new Map(seen.map((c) => [c.handle, c.score ?? null]));
+}
+
+/** The availability flag for the record's header, under the directory's own rule: set, not past its date, and the company listed (SPEC l.393). */
+export async function availabilityShown(companyId: string) {
+  return (await db().selectFrom("availability as a").innerJoin("companies as c", "c.id", "a.company_id").select(["a.note", "a.until"])
+    .where("a.company_id", "=", companyId).where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)]))
+    .where("c.in_directory", "=", true).where("c.state", "=", "active").executeTakeFirst()) ?? null;
 }

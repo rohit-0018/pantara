@@ -3,6 +3,7 @@
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { PRoom, Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
 import { ButtonLink, DemoMark } from "@/ui/prim";
+import { Faced } from "@/ui/FaceName";
 import { audienceWords } from "@/core/visibility";
 import type { RecordView } from "../../queries";
 
@@ -11,7 +12,7 @@ export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; acts?: React.ReactNode; views?: React.ReactNode }) {
+export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt | string; acts?: React.ReactNode; views?: React.ReactNode; available?: { note: string | null; until: Date | null } | null }) {
   const c = r.company;
   const self = r.viewerKind === "self";
   const comp = r.score?.components;
@@ -30,16 +31,18 @@ export function Hero({ r, tz, acts, views }: { r: RecordView; tz: Fmt | string; 
           {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
           {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" width={72} height={72} loading="lazy" decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[16px] object-cover bg-surface shrink-0" />}
           <div className="grid gap-1.5 min-w-0">
-            <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em] break-words">{c.name}{c.demo && <DemoMark />}</h1>
+            <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em] break-words"><Faced face={c.face} size={14}>{c.name}</Faced>{c.demo && <DemoMark />}</h1>
             <div className="flex items-center gap-2 flex-wrap text-[13px]">
               <span className="font-mono">@{c.handle}</span>
               {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
               {!c.in_directory && self && <Chip tone="quiet">not listed</Chip>}
+              {available && <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>Available for work{available.until && ` until ${fmtDate(available.until, tz)}`}</Chip>}
               {checks.map((k) => <Chip key={k} hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>{k}</Chip>)}
               {licences.map((l) => <Chip key={l.id} hue={{ solid: "var(--color-d-le)", room: "var(--color-surface)", deep: "var(--color-d-le-deep)" }}><span className="uppercase">{l.kind}</span> <span className="font-mono whitespace-nowrap">{l.number}</span></Chip>)}
             </div>
           </div>
         </div>
+        {available?.note && <p className="text-[14px] leading-[1.45] max-w-[60ch]"><b className="font-semibold">Available:</b> {available.note}</p>}
         {c.headline && <p className="text-[16px] md:text-[17px] leading-[1.4] max-w-[60ch]">{c.headline}</p>}
         {c.summary && <p className="text-[14px] leading-[1.5] max-w-[70ch]">{c.summary}</p>}
         <div className="flex gap-x-3 gap-y-1 flex-wrap text-[13px]">

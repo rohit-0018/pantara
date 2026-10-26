@@ -8,6 +8,7 @@ import { PRoom, H, Label, Dial, Area } from "@/ui/proto";
 import { RECORD_HUE } from "@/modules/records/ui/record/Hero";
 import { Moves, scoreParts } from "@/modules/records/ui/record/Score";
 import { EmptyState } from "@/ui/EmptyState";
+import { Faced } from "@/ui/FaceName";
 
 /** Named for whose record it is (25 X-5). */
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
@@ -31,7 +32,7 @@ export default async function History({ params }: { params: Promise<{ handle: st
         <div className="grid gap-3 min-w-0">
           <Label>What moved the score</Label>
           <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">How the score moved</h1>
-          <p className="text-[15px] leading-[1.45] max-w-[60ch]"><Link className="underline font-semibold" href={`/record/${r.company.handle}`}>{r.company.name}</Link> · every change, by how much, which part and what caused it.</p>
+          <p className="text-[15px] leading-[1.45] max-w-[60ch]"><Link className="underline font-semibold" href={`/record/${r.company.handle}`}><Faced face={r.company.face}>{r.company.name}</Faced></Link> · every change, by how much, which part and what caused it.</p>
           {trend.length > 1 && <div className="rounded-[20px] bg-surface p-4 text-ink"><Area points={trend} height={70} hue={RECORD_HUE.solid} note={<><span>{fmtDate(h[h.length - 1]!.at, tz)}</span><span>{fmtDate(h[0]!.at, tz)}</span></>} /></div>}
         </div>
         {r.score && <Dial value={r.score.value} size={140} hue={RECORD_HUE.solid} label="now, out of 100" sub={`${h.length} ${h.length === 1 ? "change" : "changes"}`} />}
@@ -39,9 +40,9 @@ export default async function History({ params }: { params: Promise<{ handle: st
       {!r.score ? <p className="text-[13px] text-ink-2">The score is shown to {r.company.score_audience} only.</p> : !r.score.components ? <p className="text-[13px] text-ink-2">{r.company.name} shows its score, {r.score.value} out of 100, but not how it is made or what moved it.</p> : h.length === 0 ? <EmptyState title="It has not moved yet" what="The first confirmed job, identity check or profile fact writes the first change." next={{ label: "Back to the record", href: `/record/${r.company.handle}` }} /> : (
         <>
           <section className="grid gap-3">
-            <H sub={<>The four parts today. <Link className="underline" href={`/record/${r.company.handle}#score`}>How each is earned</Link></>}>Where it stands</H>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {parts.map((p) => <div key={p.key} className="rounded-[16px] bg-surface p-4 grid gap-1" style={{ boxShadow: `inset 3px 0 0 ${p.hue}` }}><span className="font-display font-[800] text-[22px] leading-none">{p.pts}<span className="text-[13px] text-ink-3"> of {p.of}</span></span><span className="text-[12.5px] text-ink-2">{p.name}</span></div>)}
+            <H sub={<>The parts today. <Link className="underline" href={`/record/${r.company.handle}#score`}>How each is earned</Link></>}>Where it stands</H>
+            <div className={parts.length > 4 ? "grid grid-cols-2 md:grid-cols-5 gap-2" : "grid grid-cols-2 md:grid-cols-4 gap-2"}>
+              {parts.map((p) => <div key={p.key} className="rounded-[16px] bg-surface p-4 grid gap-1" style={{ boxShadow: `inset 3px 0 0 ${p.hue}` }}><span className="font-display font-[800] text-[22px] leading-none">{p.pts}<span className="text-[13px] text-ink-3"> of {p.key === "conduct" ? `at most −${p.of}` : p.of}</span></span><span className="text-[12.5px] text-ink-2">{p.name}</span></div>)}
             </div>
           </section>
           <section className="grid gap-3">

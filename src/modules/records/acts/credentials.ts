@@ -11,7 +11,7 @@ export const makeCredential = defineAct({
   input: MakeCredentialInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const id = uuidv7();
     const t = token(18);
     const expires = input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86400_000) : null;
@@ -26,7 +26,7 @@ export const revokeCredential = defineAct({
   input: CredentialIdInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const c = await tx.selectFrom("credentials").select("revoked_at").where("id", "=", input.credentialId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst();
     if (!c) throw new Refused("No such credential of yours.", "not-found");
     if (c.revoked_at) throw new Refused("That credential is already revoked.", "already-revoked");

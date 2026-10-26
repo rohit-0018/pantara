@@ -11,6 +11,7 @@ import { stateWord } from "@/ui/labels";
 import { confirmerWords } from "../../schema";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
 const card = "rounded-[20px] bg-surface p-5 md:p-6";
@@ -101,12 +102,12 @@ export function Vouches({ r, given = [], gate }: { r: RecordView; given?: Given;
       <div className={shown.length > 0 ? "grid md:grid-cols-2 gap-3" : "grid gap-3"}>{/* one card fills the row like its siblings (26 V-26) */}
         <div className={card}>
           <Label>Vouched for by</Label>{/* a vouch is both sides saying they worked together: who offered it, and that this company confirmed it (26 C-18) */}
-          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}>{v.from_name}</Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. ${v.from_name} can offer you a new one after 30 days; you can offer them one at once.`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
+          {r.vouches.length === 0 ? <p className="text-[13px] text-ink-2 mt-2">None confirmed.</p> : <ul className="mt-2 grid gap-1.5 text-[13.5px]">{r.vouches.map((v) => <li key={v.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${v.from_handle}`}><Faced face={v.from_face}>{v.from_name}</Faced></Link> · {v.field_name} · {v.year}{/* the confirming side may take it back too (gap P1-6) */}{self && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. ${v.from_name} can offer you a new one after 30 days; you can offer them one at once.`}><input type="hidden" name="vouchId" value={v.id} /></ActForm>}</li>)}</ul>}
         </div>
         {shown.length > 0 && (
           <div className={card}>
             <Label>Vouches for</Label>
-            <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${g.to_handle}`}>{g.to_name}</Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. You can offer ${g.to_name} a new one after 30 days; they can offer you one at once.`}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
+            <ul className="mt-2 grid gap-1.5 text-[13.5px]">{shown.map((g) => <li key={g.id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${g.to_handle}`}><Faced face={g.to_face}>{g.to_name}</Faced></Link> · {g.field_name} · {g.year}{g.state !== "confirmed" && <Pill>{stateWord("vouch", g.state)}</Pill>}{self && g.state !== "superseded" && <ActForm gate={gate?.()} action={withdrawVouchAction} submit="Withdraw" tone="line" follow={false} confirm={`Withdraw this vouch? It comes off both records. You can offer ${g.to_name} a new one after 30 days; they can offer you one at once.`}><input type="hidden" name="vouchId" value={g.id} /></ActForm>}</li>)}</ul>
           </div>
         )}
       </div>
@@ -136,7 +137,7 @@ export function Voices({ x, tz, all, moreHref }: { x: RecordExtras; tz: Fmt | st
         {rows.map((v) => (
           <li key={v.handle} className={`${card} grid gap-2`} style={{ boxShadow: "inset 3px 0 0 var(--color-line)" }}>
             <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap">
-              <Link className="font-semibold text-[14px] hover:underline" href={`/record/${v.handle}`}>{v.name}</Link>
+              <Link className="font-semibold text-[14px] hover:underline" href={`/record/${v.handle}`}><Faced face={v.face}>{v.name}</Faced></Link>
               <span className="font-mono text-[11.5px] text-ink-3">{v.n} {v.n === 1 ? "acceptance" : "acceptances"}{v.n > 1 && <> · {fmtDate(v.first, tz)} to {fmtDate(v.last, tz)}</>}</span>
             </div>
             <blockquote className="pl-3 grid gap-1" style={{ boxShadow: "inset 2px 0 0 var(--color-line)" }}>
@@ -164,7 +165,7 @@ export function AcceptedFromOthers({ x, tz, all, moreHref }: { x: RecordExtras; 
             <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[13px] font-bold shrink-0" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>✓</span>
             <div className="grid gap-0.5 min-w-0 flex-1">
               <span className="text-[13.5px] truncate">{a.note ? a.note : <Link className="hover:underline" href={`/jobs/${a.code}`}>{a.title}</Link>}</span>
-              <span className="text-[12px] text-ink-2 truncate"><span className="font-mono whitespace-nowrap">{a.code}</span> · <Link className="underline" href={`/record/${a.handle}`}>{a.name}</Link></span>
+              <span className="text-[12px] text-ink-2 truncate"><span className="font-mono whitespace-nowrap">{a.code}</span> · <Link className="underline" href={`/record/${a.handle}`}><Faced face={a.face}>{a.name}</Faced></Link></span>
             </div>
             <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDate(a.at, tz)}</span>
           </li>
