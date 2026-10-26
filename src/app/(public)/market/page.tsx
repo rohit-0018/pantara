@@ -67,8 +67,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   ]);
   const ids = [...new Set([...page.rows, ...matched].map((j) => j.id))];
   const [all, facts, tape, why, rates] = await Promise.all([typicalPrices(), cardFacts(ids, actor), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>(), fxRates()]);
-  // the projects the wall's jobs belong to, in the order their first step comes: none when the shape asked for is a job on its own
-  const projects = sp.shape === "solo" || sp.cursor ? [] : await wallProjects([...new Set(page.rows.map((j) => facts.steps.get(j.id)?.projectId).filter((x): x is string => !!x))].slice(0, 3), actor);
+  // every project the wall's jobs belong to, each drawn with its own steps under it (MarketWall), on every page of the list
+  const projects = await wallProjects([...new Set(page.rows.map((j) => facts.steps.get(j.id)?.projectId).filter((x): x is string => !!x))], actor);
   // what the field typically pays, next to the job (SPEC §The market · 5): read once for every field and currency, a minute at a time (25 F-7)
   const typical = new Map<string, Typical>();
   for (const key of new Set([...page.rows, ...matched].map((j) => `${j.field_id}:${j.currency}`))) typical.set(key, all.get(key) ?? noTypical(key.split(":")[1]!));
@@ -90,7 +90,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const words = lensOn ? lensWords(lensOn, total, taken[0] ? fmt(taken[0].off, taken[0].currency) : null) : null;
   const demoShown = page.rows.filter((j) => j.demo).length;
   const sub = [
-    projects.length ? `${projects.length} ${projects.length === 1 ? "project" : "projects"} these belong to, shown first` : null,
+    projects.length ? `${projects.length === 1 ? "A project's steps" : `The steps of ${projects.length} projects`} grouped under ${projects.length === 1 ? "it" : "each"}, first` : null,
     door.withheld > 0 ? `${door.withheld} more open ${door.withheld === 1 ? "sits" : "sit"} inside rooms you are not in or ${door.withheld === 1 ? "was" : "were"} offered to one company; not shown or counted here` : null,
     demoShown > 0 ? `${demoShown} demonstration ${demoShown === 1 ? "row" : "rows"} shown, not counted` : null,
   ].filter(Boolean).join(" · ");

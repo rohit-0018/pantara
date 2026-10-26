@@ -14,7 +14,7 @@ export function ProjectCard({ p }: { p: Project }) {
   const of = p.steps.length; const hidden = p.steps.filter((s) => s === null).length;
   const pct = of ? Math.round((p.closed / of) * 100) : 0;
   const body = (
-    <div className="relative h-full rounded-[20px] overflow-hidden bg-brand-deep text-oink p-5 pl-7 grid gap-5 content-between min-h-[220px]">
+    <div className="relative h-full rounded-[20px] overflow-hidden bg-brand-deep text-oink p-5 pl-7 grid gap-4 content-between">
       <span aria-hidden className="absolute left-0 inset-y-0 w-[5px] bg-brand" />
       <div className="grid gap-2.5">
         <div className="flex items-center gap-2 flex-wrap text-[11.5px]">
