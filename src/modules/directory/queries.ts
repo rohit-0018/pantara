@@ -7,6 +7,7 @@ import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 import { FEW } from "@/modules/jobs/queries";
 import { deliverySql, settledSql } from "@/core/settled";
+import { faceSql } from "@/core/faces";
 import { LINE, OPEN_LINE } from "@/modules/network/queries";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
@@ -36,6 +37,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
+      faceSql("c.id").as("face"),
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'worked'), '{}')`.as("fields"), // SPEC §Finding a company · 2: what they have actually worked in
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),
       // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
@@ -91,8 +93,8 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
 /** The shortlist, side by side. The GBP volume sums only public, open-market jobs, and only from FEW of them: a members', room's or direct
  *  job's price never reaches another company's page (24 E-9). A demo job counts toward no real company, and a demo company is marked (24 E-16).
  *  The account state stays out: a restriction is between the company and Pantara. */
-export async function shortlistOf(companyId: string, viewer: Actor | null = null) {
-  const list = await db().selectFrom("shortlists").select("id").where("company_id", "=", companyId).executeTakeFirst();
+export async function shortlistOf(companyId: string, personId: string, viewer: Actor | null = null) {
+  const list = await db().selectFrom("shortlists").select("id").where("company_id", "=", companyId).where("person_id", "=", personId).executeTakeFirst(); // one member's own list (SPEC l.234)
   if (!list) return [];
   const real = sql`not j.demo and not p.demo`;
   const open = sql`j.visibility = 'public' and not j.direct and j.currency = 'GBP' and ${real}`;
@@ -100,7 +102,7 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
     .leftJoin(db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").select(["j.holder_company_id", sql<number>`count(*)`.as("all_deliveries"), sql<number>`count(*) filter (where ${real})`.as("real_deliveries"),
       sql<string>`coalesce(sum(j.price) filter (where ${open}), 0)::text`.as("volume"), sql<number>`count(*) filter (where ${open})`.as("volume_n"), sql<number>`count(*) filter (where j.currency <> 'GBP')`.as("other_currency"), sql<Date | null>`max(j.confirmed_at)`.as("last_delivered")])
       .where(settledSql("j")).groupBy("j.holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
-    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.score_detail", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
+    .select(["c.id", "c.handle", "c.name", faceSql("c.id").as("face"), "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.score_detail", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
       sql<string[]>`coalesce((select array_agg(f.name order by f.position) from company_fields cf join fields f on f.id = cf.field_id where cf.company_id = c.id and cf.kind = 'worked'), '{}')`.as("fields")])
     .where("s.shortlist_id", "=", list.id).orderBy("s.added_at", "desc").execute();
   return (await redactForViewer(db(), viewer, rows)).map(({ all_deliveries, real_deliveries, volume, volume_n, ...r }) => ({ ...r,

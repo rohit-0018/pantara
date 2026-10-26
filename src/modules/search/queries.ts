@@ -6,9 +6,10 @@ import { clip } from "@/core/text";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
+import { faceSql } from "@/core/faces";
 
 export type SearchFilters = { kinds?: ("companies" | "jobs" | "societies" | "messages" | "posts")[]; field?: string; since?: Date; state?: string; societyId?: string };
-export type Hit = { kind: "company" | "job" | "society" | "message" | "post"; id: string; title: string; snippet: string; href: string; rank: number;
+export type Hit = { kind: "company" | "job" | "society" | "message" | "post"; id: string; title: string; snippet: string; href: string; rank: number; /** the company a company, message or post hit names: its earned face */ face?: string | null;
   /** a job that is a demonstration, or posted or held by a demo company: shown with the demo mark (24 E-16); a demo company, its rooms and posts too (25 T-20) */ demo?: boolean;
   /** the box named this hit: a company's name begins with it or it is the handle, a job's code, a society's name. Its group comes first (25 T-21, T-23) */ exact?: boolean };
 export type SearchResult = { companies: Hit[]; jobs: Hit[]; societies: Hit[]; messages: Hit[]; posts: Hit[]; total: number;
@@ -46,7 +47,7 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
   if (f.since && Number.isNaN(f.since.getTime())) f = { ...f, since: undefined };
   const tsq = sql`websearch_to_tsquery('english', ${term})`;
   const companies: Hit[] = kinds.has("companies") ? (await db().selectFrom("companies as c")
-    .select(["c.id", "c.name", "c.handle", "c.trade", "c.headline", "c.description", "c.demo", sql<string[]>`coalesce((select array_agg(field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields"), sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank"),
+    .select(["c.id", "c.name", "c.handle", faceSql("c.id").as("face"), "c.trade", "c.headline", "c.description", "c.demo", sql<string[]>`coalesce((select array_agg(field_id) from company_fields cf where cf.company_id = c.id), '{}')`.as("fields"), sql<number>`ts_rank(to_tsvector('english', coalesce(c.name, '') || ' ' || coalesce(c.trade, '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.headline, '')), ${tsq})`.as("rank"),
       sql<boolean>`(starts_with(lower(c.name), ${lower}) or c.handle = ${lower.replace(/^@/, "")})`.as("exact")]) // named by what was typed: "Kestrel" → Kestrel Audits
     // a demo company is found, marked, as the directory lists it (25 T-20)
     .where("c.in_directory", "=", true).where("c.state", "=", "active")
@@ -55,7 +56,7 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
     .where(f.since ? sql<boolean>`c.created_at >= ${f.since}` : sql<boolean>`true`) // the date narrows every kind: a company by when it joined (25 T-23)
     .where(f.societyId ? sql<boolean>`exists (select 1 from society_members sm where sm.society_id = ${f.societyId} and sm.company_id = c.id and sm.left_at is null)` : sql<boolean>`true`) // inside the room: its members (25 T-22)
     .orderBy(sql`(lower(c.name) = ${lower} or c.handle = ${lower.replace(/^@/, "")})`, "desc").orderBy(sql`starts_with(lower(c.name), ${lower})`, "desc").orderBy("c.demo").orderBy("rank", "desc").limit(10).execute().then((rows) => redactForViewer(db(), viewer, rows)).then((rows) => visibleHits(rows, tsq, f.field, lower.replace(/^@/, ""))))
-    .map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank), demo: !!c.demo, exact: !!c.exact })) : [];
+    .map((c) => ({ kind: "company" as const, id: c.id, title: c.name, snippet: [c.trade, c.headline].filter(Boolean).join(" · "), href: `/record/${c.handle}`, rank: Number(c.rank), face: c.face, demo: !!c.demo, exact: !!c.exact })) : [];
   let jq = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.description", sql<number>`ts_rank(jobs.search, ${tsq})`.as("rank"), sql<boolean>`jobs.demo or poster.demo or coalesce(holder.demo, false)`.as("demo"), sql<boolean>`jobs.code = ${code ?? ""}`.as("exact")])
     // a job is found by its code as well as its words (25 T-21): the code is not in the text index
@@ -71,15 +72,15 @@ export async function search(q: string, viewer: Actor | null, f: SearchFilters =
     .orderBy(sql`lower(s.name) = ${lower}`, "desc").orderBy("rank", "desc").limit(10).execute()).map((s) => ({ kind: "society" as const, id: s.id, title: s.name, snippet: `${s.member_count === 1 ? "1 company" : `${s.member_count} companies`} in it · ${clip(s.purpose, 120)}`, href: `/societies/${s.slug}`, rank: Number(s.rank), demo: !!s.demo, exact: !!s.exact })) : [];
   // messages: the searcher's own rooms only, never held ones (mirrors messages.searchMessages)
   const messages: Hit[] = kinds.has("messages") && viewer?.companyId ? (await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", viewer.companyId!).on("me.left_at", "is", null)).innerJoin("companies as co", "co.id", "m.company_id").leftJoin("conversations as c", "c.id", "m.conversation_id").leftJoin("societies as so", "so.id", "c.society_id")
-    .select(["m.id", "m.conversation_id", "m.body", "co.name", "c.society_id", "so.slug as society_slug", sql<number>`ts_rank(m.search, ${tsq})`.as("rank")]).where(sql<boolean>`m.search @@ ${tsq}`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(sql<boolean>`(me.joined_at is null or m.created_at >= me.joined_at)`) // 24 E-4
+    .select(["m.id", "m.conversation_id", "m.body", "co.name", faceSql("co.id").as("face"), "c.society_id", "so.slug as society_slug", sql<number>`ts_rank(m.search, ${tsq})`.as("rank")]).where(sql<boolean>`m.search @@ ${tsq}`).where("m.state", "<>", "held").where("m.deleted_at", "is", null).where(sql<boolean>`(me.joined_at is null or m.created_at >= me.joined_at)`) // 24 E-4
     .where(f.societyId ? sql<boolean>`c.society_id = ${f.societyId}` : sql<boolean>`true`).where(f.since ? sql<boolean>`m.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
-    .map((m) => ({ kind: "message" as const, id: m.id, title: m.name, snippet: clip(m.body, 140), href: m.society_slug ? `/societies/${m.society_slug}#room` : `/inbox/${m.conversation_id}`, rank: Number(m.rank) })) : [];
+    .map((m) => ({ kind: "message" as const, id: m.id, title: m.name, snippet: clip(m.body, 140), href: m.society_slug ? `/societies/${m.society_slug}#room` : `/inbox/${m.conversation_id}`, rank: Number(m.rank), face: m.face })) : [];
   // posts: the Wire is for members (mirrors feed.feed: no removed posts)
   // the Wire is not inside any room: a search held to one finds no posts (25 T-22)
   const posts: Hit[] = kinds.has("posts") && viewer && !f.societyId ? (await db().selectFrom("posts as p").innerJoin("companies as c", "c.id", "p.company_id")
-    .select(["p.id", "p.body", "p.topic", "c.name", sql<boolean>`p.demo or c.demo`.as("demo"), sql<number>`ts_rank(to_tsvector('english', p.body), ${tsq})`.as("rank")])
+    .select(["p.id", "p.body", "p.topic", "c.name", faceSql("c.id").as("face"), sql<boolean>`p.demo or c.demo`.as("demo"), sql<number>`ts_rank(to_tsvector('english', p.body), ${tsq})`.as("rank")])
     .where(sql<boolean>`to_tsvector('english', p.body) @@ ${tsq}`).where("p.deleted_at", "is", null).where("c.state", "=", "active")
     .where(f.field ? sql<boolean>`p.field_id = ${f.field}` : sql<boolean>`true`).where(f.since ? sql<boolean>`p.created_at >= ${f.since}` : sql<boolean>`true`).orderBy("rank", "desc").limit(10).execute())
-    .map((p) => ({ kind: "post" as const, id: p.id, title: `${p.name}${p.topic ? ` · #${p.topic}` : ""}`, snippet: clip(p.body, 140), href: `/wire/${p.id}`, rank: Number(p.rank), demo: !!p.demo })) : [];
+    .map((p) => ({ kind: "post" as const, id: p.id, title: `${p.name}${p.topic ? ` · #${p.topic}` : ""}`, snippet: clip(p.body, 140), href: `/wire/${p.id}`, rank: Number(p.rank), face: p.face, demo: !!p.demo })) : [];
   return { companies, jobs, societies, messages, posts, total: companies.length + jobs.length + societies.length + messages.length + posts.length };
 }

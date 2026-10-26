@@ -11,6 +11,7 @@ import { PRoom, Label } from "@/ui/proto";
 import { Pill, Select, ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
+import { Faced } from "@/ui/FaceName";
 import { unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 
 export const metadata = { title: "Shortlist" };
@@ -21,7 +22,7 @@ export default async function Shortlist() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/directory/shortlist");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Your shortlist" />;
-  const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor), postedBy(actor.companyId)]);
+  const [rows, jobs] = await Promise.all([shortlistOf(actor.companyId, actor.personId, actor), postedBy(actor.companyId)]);
   const open = jobs.filter((j) => j.state === "open");
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -32,7 +33,7 @@ export default async function Shortlist() {
         <div className="grid gap-2 min-w-0">
           <Label>{rows.length} set aside</Label>
           <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Shortlist</h1>
-          <p className="text-[15px] leading-[1.45] max-w-[58ch]">Side by side, from the record. Invite any of them straight to a job you posted.</p>
+          <p className="text-[15px] leading-[1.45] max-w-[58ch]">Side by side, from the record. The list is yours alone; your colleagues keep their own. Invite any of them straight to a job you posted.</p>
         </div>
         <ButtonLink href="/directory" tone="quiet">Find more companies</ButtonLink>
       </PRoom>
@@ -48,7 +49,7 @@ export default async function Shortlist() {
             {rows.map((c) => (
               <li key={c.id} className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0">
                 <div className="grid gap-0.5 min-w-0">
-                  <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}>{c.name}{c.demo && <DemoMark />}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
+                  <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}><Faced face={c.face}>{c.name}</Faced>{c.demo && <DemoMark />}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
                   <span className="text-[12.5px] text-ink-2">{[c.trade, c.location, c.size && `${c.size === "1" ? "1 person" : `${c.size} people`}`].filter(Boolean).join(" · ")}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden text-center">
