@@ -31,14 +31,14 @@ describe("a filter keeps the page where it was (QA row 10)", () => {
   });
 
   it("every link and form in the market's filter bar keeps the viewport", () => {
-    const html = renderToStaticMarkup(<MarketFilters sp={{ q: "audit", sort: "price_desc" }} priceCur="GBP" fields={[]} rooms={[{ id: "r1", name: "Room" }]} member total={3} qs={(x) => `/market?${new URLSearchParams(Object.entries(x).filter((e): e is [string, string] => !!e[1]))}`} />);
+    const html = renderToStaticMarkup(<MarketFilters sp={{ q: "audit", sort: "price_desc" }} priceCur="GBP" fields={[]} rooms={[{ id: "r1", name: "Room" }]} member more total={3} qs={(x) => `/market?${new URLSearchParams(Object.entries(x).filter((e): e is [string, string] => !!e[1]))}`} />);
     const tags = html.match(/<(a|form) [^>]*>/g) ?? [];
     expect(tags.length).toBeGreaterThan(10);
     expect(tags.filter((t) => !t.includes('data-scroll="false"'))).toEqual([]);
   });
 
   it("a search or price box is redrawn when a chip takes its filter off", () => {
-    const keys = (sp: Record<string, string>) => keysOf(MarketFilters({ sp, priceCur: "GBP", fields: [], rooms: [], member: true, total: 0, qs: () => "/market" }));
+    const keys = (sp: Record<string, string>) => keysOf(MarketFilters({ sp, priceCur: "GBP", fields: [], rooms: [], member: true, more: true, total: 0, qs: () => "/market" }));
     expect(keys({ q: "audit", min: "5" })).not.toEqual(keys({}));
     expect(Object.keys(keys({}))).toEqual(expect.arrayContaining(["q", "min", "max"]));
   });

@@ -1,6 +1,6 @@
 "use client";
 // A form that runs a server action wrapping an act, prints exactly what the act said, and follows its href.
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "./prim";
@@ -19,6 +19,7 @@ export function newOp(): string {
 
 export type FormAction = (prev: Outcome | null, data: FormData) => Promise<Outcome>;
 const FLEETING_MS = 4000;
+const never = () => () => {};
 
 export function ActForm({ action, children, submit, tone = "brand", className, follow = true, onDone, after, gate, keep = false, sayOnLeave = true, busy, confirm, fleeting = false, label }: {
   action: FormAction; children: React.ReactNode; submit: string; tone?: "brand" | "dark" | "quiet" | "line" | "danger"; className?: string; follow?: boolean; onDone?: (o: Outcome) => void;
@@ -42,6 +43,8 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
   const op = useRef<string | null>(null);
   // the company this form was drawn for, sent with it: the act refuses if the device acts as another one by then (27 P-1, P-2)
   const as = useFormCompany();
+  // drawn by the server, the form has no handler until the page settles, so a press then was lost: the button waits, greyed (QA F11)
+  const ready = useSyncExternalStore(never, () => true, () => false);
   const [state, formAction, pending] = useActionState((prev: Outcome | null, data: FormData) => { sent.current = data; op.current ??= newOp(); data.set(OP_FIELD, op.current); return action(prev, data); }, null);
   useEffect(() => { if (state) op.current = null; }, [state]);
   const [spent, setSpent] = useState<Outcome | null>(null);
@@ -100,7 +103,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
       {children}
       <div className="mt-4 flex items-center gap-3 flex-wrap">
         {confirm && armed && <p role="alert" className="basis-full text-[13px] font-semibold text-disputed-deep max-w-[52ch]">{confirm}</p>}
-        <Button type="submit" tone={tone} aria-label={label && !(confirm && armed) ? submit : undefined} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : label ?? submit}</Button>
+        <Button type="submit" tone={tone} disabled={!ready || undefined} aria-label={label && !(confirm && armed) ? submit : undefined} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : label ?? submit}</Button>
         {confirm && armed && <Button type="button" tone="quiet" onClick={() => setArmedAt(undefined)}>Keep it</Button>}
         {after}
         {busy && pending && <Busy what={busy} />}

@@ -58,7 +58,7 @@ for (const c of COMPANIES) {
     if (existing) return;
     const companyId = uuidv7(); const personId = uuidv7();
     await t.insertInto("persons").values({ id: personId, email: `${c.handle}@demo.pantara.invalid`, password_hash: PW, verified_at: new Date(), name: `${c.name.split(" ")[0]} Owner` }).execute();
-    await t.insertInto("companies").values({ id: companyId, handle: c.handle, name: c.name, trade: c.trade, location: c.location, size: c.size, description: c.description, demo: true }).execute();
+    await t.insertInto("companies").values({ id: companyId, handle: c.handle, name: c.name, trade: c.trade, location: c.location, size: c.size, description: c.description, demo: true, race_opt_in: true }).execute(); // demo companies run on the Race so its boards are not empty on staging (W3 A5)
     await t.insertInto("memberships").values({ id: uuidv7(), person_id: personId, company_id: companyId, role: "owner" }).execute();
     // accepting work needs a passed identity check (SPEC §A job · 2): the demo owners have one, provider "demo", recorded by the first operator or by themselves
     await t.insertInto("identity_checks").values({ id: uuidv7(), person_id: personId, company_id: companyId, kind: "person", provider: "demo", state: "passed", checked_by: operator?.id ?? personId, checked_at: new Date(), notes: "demo row" }).execute();
@@ -120,6 +120,8 @@ const step = async (name: string, fn: () => Promise<void>) => {
   await db().insertInto("settings_kv").values({ scope: "demo", key: `life:${name}`, value: JSON.stringify({ at: new Date().toISOString() }) }).execute();
 };
 if (!lived) {
+  // Free belongs to one society (Plans p3): the two demo companies seated in several rooms are on Operator
+  await db().updateTable("companies").set({ plan: "operator" }).where("handle", "in", ["demo-tessellate", "demo-halide"]).where("demo", "=", true).where("plan", "=", "standard").execute();
   const nw = await actorFor("demo-northwind"), hal = await actorFor("demo-halide"), tes = await actorFor("demo-tessellate"), fer = await actorFor("demo-ferro"), mar = await actorFor("demo-marrow"), ione = await actorFor("demo-ione");
   const openJobs = await db().selectFrom("jobs").select(["id", "title", "company_id"]).where("demo", "=", true).where("state", "=", "open").execute();
   const jobOf = (actor: Actor, title: string) => openJobs.find((j) => j.company_id === actor.companyId && j.title.startsWith(title))!;

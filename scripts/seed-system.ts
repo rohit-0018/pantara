@@ -38,11 +38,13 @@ const schedules = [
   { name: "notifications.digest", cron: "0 * * * *", kind: "notifications.digest" },
   { name: "jobs.expire", cron: "5 * * * *", kind: "jobs.expire" },
   { name: "searches.evaluate", cron: "*/10 * * * *", kind: "searches.evaluate" },
+  { name: "searches.daily", cron: "0 8 * * *", kind: "searches.daily" }, // Free's saved searches, one notice a day (Pantara-Plans.pdf p2)
   { name: "rails.reconcile", cron: "20 * * * *", kind: "rails.reconcile" },
   { name: "money.escrowWatch", cron: "* * * * *", kind: "money.escrowWatch" }, // the USDC escrow and Pantara agree (ADR-016); a no-op with the escrow off
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
+  { name: "records.reportsAge", cron: "25 3 * * *", kind: "records.reportsAge" }, // an upheld report about a message counts for a year (Capital Tab p4)
   { name: "fx.refresh", cron: "15 17 * * *", kind: "fx.refresh" }, // the ECB publishes its reference rates about 16:00 CET
   { name: "terms.announce", cron: "*/15 * * * *", kind: "terms.announce" }, // a newly published material version is told to everyone once (26 N-7)
 ];

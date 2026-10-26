@@ -1,6 +1,7 @@
 // What a company and person have proven, for gates that several modules apply (SCOPE p4 "Identity checks before work").
 import { sql, type Kysely } from "kysely";
 import type { DB } from "./db/types";
+import { settledSql, countsForSql } from "./settled";
 
 export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; licences: string[] };
 
@@ -13,6 +14,16 @@ const isDemo = (companyId: string) => sql<boolean>`coalesce((select c.demo from 
 /** The confirmed licences that count for this company. */
 export const countedLicences = (q: Kysely<DB>, companyId: string) => q.selectFrom("licences").where("company_id", "=", companyId).where("confirmed_at", "is not", null)
   .where(sql<boolean>`(${isDemo(companyId)} or not ${demoConfirmer})`);
+
+/** A verified company (Milestones p1 §5, rules 3): a person on its account passed the person check, as the score reads it, and unless it is
+ *  an individual the company passed the entity check. `id` is the company's id or an SQL reference to it. */
+export const verifiedCompany = (id: unknown) => sql<boolean>`(exists (select 1 from identity_checks vp where vp.kind = 'person' and vp.state = 'passed'
+  and (vp.company_id = ${id} or vp.person_id in (select vm.person_id from memberships vm where vm.company_id = ${id} and vm.removed_at is null)))
+  and (coalesce((select vc.kind from companies vc where vc.id = ${id}), '') = 'individual' or exists (select 1 from identity_checks ve where ve.kind = 'entity' and ve.state = 'passed' and ve.company_id = ${id})))`;
+
+/** Work settled between two companies, either side, counted as `a` counts it: who may confirm `b`'s licence (Milestones p1 §5 anti-gaming). */
+export const workedWith = (a: string, b: unknown) => sql<boolean>`exists (select 1 from jobs wj where ${settledSql("wj")} and ${countsForSql(a, "wj")}
+  and ((wj.company_id = ${a} and wj.holder_company_id = ${b}) or (wj.company_id = ${b} and wj.holder_company_id = ${a})))`;
 
 export async function trustOf(q: Kysely<DB>, personId: string | null, companyId: string | null): Promise<Trust> {
   const licences = companyId ? await countedLicences(q, companyId).select("kind").execute() : [];

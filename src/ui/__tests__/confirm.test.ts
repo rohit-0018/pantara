@@ -21,6 +21,14 @@ describe("a destructive act asks first, in the page, never with a browser dialog
   });
 });
 
+describe("a press before the page settles is not lost (QA F11: Help's Appeal)", () => {
+  it("drawn by the server, the button waits disabled until the form can run", () => {
+    const props = { action: (async () => ({ ok: true, says: "Done.", code: "ok" })) as never, submit: "Appeal", children: null };
+    const html = renderToStaticMarkup(createElement(ActForm, props));
+    expect(html).toMatch(/<button type="submit" disabled=""[^>]*>Appeal<\/button>/);
+  });
+});
+
 describe("every Withdraw asks first (26 C-25)", () => {
   it("no form in src submits a Withdraw on one press", async () => {
     // a form in a My Work ask panel (`form:` in Asks) already sits behind a press that says what it does, so it asks first too

@@ -35,7 +35,7 @@ export async function underCap(q: Kysely<DB>, companyId: string, cap: keyof Caps
   throw new Refused(capSays(plan.name, max, what, current, bigger), "cap");
 }
 
-/** "This plan posts 7 jobs; Standard allows 10 open at once and you have 8 open, so 2 fit. Post fewer rows, close some, or move to Operator on Plans." */
+/** "This plan posts 7 jobs; Free allows 3 open at once and you have 1 open, so 2 fit. Post fewer rows, close some, or move to Operator on Plans." */
 export const openJobsNeeded = (lead: string, n: number, fewer: string): Adding => ({
   n,
   say: ({ plan, max, current, fit, bigger }) => `${lead} ${n} job${n === 1 ? "" : "s"}; ${plan} allows ${max} open at once and you have ${current} open, so ${fit === 0 ? "none fit" : fit === 1 ? "1 fits" : `${fit} fit`}. ${fewer}, close some, or move to ${bigger} on Plans.`,
@@ -45,3 +45,15 @@ export const openJobsNeeded = (lead: string, n: number, fewer: string): Adding =
 export async function openJobsOf(q: Kysely<DB>, companyId: string): Promise<number> {
   return Number((await q.selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).where("state", "=", "open").executeTakeFirstOrThrow()).n);
 }
+
+/** How many projects (blocks) a company has open now: those with a job still open, what the projects cap counts (Plans p1 "Open blocks at once"). */
+export async function openProjectsOf(q: Kysely<DB>, companyId: string): Promise<number> {
+  return Number((await q.selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId)
+    .where((eb) => eb.exists(eb.selectFrom("jobs").select("jobs.id").whereRef("jobs.project_id", "=", "projects.id").where("jobs.state", "=", "open"))).executeTakeFirstOrThrow()).n);
+}
+
+/** "Free allows 1 open project at once; you have 1. Close the jobs of one, or move to Operator on Plans." */
+export const openProjectsNeeded: Adding = {
+  n: 1,
+  say: ({ plan, max, current, bigger }) => `${plan} allows ${max} open project${max === 1 ? "" : "s"} at once; you have ${current}. Close the jobs of one, or move to ${bigger} on Plans.`,
+};

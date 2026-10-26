@@ -4,6 +4,7 @@ import { registerJob } from "./jobs";
 import { deliverQueued } from "./ports/mailer";
 import { db } from "./db/client";
 import { sweepAttempts } from "./rate";
+import { sweepViews } from "./views";
 import { runBackup, runRestoreDrill, copyBackupsFromDisk } from "./backup";
 import { copyFromDisk } from "./ports/storage";
 
@@ -11,6 +12,7 @@ registerJob("core.mail", async () => { await deliverQueued(50); });
 
 registerJob("core.sweep", async () => {
   await sweepAttempts();
+  await sweepViews();
   await sql`delete from sessions where expires_at < now() - interval '7 days' or (revoked_at is not null and revoked_at < now() - interval '30 days')`.execute(db());
   await sql`delete from email_codes where expires_at < now() - interval '1 day'`.execute(db());
   // a replaced password's hash is kept only for the "this wasn't me" window (UNDO_DAYS, twice over for a link sent late in it; 28 K-1)

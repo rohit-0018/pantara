@@ -2,19 +2,28 @@
 // or holds something that is not the right shape, so Premium never shows "undefined" while underCap enforces a default.
 import { z } from "zod";
 
-export type Caps = { open_jobs: number; projects: number; rooms: number };
-export type Features = { fee_bps: number; seo_scan: boolean; reach_depth: number };
+export type Caps = { open_jobs: number; projects: number; rooms: number; searches: number; studio_jobs: number; templates: number };
+export type Features = { fee_bps: number; seo_scan: boolean; reach_depth: number; intro_monthly: number | null; export_network: boolean; views_days: number; browse_private: boolean; views_while_private: boolean;
+  instant_alerts: boolean; look_counts: boolean; more_filters: boolean };
 
 /** 250 basis points = 2.5%, the prototype's displayed fee (design/08; client input pending). */
 export const DEFAULT_FEE_BPS = 250;
-export const DEFAULT_CAPS: Caps = { open_jobs: 10, projects: 3, rooms: 2 };
-export const DEFAULT_FEATURES: Features = { fee_bps: DEFAULT_FEE_BPS, seo_scan: false, reach_depth: 2 };
+export const DEFAULT_CAPS: Caps = { open_jobs: 3, projects: 1, rooms: 1, searches: 3, studio_jobs: 9, templates: 3 };
+// a row without a key gets the Free plan's value; intro_monthly null is "no limit" (Plans p3)
+export const DEFAULT_FEATURES: Features = { fee_bps: DEFAULT_FEE_BPS, seo_scan: false, reach_depth: 1, intro_monthly: 0, export_network: false, views_days: 0, browse_private: false, views_while_private: false, instant_alerts: false, look_counts: false, more_filters: false };
 
 const count = (d: number) => z.coerce.number().int().min(0).catch(d);
-const CapsShape = z.object({ open_jobs: count(DEFAULT_CAPS.open_jobs), projects: count(DEFAULT_CAPS.projects), rooms: count(DEFAULT_CAPS.rooms) });
-const FeaturesShape = z.object({ fee_bps: z.coerce.number().int().min(0).max(10_000).catch(DEFAULT_FEE_BPS), seo_scan: z.boolean().catch(false), reach_depth: count(DEFAULT_FEATURES.reach_depth) });
+// a cap stored as null has no limit; JSON.stringify writes Infinity back as null (Plans p3 "No limit")
+const cap = (d: number) => z.union([z.null().transform(() => Infinity), count(d)]);
+const CapsShape = z.object({ open_jobs: cap(DEFAULT_CAPS.open_jobs), projects: cap(DEFAULT_CAPS.projects), rooms: cap(DEFAULT_CAPS.rooms),
+  searches: cap(DEFAULT_CAPS.searches), studio_jobs: cap(DEFAULT_CAPS.studio_jobs), templates: cap(DEFAULT_CAPS.templates) });
+const FeaturesShape = z.object({ fee_bps: z.coerce.number().int().min(0).max(10_000).catch(DEFAULT_FEE_BPS), seo_scan: z.boolean().catch(false), reach_depth: count(DEFAULT_FEATURES.reach_depth),
+  intro_monthly: z.number().int().min(0).nullable().catch(DEFAULT_FEATURES.intro_monthly), export_network: z.boolean().catch(false),
+  views_days: count(DEFAULT_FEATURES.views_days), browse_private: z.boolean().catch(false), views_while_private: z.boolean().catch(false),
+  instant_alerts: z.boolean().catch(false), look_counts: z.boolean().catch(false), more_filters: z.boolean().catch(false) });
 const asObject = (v: unknown): Record<string, unknown> => (typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return {}; } })() : v) ?? {};
 
+export const capWord = (v: number) => (Number.isFinite(v) ? v.toLocaleString("en-GB") : "no limit");
 /** A plan row's caps, defaults filled in. Keys not given default; keys given keep their value. */
 export function capsOf(raw: unknown): Caps {
   const o = asObject(raw);
@@ -25,3 +34,7 @@ export function featuresOf(raw: unknown): Features {
   const o = asObject(raw);
   return FeaturesShape.parse({ ...DEFAULT_FEATURES, ...(typeof o === "object" ? o : {}) });
 }
+
+const REACH = ["People you have worked with", "One introduction out", "Two introductions out"];
+/** A plan's reach as the plan table says it (Plans p3 "How far your network reaches"). */
+export const reachWords = (depth: number) => REACH[Math.min(3, Math.max(1, depth)) - 1]!;
