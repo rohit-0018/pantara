@@ -29,7 +29,7 @@ export const DATA_POLICY_V1 = {
 
 - We store your email, password hash, company details, the work you post and accept, and the messages you send.
 - We never store your IP address; we store a daily-rotating hash so you can see your own sessions.
-- Record views store a count and a country, nothing identifying.
+- Record views store who opened a record, how they chose to show, and a country. Private means hidden from other members, not from Pantara: Pantara keeps a record of views for safety and abuse cases, and deletes it after 365 days.
 - You can export everything we hold about you as a file, and close the account.
 - Non-essential analytics is off unless you turn it on.
 `,
