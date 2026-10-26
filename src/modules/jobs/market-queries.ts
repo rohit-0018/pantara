@@ -6,8 +6,9 @@ import type { DB } from "@/core/db/types";
 import { ttlCache } from "@/core/ttl-cache";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
-import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, viewerPlan, type Viewer, type MarketParams } from "./queries";
 import { trustOf } from "@/core/trust";
+import { faceSql } from "@/core/faces";
 import { deliverySql, realSql, settledSql } from "@/core/settled";
 import type { Actor } from "@/core/session";
 
@@ -122,9 +123,10 @@ export async function overdueHeld(companyId: string) {
 export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const companyId = actor?.companyId;
   if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), waits: new Map<string, Waits>(), steps: new Map<string, Step>(), recut: new Map<string, Recut>() };
+  const seesLooks = !!(await viewerPlan(companyId))?.features.look_counts; // Operator and House (Plans p2 "How many people are viewing a brick")
   const [saved, looks, blockers, depth, steps, recut] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
-    db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
+    !seesLooks ? [] : db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
       .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
     // a project step still waiting on unconfirmed work: the card says on what (26 C-12)
     db().selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select(["d.job_id", "x.id", "x.code"])
@@ -231,7 +233,7 @@ export async function settledTape(viewer: Viewer, limit = 24) {
 export async function savedCards(companyId: string, viewer: Viewer) {
   const rows = await db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.posted_at", "jobs.field_id", "jobs.company_id", "jobs.visibility", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep",
-      "poster.name as poster_name", "poster.handle as poster_handle", "poster.score as poster_score", sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), "s.at"])
+      "poster.name as poster_name", "poster.handle as poster_handle", "poster.score as poster_score", faceSql("poster.id").as("poster_face"), sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), "s.at"])
     .where("s.company_id", "=", companyId).where(visibleTo(viewer)).orderBy("s.at", "desc").execute(); // current visibility, as savedOf (P2-5)
   const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   return rows.map((r) => ({ ...r, price: BigInt(r.price), poster_score: seen.get(r.company_id) ?? null }));

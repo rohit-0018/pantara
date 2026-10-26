@@ -3,20 +3,21 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
+import { faceSql } from "@/core/faces";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
 const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
 
 export async function projectByCode(code: string, viewer: Viewer) {
-  const p = await db().selectFrom("projects").innerJoin("companies as c", "c.id", "projects.company_id").selectAll("projects").select(["c.name as company_name", "c.handle as company_handle"]).where("projects.code", "=", code.toUpperCase()).executeTakeFirst();
+  const p = await db().selectFrom("projects").innerJoin("companies as c", "c.id", "projects.company_id").selectAll("projects").select(["c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face")]).where("projects.code", "=", code.toUpperCase()).executeTakeFirst();
   if (!p) return null;
-  const members = await db().selectFrom("project_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.part", "m.state", "c.name", "c.handle"]).where("m.project_id", "=", p.id).execute();
+  const members = await db().selectFrom("project_members as m").innerJoin("companies as c", "c.id", "m.company_id").select(["m.company_id", "m.part", "m.state", "c.name", "c.handle", faceSql("c.id").as("face")]).where("m.project_id", "=", p.id).execute();
   const isOwner = !!viewer?.companyId && viewer.companyId === p.company_id;
   const isMember = isOwner || members.some((m) => m.company_id === viewer?.companyId && m.state === "joined");
   const invitation = members.find((m) => m.company_id === viewer?.companyId && m.state === "invited") ?? null; // an invited company reads the page and answers on it (QA row 31)
   const jobs = await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("fields as f", "f.id", "j.field_id").leftJoin("companies as h", "h.id", "j.holder_company_id")
-    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.holder_company_id", "j.visibility", "pj.position", "f.name as field_name", "f.hue_room", "f.hue_deep", "h.name as holder_name", "h.handle as holder_handle"])
+    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.deadline", "j.posted_at", "j.accepted_at", "j.delivered_at", "j.confirmed_at", "j.paid_at", "j.holder_company_id", "j.visibility", "pj.position", "f.name as field_name", "f.hue_room", "f.hue_deep", "h.name as holder_name", "h.handle as holder_handle", faceSql("h.id").as("holder_face")])
     .where("pj.project_id", "=", p.id).orderBy("pj.position").execute();
   const holds = viewer?.operator || isMember || !!invitation || jobs.some((j) => j.holder_company_id === viewer?.companyId);
   if (!holds) return null;
@@ -58,14 +59,14 @@ export async function projectsOf(companyId: string) {
 
 export async function invitationsFor(companyId: string) {
   return db().selectFrom("project_members as m").innerJoin("projects as p", "p.id", "m.project_id").innerJoin("companies as c", "c.id", "p.company_id")
-    .select(["p.id", "p.code", "p.title", "m.part", "m.state", "c.name as owner_name"]).where("m.company_id", "=", companyId).orderBy("m.created_at", "desc").execute();
+    .select(["p.id", "p.code", "p.title", "m.part", "m.state", "c.name as owner_name", faceSql("c.id").as("owner_face")]).where("m.company_id", "=", companyId).orderBy("m.created_at", "desc").execute();
 }
 
 /** Projects another company runs where this company holds a step, joined or not: a holder is in the project by the work it took
  *  (SPEC §Projects · 2, 4; QA D8 — two held steps and "0 projects"). */
 export async function heldIn(companyId: string) {
   return db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("companies as c", "c.id", "p.company_id")
-    .select(["p.id", "p.code", "p.title", "c.name as owner_name"]).distinct()
+    .select(["p.id", "p.code", "p.title", "c.name as owner_name", faceSql("c.id").as("owner_face")]).distinct()
     .where("j.holder_company_id", "=", companyId).where("p.company_id", "<>", companyId).execute();
 }
 

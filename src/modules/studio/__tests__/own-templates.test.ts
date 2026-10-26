@@ -16,7 +16,7 @@ async function fields() {
   await db().insertInto("cut_templates").values(CUT_TEMPLATES.map((c) => ({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }))).onConflict((oc) => oc.doNothing()).execute();
 }
 async function company() {
-  const p = await makePerson(); const co = await makeCompany(p.id);
+  const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" });
   return { co, actor: await actorFor(p.id, co.id, "owner") };
 }
 const OBJ = "Raising money, and the paperwork under it";

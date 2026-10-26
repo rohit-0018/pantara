@@ -38,7 +38,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
   const mineNow = !!r.move && !r.fundWait;
   const running = RUNNING.has(r.state) && !!r.deadline;
   const c = running ? countdown(r.deadline!, now) : null;
-  const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle } : null;
+  const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle, face: r.poster_face } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle, face: r.holder_face } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   const ifNothing = consequence(r, now);
   return (

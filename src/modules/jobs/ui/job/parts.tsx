@@ -4,6 +4,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
 import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
+import { Faced } from "@/ui/FaceName";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
 export function Card({ children, className, id, tone = "surface", tabIndex }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft"; /** -1 on a card a link on the page jumps to (25 X-10) */ tabIndex?: number }) {
@@ -73,11 +74,11 @@ export function Mark({ name, size = 24 }: { name: string; size?: number }) {
 }
 
 /** One side of the job: who, their score as their record shows it to this reader, and the confirmed jobs behind it. */
-export function Party({ label, name, handle, score, confirmed }: { label: string; name: string; handle: string; score: number | null; confirmed: number }) {
+export function Party({ label, name, handle, score, confirmed, face }: { label: string; name: string; handle: string; score: number | null; confirmed: number; face?: string | null }) {
   return (
     <div className="grid gap-1.5">
       <Label>{label}</Label>
-      <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate">{name}</span></Link>
+      <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate"><Faced face={face}>{name}</Faced></span></Link>
       <div className="flex items-center gap-2.5">
         {score !== null && <span aria-hidden className="h-[5px] w-[60px] rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-verified" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></span>}
         <span className="text-[12px] text-ink-3">{score !== null ? `score ${score} · ` : "score not shown to you · "}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed, either side</span>

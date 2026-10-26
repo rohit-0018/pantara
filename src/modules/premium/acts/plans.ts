@@ -29,19 +29,19 @@ export const subscribe = defineAct({
     const current = await tx.selectFrom("companies").select("plan").where("id", "=", actor.companyId!).executeTakeFirstOrThrow();
     if (current.plan === plan.code) throw new Refused(`You are already on ${plan.name}.`, "same-plan");
     if (plan.code === "standard") {
-      // choosing Standard is cancelling: a paid month runs to its end, as Cancel does (25 T-24)
+      // choosing Free is cancelling: a paid month runs to its end, as Cancel does (25 T-24)
       const live = await tx.selectFrom("subscriptions").select(["id", "period_end", "cancelled_at"]).where("company_id", "=", actor.companyId!).where("state", "=", "active").forUpdate().executeTakeFirst();
       await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "in", ["pending", "past_due"]).execute();
       if (live?.period_end && new Date(live.period_end) > new Date()) {
         if (!live.cancelled_at) await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", live.id).execute();
         await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: live.id, was: current.plan, endsAt: live.period_end } });
-        return did(`Cancelled. You keep ${current.plan.charAt(0).toUpperCase()}${current.plan.slice(1)} until ${fmtDate(live.period_end, actor.settings)}, then you are on Standard; nothing more is charged.`, { href: "/premium" });
+        return did(`Cancelled. You keep ${current.plan.charAt(0).toUpperCase()}${current.plan.slice(1)} until ${fmtDate(live.period_end, actor.settings)}, then you are on Free; nothing more is charged.`, { href: "/premium" });
       }
       await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute();
       await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("company_id", "=", actor.companyId!).where("state", "=", "active").execute();
       await settleCreditsToPlan(tx, actor.companyId!, "standard");
       await emit({ name: "plan.changed", subjectType: "company", subjectId: actor.companyId!, data: { to: "standard" } });
-      return did("Back on Standard from the next request; nothing is charged.", { href: "/premium" });
+      return did("Back on Free from the next request; nothing is charged.", { href: "/premium" });
     }
     const pending = await tx.selectFrom("subscriptions").selectAll().where("company_id", "=", actor.companyId!).where("state", "=", "pending").executeTakeFirst();
     if (pending) {
@@ -82,18 +82,18 @@ export const cancel = defineAct({
     const s = await tx.selectFrom("subscriptions").selectAll().where("id", "=", input.subscriptionId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst();
     if (!s || s.state === "cancelled") throw new Refused("No live subscription to cancel.", "not-found");
     const name = `${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)}`;
-    // a paid month is kept: the plan runs to the end of the period it was paid for, then premium.expire moves the company to Standard and
+    // a paid month is kept: the plan runs to the end of the period it was paid for, then premium.expire moves the company to Free and
     // settles its credits; nothing more is charged (25 T-24: the paid month ended at once, and the credits stayed at the bigger plan's)
     if (s.state === "active" && s.period_end && new Date(s.period_end) > new Date()) {
       if (s.cancelled_at) throw new Refused(`Already cancelled: ${name} ends on ${fmtDate(s.period_end, actor.settings)}.`, "already-cancelled");
       await tx.updateTable("subscriptions").set({ cancelled_at: new Date() }).where("id", "=", s.id).execute();
       await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: s.id, was: s.plan_code, endsAt: s.period_end } });
-      return did(`Cancelled. You keep ${name} until ${fmtDate(s.period_end, actor.settings)}, the end of the month you paid for; then you are on Standard and nothing more is charged.`, { href: "/premium" });
+      return did(`Cancelled. You keep ${name} until ${fmtDate(s.period_end, actor.settings)}, the end of the month you paid for; then you are on Free and nothing more is charged.`, { href: "/premium" });
     }
     await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: new Date() }).where("id", "=", s.id).execute();
     if (s.state === "active" || s.state === "past_due") { await tx.updateTable("companies").set({ plan: "standard" }).where("id", "=", actor.companyId!).execute(); await settleCreditsToPlan(tx, actor.companyId!, "standard"); }
     await emit({ name: "plan.cancelled", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: s.id, was: s.plan_code } });
-    return did(s.state === "pending" ? "The pending change is withdrawn." : "Cancelled. You are on Standard from the next request.", { href: "/premium" });
+    return did(s.state === "pending" ? "The pending change is withdrawn." : "Cancelled. You are on Free from the next request.", { href: "/premium" });
   },
 });
 

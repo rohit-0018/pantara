@@ -8,6 +8,7 @@ import { StateMark, FieldMark, Money } from "@/ui/proto";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
 import { MarketCard, Demo, hueOf, typicalLine, type CardRow, type Facts } from "./MarketCard";
 import { ProjectCard } from "./ProjectCard";
+import { Faced } from "@/ui/FaceName";
 import type { wallProjects } from "@/modules/jobs/market-queries";
 import type { Typical } from "@/modules/prices/queries";
 
@@ -68,7 +69,7 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
                     <span className="flex items-center gap-3 pl-8 sm:pl-0 sm:contents"><StateMark state={j.state} size="sm" />{j.demo && <Demo />}
                     <span className="text-[12px] text-ink-3">{j.deadline ? `due ${fmtDate(j.deadline, tz)}` : "no deadline"}</span>
                     <Money minor={j.price} currency={j.currency} size={15} /></span>
-                    <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline">{j.poster_name}</Link>{j.state === "open" && <> · {typicalLine(typical.get(`${j.field_id}:${j.currency}`))}</>} · <span className="font-mono whitespace-nowrap">{j.code}</span></span>
+                    <span className="basis-full text-[12px] text-ink-3 pl-8">by <Link href={`/record/${j.poster_handle}`} className="underline"><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{j.state === "open" && <> · {typicalLine(typical.get(`${j.field_id}:${j.currency}`))}</>} · <span className="font-mono whitespace-nowrap">{j.code}</span></span>
                   </li>
                 ))}
               </ul>

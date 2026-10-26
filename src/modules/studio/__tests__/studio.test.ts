@@ -162,6 +162,7 @@ describe("the Studio", () => {
   it("posting goes through the one job writer: jobs land on the market with criteria, a project carries the dependencies, the plan is marked posted; unpriced rows refuse", async () => {
     // @spec §The Studio · 8, 10, U1, U4; §Posting · 11
     const me = await seeded();
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", me.co.id).execute(); // five jobs open at once: past Free's 3 (Plans p1)
     const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
     const unpriced = await postPlan({ planId }, { actor: me.actor });
     expect(unpriced).toMatchObject({ ok: false, code: "unpriced" });

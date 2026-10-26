@@ -5,6 +5,7 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { countsForSql } from "@/core/settled";
+import { faceSql } from "@/core/faces";
 import { dashboard, holdsOf, holdListPage, type HoldList } from "./queries";
 
 /** One currency's four positions; `settled` is received less paid out, netted both ways, and `net` is settled plus owed, minus owing. */
@@ -38,9 +39,9 @@ export async function moneyBoard(companyId: string) {
     code: split.code, title: split.title, currency: split.currency, amount: split.amount, iAmPayer: split.iAmPayer, pending: split.releasePending,
     payee: split.payee_name, payer: split.payer_name,
     parts: [
-      { key: "holder", label: "The holder", who: split.payee_name, value: split.payeeMinor!, why: "The company that did the work and delivered it against the criteria." },
+      { key: "holder", label: "The holder", who: split.payee_name, face: split.payee_face, value: split.payeeMinor!, why: "The company that did the work and delivered it against the criteria." },
       { key: "fee", label: "Platform fee", who: "Pantara", value: split.feeMinor!, why: "Pantara's own share, taken from the hold when it releases and invoiced on its own." },
-      ...(split.amount - split.payeeMinor! - split.feeMinor! > 0n ? [{ key: "back", label: "Back to the payer", who: split.payer_name, value: split.amount - split.payeeMinor! - split.feeMinor!, why: "An operator split the hold after a dispute; this part went back to the company that paid it in." }] : []),
+      ...(split.amount - split.payeeMinor! - split.feeMinor! > 0n ? [{ key: "back", label: "Back to the payer", who: split.payer_name, face: split.payer_face, value: split.amount - split.payeeMinor! - split.feeMinor!, why: "An operator split the hold after a dispute; this part went back to the company that paid it in." }] : []),
     ],
   } : null;
 
@@ -74,12 +75,12 @@ export async function fieldsFor(jobIds: string[]): Promise<Record<string, FieldH
  *  Figures count by core/settled countsFor (a demo company's own rows are its own); the rest are listed and said as not counted. */
 export async function offHold(companyId: string, limit = 12) {
   const rows = await db().selectFrom("jobs as j").innerJoin("companies as poster", "poster.id", "j.company_id").leftJoin("companies as holder", "holder.id", "j.holder_company_id")
-    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "poster.name as poster_name", "holder.name as holder_name", countsForSql(companyId, "j").as("counts")])
+    .select(["j.id", "j.code", "j.title", "j.state", "j.price", "j.currency", "j.company_id", "poster.name as poster_name", faceSql("poster.id").as("poster_face"), "holder.name as holder_name", faceSql("holder.id").as("holder_face"), countsForSql(companyId, "j").as("counts")])
     .where((eb) => eb.or([eb("j.company_id", "=", companyId), eb.and([eb("j.holder_company_id", "=", companyId), eb("j.state", "<>", "handed_back")])]))
     .where("j.state", "in", ["accepted", "delivered", "confirmed", "disputed"]).where("j.holder_company_id", "is not", null)
     .where(sql<boolean>`not exists (select 1 from holds h where h.job_id = j.id)`)
     .orderBy(sql`case j.state when 'confirmed' then 0 when 'delivered' then 1 else 2 end`).orderBy("j.price", "desc").orderBy("j.id").execute();
-  const all = rows.map((r) => ({ ...r, price: BigInt(r.price), issued: r.company_id === companyId, counts: !!r.counts, other: (r.company_id === companyId ? r.holder_name : r.poster_name) ?? "a company" }));
+  const all = rows.map((r) => ({ ...r, price: BigInt(r.price), issued: r.company_id === companyId, counts: !!r.counts, other: (r.company_id === companyId ? r.holder_name : r.poster_name) ?? "a company", otherFace: r.company_id === companyId ? r.holder_face : r.poster_face }));
   const sum = (pick: (r: (typeof all)[number]) => boolean) => {
     const by: Record<string, bigint> = {}; let n = 0;
     for (const r of all) if (r.counts && pick(r)) { by[r.currency] = (by[r.currency] ?? 0n) + r.price; n++; }

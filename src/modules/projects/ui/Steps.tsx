@@ -14,6 +14,7 @@ import type { ProjectView } from "../project-queries";
 import { stepWord } from "../steps";
 import { ReorderList } from "./ReorderList";
 import { WhyNot } from "@/ui/WhyNot";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 type Job = ProjectView["jobs"][number];
@@ -42,7 +43,7 @@ function Row({ j, p, gate, now, tz }: { j: Job; p: ProjectView; gate: () => Gate
           <Link href={`/jobs/${j.code}`} className="text-[14px] font-semibold leading-[1.3] break-words hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>
           <span className="flex items-center gap-2 flex-wrap text-[12px] text-ink-2">
             <span className="font-mono text-ink-3">{j.code}</span>
-            {j.holder_name ? <span className="inline-flex items-center gap-1.5 min-w-0"><span aria-hidden className="grid place-items-center w-[18px] h-[18px] rounded-full bg-sunk text-[9.5px] font-bold text-ink">{initials(j.holder_name)}</span><span className="truncate">{j.holder_name}</span></span> : <span className="text-ink-3">nobody holds it yet</span>}
+            {j.holder_name ? <span className="inline-flex items-center gap-1.5 min-w-0"><span aria-hidden className="grid place-items-center w-[18px] h-[18px] rounded-full bg-sunk text-[9.5px] font-bold text-ink">{initials(j.holder_name)}</span><span className="truncate"><Faced face={j.holder_face}>{j.holder_name}</Faced></span></span> : <span className="text-ink-3">nobody holds it yet</span>}
             {j.mine && <span className="rounded-full bg-ink text-paper px-2 py-px text-[10.5px] font-semibold">yours</span>}
           </span>
         </span>

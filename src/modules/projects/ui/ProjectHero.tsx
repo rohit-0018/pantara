@@ -8,6 +8,7 @@ import { PRoom } from "@/ui/proto";
 import { stateWord } from "@/ui/labels";
 import type { ProjectView } from "../project-queries";
 import { Chain, ChainLegend } from "./chain";
+import { Faced } from "@/ui/FaceName";
 
 function Figure({ k, v, note }: { k: string; v: React.ReactNode; note: React.ReactNode }) {
   return (
@@ -41,7 +42,7 @@ export function ProjectHero({ p }: { p: ProjectView }) {
         </div>
         <h1 className="font-display font-[800] text-[30px] md:text-[46px] leading-[1.02] tracking-[-0.04em] break-words">{p.title}</h1>
         {p.objective && <p className="text-[15px] leading-[1.5] text-oink-2 max-w-[62ch]">{p.objective}</p>}
-        <div className="flex gap-2 items-center text-[13px]"><span className="text-oink-2">Run by</span><Link className="font-semibold underline text-oink" href={`/record/${p.company_handle}`}>{p.company_name}</Link></div>
+        <div className="flex gap-2 items-center text-[13px]"><span className="text-oink-2">Run by</span><Link className="font-semibold underline text-oink" href={`/record/${p.company_handle}`}><Faced face={p.company_face} onDark>{p.company_name}</Faced></Link></div>
       </div>
       <div className="flex gap-x-8 gap-y-5 flex-wrap pl-2.5">
         <Figure k="Ready now" v={f.ready} note={f.ready ? "can be taken today" : "nothing free to start"} />

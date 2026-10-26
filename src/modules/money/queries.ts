@@ -2,13 +2,14 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { openSecret } from "@/core/secret";
 import { releasePendingSql, isReleasePending } from "./release-rule";
+import { faceSql } from "@/core/faces";
 
 /** What ops reads when a stored destination will not open (the key changed): never the ciphertext as if it were an account (26 Q-18). */
 export const UNOPENED = "(cannot be read: stored under another app key; ask the company to add it again)";
 
 const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
   .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
-    "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", "payee.name as payee_name", "payee.handle as payee_handle", "h.fee_bps",
+    "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", faceSql("payer.id").as("payer_face"), "payee.name as payee_name", "payee.handle as payee_handle", faceSql("payee.id").as("payee_face"), "h.fee_bps",
     // whose tick is in: a delivered job waits on the missing one, not on the payer by default
     sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
 
@@ -157,14 +158,14 @@ export async function dashboard(companyId: string) {
 
 export async function invoicesOf(companyId: string) {
   const rows = await db().selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").leftJoin("companies as f", "f.id", "i.from_company_id").innerJoin("companies as t", "t.id", "i.to_company_id")
-    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "j.code", "j.title", "f.name as from_name", "t.name as to_name", "i.from_company_id", "i.to_company_id"])
+    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "j.code", "j.title", "f.name as from_name", faceSql("f.id").as("from_face"), "t.name as to_name", faceSql("t.id").as("to_face"), "i.from_company_id", "i.to_company_id"])
     .where((eb) => eb.or([eb("i.from_company_id", "=", companyId), eb("i.to_company_id", "=", companyId)])).orderBy("i.created_at", "desc").limit(200).execute();
   return rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));
 }
 
 export async function invoiceByNumber(number: string, companyId: string | null, operator = false) {
   const r = await db().selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").leftJoin("companies as f", "f.id", "i.from_company_id").innerJoin("companies as t", "t.id", "i.to_company_id")
-    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.vat_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "i.from_company_id", "i.to_company_id", "j.code", "j.title", "j.confirmed_at", "f.name as from_name", "f.handle as from_handle", "f.location as from_location", "f.vat_number as from_vat", "t.name as to_name", "t.handle as to_handle", "t.location as to_location", "t.vat_number as to_vat"])
+    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.vat_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "i.from_company_id", "i.to_company_id", "j.code", "j.title", "j.confirmed_at", "f.name as from_name", "f.handle as from_handle", faceSql("f.id").as("from_face"), "f.location as from_location", "f.vat_number as from_vat", faceSql("t.id").as("to_face"), "t.name as to_name", "t.handle as to_handle", "t.location as to_location", "t.vat_number as to_vat"])
     .where("i.number", "=", number.toUpperCase()).executeTakeFirst();
   if (!r) return null;
   if (!operator && (!companyId || (r.from_company_id !== companyId && r.to_company_id !== companyId))) return null; // a fee invoice has no from-company: a viewer without a company matches nothing

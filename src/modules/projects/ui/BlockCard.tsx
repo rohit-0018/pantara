@@ -4,6 +4,7 @@ import { Sums } from "@/ui/Approx";
 import Link from "next/link";
 import type { Block } from "../project-queries";
 import { Chain } from "./chain";
+import { Faced } from "@/ui/FaceName";
 
 export function BlockCard({ b }: { b: Block }) {
   const cost = Object.entries(b.cost);
@@ -19,7 +20,7 @@ export function BlockCard({ b }: { b: Block }) {
           {b.unseen > 0 && <span className="text-[11.5px] text-oink-2">{b.unseen} step{b.unseen === 1 ? "" : "s"} not visible to you</span>}
         </span>
         <span className="text-[19px] font-semibold tracking-[-0.025em] leading-[1.2]">{b.title}</span>
-        {b.owner_name && <span className="text-[12.5px] text-oink-2">run by {b.owner_name}{b.part && <> · your part: {b.part}</>}</span>}
+        {b.owner_name && <span className="text-[12.5px] text-oink-2">run by <Faced face={b.owner_face} onDark>{b.owner_name}</Faced>{b.part && <> · your part: {b.part}</>}</span>}
       </span>
       <span className="pl-2">{b.total ? <Chain segments={b.segments} /> : <span className="text-[12.5px] text-oink-2">{b.unseen ? "No step you can see." : "No jobs in it yet."}</span>}</span>
       <span className="flex items-end justify-between gap-3 pl-2">

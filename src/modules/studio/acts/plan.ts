@@ -14,7 +14,8 @@ import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import type { Viewer } from "@/modules/jobs/queries";
 import { fmt, CURRENCIES } from "@/core/money";
-import { underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
+import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan } from "@/core/plans";
+import { capWord } from "@/core/plan-shape";
 import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, PostPlanInput, PlanIdInput, TailorPlanInput, type PlanRow } from "../schema";
@@ -107,15 +108,26 @@ export const decompose = defineAct({
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const rows = planRows(m.result.rows, actor);
+    const capped = await toCap(tx, actor, planRows(m.result.rows, actor));
+    const rows = capped.rows;
     const est = await estimate(rows, actor);
     const from = (m.result as Extract<DecomposeResult, { outcome: "answered" }>).label; // narrowed by the throw above
     const label = from && templates.some((t) => t.label === from) ? from : null;
     await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
-    return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}. ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
+    return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}.${capped.said} ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
   },
 });
+
+/** A cut kept to the plan's jobs per brief (Plans p2 "Studio: jobs one brief can be broken into"): the first rows, with links to rows left out dropped. */
+async function toCap(tx: Tx, actor: Actor, rows: PlanRow[]): Promise<{ rows: PlanRow[]; said: string }> {
+  const plan = await planFor(tx, actor.companyId!);
+  const max = plan.caps.studio_jobs;
+  if (rows.length <= max) return { rows, said: "" };
+  const kept = rows.slice(0, max); const seqs = new Set(kept.map((r) => r.seq));
+  const bigger = await biggerPlan(tx, "studio_jobs", max);
+  return { rows: kept.map((r) => ({ ...r, dependsOn: r.dependsOn.filter((d) => seqs.has(d)) })), said: ` ${plan.name} breaks a brief into at most ${capWord(max)} jobs, so the last ${rows.length - max} ${rows.length - max === 1 ? "was" : "were"} left out; ${bigger} on Plans takes more.` };
+}
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor): PlanRow[] {
@@ -138,10 +150,11 @@ export const tailorPlan = defineAct({
     const answers = answersFor(t.questions, input.answers);
     const cut = tailor(t.rows, t.questions, answers, registry);
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
-    const est = await estimate(planRows(cut, actor), actor);
+    const capped = await toCap(tx, actor, planRows(cut, actor));
+    const est = await estimate(capped.rows, actor);
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers) }).where("id", "=", p.id).execute();
-    await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: cut.length } });
-    return did(`Fitted to your answers: ${cut.length} job${cut.length === 1 ? "" : "s"}.`, { href: `/studio/${p.id}`, shows: { rows: cut.length } });
+    await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
+    return did(`Fitted to your answers: ${capped.rows.length} job${capped.rows.length === 1 ? "" : "s"}.${capped.said}`, { href: `/studio/${p.id}`, shows: { rows: capped.rows.length } });
   },
 });
 
@@ -174,6 +187,8 @@ export const savePlan = defineAct({
       if (!seqs.has(d)) throw new Refused(`Row ${r.seq} waits on row ${d}, which is not in the plan.`, "bad-dependency");
     }
     if (!acyclic(input.rows)) throw new Refused("Those dependencies make a loop.", "cycle");
+    const plan = await planFor(tx, actor.companyId!);
+    if (input.rows.length > plan.caps.studio_jobs) throw new Refused(`${plan.name} breaks a brief into at most ${capWord(plan.caps.studio_jobs)} jobs and this plan has ${input.rows.length}. Take out ${input.rows.length - plan.caps.studio_jobs}, or move to ${await biggerPlan(tx, "studio_jobs", plan.caps.studio_jobs)} on Plans.`, "cap");
     // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
     const postedBySeq = new Map((p.rows as { seq: number; title: string; postedJobId?: string | null }[]).map((r) => [r.seq, r]));
     for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.rows.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");

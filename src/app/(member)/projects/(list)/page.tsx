@@ -5,6 +5,7 @@ import { allowed } from "@/core/authz";
 import { projectBoard } from "@/modules/projects/project-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { BlockCard } from "@/modules/projects/ui/BlockCard";
+import { Faced } from "@/ui/FaceName";
 import { Field, Input, ButtonLink } from "@/ui/prim";
 import { PRoom, Label, Fig, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
@@ -42,7 +43,7 @@ export default async function Projects() {
         <Band title="You are invited" count={b.invites.length} sub="A company asked you to take a part in its project.">
           <div className="grid gap-3 md:grid-cols-2">{b.invites.map((i) => (
             <div key={i.id} className="rounded-[20px] bg-brand-soft p-5 grid gap-3 text-[13.5px]">
-              <div><b>{i.title}</b> by {i.owner_name} · your part: {i.part}</div>
+              <div><b>{i.title}</b> by <Faced face={i.owner_face}>{i.owner_name}</Faced> · your part: {i.part}</div>
               <div className="flex gap-2"><ActForm gate={canAct} action={respondProjectAction} submit="Join" tone="dark"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="join" /></ActForm><ActForm gate={canAct} action={respondProjectAction} submit="Decline" tone="line"><input type="hidden" name="projectId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm></div>
             </div>
           ))}</div>

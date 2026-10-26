@@ -7,7 +7,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { searchesOf } from "@/modules/jobs/queries";
+import { searchesOf, viewerPlan } from "@/modules/jobs/queries";
 import { savedCards, cardFacts } from "@/modules/jobs/market-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { ButtonLink, Input, Select } from "@/ui/prim";
@@ -18,7 +18,6 @@ import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
 import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
 import { unsaveJobAction, deleteSearchAction } from "@/app/_actions/jobs";
-import { SEARCH_CAP } from "@/modules/jobs/schema";
 import { marketHref } from "@/modules/jobs/search-href";
 import { fmt } from "@/core/money";
 
@@ -35,7 +34,8 @@ export default async function Saved() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/market/saved");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Saved" />;
-  const [jobs, searches, fields, typical] = await Promise.all([savedCards(actor.companyId, actor), searchesOf(actor.companyId), fieldCatalogue(), typicalPrices()]);
+  const [jobs, searches, fields, typical, plan] = await Promise.all([savedCards(actor.companyId, actor), searchesOf(actor.companyId), fieldCatalogue(), typicalPrices(), viewerPlan(actor.companyId).then((p) => p!)]);
+  const max = plan.caps.searches; // Free 3 with a daily alert, Operator 20 and House no limit, told at once (Plans p2)
   const facts = await cardFacts(jobs.map((j) => j.id), actor);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
@@ -76,7 +76,7 @@ export default async function Saved() {
       </section>
 
       <section className="grid gap-4 min-w-0" aria-label="Saved searches">
-        <H sub={`${searches.length} of ${SEARCH_CAP} kept for ${actor.companyName ?? "your company"}, shared by everyone in it.${searches.length ? " Each one opens on its results; you are told when a new job matches." : ""}`}>Saved searches</H>
+        <H sub={`${Number.isFinite(max) ? `${searches.length} of ${max}` : searches.length} kept for ${actor.companyName ?? "your company"}, shared by everyone in it${Number.isFinite(max) ? "" : `; ${plan.name} has no limit`}.${searches.length ? ` Each one opens on its results; ${plan.features.instant_alerts ? "you are told at once when a new job matches" : `you are told once a day what newly matches, and Operator tells you at once`}.` : ""}`}>Saved searches</H>
         {searches.length === 0 ? (
           <EmptyState title="No saved searches" what="Set filters on the Market, then choose Save this search beside the count." next={{ label: "Set up a search", href: "/market" }} />
         ) : (
@@ -103,7 +103,7 @@ export default async function Saved() {
           <form method="get" action="/market" className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 px-5 pb-5 items-end">
             <Input name="q" maxLength={120} placeholder="Words" aria-label="Words" />
             <Select name="field" defaultValue="" aria-label="Field"><option value="">Any field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>
-            <Select name="pay" defaultValue="" aria-label="Pays in"><option value="">Pays in anything</option><option value="fiat">Bank or card</option><option value="usdc">USDC</option></Select>
+            {plan.features.more_filters && <Select name="pay" defaultValue="" aria-label="Pays in"><option value="">Pays in anything</option><option value="fiat">Bank or card</option><option value="usdc">USDC</option></Select>}
             <Input name="min" inputMode="decimal" placeholder="Price from" aria-label="Price from" />
             <Input name="max" inputMode="decimal" placeholder="Price up to" aria-label="Price up to" />
             <button type="submit" className="rounded-full bg-brand-deep text-oink hover:bg-brand-deep2 px-5 h-11 text-[14px] font-semibold">Show the matches</button>

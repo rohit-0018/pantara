@@ -231,6 +231,9 @@ export const saveTemplate = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
+    const kept = await tx.selectFrom("job_templates").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
+    // Free keeps 3 templates (Plans p2 "Templates and drafts")
+    await underCap(tx, actor.companyId!, "templates", Number(kept.n), "templates", { n: 1, say: ({ plan, max, current, bigger }) => `${plan} keeps ${max} templates; you have ${current}. Remove one on Post a job, or move to ${bigger} on Plans.` });
     const id = uuidv7();
     const body = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
     await tx.insertInto("job_templates").values({ id, company_id: actor.companyId!, name: input.name, body: JSON.stringify(body) }).execute();

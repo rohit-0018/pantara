@@ -16,6 +16,8 @@ import { pastDeadline, PAST_DEADLINE } from "./reach";
 import { fieldsOf, type SavedSearchParams } from "./search-href";
 import { dayEdge } from "@/core/params";
 import { DEFAULT_FMT } from "@/core/when";
+import { faceSql } from "@/core/faces";
+import { planFor, type Plan } from "@/core/plans";
 
 export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 
@@ -87,7 +89,13 @@ export type MarketParams = {
   fits?: boolean; recut?: boolean;
   /** the door's other readings: due within seven days; opened by nobody but the poster */ soon?: boolean; quiet?: boolean;
   /** the shape of the work: a step of a project, a job on its own, or one nothing unconfirmed holds back */ shape?: "project" | "solo" | "ready";
+  /** Operator and House (Plans p2 "Market filters"): the poster's score at least this, posters who pay on time, posters new to Pantara */ posterScore?: number; paysOnTime?: boolean; newPosters?: boolean;
 };
+
+/** Pays on time: 20 of the score's 25 paying points, earned from the third confirmed job posted (records/score). */
+export const PAYS_ON_TIME_POINTS = 20;
+/** A new poster: a company that joined in the last 30 days. */
+export const NEW_POSTER_DAYS = 30;
 
 export const MARKET_STATES = new Set(["open", "accepted", "delivered", "confirmed", "paid", "disputed"]); // Figure 9 lists a Disputed row
 export const marketState = (s: string | undefined) => (s && MARKET_STATES.has(s) ? s : "open");
@@ -139,6 +147,9 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);
     if (params.shape === "project") c.push(sql<boolean>`exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     if (params.shape === "solo") c.push(sql<boolean>`not exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
+    if (params.posterScore) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and pc.score >= ${params.posterScore})`);
+    if (params.paysOnTime) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and coalesce((pc.score_components->'paying'->>'points')::int, 0) >= ${PAYS_ON_TIME_POINTS})`);
+    if (params.newPosters) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and pc.created_at > now() - make_interval(days => ${NEW_POSTER_DAYS}))`);
     if (params.shape === "ready") c.push(sql<boolean>`not exists (select 1 from project_dependencies d join jobs x on x.id = d.depends_on_job_id where d.job_id = jobs.id and x.state not in ('confirmed', 'paid'))`);
     return eb.and(c);
   };
@@ -166,7 +177,7 @@ export async function market(params: MarketParams, viewer: Viewer) {
   let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
-      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "f.name as field_name", "f.hue_room", "f.hue_deep"])
+      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
   // each sort is a list of keys over the job row; the cursor row's own keys bound the next page (keyset, P2-7)
@@ -257,17 +268,17 @@ export async function postedBy(companyId: string, limit = 50) {
 
 export async function questionsOf(jobId: string) {
   return db().selectFrom("job_questions as q").innerJoin("companies as c", "c.id", "q.asked_by_company_id").leftJoin("persons as p", "p.id", "q.answered_by_person_id")
-    .select(["q.id", "q.body", "q.answer", "q.answered_at", "q.created_at", "c.name as asked_by", "c.handle as asked_by_handle", "p.name as answered_by"]).where("q.job_id", "=", jobId).orderBy("q.created_at").execute();
+    .select(["q.id", "q.body", "q.answer", "q.answered_at", "q.created_at", "c.name as asked_by", "c.handle as asked_by_handle", faceSql("c.id").as("asked_by_face"), "p.name as answered_by"]).where("q.job_id", "=", jobId).orderBy("q.created_at").execute();
 }
 export async function offersOf(jobId: string, viewer: Viewer) {
   // the poster sees every proposed offer; an offerer sees their own
   let q = db().selectFrom("counter_offers as o").innerJoin("companies as c", "c.id", "o.by_company_id").innerJoin("jobs", "jobs.id", "o.job_id")
-    .select(["o.id", "o.price", "o.currency", "o.deadline", "o.note", "o.state", "o.created_at", "o.by_company_id", "c.name as by_name", "c.handle as by_handle"]).where("o.job_id", "=", jobId).orderBy("o.created_at", "desc");
+    .select(["o.id", "o.price", "o.currency", "o.deadline", "o.note", "o.state", "o.created_at", "o.by_company_id", "c.name as by_name", "c.handle as by_handle", faceSql("c.id").as("by_face")]).where("o.job_id", "=", jobId).orderBy("o.created_at", "desc");
   if (!viewer?.operator) q = q.where((eb) => viewer?.companyId ? eb.or([eb("jobs.company_id", "=", viewer.companyId), eb("o.by_company_id", "=", viewer.companyId)]) : eb.lit(false));
   return (await q.execute()).map((o) => ({ ...o, price: o.price === null ? null : BigInt(o.price) }));
 }
 export async function invitationsOf(jobId: string) {
-  return db().selectFrom("job_invitations as i").innerJoin("companies as c", "c.id", "i.company_id").select(["i.id", "i.state", "i.created_at", "i.company_id", "c.name", "c.handle"]).where("i.job_id", "=", jobId).orderBy("i.created_at", "desc").execute();
+  return db().selectFrom("job_invitations as i").innerJoin("companies as c", "c.id", "i.company_id").select(["i.id", "i.state", "i.created_at", "i.company_id", "c.name", "c.handle", faceSql("c.id").as("face")]).where("i.job_id", "=", jobId).orderBy("i.created_at", "desc").execute();
 }
 export async function invitationFor(jobId: string, companyId: string) {
   return db().selectFrom("job_invitations").select(["id", "state"]).where("job_id", "=", jobId).where("company_id", "=", companyId).executeTakeFirst();
@@ -276,7 +287,7 @@ export async function invitationFor(jobId: string, companyId: string) {
  *  on from that holder or the agreement lapsed, so no stale Accept is offered (R-3). */
 export async function handOnsOf(jobId: string, viewer: Pick<Actor, "companyId" | "operator"> | null) {
   let q = db().selectFrom("hand_ons as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as f", "f.id", "h.from_company_id").innerJoin("companies as t", "t.id", "h.to_company_id")
-    .select(["h.id", "h.state", "h.reason", "h.created_at", "h.decided_at", "h.from_company_id", "h.to_company_id", "f.name as from_name", "t.name as to_name", "j.state as job_state", "j.holder_company_id"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc");
+    .select(["h.id", "h.state", "h.reason", "h.created_at", "h.decided_at", "h.from_company_id", "h.to_company_id", "f.name as from_name", faceSql("f.id").as("from_face"), "t.name as to_name", faceSql("t.id").as("to_face"), "j.state as job_state", "j.holder_company_id"]).where("h.job_id", "=", jobId).orderBy("h.created_at", "desc");
   if (!viewer?.operator) q = q.where((eb) => viewer?.companyId ? eb.or([eb("j.company_id", "=", viewer.companyId), eb("h.from_company_id", "=", viewer.companyId), eb("h.to_company_id", "=", viewer.companyId)]) : eb.lit(false));
   return (await q.execute()).map((h) => ({ ...h, live: h.job_state === "accepted" && h.holder_company_id === h.from_company_id && !(h.state === "poster_agreed" && handOnLapsed(h.decided_at)) }));
 }
@@ -320,7 +331,7 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
   let q = db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id").leftJoin("companies as holder", "holder.id", "jobs.holder_company_id")
     .leftJoin("holds as hp", (j) => j.onRef("hp.job_id", "=", "jobs.id").on("hp.state", "=", "pending"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id", "jobs.demo",
-      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", "holder.name as holder_name", "holder.handle as holder_handle",
+      "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", faceSql("poster.id").as("poster_face"), "holder.name as holder_name", "holder.handle as holder_handle", faceSql("holder.id").as("holder_face"),
       sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = jobs.id)`.as("confirmed_by"),
       // when this company ticked, and the room the two sides share: a card says "waiting on them since" and links where to ask
       sql<Date | null>`(select c.at from confirmations c where c.job_id = jobs.id and c.by_company_id = ${companyId})`.as("my_confirmed_at"),
@@ -536,6 +547,9 @@ async function pulseOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<
     settled: settled.map((r) => ({ currency: r.currency, total: BigInt(r.total ?? "0"), n: Number(r.n) })),
   };
 }
+
+/** The viewer's company's plan, for what the market shows by plan (Plans p2); a stranger or a person with no company has none and reads as Free. */
+export const viewerPlan = cache(async (companyId: string | null | undefined): Promise<Plan | null> => (companyId ? planFor(db(), companyId) : null));
 
 /** Open jobs the viewer may see, the most looked at this week first; newest breaks the tie (SPEC §A job · 8 keeps it a number). */
 export async function openNow(viewer: Viewer, limit = 6) {

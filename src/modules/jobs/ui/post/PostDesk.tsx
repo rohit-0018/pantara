@@ -12,17 +12,13 @@ import type { FormValues } from "../JobForm";
 import type { TypicalRow } from "../../queries";
 import { FieldAndType } from "../FieldAndType";
 import { PriceAndCurrency } from "../PriceAndCurrency";
+import { PaymentTermsFields } from "../PaymentTermsFields";
 import { Criteria } from "./Criteria";
 import { CardPreview, type Live } from "./CardPreview";
 
 type FieldOpt = { id: string; name: string; open: boolean; hue: Hue };
 type TypeOpt = { code: string; field_id: string; name: string };
 
-const HOLD_SAYS: Record<string, string> = {
-  on_accept: "You pay the price into a hold when somebody accepts. It goes to them when you both tick the job done.",
-  on_post: "You pay into the hold as soon as it is posted. The job is on the market at once; its page says whether the money has arrived yet.",
-  none: "Nothing is held here: you pay the holder yourself, outside Pantara.",
-};
 const SEE_SAYS: Record<string, string> = {
   public: "Anyone can find it on the market, signed in or not.",
   members: "Only signed-in members see it.",
@@ -129,18 +125,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
               {offer && <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market."><Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} /></Field>}
               {societies.length > 0 && live.visibility === "society" && <Field label="Which society"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
             </div>
-            <Field label="Funds are held" hint={HOLD_SAYS[live.hold]}><Select name="hold" defaultValue={terms.hold ?? "on_accept"}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>
-            <fieldset className="grid gap-2 content-start">
-              <legend className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Paid in</legend>
-              <div className="flex gap-2 flex-wrap">
-                {(["fiat", "usdc", "other"] as const).filter((k) => k !== "usdc" || crypto).map((k) => (
-                  <label key={k} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
-                    <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="accent-brand" />{k === "fiat" ? fiatLabel.charAt(0).toUpperCase() + fiatLabel.slice(1) : k === "usdc" ? "USDC" : "Agreed otherwise"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <Field label="Up front, %" hint={live.hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : "Recorded as the share you agree is theirs first. Pantara does not pay any of it early yet: it holds the whole price and releases it when you both tick it done."}><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
+            <PaymentTermsFields terms={terms} fiatLabel={fiatLabel} crypto={crypto} />
           </div>
         </Step>
         <div className="lg:hidden">{preview}</div>

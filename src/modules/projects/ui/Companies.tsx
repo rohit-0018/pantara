@@ -8,6 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { stateWord } from "@/ui/labels";
 import { inviteCompanyAction, respondProjectAction } from "@/app/_actions/projects";
 import type { ProjectView } from "../project-queries";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -15,7 +16,7 @@ export function Invitation({ p, gate }: { p: ProjectView; gate: () => Gate }) {
   if (!p.invitation) return null;
   return (
     <div className="rounded-[20px] bg-brand-soft p-5 md:p-6 grid gap-3 text-[14px]">
-      <span><b>{p.company_name}</b> invites you into this project as <b>{p.invitation.part}</b>.</span>
+      <span><b><Faced face={p.company_face}>{p.company_name}</Faced></b> invites you into this project as <b>{p.invitation.part}</b>.</span>
       <div className="flex gap-2 flex-wrap">
         <ActForm gate={gate()} action={respondProjectAction} submit="Join" tone="brand" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="join" /></ActForm>
         <ActForm gate={gate()} action={respondProjectAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="decision" value="decline" /></ActForm>
@@ -30,8 +31,8 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
       <H>Companies in the project</H>
       <div className="rounded-[20px] bg-surface p-5 grid gap-4">
         <ul className="grid gap-2.5 text-[13.5px]">
-          <li className="flex items-center gap-2 flex-wrap"><b>{p.company_name}</b><span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">owner</span></li>
-          {p.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${m.handle}`}>{m.name}</Link><span className="text-ink-2">{m.part}</span><span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span></li>)}
+          <li className="flex items-center gap-2 flex-wrap"><b><Faced face={p.company_face}>{p.company_name}</Faced></b><span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">owner</span></li>
+          {p.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${m.handle}`}><Faced face={m.face}>{m.name}</Faced></Link><span className="text-ink-2">{m.part}</span><span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span></li>)}
         </ul>
         {p.isOwner && <ActForm gate={gate()} action={inviteCompanyAction} submit="Invite" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="projectId" value={p.id} /><div className="text-[14px] font-semibold pt-1">Invite a company</div><label className="grid gap-1.5"><span className="text-[13px] font-semibold">Their handle, as on their record</span><Input name="companyId" required placeholder="their-handle" /></label><label className="grid gap-1.5"><span className="text-[13px] font-semibold">Their part</span><Input name="part" required maxLength={200} placeholder="e.g. Builds the shell" /></label></ActForm>}
       </div>

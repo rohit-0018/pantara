@@ -14,7 +14,7 @@ export type ChainLink = "done" | "running" | "open" | "blocked" | "ended";
 export type Segment = { code: string; title: string; state: string; link: ChainLink; mine: boolean };
 export type Block = {
   id: string; code: string; title: string; hue: string; segments: Segment[]; total: number; done: number; blocked: number; mine: number;
-  cost: Record<string, bigint>; owner_name?: string; part?: string; /** steps this reader may not see: counted, never drawn (P2-12) */ unseen: number;
+  cost: Record<string, bigint>; owner_name?: string; owner_face?: string | null; part?: string; /** steps this reader may not see: counted, never drawn (P2-12) */ unseen: number;
 };
 
 const linkOf = (state: string, blocked: boolean): ChainLink => (DONE.has(state) ? "done" : ENDED.has(state) ? "ended" : blocked ? "blocked" : state === "open" ? "open" : "running");
@@ -55,11 +55,11 @@ export async function projectBoard(companyId: string, viewer: Viewer) {
   const [owned, memberships, held] = await Promise.all([projectsOf(companyId), invitationsFor(companyId), heldIn(companyId)]);
   const member = memberships.filter((m) => m.state === "joined");
   // a step held without joining still puts the company in the project; a joined one is listed once
-  const joined: { id: string; code: string; title: string; owner_name: string; part?: string }[] = [...member, ...held.filter((h) => !member.some((m) => m.id === h.id))];
+  const joined: { id: string; code: string; title: string; owner_name: string; owner_face: string | null; part?: string }[] = [...member, ...held.filter((h) => !member.some((m) => m.id === h.id))];
   const blocks = await blocksOf([...owned.map((p) => p.id), ...joined.map((p) => p.id)], companyId, viewer);
   const empty = { hue: "var(--color-brand)", segments: [], total: 0, done: 0, blocked: 0, mine: 0, cost: {}, unseen: 0 };
   const yours: Block[] = owned.map((p) => ({ id: p.id, code: p.code, title: p.title, ...(blocks.get(p.id) ?? empty) }));
-  const theirs: Block[] = joined.map((p) => ({ id: p.id, code: p.code, title: p.title, owner_name: p.owner_name, part: p.part, ...(blocks.get(p.id) ?? empty) }));
+  const theirs: Block[] = joined.map((p) => ({ id: p.id, code: p.code, title: p.title, owner_name: p.owner_name, owner_face: p.owner_face, part: p.part, ...(blocks.get(p.id) ?? empty) }));
   const all = [...yours, ...theirs];
   return {
     yours, theirs, invites: memberships.filter((m) => m.state === "invited"),

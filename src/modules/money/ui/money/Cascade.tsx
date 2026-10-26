@@ -3,6 +3,7 @@ import Link from "next/link";
 import { H, StackBar, Money, Empty } from "@/ui/proto";
 import type { MoneyBoard } from "../../money-queries";
 import { MONEY_HUE } from "./tones";
+import { Faced } from "@/ui/FaceName";
 
 const HUES = [MONEY_HUE.solid, "var(--color-ink-3)", "var(--color-open)"];
 
@@ -18,7 +19,7 @@ export function Cascade({ c }: { c: MoneyBoard["cascade"] }) {
             <div key={p.key} className="grid gap-3 items-start" style={{ gridTemplateColumns: "10px minmax(0,1fr) auto" }}>
               <span aria-hidden className="w-[3px] h-[14px] rounded-[2px] mt-1" style={{ background: HUES[i % HUES.length] }} />
               <span className="grid gap-0.5 min-w-0">
-                <span className="text-[13.5px]"><b>{p.label}</b>{p.who && <span className="text-ink-2"> · {p.who}</span>}</span>
+                <span className="text-[13.5px]"><b>{p.label}</b>{p.who && <span className="text-ink-2"> · <Faced face={"face" in p ? p.face : null}>{p.who}</Faced></span>}</span>
                 <span className="text-[12.5px] text-ink-3 leading-[1.4]">{p.why}</span>
               </span>
               <span className="grid justify-items-end">

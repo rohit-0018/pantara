@@ -14,7 +14,7 @@ const body = (over: Record<string, unknown> = {}) => ({ title: "Audit the bridge
 
 async function poster() {
   const p = await makePerson();
-  const co = await makeCompany(p.id);
+  const co = await makeCompany(p.id, { plan: "house" });
   await db().insertInto("fields").values([
     { id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 },
     { id: "GR", name: "Growth", open: false, hue_solid: "#7bc618", hue_room: "#edf8dd", hue_deep: "#4a760f", position: 9 },

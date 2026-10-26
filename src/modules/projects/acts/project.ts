@@ -6,7 +6,7 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { underCap } from "@/core/plans";
+import { underCap, openProjectsOf, openProjectsNeeded } from "@/core/plans";
 import { tellUnblocked } from "../events";
 import { CreateProjectInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
 
@@ -20,8 +20,7 @@ async function own(tx: Tx, actor: Actor, projectId: string) {
 /** Make a project and attach jobs (used by the form and the Studio in one transaction). */
 export async function createProject(tx: Tx, actor: Actor, input: { title: string; objective?: string; jobIds: string[] }) {
   may(actor, "job.post", null);
-  const n = await tx.selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
-  await underCap(tx, actor.companyId!, "projects", Number(n.n), "projects");
+  await underCap(tx, actor.companyId!, "projects", await openProjectsOf(tx, actor.companyId!), "open projects at once", openProjectsNeeded);
   const id = uuidv7();
   const code = publicCode("P", "RJ", await nextSequence(tx, "projects"));
   await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null }).execute();
