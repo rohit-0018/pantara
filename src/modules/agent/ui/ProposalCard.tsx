@@ -1,0 +1,69 @@
+"use client";
+// A card the agent drew for a write (design/29 §A proposal): what will happen, in plain words, and the member's press. Confirm runs the act
+// as drawn; a money card is held to confirm, so a stray click never moves money; Not now closes it. Its state is the server's.
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Outcome } from "@/core/act";
+import { OP_FIELD, AS_FIELD } from "@/core/op-field";
+import { useFormCompany } from "@/ui/FormCompany";
+import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
+
+export type CardState = { state: string; says: string | null; href: string | null };
+const HOLD_MS = 900;
+const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
+
+export function ProposalCard({ id, tier, title, lines, initial }: { id: string; tier: "commit" | "money"; title: string; lines: string[]; initial: CardState | null }) {
+  const as = useFormCompany();
+  const router = useRouter();
+  const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
+  const [pending, start] = useTransition();
+  const [held, setHeld] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const decide = (yes: boolean) => start(async () => {
+    const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
+    const o = (await (yes ? confirmProposalAction : declineProposalAction)(null, d)) as Outcome;
+    setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
+    router.refresh(); // the canvas, the conversation's note of what was done, the credits
+  });
+  const holdStart = () => {
+    if (pending) return;
+    let ticks = 0; const TICK = 30;
+    timer.current = setInterval(() => {
+      ticks += 1;
+      const p = Math.min(1, (ticks * TICK) / HOLD_MS); setHeld(p);
+      if (p >= 1) { holdStop(); decide(true); }
+    }, TICK);
+  };
+  const holdStop = () => { if (timer.current) clearInterval(timer.current); timer.current = null; setHeld(0); };
+  const open = s.state === "pending";
+
+  return (
+    <section aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid gap-0.5 min-w-0">
+          <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">{tier === "money" ? "Moves money or cannot be undone" : "Needs your yes"}</span>
+          <b className="text-[15px] leading-[1.3] break-words">{title}</b>
+        </div>
+        {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
+      </div>
+      {lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
+      {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
+      {open && (
+        <div className="flex gap-2 flex-wrap items-center">
+          {tier === "money" ? (
+            <button type="button" disabled={pending} onPointerDown={holdStart} onPointerUp={holdStop} onPointerLeave={holdStop} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) holdStart(); }} onKeyUp={holdStop}
+              className="relative overflow-hidden h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold disabled:opacity-60 select-none touch-none">
+              <span aria-hidden className="absolute inset-y-0 left-0 bg-[var(--color-disputed)] opacity-60" style={{ width: `${held * 100}%` }} />
+              <span className="relative">{pending ? "Doing it…" : "Hold to confirm"}</span>
+            </button>
+          ) : (
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : "Confirm"}</button>
+          )}
+          <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">Not now</button>
+        </div>
+      )}
+    </section>
+  );
+}

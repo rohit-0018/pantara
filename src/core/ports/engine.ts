@@ -39,8 +39,20 @@ export type DraftResult =
   | { outcome: "answered"; draft: JobDraft; by: "model" | "rules"; usage?: Usage }
   | { outcome: "refused"; reason: string; usage?: Usage };
 
+/** One turn of the Studio's conversation (design/29): the model talks, calls tools (each one the agent's catalogue answers), and streams its
+ *  words as they come. `call` returns what the model reads back; the agent loop, not the adapter, decides what a tool does. */
+export type ConverseRequest = {
+  system: string; history: { role: "member" | "assistant"; body: string }[]; message: string;
+  tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
+  call: (name: string, input: Record<string, unknown>) => Promise<string>;
+  onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
+};
+export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
+  /** An adapter without it has the agent's own floor answer (modules/agent/loop.ts): no model, the same tools. */
+  converse?(req: ConverseRequest): Promise<ConverseResult>;
   decompose(req: DecomposeRequest): Promise<DecomposeResult>;
   answer(req: AnswerRequest): Promise<AnswerResult>;
   /** An adapter without it drafts through the rules (core/engine/draft.ts). */
@@ -100,7 +112,7 @@ export async function creditsAvailable(q: Tx | Db, companyId: string): Promise<n
   return (bal.rows[0]?.bal ?? 0) + (granted ? 0 : plan?.credits_monthly ?? 0);
 }
 
-export async function creditPrice(tx: Tx, kind: string): Promise<number> {
+export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {
   const r = await tx.selectFrom("credit_prices").select("credits").where("kind", "=", kind).executeTakeFirst();
   return r?.credits ?? 0;
 }

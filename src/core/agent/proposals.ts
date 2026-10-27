@@ -8,6 +8,7 @@ import { db, tx } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { Act, Outcome } from "../act";
 import type { Actor } from "../session";
+import { keepConfirmed } from "./turns";
 
 export const PROPOSAL_TTL_MS = 30 * 60_000;
 
@@ -46,11 +47,12 @@ const refused = (says: string, code: string): Outcome => ({ ok: false, refused: 
 
 /** The member's press. `actOf` finds the act by name in the agent's catalogue; an act that is not there is never run. */
 export async function confirmProposal(id: string, actor: Actor, actOf: (name: string) => Act<unknown, unknown> | null): Promise<Outcome> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return refused("No such proposal.", "not-found");
   if (!actor.personId || !actor.companyId) return refused("Sign in and act for a company to confirm this.", "auth");
   const row = await tx(async (t) => {
     const r = await t.updateTable("agent_proposals").set({ state: "running" })
       .where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).where("state", "=", "pending").where("expires_at", ">", sql<Date>`now()`)
-      .returning(["id", "act", "input", "input_hash", "tier"]).executeTakeFirst();
+      .returning(["id", "act", "input", "input_hash", "tier", "thread_id"]).executeTakeFirst();
     if (r) return r;
     // say why, and mark one that ran out; another person's or another company's proposal is simply not there
     const seen = await t.selectFrom("agent_proposals").select(["state", "expires_at"]).where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
@@ -66,6 +68,7 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
   if (!act) { const o = refused("The agent cannot do that.", "not-a-tool"); await finish("refused", o); return o; }
   const out = await act(input, { actor, opId: row.id });
   await finish(out.ok ? "done" : "refused", out);
+  await keepConfirmed(row.thread_id, row.act, out, row.id);
   return out;
 }
 

@@ -47,7 +47,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies

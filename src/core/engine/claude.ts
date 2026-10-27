@@ -7,6 +7,7 @@ import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
 import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
+import { converseWithClaude } from "./converse";
 
 const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
 
@@ -158,6 +159,7 @@ async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
 
 export const claudeEngine: DecisionEngine = {
   draftJob: draftWithClaude,
+  converse: converseWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

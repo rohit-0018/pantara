@@ -1,0 +1,37 @@
+// The Studio's conversations (design/29 §Data): each person's own, inside their company, readable by nobody else, as the assistant's are.
+import { db } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import type { Part } from "@/core/agent/turns";
+import type { Source } from "@/core/ports/engine";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function studioThreads(actor: Actor) {
+  if (!actor.companyId) return [];
+  return db().selectFrom("assistant_threads").select(["id", "title", "created_at"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
+    .where("surface", "=", "studio").orderBy("created_at", "desc").limit(60).execute();
+}
+
+export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
+export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
+
+/** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
+export async function conversation(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return null;
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  if (!t) return null;
+  const [turns, props] = await Promise.all([
+    db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
+    db().selectFrom("agent_proposals").select(["id", "state", "outcome", "expires_at"]).where("thread_id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId).execute(),
+  ]);
+  const now = Date.now();
+  const proposals: Record<string, ProposalState> = Object.fromEntries(props.map((p) => {
+    const o = p.outcome as { says?: string; href?: string } | null;
+    return [p.id, { state: p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
+  }));
+  return {
+    ...t,
+    turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
+    proposals,
+  };
+}

@@ -137,15 +137,34 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await h.close(); await p.close(); await o.close();
 });
 
-test("the Studio cuts an objective into priced rows, refuses what it cannot cut, and posts a project", async ({ page }) => {
-  // @spec §The Studio · 1, 2, 8, 11, U1, U5
+test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or confirmed onto the canvas, then the board posts a project", async ({ page }) => {
+  // @spec §The Studio · 1, 2, 8, 11, U1, U5; design/29
   await signIn(page, poster.email, poster.password);
   await page.goto("/studio");
-  await page.locator('textarea[name="objective"]').fill("open a vegan bakery in Lisbon");
-  await page.getByRole("button", { name: /Cut it into jobs/ }).click();
-  await expect(page.getByText(/does not match any kind of work set up here/)).toBeVisible(); // plain words (26 C-5)
-  await page.locator('textarea[name="objective"]').fill("Get my smart contracts audited and shipped to production");
-  await page.getByRole("button", { name: /Cut it into jobs/ }).click();
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible();
+  const box = page.getByRole("combobox", { name: "Message the Studio" });
+  // the typeahead: a field or a trade by #, picked with the keys
+  await box.fill("#Secur");
+  await expect(page.getByRole("listbox", { name: "Suggestions" }).getByRole("option").first()).toBeVisible();
+  await box.press("Escape");
+  await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);
+  // work it cannot honestly cut: the card is drawn, nothing is spent until Confirm, and the refusal says why in plain words (26 C-5)
+  await box.fill("open a vegan bakery in Lisbon");
+  await box.press("Enter");
+  const cut = page.getByRole("region", { name: "Proposed: Break this into jobs" });
+  await expect(cut).toContainText(/Costs \d+ credits?/);
+  await cut.getByRole("button", { name: "Confirm" }).click();
+  await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
+  // a new conversation: work it can cut lands on the canvas as bricks
+  await page.getByRole("link", { name: "+ New conversation" }).click();
+  await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
+  await page.getByRole("combobox", { name: "Message the Studio" }).press("Enter");
+  const card = page.getByRole("region", { name: "Proposed: Break this into jobs" });
+  await card.getByRole("button", { name: "Confirm" }).click();
+  await expect(card.getByText("Done", { exact: true })).toBeVisible();
+  const canvas = page.getByRole("complementary", { name: "The canvas" });
+  await expect(canvas.getByRole("list", { name: "The jobs, in order" }).getByRole("listitem")).toHaveCount(5);
+  await canvas.getByRole("link", { name: "Open the board" }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
@@ -168,7 +187,5 @@ test("the Studio cuts an objective into priced rows, refuses what it cannot cut,
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio");
-  const own = page.getByRole("region", { name: "Your trades" });
-  await expect(own.getByText("Get my smart contracts audited and shipped to production")).toBeVisible();
-  await expect(own.getByText("4 jobs")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production" })).toBeVisible(); // its own trade, first among the starters
 });

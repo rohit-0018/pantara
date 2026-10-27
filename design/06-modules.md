@@ -555,6 +555,23 @@ before the transaction opens), `queries.ts` (what is left, read from the chain),
 Closed unless `FAUCET_PRIVATE_KEY` and `ESCROW_TOKEN` are set; `env()` refuses the key on Arbitrum One. Tests:
 `__tests__/faucet.test.ts`.
 
+## 30. `agent` — the Studio as a conversation (design/29)
+
+`tiers.ts` (every act's tier: read, draft, commit, money, never with its reason), `catalogue.ts` (the tools: the assistant's reads,
+`studio_plan`, and acts with their one-line says and the card a proposal draws; schemas from each act's zod input; `callTool` runs a read
+or a draft, draws a proposal for commit and money, refuses anything else or anything without the member's quoted intent), `loop.ts`
+(`runTurn`: the engine's `converse`, or with no model the floor: the rules' question shapes, a draft, a cut offered for work described;
+a trade picked is cut as written; next-step chips from what the turn did), `acts/say.ts` (`agent.say`, the member's turn), `queries.ts`
+(`studioThreads`, `conversation` with parts and proposal states), `suggest.ts` (the typeahead: verbs, `@` listed companies, `J-` own jobs,
+`#` fields and trades, own earlier asks), `ui/StudioChat.tsx`, `ui/ProposalCard.tsx`, `ui/PlanCanvas.tsx`. Core: `core/agent/proposals.ts`
+(propose, `confirmProposal` runs the act as drawn with the proposal id as its op id, `declineProposal`), `core/agent/turns.ts` (parts,
+`keepAnswer`, `keepConfirmed` linking a plan made), `core/engine/converse.ts` (streamed Messages API with tools, prompt-cached),
+`core/same-origin.ts`. Routes: `POST /api/studio/turn` (SSE), `GET /api/studio/suggest`; actions `confirmProposalAction`,
+`declineProposalAction`. Tests: `tests/unit/agent-tiers.test.ts`, `__tests__/proposals.test.ts` (tamper, expiry, other person or
+company, decline, not-a-tool, 8 presses at once run once, 40 conversations at once), `__tests__/loop.test.ts` (a record's words cannot
+draw a write, a card is a streamed part, drafts run, the floor's cut lands on the canvas, typeahead visibility, the stream parser, the
+origin check), journey week-2 "the Studio is a conversation".
+
 ## Cross-cutting rules every module obeys
 
 1. Reads in `queries.ts`, writes in `acts/`, nothing else touches the DB.

@@ -68,7 +68,7 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | `/` | `/` (home: waiting on you, market now, your standing) | real rows only |
 | `/market`, `/market/[lens]` | `/market` with filters as query params; lenses become saved searches + presets | §Market · 2 |
 | `/brick/[code]` | `/jobs/[code]` | |
-| `/make` | `/studio`, `/studio/[plan]` | |
+| `/make` | `/studio`, `/studio/[plan]` | 2026-10-27: `/studio` is a conversation with a canvas (design/29); `/studio/[plan]` stays as the board |
 | `/work` | `/work` | both sides, split, overdue, export |
 | `/block/[id]`, `/projects` | `/projects`, `/projects/[code]` | |
 | `/record/[handle]`, `/record` | same; `+ /record/[handle]/history`, `/record/settings` → `/settings#record` | |

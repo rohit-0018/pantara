@@ -38,6 +38,10 @@ export const LIMITS = {
   "undo.email": [10, "1h"],
   // the live handle check runs as somebody types: generous for a person, and still no use for listing every handle in a hurry
   "handle.check": [120, "15m"],
+  // the Studio's typeahead runs as somebody types (design/29): a lookup a keystroke, still a ceiling on listing what it finds
+  "agent.suggest": [600, "15m"],
+  // a Confirm or a Not now on one of the agent's cards: each press runs its act's own gate as well
+  "agent.decide": [120, "15m"],
   // the testnet faucet gives test money to anyone signed out: one claim a day per wallet, three per network address (ADR-016)
   "faucet.address": [1, "1d"],
   "faucet.ip": [3, "1d"],

@@ -1,0 +1,31 @@
+"use server";
+// The member's press on one of the agent's cards (design/29 §A proposal): Confirm runs the act as drawn; Not now closes the card.
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
+import type { Outcome } from "@/core/act";
+import { opFrom } from "@/core/op";
+import { viewer } from "@/core/session";
+import { within } from "@/core/rate";
+import { confirmProposal, declineProposal } from "@/core/agent/proposals";
+import { actOf } from "@/modules/agent/catalogue";
+
+const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : "");
+
+async function who() {
+  const actor = await viewer();
+  if (!actor?.companyId) return { actor: null, out: { ok: false, refused: true, says: "Sign in and act for a company to do this.", code: "auth" } as Outcome };
+  const gate = await within("agent.decide", actor.personId);
+  if (!gate.ok) return { actor: null, out: { ok: false, refused: true, says: gate.says, code: "rate-limited" } as Outcome };
+  return { actor, out: null };
+}
+
+export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
+  const { actor, out } = await who();
+  if (!actor) return out!;
+  return confirmProposal(str(d, "proposalId"), actor, actOf);
+}
+
+export async function declineProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const { actor, out } = await who();
+  if (!actor) return out!;
+  return (await declineProposal(str(d, "proposalId"), actor)) ? { ok: true, says: "Not now. Nothing was done." } : { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
+}

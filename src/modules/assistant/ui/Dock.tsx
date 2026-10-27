@@ -55,7 +55,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     const t = setInterval(() => setSecs((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [pending]);
-  if (path.startsWith("/assistant")) return null;
+  if (path.startsWith("/assistant") || path === "/studio") return null; // the Studio is the agent itself, full screen (design/29)
 
   const send = (question: string) => {
     const qn = question.trim();

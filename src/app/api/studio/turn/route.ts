@@ -1,0 +1,76 @@
+// POST /api/studio/turn — one turn of the Studio's conversation, streamed as Server-Sent Events (design/29 §The agent loop): `thread`
+// once, `text` deltas as the words come, `part` for each tool read, card or draft, then `done`, or `refused`. The member's words are
+// kept by agent.say first; the model runs metered and outside any transaction; core keeps the answer, and what was shown before a stop.
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the acts a draft calls
+import { viewer } from "@/core/session";
+import { sameOrigin } from "@/core/same-origin";
+import { isRefused } from "@/core/errors";
+import { metered, engine } from "@/core/ports/engine";
+import { keepAnswer, type Part } from "@/core/agent/turns";
+import { log } from "@/core/log";
+import { say } from "@/modules/agent/acts/say";
+import { runTurn, type TurnResult } from "@/modules/agent/loop";
+import { conversation } from "@/modules/agent/queries";
+
+export const dynamic = "force-dynamic";
+/** One turn, model and tools together; a stop past it is said and refunded. */
+export const TURN_LIMIT_MS = 90_000;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+export async function POST(req: Request) {
+  if (!sameOrigin(req)) return json({ ok: false, says: "This request did not come from Pantara." }, 403);
+  const actor = await viewer();
+  if (!actor) return json({ ok: false, says: "Sign in to use the Studio." }, 401);
+  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string } | null;
+  if (!b) return json({ ok: false, says: "That request is not right." }, 400);
+  // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
+  if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
+  const said = await say({ threadId: b.threadId ?? null, message: b.message }, { actor, opId: b.op ?? null });
+  if (!said.ok) return json(said, 200);
+  const { threadId, history } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+  const planIds = ((await conversation(threadId, actor))?.plan_ids ?? []) as string[];
+  const message = String(b.message ?? "").trim();
+  const enc = new TextEncoder();
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(c) {
+      let open = true;
+      const send = (event: string, data: unknown) => { if (!open) return; try { c.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); } catch { open = false; } };
+      // what reached the screen, kept even when the turn is stopped before it finishes: a card drawn is a card the member saw
+      const shown: Part[] = []; let words = "";
+      send("thread", { threadId });
+      let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, balance: number | null = null;
+      try {
+        const eng = await engine();
+        const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "answer", { q: message, screen: "/studio", adapter: eng.name }, (signal) =>
+          runTurn({ actor, threadId, message, history, planIds, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+            if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
+            else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
+            else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
+          } }), TURN_LIMIT_MS);
+        credits = m.credits; callId = m.callId; balance = m.balance;
+        if (m.result.outcome === "error") {
+          refusal = (m.result as { reason?: string }).reason === "timeout" ? `No answer came within ${TURN_LIMIT_MS / 1000} seconds, so I stopped.${m.price ? " No credit was taken." : ""}` : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
+        } else result = m.result;
+      } catch (e) {
+        if (isRefused(e)) refusal = e.why;
+        else { log.error({ err: String(e), threadId }, "studio turn failed"); refusal = "Something failed on Pantara's side, and nothing was charged. Try again."; }
+      }
+      try {
+        if (result) {
+          keepText = result.outcome === "answered" ? result.text : (result.reason ?? result.text);
+          await keepAnswer(threadId, { body: keepText || "(no words)", parts: result.parts, sources: result.sources, engineCallId: callId, credits });
+        } else {
+          if (words.trim()) shown.push({ type: "text", text: words.trim() });
+          const parts: Part[] = [...shown, { type: "text", text: refusal! }];
+          await keepAnswer(threadId, { body: refusal!, parts, sources: [], engineCallId: callId, credits: 0 });
+        }
+      } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
+      if (refusal) send("refused", { says: refusal, threadId });
+      else send("done", { threadId, credits, balance, outcome: result!.outcome });
+      if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
+}

@@ -170,13 +170,21 @@ job when a row changes. Every retrieved row comes back as a source chip, so prov
   pending|done|refused|declined|expired, outcome jsonb, expires_at, decided_at)`. Visibility: only its own person and company.
 - `studio_plans` stays as the canvas's model. A conversation links to the plans it made.
 
+## Where it stands (2026-10-27)
+
+Phases 0–2 are on main: the tiers and proposals, the conversation screen with typeahead, cards, chips and the canvas, and the streamed
+agent (`converse` on `claude`; the floor on `rules`). Seen working on localhost with the model: a trade picked → cut card → Confirm → 8 bricks
+on the canvas; "rename step 6 and price every step at £2,000" → the model read the plan and saved it as a draft, the canvas redrawn;
+"Post the plan" → a card, nothing posted until Confirm → project posted. Tool catalogue: 13 reads + 10 acts; the rest of the acts are
+phase 3. While a tool's input is written the screen says what it is doing ("Writing the plan").
+
 ## The work, in order
 
 | Phase | What lands | Done when |
 |-------|-----------|-----------|
 | **0 · Tools** ✅ 2026-10-27 | `defineTool`, the catalogue (12 reads + 10 studio and jobs acts, `modules/agent/catalogue.ts`), every act tiered (`tiers.ts`); `agent_proposals` (0057); `confirmProposal`/`declineProposal` (`core/agent/proposals.ts`: the press is core, the write is the act, the proposal id its op id); `tests/unit/agent-tiers.test.ts`, `modules/agent/__tests__/proposals.test.ts` (race: 8 presses run once; load: 40 conversations at once) | every act is tiered or on NEVER; a confirm with a changed input or the wrong person is refused (tests) |
-| **1 · The screen** | the new `/studio`: empty state, thread, composer, conversation list, canvas (PlanBoard in a panel), proposal and job and plan cards; typeahead endpoint; next-step chips; works on `rules` | journey test: type → typeahead → cut → canvas → change a price by chat → post through Confirm |
-| **2 · Streaming agent** | `studio.say`, `core/agent` loop, SSE route, `converse` on `claude` and `rules`, intent check, prompt caching | the model's write without a quote is refused (test); Esc stops a turn and refunds it |
+| **1 · The screen** ✅ 2026-10-27 | the new `/studio`: empty state, thread, composer, conversation list, canvas (PlanBoard in a panel), proposal and job and plan cards; typeahead endpoint; next-step chips; works on `rules` | journey test: type → typeahead → cut → canvas → change a price by chat → post through Confirm |
+| **2 · Streaming agent** ✅ 2026-10-27 | `studio.say`, `core/agent` loop, SSE route, `converse` on `claude` and `rules`, intent check, prompt caching | the model's write without a quote is refused (test); Esc stops a turn and refunds it |
 | **3 · Breadth** | tools for the rest, module by module: jobs lifecycle, money, messages, projects, societies, records, feed, network, prices, SEO, notifications, non-auth settings | a chat can do every act that isn't on NEVER; one proposal test per money act |
 | **4 · Retrieval** | the `retrieve` port and `look_up` on full-text search, then pgvector | answers cite guide and template rows; thin-record refusals unchanged |
 | **5 · One agent** | the Dock runs the same loop and catalogue; `/assistant` becomes the conversation list and opens threads in the Studio; the old desk and the `/studio/[id]` page stay as the canvas's full-screen view | the Dock and the Studio share threads; the old assistant tests pass |

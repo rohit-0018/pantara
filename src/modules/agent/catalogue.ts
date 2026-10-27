@@ -10,16 +10,21 @@ import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/module
 import { decompose, savePlan, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
+import { planById } from "@/modules/studio/queries";
+import { db } from "@/core/db/client";
+import { creditPrice } from "@/core/ports/engine";
 import { tierOf, isNever, type Tier } from "./tiers";
 
 export type Card = { title: string; lines: string[] };
-export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>) => Card };
+export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>) => Card | Promise<Card> };
 export type Spec = { name: string; description: string; input_schema: Record<string, unknown> };
 
+/** What a metered act costs, said on its card before it is spent. */
+const priceOf = (kind: string) => creditPrice(db(), kind);
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
 
-function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>) => Card): ActTool {
+function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>) => Card | Promise<Card>): ActTool {
   const t = tierOf(act.actName);
   if (!t || isNever(t)) throw new Error(`${act.actName} is not a tool (tiers.ts)`);
   return { name: act.actName.replace(".", "_"), act: act as Act<unknown, unknown>, tier: t, says, card };
@@ -28,7 +33,7 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 /** Grows module by module (design/29 phase 3); tiers.ts already says what each act may be. */
 export const ACT_TOOLS: ActTool[] = [
   defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs the Studio's credits; never posts.",
-    (i) => ({ title: "Break this into jobs", lines: [`"${String(i.objective ?? "")}"`, "Costs the Studio's credits; a cut that cannot be done honestly is refused and costs nothing."] })),
+    async (i) => { const n = await priceOf("decompose"); return { title: "Break this into jobs", lines: [`"${String(i.objective ?? "")}"`, `Costs ${n} credit${n === 1 ? "" : "s"}; a cut that cannot be done honestly is refused and costs nothing.`] }; }),
   defineTool(savePlan, "Replace a plan's rows: titles, fields, prices (in minor units), done criteria, order and what each waits on. The plan stays the company's own until posted.",
     (i) => ({ title: "Save the plan", lines: [`${(i.rows as unknown[] | undefined)?.length ?? 0} rows`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
@@ -46,7 +51,19 @@ export const ACT_TOOLS: ActTool[] = [
   defineTool(withdrawJob, "Take an open job off the market, with the reason, which is recorded.", (i) => ({ title: "Take the job down", lines: [`Why: ${String(i.reason ?? "")}`, "Applications close. This cannot be undone."] })),
 ];
 
-const READ_TOOLS: ReadTool[] = READS.filter((t) => t.name !== "cut_objective"); // a cut is studio_decompose now: a proposal with its credits on it
+/** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
+const PLAN_READ: ReadTool = {
+  name: "studio_plan", description: "One of this company's plans by id: its state and rows (seq, title, fieldId, typeCode, price in minor units, currency, criteria, scope, dependsOn, postedJobId). Read it before studio_savePlan, which replaces every row.",
+  input_schema: { type: "object", properties: { planId: { type: "string" } }, required: ["planId"] },
+  async run(i, actor) {
+    const id = String(i.planId ?? "");
+    const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
+    if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
+    const rows = p.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : String(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
+    return { rows: rows.length, thin: false, sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, objective: p.objective, rows }) };
+  },
+};
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
 const DRAFT_READS = new Set(["draft_job"]); // a read tool that saves a draft: it runs at once, and needs the member's words like any draft
 
@@ -98,5 +115,5 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
   const proposal = await propose(ctx.actor, ctx.threadId, { act: t.act.actName, input, tier: t.tier, intent: String(intent) });
   if (t.tier === "money") ctx.moneyDrawn = true;
-  return { kind: "proposed", tool: name, proposal, card: t.card(input) };
+  return { kind: "proposed", tool: name, proposal, card: await t.card(input) };
 }

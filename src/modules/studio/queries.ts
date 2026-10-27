@@ -43,7 +43,7 @@ export async function ownTrades(companyId: string) {
 }
 
 /** The trades a sentence can start from on the desk: this company's own first, newest first, then every platform trade in an open field
- *  by title. All of them: the desk shows the first few and folds the rest (TryTrades), so a kept trade is never pushed off the list. */
+ *  by title. All of them: the Studio offers the first four as starters and the typeahead finds the rest by title (design/29). */
 export async function startingTrades(companyId: string) {
   const rows = await db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
     .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.company_id", "cut_templates.created_at"]).where("f.open", "=", true)

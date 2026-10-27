@@ -1,0 +1,257 @@
+"use client";
+// The Studio as a conversation (design/29 §The screen): conversations on the left, the thread in the middle, the plan on the canvas at
+// the right once there is one. The composer is the one control: `/` for what the agent can do, `@` a company, `J-` a job, `#` a field or
+// a trade; Enter sends, Shift+Enter breaks the line, Esc stops a turn. Words stream as they are written; a write is a card to confirm.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Part } from "@/core/agent/turns";
+import type { Source } from "@/core/ports/engine";
+import { useFormCompany } from "@/ui/FormCompany";
+import { Icon } from "@/ui/icons";
+import { Prose } from "@/modules/assistant/ui/Prose";
+import { sourceWord } from "@/modules/assistant/ui/Thread";
+import { ProposalCard, type CardState } from "./ProposalCard";
+import type { Suggestion } from "../suggest";
+
+export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
+type Thread = { id: string; title: string | null };
+type Gate = { ok: true } | { ok: false; why: string };
+
+const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
+const uid = () => crypto.randomUUID();
+
+export function StudioChat(p: {
+  threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
+  starters: Suggestion[]; cost: { turn: number; cut: number; balance: number }; gate: Gate;
+  canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[];
+}) {
+  const router = useRouter();
+  const as = useFormCompany();
+  const [threadId, setThreadId] = useState(p.threadId);
+  const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState("");
+  const [items, setItems] = useState<Suggestion[]>([]);
+  const [pick, setPick] = useState(-1);
+  const [picked, setPicked] = useState<{ fill: string; template: string } | null>(null); // a trade chosen from the list, cut from as written while the words are its own
+  const [side, setSide] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [status, setStatus] = useState<string | null>(null); // what the agent is doing right now, while it lasts
+  const box = useRef<HTMLTextAreaElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const stop = useRef<AbortController | null>(null);
+  const asked = useRef(0);
+
+  // the server's conversation is the truth once a turn is over: a refresh after a Confirm or a turn brings its parts and cards back
+  useEffect(() => { if (!busy) { setTurns(p.turns); setThreadId(p.threadId); } }, [p.turns, p.threadId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
+  useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
+  useEffect(() => { box.current?.focus(); }, [threadId]);
+  useEffect(() => { const b = box.current; if (!b) return; b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 220)}px`; }, [text]);
+
+  // the typeahead: a lookup a pause, the latest answer wins
+  useEffect(() => {
+    const q = text;
+    const slash = q.startsWith("/");
+    if (!q.trim() && !slash) { setItems([]); setPick(-1); return; }
+    const n = ++asked.current;
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}`, { cache: "no-store" });
+        const j = (await r.json()) as { items: Suggestion[] };
+        if (n === asked.current) { setItems(slash && !q.slice(1).trim() ? p.starters.filter((s) => s.kind === "do") : j.items); setPick(-1); }
+      } catch { /* a missed lookup is no suggestion, never an error */ }
+    }, slash ? 0 : 140);
+    return () => clearTimeout(t);
+  }, [text, p.starters]);
+
+  const send = useCallback(async (raw: string, template?: string) => {
+    const message = raw.trim();
+    if (message.length < 2 || busy || !p.gate.ok) return;
+    setText(""); setItems([]); setBusy(true);
+    const mine: ChatTurn = { id: uid(), role: "member", body: message, parts: [] };
+    const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
+    setTurns((t) => [...t, mine, live]);
+    const edit = (f: (t: ChatTurn) => ChatTurn) => setTurns((all) => all.map((t) => (t.id === live.id ? f(t) : t)));
+    const ac = new AbortController(); stop.current = ac;
+    let tid = threadId;
+    try {
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId, message, as, op: uid(), ...(template ? { template } : {}) }) });
+      if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+        const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
+        edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
+        return;
+      }
+      const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = "";
+      const on = (event: string, data: Record<string, unknown>) => {
+        if (event === "thread") { tid = String(data.threadId); if (!threadId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        else if (event === "status") setStatus(String(data.line));
+        else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const last = ps[ps.length - 1]; if (last?.type === "text") ps[ps.length - 1] = { type: "text", text: last.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
+        else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
+        else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), { type: "text", text: String(data.says) }] }));
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buf += dec.decode(value, { stream: true });
+        let i: number;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = /^event: (.+)$/m.exec(frame)?.[1]; const data = /^data: (.+)$/m.exec(frame)?.[1];
+          if (ev && data) { try { on(ev, JSON.parse(data)); } catch { /* a frame cut short */ } }
+        }
+        if (done) break;
+      }
+    } catch (e) {
+      edit((t) => ({ ...t, parts: [...t.parts, { type: "text", text: (e as Error).name === "AbortError" ? "Stopped. Nothing more was done, and a stopped turn is not charged." : "The connection dropped. Anything already shown above was kept; try again." }] }));
+    } finally {
+      edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
+      router.replace(tid ? `/studio?c=${tid}` : "/studio", { scroll: false }); // the canvas, the cards' states and the balance, from the server
+    }
+  }, [busy, threadId, as, p.gate.ok, router]);
+
+  const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
+  const submit = () => { const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
+  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (items.length && e.key === "ArrowDown") { e.preventDefault(); setPick((i) => (i + 1) % items.length); return; }
+    if (items.length && e.key === "ArrowUp") { e.preventDefault(); setPick((i) => (i <= 0 ? items.length - 1 : i - 1)); return; }
+    if (items.length && pick >= 0 && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); accept(items[pick]!); return; }
+    if (e.key === "Escape") { if (items.length) setItems([]); else stop.current?.abort(); return; }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+  };
+  const empty = turns.length === 0;
+  const lastChips = useMemo(() => { const a = [...turns].reverse().find((t) => t.role === "assistant"); return a && !a.live ? (a.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [] : []; }, [turns]);
+
+  const composer = (
+    <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      {items.length > 0 && (
+        <ul role="listbox" aria-label="Suggestions" className="absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)] p-1.5 grid gap-0.5 max-h-[320px] overflow-y-auto">
+          {items.map((s, i) => (
+            <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => accept(s)} onMouseEnter={() => setPick(i)}
+                className={`w-full text-left rounded-[12px] px-3 py-2 grid grid-cols-[84px_minmax(0,1fr)_auto] gap-3 items-baseline ${i === pick ? "bg-sunk" : ""}`}>
+                <span className="text-[11px] uppercase tracking-[0.1em] font-semibold text-ink-3">{KIND[s.kind]}</span>
+                <span className="text-[13.5px] truncate">{s.label}</span>
+                {s.hint && <span className="text-[11.5px] font-mono text-ink-3 truncate max-w-[140px]">{s.hint}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="rounded-[22px] border border-line bg-surface focus-within:border-ink transition-colors px-4 pt-3 pb-2.5 grid gap-2 shadow-[0_2px_16px_-8px_rgba(29,19,32,0.25)]">
+        <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={1} maxLength={4000} disabled={!p.gate.ok}
+          role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
+          placeholder={empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
+          className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11.5px] text-ink-3 truncate">{p.gate.ok ? `${p.cost.turn ? `${p.cost.turn} credit a turn` : "Free"} · ${p.cost.balance} left · a cut costs ${p.cost.cut}, shown before it is spent` : p.gate.why}</span>
+          {busy
+            ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
+            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full bg-ink text-paper grid place-items-center disabled:opacity-30"><Icon name="arrow" size={16} /></button>}
+        </div>
+      </div>
+    </form>
+  );
+
+  return (
+    <div className="studio-chat grid md:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-6.5rem)] -mx-4 md:-mx-6 border-t border-line">
+      {/* conversations: a column on a wide screen, a sheet on a phone */}
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:w-[240px] md:border-r md:border-line md:p-3 overflow-y-auto`}>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <Link href="/studio" onClick={() => setSide(false)} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-ink text-paper text-[13px] font-semibold">+ New conversation</Link>
+          <button type="button" onClick={() => setSide(false)} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
+        </div>
+        <nav aria-label="Your conversations" className="grid gap-0.5">
+          {p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
+          {p.threads.map((t) => (
+            <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
+              className={`rounded-[12px] px-3 py-2 text-[13px] truncate ${t.id === threadId ? "bg-sunk font-semibold text-ink" : "text-ink-2 hover:bg-sunk"}`}>{t.title || "A conversation"}</Link>
+          ))}
+        </nav>
+        {p.plans.length > 0 && (
+          <div className="mt-5 grid gap-0.5">
+            <span className="px-2 pb-1 text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
+            {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
+          </div>
+        )}
+      </aside>
+
+      <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
+        <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
+          <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
+          {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan</button>}
+        </div>
+        {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan</button>}
+        <div className="flex-1 overflow-y-auto min-h-0">
+          {empty ? (
+            <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[720px] mx-auto">
+              <div className="grid gap-2 text-center">
+                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">The Studio</span>
+                <h1 className="font-display font-[800] tracking-[-0.035em] leading-[1] text-[34px] md:text-[46px]">What are we building?</h1>
+                <p className="text-[14.5px] text-ink-2">Say it in your own words. Think it through here, and it becomes priced jobs in the order they happen. Nothing goes out until you confirm.</p>
+              </div>
+              {composer}
+              <div className="flex gap-2 flex-wrap justify-center">
+                {p.starters.map((s) => (
+                  <button key={`${s.kind}-${s.label}`} type="button" onClick={() => (s.kind === "start" ? void send(s.fill, s.template) : accept(s))} disabled={!p.gate.ok}
+                    className="rounded-full border border-line bg-surface px-3.5 py-2 text-[13px] text-ink-2 hover:bg-sunk hover:text-ink max-w-full truncate disabled:opacity-50">{s.label}</button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
+              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId))).map((t) => t.role === "member"
+                ? <li key={t.id} className="justify-self-end max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</li>
+                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />{t.live && <span className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />{status ?? (t.parts.length ? "Working" : "Thinking")}… {secs > 2 && `${secs}s`}</span>}</li>)}
+              <div ref={end} />
+            </ol>
+          )}
+        </div>
+        {!empty && (
+          <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
+            {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk">{c}</button>)}</div>}
+            {composer}
+          </div>
+        )}
+      </section>
+
+      {p.canvas && (
+        <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:static lg:block lg:w-[420px] lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line overflow-y-auto p-5`}>
+          <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
+          {p.canvas}
+        </aside>
+      )}
+    </div>
+  );
+}
+
+function Turn({ t, proposals, onChip, busy }: { t: ChatTurn; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
+  return (
+    <>
+      {t.parts.map((x, i) => {
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} /></div> : null;
+        if (x.type === "tool") return <Working key={i} line={x.line} sources={x.sources} />;
+        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} initial={proposals[x.id] ?? null} />;
+        if (x.type === "did" && x.proposalId) return null; // the card above says it
+        if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}</p>;
+        if (x.type === "chips" && !t.live && busy) return null;
+        return null;
+      })}
+    </>
+  );
+}
+
+function Working({ line, sources }: { line: string; sources: Source[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="grid gap-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} disabled={!sources.length}
+        className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
+        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" />{line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
+      </button>
+      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
+    </div>
+  );
+}
