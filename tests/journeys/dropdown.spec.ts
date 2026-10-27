@@ -20,6 +20,8 @@ test("a dropdown opens our list, the keyboard drives it, and a pick saves", asyn
   const form = page.locator("section#display form", { has: page.getByLabel("Currency") });
   const select = form.getByLabel("Currency");
   const list = page.getByRole("listbox", { name: "Currency" });
+  // the #display jump scrolls smoothly; a click mid-scroll opens the list and the select moving under it closes it again (as it should)
+  await page.waitForFunction(() => new Promise<boolean>((r) => { const y = window.scrollY; setTimeout(() => r(window.scrollY === y), 200); }));
 
   await select.click();
   await expect(list).toBeVisible();
