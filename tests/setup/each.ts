@@ -6,6 +6,8 @@ import { loadEnvFiles } from "../../src/core/env-files";
 loadEnvFiles();
 process.env.APP_ENV = "test";
 process.env.MAIL_ADAPTER = "outbox";
+// a key in .env.local is for running the app; no test spends it unless it is the live test, asked for by name (claude-live.test.ts)
+if (process.env.CLAUDE_LIVE_TEST !== "true") delete process.env.ANTHROPIC_API_KEY;
 process.env.APP_KEY ??= "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXk=";
 
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";

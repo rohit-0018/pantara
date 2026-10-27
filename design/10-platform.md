@@ -31,7 +31,7 @@ DATABASE_URL*       postgres://… (pooled)       DATABASE_URL_UNPOOLED (migrati
 MAIL_ADAPTER*       resend|gmail|smtp|console|outbox   RESEND_API_KEY (resend)  GMAIL_PSW GMAIL_USER (gmail; the user defaults to MAIL_FROM's address)  SMTP_USER SMTP_PASS SMTP_HOST (smtp.gmail.com) SMTP_PORT (465) (smtp)  MAIL_FROM*  SUPPORT_EMAIL*
 MAIL_ONLY           not production: only these kinds go through the adapter, the rest are logged as console does, e.g. member-invite,export-ready
 STORAGE_ADAPTER*    disk|db (db: bytes in Postgres; a mounted DISK_DIR is read for what is not moved yet) DISK_DIR
-ENGINE_ADAPTER*     claude|rules                 ANTHROPIC_API_KEY  ENGINE_MODEL ENGINE_MODEL_CHEAP ENGINE_PRICE_IN_MICRO ENGINE_PRICE_OUT_MICRO
+ENGINE_ADAPTER*     claude|rules                 ANTHROPIC_API_KEY  ENGINE_MODEL ENGINE_MODEL_CHEAP ENGINE_MODEL_CHAT ENGINE_DAILY_TOKENS (5000000; 0 = off) ENGINE_PRICE_IN_MICRO ENGINE_PRICE_OUT_MICRO
 RAIL_FIAT*          stripe|manual                STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_CONNECT_CLIENT_ID
 RAIL_CRYPTO         usdc|off (off: no USDC offered) USDC_TREASURY_ADDRESS
 IDENTITY_ADAPTER*   manual (the only adapter built)

@@ -222,5 +222,6 @@ Each phase ships on its own and keeps the old Studio running until phase 1's scr
 - **Bricks stay `studio_plans` rows.** There's no new "brick" entity. Anything the member brainstorms that isn't priced work yet
   stays in the conversation until it becomes rows.
 - **No write without a press**, except drafts only the company sees. Money confirms need a press-and-hold.
-- **The model is `ENGINE_MODEL`** (Fable 5.1) for turns and `ENGINE_MODEL_CHEAP` for titles and chips. Prod needs `ENGINE_ADAPTER=claude`
+- **The model is `ENGINE_MODEL_CHAT`** (Sonnet 5.5; Fable 5.1 until 2026-10-27, design/09 §What the model may spend) for turns, and
+  `ENGINE_MODEL` (Fable 5.1) for a cut no template fits. Prod needs `ENGINE_ADAPTER=claude`
   and the key set in Render. Until then the screen runs on `rules`.

@@ -9,6 +9,7 @@ import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude } from "./converse";
 import { modelError, isUnavailable } from "./unavailable";
+import { anthropic, billedInput, cacheTail } from "./anthropic";
 
 const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
 
@@ -79,6 +80,8 @@ export function historyMessages(history: AnswerRequest["history"]): { role: "use
   });
 }
 
+const tools = (list: AnswerRequest["tools"]) => list.map((t, i) => (i === list.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t));
+
 /** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
 async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const key = env().ANTHROPIC_API_KEY;
@@ -88,13 +91,11 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const sources: Source[] = [];
   let usage = { inputTokens: 0, outputTokens: 0, model };
   for (let turn = 0; turn < 6; turn++) {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: answerSystem(req.screen), cache_control: { type: "ephemeral" } }] }),
-    });
+    // the tools, the standing orders and the conversation so far are cached: a second round re-reads them at a tenth of the price
+    const res = await anthropic({ model, max_tokens: 1200, tools: tools(req.tools), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: answerSystem(req.screen), cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok) { const e = await modelError(res); if (isUnavailable(e) && turn === 0) return { ...(await answerByRules(req)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; throw e; } // out of reach: the rules answer
-    const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
-    usage = { inputTokens: usage.inputTokens + (body.usage?.input_tokens ?? 0), outputTokens: usage.outputTokens + (body.usage?.output_tokens ?? 0), model };
+    const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+    usage = { inputTokens: usage.inputTokens + billedInput(body.usage), outputTokens: usage.outputTokens + (body.usage?.output_tokens ?? 0), model };
     const uses = body.content.filter((c) => c.type === "tool_use");
     if (!uses.length || body.stop_reason !== "tool_use") {
       const text = body.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n").trim();
@@ -135,18 +136,14 @@ async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
   const model = env().ENGINE_MODEL_CHEAP;
   const fields = req.fields.map((f) => `${f.id} — ${f.name}${f.gloss ? ` (${f.gloss})` : ""}`).join("\n");
   const types = req.types.map((t) => `${t.code} — ${t.field} — ${t.name}`).join("\n");
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST", signal: req.signal,
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
+  const res = await anthropic({
       model, max_tokens: 2000, output_config: { effort: "low", format: { type: "json_schema", schema: DRAFT_SCHEMA } },
       system: [{ type: "text", text: `You draft one job posting for a work marketplace from a description its poster wrote. The poster edits it and publishes it under their own name, so write as the poster: plain first person plural ("our contracts", "we hand over") or neutral words ("the contracts"). Never write "the member", "the client" or "the user".\ntitle: what is delivered, as a noun phrase with its qualifier, no verb at the front.\ndescription: one to three sentences of scope: what is in, what is out, what it is built against. Only what the description says or plainly implies; invent no requirement.\ncriteria: two to ${LIMITS.criteria} lines, each a check the poster can make at handover: a number, a document, a passing run, a signed thing.\nfieldId must be one of these open fields (id — name):\n${fields}\ntypeCode must be one of these codes for that field, or empty:\n${types}\nNever price anything; prices come from settled work. If the description is not one job of work these fields describe, return a one-sentence refusal and leave the rest empty; otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: req.brief.slice(0, 2000) }],
-    }),
-  });
+  }, req.signal);
   if (!res.ok) { const e = await modelError(res); if (isUnavailable(e)) return draftByRules(req); throw e; } // out of reach: the rules draft
-  const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
-  const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
+  const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+  const usage = { inputTokens: billedInput(body.usage), outputTokens: body.usage?.output_tokens ?? 0, model };
   const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
   let json: Record<string, unknown> | null = null;
   try { json = text ? (JSON.parse(text) as Record<string, unknown>) : null; } catch { json = null; }
@@ -176,18 +173,14 @@ export const claudeEngine: DecisionEngine = {
     const model = env().ENGINE_MODEL;
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal: req.signal,
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
+    const res = await anthropic({
         model, max_tokens: 6000, output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } }, // a shaped extraction with worked examples: low effort keeps a cut inside the act's window
         system: [{ type: "text", text: `You cut a plain-sentence objective into discrete jobs for a work marketplace, in exactly the shape of the examples.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line, in the shape you answer in:\n${examples(req.templates)}\n\nOpen fields (id — name):\n${fieldList}\n\nA need no registry type covers, but which plainly belongs to one of these open fields, is still a row: gap true, typeCode "", field set to that field's id, with its own scope and criteria; it is posted as a general job in that field. Every other row has gap false and field "". Return rows: [] when no open field fits the heart of the objective: the thing being made, run or sold belongs to none of the open fields (a bakery, say, when no open field covers food), even if side tasks around it (legal, design, a website, building work) would fit one; Pantara does not cut the edges of a business it cannot staff at its core. Then refusal is one plain sentence for a business owner saying what Pantara cannot break down and why, never using the words registry, type, typeCode, template, trade or cut. Otherwise refusal is an empty string.`, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: req.objective.slice(0, 4000) }],
-      }),
-    });
+    }, req.signal);
     if (!res.ok) { const e = await modelError(res); if (isUnavailable(e)) return noModel(); throw e; } // out of reach: cut as with no key
-    const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
-    const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
+    const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+    const usage = { inputTokens: billedInput(body.usage), outputTokens: body.usage?.output_tokens ?? 0, model };
     const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
     let json: unknown = null;
     try { json = text ? JSON.parse(text) : null; } catch { json = null; }

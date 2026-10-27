@@ -1,5 +1,6 @@
-// Runs only with an Anthropic key in the environment: proves the model adapter end to end, which no other test touches.
-// `ANTHROPIC_API_KEY=… ENGINE_ADAPTER=claude npx vitest run src/modules/studio/__tests__/claude-live.test.ts`
+// Runs only when asked for by name: proves the model adapter end to end, which no other test touches. It spends real credit, so a key in
+// .env.local is not enough (2026-10-27: every `npm test` in every worktree ran it, and the account ran dry; tests/setup/each.ts).
+// `CLAUDE_LIVE_TEST=true npx vitest run src/modules/studio/__tests__/claude-live.test.ts`
 import { describe, it, expect } from "vitest";
 import { env } from "@/core/env";
 import { claudeEngine } from "@/core/engine/claude";
@@ -7,7 +8,7 @@ import { JOB_TYPES } from "../../../../db/seed/system/fields";
 
 const key = env().ANTHROPIC_API_KEY ?? "";
 
-describe.skipIf(!key)("claude, live", () => {
+describe.skipIf(!key || !env().CLAUDE_LIVE_TEST)("claude, live", () => {
   it("decomposes an objective no template fits into registry types only, and refuses what is not work", async () => {
     const registry = JOB_TYPES.map((j) => ({ code: j.code, field: j.field, name: j.name, active: !j.gap }));
     const cut = await claudeEngine.decompose({ objective: "A mobile wallet for a Cosmos chain with staking, a fiat on-ramp, a security review and a launch page.", registry, templates: [] });

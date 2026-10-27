@@ -39,6 +39,13 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
+  // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
+  ENGINE_MODEL_CHAT: z.string().default("claude-sonnet-5-5"),
+  // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules
+  // answer as with no credit. 0 turns the guard off.
+  // the live model test spends real credit; it runs only with this set (src/modules/studio/__tests__/claude-live.test.ts)
+  CLAUDE_LIVE_TEST: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  ENGINE_DAILY_TOKENS: z.coerce.number().int().min(0).default(5_000_000),
   ENGINE_PRICE_IN_MICRO: z.coerce.number().default(0),
   ENGINE_PRICE_OUT_MICRO: z.coerce.number().default(0),
   RAIL_FIAT: z.enum(["stripe", "manual"]).default("manual"),

@@ -1,9 +1,11 @@
 // The Studio's conversation over the Messages API, streamed (design/29 §The agent loop): words reach the member as they are written, tool
 // calls go to the agent's catalogue, rounds are capped. The system prompt and the tool list are cached: both are large and the same for
-// every turn. With no key it says so, and the agent answers through its floor instead.
+// every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
+// answers through its floor instead.
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Usage } from "../ports/engine";
 import { modelError, isUnavailable } from "./unavailable";
+import { anthropic, billedInput, cacheTail } from "./anthropic";
 
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
 export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number } };
@@ -17,7 +19,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
     let e: Record<string, unknown>;
     try { e = JSON.parse(data); } catch { return; }
     const t = e.type as string;
-    if (t === "message_start") { const u = (e.message as { usage?: { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } })?.usage; usage.input += (u?.input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0); }
+    if (t === "message_start") { usage.input += billedInput((e.message as { usage?: Parameters<typeof billedInput>[0] })?.usage); }
     else if (t === "content_block_start") { const b = e.content_block as { type: string; id?: string; name?: string }; blocks[e.index as number] = b.type === "tool_use" ? { type: "tool_use", id: b.id!, name: b.name!, input: {}, json: "" } : { type: "text", text: "" }; if (b.type === "tool_use") onTool?.(b.name!); }
     else if (t === "content_block_delta") {
       const d = e.delta as { type: string; text?: string; partial_json?: string }; const b = blocks[e.index as number];
@@ -45,7 +47,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = env().ANTHROPIC_API_KEY;
   if (!key) return { outcome: "error", reason: "no-model" };
-  const model = env().ENGINE_MODEL;
+  const model = env().ENGINE_MODEL_CHAT;
   const tools = req.tools.map((t, i) => (i === req.tools.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t));
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
   const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 4000) }];
@@ -57,10 +59,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = "";
   for (let round = 0; round < (req.maxRounds ?? 8); round++) {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 2000, stream: true, tools, messages, system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] }),
-    });
+    const res = await anthropic({ model, max_tokens: 2000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands

@@ -180,7 +180,7 @@ describe("the stream and the door", () => {
     expect(deltas.join("")).toBe("Let me look.");
     expect(m.content).toEqual([{ type: "text", text: "Let me look." }, { type: "tool_use", id: "tu_1", name: "search", input: { q: "bridge" } }]);
     expect(m.stop).toBe("tool_use");
-    expect(m.usage).toEqual({ input: 15, output: 7 });
+    expect(m.usage).toEqual({ input: 11, output: 7 }); // a cache read is billed at a tenth
   });
   it("takes a turn only from Pantara's own pages", () => {
     const req = (h: Record<string, string>) => new Request("http://localhost:3000/api/studio/turn", { method: "POST", headers: h });
