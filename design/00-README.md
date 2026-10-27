@@ -27,6 +27,7 @@ Read in this order the first time:
 | 16 | `16-audit-3.md` | Third adversarial SPEC audit: six MUSTs and fifteen SHOULDs, all done |
 | 17 | `17-clarity-review.md` | The clarity brief: what each screen is for and whose move it is; ten ranked changes and their state |
 | 18 | `18-scope-audit.md` | The scope deliverables audit (68 of 83 proven) and what closed the rest |
+| 29 | `29-studio-chat.md` | The Studio as a conversation: every act a tool, tiered; writes are proposals the member confirms |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.

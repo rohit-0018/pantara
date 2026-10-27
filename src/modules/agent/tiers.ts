@@ -1,0 +1,126 @@
+// What the agent may do with each act (design/29 §Tiers). One file, so the policy is read and reviewed in one place; the contract test
+// checks every act is here. read: a query, run at once. draft: runs at once, seen only by the company, undone by another draft. commit:
+// a proposal card the member confirms. money: a card that restates the amount and who gets it, held to confirm, never two in one turn
+// (money, anything a company cannot take back, every delete). never: the agent links to the screen; the reason says why.
+export type Tier = "draft" | "commit" | "money";
+export type Never = { never: string };
+
+const AUTH = "Sign-in and credentials are typed by the person on their own screen, never through a conversation.";
+const SESSION = "Session plumbing, not something to ask for.";
+const OPERATOR = "Operator work is done in the console, where every decision is the operator's own.";
+const PAYING = "Paying for a plan goes through checkout, on its own screen.";
+const FILES = "A file is picked on its own screen (attachments in the conversation come later).";
+const SELF = "The conversation is this agent; it does not call itself.";
+const IDENTITY = "Identity documents are added and checked on their own screen.";
+const CONSENT = "Terms and consent are the person's own choice, made on their own screen.";
+
+export const TIERS: Record<string, Tier | Never> = {
+  // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
+  "accounts.acceptTerms": { never: CONSENT }, "accounts.setConsent": { never: CONSENT },
+  "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
+  "accounts.updateProfile": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit",
+  "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
+  "accounts.requestExport": "commit",
+  "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
+  "accounts.cancelDeletion": { never: AUTH },
+  "accounts.changeEmail": { never: AUTH }, "accounts.cancelEmailChange": { never: AUTH }, "accounts.confirmEmailChange": { never: AUTH },
+  "accounts.resendEmailChange": { never: AUTH }, "accounts.undoEmailChange": { never: AUTH }, "accounts.correctEmail": { never: AUTH },
+  "accounts.changePassword": { never: AUTH }, "accounts.requestReset": { never: AUTH }, "accounts.resetPassword": { never: AUTH },
+  "accounts.enable2fa": { never: AUTH }, "accounts.confirm2fa": { never: AUTH }, "accounts.disable2fa": { never: AUTH },
+  "accounts.regenerateRecoveryCodes": { never: AUTH },
+  "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
+  "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
+  "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
+  "accounts.verifyEmail": { never: AUTH }, "accounts.resendCode": { never: AUTH },
+  "accounts.signOut": { never: SESSION }, "accounts.endSession": { never: SESSION }, "accounts.endOtherSessions": { never: AUTH },
+  "accounts.setSessionPlace": { never: SESSION }, "accounts.clearSessionPlace": { never: SESSION }, "accounts.dismissMoved": { never: SESSION },
+  "accounts.switchCompany": { never: "A conversation belongs to one company; switch on the bar and start one there." },
+  "accounts.finishOnboarding": { never: "Onboarding is its own short flow." },
+
+  // operator acts, wherever they live
+  "admin.activateSubscription": { never: OPERATOR }, "admin.clearFault": { never: OPERATOR }, "admin.decideAppeal": { never: OPERATOR },
+  "admin.decideReport": { never: OPERATOR }, "admin.makeInviteLink": { never: OPERATOR }, "admin.markFaultSeen": { never: OPERATOR },
+  "admin.revokeInviteLink": { never: OPERATOR }, "admin.setMemberState": { never: OPERATOR }, "admin.setPlatformText": { never: OPERATOR },
+  "admin.takeReport": { never: OPERATOR }, "admin.transferRoom": { never: OPERATOR },
+  "money.confirmReceipt": { never: OPERATOR }, "money.decideDispute": { never: OPERATOR }, "money.dismissLate": { never: OPERATOR },
+  "money.receiveLate": { never: OPERATOR }, "money.recordPayout": { never: OPERATOR }, "money.recordRefund": { never: OPERATOR },
+  "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
+  "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
+
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF },
+  "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
+
+  // companies
+  "companies.create": "commit", "companies.updateCompany": "commit", "companies.setFields": "commit", "companies.changeHandle": "commit",
+  "companies.inviteMember": "commit", "companies.withdrawInvite": "commit", "companies.acceptInvite": "commit",
+  "companies.requestToJoin": "commit", "companies.decideJoinRequest": "commit",
+  "companies.changeRole": "money", "companies.removeMember": "money", "companies.transferOwnership": "money", "companies.leave": "money",
+
+  "directory.shortlist": "draft", "directory.unshortlist": "draft",
+
+  // the feed is public: everything visible is a commit
+  "feed.post": "commit", "feed.reply": "commit", "feed.quote": "commit", "feed.edit": "commit", "feed.offer": "commit", "feed.report": "commit",
+  "feed.like": "commit", "feed.unlike": "commit", "feed.follow": "commit", "feed.unfollow": "commit",
+  "feed.delete": "money",
+
+  // jobs: drafts and the company's own lists are drafts; what another company sees is a commit; what binds money or ends work is money
+  "jobs.saveDraft": "draft", "jobs.saveJob": "draft", "jobs.unsaveJob": "draft", "jobs.saveSearch": "draft", "jobs.saveTemplate": "draft",
+  "jobs.look": "draft",
+  "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
+  "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
+  "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
+  "jobs.deliver": "commit", "jobs.tickCriterion": "commit",
+  "jobs.proposeHandOn": "commit", "jobs.respondToHandOn": "commit", "jobs.decideHandOn": "commit", "jobs.withdrawHandOn": "commit",
+  "jobs.accept": "money", "jobs.decideCounterOffer": "money", "jobs.confirm": "money", "jobs.dispute": "money",
+  "jobs.handBack": "money", "jobs.takeBack": "money", "jobs.withdraw": "money",
+  "jobs.deleteDraft": "money", "jobs.deleteSearch": "money", "jobs.deleteTemplate": "money",
+
+  "messages.read": "draft", "messages.archive": "draft", "messages.mute": "draft",
+  "messages.open": "commit", "messages.send": "commit", "messages.toJob": "commit", "messages.respondToRequest": "commit", "messages.report": "commit",
+
+  "moderation.appeal": "commit", "moderation.reportCompany": "commit",
+
+  // money the company moves
+  "money.fundHold": "money", "money.markSent": "money", "money.unmarkSent": "money", "money.requestPayout": "money",
+  "money.escrowFunded": "money", "money.escrowTerms": "money", "money.removePayoutDestination": "money",
+  "money.addPayoutDestination": { never: "Bank details are typed on Money, never through a conversation." },
+
+  "network.askIntroduction": "commit", "network.setAvailability": "commit",
+  "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
+  "pairs.openTo": "commit",
+  "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
+  "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
+
+  "projects.create": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
+  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit",
+
+  "race.optIn": "commit", "race.optOut": "commit",
+
+  // the record is public: every change to it is a commit; taking something off it for good is money
+  "records.setHeadline": "commit", "records.setSections": "commit", "records.setVisibility": "commit", "records.setScoreAudience": "commit",
+  "records.setScoreDetail": "commit", "records.toggleViewers": "commit", "records.pinJob": "commit", "records.unpinJob": "commit",
+  "records.hideJob": "commit", "records.unhideJob": "commit", "records.attachPersonalProfile": "commit",
+  "records.declareLicence": "commit", "records.confirmLicence": "commit", "records.makeCredential": "commit",
+  "records.revokeCredential": "money", "records.removeDocument": "money", "records.removeImage": "money",
+  "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES },
+
+  "seo.scan": "commit", "seo.postProposed": "commit",
+
+  "societies.create": "commit", "societies.apply": "commit", "societies.post": "commit", "societies.vote": "commit",
+  "societies.inviteCompany": "commit", "societies.decideApplication": "commit", "societies.declineInvite": "commit",
+  "societies.setDoor": "commit", "societies.readmit": "commit",
+  "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money",
+
+  // the Studio: a plan is the company's own until posted
+  "studio.savePlan": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
+  "studio.decompose": "commit", // metered: the card shows its credits before they are spent
+  "studio.postPlan": "commit",
+  "studio.deletePlan": "money", "studio.deleteTemplate": "money",
+
+  "support.openTicket": "commit",
+  "verification.start": { never: IDENTITY }, "verification.attachDocument": { never: IDENTITY }, "verification.removeDocument": { never: IDENTITY },
+  "vouches.offer": "commit", "vouches.confirm": "commit", "vouches.ignore": "commit", "vouches.withdraw": "commit",
+};
+
+export const tierOf = (act: string): Tier | Never | undefined => TIERS[act];
+export const isNever = (t: Tier | Never | undefined): t is Never => typeof t === "object";

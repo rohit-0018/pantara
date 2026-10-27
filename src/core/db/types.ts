@@ -53,12 +53,31 @@ export interface Appeals {
   state: Generated<string>;
 }
 
+export interface AgentProposals {
+  act: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  expires_at: Timestamp;
+  id: string;
+  input: Json;
+  input_hash: string;
+  intent: string;
+  outcome: Json | null;
+  person_id: string;
+  state: Generated<string>;
+  thread_id: string;
+  tier: string;
+}
+
 export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
   id: string;
   person_id: string;
+  plan_ids: Generated<string[]>;
   screen: string | null;
+  surface: Generated<string>;
   title: string | null;
 }
 
@@ -68,6 +87,7 @@ export interface AssistantTurns {
   credits: Generated<number>;
   engine_call_id: string | null;
   id: string;
+  parts: Json | null;
   role: string;
   sources: Json | null;
   thread_id: string;
@@ -1317,6 +1337,7 @@ export interface Vouches {
 export interface DB {
   admin_actions: AdminActions;
   appeals: Appeals;
+  agent_proposals: AgentProposals;
   assistant_threads: AssistantThreads;
   backup_chunks: BackupChunks;
   backup_dumps: BackupDumps;

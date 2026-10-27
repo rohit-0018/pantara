@@ -50,6 +50,7 @@ export const EXPORTED: Part[] = [
   { table: "posts", col: "person_id", group: "talk", says: "Posts you wrote" },
   { table: "post_edits", col: "by_person_id", group: "talk", says: "Earlier versions of posts you edited" },
   { table: "assistant_threads", col: "person_id", group: "assistant", says: "Your conversations with the assistant" },
+  { table: "agent_proposals", col: "person_id", group: "assistant", says: "What the assistant proposed to do for you, and what you decided" },
   { table: "studio_plans", col: "person_id", group: "assistant", says: "Plans you made in the Studio" },
   { table: "engine_calls", col: "person_id", group: "assistant", says: "Each time an AI model worked for you: which one, its size and cost (not your words again)" },
   { table: "support_tickets", col: "person_id", group: "help", says: "What you asked support" },

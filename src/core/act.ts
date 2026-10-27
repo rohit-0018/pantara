@@ -43,7 +43,7 @@ export type ActDef<I, S> = {
   run: (ctx: ActContext<I>) => Promise<Did<S>>;
 };
 
-export type Act<I, S> = ((raw: unknown, opts?: CallOpts) => Promise<Outcome<S>>) & { actName: string; requires: Requires };
+export type Act<I, S> = ((raw: unknown, opts?: CallOpts) => Promise<Outcome<S>>) & { actName: string; requires: Requires; /** the input schema, read by the agent's tool catalogue (design/29) */ input: z.ZodType<I, z.ZodTypeDef, unknown> };
 
 export type CallOpts = { actor?: Actor | null; requestId?: string; opId?: string | null };
 
@@ -142,6 +142,7 @@ export function defineAct<I, S = unknown>(def: ActDef<I, S>): Act<I, S> {
   }) as Act<I, S>;
   act.actName = def.name;
   act.requires = def.requires;
+  act.input = def.input;
   registry.set(def.name, act as Act<unknown, unknown>);
   return act;
 }
