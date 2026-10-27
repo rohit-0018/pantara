@@ -74,7 +74,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
         const s = o.shows ?? {};
         if (s.threadId) setThread({ id: s.threadId, screen: follow ? thread!.screen : path });
         setTurns((t) => [...t, { id: newId(), role: "assistant", text: s.text ?? o.says, sources: s.sources, href: s.threadId ? undefined : s.href, hrefLabel: s.name ? `Open ${s.name}` : undefined }]);
-      } else setTurns((t) => [...t, { id: newId(), role: "assistant", text: o.says, refused: true, href: o.href, hrefLabel: o.href ? "See it in the conversation" : undefined }]);
+      } else setTurns((t) => [...t, { id: newId(), role: "assistant", text: o.says, refused: true, href: o.href, hrefLabel: o.href ? (o.href.startsWith("/assistant/") ? "See it in the conversation" : "Go there") : undefined }]); // a refusal may link elsewhere, as no credits does to Plans (QA STU-10)
       if (inCompany) void quoteAction().then(setQ);
     });
   };

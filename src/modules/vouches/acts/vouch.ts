@@ -31,7 +31,7 @@ export const offer = defineAct({
     if (theirs?.state === "confirmed") throw new Refused(`You and ${to.name} already vouch for each other: one vouch per pair.`, "already-pair");
     // their offer waits, or was ignored: offering back says it too, so it confirms theirs and counts in this month's ceiling (Q27)
     if (theirs) {
-      if (await offersThisMonth(tx, actor.companyId!) >= MONTHLY_CEILING) throw new Refused(`${MONTHLY_CEILING} vouches a month is the ceiling; the next month opens on the 1st.`, "ceiling");
+      await underCeiling(tx, actor.companyId!);
       await confirmed({ tx, emit, actor }, theirs, true);
       const kept = await tx.selectFrom("fields").select("name").where("id", "=", theirs.field_id).executeTakeFirst();
       return did(`${to.name} had already offered to vouch for you, so your offer confirms theirs: ${kept?.name ?? theirs.field_id}, ${theirs.year}. One vouch for the pair, on both records now. It does not move the score.`, { shows: { vouchId: theirs.id } });
@@ -44,7 +44,7 @@ export const offer = defineAct({
     const rested = new Date(Date.now() - REOFFER_DAYS * 86400_000);
     const recent = await tx.selectFrom("vouches").select("ended_at").where("from_company_id", "=", actor.companyId!).where("to_company_id", "=", to.id).where("state", "=", "withdrawn").where("ended_at", ">", rested).orderBy("ended_at", "desc").executeTakeFirst();
     if (recent?.ended_at) throw new Refused(`You withdrew a vouch for ${to.name} recently. A new offer to them opens ${REOFFER_DAYS} days after that, on ${fmtDate(new Date(recent.ended_at.getTime() + REOFFER_DAYS * 86400_000), actor.settings)}.` /* the member's timezone and format (26 Q-35) */, "resting");
-    if (await offersThisMonth(tx, actor.companyId!) >= MONTHLY_CEILING) throw new Refused(`${MONTHLY_CEILING} vouches a month is the ceiling; the next month opens on the 1st.`, "ceiling");
+    await underCeiling(tx, actor.companyId!);
     const id = uuidv7();
     await tx.insertInto("vouches").values({ id, from_company_id: actor.companyId!, to_company_id: to.id, field_id: input.fieldId, year: input.year, offered_by_person_id: actor.personId }).execute();
     // the offer reaches the recipient as one request in their inbox, and nobody else sees it (SPEC §Vouches · 2, 3)
@@ -57,6 +57,12 @@ export const offer = defineAct({
 });
 
 type Run = Parameters<Parameters<typeof defineAct>[0]["run"]>[0];
+
+// the count behind the refusal is said, withdrawn offers included, so the member can see which offers used it (QA VCH-09)
+async function underCeiling(tx: Run["tx"], companyId: string) {
+  const n = await offersThisMonth(tx, companyId);
+  if (n >= MONTHLY_CEILING) throw new Refused(`${MONTHLY_CEILING} vouches a month is the ceiling, and your company has offered ${n} since the 1st (a withdrawn offer still counts); the next month opens on the 1st.`, "ceiling");
+}
 
 /** Offers made this calendar month, an offer made back that confirmed theirs included (SPEC §Vouches · 7; Q27). */
 async function offersThisMonth(tx: Run["tx"], companyId: string): Promise<number> {
