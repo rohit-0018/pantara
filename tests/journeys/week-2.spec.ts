@@ -157,6 +157,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
   // a new conversation: work it can cut lands on the canvas as bricks
   await page.getByRole("link", { name: "+ New conversation" }).click();
+  await expect(page.getByRole("region", { name: "Proposed: Break this into jobs" })).toHaveCount(0); // typed before the new conversation is drawn, the text went to the old one
   await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("combobox", { name: "Message the Studio" }).press("Enter");
   const card = page.getByRole("region", { name: "Proposed: Break this into jobs" });
@@ -176,9 +177,14 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and on each of the three ways to cut it (the price does not change with the shape)
-  await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
-  await expect(page.getByText("The plan, drawn")).toBeVisible();
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head
+  await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Ways to run it" })).toContainText("One job"); // run wide is offered only when the rows are not already in a line
+  await expect(page.getByRole("group", { name: /^The plan, drawn/ })).toBeVisible();
+  // the name is typed over in the head and saved with the rows
+  await page.getByRole("textbox", { name: "Plan title" }).fill("Contracts audited and live");
+  await page.getByRole("button", { name: "Save the plan" }).click();
+  await expect(page).toHaveTitle(/Studio · Contracts audited and live/);
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
   await page.locator('input[name="seqs"][value="4"]').uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();

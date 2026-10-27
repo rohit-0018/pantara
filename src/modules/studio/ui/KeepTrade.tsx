@@ -8,8 +8,8 @@ import { saveAsTemplateAction } from "@/app/_actions/studio";
 
 export function KeepTrade({ planId, objective, actor }: { planId: string; objective: string; actor: Actor }) {
   return (
-    <details className="rounded-[20px] border border-line p-4 text-[13.5px]">
-      <summary className="cursor-pointer font-semibold">Keep this plan as our trade, without posting it</summary>
+    <details className="text-[13px]">
+      <summary className="cursor-pointer font-semibold text-ink-2 w-fit hover:text-ink">Keep this plan as our trade, without posting it</summary>
       <ActForm gate={allowed(actor, "company.act", null)} action={saveAsTemplateAction} submit="Keep it" tone="line" className="grid gap-3 mt-3 max-w-[560px]" fleeting>
         <input type="hidden" name="planId" value={planId} />
         <Field label="Name the trade" hint="The Studio offers it to your company next time, and to nobody else. Prices are not kept."><Input name="title" defaultValue={objective.slice(0, 160)} maxLength={160} minLength={6} required /></Field>
