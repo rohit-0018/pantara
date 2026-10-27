@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { faceSql } from "@/core/faces";
 /** What a company reported and appealed, with where each has got to (SPEC §A company record · 10, 11). */
 export async function myCases(companyId: string) {
   const [reports, appeals] = await Promise.all([
@@ -24,14 +25,14 @@ export async function caseCompanyOf(personId: string, companyId: string) {
 }
 export async function suspendedToAppeal(personId: string, sessionCompanyId: string | null) {
   return db().selectFrom("memberships as m").innerJoin("companies as c", "c.id", "m.company_id").select(["c.id", "c.name", "c.handle"])
-    .where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("m.role", "<>", "viewer").where("c.state", "=", "suspended")
+    .where("m.person_id", "=", personId).where("m.removed_at", "is", null).where("m.role", "=", "owner").where("c.state", "=", "suspended")
     .$if(!!sessionCompanyId, (q) => q.where("c.id", "<>", sessionCompanyId!)).orderBy("m.created_at").execute();
 }
 
 /** The reports a company filed, with what each was about and where it has got to (Trust & Safety). The reporter's own rows only. */
 export async function reportsFiledBy(companyId: string, limit = 50) {
   return db().selectFrom("reports as r").leftJoin("companies as s", "s.id", "r.subject_company_id")
-    .select(["r.id", "r.kind", "r.reason", "r.state", "r.decision", "r.created_at", "r.decided_at", "s.name as subjectName", "s.handle as subjectHandle",
+    .select(["r.id", "r.kind", "r.reason", "r.state", "r.decision", "r.created_at", "r.decided_at", "s.name as subjectName", "s.handle as subjectHandle", faceSql("s.id").as("subjectFace"),
       sql<string | null>`(select a.decision from appeals a where a.report_id = r.id and a.state = 'decided' order by a.decided_at desc limit 1)`.as("appeal_decision")])
     .where("r.by_company_id", "=", companyId).orderBy("r.created_at", "desc").limit(limit).execute();
 }

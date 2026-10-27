@@ -7,6 +7,7 @@ import { DemoMark } from "@/ui/prim";
 import { demoShownLine } from "@/core/settled";
 import type { OffHold as Data } from "../../money-queries";
 import { TONE, plural } from "./tones";
+import { Faced } from "@/ui/FaceName";
 
 const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" and ");
 
@@ -38,7 +39,7 @@ export function OffHold({ o }: { o: Data }) {
             <Link href={`/jobs/${r.code}`} className="grid sm:flex sm:items-center gap-x-3 gap-y-1 rounded-[14px] bg-surface px-4 py-2.5 hover:bg-sunk min-w-0">
               <span className="flex items-baseline gap-2.5 min-w-0 sm:flex-1"><span className="font-mono text-[12px] text-ink-3 whitespace-nowrap">{r.code}</span><span className="text-[13.5px] font-semibold min-w-0 truncate">{r.title}</span></span>
               <span className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-[12.5px] text-ink-2">{r.issued ? `done by ${r.other}` : `for ${r.other}`}</span>
+                <span className="text-[12.5px] text-ink-2">{r.issued ? "done by " : "for "}<Faced face={r.otherFace}>{r.other}</Faced></span>
                 <StateMark state={r.state} size="sm" />
                 {!r.counts && <DemoMark />}
                 <span className="ml-auto text-[13.5px] font-bold whitespace-nowrap">{fmt(r.price, r.currency)}</span>

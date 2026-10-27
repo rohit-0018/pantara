@@ -3,7 +3,7 @@
 // Every control is the act its module already owns; nothing here decides anything itself.
 import Link from "next/link";
 import { cx, H, Money, type Hue } from "@/ui/proto";
-import { fmtDate, type Fmt } from "@/core/when";
+import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
 import { ActForm, type FormAction } from "@/ui/ActForm";
 import { respondRequestAction } from "@/app/_actions/messages";
 import { confirmVouchAction, ignoreVouchAction } from "@/app/_actions/vouches";
@@ -12,6 +12,8 @@ import { decideApplicationAction, declineSocietyInviteAction } from "@/app/_acti
 import { Input } from "@/ui/prim";
 import { WAITING_MORE, type WaitingItem, type Waiting } from "../../inbox-queries";
 import { since } from "./since";
+import { CallAnswer } from "./CallAnswer";
+import { Faced } from "@/ui/FaceName";
 
 type Verdict = { ok: true } | { ok: false; why: string };
 type Gate = () => Verdict;
@@ -19,11 +21,11 @@ type Gate = () => Verdict;
 const tok = (k: string): Hue => ({ solid: `var(--color-${k})`, room: `var(--color-${k}-room)`, deep: `var(--color-${k}-deep)` });
 const HUE: Record<string, Hue> = {
   hand_on: tok("held"), society_invite: tok("d-gr"), application: tok("d-gr"), invitation: tok("d-pr"), offer: tok("d-le"),
-  counter_offer: tok("d-rs"), delivery: tok("verified"), vouch: tok("d-cp"), introduction: tok("d-fe"), request: tok("open"),
+  counter_offer: tok("d-rs"), delivery: tok("verified"), vouch: tok("d-cp"), introduction: tok("d-fe"), request: tok("open"), call: tok("d-fe"),
 };
 const REQUEST_LABEL: Record<string, string> = { vouch: "Offers to vouch for you", introduction: "Asks for an introduction", offer: "Offer to fill your job", invitation: "Invitation", hand_on: "Asks to hand a job on", counter_offer: "Proposes different terms" };
 
-const MORE_WORD: Record<WaitingItem["kind"], [string, string]> = { request: ["request", "requests"], society_invite: ["room invitation", "room invitations"], invitation: ["job invitation", "job invitations"], hand_on: ["hand-on", "hand-ons"], counter_offer: ["counter-offer", "counter-offers"], delivery: ["delivery to tick", "deliveries to tick"], application: ["application", "applications"] };
+const MORE_WORD: Record<WaitingItem["kind"], [string, string]> = { request: ["request", "requests"], society_invite: ["room invitation", "room invitations"], invitation: ["job invitation", "job invitations"], hand_on: ["hand-on", "hand-ons"], counter_offer: ["counter-offer", "counter-offers"], delivery: ["delivery to tick", "deliveries to tick"], application: ["application", "applications"], call: ["call asked for", "calls asked for"] };
 
 export function WaitingCards({ items, between, acceptGates, gate, tz, now }: { items: Waiting; between: Map<string, number>; acceptGates: Map<string, Verdict>; gate: Gate; tz: Fmt; now: number }) {
   if (!items.length) return null;
@@ -55,7 +57,7 @@ function Card({ it, wide, between, acceptGate, gate, tz, now }: { it: WaitingIte
       </div>
       <div className="inline-flex items-center gap-2 min-w-0">
         <span aria-hidden className="w-[22px] h-[22px] shrink-0 rounded-[7px] grid place-items-center text-[10.5px] font-bold" style={{ background: "var(--color-surface)", color: h.deep }}>{c.who.slice(0, 1).toUpperCase()}</span>
-        {c.whoHref ? <Link href={c.whoHref} className="text-[13.5px] font-semibold text-ink hover:underline truncate">{c.who}</Link> : <span className="text-[13.5px] font-semibold text-ink truncate">{c.who}</span>}
+        {c.whoHref ? <Link href={c.whoHref} className="text-[13.5px] font-semibold text-ink hover:underline truncate"><Faced face={it.from?.face}>{c.who}</Faced></Link> : <span className="text-[13.5px] font-semibold text-ink truncate">{c.who}</span>}
       </div>
       <p className="text-[13px] leading-[1.45] [overflow-wrap:anywhere]">{c.say}</p>
       {c.quote && <p className="text-[12.5px] leading-[1.45] rounded-[14px] bg-surface/70 px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{c.quote}</p>}
@@ -82,14 +84,14 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
     case "request": {
       const who = it.from.name; const whoHref = `/record/${it.from.handle}`;
       if (it.requestKind === "vouch") return { label: REQUEST_LABEL.vouch!, who, whoHref, say: <>Offers to vouch for your work{it.vouch ? <> in {it.vouch.field_name}, {it.vouch.year}</> : null}. You confirm it or ignore it; nobody is told about an ignore.</>, acts: <>
-        <Act action={confirmVouchAction} submit="Confirm" tone="dark" gate={gate()} fields={{ vouchId: it.subjectId }} />
-        <Act action={ignoreVouchAction} submit="Ignore" tone="line" gate={gate()} fields={{ vouchId: it.subjectId }} />
+        <Act action={confirmVouchAction} submit="Confirm" tone="dark" gate={acceptGate ?? gate()} fields={{ vouchId: it.subjectId }} />
+        <Act action={ignoreVouchAction} submit="Ignore" tone="line" gate={acceptGate ?? gate()} fields={{ vouchId: it.subjectId }} />
         <Door href={whoHref}>Look first</Door></> };
       const second = it.requestKind === "introduction" && it.subjectType === "request"; // the middle party agreed; this company is the one introduced
       const accept = it.requestKind === "introduction" ? (second ? "Accept and open the room" : "Agree to introduce them") : "Accept";
       const say = it.requestKind === "offer" ? <>Offers to take {it.job ? <><b>{it.job.code}</b>, {it.job.title}</> : "a job of yours"}. Accepting invites them; it is theirs the moment they accept.</>
-        : second ? <>{it.via ? <Link className="underline" href={`/record/${it.via.handle}`}>{it.via.name}</Link> : "A company you worked with"} would like to introduce {it.from.name} to you. Accepting opens a room with the three of you; declining tells nobody.</>
-        : it.requestKind === "introduction" ? <>Asks you to introduce them to {it.via ? <Link className="underline" href={`/record/${it.via.handle}`}>{it.via.name}</Link> : "a company you worked with"}. If you agree, {it.via?.name ?? "they"} {it.via ? "is" : "are"} asked next, and a room with the three of you opens when they accept.</>
+        : second ? <>{it.via ? <Link className="underline" href={`/record/${it.via.handle}`}><Faced face={it.via.face}>{it.via.name}</Faced></Link> : "A company you worked with"} would like to introduce {it.from.name} to you. Accepting opens a room with the three of you; declining tells nobody.</>
+        : it.requestKind === "introduction" ? <>Asks you to introduce them to {it.via ? <Link className="underline" href={`/record/${it.via.handle}`}><Faced face={it.via.face}>{it.via.name}</Faced></Link> : "a company you worked with"}. If you agree, {it.via?.name ?? "they"} {it.via ? "is" : "are"} asked next, and a room with the three of you opens when they accept.</>
         : <>{REQUEST_LABEL[it.requestKind] ?? it.requestKind}.</>;
       return { label: REQUEST_LABEL[it.requestKind] ?? it.requestKind, who, whoHref, say, quote: it.body, code: it.job?.code, acts: <>
         <Act action={respondRequestAction} submit={accept} tone="dark" gate={gate()} fields={{ requestId: it.id, decision: "accept" }} />
@@ -110,7 +112,7 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Act action={respondHandOnAction} submit="Accept the job" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "accept" }} follow />
         <Act action={respondHandOnAction} submit="Decline" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "decline" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
-      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}>{it.to.name}</Link>. It moves only if you agree and they accept.</>, quote: it.reason, acts: <>
+      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}><Faced face={it.to.face}>{it.to.name}</Faced></Link>. It moves only if you agree and they accept.</>, quote: it.reason, acts: <>
         <Act action={decideHandOnAction} submit="Agree" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "agree" }} />
         <Act action={decideHandOnAction} submit="Refuse" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "refuse" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
@@ -130,5 +132,9 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Act action={decideApplicationAction} submit="Admit" tone="dark" gate={gate()} fields={{ applicationId: it.id, decision: "admit" }} />
         <ActForm gate={gate()} action={decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-1 items-end flex-wrap"><input type="hidden" name="applicationId" value={it.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" required maxLength={1000} aria-label="Why they are refused" placeholder="why, they are told" className="py-1 w-44 bg-surface" /></ActForm>
         <Door href={`/societies/${it.society.slug}`}>See the room</Door></> };
+    case "call":
+      return { label: "Asks for a call", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Would like a call on <b>{fmtDateTime(it.startsAt, tz)}</b> your time. Accept it, or decline and suggest another.</>, quote: it.note, acts: <>
+        <CallAnswer callId={it.id} gate={gate} />
+        <Door href={`/call/${it.id}`}>Look first</Door></> };
   }
 }

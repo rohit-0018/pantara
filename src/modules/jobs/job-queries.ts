@@ -2,6 +2,7 @@
 // sits in a project, what jobs of its kind settled for, how many saved it. Visibility is the same SQL rule as the market.
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
+import { faceSql } from "@/core/faces";
 import { visibleTo, type Viewer } from "./queries";
 
 const DONE = ["confirmed", "paid"];
@@ -10,13 +11,13 @@ const DONE = ["confirmed", "paid"];
 export async function partiesOf(ids: { posterId: string; holderId: string | null }, viewer: Viewer) {
   const list = [ids.posterId, ...(ids.holderId ? [ids.holderId] : [])];
   const [companies, done] = await Promise.all([
-    db().selectFrom("companies").select(["id", "score"]).where("id", "in", list).execute(),
+    db().selectFrom("companies as c").select(["c.id", "c.score", faceSql("c.id").as("face")]).where("c.id", "in", list).execute(),
     db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", DONE).where("decided_by_operator", "=", false) // both ticked: not an operator's decision (0024)
       .where((eb) => eb.or([eb("company_id", "in", list), eb("holder_company_id", "in", list)])).execute(),
   ]);
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((c) => ({ id: c.id, score: c.score })))).map((c) => [c.id, c.score ?? null]));
   const confirmed = (id: string) => done.filter((j) => j.company_id === id || j.holder_company_id === id).length;
-  const one = (id: string) => ({ score: seen.get(id) ?? null, confirmed: confirmed(id) });
+  const one = (id: string) => ({ score: seen.get(id) ?? null, confirmed: confirmed(id), face: companies.find((c) => c.id === id)?.face ?? null });
   return { poster: one(ids.posterId), holder: ids.holderId ? one(ids.holderId) : null };
 }
 

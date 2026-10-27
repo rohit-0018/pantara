@@ -41,7 +41,7 @@ test("pick two fields on the Market, save the search, and Saved names both", asy
   await expect(page.getByText('Saved as "Two fields"')).toBeVisible();
   await page.goto("/market/saved");
   await expect(page.getByText(`${first} or ${second}`)).toBeVisible();
-  await expect(page.getByText(/1 of 20 kept for .*shared by everyone in it/)).toBeVisible();
+  await expect(page.getByText(/1 of 3 kept for .*shared by everyone in it/)).toBeVisible(); // Free keeps 3 (Pantara-Plans.pdf p2)
 });
 
 // Walkthrough 2026-10-24 P9, P11: the card says what Post would refuse, and the refusal marks and focuses its own field.

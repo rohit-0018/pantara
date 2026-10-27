@@ -16,6 +16,7 @@ export const PUBLIC_ROUTES = [
   "/market",
   "/record/",
   "/c/",
+  "/wire/", // the public feed reads signed out; posting, replying, liking and following ask to sign in (Scope p8 "a public feed"; Spec l.365)
   "/with/", // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)
@@ -53,7 +54,7 @@ export function isPublic(pathname: string): boolean {
 
 /** The first segment of every route that needs a session. An address under none of them and not public is not a page at all: it
  *  renders Not found, signed out too, rather than a sign-in wall in front of nothing (26 V-19). A test holds this to src/app. */
-export const PRIVATE_SEGMENTS = ["assistant", "directory", "inbox", "jobs", "market", "money", "network", "notifications", "premium", "prices", "projects", "race", "record", "search", "seo", "settings", "societies", "start", "studio", "trust", "wire", "with", "work", "ops", "api", "n"] as const;
+export const PRIVATE_SEGMENTS = ["assistant", "directory", "inbox", "jobs", "market", "money", "network", "notifications", "premium", "prices", "projects", "race", "record", "search", "seo", "settings", "societies", "start", "studio", "trust", "wire", "with", "work", "ops", "api", "n", "call"] as const;
 
 /** Whether an address could be a private page: its first segment is one of PRIVATE_SEGMENTS. */
 export function isPrivate(pathname: string): boolean {

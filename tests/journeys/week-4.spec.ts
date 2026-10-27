@@ -80,7 +80,7 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   const a = await context(browser); const o = await context(browser);
   const pa = await a.newPage(); const po = await o.newPage();
   await signIn(pa, poster.email, poster.password);
-  for (const n of [1, 2]) {
+  for (const n of [1]) { // Free belongs to 1 society (Pantara-Plans.pdf p1)
     await pa.goto("/societies/new");
     await pa.getByLabel("Name").fill(`Room ${n} of ${poster.handle}`);
     await pa.getByLabel("Address").fill(`${poster.handle}-r${n}`);
@@ -90,10 +90,10 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   }
   // at the cap, the page says so before anything is filled in, with the plan that lifts it (25 T-6)
   await pa.goto("/societies/new");
-  await expect(pa.getByText(/Standard allows 2 rooms.*move to Operator on Plans/)).toBeVisible();
+  await expect(pa.getByText(/Free lets a company belong to 1 society.*move to Operator on Plans/)).toBeVisible();
   await expect(pa.getByRole("button", { name: "Open it" })).toHaveCount(0);
   await pa.goto("/premium");
-  await expect(pa.getByText("Standard", { exact: true }).first()).toBeVisible();
+  await expect(pa.getByText("Free", { exact: true }).first()).toBeVisible();
   await pa.getByRole("button", { name: "Choose Operator" }).click();
   await expect(pa.locator("span", { hasText: /^Pending payment$/ })).toBeVisible(); // the plan pill, not the panel's word list
   await signIn(po, OPERATOR.email, OPERATOR.password);

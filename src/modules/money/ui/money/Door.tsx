@@ -17,6 +17,7 @@ import { Road } from "./Road";
 import { Steps } from "./Steps";
 import { saidSent } from "./stage";
 import type { MoneyStates } from "../../state-queries";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 /** You owe, by step: what you still have to send (details or not), then what you said is sent and an operator has to see arrive. A
@@ -67,7 +68,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
                 {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
                 <div className="grid gap-0.5 min-w-0">
                   <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
-                  <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · to {h.payee_name ?? "nobody yet"}</span>
+                  <span className="text-[12.5px] text-ink-2"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · to {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"}</span>
                   {/* each rail's own instruction; a card payment carries no reference to quote */}
                   {h.rail_ref && h.rail === "manual" && <span className="text-[12.5px] text-ink-2">Quote <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> on the bank transfer{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
                   {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show the payment details again{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}

@@ -7,6 +7,7 @@ import { audit } from "@/core/audit";
 import { notify, notifyCompany } from "@/core/notify";
 import { SAYS } from "./members";
 import { shortRef } from "@/core/ids";
+import { setPostRemoved } from "@/core/posts";
 
 export const takeReport = defineAct({
   name: "admin.takeReport",
@@ -33,7 +34,7 @@ export const decideReport = defineAct({
     if (!r) throw new Refused("No such report.", "not-found");
     if (r.state === "decided" || r.state === "appeal_decided") throw new Refused("Already decided.", "already-decided");
     await tx.updateTable("reports").set({ state: r.state === "appealed" ? "appeal_decided" : "decided", decision: input.decision, decision_reason: input.reason, decided_at: new Date(), owner_person_id: actor.personId }).where("id", "=", r.id).execute();
-    if (input.decision === "upheld" && r.kind === "post") await tx.updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", r.subject_id).where("deleted_at", "is", null).execute();
+    if (input.decision === "upheld" && r.kind === "post") await setPostRemoved(tx, r.subject_id, true);
     await audit(tx, actor, "admin.decideReport", "report", r.id, input.reason, { decision: input.decision, kind: r.kind, subjectId: r.subject_id });
     const ev = await emit({ name: "report.decided", subjectType: "report", subjectId: r.id, data: { decision: input.decision, kind: r.kind } });
     await notify(tx, { personId: r.by_person_id, companyId: r.by_company_id, category: "system", kind: "report.decided", title: `Your report was ${input.decision}`, body: input.reason, href: `/help?for=${r.by_company_id}#${shortRef("RP", r.id)}` /* 24 T-4 */, eventId: ev.id });

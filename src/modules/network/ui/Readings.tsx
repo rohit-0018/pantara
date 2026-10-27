@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Label, Columns, StackBar, Money, Empty } from "@/ui/proto";
 import type { capabilityOfNetwork, concentration } from "../network-queries";
+import { reachWords } from "@/core/plan-shape";
+import { Faced } from "@/ui/FaceName";
 
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3.5 content-start min-w-0";
 const SPREAD = ["var(--color-d-it)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-gr)", "var(--color-d-rs)", "var(--color-ink-4)"];
@@ -30,11 +32,10 @@ export function Capability({ rows, gaps }: { rows: Awaited<ReturnType<typeof cap
   );
 }
 
-const STEPS = ["one step", "two steps", "three steps"];
-/** "up to two steps out": the plan's reach, said as the plan table says it (25 T-25). */
-export const reachSays = (depth: number) => `Counted over real jobs only, up to ${STEPS[Math.min(3, Math.max(1, depth)) - 1]} out, as your plan reaches. A vouch is not a step.`;
+/** "one introduction out": the plan's reach, said as the plan table says it (Plans p3; 25 T-25). */
+export const reachSays = (depth: number) => `Counted over real jobs only. Your plan reaches ${reachWords(depth).toLowerCase()}. A vouch is not a step.`;
 
-export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros: { id: string; handle: string; name: string; viaName: string | null }[]; /** the plan's reach_depth */ depth?: number }) {
+export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros: { id: string; handle: string; name: string; face?: string | null; viaName: string | null }[]; /** the plan's reach_depth */ depth?: number }) {
   const rows = [
     { label: "worked with you", value: byHop[0] ?? 0, hue: "var(--color-d-it)" },
     { label: "one introduction away", value: byHop[1] ?? 0, hue: "var(--color-d-fe)" },
@@ -52,7 +53,7 @@ export function Distance({ byHop, intros, depth = 3 }: { byHop: number[]; intros
           <div className="flex gap-1.5 flex-wrap">
             {intros.slice(0, 12).map((w) => (
               <Link key={w.id} href={`/record/${w.handle}`} className="inline-flex items-center gap-1.5 rounded-full bg-sunk px-3 h-8 text-[12.5px] hover:bg-line max-w-full">
-                <span className="font-semibold truncate">{w.name}</span>{w.viaName && <span className="text-ink-3 truncate">via {w.viaName}</span>}
+                <span className="font-semibold truncate"><Faced face={w.face}>{w.name}</Faced></span>{w.viaName && <span className="text-ink-3 truncate">via {w.viaName}</span>}
               </Link>
             ))}
           </div>
@@ -76,7 +77,7 @@ export function Spread({ c }: { c: ReturnType<typeof concentration> }) {
       <div className="grid gap-2">
         {c.top.slice(0, 4).map((t) => (
           <div key={t.id} className="flex justify-between gap-3 items-center text-[13px]">
-            <Link href={`/record/${t.handle}`} className="font-semibold truncate hover:underline">{t.name}</Link>
+            <Link href={`/record/${t.handle}`} className="font-semibold truncate hover:underline"><Faced face={t.face}>{t.name}</Faced></Link>
             <span className="inline-flex gap-2 items-baseline shrink-0"><Money minor={t.minor} currency={c.currency} size={13} /><span className="font-mono text-[11.5px]">{Math.round(t.share * 100)}%</span></span>
           </div>
         ))}

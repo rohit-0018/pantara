@@ -7,6 +7,8 @@ import { likeTerm } from "@/core/text";
 import type { Components } from "@/modules/records/score";
 import { FEW } from "@/modules/jobs/queries";
 import { deliverySql, settledSql } from "@/core/settled";
+import { faceSql } from "@/core/faces";
+import { LINE, OPEN_LINE } from "@/modules/network/queries";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
   /** 1-based page of `limit` rows: the directory pages so every company can be reached by browsing (P2-8) */ page?: number };
@@ -35,6 +37,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
+      faceSql("c.id").as("face"),
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'worked'), '{}')`.as("fields"), // SPEC §Finding a company · 2: what they have actually worked in
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),
       // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
@@ -72,16 +75,16 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     .filter((r) => !needle || [r.name, r.trade, r.description, r.headline].some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
   if (sort === "score") rows.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)); // self and counterparty views may see more than the SQL order assumed
   // mutuals: companies the viewer has worked with that have also worked with this result (SPEC §Finding a company · 7)
+  // the same rule as the pair page's mutualsWith: the viewer's own lines, the result's open lines only (QA W3-1)
   const ids = rows.map((r) => r.id);
   const mutuals = viewerCompanyId && ids.length ? (await sql<{ result_id: string; n: string }>`
-    with done as (select company_id, holder_company_id from jobs where state in ('confirmed', 'paid') and holder_company_id is not null),
-    partners as (
-      select holder_company_id as p from done where company_id = ${viewerCompanyId}
-      union select company_id as p from done where holder_company_id = ${viewerCompanyId}
+    with partners as (
+      select holder_company_id as p from jobs where ${LINE} and company_id = ${viewerCompanyId}
+      union select company_id as p from jobs where ${LINE} and holder_company_id = ${viewerCompanyId}
     ),
     links as (
-      select d.company_id as r, d.holder_company_id as p from done d where d.company_id = any(${ids}::uuid[]) and d.holder_company_id in (select p from partners)
-      union select d.holder_company_id as r, d.company_id as p from done d where d.holder_company_id = any(${ids}::uuid[]) and d.company_id in (select p from partners)
+      select company_id as r, holder_company_id as p from jobs where ${OPEN_LINE} and company_id = any(${ids}::uuid[]) and holder_company_id in (select p from partners)
+      union select holder_company_id as r, company_id as p from jobs where ${OPEN_LINE} and holder_company_id = any(${ids}::uuid[]) and company_id in (select p from partners)
     )
     select r as result_id, count(distinct p)::text as n from links where p <> ${viewerCompanyId} and p <> r group by r`.execute(db())).rows : [];
   return { rows: rows.map((r) => ({ ...r, deliveries: Number(r.deliveries ?? 0), mutuals: Number(mutuals.find((m) => m.result_id === r.id)?.n ?? 0) })), page, more };
@@ -90,8 +93,8 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
 /** The shortlist, side by side. The GBP volume sums only public, open-market jobs, and only from FEW of them: a members', room's or direct
  *  job's price never reaches another company's page (24 E-9). A demo job counts toward no real company, and a demo company is marked (24 E-16).
  *  The account state stays out: a restriction is between the company and Pantara. */
-export async function shortlistOf(companyId: string, viewer: Actor | null = null) {
-  const list = await db().selectFrom("shortlists").select("id").where("company_id", "=", companyId).executeTakeFirst();
+export async function shortlistOf(companyId: string, personId: string, viewer: Actor | null = null) {
+  const list = await db().selectFrom("shortlists").select("id").where("company_id", "=", companyId).where("person_id", "=", personId).executeTakeFirst(); // one member's own list (SPEC l.234)
   if (!list) return [];
   const real = sql`not j.demo and not p.demo`;
   const open = sql`j.visibility = 'public' and not j.direct and j.currency = 'GBP' and ${real}`;
@@ -99,7 +102,7 @@ export async function shortlistOf(companyId: string, viewer: Actor | null = null
     .leftJoin(db().selectFrom("jobs as j").innerJoin("companies as p", "p.id", "j.company_id").select(["j.holder_company_id", sql<number>`count(*)`.as("all_deliveries"), sql<number>`count(*) filter (where ${real})`.as("real_deliveries"),
       sql<string>`coalesce(sum(j.price) filter (where ${open}), 0)::text`.as("volume"), sql<number>`count(*) filter (where ${open})`.as("volume_n"), sql<number>`count(*) filter (where j.currency <> 'GBP')`.as("other_currency"), sql<Date | null>`max(j.confirmed_at)`.as("last_delivered")])
       .where(settledSql("j")).groupBy("j.holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
-    .select(["c.id", "c.handle", "c.name", "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.score_detail", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
+    .select(["c.id", "c.handle", "c.name", faceSql("c.id").as("face"), "c.trade", "c.location", "c.size", "c.score", "c.score_components", "c.score_detail", "c.demo", "s.note", "s.added_at", "d.all_deliveries", "d.real_deliveries", "d.volume", "d.volume_n", "d.other_currency", "d.last_delivered", "a.available",
       sql<string[]>`coalesce((select array_agg(f.name order by f.position) from company_fields cf join fields f on f.id = cf.field_id where cf.company_id = c.id and cf.kind = 'worked'), '{}')`.as("fields")])
     .where("s.shortlist_id", "=", list.id).orderBy("s.added_at", "desc").execute();
   return (await redactForViewer(db(), viewer, rows)).map(({ all_deliveries, real_deliveries, volume, volume_n, ...r }) => ({ ...r,

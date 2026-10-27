@@ -87,7 +87,7 @@ export async function creditBalance(tx: Tx, companyId: string): Promise<number> 
 }
 
 /** A company moving down to a plan with a smaller monthly grant gives back what this month granted above it, never more than it still holds:
- *  Operator's 2000 spent down to 1998, then back on Standard, leaves 358 of 360, not "1998 of 360" (25 T-24). The month's grants are summed
+ *  Operator's 2000 spent down to 1998, then back on Free, leaves 358 of 360, not "1998 of 360" (25 T-24). The month's grants are summed
  *  from the ledger (the base grant and any upgrade top-up); the same lock as the top-up, so a model call cannot interleave. */
 export async function settleCreditsToPlan(tx: Tx, companyId: string, planCode: string): Promise<number> {
   await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);

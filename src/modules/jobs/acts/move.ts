@@ -8,7 +8,7 @@ import { whyCannotHold, otherSideOf } from "../hold-gate";
 import { canReach } from "../reach";
 import type { Tx } from "@/core/db/client";
 import { fmtDate } from "@/core/when";
-import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure } from "../schema";
+import { ReasonInput, ProposeHandOnInput, DecideHandOnInput, RespondHandOnInput, WithdrawHandOnInput, NoteInput, TickCriterionInput, STATE_LABEL, HAND_ON_DAYS, handOnLapsed, takeBackRefusal, takeBackIsFailure, CANNOT_TAKE_WORK, THIS_CANNOT_TAKE_WORK } from "../schema";
 
 /** A hand-on waits on a job its holder still holds; when the job moves (handed back, delivered, disputed, expired, withdrawn) every open one
  *  closes as withdrawn, and a receiver already asked hears it no longer applies (review 23 R-2). Returns how many closed. */
@@ -88,7 +88,7 @@ export const proposeHandOn = defineAct({
     const inEscrow = await tx.selectFrom("holds").select("id").where("job_id", "=", job.id).where("state", "in", ["held", "frozen"]).where("rail_ref", "like", "escrow:%").executeTakeFirst();
     if (inEscrow) throw new Refused("This job's USDC is held in the escrow for your wallet, so it cannot follow the job to another company. Hand it back instead: the money returns to the poster, who can offer it again.", "escrow-held");
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
-    if (!target || target.state !== "active") throw new Refused(`${job.holder_company_id ? "That company" : "This company"} cannot take work right now; an operator lifts that from the members page.`, "bad-company");
+    if (!target || target.state !== "active") throw new Refused(job.holder_company_id ? CANNOT_TAKE_WORK : THIS_CANNOT_TAKE_WORK, "bad-company");
     // a society-only or direct job goes only to a company that may see it; the holder learns no more than that (gap P2-11)
     if (!(await canReach(tx, target.id, { ...job, holder_company_id: null }))) throw new Refused(`${target.name} cannot see this job: it is ${job.visibility === "society" ? "posted only in a room they are not in" : "offered directly to named companies"}. Hand it on to a company that can see it, or ask the poster to offer it to them.`, "cannot-see");
     // an agreement the receiver left unanswered past its time lapses here too, not only on the hourly sweep (review 23 R-2)

@@ -10,7 +10,7 @@ import { closeHandOns, closeWaiting } from "./move";
 import { underCap, openJobsOf } from "@/core/plans";
 import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
-import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms } from "../schema";
+import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
 
 type PostShows = { jobId: string; code: string };
@@ -62,7 +62,7 @@ export const post = defineAct({
     const direct = input.inviteCompanyId ? await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.inviteCompanyId).executeTakeFirst() : null;
     // the same words as offering a posted job (accept.ts offerDirect): your own company is not a paused one
     if (input.inviteCompanyId && input.inviteCompanyId === actor.companyId) throw new Refused("That is your own company. Offer it to another company's handle, or leave the box empty to post it on the market.", "self", { field: "inviteCompany" });
-    if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused("That company cannot take work right now; an operator lifts that from the members page.", "bad-company");
+    if (input.inviteCompanyId && (!direct || direct.state !== "active")) throw new Refused(CANNOT_TAKE_WORK, "bad-company");
     if (direct && input.visibility === "society") { // the invitation must open: the invitee has to be in the room
       const inRoom = input.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", input.societyId).where("company_id", "=", direct.id).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused(`${direct.name} is not in that society, so it could not open the job. Post it to members, or to a company in the room.`, "not-in-room");
@@ -231,6 +231,9 @@ export const saveTemplate = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
+    const kept = await tx.selectFrom("job_templates").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
+    // Free keeps 3 templates (Plans p2 "Templates and drafts")
+    await underCap(tx, actor.companyId!, "templates", Number(kept.n), "templates", { n: 1, say: ({ plan, max, current, bigger }) => `${plan} keeps ${max} templates; you have ${current}. Remove one on Post a job, or move to ${bigger} on Plans.` });
     const id = uuidv7();
     const body = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
     await tx.insertInto("job_templates").values({ id, company_id: actor.companyId!, name: input.name, body: JSON.stringify(body) }).execute();

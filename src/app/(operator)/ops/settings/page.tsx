@@ -59,9 +59,9 @@ export default async function HostSettings() {
               <Field label={`Monthly, in ${p.currency === "GBP" ? "pence" : "cents"} (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
               <Field label="Credits a month"><Input name="creditsMonthly" inputMode="numeric" defaultValue={String(p.credits_monthly)} /></Field>
               <Field label={`Fee, in basis points (${DEFAULT_FEE_BPS} = ${DEFAULT_FEE_BPS / 100}%)`}><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps)} /></Field>
-              <Field label="Open jobs at once"><Input name="openJobs" inputMode="numeric" defaultValue={String(caps.open_jobs)} /></Field>
-              <Field label="Projects"><Input name="projects" inputMode="numeric" defaultValue={String(caps.projects)} /></Field>
-              <Field label="Rooms"><Input name="rooms" inputMode="numeric" defaultValue={String(caps.rooms)} /></Field>
+              <Field label="Open jobs at once" hint="A number, or no limit"><Input name="openJobs" defaultValue={Number.isFinite(caps.open_jobs) ? String(caps.open_jobs) : "no limit"} /></Field>
+              <Field label="Open projects at once" hint="A number, or no limit"><Input name="projects" defaultValue={Number.isFinite(caps.projects) ? String(caps.projects) : "no limit"} /></Field>
+              <Field label="Societies a company belongs to" hint="A number, or no limit"><Input name="rooms" defaultValue={Number.isFinite(caps.rooms) ? String(caps.rooms) : "no limit"} /></Field>
               <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO scans</label>
             </ActForm>
           </Card>); })}</div>

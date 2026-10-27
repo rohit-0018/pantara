@@ -11,7 +11,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
+import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
 import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
@@ -32,6 +32,7 @@ import { ActForm } from "@/ui/ActForm";
 import { fiatWords, cardOn } from "@/core/rail-words";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
+import { Faced } from "@/ui/FaceName";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { HISTORY } from "@/modules/jobs/history-words";
@@ -80,7 +81,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
-  const [looking, typical, parties, sits, savedN, fields] = await Promise.all([lookingNow(job.id), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]);
+  const [looking, typical, parties, sits, savedN, fields] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
   const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
@@ -238,7 +239,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {step && job.state === "open" && !job.viewerIsPoster && <StepWhy n={step} />}
               {cutFrom && <p className="text-[13px]">Agreed in your conversation{cutWith ? ` with ${cutWith.name}` : ""} · <Link className="underline" href={`/inbox/${cutFrom}`}>open the thread</Link></p>}
               {job.room_id && (job.viewerIsPoster || job.viewerIsHolder) && <p className="text-[13px]"><Link className="underline" href={`/inbox/${job.room_id}`}>Open the room with {job.viewerIsPoster ? job.holder_name : job.poster_name}</Link> · {job.state === "handed_back" ? "it stays open for what was said; they no longer hold the job" : "it opened on acceptance, with both parties"}</p>}
-              <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}>{job.poster_name}</Link>{job.holder_name && <> · {job.state === "handed_back" && !decided ? "handed back by" : "taken by" /* the company doing the work; "held" is for money (26 C-7) */} <Link className="underline" href={`/record/${job.holder_handle}`}>{job.holder_name}</Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
+              <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}><Faced face={parties.poster.face}>{job.poster_name}</Faced></Link>{job.holder_name && <> · {job.state === "handed_back" && !decided ? "handed back by" : "taken by" /* the company doing the work; "held" is for money (26 C-7) */} <Link className="underline" href={`/record/${job.holder_handle}`}><Faced face={parties.holder?.face}>{job.holder_name}</Faced></Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
               {primary && <div className="pt-1">{primary.href.startsWith("#") ? <JumpLink href={primary.href as `#${string}`} className={PRIMARY}>{primary.label}</JumpLink> : <Link href={primary.href} className={PRIMARY}>{primary.label}</Link>}</div>}
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
@@ -432,8 +433,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
         <div className="grid gap-5 min-w-0 max-lg:contents">
           <Card className="grid gap-4">
             <Label>Who is on it</Label>
-            <Party label="Posted by" name={job.poster_name} handle={job.poster_handle} score={parties.poster.score} confirmed={parties.poster.confirmed} />
-            {job.holder_name && job.holder_handle && parties.holder ? <Party label={job.state === "handed_back" && !decided ? "Handed back by" : "Taken by"} name={job.holder_name} handle={job.holder_handle} score={parties.holder.score} confirmed={parties.holder.confirmed} />
+            <Party label="Posted by" name={job.poster_name} handle={job.poster_handle} score={parties.poster.score} confirmed={parties.poster.confirmed} face={parties.poster.face} />
+            {job.holder_name && job.holder_handle && parties.holder ? <Party label={job.state === "handed_back" && !decided ? "Handed back by" : "Taken by"} name={job.holder_name} handle={job.holder_handle} score={parties.holder.score} confirmed={parties.holder.confirmed} face={parties.holder.face} />
               : <div className="grid gap-1"><Label>Taken by</Label><span className="text-[13px] text-ink-3">Nobody has taken it</span></div>}
             {waitingOn ? <div className="grid gap-1"><Label>Waiting on</Label><span className="text-[13px] text-ink-3">{waitingOn}</span></div>
               : decided ? <div className="grid gap-1"><Label>Closed by</Label><span className="text-[13px]">An operator&apos;s decision on the dispute</span></div>
@@ -494,7 +495,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {job.state === "open" && (
             <Card className="grid grid-cols-2 gap-4">
-              <Fig value={looking} size={24} label={`compan${looking === 1 ? "y" : "ies"} looked this week`} />
+              {looking === null ? <p className="text-[13px] text-ink-2 leading-[1.5]">How many companies looked at it this week comes with Operator, on <Link className="underline" href="/premium">Plans</Link>.</p>
+                : <Fig value={looking} size={24} label={`compan${looking === 1 ? "y" : "ies"} looked this week`} />}
               <Fig value={savedN} size={24} label="saved it" />
             </Card>
           )}

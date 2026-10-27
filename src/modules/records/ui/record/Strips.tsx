@@ -10,13 +10,14 @@ import { SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
 import { RECORD_HUE } from "./Hero";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
+import { Faced } from "@/ui/FaceName";
 
 type Delivery = RecordView["deliveries"][number];
 
 /** One bar per company that ticked work, tallest first; the tallest is drawn in ink, the rest in iron. */
 export function WhoAccepted({ r }: { r: RecordView }) {
-  const by = new Map<string, { name: string; handle: string; n: number }>();
-  for (const d of r.deliveries) { const e = by.get(d.poster_handle) ?? { name: d.poster_name, handle: d.poster_handle, n: 0 }; e.n++; by.set(d.poster_handle, e); }
+  const by = new Map<string, { name: string; handle: string; face: string | null; n: number }>();
+  for (const d of r.deliveries) { const e = by.get(d.poster_handle) ?? { name: d.poster_name, handle: d.poster_handle, face: d.poster_face, n: 0 }; e.n++; by.set(d.poster_handle, e); }
   const rows = [...by.values()].sort((a, z) => z.n - a.n);
   if (rows.length === 0) return null;
   const top = rows[0]!; const shown = r.deliveries.length; const drawn = rows.slice(0, 40);
@@ -29,11 +30,11 @@ export function WhoAccepted({ r }: { r: RecordView }) {
         </div>
         {/* every bar is named: a single company drew one unlabelled black block (26 V-13) */}
         <ul className="flex gap-x-4 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
-          {drawn.slice(0, 6).map((w, i) => <li key={w.handle} className="flex items-center gap-1.5"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} /><Link className="hover:underline" href={`/record/${w.handle}`}>{w.name}</Link> <b className="text-ink">{w.n}</b></li>)}
+          {drawn.slice(0, 6).map((w, i) => <li key={w.handle} className="flex items-center gap-1.5"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: i === 0 ? "var(--color-ink)" : "var(--color-iron)" }} /><Link className="hover:underline" href={`/record/${w.handle}`}><Faced face={w.face}>{w.name}</Faced></Link> <b className="text-ink">{w.n}</b></li>)}
           {drawn.length > 6 && <li>and {drawn.length - 6} more</li>}
         </ul>
         <p className="text-[13px] text-ink-2">Biggest single relationship: <b className="text-ink">{top.n}</b> of {shown}, <b className="text-ink">{Math.round((top.n / shown) * 100)}%</b>.{rows.length > drawn.length && <> The {rows.length - drawn.length} smallest are not drawn.</>}</p>
-        {rows.length > 1 && top.n > rows[1]!.n && <p className="text-[13px] text-ink-2 -mt-2">Most often: <Link className="underline font-semibold text-ink" href={`/record/${top.handle}`}>{top.name}</Link></p>/* a tie has no "most often" */}
+        {rows.length > 1 && top.n > rows[1]!.n && <p className="text-[13px] text-ink-2 -mt-2">Most often: <Link className="underline font-semibold text-ink" href={`/record/${top.handle}`}><Faced face={top.face}>{top.name}</Faced></Link></p>/* a tie has no "most often" */}
       </div>
     </section>
   );
@@ -118,7 +119,7 @@ export function Figures({ r }: { r: RecordView }) {
 }
 
 /** On someone else's record, the companies you have both worked with (client call 2026-10-19, item 8): a reason to trust, or to ask. */
-export function Mutuals({ m, name }: { m: { named: { handle: string; name: string }[]; unlisted: number }; name: string }) {
+export function Mutuals({ m, name }: { m: { named: { handle: string; name: string; face?: string | null }[]; unlisted: number }; name: string }) {
   const n = m.named.length + m.unlisted;
   if (n === 0) return null;
   const SHOWN = 6;
@@ -126,7 +127,7 @@ export function Mutuals({ m, name }: { m: { named: { handle: string; name: strin
     <section className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-2" aria-labelledby="mutuals-h">
       <h2 id="mutuals-h" className="font-display font-[800] text-[17px] tracking-[-0.02em]">{n === 1 ? "1 company" : `${n} companies`} you and {name} have both worked with</h2>
       <p className="text-[13.5px] leading-[1.5]">
-        {m.named.slice(0, SHOWN).map((c, i) => <span key={c.handle}>{i > 0 && ", "}<Link href={`/record/${c.handle}`} className="underline font-semibold">{c.name}</Link></span>)}
+        {m.named.slice(0, SHOWN).map((c, i) => <span key={c.handle}>{i > 0 && ", "}<Link href={`/record/${c.handle}`} className="underline font-semibold"><Faced face={c.face}>{c.name}</Faced></Link></span>)}
         {m.named.length > SHOWN && <span className="text-ink-2">, and {m.named.length - SHOWN} more</span>}
         {m.unlisted > 0 && <span className="text-ink-2">{m.named.length ? ", and " : ""}{m.unlisted === 1 ? "1 company not in the directory" : `${m.unlisted} companies not in the directory`}</span>}
         <span className="text-ink-2">. Ask them about each other.</span>

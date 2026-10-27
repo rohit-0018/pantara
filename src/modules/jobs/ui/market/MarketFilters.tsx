@@ -1,5 +1,5 @@
 // The filter bar (prototype · FilterBar): ONE row. What is on as dark pills that take themselves off; every other filter a compact chip
-// that opens only its own options (field with counts, state, how it pays, its shape, your rooms, and currency, price and deadline under
+// that opens only its own options (field with counts, state, the poster, how it pays, its shape, your rooms, and currency, price and deadline under
 // More); the count and the order at the end. Every option is a real URL and every menu a <details>, so the bar works with no script.
 import Form from "next/form";
 import Link from "next/link";
@@ -51,9 +51,12 @@ function Item({ href, on, children, count, hue, tick }: { href: string; on: bool
   );
 }
 
-export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, total, qs, right, fieldCounts, dueSaid }: {
+const SCORES = ["40", "60", "80"] as const;
+
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, more, total, qs, right, fieldCounts, dueSaid }: {
   dueSaid?: string;
   sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
+  /** the plan opens the further filters: payment terms, society and the poster's (Plans p2 "Market filters") */ more: boolean;
   /** how many jobs each field holds under every other filter that is on */ fieldCounts?: Map<string, number>;
 }) {
   const sort = sp.sort ?? "newest";
@@ -75,6 +78,9 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
     ...(sp.min || sp.max ? [[`${priceCur} ${sp.min && sp.max ? `${sp.min} to ${sp.max}` : sp.min ? `from ${sp.min}` : `up to ${sp.max}`}`, { min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.cur ? [[`in ${sp.cur}`, { cur: undefined, min: undefined, max: undefined }] as [string, SP]] : []),
     ...(sp.due ? [[`due by ${dueSaid ?? sp.due}`, { due: undefined }] as [string, SP]] : []),
+    ...(sp.score ? [[`Poster scores ${sp.score}+`, { score: undefined }] as [string, SP]] : []),
+    ...(sp.ontime ? [["Posters who pay on time", { ontime: undefined }] as [string, SP]] : []),
+    ...(sp.newp ? [["New posters only", { newp: undefined }] as [string, SP]] : []),
   ];
   const sortName = SORTS.find(([v]) => v === sort)?.[1] ?? "Newest";
 
@@ -107,7 +113,21 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             ))}
           </Menu>
         )}
-        {!sp.pay && (
+        {!more && (
+          <Menu label="Poster and terms">
+            <p className="px-2.5 py-2 text-[12.5px] leading-[1.5] text-ink-2">The poster&apos;s score, how it pays, your rooms, posters who pay on time and new posters only come with Operator; Premium has the plans.</p>
+          </Menu>
+        )}
+        {more && (
+          <Menu label="Poster">
+            <span className="px-2.5 pt-1 pb-1.5 text-[12px] text-ink-3">Score at least</span>
+            <Item href={off({ score: undefined })} on={!sp.score}>Any score</Item>
+            {SCORES.map((v) => <Item key={v} href={off({ score: v })} on={sp.score === v}>{v} or more</Item>)}
+            <Item href={off({ ontime: sp.ontime ? undefined : "1" })} on={!!sp.ontime} tick>Pays on time</Item>
+            <Item href={off({ newp: sp.newp ? undefined : "1" })} on={!!sp.newp} tick>New posters only (joined in the last 30 days)</Item>
+          </Menu>
+        )}
+        {more && !sp.pay && (
           <Menu label="Paid in">
             {PAYS.filter(([v]) => v !== "usdc" || cryptoOn()).map(([v, l]) => <Item key={v} href={off({ pay: v || undefined })} on={(sp.pay ?? "") === v}>{l}</Item>)}
           </Menu>
@@ -117,7 +137,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             {SHAPES.map(([v, l]) => <Item key={v} href={off({ shape: v || undefined })} on={(sp.shape ?? "") === v}>{l}</Item>)}
           </Menu>
         )}
-        {member && rooms.length > 0 && !roomName && (
+        {more && member && rooms.length > 0 && !roomName && (
           <Menu label="Your rooms">
             <Item href={off({ society: undefined })} on={!societyId}>Whole market</Item>
             {rooms.map((r) => <Item key={r.id} href={off({ society: r.id })} on={societyId === r.id}>{r.name}</Item>)}

@@ -6,6 +6,7 @@ import { H, Empty, JobCard } from "@/ui/proto";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
 import { Seat } from "./door";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 type Post = Omit<SocietyRoom["room"][number], "replies">;
@@ -15,7 +16,7 @@ function Said({ m, s, tz, small = false }: { m: Post; s: SocietyRoom; tz: Fmt; s
     <div className="grid grid-cols-[26px_minmax(0,1fr)] gap-3">
       <Seat name={m.company_name} ring={s.hue.solid} ink={s.hue.deep} size={small ? 20 : 24} />
       <div className="grid gap-1 min-w-0">
-        <span className="flex gap-2 items-baseline flex-wrap text-[13px]"><b>{m.company_name}</b>{m.person_name && <span className="text-ink-2">{m.person_name}</span>}<span className="text-[11.5px] text-ink-3">{fmtDateTime(m.created_at, tz)}</span></span>
+        <span className="flex gap-2 items-baseline flex-wrap text-[13px]"><b><Faced face={m.face}>{m.company_name}</Faced></b>{m.person_name && <span className="text-ink-2">{m.person_name}</span>}<span className="text-[11.5px] text-ink-3">{fmtDateTime(m.created_at, tz)}</span></span>
         <p className={`${small ? "text-[14px]" : "text-[15px]"} leading-[1.55] whitespace-pre-wrap`}>{m.body}</p>
       </div>
     </div>

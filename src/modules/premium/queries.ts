@@ -1,6 +1,6 @@
 import { db } from "@/core/db/client";
 import { creditsAvailable } from "@/core/ports/engine";
-import { planFor } from "@/core/plans";
+import { planFor, openProjectsOf } from "@/core/plans";
 
 export async function plans() {
   return (await db().selectFrom("plans").selectAll().orderBy("monthly_minor").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor) }));
@@ -12,8 +12,8 @@ export async function premiumOf(companyId: string) {
     creditsAvailable(db(), companyId),
     Promise.all([
       db().selectFrom("jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).where("state", "=", "open").executeTakeFirst(),
-      db().selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).executeTakeFirst(),
-      db().selectFrom("societies").select((eb) => eb.fn.countAll<number>().as("n")).where("owner_company_id", "=", companyId).executeTakeFirst(),
+      openProjectsOf(db(), companyId).then((n) => ({ n })), // open blocks: a project with a job still open (Plans p1)
+      db().selectFrom("society_members").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst(), // joined or created (Plans p3)
     ]),
   ]);
   return { plan, subscriptions: subs, credits, usage: { open_jobs: Number(usage[0]?.n ?? 0), projects: Number(usage[1]?.n ?? 0), rooms: Number(usage[2]?.n ?? 0) } };

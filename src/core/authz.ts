@@ -24,6 +24,8 @@ export const rules = {
   // the company a verified-tier act writes for must be live: a suspended, removed or closed one acts for nothing (24 A-1)
   "company.live": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.companyState === "active" || actor.companyState === "restricted" ? true : `${actor.companyName ?? "This company"} is ${actor.companyState}: ${stateReason(actor)}. Nothing can be done as it until that changes.`) as Rule<unknown>,
   "company.edit": (({ actor }) => roleAtLeast(actor, "manager") ? true : "Only an owner or a manager can change the company.") as Rule<unknown>,
+  // SPEC §People inside a company (l.35): a manager posts, accepts and messages; the record, its proof, vouches and appeals are the owner's (Q25)
+  "company.record": (({ actor }) => !actor.companyId ? "Pick a company first." : actor.role === "owner" ? true : actor.role === "manager" ? "Only an owner can change the company's record, its documents, vouches and appeals; a manager posts, accepts and messages." : "A viewer reads; ask an owner to change the company's record.") as Rule<unknown>,
   "company.manage_members": (({ actor }) => actor.role === "owner" ? true : "Only an owner can change who is on the account.") as Rule<unknown>,
   // SPEC §People inside a company: a manager posts, accepts and messages; money out and the plan are the owner's (26 Q-2)
   "company.money": (({ actor }) => actor.role === "owner" ? true : "Only an owner can manage payouts and where money is paid.") as Rule<unknown>,

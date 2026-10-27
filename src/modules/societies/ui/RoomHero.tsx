@@ -9,6 +9,7 @@ import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
 import { noun } from "@/ui/words";
 import { DoorMark, Seat, doorSpec, doorWord } from "./door";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -25,19 +26,19 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
           </div>
           <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">{s.name}{s.demo && <DemoMark />}</h1>
           <p className="text-[15px] leading-[1.45]">{s.purpose}</p>
-          {s.owner && <div className="flex gap-2.5 items-center"><Label tone={h.deep}>Run by</Label><Seat name={s.owner.name} ring={h.solid} ink={h.deep} size={24} /><Link href={`/record/${s.owner.handle}`} className="text-[13px] font-semibold hover:underline">{s.owner.name}</Link></div>}
+          {s.owner && <div className="flex gap-2.5 items-center"><Label tone={h.deep}>Run by</Label><Seat name={s.owner.name} ring={h.solid} ink={h.deep} size={24} /><Link href={`/record/${s.owner.handle}`} className="text-[13px] font-semibold hover:underline"><Faced face={s.owner.face}>{s.owner.name}</Faced></Link></div>}
           {s.me && (
-            <div className="flex gap-2 flex-wrap items-center">
+            <div className="flex gap-2 flex-wrap items-center [&>form>div]:mt-0">
               <span className="inline-flex items-center rounded-full bg-surface px-3 h-8 text-[12.5px] font-semibold">you are {s.me}</span>
               <ButtonLink href={`/jobs/new?society=${s.id}`} tone="brand">Post a job to this room</ButtonLink>
-              <ActForm gate={gate} action={A.leaveAction} submit="Leave" tone="line"><input type="hidden" name="societyId" value={s.id} /></ActForm>
+              <ActForm gate={gate} action={A.leaveAction} submit="Leave" tone="line" confirm={`Leave ${s.name}? You lose its posts and its room-only work, and come back only through its door.`}><input type="hidden" name="societyId" value={s.id} /></ActForm>
               <Link href="#room" className="text-[13px] font-semibold underline">Say something in the room</Link>
             </div>
           )}
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-5">
           <Fig value={s.member_count} label="in the room" />
-          <Fig value={s.produced.jobs} label={`${noun(s.produced.jobs, "job")} its members completed`} sub="confirmed work, not what they say" />
+          <Fig value={s.produced.jobs} label={`${noun(s.produced.jobs, "job")} its members completed`} sub="confirmed since each joined, not what they say" />
           <Fig value={s.produced.fields} label={`${noun(s.produced.fields, "field")} covered`} />
           {s.produced.gbp ? <Fig value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume (GBP)" money={{ minor: s.produced.gbp, currency: "GBP" }} sub={fmt(s.produced.gbp, "GBP")} /> : null}
         </div>

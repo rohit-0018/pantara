@@ -2,7 +2,7 @@
 import type { Tx } from "@/core/db/client";
 import { sql } from "kysely";
 import { uuidv7 } from "@/core/ids";
-import { computeScore, SCORE_RULES, RULE_CHANGES, type Components } from "../score";
+import { computeScore, SCORE_RULES, changesSince, type Components } from "../score";
 
 /** Recompute and, when the value moved, write history naming the cause (SPEC §A company record · U6). When the rules changed since the
  *  last count (SCORE_RULES), the move is split in two: what the cause did, counted under the old rules, credited to the cause; then what the
@@ -18,7 +18,7 @@ export async function recomputeScore(tx: Tx, companyId: string, causeEventId: st
   if (stale) {
     const old = await computeScore(tx, companyId, was);
     if (old.score !== before.score) await write(old.score, old.components, causeEventId);
-    if (old.score !== score) await write(score, { ...components, recomputed: RULE_CHANGES[SCORE_RULES] ?? "the scoring rules changed" }, null, true);
+    if (old.score !== score) await write(score, { ...components, recomputed: changesSince(was) }, null, true);
   } else if (before.score !== score) await write(score, components, causeEventId);
   return score;
 }

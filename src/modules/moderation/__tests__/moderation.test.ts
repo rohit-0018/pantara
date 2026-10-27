@@ -129,7 +129,7 @@ describe("reports and appeals", () => {
 
   it("a person whose session is on an active company still finds and appeals for a suspended one they run (review 23 R-1)", async () => {
     const live = await company("Live"); const off = await company("Off"); const seen = await company("Seen only");
-    await db().insertInto("memberships").values([{ id: crypto.randomUUID(), person_id: live.p.id, company_id: off.co.id, role: "manager" }, { id: crypto.randomUUID(), person_id: live.p.id, company_id: seen.co.id, role: "viewer" }]).execute();
+    await db().insertInto("memberships").values([{ id: crypto.randomUUID(), person_id: live.p.id, company_id: off.co.id, role: "owner" }, { id: crypto.randomUUID(), person_id: live.p.id, company_id: seen.co.id, role: "viewer" }]).execute();
     const op = await actorFor((await makePerson({ operator: true })).id);
     for (const c of [off, seen]) expect((await setMemberState({ companyId: c.co.id, state: "suspended", reason: "Under review." }, { actor: op })).ok).toBe(true);
     const onLive = await actorFor(live.p.id, live.co.id, "owner"); // sign-in attaches the active company

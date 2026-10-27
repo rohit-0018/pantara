@@ -43,9 +43,9 @@ describe("records.setScoreDetail", () => {
   it("keeps the parts out of another company's shortlist, and refuses a viewer or an unknown choice", async () => {
     const me = await company(); const them = await company();
     expect((await shortlist({ companyId: them.co.id }, { actor: me.actor })).ok).toBe(true);
-    expect((await shortlistOf(me.co.id, me.actor)).find((x) => x.id === them.co.id)?.components).not.toBeNull();
+    expect((await shortlistOf(me.co.id, me.p.id, me.actor)).find((x) => x.id === them.co.id)?.components).not.toBeNull();
     await setScoreDetail({ detail: "score" }, { actor: them.actor });
-    expect((await shortlistOf(me.co.id, me.actor)).find((x) => x.id === them.co.id)?.components ?? null).toBeNull();
+    expect((await shortlistOf(me.co.id, me.p.id, me.actor)).find((x) => x.id === them.co.id)?.components ?? null).toBeNull();
 
     expect(await setScoreDetail({ detail: "some" }, { actor: me.actor })).toMatchObject({ ok: false });
     const viewer = await makePerson();

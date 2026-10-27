@@ -4,6 +4,7 @@ import { db } from "@/core/db/client";
 import { hasPassword } from "@/core/secret";
 import { currentMaterialTerms } from "@/core/act";
 import { termsNow } from "@/core/terms";
+import { planFor } from "@/core/plans";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
   const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id", "place_lat", "place_lon", "place_accuracy_m", "place_at"])
@@ -21,8 +22,15 @@ export function sessionPage<T extends { current: boolean; last_seen_at: Date | s
   return { rows: sorted.slice((at - 1) * size, at * size), page: at, pages, total: sorted.length, from: sorted.length ? (at - 1) * size + 1 : 0, to: Math.min(at * size, sorted.length) };
 }
 
+/** The plan the person acts under, for "Browse privately" (Plans p2 "BEING SEEN"): its name and whether it includes it. */
+export async function browsePlanOf(companyId: string | null) {
+  if (!companyId) return null;
+  const p = await planFor(db(), companyId);
+  return { name: p.name, allowed: p.features.browse_private, whileSeen: p.features.views_while_private };
+}
+
 export async function settingsFor(personId: string) {
-  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "country", "contract_law", "totp_enabled_at", "state", "verified_at", "password_hash"])
+  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "browse_mode", "country", "contract_law", "totp_enabled_at", "state", "verified_at", "password_hash"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
   const has_password = hasPassword(password_hash); // the hash itself never leaves this function
   const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();

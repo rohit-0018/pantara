@@ -1,12 +1,13 @@
 // Background jobs owned by accounts: the export file and the deletion run (SPEC §Account · U7).
 import { registerJob } from "@/core/jobs";
-import { db, tx } from "@/core/db/client";
+import { db, tx, afterCommit } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { storage } from "@/core/ports/storage";
 import { sha256, sealBytes } from "@/core/secret";
 import { EXPORTED, NOT_EXPORTED, SECRET_COLUMNS, EXPORT_DAYS, partKey } from "./export-contents";
 import { revokeAllSessions } from "@/core/session";
 import { notify } from "@/core/notify";
+import { writeEvent, dispatchAfterCommit } from "@/core/events";
 import { closingPlan, closingBlocked } from "./closing";
 import "./mail";
 import { passRunning } from "@/modules/societies/events";
@@ -75,7 +76,11 @@ registerJob("accounts.delete", async (payload) => {
     }
     let seats = t.updateTable("memberships").set({ removed_at: new Date() }).where("person_id", "=", personId).where("removed_at", "is", null);
     if (closing.length) seats = seats.where("company_id", "not in", closing);
-    await seats.execute();
+    // each company they leave recounts its score once the erasure commits, so a failed recount cannot hold it back (QA W3-5)
+    for (const { company_id } of await seats.returning("company_id").execute()) {
+      const ev = await writeEvent(t, null, { name: "member.left", subjectType: "company", subjectId: company_id, data: { personId, by: "account-deleted" } }, null, null);
+      afterCommit(t, () => dispatchAfterCommit(ev));
+    }
     await t.deleteFrom("social_links").where("person_id", "=", personId).execute();
     await t.deleteFrom("notifications").where("person_id", "=", personId).execute();
     await t.deleteFrom("recovery_codes").where("person_id", "=", personId).execute();

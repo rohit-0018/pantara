@@ -9,6 +9,7 @@ import { PRoom, Label, Money, Chip } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { stateWord } from "@/ui/labels";
 import { MONEY_HUE } from "@/modules/money/ui/money/tones";
+import { Faced } from "@/ui/FaceName";
 
 export async function generateMetadata({ params }: { params: Promise<{ number: string }> }): Promise<Metadata> {
   const { number } = await params;
@@ -45,8 +46,8 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         </div>
       </PRoom>
       <div className="grid md:grid-cols-2 gap-3 text-[13.5px]">
-        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>From</Label><div className="font-semibold text-[15px]">{inv.from_name ?? "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>
-        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>To</Label><div className="font-semibold text-[15px]">{inv.to_name}</div>{inv.to_location && <div className="text-ink-2">{inv.to_location}</div>}{inv.to_vat && <div className="text-ink-3">VAT {inv.to_vat}</div>}</div>
+        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>From</Label><div className="font-semibold text-[15px]">{inv.from_name ? <Faced face={inv.from_face}>{inv.from_name}</Faced> : "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>
+        <div className="rounded-[20px] bg-surface p-5 grid gap-1"><Label>To</Label><div className="font-semibold text-[15px]"><Faced face={inv.to_face}>{inv.to_name}</Faced></div>{inv.to_location && <div className="text-ink-2">{inv.to_location}</div>}{inv.to_vat && <div className="text-ink-3">VAT {inv.to_vat}</div>}</div>
       </div>
       <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-5">
         <table className="w-full text-[13.5px]">

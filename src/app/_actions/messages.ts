@@ -1,9 +1,11 @@
 "use server";
-import { deadlineIn } from "@/modules/jobs/form";
+import { deadlineIn, termsFrom } from "@/modules/jobs/form";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { open, send, read, mute, archive, respondToRequest, toJob, report } from "@/modules/messages/acts/conversations";
+import { release, dismiss } from "@/modules/messages/acts/held";
+import { bookCall, answerCall, cancelCall } from "@/modules/messages/acts/calls";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -22,9 +24,14 @@ export async function markReadAction(conversationId: string): Promise<Outcome> {
 export async function muteAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return mute({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
 export async function archiveAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return archive({ conversationId: str(d, "conversationId"), on: d.get("on") === "1" }); }
 export async function reportConversationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return report({ conversationId: str(d, "conversationId"), reason: str(d, "reason") }); }
+export async function releaseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return release({ messageId: str(d, "messageId") }); }
+export async function dismissAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dismiss({ messageId: str(d, "messageId") }); }
+export async function bookCallAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return bookCall({ conversationId: str(d, "conversationId"), startsAt: (await deadlineIn(d, "startsAt")) ?? undefined, note: opt(d, "note"), link: opt(d, "link") }); }
+export async function answerCallAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return answerCall({ callId: str(d, "callId"), decision: str(d, "decision"), startsAt: (await deadlineIn(d, "startsAt")) ?? undefined, note: opt(d, "note") }); }
+export async function cancelCallAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return cancelCall({ callId: str(d, "callId") }); }
 export async function respondRequestAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return respondToRequest({ requestId: str(d, "requestId"), decision: str(d, "decision") }); }
 export async function toJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const minor = toMinor(str(d, "price") ?? "");
   if (minor === null) return { ok: false, refused: true, says: "price: write a number with up to two decimals", code: "input", field: "price" };
-  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), description: opt(d, "description"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean) });
+  return toJob({ conversationId: str(d, "conversationId"), title: str(d, "title"), description: opt(d, "description"), fieldId: str(d, "fieldId"), price: minor.toString(), currency: opt(d, "currency") ?? "GBP", deadline: await deadlineIn(d), criteria: d.getAll("criteria").map(String).map((s) => s.trim()).filter(Boolean), paymentTerms: termsFrom(d) });
 }

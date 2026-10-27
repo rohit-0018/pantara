@@ -55,7 +55,7 @@ function fakeEscrow() {
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function company() {
   const p = await makePerson();
-  const co = await makeCompany(p.id);
+  const co = await makeCompany(p.id, { plan: "house" });
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }

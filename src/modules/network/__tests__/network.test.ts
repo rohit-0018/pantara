@@ -1,6 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { Actor } from "@/core/session";
+
+const as = vi.hoisted(() => ({ actor: null as Actor | null }));
+vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/core/session")>()), viewer: async () => as.actor }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); }, redirect: (to: string) => { throw new Error(`redirect ${to}`); }, usePathname: () => "/", useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
+
+import NetworkPage from "@/app/(member)/network/page";
+import { NetworkMap } from "../ui/NetworkMap";
+import { Tools, smallestJob } from "../ui/Tools";
 import { db } from "@/core/db/client";
 import { edgesFor, reach, reachDepth, shortestPath, gaps, availableNow } from "../queries";
 import { reachSays } from "../ui/Readings";
@@ -34,6 +45,7 @@ describe("the network", () => {
     // @spec §The network · 1–6, U1–U4
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B"); const c = await company("C"); const d = await company("D"); const v = await company("V"); const w = await company("W");
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", me.co.id).execute(); // introductions come with Operator (Plans p3)
     await job(me, a); await job(me, a, "5000"); await job(a, b); await job(b, c); await job(c, d);
     await job(me, v, "100", false); // accepted, never confirmed: a line, nothing settled on it (SPEC §The network · 2)
     for (const from of [v, w]) { // V vouches on top of its job; W only vouches
@@ -42,7 +54,7 @@ describe("the network", () => {
       await confirmVouch({ vouchId: vid }, { actor: me.actor });
     }
     const edges = await edgesFor(me.co.id);
-    expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "solid", 1, 0], ["W", "dotted", 0, 0]]);
+    expect(edges.map((e) => [e.name, e.kind, e.jobs, e.settled])).toEqual([["A", "solid", 2, 2], ["V", "dotted", 1, 0], ["W", "dotted", 0, 0]]); // V vouched and nothing is ticked by both yet: still dotted (SPEC l.124-128)
     expect(edges[0]!.total).toBe(6000n);
     expect(edges[0]!.totals).toEqual({ GBP: 6000n }); // per currency, never summed across them
     // a filter narrows lines, never their kind: V has a job (below the bar), so it drops out rather than reading as a vouch with no job
@@ -54,13 +66,14 @@ describe("the network", () => {
     // a narrowed map's outer rings narrow too: over jobs of £20 or more only A is reached, its £10 job with B is not crossed (QA row 32)
     expect((await reach(me.co.id, 3, { minPrice: 2000n })).map((x) => [x.name, x.hops])).toEqual([["A", 1]]);
     expect((await reach(me.co.id, 3, { field: "FE" }))).toEqual([]);
-    expect(await shortestPath(me.co.id, d.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }]);
+    expect(await shortestPath(me.co.id, d.co.id)).toBeNull(); // four hops: past the furthest plan's reach (House, three)
+    expect(await shortestPath(me.co.id, c.co.id)).toMatchObject([{ name: "Me" }, { name: "A" }, { name: "B" }, { name: "C" }]);
     expect(await shortestPath(me.co.id, v.co.id)).toMatchObject([{ name: "Me" }, { name: "V" }]); // the same line the map draws
     expect(await shortestPath(me.co.id, w.co.id)).toBeNull(); // a vouch is not a path
     expect((await gaps(me.co.id)).map((g) => g.id)).toContain("FE");
     expect((await gaps(me.co.id)).map((g) => g.id)).not.toContain("PR");
     expect(await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" });
-    expect(await askIntroduction({ viaCompanyId: w.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-counterparty" }); // a vouch alone is not a line
+    expect(await askIntroduction({ viaCompanyId: w.co.id, toCompanyId: c.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-path" }); // a vouch links me to W (Plans p4); W has no link to C
     expect(await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: d.co.id, body: "Please" }, { actor: me.actor })).toMatchObject({ ok: false, code: "no-path" });
     const asked = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "We would like to meet B." }, { actor: me.actor });
     expect(asked.ok).toBe(true);
@@ -171,24 +184,26 @@ describe("the network", () => {
     expect(handleOf("harbor-mint")).toBe("harbor-mint");
   });
 
-  it("reach goes as far as the plan says: Standard two steps, Operator three, and the page says the same (25 T-25)", async () => {
+  it("reach goes as far as the plan says: Free one step, Operator two, House three, and the page says the same (Plans p3; 25 T-25)", async () => {
     // @spec SCOPE §08.1 Premium (network reach by plan)
     await fields();
     const [a, b, c, d] = await Promise.all(["Chain A", "Chain B", "Chain C", "Chain D"].map((n) => company(n)));
     await job(a!, b!); await job(b!, c!); await job(c!, d!); // a line of confirmed open work: A–B–C–D
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", a!.co.id).execute();
     expect(await reachDepth(a!.co.id)).toBe(2);
     expect((await reach(a!.co.id, await reachDepth(a!.co.id))).map((x) => [x.name, x.hops])).toEqual([["Chain B", 1], ["Chain C", 2]]);
-    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", a!.co.id).execute();
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", a!.co.id).execute();
     expect(await reachDepth(a!.co.id)).toBe(3);
     expect((await reach(a!.co.id, 3)).map((x) => x.hops)).toEqual([1, 2, 3]);
-    expect(reachSays(2)).toContain("up to two steps out");
-    expect(reachSays(3)).toContain("up to three steps out");
+    expect(reachSays(2)).toContain("reaches one introduction out");
+    expect(reachSays(3)).toContain("reaches two introductions out");
   });
 
   it("an introduction's note obeys each recipient's contact rule: the request arrives, the words only where they are welcome (27 S-9)", async () => {
     // @spec §Messages L345-347, L353 · U1 × §The network · 5
     await fields();
     const me = await company("Me"); const a = await company("A"); const b = await company("B");
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", me.co.id).execute();
     await job(me, a); await job(a, b);
     await db().updateTable("persons").set({ contact_rule: "nobody" }).where("id", "=", b.p.id).execute();
     const asked = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "Buy our audit." }, { actor: me.actor });
@@ -206,5 +221,45 @@ describe("the network", () => {
     const again = await askIntroduction({ viaCompanyId: a.co.id, toCompanyId: b.co.id, body: "Second try." }, { actor: me.actor });
     expect(again.ok && again.says).toContain("Your note was left off");
     expect((await requestsFor(a.co.id)).find((r) => r.state === "open")).toMatchObject({ kind: "introduction", body: null });
+  });
+  it("an introduction asks over a line the asker could see: a direct job between the other two is refused as no job is (QA W3-3)", async () => {
+    // @spec §The network · 5
+    await fields();
+    const me = await company("Asker"); const b = await company("Middle");
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", me.co.id).execute(); const f = await company("Private"); const g = await company("Open"); const x = await company("Stranger");
+    await job(me, b); const bf = await job(b, f); await job(b, g);
+    await db().updateTable("jobs").set({ direct: true }).where("id", "=", bf.jobId).execute();
+    const privateLink = await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: f.co.id, body: "Please" }, { actor: me.actor });
+    const noLink = await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: x.co.id, body: "Please" }, { actor: me.actor });
+    expect(privateLink).toMatchObject({ ok: false, code: "no-path" });
+    expect(privateLink).toEqual(noLink);
+    expect((await askIntroduction({ viaCompanyId: b.co.id, toCompanyId: g.co.id, body: "Please" }, { actor: me.actor })).ok).toBe(true);
+    expect((await requestsFor(b.co.id)).map((r) => r.subject_id)).toEqual([g.co.id]);
+  });
+
+  it("the map's counter counts as dotted every line a card calls dotted, a vouched pair with an unticked job among them; a smallest job that is not a number is refused in words (W3 QA2)", async () => {
+    // @spec §The network · 1, 3 (SPEC l.124-128)
+    await fields();
+    const me = await company("Counter me"); const v = await company("Counter V"); const w = await company("Counter W");
+    await job(me, v, "100", false);
+    for (const from of [v, w]) {
+      shows(await offer({ toCompanyId: me.co.id, fieldId: "PR", year: 2026 }, { actor: from.actor }));
+      const vid = (await db().selectFrom("vouches").select("id").where("from_company_id", "=", from.co.id).executeTakeFirstOrThrow()).id;
+      await confirmVouch({ vouchId: vid }, { actor: me.actor });
+    }
+    as.actor = me.actor;
+    const walk = (n: ReactNode, out: ReactElement[] = []): ReactElement[] => { if (Array.isArray(n)) n.forEach((c) => walk(c, out)); else if (isValidElement(n)) { out.push(n); walk((n.props as { children?: ReactNode }).children, out); } return out; };
+    const map = (els: ReactElement[]) => els.find((e) => e.type === NetworkMap)!.props as { me: { dotted: number }; tools: ReactElement<{ sp: { min?: string } }> };
+    expect(map(walk(await NetworkPage({ searchParams: Promise.resolve({}) }))).me.dotted).toBe(2);
+    const bad = map(walk(await NetworkPage({ searchParams: Promise.resolve({ min: "abc" }) })));
+    expect(bad.me.dotted).toBe(2); // the bad value narrows nothing
+    const html = renderToStaticMarkup(createElement(Tools, { ...bad.tools.props, fields: [], currency: "GBP" }));
+    expect(html).toContain("Smallest job must be a number");
+    const min = /<input[^>]*name="min"[^>]*>/.exec(html)![0];
+    for (const a of ['type="number"', 'min="0"', 'step="any"']) expect(min).toContain(a);
+    expect(smallestJob("£1,000.50")).toEqual({ minor: 100050n });
+    expect(smallestJob("-1")).toEqual({ why: "Smallest job must be a number" });
+    expect(smallestJob(undefined)).toEqual({});
+    as.actor = null;
   });
 });

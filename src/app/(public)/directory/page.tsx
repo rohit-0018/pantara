@@ -4,6 +4,7 @@ import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { companiesPage, shortlistOf } from "@/modules/directory/queries";
+import { noteAppearances } from "@/core/views";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
@@ -31,9 +32,10 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const [{ rows, more }, fields, listed, posted] = await Promise.all([
     companiesPage({ page: pageNo, q: sp.q?.slice(0, 80), field: sp.field?.slice(0, 8), location: sp.location?.slice(0, 80), size: sp.size, scoreMin: num(sp.score), available: sp.available === "1", demo: sp.demo !== "0", /* shown and marked, as the market shows its demo jobs (25 T-20) */ deliveredWithinDays: num(sp.recent), sort: (sp.sort as "deliveries") ?? "deliveries" }, actor?.companyId ?? null, actor),
     fieldCatalogue(),
-    actor?.companyId ? shortlistOf(actor.companyId, actor) : [],
+    actor?.companyId ? shortlistOf(actor.companyId, actor.personId, actor) : [],
     actor?.companyId ? postedBy(actor.companyId) : [],
   ]);
+  if (pageNo === 1) void noteAppearances(rows.map((r) => r.id), actor);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const filtered = Object.entries(sp).some(([k, v]) => v && k !== "page");
   const tz = actor?.settings ?? DEFAULT_FMT;

@@ -6,6 +6,11 @@ import { toMinor } from "@/core/money";
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
 
+/** The payment-terms fields (ui/PaymentTermsFields) → act input, for Post work and a job cut from a conversation alike. */
+export function termsFrom(d: FormData) {
+  return { hold: str(d, "hold") ?? "on_accept", kinds: d.getAll("kinds").map(String).filter(Boolean), upfrontPct: str(d, "upfrontPct") ?? "0" };
+}
+
 /** The job form → act input. Price comes in as "1,250.00" and leaves as minor units. */
 export function bodyFrom(d: FormData) {
   const price = str(d, "price");
@@ -15,7 +20,7 @@ export function bodyFrom(d: FormData) {
     price: minor === null ? "x" : minor?.toString(), currency: str(d, "currency"),
     deadline: opt(d, "deadline") ?? null,
     criteria: d.getAll("criteria").map(String).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })),
-    paymentTerms: { hold: str(d, "hold") ?? "on_accept", kinds: d.getAll("kinds").map(String).filter(Boolean), upfrontPct: str(d, "upfrontPct") ?? "0" },
+    paymentTerms: termsFrom(d),
     visibility: str(d, "visibility") ?? "public", societyId: opt(d, "societyId") ?? null, inviteCompanyId: opt(d, "inviteCompanyId") || undefined,
   };
 }

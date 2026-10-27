@@ -11,6 +11,7 @@ import type { Actor } from "./session";
 import { env } from "./env";
 import { log } from "./log";
 import { sealBytes, openBytes } from "./secret";
+import { scanUpload } from "./scan";
 
 /** How long a built export can be downloaded (said in Settings, the notice and the mail). */
 export const EXPORT_DAYS = 7;
@@ -123,11 +124,12 @@ export async function reencodeImage(body: Buffer, mime: string): Promise<Buffer>
 
 /** A file checked and, if an image, re-encoded, before any transaction opens (28 K-2): decoding a large image took 1.7 s inside the act's
  *  transaction, so ten at once held every pooled connection. An act calls this from its `prepare` step; takeFile then stores it as it is. */
-const prepared = new WeakMap<Buffer, string>();
+const prepared = new WeakMap<Buffer, { mime: string; scan: "clean" | "unscanned" }>();
 export async function prepareFile<B extends Buffer>(body: B, allow?: string[]): Promise<B> {
   const mime = checkFile(body, allow);
+  const scan = await scanUpload(body);
   const out = (mime.startsWith("image/") ? await reencodeImage(body, mime) : body) as B;
-  prepared.set(out, mime);
+  prepared.set(out, { mime, scan });
   return out;
 }
 
@@ -142,13 +144,15 @@ function checkFile(body: Buffer, allow?: string[]): string {
 /** Take a file in: refuse by size or type, hash it, store it under a random key, write the row. An image is stored re-encoded: by
  *  prepareFile before the transaction (28 K-2), or here for a caller that did not prepare it. */
 export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; ownerCompanyId?: string | null; ownerPersonId?: string | null; allow?: string[]; /** stored sealed at rest (0048) */ seal?: boolean }): Promise<{ id: string; mime: string; bytes: number }> {
-  let mime = prepared.get(body);
+  const ready = prepared.get(body);
+  let mime = ready?.mime;
+  let scan = ready?.scan;
   if (mime && opts.allow && !opts.allow.includes(mime)) mime = undefined; // prepared for a wider list: judged again
-  if (!mime) { mime = checkFile(body, opts.allow); if (mime.startsWith("image/")) body = await reencodeImage(body, mime); }
+  if (!mime) { mime = checkFile(body, opts.allow); scan ??= await scanUpload(body); if (mime.startsWith("image/")) body = await reencodeImage(body, mime); }
   const id = uuidv7();
   const key = `${new Date().toISOString().slice(0, 7)}/${uuidv7()}`;
   await storage().put(key, opts.seal ? sealBytes(body) : body, mime); // the row keeps the plain file's size and hash
-  await tx.insertInto("files").values({ id, owner_company_id: opts.ownerCompanyId ?? null, owner_person_id: opts.ownerPersonId ?? null, kind: opts.kind, mime, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), storage_key: key, scan_result: "clean", scanned_at: new Date(), sealed: !!opts.seal }).execute();
+  await tx.insertInto("files").values({ id, owner_company_id: opts.ownerCompanyId ?? null, owner_person_id: opts.ownerPersonId ?? null, kind: opts.kind, mime, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), storage_key: key, scan_result: scan ?? "unscanned", scanned_at: scan === "clean" ? new Date() : null, sealed: !!opts.seal }).execute();
   return { id, mime, bytes: body.length };
 }
 

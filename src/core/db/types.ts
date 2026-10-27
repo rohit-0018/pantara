@@ -118,6 +118,24 @@ export interface BackupDumps {
   name: string;
 }
 
+export interface Calls {
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  conversation_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  from_company_id: string;
+  id: string;
+  link: string | null;
+  note: string | null;
+  proposed_by: string;
+  replaces: string | null;
+  starts_at: Timestamp;
+  state: Generated<string>;
+  to_company_id: string;
+}
+
 export interface CheckDocuments {
   added_by: string;
   check_id: string;
@@ -135,6 +153,7 @@ export interface Companies {
   description: string | null;
   handle: string;
   headline: string | null;
+  hide_connections: Generated<boolean>;
   id: string;
   in_directory: Generated<boolean>;
   kind: Generated<string>;
@@ -716,6 +735,7 @@ export interface Messages {
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
   delivered_at: Timestamp | null;
+  dismissed_at: Timestamp | null;
   edited_at: Timestamp | null;
   file_id: string | null;
   held_reason: string | null;
@@ -826,6 +846,7 @@ export interface Payouts {
 
 export interface Persons {
   bio: string | null;
+  browse_mode: Generated<string>;
   contact_rule: Generated<string>;
   contract_law: string | null;
   country: string | null;
@@ -1002,12 +1023,21 @@ export interface RecordViewOpt {
   show_viewers: Generated<boolean>;
 }
 
+export interface RecordAppearances {
+  company_id: string;
+  day: Generated<Timestamp>;
+  searcher_person_id: string;
+}
+
 export interface RecordViews {
   at: Generated<Timestamp>;
   company_id: string;
   country: string | null;
   id: Generated<Int8>;
+  viewer_company_id: string | null;
   viewer_kind: string;
+  viewer_mode: string | null;
+  viewer_person_id: string | null;
 }
 
 export interface RecordVisibility {
@@ -1147,6 +1177,7 @@ export interface Shortlists {
   created_at: Generated<Timestamp>;
   id: string;
   name: Generated<string>;
+  person_id: string;
 }
 
 export interface SocialCards {
@@ -1321,6 +1352,7 @@ export interface VisibilityScans {
 
 export interface Vouches {
   confirmed_at: Timestamp | null;
+  confirmed_by_offer: Generated<boolean>;
   confirmed_by_person_id: string | null;
   created_at: Generated<Timestamp>;
   ended_at: Timestamp | null;
@@ -1343,6 +1375,7 @@ export interface DB {
   backup_dumps: BackupDumps;
   assistant_turns: AssistantTurns;
   availability: Availability;
+  calls: Calls;
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
@@ -1419,6 +1452,7 @@ export interface DB {
   record_pins: RecordPins;
   record_sections: RecordSections;
   record_view_opt: RecordViewOpt;
+  record_appearances: RecordAppearances;
   record_views: RecordViews;
   record_visibility: RecordVisibility;
   recovery_codes: RecoveryCodes;

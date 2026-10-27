@@ -28,6 +28,7 @@ const RULES: [string, string][] = [
   ["Working again and again with one company counts for less", "Each further job with the same company adds less to the Trust Score, and the share of work with your largest counterparty shows on your record. You can move that line, never hide it."],
   ["A decided dispute is not delivered work", "Work released or split by a person's decision never raises a score, a record or a price."],
   ["Demonstration companies never count for real ones", "A confirmation from a demo company leaves a real company's score where it was."],
+  ["A report counts only once a person upholds it", "A report about a message takes 5 off the sender's Trust Score only when a person on Pantara upholds it, at most 20, and each stops counting after a year. Filing one moves nothing."],
   ["Only a person decides", "Deciding a dispute over held money, and restricting or suspending a company, is done by a person, with the reason written to both sides."],
 ];
 

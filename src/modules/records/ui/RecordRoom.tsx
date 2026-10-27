@@ -29,9 +29,10 @@ function Instant({ open, action, className, statusClassName, children }: { open:
 
 export async function RecordRoom({ actor }: { actor: Actor }) {
   if (!actor.companyHandle || !actor.companyId) return null;
-  const canAct = allowed(actor, "company.act", null); // a viewer reads the record room; the forms give way to the reason
+  const canAct = allowed(actor, "company.record", null); // a viewer or a manager reads the record room; the forms give way to the reason (Spec l.35)
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
-  const [r, creds, toConfirm, checked] = await Promise.all([recordFor(actor.companyHandle, actor), credentialsOf(actor.companyId), actor.verified ? licencesToConfirm(actor.personId) : [], personCheckPassed(actor.personId)]);
+  const confirmAs = allowed(actor, "company.act", null); // confirming another company's licence is a company act, not a change to this record
+  const [r, creds, toConfirm, checked] = await Promise.all([recordFor(actor.companyHandle, actor), credentialsOf(actor.companyId), actor.verified ? licencesToConfirm(actor.personId, actor.companyId) : [], personCheckPassed(actor.personId)]);
   // confirming names the person, so the act wants their passed identity check; without one the button gives way to the reason, once
   const confirmGate = sayOnce(checked ? { ok: true } : { ok: false, why: "Pass an identity check before confirming somebody's licence; the confirmation names you (Settings → Verification)." });
   if (!r) return null;
@@ -115,7 +116,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             <Field label="Stops working after" hint="A number of days, up to 365. Leave it empty and it works until you revoke it."><Input name="expiresInDays" type="number" min={1} max={365} placeholder="Days" /></Field>
           </ActForm>
           {creds.length > 0 && <ul className="mt-2 grid gap-1 text-[12.5px]">{creds.map((c) => <li key={c.id} className="flex items-center gap-2 flex-wrap"><a className="underline" href={`/c/${c.token}`}><Mono>/c/{c.token}</Mono></a> <a className="underline" href={`/c/${c.token}/file`} download>Download</a> <Pill>{c.revoked_at ? "Revoked" : c.expires_at && c.expires_at < new Date() ? "Expired" : "Working"}</Pill>{!c.revoked_at && <ActForm gate={gate()} action={A.revokeCredentialAction} submit="Revoke" tone="line" follow={false}><input type="hidden" name="credentialId" value={c.id} /></ActForm>}</li>)}</ul>}
-          {toConfirm.length > 0 && <div className="mt-4"><Label>Licences you could confirm</Label><ul className="mt-2 grid gap-1 text-[12.5px]">{toConfirm.slice(0, 5).map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap">{l.name} · {l.kind.toUpperCase()} <Mono className="whitespace-nowrap">{l.number}</Mono><ActForm gate={checked ? gate() : confirmGate()} action={A.confirmLicenceAction} submit="I confirm this" tone="line" follow={false}><input type="hidden" name="licenceId" value={l.id} /></ActForm></li>)}</ul></div>}
+          {toConfirm.length > 0 && <div className="mt-4"><Label>Licences you could confirm</Label><p className="text-[12px] text-ink-2 mt-1">Of companies yours has finished work with, for them or as their client.</p><ul className="mt-2 grid gap-1 text-[12.5px]">{toConfirm.slice(0, 5).map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap">{l.name} · {l.kind.toUpperCase()} <Mono className="whitespace-nowrap">{l.number}</Mono><ActForm gate={checked ? confirmAs : confirmGate()} action={A.confirmLicenceAction} submit="I confirm this" tone="line" follow={false}><input type="hidden" name="licenceId" value={l.id} /></ActForm></li>)}</ul></div>}
         </div>
       </div>
       <p className="text-[12.5px] text-ink-2">Every file is checked when it arrives, up to 10 MB, and its link never shows where it is stored.</p>

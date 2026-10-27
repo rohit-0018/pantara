@@ -96,6 +96,7 @@ const fundAndConfirm = async (jobId: string, payer: Actor, op: Actor) => {
 };
 
 if (!dev) { console.error("seed:features needs seed:local (Dev Co) and seed:demo first"); process.exit(1); }
+await db().updateTable("companies").set({ plan: "house" }).where((eb) => eb.or([eb("id", "=", dev.id), eb("demo", "=", true)])).execute(); // the tour posts past Free's caps (Plans p1)
 const me = await actorFor("devco"); const op = await operatorActor();
 const nw = await actorFor("demo-northwind"), hal = await actorFor("demo-halide"), tes = await actorFor("demo-tessellate"), fer = await actorFor("demo-ferro"), mar = await actorFor("demo-marrow"), ione = await actorFor("demo-ione");
 const PW = await hashPassword("correct-horse-battery-staple");
@@ -201,7 +202,7 @@ await step("money", async () => {
 // ── Societies: every door kind, an application queue with a vote, an invitation to answer ──
 await step("societies", async () => {
   const mine = must<{ societyId: string }>(await SOC.create({ slug: "explorer-builders", name: "Explorer builders", purpose: "Teams that build block explorers and the indexers behind them. Members vote on who joins.", door: { kind: "vote", threshold: 2 } }, { actor: me }), "society vote");
-  for (const a of [tes, ione]) soft(await SOC.apply({ societyId: mine.societyId }, { actor: a }), "apply vote");
+  for (const a of [tes, hal]) soft(await SOC.apply({ societyId: mine.societyId }, { actor: a }), "apply vote"); // both on Operator (seed-demo): Free holds one seat
   const app = await db().selectFrom("society_applications").select("id").where("society_id", "=", mine.societyId).where("company_id", "=", tes.companyId!).executeTakeFirst();
   if (app) soft(await SOC.vote({ applicationId: app.id, vote: true }, { actor: me }), "vote");
   const bar = must<{ societyId: string }>(await SOC.create({ slug: "score-seventy", name: "Score seventy", purpose: "A score of 70 or more opens the door. The gauge says what would pass.", door: { kind: "score_min", min: 70 } }, { actor: hal }), "society score");

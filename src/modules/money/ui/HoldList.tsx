@@ -9,6 +9,7 @@ import type { HoldRow } from "../queries";
 import type { FieldHue } from "../money-queries";
 import { waitingOn } from "./money/waiting";
 import { Steps } from "./money/Steps";
+import { Faced } from "@/ui/FaceName";
 
 export const paidPick = (r: { iAmPayer: boolean; paidMinor: bigint; payeeMinor: bigint | null; amount: bigint }) => (r.iAmPayer ? r.paidMinor : r.payeeMinor ?? r.amount);
 
@@ -50,7 +51,7 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
               <div className="grid gap-1 min-w-0">
                 <Link className="font-semibold text-[14.5px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
                 <span className="text-[12.5px] text-ink-2 leading-[1.4]">
-                  <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ?? "nobody yet"}</> : <>from {h.payer_name}</>}
+                  <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"}</> : <>from <Faced face={h.payer_face}>{h.payer_name}</Faced></>}
                   {h.released_at && !w && <> · {h.state === "refunded" ? (h.refundPending ? "being returned" : "returned") : h.releasePending ? "released" : "paid"} {fmtDate(h.released_at, tz)}</>}
                   {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} credited to your Pantara balance</>}
                   {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}

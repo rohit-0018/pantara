@@ -10,6 +10,7 @@ import { takeFile, prepareFile } from "@/core/files";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
+import { CANNOT_TAKE_WORK } from "@/modules/jobs/schema";
 import { pastDeadline } from "@/modules/jobs/reach";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { fileReport } from "@/core/reports";
@@ -19,7 +20,7 @@ import { OpenInput, SendInput, ConversationIdInput, MuteInput, RespondRequestInp
 // the contact rule lives in ../contact so jobs can apply it to direct offers without importing this file (24 A-4)
 export { mayWrite };
 
-async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
+export async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
   const c = await tx.selectFrom("conversations").selectAll().where("id", "=", conversationId).forUpdate().executeTakeFirst();
   if (!c) throw new Refused("No such conversation.", "not-found");
   const m = await tx.selectFrom("conversation_members").selectAll().where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
@@ -206,9 +207,10 @@ export const toJob = defineAct({
     may(actor, "job.post", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
     // a job is cut only in a two-company direct thread: in a room or an introduction there is no one "other side" to offer it to (gap P3-1)
-    const others = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).execute();
+    const others = await tx.selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "co.name", "co.state"]).where("m.conversation_id", "=", c.id).where("m.company_id", "<>", actor.companyId!).where("m.left_at", "is", null).execute();
     if (c.kind !== "direct" || others.length !== 1) throw new Refused("A job is cut only from a conversation between two companies. Post it from Post work and offer it to the company you want.", "not-direct");
     const other = others[0]!;
+    if (other.state !== "active") throw new Refused(CANNOT_TAKE_WORK, "bad-company"); // the invitation jobs.post would refuse (QA W3-12a)
     // the offer reaches the other side as a message would, so their contact rule applies here too (SPEC §Messages · 6, 7, U1; gap P3-1)
     const allowed = await mayWrite(tx, actor.companyId!, other.company_id);
     if (!allowed.ok) throw new Refused(offerRefusal(other.name, allowed.rule, " from here"), "contact-rule");
@@ -216,7 +218,7 @@ export const toJob = defineAct({
     const said = input.description ? null : (await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("state", "<>", "held").where("deleted_at", "is", null).where("body", "<>", "").orderBy("created_at", "desc").limit(50).execute()).find((m) => !isSystemNote(m.body)); // a person's words, never an earlier cut's notice (24 T-8)
     const terms = (input.description || said?.body || "").trim();
     const where = `Agreed in a conversation between ${actor.companyName ?? "the poster"} and ${other.name}.`;
-    const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "members" });
+    const body = bodyOf({ title: input.title, description: terms ? `${terms}\n\n${where}` : where, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, deadline: input.deadline ?? null, criteria: input.criteria.map((text) => ({ text })), paymentTerms: input.paymentTerms, visibility: "members" }); // the terms chosen in the thread, held to the same rules as Post work (SPEC §Messages · 5, §Posting · 3)
     const out = await writeJob(tx, actor, body, { direct: true }); // offered to the other side of the conversation, not posted openly (SPEC §Posting · 5)
     await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: body.fieldId, price: body.price.toString(), currency: body.currency, visibility: body.visibility, hold: body.paymentTerms.hold, fromConversation: c.id } });
     await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: other.company_id, invited_by: actor.personId }).onConflict((oc) => oc.doNothing()).execute();

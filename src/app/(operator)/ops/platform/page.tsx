@@ -4,6 +4,7 @@ import { platformStatus, activityDay } from "@/modules/admin/queries";
 import { Room, Display, Lead, Card, Meta, Mono, Pill } from "@/ui/prim";
 import { stateWord, cronWords } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
+import { scanningOn } from "@/core/scan";
 
 export const metadata = { title: "Platform" };
 
@@ -15,7 +16,7 @@ export default async function Platform() {
     <div className="grid gap-5">
       <Room>
         <Display>Platform</Display>
-        <Lead className="mt-2">Background tasks, schedules, mail, backups and the last restore drill, read from the database.</Lead>
+        <Lead className="mt-2">Background tasks, schedules, file scanning, mail, backups and the last restore drill, read from the database and the host.</Lead>
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2 text-[13px]">
           <Card tone="sunk"><Meta>Last 24 h · events</Meta><div className="mt-1 text-[20px] font-semibold">{day.events}</div></Card>
           <Card tone="sunk"><Meta>Faults</Meta><div className="mt-1 text-[20px] font-semibold">{day.faults}</div><div className="text-ink-3">{day.events ? `${(100 * day.faultRate).toFixed(2)}% of events` : "no events"}</div></Card>
@@ -35,6 +36,10 @@ export default async function Platform() {
       <Room>
         <Meta>Schedules</Meta>
         <ul className="mt-2 grid gap-1 text-[13px]">{s.schedules.map((x) => <li key={x.name}><Mono>{x.name}</Mono> · {cronWords(x.cron)} · last run {x.last_run_at ? fmtDateTime(x.last_run_at, when) : "never"} {!x.enabled && <Pill>off</Pill>}</li>)}</ul>
+      </Room>
+      <Room>
+        <Meta>File scanning</Meta>
+        <p className="mt-2 text-[13px]">{scanningOn() ? <><Pill>on</Pill> Every upload is checked by ClamAV before it is stored; one that cannot be checked is refused.</> : <><Pill>off</Pill> CLAMAV_HOST is not set: uploads are type-checked and size-capped, not scanned for malware, and are stored as unscanned.</>}</p>
       </Room>
       <Room>
         <Meta>Mail</Meta>

@@ -1,18 +1,31 @@
 // A room's door in words and as a mark: how far the leaf stands open says how hard the door is (open wide, a bar, a vote, an
 // invitation barely ajar). Static: the prototype swung it on scroll, which needs motion this app does not ship.
-export const DOOR_WORD: Record<string, string> = { open: "open to all", score_min: "score bar", field: "a field on the record", invite: "invitation", vote: "members vote" };
-const OPEN: Record<string, number> = { open: 0.14, score_min: 0.4, field: 0.4, vote: 0.6, invite: 0.86 };
+import { Field, Input, Select } from "@/ui/prim";
+import { DOORS, DOOR_ASKS, type Params } from "../doors";
+export { DOORS };
 
-export const doorWord = (kind: string) => DOOR_WORD[kind] ?? kind;
-export function doorSpec(kind: string, params: unknown): string {
-  const p = (params ?? {}) as { min?: number; threshold?: number };
-  if (kind === "score_min") return ` ≥ ${p.min}`;
-  if (kind === "vote") return ` (${p.threshold} votes)`;
-  return "";
+export const doorWord = (kind: string) => DOORS[kind]?.word ?? kind;
+export const doorSpec = (kind: string, params: unknown): string => DOORS[kind]?.spec?.((params ?? {}) as Params) ?? "";
+
+/** The door's kind and one input per thing any door asks for, all read from DOORS: the create form and Running the room draw the same. */
+export function DoorFields({ fields, kind = "open", params = {}, hints = false }: { fields: { id: string; name: string }[]; kind?: string; params?: Params; hints?: boolean }) {
+  return (
+    <>
+      <Field label="Door"><Select name="kind" defaultValue={kind}>{Object.entries(DOORS).map(([k, d]) => <option key={k} value={k}>{d.choose}</option>)}</Select></Field>
+      {DOOR_ASKS.map((a) => {
+        const on = Object.values(DOORS).find((d) => d.asks.some((x) => x.key === a.key))!;
+        const label = `${a.label} (if ${on.choose})`;
+        const now = params[a.key] ?? a.default;
+        return a.type === "field"
+          ? <Field key={a.key} label={label}><Select name={a.key} defaultValue={now === undefined ? "" : String(now)}><option value="">Choose a field</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
+          : <Field key={a.key} label={label} hint={hints ? a.hint : undefined}><Input name={a.key} type="number" min={a.min} max={a.max} defaultValue={now === undefined ? undefined : String(now)} /></Field>;
+      })}
+    </>
+  );
 }
 
 export function DoorMark({ kind, ink }: { kind: string; ink: string }) {
-  const open = OPEN[kind] ?? 0.5;
+  const open = DOORS[kind]?.ajar ?? 0.5;
   return (
     <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden style={{ overflow: "visible", flex: "none" }}>
       <path d="M1.6 13.4V2.2A0.9 0.9 0 0 1 2.7 1.3l7.6 1.1v10.9Z" fill="none" stroke={ink} strokeWidth="1.1" strokeLinejoin="round" />

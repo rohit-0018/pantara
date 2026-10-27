@@ -11,7 +11,7 @@ export const updateCompany = defineAct({
   input: UpdateCompanyInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const patch: Record<string, unknown> = {};
     if (input.name !== undefined) {
       const bad = await companyNameProblem(tx, input.name, { operator: actor.operator, selfCompanyId: actor.companyId, current: actor.companyName }); // 25 I-1
@@ -27,6 +27,7 @@ export const updateCompany = defineAct({
     if (input.registrationNumber !== undefined) patch.registration_number = input.registrationPending ? null : input.registrationNumber || null;
     if (input.registrationPending !== undefined) patch.registration_pending = input.registrationPending;
     if (input.inDirectory !== undefined) patch.in_directory = input.inDirectory;
+    if (input.hideConnections !== undefined) patch.hide_connections = input.hideConnections;
     if (!Object.keys(patch).length) return did("Nothing to change.");
     await tx.updateTable("companies").set(patch).where("id", "=", actor.companyId!).execute();
     await emit({ name: "company.changed", subjectType: "company", subjectId: actor.companyId!, data: { fields: Object.keys(patch) } });
@@ -39,7 +40,7 @@ export const setFields = defineAct({
   input: SetFieldsInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const known = new Set((await tx.selectFrom("fields").select("id").execute()).map((f) => f.id));
     const bad = [...input.worked, ...input.wanted].find((f) => !known.has(f));
     if (bad) throw new Refused(`"${bad}" is not a field on Pantara. Pick one from the list.`, "bad-field");
@@ -59,7 +60,7 @@ export const changeHandle = defineAct({
   input: ChangeHandleInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
-    may(actor, "company.edit", null);
+    may(actor, "company.record", null);
     const current = await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
     if (current.handle === input.handle) return did("That is already your address.");
     const bad = await handleVerdict(tx, input.handle, actor.companyId, actor.personId); // taken, reserved, or a look-alike of another company's (25 I-11)

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { isValidElement, type ReactNode } from "react";
 import { db } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import { SEARCH_BATCH } from "../jobs";
@@ -10,6 +11,7 @@ import { handBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn,
 import { fundHold } from "@/modules/money/acts/fund";
 import { saveJob, unsaveJob, saveSearch } from "../acts/saved";
 import { look } from "../acts/look";
+import { JobThreads } from "../ui/JobThreads";
 import { jobByCode, historyOf, criterionTicksOf, workList, questionsOf, offersOf, savedOf, searchesOf, lookingNow, market, acceptGateFor, handOnsOf, workFigures } from "../queries";
 import { workBoard, BAND_PAGE } from "../work-queries";
 import { waitingOn } from "@/modules/messages/inbox-queries";
@@ -26,7 +28,7 @@ const body = (over: Record<string, unknown> = {}) => ({ title: "Index the bridge
 
 async function company(opts: { verified?: boolean } = {}) {
   const p = await makePerson();
-  const co = await makeCompany(p.id);
+  const co = await makeCompany(p.id, { plan: "house" });
   if (opts.verified !== false) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
@@ -203,6 +205,20 @@ describe("questions, hand back, hand on, delivery and confirmation", () => {
     expect((await questionsOf(jobId))[0]).toMatchObject({ body: "Which chain is the bridge on?", answer: "Base and Arbitrum." });
     expect(await answer({ questionId: q.questionId, answer: "again" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "already-answered" });
     expect(await notices(asker.p.id)).toContain("job.answered");
+  });
+
+  it("a question over 2000 characters is refused in words and nothing is kept", async () => {
+    // @spec §A job · 3
+    await fields();
+    const poster = await company();
+    const { jobId } = await posted(poster.actor);
+    const asker = await company();
+    expect(await ask({ jobId, body: "x".repeat(2001) }, { actor: asker.actor })).toMatchObject({ ok: false, says: "Question is too long (at most 2000 characters)." });
+    expect(await questionsOf(jobId)).toEqual([]);
+    const job = await db().selectFrom("jobs").select(["id", "code", "state", "company_id", "holder_company_id", "currency"]).where("id", "=", jobId).executeTakeFirstOrThrow();
+    const walk = (n: ReactNode, out: Record<string, unknown>[] = []): Record<string, unknown>[] => { if (Array.isArray(n)) n.forEach((c) => walk(c, out)); else if (isValidElement(n)) { out.push(n.props as Record<string, unknown>); walk((n.props as { children?: ReactNode }).children, out); } return out; };
+    const box = walk(await JobThreads({ job, actor: asker.actor, tz: "UTC" })).find((p) => p.name === "body")!;
+    expect(box.maxLength).toBeUndefined(); // the browser would cut a long paste short and the page would say Asked
   });
 
   it("hand back before delivery records a reason and is not a failure; hand on needs the poster's agreement and moves the room", async () => {

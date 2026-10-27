@@ -18,8 +18,9 @@ import { roomsAdrift, auditLog } from "@/modules/admin/queries";
 import { passRunning } from "../events";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
-async function company(name = "Co", score = 0) {
+async function company(name = "Co", score = 0, plan = "house") {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  await db().updateTable("companies").set({ plan }).where("id", "=", co.id).execute(); // seats per plan are week3-close.test.tsx's
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   if (score) await db().updateTable("companies").set({ score }).where("id", "=", co.id).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
@@ -220,6 +221,31 @@ describe("societies", () => {
     expect((await decideApplication({ applicationId: app2.applicationId, decision: "admit" }, { actor: owner.actor })).ok).toBe(true);
   });
 
+  it("the owner of a one-member vote room votes, and one vote in favour admits at threshold 1 (QA W3-6)", async () => {
+    // @spec §Societies L309
+    const owner = await company("Solo voter");
+    const slug = `solo-${crypto.randomUUID().slice(0, 8)}`;
+    const room = shows(await create({ slug, name: "Solo vote room", purpose: "A new vote room whose only member is its owner.", door: { kind: "vote" } }, { actor: owner.actor }));
+    const x = await company("Solo applicant");
+    const app = shows(await apply({ societyId: room.societyId }, { actor: x.actor })) as { applicationId: string };
+    expect((await vote({ applicationId: app.applicationId, vote: true }, { actor: owner.actor })).says).toContain("1 of 1 vote: admitted");
+    expect((await societyBySlug(slug, x.actor))!.me).toBe("member");
+  });
+
+  it("running is handed only to a live company (QA W3-7)", async () => {
+    const owner = await company("Handing owner"); const gone = await company("Suspended heir"); const live = await company("Live heir");
+    const room = shows(await create({ slug: `hand-${crypto.randomUUID().slice(0, 8)}`, name: "Handover room", purpose: "A room to test who running can be handed to.", door: { kind: "open" } }, { actor: owner.actor }));
+    for (const m of [gone, live]) shows(await apply({ societyId: room.societyId }, { actor: m.actor }));
+    expect(await transferRunning({ societyId: room.societyId, companyId: owner.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "self" });
+    expect((await db().selectFrom("society_members").select("role").where("society_id", "=", room.societyId).where("company_id", "=", owner.co.id).executeTakeFirstOrThrow()).role).toBe("owner");
+    await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", gone.co.id).execute();
+    expect(await transferRunning({ societyId: room.societyId, companyId: gone.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-active" });
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).owner_company_id).toBe(owner.co.id);
+    await db().updateTable("companies").set({ state: "restricted" }).where("id", "=", live.co.id).execute(); // restricted is still live
+    expect((await transferRunning({ societyId: room.societyId, companyId: live.co.id }, { actor: owner.actor })).ok).toBe(true);
+    expect((await db().selectFrom("societies").select("owner_company_id").where("id", "=", room.societyId).executeTakeFirstOrThrow()).owner_company_id).toBe(live.co.id);
+  });
+
   it("the room list pages by keyset, most members first then by name, so every room can be reached (P3-8)", async () => {
     // @spec §Societies · 306
     const tag = `pg${Date.now().toString(36)}`;
@@ -285,7 +311,7 @@ describe("societies", () => {
     // a company that is no longer live cannot be let back in
     shows(await removeMember({ societyId: room.societyId, companyId: kicked.co.id, reason: "Third time." }, { actor: owner.actor }));
     await db().updateTable("companies").set({ state: "suspended" }).where("id", "=", kicked.co.id).execute();
-    expect(await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-active" });
+    expect(await readmit({ societyId: room.societyId, companyId: kicked.co.id }, { actor: owner.actor })).toMatchObject({ ok: false, code: "not-active", says: "Kicked is suspended; it cannot be let back in now." });
     await db().updateTable("companies").set({ state: "active" }).where("id", "=", kicked.co.id).execute();
     // T-2: an application waiting in a vote room is said on the directory card, not offered again
     const vslug = `vq-${crypto.randomUUID().slice(0, 8)}`;
@@ -300,7 +326,7 @@ describe("societies", () => {
     const app = shows(await apply({ societyId: iroom.societyId }, { actor: waiter.actor })) as { applicationId: string };
     shows(await decideApplication({ applicationId: app.applicationId, decision: "refuse", reason: "We need two confirmed audits first" }, { actor: owner.actor }));
     const no = await db().selectFrom("notifications").select("body").where("person_id", "=", waiter.p.id).where("kind", "=", "society.refused").executeTakeFirstOrThrow();
-    expect(no.body).toBe("We need two confirmed audits first. You can apply again when a runner invites you.");
+    expect(no.body).toBe("We need two confirmed audits first. You can apply again when a runner invites you or the room changes its door.");
   });
 
   it("room posts take replies, threaded under the post they answer, one level deep (25 T-3)", async () => {
@@ -320,11 +346,11 @@ describe("societies", () => {
   });
 
   it("at the plan's cap, the room form is replaced by the cap sentence, naming the plan that lifts it, never \"Premium\" (25 T-6)", async () => {
-    const owner = await company("Capped");
+    const owner = await company("Capped", 0, "standard");
     expect(await roomCap(owner.co.id)).toBeNull();
-    for (let i = 0; i < 2; i++) shows(await create({ slug: `cap-${crypto.randomUUID().slice(0, 8)}`, name: `Cap ${i}`, purpose: "A room that fills the plan's cap.", door: { kind: "open" } }, { actor: owner.actor }));
+    for (let i = 0; i < 1; i++) shows(await create({ slug: `cap-${crypto.randomUUID().slice(0, 8)}`, name: `Cap ${i}`, purpose: "A room that fills the plan's cap.", door: { kind: "open" } }, { actor: owner.actor }));
     const says = await roomCap(owner.co.id);
-    expect(says).toMatch(/^Standard allows 2 rooms you run; you have 2\. Close one, or move to [A-Z][a-z]+ on Plans\.$/);
+    expect(says).toMatch(/^Free lets a company belong to 1 society, joined or created, and you are in 1\. Leave one, or move to [A-Z][a-z]+ on Plans\.$/);
     const refused = await create({ slug: `cap-${crypto.randomUUID().slice(0, 8)}`, name: "Cap 3", purpose: "One room too many for the plan.", door: { kind: "open" } }, { actor: owner.actor });
     expect(refused).toMatchObject({ ok: false, code: "cap" });
     if (!refused.ok) { expect(refused.says).toBe(says); expect(refused.says).not.toContain("Premium"); }

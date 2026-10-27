@@ -12,7 +12,7 @@ const tomorrow = () => new Date(Date.now() + 86400_000);
 const body = (over: Record<string, unknown> = {}) => ({ title: "Index the bridge events", description: "Subgraph plus a dashboard.", fieldId: "PR", price: "80000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
 
 async function company() {
-  const p = await makePerson(); const co = await makeCompany(p.id);
+  const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" });
   await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }

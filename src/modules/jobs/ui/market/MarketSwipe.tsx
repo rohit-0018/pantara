@@ -8,8 +8,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { saveJobAction } from "@/app/_actions/jobs";
 import { newOp } from "@/ui/ActForm";
 import { OP_FIELD } from "@/core/op-field";
+import { Faced } from "@/ui/FaceName";
 
-export type SwipeCard = { id: string; code: string; title: string; field: string; fieldName: string; hue: { solid: string; room: string; deep: string }; price: string; due: string | null; poster: string; brief: string | null; saved: boolean };
+export type SwipeCard = { id: string; code: string; title: string; field: string; fieldName: string; hue: { solid: string; room: string; deep: string }; price: string; due: string | null; poster: string; posterFace: string | null; brief: string | null; saved: boolean };
 
 export function MarketSwipe({ cards, canSave }: { cards: SwipeCard[]; /** a member who may act: Keep saves; otherwise it is kept for this visit only */ canSave: boolean }) {
   const [mode, setMode] = useState<"browse" | "swipe">("browse");
@@ -65,7 +66,7 @@ export function MarketSwipe({ cards, canSave }: { cards: SwipeCard[]; /** a memb
                 {card.brief && <p className="text-[13.5px] text-ink-2 line-clamp-4">{card.brief}</p>}
                 <div className="flex items-end justify-between gap-3">
                   <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none">{card.price}</span>
-                  <span className="text-[12px] text-ink-3 text-right">{card.due ?? "no deadline"}<br />by {card.poster}</span>
+                  <span className="text-[12px] text-ink-3 text-right">{card.due ?? "no deadline"}<br />by <Faced face={card.posterFace}>{card.poster}</Faced></span>
                 </div>
                 <Link href={`/jobs/${card.code}`} className="text-[13px] font-semibold underline justify-self-start" onPointerDown={(e) => e.stopPropagation()}>Read the criteria</Link>
               </div>

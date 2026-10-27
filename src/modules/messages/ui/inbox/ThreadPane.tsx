@@ -1,13 +1,13 @@
 // The right pane (prototype InboxView + Composer): the open conversation's title and who is in it, its controls, the thread
 // with a date rule where the day changes and a time on every line, their bubbles left (name, standing, time) and ours right, a job cut
-// from the thread as its own chip, and the composer. "Book a call" is not here: there is no call behind it yet (Workroom, needs Kirill).
+// from the thread as its own chip, "Book a call" between two companies, and the composer.
 import Link from "next/link";
 import { cx, Label, StateMark } from "@/ui/proto";
-import { fmtDate, type Fmt } from "@/core/when";
+import { fmtDate, fmtDateTime, zoneLabel, type Fmt } from "@/core/when";
 import { Field, Input, Select, Textarea } from "@/ui/prim";
 import { FileInput } from "@/ui/FileInput";
 import { ActForm, type FormAction } from "@/ui/ActForm";
-import { sendAction, muteAction, archiveAction, toJobAction, reportConversationAction, openAction } from "@/app/_actions/messages";
+import { sendAction, muteAction, archiveAction, toJobAction, reportConversationAction, openAction, bookCallAction } from "@/app/_actions/messages";
 import type { thread } from "../../queries";
 import type { threadMarks } from "../../inbox-queries";
 import { clockOf } from "./since";
@@ -15,6 +15,11 @@ import { threadHref, type ThreadKeep } from "../../thread-href";
 import { isSystemNote, cutCodeOf } from "../../schema";
 import { CutScope, CutButton, CutPanel, CutClose } from "./CutJob";
 import { CURRENCIES } from "@/core/money";
+import { fiatWords, cryptoOn } from "@/core/rail-words";
+import { PaymentTermsFields } from "@/modules/jobs/ui/PaymentTermsFields";
+import { CANNOT_TAKE_WORK } from "@/modules/jobs/schema";
+import { WhyNot } from "@/ui/WhyNot";
+import { Faced } from "@/ui/FaceName";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
@@ -46,6 +51,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   // the terms to carry into a job cut from this thread: the last thing said in it, which the poster edits before posting
   const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim() && !isSystemNote(m.body))?.body ?? ""; // a person's words, never a cut's notice (24 T-8)
   const others = t.members.filter((m) => m.company_id !== me);
+  const faceOf = new Map(t.members.map((m) => [m.company_id, m.face]));
   const title = t.title ?? others.map((o) => o.name).join(", ");
   const lastMine = [...t.messages].reverse().find((m) => m.company_id === me && m.state !== "held");
   const delivered = lastMine ? marks.deliveredAt.get(lastMine.id) ?? null : null;
@@ -53,6 +59,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   const days = t.messages.map((m) => fmtDate(m.created_at, tz));
   const Title = level === 1 ? "h1" : "h2";
   const cuttable = t.kind === "direct" && others.length === 1; // the act cuts only between two companies (gap P3-1)
+  const canTake = cuttable && others[0]!.state === "active"; // the company messages.toJob would refuse is told so here, not after the form
   const hue = t.kind === "direct" ? { bg: "var(--color-d-fe-room)", fg: "var(--color-d-fe-deep)" } : t.kind === "job" ? { bg: "var(--color-held-room)", fg: "var(--color-held-deep)" } : { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)" };
   const n = t.members.length;
   return (
@@ -65,9 +72,9 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
           {t.kind === "society" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> society room</>}
           {t.me.muted && <>· muted</>}
         </div>}
-        <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="relative flex items-start justify-between gap-3 flex-wrap">
           <div className="grid gap-1.5 min-w-0 flex-1 basis-[220px]">
-            <Title className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere]">{title || "Conversation"}</Title>
+            <Title className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere]">{!t.title && others.length === 1 ? <Faced face={others[0]!.face} size={12}>{title}</Faced> : title || "Conversation"}</Title>
             {/* who is in it, as faces and a count (prototype: avatars + "2 people"); the members of a room here are companies */}
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden className="flex shrink-0">{t.members.slice(0, 6).map((m, i) => <span key={m.company_id} className={cx("w-[22px] h-[22px] grid place-items-center rounded-full text-[9.5px] font-bold font-display ring-2 ring-surface", i > 0 && "-ml-1.5")} style={m.company_id === me ? { background: "var(--color-ink)", color: "var(--color-paper)" } : { background: hue.bg, color: hue.fg }}>{initials(m.name)}</span>)}</span>
@@ -75,13 +82,15 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
                 {n} {n === 1 ? "company" : "companies"} ·{" "}
                 {cuttable
                   ? <><Link className="font-semibold hover:underline" href={`/record/${others[0]!.handle}`}>Their record</Link> · <Link className="hover:underline" href={`/with/${others[0]!.handle}`}>your shared page</Link></>
-                  : <>with {others.map((o) => <Link key={o.company_id} className="font-semibold hover:underline" href={`/record/${o.handle}`}>{o.name}</Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}</>}
+                  : <>with {others.map((o) => <Link key={o.company_id} className="font-semibold hover:underline" href={`/record/${o.handle}`}><Faced face={o.face}>{o.name}</Faced></Link>).reduce<React.ReactNode[]>((acc, el, i) => i ? [...acc, ", ", el] : [el], [])}</>}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-          {cuttable && <CutButton />}
-          <details data-menu className="relative shrink-0 [&>summary::-webkit-details-marker]:hidden">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
+          {t.call ? <Link href={`/call/${t.call.id}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-sunk text-ink text-[13px] font-semibold whitespace-nowrap hover:bg-line">Call · {fmtDateTime(t.call.starts_at, tz)}{t.call.state === "proposed" ? " · asked" : ""}</Link>
+            : canTake && <CutButton panel="book-call" dark={false}>Book a call</CutButton>}
+          {canTake && <CutButton />}
+          <details data-menu className="max-sm:static relative shrink-0 [&>summary::-webkit-details-marker]:hidden">{/* on a phone the menu hangs from the header's right edge, wherever More wrapped to (W3 QA2) */}
             <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More</summary>
             <div className="absolute right-0 z-20 mt-2 w-[min(340px,calc(100vw-48px))] rounded-[20px] bg-surface border border-line p-4 grid gap-3 [&_form>div]:mt-0 [&_button]:whitespace-normal [&_button]:text-left">
               <ActForm gate={gate()} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute · no notifications from this room"} tone="quiet" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
@@ -94,9 +103,24 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
           </details>
           </div>
         </div>
+        {cuttable && !canTake && <WhyNot why={CANNOT_TAKE_WORK} />}
       </div>
 
-      {cuttable && (
+      {canTake && !t.call && (
+        <CutPanel panel="book-call">
+          <div className="rounded-[20px] bg-sunk p-4 md:p-5 grid gap-3">
+            <p className="text-[14px] text-ink leading-[1.5] max-w-[64ch]">When suits you? {others[0]!.name} accepts the time or suggests another; the call has its own page that only the two of you can open.</p>
+            <ActForm gate={gate()} action={bookCallAction} submit="Ask for the call" tone="dark" after={<CutClose />} className="grid md:grid-cols-2 gap-3">
+              <input type="hidden" name="conversationId" value={t.id} />
+              <Field label="When" hint={`In your zone, ${zoneLabel(tz.timezone)}.`}><Input name="startsAt" type="datetime-local" required /></Field>
+              <Field label="Where you meet (optional)" hint="A meeting link, starting https://"><Input name="link" type="url" maxLength={500} placeholder="https://" /></Field>
+              <div className="md:col-span-2"><Field label="A note (optional)"><Textarea name="note" rows={2} maxLength={1000} /></Field></div>
+            </ActForm>
+          </div>
+        </CutPanel>
+      )}
+
+      {canTake && (
         <CutPanel>
           <div className="rounded-[20px] bg-brand-soft p-4 md:p-5 grid gap-3">
             <p className="text-[14px] text-ink leading-[1.5] max-w-[64ch]">It drafts a job from what was agreed in this thread. Check it here: nothing reaches {others[0]!.name} until you say yes, and it is offered to them directly, never put on the open Market.</p>
@@ -108,13 +132,14 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
               <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
               <Field label="Deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>
               <Field label="What done means"><Input name="criteria" placeholder="One criterion" required /></Field>
+              <PaymentTermsFields fiatLabel={fiatWords()} crypto={cryptoOn()} />
               <div className="md:col-span-2"><Field label="The terms agreed" hint="Carried from the last message here; edit it to what you both agreed. It becomes the job's description."><Textarea name="description" rows={3} maxLength={6000} defaultValue={terms} /></Field></div>
             </ActForm>
           </div>
         </CutPanel>
       )}
 
-      <div className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">
+      <div role="region" aria-label="Message history" tabIndex={0} className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">{/* a scroll box is reached by keyboard (axe scrollable-region-focusable, W3 QA2) */}
         {/* a log: a message that arrives on refresh is read out, and only that one; what was already there is not (25 X-9) */}
         <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages" className="px-4 md:px-7 py-5 grid gap-3.5">
           {/* the newest page shows first; older messages are a page away, never cut off (gap P3-5) */}
@@ -141,7 +166,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
                 <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
                   <div className={cx("max-w-[86%] md:max-w-[78%] grid gap-1.5 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>
                     <span className={cx("inline-flex items-baseline gap-2 flex-wrap text-[12px]", mine && "flex-row-reverse")}>
-                      {!mine && <span className="font-semibold text-ink">{m.company_name}{m.person_name && <span className="font-normal text-ink-2"> · {m.person_name}</span>}</span>}
+                      {!mine && <span className="font-semibold text-ink"><Faced face={faceOf.get(m.company_id)}>{m.company_name}</Faced>{m.person_name && <span className="font-normal text-ink-2"> · {m.person_name}</span>}</span>}
                       {standing !== null && <span className="rounded-[6px] px-1.5 py-px text-[10.5px] font-bold bg-brand-soft text-ink-2" title="Their standing, 0 to 100, as their record shows it to you">standing <span className="font-mono">{standing}</span></span>}
                       {mine && m.person_name && <span className="text-ink-3">{m.person_name}</span>}
                       <span className="font-mono text-[10.5px] text-ink-3">{clockOf(m.created_at, tz)}</span>

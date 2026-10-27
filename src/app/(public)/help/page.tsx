@@ -32,7 +32,7 @@ const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[
     ["I was asked to pay a hold", "A job whose funds are held from acceptance or posting waits for your payment: Money → You owe lists it with the reference to quote on the transfer, or, where card payment is on, a link to pay by card.", "/money"],
   ] },
   { name: "Score, credits and errors", hue: "#e0a400", items: [
-    ["My score did not move", "Only work both sides ticked moves it. Vouches, profile edits and messages never do. The record page names each part of the score and what would raise it.", "/record"],
+    ["My score did not move", "Work moves it once both sides ticked it and the company that posted it is verified; checks and the facts on your record count up to 50, and 50 once you are verified. Vouches never do; a message takes 5 off only when a person on Pantara upholds a report about it, at most 20, for a year. The record page names each part of the score and the jobs behind it.", "/record"],
     ["I ran out of credits", "The assistant and SEO scans spend credits; the grant lands on the first of each month and the Plans page shows what is left. A refusal costs nothing.", "/premium"],
     ["A page showed a code like PT-XXXXXX", "That is a fault reference. Quote it in the form on this page; it points at exactly what happened.", "#reach"],
   ] },
@@ -53,7 +53,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const sp = await readParams(searchParams);
   const actor = await viewer();
   const mine = actor ? await ticketsOf(actor.personId, actor.email) : [];
-  // a suspended company detaches its sessions, so it is found by membership; its owners and managers appeal for it here (gap P1-8), each
+  // a suspended company detaches its sessions, so it is found by membership; its owners appeal for it here (gap P1-8), each
   // one with its own cases and form, even while the session is on another, active company (review 23 R-1)
   const off = actor ? await suspendedToAppeal(actor.personId, actor.companyId) : [];
   const blocks: CaseCo[] = [...(actor?.companyId ? [{ id: actor.companyId, name: actor.companyName ?? "Your company", suspended: false }] : []), ...off.map((c) => ({ id: c.id, name: c.name, suspended: true }))];
@@ -188,7 +188,7 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
           <span><span className="font-display font-[800] text-[18px] tracking-[-0.02em]">Appeal a decision{named && !co.suspended && <> · {co.name}</>}</span><span className="block text-[13px] text-ink-2">{co.suspended ? `${co.name} is suspended. Appeal it here; an upheld appeal lifts the suspension, and you see where it has got to above.` : "A restriction, a suspension, a removed post or a dismissed report against your company can be appealed; you see where it has got to above."}</span></span>
           <span aria-hidden className="text-ink-3 text-[20px] group-open:rotate-45 transition-transform">+</span>
         </summary>
-        <ActForm gate={co.suspended ? { ok: true } : allowed(actor, "company.edit", null)} action={appealAction} submit="Appeal" tone="line" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
+        <ActForm gate={co.suspended ? { ok: true } : allowed(actor, "company.record", null)} action={appealAction} submit="Appeal" tone="line" className="mt-4 grid md:grid-cols-2 gap-3" follow={false}>
           {co.suspended && <input type="hidden" name="companyId" value={co.id} />}
           <Field label="What it is about"><Input name="about" required maxLength={200} defaultValue={appealing ? "A decided report against us" : co.suspended ? "Our suspension" : ""} /></Field>
           {appealing ? <div><input type="hidden" name="reportId" value={appealing} /><p className="text-[13.5px] mt-6">About report <Mono>{shortRef("RP", appealing)}</Mono>; an upheld appeal reverses that decision.</p></div> : against ? <Field label="Report it is about, if any" hint="Press Appeal it beside the decision above to fill this in."><Input name="reportId" /></Field> : null /* a suspension or restriction has no report row to press beside (24 T-5) */}

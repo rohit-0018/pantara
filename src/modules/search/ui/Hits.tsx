@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FieldMark, StateMark, Money, Band } from "@/ui/proto";
 import { DemoMark } from "@/ui/prim";
+import { Faced } from "@/ui/FaceName";
 import type { Hit } from "../queries";
 import type { HitDetails } from "../find-queries";
 
@@ -55,15 +56,16 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
               }
               if (h.kind === "company") {
                 const c = d.companies.get(h.id);
-                return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet || undefined}
+                return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet || undefined}
                   right={c && <>{c.fields.map((f) => <FieldMark key={f.id} id={f.id} name={f.name} hue={f.hue} size={20} />)}<span className="text-[12px] text-ink-3"><b className="text-ink">{c.delivered}</b> delivered</span></>} />;
               }
               if (h.kind === "post") {
                 const p = d.posts.get(h.id);
-                return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet}
+                const topic = p?.topic && h.title.endsWith(` · #${p.topic}`) ? ` · #${p.topic}` : "";
+                return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<><Faced face={h.face}>{topic ? h.title.slice(0, -topic.length) : h.title}</Faced>{topic}{h.demo && <DemoMark />}</>} sub={h.snippet}
                   right={p?.field && <span className="text-[12px] font-semibold" style={{ color: p.field.hue.deep }}>{p.field.name}</span>} />;
               }
-              return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<>{h.title}{h.demo && <DemoMark />}</>} sub={h.snippet} />;
+              return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet} />;
             })}
           </ul>
         </Band>

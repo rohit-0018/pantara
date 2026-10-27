@@ -8,7 +8,8 @@ export const NETWORK_HUE: Hue = { solid: "var(--color-d-it)", room: "var(--color
 
 export type Way = { href: string; name: string; figure: number | string; label: string; accent?: string };
 
-export function Door({ figures, ways, act, exportable = true }: { figures: { figure: number; label: string }[]; ways: Way[]; act: { label: string; href: string }; /** false with no lines: an export of nothing is not offered (26 V-48) */ exportable?: boolean }) {
+export function Door({ figures, ways, act, exportable = true, exportWhy = null }: { figures: { figure: number; label: string }[]; ways: Way[]; act: { label: string; href: string }; /** false with no lines: an export of nothing is not offered (26 V-48) */ exportable?: boolean;
+  /** the plan does not export (Plans p3): the reason stands where the button would */ exportWhy?: string | null }) {
   return (
     <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-7">
       <div className="grid justify-items-center text-center gap-3">
@@ -17,11 +18,12 @@ export function Door({ figures, ways, act, exportable = true }: { figures: { fig
           <Label>The Network</Label>
         </div>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">Who has worked with whom</h1>
-        <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a real job makes it solid.</p>
+        <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a job you both ticked makes it solid.</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={act.href}>{act.label}</ButtonLink>
-          {exportable && <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>}
+          {exportable && !exportWhy && <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>}
         </div>
+        {exportable && exportWhy && <p className="text-[13px] max-w-[600px]">{exportWhy} <Link href="/premium" className="underline font-semibold">See the plans</Link></p>}
       </div>
       <div className="flex justify-center gap-8 md:gap-16 flex-wrap text-center">
         {figures.map((f) => <Fig key={f.label} size={40} value={f.figure} label={f.label} className="justify-items-center max-w-[180px]" />)}

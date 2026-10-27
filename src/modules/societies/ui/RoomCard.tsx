@@ -8,6 +8,7 @@ import type { DirectoryRoom } from "../society-queries";
 import { noun } from "@/ui/words";
 import { DoorMark, doorSpec, doorWord } from "./door";
 import { IdentitySquare } from "@/ui/IdentitySquare";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -37,10 +38,10 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
             {s.demo && <DemoMark />}
           </span>
           <p className="text-[13px] leading-[1.4] line-clamp-2">{s.purpose}</p>
-          <span className="text-[11.5px]">run by {s.owner_name}</span>
+          <span className="text-[11.5px]">run by <Faced face={s.owner_face}>{s.owner_name}</Faced></span>
         </div>
-        <div className="flex gap-5">
-          {[{ v: Number(s.member_count), l: noun(Number(s.member_count), "member") }, { v: s.openWork, l: s.openWork === null ? "open work, members only" : "open work inside" }, { v: s.confirmed, l: "confirmed by members" }].map((x) => (
+        <div className="flex gap-x-5 gap-y-2 flex-wrap">
+          {[{ v: Number(s.member_count), l: noun(Number(s.member_count), "member") }, { v: s.openWork, l: s.openWork === null ? "open work, members only" : "open work inside" }, { v: s.confirmed, l: "confirmed by members since joining" }].map((x) => (
             <span key={x.l} className="grid gap-0.5"><span className="font-display font-[800] text-[20px] tracking-[-0.035em] leading-none">{x.v ?? "—"}</span><span className="text-[10.5px]">{x.l}</span></span>
           ))}
         </div>
@@ -49,10 +50,12 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
         {!s.member && (
           <div className="rounded-[14px] bg-surface p-3 grid gap-1.5 text-[12.5px] text-ink">
             {s.waiting ? <span className="font-semibold">Your application is in the queue; the room decides.</span> /* said here as on the room's page (25 T-2) */ : s.verdict ? <>
-              <span className="font-semibold">{s.verdict.clears ? (s.verdict.auto ? "You clear the door" : "You may apply") : s.verdict.removed ? "A runner removed you" : "You do not clear the door yet"}</span>
+              <span className="font-semibold">{s.verdict.clears ? (s.full ? "You clear the door; your plan is full" : s.verdict.auto ? "You clear the door" : "You may apply") : s.verdict.removed ? "A runner removed you" : s.verdict.refused ? "The room refused you" : "You do not clear the door yet"}</span>
               {s.verdict.gauge && <span className="text-ink-2">needs {s.verdict.gauge.needs}, you have {s.verdict.gauge.value}</span>}
               {!s.verdict.clears && <span className="text-ink-2">{s.verdict.wouldPass}</span>}
-              {s.verdict.clears && <ActForm gate={gate} action={applyAction} submit={s.verdict.auto ? "Join" : "Apply"} tone="dark" follow={false} className="[&>div]:mt-1"><input type="hidden" name="societyId" value={s.id} /></ActForm>}
+              {/* the plan's seats are said in place of Apply, with what lifts them (Plans p3) */}
+              {s.verdict.clears && s.full && <span className="text-ink-2">{s.full} <Link href="/premium" className="underline font-semibold text-ink">See the plans</Link></span>}
+              {s.verdict.clears && !s.full && <ActForm gate={gate} action={applyAction} submit={s.verdict.auto ? "Join" : "Apply"} tone="dark" follow={false} className="[&>div]:mt-1"><input type="hidden" name="societyId" value={s.id} /></ActForm>}
             </> : <span className="text-ink-2">{s.door_description}</span>}
           </div>
         )}

@@ -95,6 +95,15 @@ invite_uses.company_id nullable   -- 0053: an operator's invite link used by som
 onboarding_preferences(person_id uuid pk → persons on delete cascade, intents text[] (need/do/fund/people/other), intent_note ≤300, intent_other ≤160,
   sectors/fund_industries text[] (field ids), subsectors text[] ('PR:Bridges', accounts/wants.ts), fund_stages text[], need_note ≤300, min_job_minor bigint null,
   min_job_currency, accept_kinds text[], cheque_band, updated_at)   -- 0054: what a person came for at sign-up (Kirill 2026-10-21, stages 2, 4, 5); one row, merged step by step (accounts.savePreferences); exported and erased with the account
+-- 0058 (data only, no schema): a root post's reply_count set to its live replies where the two differ (QA W3-9); a vouch request left declined under a withdrawn vouch expired (QA W3-2); down is a no-op
+messages.dismissed_at timestamptz null   -- 0062: a held message the recipient dismissed from Outside; stays held to its sender, never released by a later opening up
+calls(id uuid pk, conversation_id → conversations, from_company_id/to_company_id → companies, proposed_by → persons, starts_at timestamptz, note ≤1000 null,
+  link ≤500 https null, state text default 'proposed' check in ('proposed','accepted','declined','cancelled'), decided_by/cancelled_by → persons null, decided_at/cancelled_at null,
+  replaces uuid null → calls (a time suggested on declining), created_at; index (to_company_id, state, created_at), (conversation_id, created_at desc), (replaces) where not null)   -- 0062: Book a call (Scope p8 fig 8)
+messages_held_idx on messages (conversation_id, created_at desc) where state = 'held' and dismissed_at is null and deleted_at is null   -- 0062: the Outside list and its count
+-- 0061 (data only, no schema): plans.caps.rooms = societies a company belongs to, joined or created: standard 1, operator 7, house null (no limit; core/plan-shape reads a null cap as Infinity) (Pantara-Plans.pdf p3); down restores 2 / 10 / 100
+-- 0064 (data only, no schema): every demo company opted in to the Race (race_opt_in = true where demo), so the boards are not empty on staging; a real company's default stays off; down is a no-op (it cannot tell which demo rows the up turned on)
+-- 0063: requests.state gains 'withdrawn' (a withdrawn vouch's request, the old 'expired' ones relabelled; Q30); files.scan_result gains 'unscanned' (stored while no clamd is set; every upload before 0063 relabelled, exports kept 'clean'; SPEC l.73); vouches.confirmed_by_offer boolean default false (confirmed by an offer made back, counted in that company's monthly ceiling; Q27)
 check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
   added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
@@ -124,7 +133,7 @@ record_visibility(company_id uuid fk, field text, audience text check in ('publi
 record_sections(company_id uuid fk, section text, position int, shown bool, pk(company_id, section))
 record_pins(company_id uuid fk, job_id uuid fk, position int, pk(company_id, job_id))
 record_hidden_jobs(company_id uuid fk, job_id uuid fk, pk(company_id, job_id))
-record_views(id bigserial pk, company_id uuid fk, at timestamptz, country text null, viewer_kind text)   -- nothing identifying
+record_views(id bigserial pk, company_id uuid fk, at timestamptz, country text null, viewer_kind text)   -- nothing identifying (until 0059)
 record_view_opt(company_id uuid pk, show_viewers bool)
 score_history(id uuid pk, company_id uuid fk, at timestamptz, score int, components jsonb, cause_event_id uuid fk)
 credentials(id uuid pk, company_id uuid fk, token text unique, fields jsonb, created_at, expires_at null, revoked_at null)
@@ -201,9 +210,21 @@ studio_plans(id uuid pk, company_id uuid fk, person_id uuid fk, objective text, 
 ## Directory
 
 ```
-shortlists(id uuid pk, company_id uuid fk, name text, created_at)
+shortlists(id uuid pk, company_id uuid fk, person_id uuid fk, name text, created_at, unique(company_id, person_id))
 shortlist_items(shortlist_id uuid fk, company_id uuid fk, note text null, pk(shortlist_id, company_id))
 ```
+
+0059 (Week 3 close 2026-10-26): `record_views` gains `viewer_person_id → persons`, `viewer_company_id → companies` (both on delete set null) and
+`viewer_mode` ('visible','partly','private', the viewer's choice at that moment), indexed by viewer and by time; `persons.browse_mode` (default
+'visible'); `plans.features` gains `views_days` (Free 0, Operator 30, House 365), `browse_private` (Operator, House) and `views_while_private`
+(House). Views older than 365 days are deleted nightly (`core.sweep`). Plans p2 "BEING SEEN", p4 "Browsing privately" (over SPEC l.110).
+
+0060 (Week 3 close 2026-10-26): a shortlist is one member's (SPEC l.234); each company-wide list was copied to every current member of
+the company, items keeping `added_by`; a company with no current member gives it to its earliest owner ever, else its earliest member; a list no one ever held is dropped.
+
+0066 (Week 3 close 2026-10-26): `record_appearances(company_id fk, searcher_person_id fk, day date, pk(company_id, day, searcher_person_id))`, both
+on delete cascade, indexed by day: a company on the first page of the directory or search for a signed-in member of another company, once a
+searcher a day. Deleted after 365 days with the views (`core.sweep`). Plans p2 "your views and searches over time".
 
 ## Societies
 
@@ -264,6 +285,10 @@ limit 500 rows) (SPEC §Network · U2).
 availability(company_id uuid pk, available bool, note text null, fields text[] null, until date null, updated_at)
 pair_access(company_a uuid, company_b uuid, opened_to text check in ('parties','members','public'), pk(company_a, company_b))
 ```
+
+0060 (Week 3 close 2026-10-26): `companies.hide_connections bool default false` ("Hide my connections", Plans p4), kept out of
+`OPEN_LINE` and of vouch and society links; `plans.features` gains `intro_monthly` (Free 0, Operator 10, House null = no limit) and
+`export_network` (Operator, House), and `reach_depth` becomes Free 1, Operator 2, House 3 (Plans p3).
 
 ## Assistant
 
@@ -328,6 +353,8 @@ rail_webhooks(id uuid pk, rail text, event_id text unique, received_at, processe
 
 ```
 plans(id text pk, name text, monthly_minor bigint, currency text, caps jsonb, features jsonb, credits_monthly int)
+       -- 0065: name 'Free' for code 'standard'; caps open_jobs 3/20/null, projects 1/3/null, searches 3/20/null, studio_jobs 9/40/null,
+       --   templates 3/null/null; features instant_alerts, look_counts, more_filters false/true/true (Pantara-Plans.pdf p1–p2; null = no limit)
 subscriptions(id uuid pk, company_id uuid fk, plan_id text fk, state text check in ('active','past_due','cancelled'),
        rail text, rail_ref text null, period_start, period_end, created_at)
 credit_ledger(id uuid pk, company_id uuid fk, delta int, balance_after int, reason text, engine_call_id uuid null, at)

@@ -1,0 +1,4 @@
+-- 0065_plan_table · reverse: Standard again, the caps before (10 / 50 / 500 open jobs, 3 / 20 / 200 projects), no searches, Studio or template caps, no plan features for alerts, looks or filters.
+update plans set name = 'Standard', caps = (caps - 'searches' - 'studio_jobs' - 'templates') || '{"open_jobs": 10, "projects": 3}'::jsonb, features = features - 'instant_alerts' - 'look_counts' - 'more_filters' where code = 'standard';
+update plans set caps = (caps - 'searches' - 'studio_jobs' - 'templates') || '{"open_jobs": 50, "projects": 20}'::jsonb, features = features - 'instant_alerts' - 'look_counts' - 'more_filters' where code = 'operator';
+update plans set caps = (caps - 'searches' - 'studio_jobs' - 'templates') || '{"open_jobs": 500, "projects": 200}'::jsonb, features = features - 'instant_alerts' - 'look_counts' - 'more_filters' where code = 'house';

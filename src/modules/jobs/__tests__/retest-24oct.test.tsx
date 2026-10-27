@@ -7,7 +7,6 @@ import { post } from "../acts/post";
 import { saveSearch } from "../acts/saved";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../jobs";
-import { SEARCH_CAP } from "../schema";
 import { CardPreview, type Live } from "../ui/post/CardPreview";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -52,7 +51,7 @@ describe("the Market's field menu picks several fields (M7)", () => {
   const fs = [{ id: "PR", name: "Protocol Engineering" }, { id: "SC", name: "Smart Contracts" }, { id: "FE", name: "Front End" }];
   const qs = (extra: Record<string, string | undefined>) => `/market?${new URLSearchParams(Object.entries({ field: "PR,SC", ...extra }).filter(([, v]) => v) as [string, string][])}`;
   it("each picked field is its own pill, and each menu item adds or takes off only itself", () => {
-    const html = renderToStaticMarkup(<MarketFilters sp={{ field: "PR,SC" }} priceCur="GBP" fields={fs} rooms={[]} member total={3} qs={qs} />);
+    const html = renderToStaticMarkup(<MarketFilters sp={{ field: "PR,SC" }} priceCur="GBP" fields={fs} rooms={[]} member more total={3} qs={qs} />);
     expect(html).toContain("Fields · 2");
     expect(html).toContain(`href="/market?field=SC"`); // taking PR off leaves SC
     expect(html).toContain(`href="/market?field=PR"`); // taking SC off leaves PR
@@ -71,14 +70,15 @@ describe("the saved-search cap is the company's, and says so (M8)", () => {
     await db().insertInto("memberships").values({ id: uuidv7(), person_id: col.id, company_id: me.co.id, role: "manager" }).execute();
     const colleague = await actorFor(col.id, me.co.id, "manager");
     for (let i = 0; i < 2; i++) shows(await saveSearch({ name: `Colleague ${i}`, params: { q: `c${i}` } }, { actor: colleague }));
-    for (let i = 0; i < SEARCH_CAP - 2; i++) shows(await saveSearch({ name: `Mine ${i}`, params: { q: `m${i}` } }, { actor: me.actor }));
-    expect(await saveSearch({ name: "One too many", params: { q: "x" } }, { actor: me.actor })).toMatchObject({ ok: false, code: "too-many", href: "/market/saved", says: expect.stringContaining("your colleagues saved") });
+    for (let i = 0; i < 1; i++) shows(await saveSearch({ name: `Mine ${i}`, params: { q: `m${i}` } }, { actor: me.actor }));
+    expect(await saveSearch({ name: "One too many", params: { q: "x" } }, { actor: me.actor })).toMatchObject({ ok: false, code: "too-many", href: "/market/saved", says: expect.stringContaining("your colleagues' included") });
   });
 });
 
 describe("a search over two fields counts and alerts like the Market reads it (M7, live retest 2026-10-24)", () => {
   it("counts what matches at once, refuses the same search twice, and a new job in either field is one alert", async () => {
     await fields(); const me = await owner(), them = await owner();
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", me.co.id).execute(); // alerts at once (Plans p2)
     const tag = `twofield${uuidv7().slice(-6)}`;
     shows(await post(body({ title: `${tag} pr`, fieldId: "PR" }), { actor: them.actor }));
     shows(await post(body({ title: `${tag} sc`, fieldId: "SC" }), { actor: them.actor }));

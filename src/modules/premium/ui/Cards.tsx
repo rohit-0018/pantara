@@ -6,6 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { subscribeAction } from "@/app/_actions/premium";
 import { planHue } from "./plan-hue";
 import { capsOf, featuresOf, feePct, type PlanRow, type Mine } from "./types";
+import { capWord, reachWords } from "@/core/plan-shape";
 const n = (v: number | string | null | undefined) => Number(v ?? 0).toLocaleString("en-GB");
 
 export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me: Mine; canManage: boolean; pendingCode: string | null }) {
@@ -17,8 +18,10 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
       {all.map((p, i) => {
         const caps = capsOf(p); const f = featuresOf(p); const h = planHue(p.code); const mine = p.code === me.plan.code; const pending = p.code === pendingCode;
         const rows: [string, string][] = [
-          ["Credits a month", n(p.credits_monthly)], ["Jobs open at once", n(caps.open_jobs)], ["Projects", n(caps.projects)], ["Rooms you run", n(caps.rooms)], // 12,000 not 12000 (26 V-43)
-          ["Network reach", `${f.reach_depth ?? 2} steps`], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
+          ["Credits a month", n(p.credits_monthly)], ["Open jobs at once", capWord(caps.open_jobs)], ["Open projects at once", capWord(caps.projects)], ["Societies you belong to", capWord(caps.rooms)], // 12,000 not 12000 (26 V-43)
+          ["Saved searches", `${capWord(caps.searches)}, alerts ${f.instant_alerts ? "at once" : "daily"}`], ["Jobs one Studio brief makes", capWord(caps.studio_jobs)], ["Templates", capWord(caps.templates)],
+          ["How many are viewing a job", f.look_counts ? "yes" : "no"], ["Market filters", f.more_filters ? "plus poster, terms, society" : "field, price, deadline"],
+          ["Network reach", reachWords(f.reach_depth)], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
         ];
         return (
           <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className="rounded-[28px] p-6 grid gap-5 content-start scroll-mt-6 min-w-0"
@@ -31,7 +34,7 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
             <span className="font-display font-[800] tracking-[-0.04em] leading-none text-[44px]">{p.monthly_minor === 0n ? "Free" : fmt(p.monthly_minor, p.currency)}{p.monthly_minor !== 0n && <span className="text-[14px] font-semibold tracking-normal"> a month<Approx minor={p.monthly_minor} currency={p.currency} /></span>}</span>
             <div className="min-h-[44px] grid items-center">
               {mine ? null
-                : canManage && !pendingCode ? <ActForm action={subscribeAction} submit={p.code === "standard" ? "Move to Standard" : `Choose ${p.name}`} tone={p.code === nextUp ? "brand" : i < mineAt ? "quiet" : "line"} className="[&>div]:mt-0" follow={false}><input type="hidden" name="plan" value={p.code} /></ActForm>
+                : canManage && !pendingCode ? <ActForm action={subscribeAction} submit={p.code === "standard" ? "Move to Free" : `Choose ${p.name}`} tone={p.code === nextUp ? "brand" : i < mineAt ? "quiet" : "line"} className="[&>div]:mt-0" follow={false}><input type="hidden" name="plan" value={p.code} /></ActForm>
                 : null}
             </div>
             <ul className="grid text-[13.5px]">

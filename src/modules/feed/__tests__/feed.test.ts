@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { db } from "@/core/db/client";
+import { sql } from "kysely";
+import { db, tx } from "@/core/db/client";
+import { setPostRemoved } from "@/core/posts";
 import { post, reply, like, unlike, quote, offer, edit, remove, follow, unfollow, report } from "../acts/feed";
 import { feed, postWithReplies, followsOf } from "../queries";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
@@ -7,7 +9,9 @@ import { wireExtras } from "../wire-queries";
 import { requestsFor } from "@/modules/messages/queries";
 import { wireOffersOn } from "@/modules/jobs/queries";
 import { sha256 } from "@/core/secret";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { decideReport } from "@/modules/admin/acts/reports";
+import { appeal, decideAppeal } from "@/modules/moderation/acts/appeals";
+import { actorFor, makeCompany, makePerson, rerunMigration, shows } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co") {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -47,6 +51,61 @@ describe("the feed", () => {
     expect(await reply({ parentId: root.postId, body: "Late reply." }, { actor: b.actor })).toMatchObject({ ok: false, code: "removed" });
     expect(await reply({ parentId: r1.postId, body: "Under a reply." }, { actor: b.actor })).toMatchObject({ ok: false, code: "removed" });
     expect((await postWithReplies(root.postId, null))!.replies.length).toBe(2);
+  });
+
+  it("a root's reply count is its live replies: a deleted or upheld-removed reply lowers it once, a reversed removal raises it, a removed root keeps it", async () => {
+    // @spec §The feed · 2, U2 (QA W3-9)
+    const a = await company("A"); const b = await company("B");
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    const root = shows(await post({ body: "Shipping the indexer." }, { actor: a.actor }));
+    const r1 = shows(await reply({ parentId: root.postId, body: "One." }, { actor: b.actor }));
+    const r2 = shows(await reply({ parentId: root.postId, body: "Two." }, { actor: b.actor }));
+    const r3 = shows(await reply({ parentId: root.postId, body: "Three." }, { actor: b.actor }));
+    const count = async () => (await postWithReplies(root.postId, null))!.reply_count;
+    expect(await count()).toBe(3);
+    expect((await remove({ postId: r1.postId }, { actor: b.actor })).ok).toBe(true);
+    expect(await count()).toBe(2);
+    expect(await remove({ postId: r1.postId }, { actor: b.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await count()).toBe(2);
+    const rp = shows(await report({ postId: r2.postId, reason: "Spam" }, { actor: a.actor }));
+    expect((await decideReport({ reportId: rp.reportId, decision: "upheld", reason: "Looked like spam." }, { actor: op })).ok).toBe(true);
+    expect(await count()).toBe(1);
+    const ap = shows(await appeal({ reportId: rp.reportId, about: "My removed reply", body: "It was a real reply about real work, not spam at all." }, { actor: b.actor }));
+    expect((await decideAppeal({ appealId: ap.appealId, decision: "upheld", reason: "On review it is not spam." }, { actor: op })).ok).toBe(true);
+    expect(await count()).toBe(2);
+    let release = () => {};
+    const first = tx(async (t) => { await setPostRemoved(t, r3.postId, true); await new Promise<void>((r) => (release = r)); });
+    const second = remove({ postId: r3.postId }, { actor: b.actor }); // read it live, then waits on the first delete's lock
+    for (let i = 0; !(await sql`select 1 from pg_locks l join pg_stat_activity a using (pid) where not l.granted and a.datname = current_database()`.execute(db())).rows.length; i++) {
+      if (i >= 200) throw new Error("the second delete never waited on the first one's lock");
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    release(); await first;
+    expect(await second).toMatchObject({ ok: false, code: "not-found" });
+    expect(await db().selectFrom("events").select("id").where("name", "=", "post.deleted").where("subject_id", "=", r3.postId).execute()).toHaveLength(0);
+    expect(await count()).toBe(1);
+    expect((await remove({ postId: root.postId }, { actor: a.actor })).ok).toBe(true);
+    expect(await count()).toBe(1);
+    expect((await db().selectFrom("posts").select("reply_count").where("id", "in", [r1.postId, r2.postId, r3.postId]).execute()).map((x) => x.reply_count)).toEqual([0, 0, 0]);
+  });
+
+  it("0058 recounts a root whose replies were deleted before the fix (QA W3-9)", async () => {
+    // @spec §The feed · U2
+    const a = await company("A");
+    const root = shows(await post({ body: "Stale count." }, { actor: a.actor }));
+    const r = shows(await reply({ parentId: root.postId, body: "Gone." }, { actor: a.actor }));
+    shows(await reply({ parentId: root.postId, body: "Stays." }, { actor: a.actor }));
+    await db().updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", r.postId).execute(); // the old delete left the count alone
+    const zero = shows(await post({ body: "All gone." }, { actor: a.actor }));
+    const z = shows(await reply({ parentId: zero.postId, body: "Gone too." }, { actor: a.actor }));
+    await db().updateTable("posts").set({ deleted_at: new Date() }).where("id", "=", z.postId).execute();
+    const right = shows(await post({ body: "Counted right." }, { actor: a.actor }));
+    const xmin = async () => (await db().selectFrom("posts").select(sql<string>`xmin::text`.as("x")).where("id", "=", right.postId).executeTakeFirstOrThrow()).x;
+    const x0 = await xmin();
+    await rerunMigration("0058_week3_recounts");
+    expect((await postWithReplies(root.postId, null))!.reply_count).toBe(1);
+    expect((await postWithReplies(zero.postId, null))!.reply_count).toBe(0);
+    expect(await xmin()).toBe(x0); // a root already right is not rewritten
   });
 
   it("an offer on a job post reaches the poster as a request; topics narrow the feed; a report enters the queue; posting is rate-limited", async () => {

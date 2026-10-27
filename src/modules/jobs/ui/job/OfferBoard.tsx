@@ -8,8 +8,9 @@ import { ActForm } from "@/ui/ActForm";
 import { Label } from "@/ui/proto";
 import { decideCounterOfferAction } from "@/app/_actions/jobs";
 import { Card, Mark } from "./parts";
+import { Faced } from "@/ui/FaceName";
 
-type Offer = { id: string; price: bigint | null; currency: string; deadline: Date | null; note: string | null; by_company_id: string; by_name: string; by_handle: string };
+type Offer = { id: string; price: bigint | null; currency: string; deadline: Date | null; note: string | null; by_company_id: string; by_name: string; by_handle: string; by_face?: string | null };
 const DAY = 86_400_000;
 
 /** "£1,800 over your price, 7 days past it": the offer said against what was posted. */
@@ -38,7 +39,7 @@ export function OfferBoard({ offers, job, stats, gate, tz }: {
         return (
           <div key={o.id} className="grid gap-2 px-5 py-4 border-t border-line">
             <div className="flex items-start justify-between gap-3">
-              <Link href={`/record/${o.by_handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={o.by_name} size={22} /><b className="text-[14px] truncate">{o.by_name}</b></Link>
+              <Link href={`/record/${o.by_handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={o.by_name} size={22} /><b className="text-[14px] truncate"><Faced face={o.by_face}>{o.by_name}</Faced></b></Link>
               <b className="font-display text-[18px] tracking-[-0.02em] tabular-nums shrink-0">{fmt(price, job.currency)}</b>
             </div>
             <p className="text-[12px] text-ink-3">{o.deadline ? `By ${fmtDate(o.deadline, tz)}` : job.deadline ? `By your date, ${fmtDate(job.deadline, tz)}` : "No deadline"} · {s?.inField ?? 0} confirmed in {job.field_name ?? "this field"} · {s?.score != null ? `score ${s.score}` : "score not shown to you"}</p>

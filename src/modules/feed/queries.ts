@@ -5,8 +5,13 @@ import { redactForViewer } from "@/core/visibility";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
+import { faceSql } from "@/core/faces";
 
 export type Lens = { kind: "all" } | { kind: "following" } | { kind: "trending" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
+
+/** A company that is not active (suspended, restricted, closed) is read on the Wire only by operators and its own acting people; a suspended company's people, signed in without a company, read the public Wire (W3 QA2). */
+export const readable = (viewer: Actor | null, c: "c" | "rc" | "qc") => viewer?.operator ? sql<boolean>`true`
+  : viewer?.companyId ? sql<boolean>`(${sql.ref(`${c}.state`)} = 'active' or ${sql.ref(`${c}.id`)} = ${viewer.companyId})` : sql<boolean>`${sql.ref(`${c}.state`)} = 'active'`;
 
 // the carried job is joined through the job visibility rule as it stands now: a job edited into a room after it was posted drops off the card
 // for everyone outside the room, code, title and price alike (P3-2, SPEC §Societies · U5)
@@ -14,9 +19,10 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
   .leftJoin(db().selectFrom("jobs").select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state"]).where(visibleTo(viewer)).as("j"), (jn) => jn.onRef("j.id", "=", "p.job_id")).leftJoin("posts as q", "q.id", "p.quote_of_id").leftJoin("companies as qc", "qc.id", "q.company_id")
   // the delivered badge counts counter-signed real work only, as the record does (0024, 24 E-8, 26 Q-12)
   .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (jn) => jn.onRef("d.holder_company_id", "=", "c.id"))
-  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", "p.reply_count", "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
-    "c.name as company_name", "c.handle as company_handle", "c.score as company_score", "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
-    "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle"]);
+  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", viewer?.operator ? "p.reply_count" : sql<number>`(select count(*)::int from posts r join companies rc on rc.id = r.company_id where r.parent_id = p.id and r.deleted_at is null and ${readable(viewer, "rc")})`.as("reply_count") /* counts only replies the reader can read */, "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
+    "c.name as company_name", "c.handle as company_handle", "c.score as company_score", faceSql("c.id").as("company_face"), "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
+    "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle", faceSql("qc.id").as("quote_face"), sql<boolean>`coalesce(qc.id is not null and not ${readable(viewer, "qc")}, false)`.as("quote_hidden")])
+  .where(readable(viewer, "c"));
 
 /** Trending (pantara1 Wire lens): likes and live replies a post drew in the last week, so an old post climbs only on new attention. */
 export const TREND_DAYS = 7;
@@ -50,13 +56,14 @@ export async function postWithReplies(id: string, viewer: Actor | null) {
   return { ...r!, replies: await decorate(replies, viewer) };
 }
 
-async function decorate<T extends { id: string; body: string; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null }>(rows: T[], viewer: Actor | null) {
+async function decorate<T extends { id: string; body: string; person_name: string | null; quote_hidden: boolean; quote_body: string | null; quote_company: string | null; quote_handle: string | null; quote_face: string | null; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null }>(rows: T[], viewer: Actor | null) {
   const viewerCompanyId = viewer?.companyId ?? null;
   // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
   const companies = [...new Set(rows.map((r) => r.company_id))];
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((id) => ({ id, score: rows.find((r) => r.company_id === id)!.company_score })))).map((c) => [c.id, c.score]));
   const liked = viewerCompanyId && rows.length ? new Set((await db().selectFrom("post_likes").select("post_id").where("company_id", "=", viewerCompanyId).where("post_id", "in", rows.map((r) => r.id)).execute()).map((l) => l.post_id)) : new Set<string>();
-  return rows.map((r) => ({ ...r, company_score: seen.get(r.company_id) ?? null, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
+  // a stranger reads which company posted, never the person's name (Spec l.365: "their confirmed record attached to their name")
+  return rows.map((r) => ({ ...r, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null } : {}), person_name: viewer ? r.person_name : null, company_score: seen.get(r.company_id) ?? null, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
 }
 
 export async function followsOf(companyId: string) {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { PRoom, Label, Money, FieldMark, StateMark, compact } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
+import { Faced } from "@/ui/FaceName";
 import { followAction, unfollowAction } from "@/app/_actions/feed";
 import type { WireFlankData } from "../../wire-queries";
 import { Windows } from "./Windows";
@@ -25,7 +26,7 @@ function Panel({ title, sub, children }: { title: string; sub?: string; children
 
 export type WireNotice = { id: string; title: string; href: string; read_at: Date | null; created_at: Date };
 
-export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlankData; actor: Actor; gate: () => Gate; fields: { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string }[];
+export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlankData; actor: Actor | null; gate: () => Gate; fields: { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string }[];
   /** what happened to your posts and jobs on the Wire, newest first; null when you act as no company */ notices: WireNotice[] | null; served: number }) {
   const lead = f.settled[0];
   return (
@@ -79,7 +80,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
               <li key={c.id} className="border-t border-line-2 first:border-t-0">
                 <Link href={`/record/${c.handle}`} className="grid grid-cols-[30px_minmax(0,1fr)_auto] gap-2.5 items-center py-2.5 hover:bg-paper rounded-[12px]">
                   <Monogram name={c.name} size={30} />
-                  <span className="grid gap-0.5 min-w-0"><span className="text-[13px] font-semibold truncate">{c.name}</span><span className="text-[11.5px] text-ink-3 truncate">{c.shared ? `${c.shared} shared field${c.shared === 1 ? "" : "s"}` : `@${c.handle}`}</span></span>
+                  <span className="grid gap-0.5 min-w-0"><span className="text-[13px] font-semibold truncate"><Faced face={c.face}>{c.name}</Faced></span><span className="text-[11.5px] text-ink-3 truncate">{c.shared ? `${c.shared} shared field${c.shared === 1 ? "" : "s"}` : `@${c.handle}`}</span></span>
                   <span className="grid justify-items-end gap-0.5 text-[11px] text-ink-3">{c.score !== null && <b className="font-mono text-[13px] text-ink">{c.score}</b>}<span className="tabular-nums">{c.delivered} done</span></span>
                 </Link>
               </li>
@@ -113,7 +114,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
             {f.topics.map((t) => (
               <li key={t.topic} className="flex items-center justify-between gap-2">
                 <Link href={`/wire?topic=${t.topic}`} scroll={false} className="text-[13px] font-semibold hover:underline truncate">#{t.topic} <span className="font-mono text-[11.5px] font-normal text-ink-3">{t.n}</span></Link>
-                {actor.companyId && (t.followed
+                {actor?.companyId && (t.followed
                   ? <ActForm gate={gate()} action={unfollowAction} submit="Following" tone="quiet" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12px]"><input type="hidden" name="topic" value={`tag:${t.topic}`} /></ActForm>
                   : <ActForm gate={gate()} action={followAction} submit="Follow" tone="line" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12px]"><input type="hidden" name="topic" value={`tag:${t.topic}`} /></ActForm>)}
               </li>

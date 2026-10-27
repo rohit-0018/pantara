@@ -76,6 +76,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "jobs.deleteDraft": "money", "jobs.deleteSearch": "money", "jobs.deleteTemplate": "money",
 
   "messages.read": "draft", "messages.archive": "draft", "messages.mute": "draft",
+  "messages.bookCall": "commit", "messages.answerCall": "commit", "messages.cancelCall": "commit", "messages.release": "commit",
+  "messages.dismiss": "money", // a held message dismissed is never delivered: it cannot be taken back
   "messages.open": "commit", "messages.send": "commit", "messages.toJob": "commit", "messages.respondToRequest": "commit", "messages.report": "commit",
 
   "moderation.appeal": "commit", "moderation.reportCompany": "commit",
@@ -109,7 +111,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.create": "commit", "societies.apply": "commit", "societies.post": "commit", "societies.vote": "commit",
   "societies.inviteCompany": "commit", "societies.decideApplication": "commit", "societies.declineInvite": "commit",
   "societies.setDoor": "commit", "societies.readmit": "commit",
-  "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money",
+  "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
   "studio.savePlan": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",

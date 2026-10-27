@@ -17,15 +17,15 @@ async function company() {
 const body = () => ({ title: "Cap test job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" });
 
 describe("premium", () => {
-  it("a Standard company hitting a cap is refused with the cap named; a confirmed plan change lifts it on the next act; cancel returns to Standard", async () => {
+  it("a Free company hitting a cap is refused with the cap named; a confirmed plan change lifts it on the next act; cancel returns to Free", async () => {
     // design/06 §20 tests; SCOPE §08.1
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const me = await company();
-    expect((await premiumOf(me.co.id)).plan).toMatchObject({ code: "standard", caps: { open_jobs: 10 } });
-    for (let i = 0; i < 10; i++) expect((await post(body(), { actor: me.actor })).ok).toBe(true);
+    expect((await premiumOf(me.co.id)).plan).toMatchObject({ code: "standard", caps: { open_jobs: 3 } });
+    for (let i = 0; i < 3; i++) expect((await post(body(), { actor: me.actor })).ok).toBe(true);
     const capped = await post(body(), { actor: me.actor });
     expect(capped).toMatchObject({ ok: false, code: "cap" });
-    if (!capped.ok) { expect(capped.says).toContain("Standard allows 10 open jobs"); expect(capped.says).not.toContain("/premium"); } // the page links Premium; the sentence carries no path
+    if (!capped.ok) { expect(capped.says).toContain("Free allows 3 open jobs"); expect(capped.says).not.toContain("/premium"); } // the page links Premium; the sentence carries no path
     expect(await subscribe({ plan: "standard" }, { actor: me.actor })).toMatchObject({ ok: false, code: "same-plan" });
     const sub = await subscribe({ plan: "operator" }, { actor: me.actor });
     expect(sub.ok).toBe(true);
@@ -34,17 +34,17 @@ describe("premium", () => {
     expect((await pendingSubscriptions()).map((s) => s.id)).toContain(subscriptionId);
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect(await activateSubscription({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
-    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(360); // this month's Standard grant, already written
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(360); // this month's Free grant, already written
     expect((await activateSubscription({ subscriptionId, reference: "BANK-1" }, { actor: op })).ok).toBe(true);
     expect(await creditsAvailable(db(), me.co.id)).toBe(2000); // the upgrade tops the month up to the new plan's grant (design/22 E9)
     const after = await premiumOf(me.co.id);
     expect(after.plan.code).toBe("operator");
     expect((await post(body(), { actor: await actorFor(me.p.id, me.co.id, "owner") })).ok).toBe(true); // the cap lifted on the next act, no cache
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.changed");
-    // cancelling keeps the paid month: the plan runs to the end of its period, then Standard, with Standard's credits (25 T-24)
+    // cancelling keeps the paid month: the plan runs to the end of its period, then Free, with Free's credits (25 T-24)
     const cancelled = await cancel({ subscriptionId }, { actor: me.actor });
     expect(cancelled.ok).toBe(true);
-    expect(cancelled.says).toMatch(/^Cancelled\. You keep Operator until .+, the end of the month you paid for; then you are on Standard/);
+    expect(cancelled.says).toMatch(/^Cancelled\. You keep Operator until .+, the end of the month you paid for; then you are on Free/);
     expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
     expect(await cancel({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "already-cancelled" });
     await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: -2, balance_after: 1998, reason: "spend:test" }).execute(); // two questions asked on Operator
@@ -67,7 +67,7 @@ describe("premium", () => {
     expect(await cancel({ subscriptionId: sub.subscriptionId }, { actor: manager })).toMatchObject({ ok: false, code: "not-allowed", says: "Only an owner can change the plan." });
   });
 
-  it("choosing Standard mid-month is a cancel: the paid month runs out first; a second upgrade the same month tops the credits up again (25 T-24)", async () => {
+  it("choosing Free mid-month is a cancel: the paid month runs out first; a second upgrade the same month tops the credits up again (25 T-24)", async () => {
     const me = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
     const first = (shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string }).subscriptionId;
     shows(await activateSubscription({ subscriptionId: first, reference: "BANK-A" }, { actor: op }));
@@ -82,7 +82,7 @@ describe("premium", () => {
     expect(await creditsAvailable(db(), me.co.id)).toBe(2000);
   });
 
-  it("a Stripe checkout for a plan activates it through the webhook; a period that ends unpaid goes past due and the company is back on Standard", async () => {
+  it("a Stripe checkout for a plan activates it through the webhook; a period that ends unpaid goes past due and the company is back on Free", async () => {
     // SCOPE §08.1 Premium; design/08 §Plans
     const me = await company();
     const { subscriptionId } = shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string };
@@ -97,7 +97,7 @@ describe("premium", () => {
     await enqueue("premium.expire"); await runOnce(10_000, "test");
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
     expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("past_due");
-    expect(await creditsAvailable(db(), me.co.id)).toBeLessThanOrEqual(360); // back on Standard's grant (25 T-24)
+    expect(await creditsAvailable(db(), me.co.id)).toBeLessThanOrEqual(360); // back on Free's grant (25 T-24)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.expired");
   });
   it("the operator sets a plan's caps, price and fee; a company on it feels the new cap on its next act; a member cannot", async () => {
@@ -135,10 +135,10 @@ describe("one pending plan change (27 M-8)", () => {
 });
 
 describe("credits kept from before 25 T-24 (27 R-6)", () => {
-  it("a company back on Standard holding the month's Operator grant is brought to Standard's by settleCreditsToPlan, which scripts/settle-credits.ts applies", async () => {
+  it("a company back on Free holding the month's Operator grant is brought to Free's by settleCreditsToPlan, which scripts/settle-credits.ts applies", async () => {
     const me = await company();
     const month = new Date().toISOString().slice(0, 7);
-    // the ledger an expiry before the fix left: Standard's grant, the upgrade's top-up, three credits spent, plan back to Standard
+    // the ledger an expiry before the fix left: Free's grant, the upgrade's top-up, three credits spent, plan back to Free
     await db().insertInto("credit_ledger").values([
       { id: crypto.randomUUID(), company_id: me.co.id, delta: 360, balance_after: 360, reason: `grant:${month}` },
       { id: crypto.randomUUID(), company_id: me.co.id, delta: 1640, balance_after: 2000, reason: `grant:${month}:operator` },

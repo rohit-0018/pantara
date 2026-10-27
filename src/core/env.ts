@@ -32,6 +32,9 @@ const envSchema = z.object({
   // DISK_DIR, a file not moved yet is read from it and the storage.copy schedule moves it (core/ports/storage.ts)
   STORAGE_ADAPTER: z.enum(["disk", "db"]).default("disk"),
   DISK_DIR: z.string().default(".data/files"),
+  // ClamAV's clamd, which scans every upload (SPEC l.73); unset, uploads are type-checked and capped but stored as "unscanned"
+  CLAMAV_HOST: z.string().max(200).optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),

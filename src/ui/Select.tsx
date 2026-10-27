@@ -49,6 +49,7 @@ export function Select({ className, onPointerDown, onMouseDown, onKeyDown, onBlu
   const listEl = useRef<HTMLUListElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const byMouse = useRef(false);
+  const opened = useRef<DOMRect | null>(null);
   const drift = useRef({ speed: 0, frame: 0, x: 0, y: 0 });
   const [list, setList] = useState<List | null>(null);
   const isOpen = list !== null;
@@ -65,7 +66,7 @@ export function Select({ className, onPointerDown, onMouseDown, onKeyDown, onBlu
     const at = q || sel < 0 || opts[sel]!.hidden ? Math.max(0, first(0)) : sel;
     // inside a modal (the joining wizard) the list belongs to it, or a screen reader treats it as hidden page behind
     const host = s.closest("dialog, [role=dialog], [aria-modal=true]") ?? document.body;
-    setList({ opts, sel, at, byKey: !byMouse.current, q, name: nameOf(s) || undefined, box: s.getBoundingClientRect(), host });
+    setList({ opts, sel, at, byKey: !byMouse.current, q, name: nameOf(s) || undefined, box: (opened.current = s.getBoundingClientRect()), host });
   };
 
   const pick = (i: number) => {
@@ -113,11 +114,13 @@ export function Select({ className, onPointerDown, onMouseDown, onKeyDown, onBlu
   useEffect(() => {
     if (!isOpen) return;
     const away = (e: Event) => { const t = e.target as Node; if (t !== el.current && !panel.current?.contains(t)) setList(null); };
+    // a scroll that leaves the select where it was (a smooth scroll's last frame, another box scrolling) keeps the list under it (design/11)
+    const moved = (e: Event) => { const b = el.current?.getBoundingClientRect(), o = opened.current; if (!panel.current?.contains(e.target as Node) && (!b || !o || b.top !== o.top || b.left !== o.left)) setList(null); };
     const shut = () => setList(null);
     document.addEventListener("pointerdown", away, true);
-    window.addEventListener("scroll", away, true);
+    window.addEventListener("scroll", moved, true);
     window.addEventListener("resize", shut);
-    return () => { document.removeEventListener("pointerdown", away, true); window.removeEventListener("scroll", away, true); window.removeEventListener("resize", shut); };
+    return () => { document.removeEventListener("pointerdown", away, true); window.removeEventListener("scroll", moved, true); window.removeEventListener("resize", shut); };
   }, [isOpen]);
 
   // focus goes into the list, so a screen reader follows the highlight (aria-activedescendant) and typing reaches the search box

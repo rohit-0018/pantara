@@ -22,7 +22,7 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
   return (
     <section aria-label="What the figures cover" className="flex gap-x-3 gap-y-2 flex-wrap items-center">
       <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold">
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold">
           {sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : "All fields"}<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span>
         </summary>
         <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap mt-2">
@@ -40,7 +40,7 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
         </div>
       )}
       <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full md:ml-auto open:ml-0" open={more}>
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-9 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
+        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
         <div className="mt-3 rounded-[20px] bg-surface p-5 grid gap-4">
           <Form action="/prices" scroll={false} className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}

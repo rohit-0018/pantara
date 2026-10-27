@@ -15,7 +15,7 @@ const WORDS: Record<string, Record<string, string>> = {
   vouch: { offered: "Offered", confirmed: "Confirmed", ignored: "Not taken up", withdrawn: "Withdrawn", superseded: "Replaced" },
   ticket: { open: "Open", answered: "Answered", closed: "Closed" },
   scan: { queued: "Queued", running: "Running", done: "Finished", failed: "Failed" },
-  request: { open: "Open", accepted: "Accepted", declined: "Declined", expired: "Expired" },
+  request: { open: "Open", accepted: "Accepted", declined: "Declined", expired: "Expired", withdrawn: "Withdrawn" },
   appeal: { open: "Open", in_review: "Being looked at", decided: "Decided" },
   report: { open: "Open", in_review: "Being looked at", decided: "Decided", appealed: "Appealed", appeal_decided: "Appeal decided" },
   decision: { upheld: "Upheld", dismissed: "Dismissed", overturned: "Overturned" },

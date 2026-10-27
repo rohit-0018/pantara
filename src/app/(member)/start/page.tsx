@@ -20,6 +20,7 @@ import { PrefsStep } from "@/modules/accounts/ui/onboarding/PrefsStep";
 import { DoneStep } from "@/modules/accounts/ui/onboarding/DoneStep";
 import { CheckDetails } from "@/modules/accounts/ui/onboarding/CheckDetails";
 import { WizardFrame } from "@/modules/accounts/ui/onboarding/WizardFrame";
+import { SuggestedRooms } from "@/modules/societies/ui/Suggested";
 
 export const metadata = { title: "Get started" };
 
@@ -31,7 +32,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/start");
   if (!actor.verified) redirect("/verify?to=/start");
-  const canCompany = !!actor.companyId && allowed(actor, "company.edit", null).ok;
+  const canCompany = !!actor.companyId && allowed(actor, "company.record", null).ok;
   const steps = stepsFor(canCompany);
   const [catalogue, wants, asked, finished] = await Promise.all([allFields(), preferencesOf(actor.personId), actor.companyId ? true : askedToJoin(actor.personId), onboardedAt(actor.personId)]);
   const done = answered(wants, !!actor.companyId || asked);
@@ -104,7 +105,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
               {step.id === "find" && <FindStep q={sp.q} actor={actor} />}
               {step.id === "sectors" && <SectorsStep next={next} submit={submit} had={wants} fields={catalogue} />}
               {step.id === "prefs" && <PrefsStep next={next} submit={submit} had={wants} currency={actor.settings.currency} />}
-              {step.id === "done" && <DoneStep had={wants} actor={actor} checkDetails={<CheckDetails personId={actor.personId} />} />}
+              {step.id === "done" && <DoneStep had={wants} actor={actor} checkDetails={<CheckDetails personId={actor.personId} />} rooms={actor.companyId ? <SuggestedRooms actor={actor} fields={wants?.sectors ?? []} /> : null} />}
             </div>
             {/* Skip comes only once nothing important is left (Rohit 2026-10-24) */}
             {optional && step.id !== "done" && (

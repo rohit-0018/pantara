@@ -68,6 +68,9 @@ export const SaveTemplateInput = z.object({ jobId: z.string().uuid(), name: z.st
 export const DeleteTemplateInput = z.object({ templateId: z.string().uuid() });
 export const PostFromTemplateInput = z.object({ templateId: z.string().uuid(), deadline: futureDate.optional().nullable(), price: price.optional() });
 
+export const CANNOT_TAKE_WORK = "That company cannot take work right now; an operator lifts that from the members page.";
+export const THIS_CANNOT_TAKE_WORK = "This company cannot take work right now; an operator lifts that from the members page.";
+
 export const STATE_LABEL: Record<string, string> = {
   draft: "Draft", open: "Open", accepted: "Taken", delivered: "Delivered", confirmed: "Both ticked", paid: "Settled",
   withdrawn: "Withdrawn", expired: "Expired", handed_back: "Handed back", disputed: "Disputed",
@@ -79,7 +82,7 @@ export const CounterOfferInput = z.object({ jobId: z.string().uuid(), price: pri
   .refine((v) => v.price !== undefined || v.deadline, { message: "Propose a different price, a different deadline, or both." });
 export const DecideCounterOfferInput = z.object({ offerId: z.string().uuid(), decision: z.enum(["accept", "refuse"]) });
 export const WithdrawCounterOfferInput = z.object({ offerId: z.string().uuid() });
-export const AskInput = z.object({ jobId: z.string().uuid(), body: z.string().trim().min(3).max(2000) });
+export const AskInput = z.object({ jobId: z.string().uuid(), body: z.string().trim().min(3).max(2000, "Question is too long (at most 2000 characters).") });
 export const AnswerInput = z.object({ questionId: z.string().uuid(), answer: z.string().trim().min(1).max(4000) });
 export const InviteInput = z.object({ jobId: z.string().uuid(), companyId: z.string().uuid() });
 export const RespondInvitationInput = z.object({ invitationId: z.string().uuid(), decision: z.enum(["accept", "decline"]) });
@@ -117,6 +120,4 @@ export function takeBackRefusal(job: { state: string; deadline: Date | string | 
 export const TickCriterionInput = z.object({ jobId: z.string().uuid(), criterion: z.coerce.number().int().min(0).max(49), on: z.boolean() });
 export const NoteInput = z.object({ jobId: z.string().uuid(), note: z.string().trim().max(2000).optional() });
 export const SaveSearchInput = z.object({ name: z.string().trim().min(1).max(80), params: z.object({ state: z.string().max(20).optional(), dueBefore: z.string().max(30).optional(), q: z.string().max(120).optional(), field: z.string().regex(/^[A-Za-z0-9]{1,8}(,[A-Za-z0-9]{1,8}){0,11}$/).optional() /* one field, or up to twelve picked together (M7) */, priceMin: z.string().regex(/^\d+$/).optional(), priceMax: z.string().regex(/^\d+$/).optional(), currency: z.enum(CURRENCIES).optional(), paymentKind: z.string().max(10).optional() }) });
-/** Saved searches one company keeps, everyone in it together (walkthrough 2026-10-24 M8). */
-export const SEARCH_CAP = 20;
 export const SearchIdInput = z.object({ searchId: z.string().uuid() });

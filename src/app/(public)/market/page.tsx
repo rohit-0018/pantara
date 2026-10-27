@@ -7,7 +7,7 @@ import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { toMinor, fmt, CURRENCIES } from "@/core/money";
-import { market } from "@/modules/jobs/queries";
+import { market, viewerPlan } from "@/modules/jobs/queries";
 import { marketDoor, marketCount, marketFieldCounts, overdueHeld, cardFacts, wallProjects, matchReasons, recutTaken, settledTape } from "@/modules/jobs/market-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { mySocieties } from "@/modules/societies/queries";
@@ -31,14 +31,19 @@ import { readParams, fieldCode, dayEdge } from "@/core/params";
 
 export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
-type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; shape?: string; society?: string };
+type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
+const SCORES = ["40", "60", "80"];
+// the poster's score, payment terms, society, posters who pay on time and new posters are Operator and House filters (Plans p2 "Market filters")
+const MORE = ["pay", "society", "score", "ontime", "newp"] as const;
 const SHAPE = ["project", "solo", "ready"] as const;
 
 export default async function Market({ searchParams }: { searchParams: Promise<SP> }) {
-  const read = await readParams(searchParams);
-  const several = (read.field ?? "").split(",").map(fieldCode).filter((f): f is string => !!f);
-  const sp = { ...read, field: several.length > 1 ? several.join(",") : fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined, shape: (SHAPE as readonly string[]).includes(read.shape ?? "") ? read.shape : undefined }; // an unknown code, currency or shape is no filter, not a fault
   const actor = await viewer();
+  const more = !!(await viewerPlan(actor?.companyId))?.features.more_filters;
+  const asked = await readParams(searchParams);
+  const read = more ? asked : Object.fromEntries(Object.entries(asked).filter(([k]) => !(MORE as readonly string[]).includes(k))) as SP;
+  const several = (read.field ?? "").split(",").map(fieldCode).filter((f): f is string => !!f);
+  const sp = { ...read, field: several.length > 1 ? several.join(",") : fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined, shape: (SHAPE as readonly string[]).includes(read.shape ?? "") ? read.shape : undefined, score: SCORES.includes(read.score ?? "") ? read.score : undefined, ontime: read.ontime === "1" ? "1" : undefined, newp: read.newp === "1" ? "1" : undefined }; // an unknown code, currency or shape is no filter, not a fault
   const member = !!actor?.companyId;
   const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;
   const priceMin = sp.min ? toMinor(sp.min) ?? undefined : undefined; const priceMax = sp.max ? toMinor(sp.max) ?? undefined : undefined;
@@ -48,8 +53,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const filters = {
     q: sp.q?.slice(0, 120), field: several.length > 1 ? undefined : sp.field?.slice(0, 8), fields: several.length > 1 ? several.slice(0, 12) : undefined, state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
     dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", quiet: sp.quiet === "1", soon: sp.soon === "1", shape: sp.shape as (typeof SHAPE)[number] | undefined, // "due by" a day takes in that whole day
+    posterScore: sp.score ? Number(sp.score) : undefined, paysOnTime: sp.ontime === "1", newPosters: sp.newp === "1",
   };
-  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.shape || lensOn || societyId || (sp.state && sp.state !== "open"));
+  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.shape || sp.score || sp.ontime || sp.newp || lensOn || societyId || (sp.state && sp.state !== "open"));
   const showMatched = !!actor?.companyId && !filtered && !sp.cursor;
   const { field: _f, fields: _fs, ...unfielded } = filters;
   const [fields, rooms, page, total, door, overdue, matched, fieldCounts, taken, matchedAll] = await Promise.all([
@@ -97,7 +103,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const committed = new Map<string, bigint>(); for (const j of page.rows) if (j.state === "open") committed.set(j.currency, (committed.get(j.currency) ?? 0n) + j.price);
   const [lead] = [...committed].sort((a, z) => (z[1] > a[1] ? 1 : -1));
   const saveable = !!actor?.companyId && !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || (sp.state && sp.state !== "open"));
-  const swipe = page.rows.filter((j) => j.state === "open").map((j) => ({ id: j.id, code: j.code, title: j.title, field: j.field_id, fieldName: j.field_name, hue: hueOf(j, solids), price: fmt(j.price, j.currency), due: j.deadline ? `due ${fmtDate(j.deadline, tz)}` : null, poster: j.poster_name, brief: briefOf(j.title, j.description, j.demo), saved: facts.saved.has(j.id) }));
+  const swipe = page.rows.filter((j) => j.state === "open").map((j) => ({ id: j.id, code: j.code, title: j.title, field: j.field_id, fieldName: j.field_name, hue: hueOf(j, solids), price: fmt(j.price, j.currency), due: j.deadline ? `due ${fmtDate(j.deadline, tz)}` : null, poster: j.poster_name, posterFace: j.poster_face, brief: briefOf(j.title, j.description, j.demo), saved: facts.saved.has(j.id) }));
 
   return (
     <div className="grid gap-8 pt-2 min-w-0">
@@ -111,9 +117,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
       <OverdueStrip jobs={overdue} />
       {/* the price against its field's typical one, only for a real row and only where that figure exists */}
-      <SettledTape rows={tape.map((r) => { const t = all.get(`${r.field_id}:${r.currency}`); return { ...r, delta: !r.demo && t && !t.thin && t.p50 ? Number(r.price - t.p50) / Number(t.p50) : null }; })} />
+      <SettledTape rows={tape} typical={all} />
 
-      <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} total={total} qs={qs} fieldCounts={fieldCounts}
+      <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
         right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
 
       {matched.length > 0 && (

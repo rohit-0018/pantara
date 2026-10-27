@@ -31,7 +31,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
               <p className="mt-2 whitespace-pre-wrap text-ink-2">{t.body}</p>
               {t.state !== "closed" && (
                 <div className="mt-3 flex gap-3 flex-wrap items-start">
-                  <ActForm action={ticketReplyAction} submit="Send answer" tone="dark" follow={false} className="grid gap-2 min-w-[320px] flex-1">
+                  <ActForm action={ticketReplyAction} submit="Send answer" tone="dark" follow={false} className="grid gap-2 flex-1 basis-[320px]">
                     <input type="hidden" name="ticketId" value={t.id} />
                     <Field label="Answer"><Textarea name="body" rows={3} maxLength={5000} required /></Field>
                     <label className="text-[12.5px] flex gap-2 items-center"><input type="checkbox" name="close" /> close after sending</label>

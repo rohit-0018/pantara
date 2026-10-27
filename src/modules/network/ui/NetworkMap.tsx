@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { PRoom, Label } from "@/ui/proto";
 import type { MapNode } from "../network-queries";
+import { Faced, faceInk } from "@/ui/FaceName";
 
 const RING_SAYS = ["you", "worked with directly", "one introduction away", "two introductions away"];
 
@@ -38,11 +39,11 @@ export function NetworkMap({ nodes, undrawn, me, fields, tools }: {
             const label = labelled && n.ring === 1;
             const right = n.x >= 0;
             return (
-              <Link key={n.id} href={`/record/${n.handle}`} aria-label={`${n.name}, ${RING_SAYS[n.ring]}`}>
-                <title>{`${n.name} · ${RING_SAYS[n.ring]}`}</title>
+              <Link key={n.id} href={`/record/${n.handle}`} aria-label={`${n.name}${n.face ? `, ${n.face} face` : ""}, ${RING_SAYS[n.ring]}`}>
+                <title>{`${n.name}${n.face ? ` · ${n.face} face` : ""} · ${RING_SAYS[n.ring]}`}</title>
                 <circle cx={n.x} cy={n.y} r={Math.max(r, 26)} fill="transparent" />{/* an unseen hit circle: 24px across or more on a phone-wide map (25 X-14) */}
                 {dot}
-                {label && <text className="max-sm:hidden" x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill="var(--color-oink-2)">{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
+                {label && <text className="max-sm:hidden" x={n.x + (right ? r + 6 : -r - 6)} y={n.y + 4} textAnchor={right ? "start" : "end"} fontSize="14" fill={faceInk(n.face, true) ?? "var(--color-oink-2)"}>{n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name}</text>}
               </Link>
             );
           })}
@@ -81,7 +82,7 @@ export function NetworkMap({ nodes, undrawn, me, fields, tools }: {
             {nodes.filter((n) => n.ring > 0).slice(0, 40).map((n) => (
               <li key={n.id}>
                 <Link href={`/record/${n.handle}`} className="flex items-center justify-between gap-2 rounded-[12px] px-2.5 py-2 hover:bg-brand-deep2">
-                  <span className="grid min-w-0"><span className="text-[13px] font-semibold truncate">{n.name}</span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{n.kind === "dotted" ? "vouched for, no job yet" : RING_SAYS[n.ring]}</span></span>
+                  <span className="grid min-w-0"><span className="text-[13px] font-semibold truncate"><Faced face={n.face} onDark>{n.name}</Faced></span><span className="text-[11.5px]" style={{ color: "var(--color-oink-2)" }}>{n.kind === "dotted" ? (n.jobs ? "vouched for, no job ticked by both yet" : "vouched for, no job yet") : RING_SAYS[n.ring]}</span></span>
                   {n.jobs > 0 && <span className="text-[11.5px] shrink-0" style={{ color: "var(--color-oink-2)" }}>{n.jobs} job{n.jobs === 1 ? "" : "s"}</span>}
                 </Link>
               </li>

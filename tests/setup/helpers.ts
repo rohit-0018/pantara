@@ -1,4 +1,6 @@
 // Shared test helpers: make persons/companies/actors directly, read the outbox.
+import { readFileSync } from "node:fs";
+import { sql } from "kysely";
 import { db, tx } from "../../src/core/db/client";
 import { uuidv7 } from "../../src/core/ids";
 import { hashPassword } from "../../src/core/secret";
@@ -21,11 +23,12 @@ export async function makePerson(opts: { email?: string; verified?: boolean; ope
   return { id, email };
 }
 
-export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string } = {}) {
+/** `plan` "house" for a fixture that posts more than Free's 3 open jobs and is not about plans (Pantara-Plans.pdf p1). */
+export async function makeCompany(ownerPersonId: string, opts: { handle?: string; name?: string; plan?: "standard" | "operator" | "house" } = {}) {
   const id = uuidv7();
   const handle = opts.handle ?? `co-${id.slice(-8).replace(/[^a-z0-9]/g, "a")}`;
   await tx(async (t) => {
-    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}` }).execute();
+    await t.insertInto("companies").values({ id, handle, name: opts.name ?? `Company ${handle}`, ...(opts.plan ? { plan: opts.plan } : {}) }).execute();
     await t.insertInto("memberships").values({ id: uuidv7(), person_id: ownerPersonId, company_id: id, role: "owner" }).execute();
   });
   return { id, handle };
@@ -63,4 +66,20 @@ export async function makeRoom(ownerCompanyId: string) {
   const id = crypto.randomUUID();
   await db().insertInto("societies").values({ id, slug: `room-${id.slice(-8)}`, name: "Room", purpose: "A room for the test.", owner_company_id: ownerCompanyId, door_kind: "open" }).execute();
   return id;
+}
+
+/** Run a data-fix migration's up file again on the test database (it must be safe to repeat). */
+export async function rerunMigration(version: string) {
+  await sql.raw(readFileSync(`db/migrations/${version}.up.sql`, "utf8")).execute(db());
+}
+
+/** A company on the Race with 75 confirmed jobs it held, so it wears Iron (core/faces); `off` makes one that is not on the Race. */
+export async function makeFaced(name: string, off = false) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { name });
+  const poster = await makeCompany((await makePerson()).id);
+  await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+  const tag = co.id.slice(-5).toUpperCase();
+  await db().insertInto("jobs").values(Array.from({ length: 75 }, (_, i) => ({ id: uuidv7(), code: `J-F${tag}${i}`, company_id: poster.id, holder_company_id: co.id, field_id: "PR", title: "Work", price: 1000n, currency: "GBP", state: "confirmed", confirmed_at: new Date() }))).execute();
+  if (!off) await db().updateTable("companies").set({ race_opt_in: true }).where("id", "=", co.id).execute();
+  return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }

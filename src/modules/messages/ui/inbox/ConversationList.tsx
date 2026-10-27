@@ -1,12 +1,13 @@
 // The left pane, read like a messenger (prototype InboxView): kind tabs with their unread counts, the search, and one row per
 // conversation with its mark, name, age and latest line; an unread one is bold with its count, the open one is filled with ink.
-// The tabs keep to one line (People · Job rooms · Societies · Archived · Requests); no tab is "All", the active one clicked again is.
+// The tabs keep to one line (People · Job rooms · Societies · Outside · Archived · Requests); no tab is "All", the active one clicked again is.
 import Link from "next/link";
 import Form from "next/form";
 import { cx, Chip, StateMark } from "@/ui/proto";
 import { fmtDate, type Fmt } from "@/core/when";
 import type { conversationsFor, searchMessages } from "../../queries";
 import { since } from "./since";
+import { Faced } from "@/ui/FaceName";
 
 export type Row = Awaited<ReturnType<typeof conversationsFor>>[number];
 type Hit = Awaited<ReturnType<typeof searchMessages>>[number];
@@ -18,16 +19,17 @@ export function titleOf(c: { kind: string; title: string | null; job_code?: stri
   return c.title ?? c.others.map((o) => o.name).join(", ");
 }
 
-export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me, next, paged, requests, onRequests = false, write }: {
+export function ConversationList({ all, rows, kind, archived, q, hits, openId, tz, now, me, next, paged, requests, onRequests = false, outside = 0, onOutside = false, write }: {
   all: Row[]; rows: Row[]; kind: string; archived: boolean; q?: string; hits: Hit[]; openId?: string; tz: Fmt; now: number; me: string;
   /** what waits on this company (the Requests tab's figure), and whether that view is the one open */ requests: number; onRequests?: boolean;
+  /** messages held under this company's contact rule (the Outside tab's figure), and whether that view is open */ outside?: number; onOutside?: boolean;
   /** the New message door: the handle being written to, and whether no company has it */ write?: { with?: string; missing?: boolean };
   /** the last conversation on this page when older ones follow; `paged` when this is not the first page (P3-8) */ next?: string | null; paged?: boolean;
 }) {
   const keep = (k: string) => (k ? `/inbox?kind=${k}${archived ? "&archived=1" : ""}` : archived ? "/inbox?archived=1" : "/inbox");
   const unreadOf = (k: string) => all.filter((c) => c.unread > 0 && (!k || c.kind === k)).length;
   const qs = [kind ? `kind=${kind}` : "", archived ? "archived=1" : ""].filter(Boolean).join("&");
-  const tab = "!px-2.5 !gap-1 !text-[12.5px]"; // five tabs on one line in the 400–440px list column
+  const tab = "!px-2.5 !gap-1 !text-[12.5px] shrink-0"; // six tabs on one line in the 400–440px list column
   return (
     <div className="grid gap-3 min-w-0 content-start">
       <div className="flex items-center justify-between gap-3 min-h-10">
@@ -35,12 +37,14 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
         <NewMessage write={write} />
       </div>
       {/* nothing to filter or search on a new account: the empty state says what goes here (26 V-49) */}
-      {(all.length > 0 || archived || q || requests > 0) && <>
+      {(all.length > 0 || archived || q || requests > 0 || outside > 0) && <>
       {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29); one line, sliding sideways in its
           own box if a narrow column cannot hold it, never wrapping onto a second (walkthrough 2026-10-23) */}
       <nav className="flex gap-1 items-center flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none] -mx-0.5 px-0.5 py-0.5" aria-label="Kind">
-        {KINDS.map(([k, label]) => { const u = unreadOf(k); const on = !onRequests && kind === k; return <Chip key={k} className={tab} href={on ? keep("") : keep(k)} active={on}>{label}{u > 0 && <span className="font-medium text-[11px]">{u} new</span>}</Chip>; })}
-        <Chip className={tab} href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} active={archived && !onRequests}>Archived</Chip>
+        {KINDS.map(([k, label]) => { const u = unreadOf(k); const on = !onRequests && !onOutside && kind === k; return <Chip key={k} className={tab} href={on ? keep("") : keep(k)} active={on}>{label}{u > 0 && <span className="font-medium text-[11px]">{u} new</span>}</Chip>; })}
+        {/* held messages, read and released by you alone (Scope p8 figure 8) */}
+        <Chip className={tab} href={onOutside ? "/inbox" : "/inbox?view=outside"} scroll={false} active={onOutside}>Outside{outside > 0 && <span className="font-medium text-[11.5px]">{outside}</span>}</Chip>
+        <Chip className={tab} href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} active={archived && !onRequests && !onOutside}>Archived</Chip>
         {/* the decisions waiting on you open in the right pane, not over the conversation (prototype: requests below the thread) */}
         <Chip className={tab} href={onRequests ? "/inbox" : "/inbox?view=requests"} active={onRequests} tone={requests > 0 ? "brand" : undefined}>Requests{requests > 0 && <span className="font-medium text-[11.5px]">{requests}</span>}</Chip>
       </nav>
@@ -52,7 +56,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
       {q && (
         <ul className="grid gap-1 text-[13px] rounded-[20px] bg-surface p-4" aria-label="Search results">
           {hits.length === 0 ? <li className="text-ink-3">Nothing matches.</li> : hits.map((h) => (
-            <li key={h.id} className="min-w-0"><Link className="font-semibold hover:underline" href={`/inbox/${h.conversation_id}`}>{h.company_name}</Link> · <span className="text-ink-2 break-words">{h.body.slice(0, 120)}</span> · <span className="text-ink-3">{fmtDate(h.created_at, tz)}</span></li>
+            <li key={h.id} className="min-w-0"><Link className="font-semibold hover:underline" href={`/inbox/${h.conversation_id}`}><Faced face={h.company_face}>{h.company_name}</Faced></Link> · <span className="text-ink-2 break-words">{h.body.slice(0, 120)}</span> · <span className="text-ink-3">{fmtDate(h.created_at, tz)}</span></li>
           ))}
         </ul>
       )}
@@ -72,7 +76,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                 <span className="grid gap-0.5 min-w-0">
                   <span className="flex items-baseline justify-between gap-2 min-w-0">
                     <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
-                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5 whitespace-nowrap">{c.job_code}</span>}{name}
+                      {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5 whitespace-nowrap">{c.job_code}</span>}{c.kind !== "job" && !c.title && c.others.length === 1 ? <Faced face={c.others[0]!.face} onDark={on}>{name}</Faced> : name}
                     </span>
                     <span className={cx("text-[11px] tabular-nums shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
                   </span>

@@ -3,13 +3,21 @@
 import Form from "next/form";
 import Link from "next/link";
 import { Chip } from "@/ui/proto";
-import { Field, Input } from "@/ui/prim";
+import { Field, Input, Select } from "@/ui/prim";
+import { CURRENCIES } from "@/core/money";
 
-type SP = { field?: string; from?: string; to?: string; min?: string; path?: string };
+type SP = { field?: string; from?: string; to?: string; min?: string; cur?: string; path?: string };
 type F = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
 const ALL = { solid: "var(--color-oink-2)", room: "var(--color-brand-deep2)", deep: "var(--color-brand)" }; // "every field" reads on the dark room
 
-export function Tools({ sp, fields }: { sp: SP; fields: F[] }) {
+/** The smallest job as typed or sent in an address: an amount in minor units, or the sentence that refuses it (W3 QA2). */
+export function smallestJob(v?: string): { minor?: bigint; why?: string } {
+  if (!v) return {};
+  const n = Number(String(v).replace(/[,£$€\s]/g, ""));
+  return Number.isFinite(n) && n >= 0 ? { minor: BigInt(Math.round(n * 100)) } : { why: "Smallest job must be a number" };
+}
+
+export function Tools({ sp, fields, currency }: { sp: SP; fields: F[]; /** the smallest job is in this currency (Q23) */ currency: string }) {
   const href = (v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== "field" && key !== "path") q.set(key, val); if (v) q.set("field", v); const t = q.toString(); return t ? `/network?${t}` : "/network"; };
   const more = !!(sp.from || sp.to || sp.min);
   return (
@@ -24,7 +32,8 @@ export function Tools({ sp, fields }: { sp: SP; fields: F[] }) {
           {sp.field && <input type="hidden" name="field" value={sp.field} />}
           <Field label="From"><Input name="from" type="date" defaultValue={sp.from ?? ""} className="w-[170px]" /></Field>
           <Field label="To"><Input name="to" type="date" defaultValue={sp.to ?? ""} className="w-[170px]" /></Field>
-          <Field label="Smallest job"><Input name="min" defaultValue={sp.min ?? ""} placeholder="e.g. 500" inputMode="decimal" className="w-[140px]" /></Field>
+          <Field label="Smallest job" error={smallestJob(sp.min).why}><Input name="min" type="number" min={0} step="any" defaultValue={sp.min ?? ""} placeholder="e.g. 500" inputMode="decimal" className="w-[140px]" /></Field>
+          <Field label="In"><Select name="cur" defaultValue={currency} className="w-[110px]">{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</Select></Field>
           <button className="rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold hover:bg-sunk" type="submit">Apply</button>
         </Form>
       </details>

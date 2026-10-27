@@ -1,6 +1,7 @@
 // One query produces the pair view from real jobs, open and finished (SPEC §Two companies together · 1–5, U1, U2, U4).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { faceSql } from "@/core/faces";
 import { fmt } from "@/core/money";
 import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
@@ -11,9 +12,9 @@ export type Audience = keyof typeof RANK;
 export const stricter = (x: string, y: string): Audience => ((RANK[x as Audience] ?? 0) <= (RANK[y as Audience] ?? 0) ? x : y) as Audience;
 
 export async function pair(meId: string, otherHandle: string, viewer: Actor | null) {
-  const other = await db().selectFrom("companies").select(["id", "handle", "name", "state"]).where("handle", "=", otherHandle).executeTakeFirst();
+  const other = await db().selectFrom("companies as c").select(["c.id", "c.handle", "c.name", "c.state", faceSql("c.id").as("face")]).where("c.handle", "=", otherHandle).executeTakeFirst();
   if (!other || other.id === meId) return null;
-  const me = await db().selectFrom("companies").select(["id", "handle", "name"]).where("id", "=", meId).executeTakeFirstOrThrow();
+  const me = await db().selectFrom("companies as c").select(["c.id", "c.handle", "c.name", faceSql("c.id").as("face")]).where("c.id", "=", meId).executeTakeFirstOrThrow();
   const [a, b] = [meId, other.id].sort();
   const row = await db().selectFrom("pair_access").select(["a_opens", "b_opens"]).where("company_a", "=", a!).where("company_b", "=", b!).executeTakeFirst();
   const mine = (meId === a ? row?.a_opens : row?.b_opens) ?? "parties";
@@ -58,6 +59,7 @@ export async function pair(meId: string, otherHandle: string, viewer: Actor | nu
       .select(["currency", sql<number>`count(*)`.as("n"), sql<string>`sum(price)::text`.as("total"),
         sql<string>`coalesce(sum(price) filter (where (company_id = ${companyId} and holder_company_id = ${withId}) or (company_id = ${withId} and holder_company_id = ${companyId})), 0)::text`.as("pair")])
       .where("state", "in", ["confirmed", "paid"]).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)]))
+      .$if(!insider, (qb) => qb.where(visibleTo(viewer))) // a third party's share counts only the jobs it may see, as the volume line does (W3 pair08)
       .groupBy("currency").execute();
     const top = byCurrency.map((r) => ({ currency: r.currency, n: Number(r.n), total: BigInt(r.total), pair: BigInt(r.pair) }))
       .sort((a, b) => b.n - a.n || (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0))[0];

@@ -10,6 +10,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { Pill, Field, Input } from "@/ui/prim";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
+import { Faced } from "@/ui/FaceName";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
 type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
@@ -48,7 +49,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <span className="font-mono font-semibold whitespace-nowrap" style={{ color: j.hue_deep }}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
-                    <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}>{j.poster_name}</Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
+                    <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
                     {j.signed_by && j.signed_by !== j.poster_name ? <span>· counter-signed by {j.signed_by} of {j.poster_name}</span> : <span>· counter-signed by them</span>}
                     {j.demo && <Pill>demo</Pill>/* a demonstration job, not counted in the figures (24 E-8) */}
                     {j.pinned && <Pill>pinned</Pill>}

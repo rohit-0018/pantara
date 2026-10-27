@@ -2,17 +2,18 @@
 // black tick where you are now, read from your own rows. The dots move when you pay; the tick does not. Log scale, so 3 and 12,000 share a rule.
 import { planHue } from "./plan-hue";
 import { capsOf, featuresOf, type PlanRow } from "./types";
+import { capWord, reachWords } from "@/core/plan-shape";
 
 type Row = { key: string; label: string; of: (p: PlanRow) => number; show: (v: number) => string; mine?: number; unit?: string };
 
 export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: number; projects: number; rooms: number; credits: number }; /** your plan's code */ mine: string }) {
   const n = (v: number) => v.toLocaleString("en-GB");
   const rows: Row[] = [
-    { key: "open", label: "Jobs open at once", of: (p) => capsOf(p).open_jobs, show: n, mine: now.open_jobs },
-    { key: "projects", label: "Projects", of: (p) => capsOf(p).projects, show: n, mine: now.projects },
-    { key: "rooms", label: "Rooms you run", of: (p) => capsOf(p).rooms, show: n, mine: now.rooms },
+    { key: "open", label: "Open jobs at once", of: (p) => capsOf(p).open_jobs, show: capWord, mine: now.open_jobs },
+    { key: "projects", label: "Open projects at once", of: (p) => capsOf(p).projects, show: capWord, mine: now.projects },
+    { key: "rooms", label: "Societies you belong to", of: (p) => capsOf(p).rooms, show: capWord, mine: now.rooms },
     { key: "credits", label: "Credits a month", of: (p) => p.credits_monthly, show: n, mine: now.credits, unit: " spent" },
-    { key: "reach", label: "Network reach", of: (p) => featuresOf(p).reach_depth ?? 2, show: (v) => `${v} steps` }, // a reach is not a usage: no tick
+    { key: "reach", label: "Network reach", of: (p) => featuresOf(p).reach_depth, show: reachWords }, // a reach is not a usage: no tick
   ];
   return (
     <div className="rounded-[24px] bg-surface overflow-hidden grid">
@@ -26,8 +27,8 @@ export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: n
       </div>
       {rows.map((r) => {
         const vals = all.map((p) => r.of(p));
-        const max = Math.max(1, ...vals, r.mine ?? 0);
-        const at = (v: number) => `${((Math.log1p(Math.max(0, v)) / Math.log1p(max)) * 96).toFixed(2)}%`;
+        const max = Math.max(1, ...vals.filter(Number.isFinite), r.mine ?? 0);
+        const at = (v: number) => (Number.isFinite(v) ? `${((Math.log1p(Math.max(0, v)) / Math.log1p(max)) * 96).toFixed(2)}%` : "100%"); // no limit sits at the end of the rule
         return (
           <div key={r.key} className="ladder-row border-t border-line-2 py-2.5" role="group" aria-label={`${r.label}: ${all.map((p, i) => `${p.name} ${r.show(vals[i]!)}`).join(", ")}${r.mine !== undefined ? `; you ${n(r.mine)}` : ""}`}>
             <span className="text-[13px] text-ink-2">{r.label}</span>

@@ -1,7 +1,7 @@
 import { questionsOf } from "@/core/engine/tailor";
 import { db } from "@/core/db/client";
 import { creditsAvailable } from "@/core/ports/engine";
-import { planFor, openJobsOf } from "@/core/plans";
+import { planFor, openJobsOf, openProjectsOf } from "@/core/plans";
 import type { PlanRow } from "./schema";
 import { estimate, type Estimate } from "./acts/plan";
 import type { Viewer } from "@/modules/jobs/queries";
@@ -58,7 +58,7 @@ export async function startingTrades(companyId: string) {
 export async function postRoom(companyId: string) {
   const [plan, open, projects] = await Promise.all([
     planFor(db(), companyId), openJobsOf(db(), companyId),
-    db().selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId).executeTakeFirstOrThrow(),
+    openProjectsOf(db(), companyId),
   ]);
-  return { plan: plan.name, open, maxOpen: plan.caps.open_jobs, projects: Number(projects.n), maxProjects: plan.caps.projects };
+  return { plan: plan.name, open, maxOpen: plan.caps.open_jobs, projects, maxProjects: plan.caps.projects, maxRows: plan.caps.studio_jobs };
 }

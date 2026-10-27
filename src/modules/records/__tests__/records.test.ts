@@ -14,9 +14,9 @@ import { uploadDocument, uploadImage, removeDocument, removeImage, declareLicenc
 import { setVisibility, setSections, setHeadline, pinJob, hideJob, setScoreAudience, toggleViewers, unpinJob, unhideJob, attachPersonalProfile } from "../acts/looks";
 import { makeCredential, revokeCredential } from "../acts/credentials";
 import { recordFor, credentialByToken, recordSummary, cvsOf } from "../queries";
-import { confirmerWords } from "../schema";
+import { confirmerWords, drawnSections } from "../schema";
 import { causeFor, scoreParts } from "../ui/record/Score";
-import { computeScore, scoreSplit, type Components } from "../score";
+import { computeScore, scoreSplit, changesSince, SCORE_RULES, type Components } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
@@ -25,6 +25,7 @@ import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { decideDispute, recordRelease } from "@/modules/money/acts/settle";
 import { holdForJob } from "@/modules/money/queries";
 import { updateCompany, setFields } from "@/modules/companies/acts/company";
+import { inviteMember, acceptInvite, removeMember, leaveCompany } from "@/modules/companies/acts/members";
 import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
@@ -34,9 +35,10 @@ import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../
 // a real 1 × 1 PNG: images are decoded and re-encoded on the way in, so a PNG signature on filler bytes is refused (25 I-5)
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
-async function company(opts: { checked?: boolean } = {}) {
+async function company(opts: { checked?: boolean; verified?: boolean } = {}) {
   const p = await makePerson(); const co = await makeCompany(p.id);
   if (opts.checked !== false) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  if (opts.verified) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: co.id, kind: "entity", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
@@ -80,17 +82,17 @@ describe("the resolver", () => {
     await db().updateTable("companies").set({ state: "active" }).where("id", "=", me.co.id).execute();
   });
 
-  it("views count a kind and a country, nothing identifying; sections, headline, pins and hides apply on the read", async () => {
+  it("views count a kind, a country and who opened it; sections, headline, pins and hides apply on the read", async () => {
     // @spec §How a record looks · 1, 2, 3, 10, U1, U5
     await fields();
     const me = await company(); const other = await company();
     await Promise.all([noteRecordView(me.co.id, "public", "PT"), noteRecordView(me.co.id, "member", null), noteRecordView(me.co.id, "self", "GB")]);
     const rows = await db().selectFrom("record_views").selectAll().where("company_id", "=", me.co.id).execute();
     expect(rows.length).toBe(2);
-    expect(Object.keys(rows[0]!).sort()).toEqual(["at", "company_id", "country", "id", "viewer_kind"]);
+    expect(Object.keys(rows[0]!).sort()).toEqual(["at", "company_id", "country", "id", "viewer_company_id", "viewer_kind", "viewer_mode", "viewer_person_id"]);
     expect((await recordFor(me.co.handle, me.actor))!.views).toBeNull();
     await toggleViewers({ on: true }, { actor: me.actor });
-    expect((await recordFor(me.co.handle, me.actor))!.views).toEqual({ n: 2, countries: ["PT"] });
+    expect((await recordFor(me.co.handle, me.actor))!.views).toMatchObject({ n: 2, countries: ["PT"] });
     // the country comes from the edge TRUST_PROXY names, two letters or nothing (walkthrough B9: only Vercel's header was read)
     const hdr = (o: Record<string, string>) => new Headers(o);
     expect(countryFrom(hdr({ "cf-ipcountry": "pt" }), "forwarded", "cf-ipcountry")).toBe("PT");
@@ -153,6 +155,8 @@ describe("documents, licences, credentials", () => {
     expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: await actorFor(paused.p.id, paused.co.id, "owner") })).toMatchObject({ ok: false, code: "not-allowed" });
     expect((await db().selectFrom("licences").select("confirmed_at").where("id", "=", lic.licenceId).executeTakeFirstOrThrow()).confirmed_at).toBeNull();
     const outsider = await company();
+    expect(await confirmLicence({ licenceId: lic.licenceId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "no-work-together" }); // Milestones p1 §5
+    await settle(outsider, me);
     expect((await confirmLicence({ licenceId: lic.licenceId }, { actor: outsider.actor })).ok).toBe(true);
     const r = (await recordFor(me.co.handle, null))!;
     expect(r.licences[0]).toMatchObject({ kind: "sra", number: "123456" });
@@ -276,7 +280,7 @@ describe("the score", () => {
     expect(r.score!.value).toBe(29);
 
     const widthBefore = s.components.band!.hi - s.components.band!.lo; // Figure 5: the 90% band narrows as confirmed work grows
-    const posters = await Promise.all([company(), company(), company()]);
+    const posters = await Promise.all([company({ verified: true }), company({ verified: true }), company({ verified: true })]); // rules 3: work counts from a verified client
     await settle(posters[0]!, me); await settle(posters[0]!, me); await settle(posters[1]!, me);
     s = await computeScore(db(), me.co.id);
     expect(s.components.band!.lo).toBe(s.score);
@@ -361,7 +365,8 @@ describe("a demo company's licence confirmation (26 C-3)", () => {
     expect((await recordFor(me.co.handle, null))!.licences[0]).toMatchObject({ confirmed_by_demo: true });
     // a real outsider's confirmation counts
     const other = shows(await declareLicence({ kind: "fca", number: "C3-2" }, { actor: me.actor }));
-    expect((await confirmLicence({ licenceId: other.licenceId }, { actor: (await company()).actor })).ok).toBe(true);
+    await fields(); const outsider = await company(); await settle(me, outsider); // a confirmer has worked with them (Milestones p1 §5)
+    expect((await confirmLicence({ licenceId: other.licenceId }, { actor: outsider.actor })).ok).toBe(true);
     expect((await computeScore(db(), me.co.id)).components.profile.grounds.licence).toBe(true);
     expect((await trustOf(db(), me.p.id, me.co.id)).licences).toEqual(["fca"]);
   });
@@ -370,7 +375,7 @@ describe("a demo company's licence confirmation (26 C-3)", () => {
 describe("a rule change is its own history row, never blamed on a job (27 R-3)", () => {
   it("the first count after a rule changed splits the move: the job's points to the job, the rule's to a recount that says why", async () => {
     await fields();
-    const me = await company(); const demo = await company(); const poster = await company();
+    const me = await company(); const demo = await company(); const poster = await company({ verified: true });
     await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
     const lic = shows(await declareLicence({ kind: "sra", number: "R3-1" }, { actor: me.actor }));
     await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: demo.p.id, confirmed_by_company_id: demo.co.id }).where("id", "=", lic.licenceId).execute();
@@ -384,7 +389,8 @@ describe("a rule change is its own history row, never blamed on a job (27 R-3)",
     const view = (await recordFor(me.co.handle, me.actor))!;
     const h = view.scoreHistory; // newest first
     const recount = h.find((x) => x.components.recomputed);
-    expect(recount).toMatchObject({ cause_name: null, components: { recomputed: "a demonstration company's confirmation no longer counts", rules: 2 } });
+    expect(recount).toMatchObject({ cause_name: null, components: { recomputed: changesSince(1), rules: SCORE_RULES } });
+    expect(changesSince(1)).toMatch(/^a demonstration company's confirmation no longer counts; a verified company's/); // every rule crossed, in order
     const i = h.indexOf(recount!);
     expect(recount!.score - h[i + 1]!.score).toBe(-5);
     expect(recount!.components.profile.points - h[i + 1]!.components.profile.points).toBe(-5);
@@ -567,5 +573,64 @@ describe("the poster's score on the wall", () => {
     expect(stranger.get(kept.co.handle)).toBeNull();
     expect((await posterScores(member.actor, [kept.co.handle])).get(kept.co.handle)).toBe(47);
     expect((await posterScores(null, [])).size).toBe(0);
+  });
+});
+
+describe("record looks follow what the company set (QA W3)", () => {
+  it("the record draws its sections in the stored order, a switched-off one only for the company itself (W3-4)", async () => {
+    // @spec §How a record looks · 1, U1
+    const me = await company();
+    await setSections({ sections: [{ section: "vouches", shown: true }, { section: "documents", shown: true }, { section: "deliveries", shown: true }, { section: "about", shown: false }, { section: "people", shown: true }] }, { actor: me.actor });
+    expect(drawnSections((await recordFor(me.co.handle, null))!.sections, false)).toEqual(["vouches", "documents", "deliveries", "people"]);
+    expect(drawnSections((await recordFor(me.co.handle, me.actor))!.sections, true)).toEqual(["vouches", "documents", "deliveries", "about", "people"]);
+  });
+
+  it("a pin after an unpin takes a position no other pin has (W3-10a)", async () => {
+    await fields();
+    const poster = await company(); const me = await company();
+    const [a, b, c] = [await settle(poster, me), await settle(poster, me), await settle(poster, me)];
+    for (const j of [a, b]) expect((await pinJob({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
+    await unpinJob({ jobId: a.jobId }, { actor: me.actor });
+    expect((await pinJob({ jobId: c.jobId }, { actor: me.actor })).ok).toBe(true);
+    const pins = await db().selectFrom("record_pins").select(["job_id", "position"]).where("company_id", "=", me.co.id).orderBy("position").execute();
+    expect(new Set(pins.map((p) => p.position)).size).toBe(2);
+    expect(pins.at(-1)!.job_id).toBe(c.jobId);
+    const more = [await settle(poster, me), await settle(poster, me), await settle(poster, me), await settle(poster, me), await settle(poster, me)];
+    const ok = (await Promise.all(more.map((j) => pinJob({ jobId: j.jobId }, { actor: me.actor })))).filter((o) => o.ok).length;
+    const after = (await db().selectFrom("record_pins").select("position").where("company_id", "=", me.co.id).execute()).map((p) => p.position);
+    expect([ok, after.length, new Set(after).size]).toEqual([3, 5, 5]); // pins at once still stop at five, each in its own place
+  });
+
+  it("revoking a credential that is another company's or already revoked is refused, with no event (W3-10b)", async () => {
+    const me = await company(); const other = await company();
+    const c = shows(await makeCredential({ fields: ["name"] }, { actor: me.actor }));
+    expect(await revokeCredential({ credentialId: c.credentialId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor })).ok).toBe(true);
+    expect(await revokeCredential({ credentialId: c.credentialId }, { actor: me.actor })).toMatchObject({ ok: false, code: "already-revoked" });
+    const ev = await db().selectFrom("events").select("subject_id").where("name", "=", "credential.revoked").where("data", "@>", JSON.stringify({ credentialId: c.credentialId })).execute();
+    expect(ev.map((e) => e.subject_id)).toEqual([me.co.id]);
+  });
+
+  it("the score is recounted when a colleague with a passed identity check joins, and again when removed or when they leave (W3-5)", async () => {
+    // @spec §A company record · U6
+    const me = await company({ checked: false });
+    const colleague = await makePerson();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: colleague.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await tx((t) => recomputeScore(t, me.co.id, null)); // counted once before anyone joins
+    const score = async () => (await db().selectFrom("companies").select("score").where("id", "=", me.co.id).executeTakeFirstOrThrow()).score;
+    const rows = async () => (await db().selectFrom("score_history").select("id").where("company_id", "=", me.co.id).execute()).length;
+    const [s0, h0] = [await score(), await rows()];
+    shows(await inviteMember({ email: colleague.email, role: "manager" }, { actor: me.actor }));
+    const mail = await db().selectFrom("mail_outbox").select("data").where("template", "=", "member-invite").where("to_email", "=", colleague.email).executeTakeFirstOrThrow();
+    expect((await acceptInvite({ token: (mail.data as { token: string }).token }, { actor: await actorFor(colleague.id) })).ok).toBe(true);
+    const [s1, h1] = [await score(), await rows()];
+    expect(s1).toBeGreaterThan(s0!); expect(h1).toBe(h0 + 1);
+    expect((await removeMember({ personId: colleague.id }, { actor: me.actor })).ok).toBe(true);
+    expect(await score()).toBe(s0); expect(await rows()).toBe(h1 + 1);
+    await db().updateTable("memberships").set({ removed_at: null }).where("person_id", "=", colleague.id).where("company_id", "=", me.co.id).execute();
+    await tx((t) => recomputeScore(t, me.co.id, null)); // back on, counted
+    const h2 = await rows();
+    expect((await leaveCompany({}, { actor: await actorFor(colleague.id, me.co.id, "manager") })).ok).toBe(true);
+    expect(await score()).toBe(s0); expect(await rows()).toBe(h2 + 1);
   });
 });

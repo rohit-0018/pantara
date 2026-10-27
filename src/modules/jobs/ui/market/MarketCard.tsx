@@ -6,6 +6,7 @@ import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock, type Hue } from "@/ui/proto";
 import { IdentitySquare } from "@/ui/IdentitySquare";
+import { Faced } from "@/ui/FaceName";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
 import type { cardFacts } from "@/modules/jobs/market-queries";
@@ -15,7 +16,7 @@ export type Facts = Awaited<ReturnType<typeof cardFacts>>;
 type Tz = Parameters<typeof fmtDate>[1];
 export type CardRow = {
   id: string; code: string; title: string; state: string; field_id: string; field_name: string; hue_room: string; hue_deep: string; price: bigint; currency: string;
-  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; demo: boolean; visibility?: string; company_id: string;
+  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; poster_face?: string | null; demo: boolean; visibility?: string; company_id: string;
 };
 
 /** What the field typically pays, or the plain fact that there is not enough to say: said where the price is. */
@@ -84,7 +85,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
           )}
           <div className="flex items-center justify-between gap-2 min-w-0 text-[12px]">
             <Link href={`/record/${j.poster_handle}`} className="relative z-[1] inline-flex items-center gap-2 min-w-0 font-semibold text-ink-2 hover:underline">
-              <IdentitySquare handle={j.poster_handle} size={20} /><span className="truncate">{j.poster_name}</span>
+              <IdentitySquare handle={j.poster_handle} size={20} /><span className="truncate"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
               {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-gold-deep)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
             {looks > 0 && <span className="shrink-0 text-ink-3">{looks} {looks === 1 ? "look" : "looks"}</span>}

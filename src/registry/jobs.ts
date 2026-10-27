@@ -12,6 +12,7 @@ import "@/modules/jobs/events";
 import "@/modules/money/jobs";
 import "@/modules/projects/events";
 import "@/modules/records/events";
+import "@/modules/records/jobs";
 import "@/modules/vouches/events";
 import "@/modules/messages/events";
 import "@/modules/societies/events";

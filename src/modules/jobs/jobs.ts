@@ -1,6 +1,7 @@
-// Background handlers: jobs.expire (hourly; also tells both sides of a taken job gone overdue) and searches.evaluate (every 10 minutes). Idempotent; registered through core/jobs.
+// Background handlers: jobs.expire (hourly; also tells both sides of a taken job gone overdue), searches.evaluate (every 10 minutes) and searches.daily. Idempotent; registered through core/jobs.
+import { sql } from "kysely";
 import { registerJob } from "@/core/jobs";
-import { db, tx } from "@/core/db/client";
+import { db, tx, type Tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
 import { notify, notifyCompany } from "@/core/notify";
 import { searchMatches } from "./queries";
@@ -53,6 +54,31 @@ registerJob("jobs.expire", async () => {
 /** Searches per step: the queue's cursor carries the rest, so a big table never outruns the step budget and runs twice at once (24 L-14). */
 export const SEARCH_BATCH = 50;
 
+type Search = Awaited<ReturnType<typeof dailySearches>>[number];
+// a plan whose alerts come at once (Plans p2 "Saved searches and alerts": Free daily, Operator and House instant)
+const instant = sql<boolean>`coalesce((select (p.features->>'instant_alerts')::boolean from companies c join plans p on p.code = c.plan where c.id = saved_searches.company_id), false)`;
+
+/** Saved searches on a plan that alerts once a day, whose saver is still in the company. */
+function dailySearches() {
+  return db().selectFrom("saved_searches").selectAll("saved_searches")
+    .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.id").whereRef("m.person_id", "=", "saved_searches.person_id").whereRef("m.company_id", "=", "saved_searches.company_id").where("m.removed_at", "is", null)))
+    .where(sql<boolean>`not ${instant}`).execute();
+}
+
+/** Re-run one search as its saver and move its watermark inside `t`; the jobs new since the last run, or none if another run moved it first. */
+async function freshFor(t: Tx, s: Search, now: Date) {
+  const p = s.params as SavedSearchParams;
+  const rows = await searchMatches(p, { personId: s.person_id, companyId: s.company_id, operator: false });
+  // the watermark is the newest posting already announced, not the clock: a job posted while this ran is told on the next run, once
+  const since = s.seen_until ?? s.last_run_at ?? new Date(0);
+  const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > new Date(since) && r.holder_company_id === null);
+  const newest = fresh.reduce<Date>((m, r) => (new Date(r.posted_at!) > m ? new Date(r.posted_at!) : m), new Date(since));
+  // claimed against the watermark it was read with: a second run at the same moment finds it moved and tells nobody twice
+  const won = await t.updateTable("saved_searches").set({ last_run_at: now, last_seen_count: rows.length, seen_until: newest }).where("id", "=", s.id)
+    .where((eb) => (s.seen_until === null ? eb("seen_until", "is", null) : eb("seen_until", "=", s.seen_until))).executeTakeFirst();
+  return Number(won.numUpdatedRows) ? fresh : [];
+}
+
 registerJob("searches.evaluate", async (_payload, { cursor }) => {
   // a saved search is re-run as its saver; new matches since the last run become one notification (SPEC §The market · 7, U4)
   // only a saver still in the company: a person removed from it stops hearing about its members-only and room jobs (P2-6). The search is
@@ -60,22 +86,32 @@ registerJob("searches.evaluate", async (_payload, { cursor }) => {
   const after = typeof cursor === "string" ? cursor : null;
   const searches = await db().selectFrom("saved_searches").selectAll("saved_searches")
     .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.id").whereRef("m.person_id", "=", "saved_searches.person_id").whereRef("m.company_id", "=", "saved_searches.company_id").where("m.removed_at", "is", null)))
+    .where(instant) // a Free company's searches wait for searches.daily
     .$if(after !== null, (q) => q.where("saved_searches.id", ">", after!)).orderBy("saved_searches.id").limit(SEARCH_BATCH).execute();
   const now = new Date();
   for (const s of searches) {
-    const p = s.params as SavedSearchParams;
-    const rows = await searchMatches(p, { personId: s.person_id, companyId: s.company_id, operator: false });
-    // the watermark is the newest posting already announced, not the clock: a job posted while this ran is told on the next run, once
-    const since = s.seen_until ?? s.last_run_at ?? new Date(0);
-    const fresh = rows.filter((r) => r.posted_at && new Date(r.posted_at) > new Date(since) && r.holder_company_id === null);
-    const newest = fresh.reduce<Date>((m, r) => (new Date(r.posted_at!) > m ? new Date(r.posted_at!) : m), new Date(since));
     await tx(async (t) => {
-      // claimed against the watermark it was read with: a second run at the same moment finds it moved and tells nobody twice
-      const won = await t.updateTable("saved_searches").set({ last_run_at: now, last_seen_count: rows.length, seen_until: newest }).where("id", "=", s.id)
-        .where((eb) => (s.seen_until === null ? eb("seen_until", "is", null) : eb("seen_until", "=", s.seen_until))).executeTakeFirst();
-      if (!fresh.length || !Number(won.numUpdatedRows)) return;
-      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new ${fresh.length === 1 ? "job matches" : "jobs match"} "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: marketHref(p) });
+      const fresh = await freshFor(t, s, now);
+      if (!fresh.length) return;
+      await notify(t, { personId: s.person_id, companyId: s.company_id, category: "jobs", kind: "search.matched", title: `${fresh.length} new ${fresh.length === 1 ? "job matches" : "jobs match"} "${s.name}"`, body: fresh.slice(0, 3).map((r) => `${r.code} ${r.title}`).join(" · "), href: marketHref(s.params as SavedSearchParams) });
     });
   }
   return searches.length < SEARCH_BATCH ? { done: true } : { done: false, cursor: searches[searches.length - 1]!.id };
+});
+
+registerJob("searches.daily", async () => {
+  // a Free company's searches, run once a day: each saver hears one notice naming every search that found something new (Plans p2)
+  const now = new Date();
+  const bySaver = new Map<string, Search[]>();
+  for (const s of await dailySearches()) bySaver.set(`${s.company_id}:${s.person_id}`, [...(bySaver.get(`${s.company_id}:${s.person_id}`) ?? []), s]);
+  for (const searches of bySaver.values()) {
+    await tx(async (t) => {
+      const found: { s: Search; n: number }[] = [];
+      for (const s of searches) { const fresh = await freshFor(t, s, now); if (fresh.length) found.push({ s, n: fresh.length }); }
+      if (!found.length) return;
+      const total = found.reduce((n, f) => n + f.n, 0); const first = found[0]!.s;
+      await notify(t, { personId: first.person_id, companyId: first.company_id, category: "jobs", kind: "search.daily", title: `${total} new ${total === 1 ? "job matches" : "jobs match"} your saved searches today`,
+        body: found.map((f) => `"${f.s.name}": ${f.n}`).join(" · "), href: found.length === 1 ? marketHref(first.params as SavedSearchParams) : "/market/saved" });
+    });
+  }
 });

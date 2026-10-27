@@ -6,6 +6,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { Chip } from "@/ui/proto";
 import { DemoMark, Pill, Select } from "@/ui/prim";
+import { Faced } from "@/ui/FaceName";
 import { shortlistAction, unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 import type { companies } from "../queries";
 
@@ -21,7 +22,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
     <article className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0" style={{ boxShadow: `inset 5px 0 0 ${lead?.hue_solid ?? "var(--color-line)"}` }}>
       <div className="grid gap-0.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0">{c.name}</Link>
+          <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0"><Faced face={c.face}>{c.name}</Faced></Link>
           {listed ? <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>Shortlisted</Pill> : c.available ? <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill> : null}
         </div>
         {/* the mark on its own line on every card, not inline on some and wrapped on others; the meta wraps instead of hiding the size (26 V-33) */}
