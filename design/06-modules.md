@@ -634,6 +634,21 @@ company, decline, not-a-tool, 8 presses at once run once, 40 conversations at on
 draw a write, a card is a streamed part, drafts run, the floor's cut lands on the canvas, typeahead visibility, the stream parser, the
 origin check), journey week-2 "the Studio is a conversation".
 
+
+### Week 3 close review fixes (2026-10-27)
+
+Every capped write locks the company row before it counts (`core/plans` `underCap` takes a count function and locks, `lockForCaps`);
+`intoProject` counts a project wherever an open job reaches it (attach, post into, re-post a step, Studio rows into a plan's project);
+`jobs.saveSearch` reads its matches in its own transaction (a second connection under the lock starved the pool). `records.rulesRecount`
+re-scores companies counted under older rules, hourly and once at every release. Private jobs' failure and paying rows show their month.
+The market's score filters read only scores the viewer may see. Held messages release only while still held. Joining the Race is owner-only
+(`company.record`). Demo companies carry the demo mark on every Race board; demo rooms are not suggested to real companies. Re-saving the
+same door emits nothing. A report decided the same way again keeps its date. The Wire's topics, fields and most-named jobs count only
+readable posts, and Trending only readable replies. A fully private view drops who opened it after the hour; a failed view count is a fault.
+Migration 0060 folds a company's second shortlist into its first before the per-member copy. Tests: `premium/__tests__/caps-race.test.ts`,
+`records/__tests__/w3-close-fixes.test.ts`, `score-rules4.test.ts` (one conversation once, demo reporters, rooms, the recount),
+`directory.test.ts` (duplicate lists), `jobs/work.test.ts` (the licence rule).
+
 ## Cross-cutting rules every module obeys
 
 1. Reads in `queries.ts`, writes in `acts/`, nothing else touches the DB.

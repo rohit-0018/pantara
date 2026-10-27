@@ -204,13 +204,13 @@ function TraceRows({ part, t, tz }: { part: Part["key"]; t: ScoreTrace; tz: Fmt 
       <ul className="grid gap-1 mt-1.5">
         {t.delivery.map((x, i) => <li key={i} className={li}><JobRef j={x.job} /><span className="text-ink-2">· {x.job ? <>{x.counted ? weight(x.k) : "not counted: the client is not verified"}{x.at && <> · {fmtDate(x.at, tz)}</>}</> : <>{x.counted ? "counted" : "not counted: the client is not verified"}{x.month && <> · {fmtMonth(x.month, tz)}</>}</>}</span></li>)}
         {more(t.counts.delivery, t.delivery.length)}
-        {t.failures.map((x, i) => <li key={`f${i}`} className={li}><JobRef j={x.job} /><span className="text-disputed-deep">· {x.why}, counted against · {fmtDate(x.at, tz)}</span></li>)}
+        {t.failures.map((x, i) => <li key={`f${i}`} className={li}><JobRef j={x.job} /><span className="text-disputed-deep">· {x.why}, counted against{x.at ? <> · {fmtDate(x.at, tz)}</> : x.month && <> · {fmtMonth(x.month, tz)}</>}</span></li>)}
         {more(t.counts.failures, t.failures.length)}
       </ul></details>);
   if (part === "paying" && t.paying.length > 0) return (
     <details className="text-[12px]"><summary className="cursor-pointer font-semibold">The jobs behind it ({t.counts.paying})</summary>
       <ul className="grid gap-1 mt-1.5">
-        {t.paying.map((x, i) => <li key={i} className={li}><JobRef j={x.job} /><span className="text-ink-2">· {x.onTime ? "paid within 3 days" : "not paid within 3 days"}{x.at && <> · confirmed {fmtDate(x.at, tz)}</>}</span></li>)}
+        {t.paying.map((x, i) => <li key={i} className={li}><JobRef j={x.job} /><span className="text-ink-2">· {x.onTime ? "paid within 3 days" : "not paid within 3 days"}{x.at ? <> · confirmed {fmtDate(x.at, tz)}</> : x.month && <> · {fmtMonth(x.month, tz)}</>}</span></li>)}
         {more(t.counts.paying, t.paying.length)}
       </ul></details>);
   if (part === "conduct" && t.conduct.length > 0) return (

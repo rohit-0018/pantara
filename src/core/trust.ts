@@ -11,9 +11,17 @@ export const demoConfirmer = sql<boolean>`exists (select 1 from companies dx whe
   or (licences.confirmed_by_company_id is null and dx.id in (select dm.company_id from memberships dm where dm.person_id = licences.confirmed_by_person_id))))`;
 /** Whether the company is a demonstration one: its own demo confirmations count for it, as its demo work does (24 E-8). */
 const isDemo = (companyId: string) => sql<boolean>`coalesce((select c.demo from companies c where c.id = ${companyId}), false)`;
+/** The confirmer settled work with the holder, either side (Milestones p1 §5): applied to every confirmation that counts, not only to new
+ *  ones at confirmLicence, so one given before the rule by a company that never worked with the holder stops counting (review W3-close).
+ *  A row from before the confirming company was kept counts through any company the confirming person belongs to. */
+const confirmerWorked = (companyId: string) => sql<boolean>`exists (select 1 from jobs wj where ${settledSql("wj")} and ${countsForSql(companyId, "wj")}
+  and ((wj.company_id = licences.company_id and wj.holder_company_id in (select cc from confirmers))
+    or (wj.holder_company_id = licences.company_id and wj.company_id in (select cc from confirmers))))`;
+const confirmers = sql`(select licences.confirmed_by_company_id as cc where licences.confirmed_by_company_id is not null
+  union select cm.company_id from memberships cm where licences.confirmed_by_company_id is null and cm.person_id = licences.confirmed_by_person_id)`;
 /** The confirmed licences that count for this company. */
 export const countedLicences = (q: Kysely<DB>, companyId: string) => q.selectFrom("licences").where("company_id", "=", companyId).where("confirmed_at", "is not", null)
-  .where(sql<boolean>`(${isDemo(companyId)} or not ${demoConfirmer})`);
+  .where(sql<boolean>`(${isDemo(companyId)} or (not ${demoConfirmer} and ${sql`exists (with confirmers as ${confirmers} select 1 where ${confirmerWorked(companyId)})`}))`);
 
 /** A verified company (Milestones p1 §5, rules 3): a person on its account passed the person check, as the score reads it, and unless it is
  *  an individual the company passed the entity check. `id` is the company's id or an SQL reference to it. */

@@ -112,4 +112,36 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     expect(h[0]).toMatchObject({ score: 45, cause_name: null, components: { recomputed: RULE_CHANGES[4], rules: 4 } });
     expect(RULE_CHANGES[4]).toMatch(/upheld/);
   });
+
+  it("one conversation counts once however often it is reported; a demo company's report moves no real score; a room's report names nobody (review W3-close)", async () => {
+    const sender = await company(); const a = await company(); const b = await company(); const demo = await company();
+    await db().updateTable("companies").set({ demo: true }).where("id", "=", demo.co.id).execute();
+    const thread = crypto.randomUUID();
+    const row = (by: Co) => ({ id: crypto.randomUUID(), kind: "conversation", subject_id: thread, by_company_id: by.co.id, by_person_id: by.p.id, reason: "Spam.", state: "decided", decision: "upheld", decision_reason: "Spam.", decided_at: new Date(), subject_company_id: sender.co.id });
+    await db().insertInto("reports").values([row(a), row(a), row(b), row(b)]).execute(); // four reports, one thread
+    await tx((t) => recomputeScore(t, sender.co.id, null));
+    expect(await score(sender.co.id)).toBe(45);
+    const other = await company();
+    await upheldRows(other, demo, 3);
+    await tx((t) => recomputeScore(t, other.co.id, null));
+    expect(await score(other.co.id)).toBe(50);
+    // a room's thread: any member could have written it, so the report is about the room, not a company
+    const room = crypto.randomUUID();
+    await db().insertInto("conversations").values({ id: room, kind: "job", title: "A job thread of three" }).execute();
+    await db().insertInto("conversation_members").values([a, b, sender].map((x) => ({ conversation_id: room, company_id: x.co.id, joined_at: new Date() }))).execute();
+    const rp = shows(await report({ conversationId: room, reason: "Abuse in the room." }, { actor: a.actor })).reportId;
+    expect((await db().selectFrom("reports").select("subject_company_id").where("id", "=", rp).executeTakeFirstOrThrow()).subject_company_id).toBeNull();
+    // a direct thread names the other side
+    const direct = await reported(sender, b);
+    expect((await db().selectFrom("reports").select("subject_company_id").where("id", "=", direct).executeTakeFirstOrThrow()).subject_company_id).toBe(sender.co.id);
+  });
+
+  it("a score counted under older rules is counted again by records.rulesRecount, with the rule change as its own history row (review W3-close)", async () => {
+    const quiet = await company();
+    await db().updateTable("companies").set({ score: 14, score_components: JSON.stringify({ rules: 2 }) }).where("id", "=", quiet.co.id).execute();
+    await enqueue("records.rulesRecount"); await runOnce(10_000, "test");
+    const after = await db().selectFrom("companies").select(["score", "score_components"]).where("id", "=", quiet.co.id).executeTakeFirstOrThrow();
+    expect((after.score_components as { rules: number }).rules).toBe(SCORE_RULES);
+    expect(after.score).toBe(50);
+  });
 });

@@ -153,7 +153,7 @@ describe("the directory", () => {
   });
 
   it("a company-wide list from before 0060 goes to a current member, else the earliest owner it ever had, else its earliest member; a list nobody ever held is dropped", async () => {
-    const p1 = await makePerson(); const p2 = await makePerson(); const target = await company("Listed Co");
+    const p1 = await makePerson(); const p2 = await makePerson(); const target = await company("Listed Co"); const other = await company("Also Listed Co");
     const [gone, ownerless, empty] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
     await db().insertInto("companies").values([{ id: gone, handle: `g-${gone.slice(-8)}`, name: "Gone Co" }, { id: ownerless, handle: `o-${ownerless.slice(-8)}`, name: "Ownerless Co" }, { id: empty, handle: `e-${empty.slice(-8)}`, name: "Empty Co" }]).execute();
     const long = new Date(Date.now() - 86400_000 * 30); const later = new Date(Date.now() - 86400_000);
@@ -166,9 +166,13 @@ describe("the directory", () => {
       await sql.raw(readFileSync("db/migrations/0060_network_plans.down.sql", "utf8")).execute(t);
       for (const c of [gone, ownerless, empty]) await sql`insert into shortlists (id, company_id) values (${crypto.randomUUID()}, ${c})`.execute(t);
       await sql`insert into shortlist_items (shortlist_id, company_id, added_by) select id, ${target.co.id}, ${p1.id}::uuid from shortlists where company_id = ${gone}`.execute(t);
+      // a second list the old check-then-insert could make: its items fold into the first, a company on both is kept once (review W3-close)
+      const second = crypto.randomUUID();
+      await sql`insert into shortlists (id, company_id, created_at) values (${second}, ${gone}, now() + interval '1 second')`.execute(t);
+      await sql`insert into shortlist_items (shortlist_id, company_id, added_by) values (${second}, ${target.co.id}, ${p1.id}), (${second}, ${other.co.id}, ${p1.id})`.execute(t);
       await sql.raw(readFileSync("db/migrations/0060_network_plans.up.sql", "utf8")).execute(t);
       const rows = await t.selectFrom("shortlists").select(["company_id", "person_id", (eb) => eb.selectFrom("shortlist_items").select((x) => x.fn.countAll<number>().as("n")).whereRef("shortlist_id", "=", "shortlists.id").as("items")]).where("company_id", "in", [gone, ownerless, empty]).execute();
-      expect(rows.map((r) => [r.company_id, r.person_id, Number(r.items)]).sort()).toEqual([[gone, p1.id, 1], [ownerless, p2.id, 0]].sort());
+      expect(rows.map((r) => [r.company_id, r.person_id, Number(r.items)]).sort()).toEqual([[gone, p1.id, 2], [ownerless, p2.id, 0]].sort());
       throw new Error("rolled back");
     })).rejects.toThrow("rolled back");
   });

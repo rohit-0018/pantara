@@ -27,7 +27,8 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
 /** Trending (pantara1 Wire lens): likes and live replies a post drew in the last week, so an old post climbs only on new attention. */
 export const TREND_DAYS = 7;
 export const TREND = sql<number>`((select count(*) from post_likes l where l.post_id = p.id and l.at > now() - make_interval(days => ${TREND_DAYS}))
-  + (select count(*) from posts r where r.parent_id = p.id and r.deleted_at is null and r.created_at > now() - make_interval(days => ${TREND_DAYS})))`;
+  + (select count(*) from posts r join companies rc on rc.id = r.company_id where r.parent_id = p.id and r.deleted_at is null and ${readable(null, "rc")}
+    and r.created_at > now() - make_interval(days => ${TREND_DAYS})))`; // a suspended company's replies lift nothing (review W3-close)
 
 export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Date; limit?: number } = {}) {
   const viewerCompanyId = viewer?.companyId ?? null;

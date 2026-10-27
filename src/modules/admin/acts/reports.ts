@@ -33,7 +33,7 @@ export const decideReport = defineAct({
     const r = await tx.selectFrom("reports").selectAll().where("id", "=", input.reportId).forUpdate().executeTakeFirst();
     if (!r) throw new Refused("No such report.", "not-found");
     if (r.state === "decided" || r.state === "appeal_decided") throw new Refused("Already decided.", "already-decided");
-    await tx.updateTable("reports").set({ state: r.state === "appealed" ? "appeal_decided" : "decided", decision: input.decision, decision_reason: input.reason, decided_at: new Date(), owner_person_id: actor.personId }).where("id", "=", r.id).execute();
+    await tx.updateTable("reports").set({ state: r.state === "appealed" ? "appeal_decided" : "decided", decision: input.decision, decision_reason: input.reason, decided_at: r.decision === input.decision && r.decided_at ? r.decided_at : new Date(), owner_person_id: actor.personId }).where("id", "=", r.id).execute(); // the same decision again keeps its date: an upheld report's year runs from when it was first upheld (review W3-close)
     if (input.decision === "upheld" && r.kind === "post") await setPostRemoved(tx, r.subject_id, true);
     await audit(tx, actor, "admin.decideReport", "report", r.id, input.reason, { decision: input.decision, kind: r.kind, subjectId: r.subject_id });
     const ev = await emit({ name: "report.decided", subjectType: "report", subjectId: r.id, data: { decision: input.decision, kind: r.kind } });

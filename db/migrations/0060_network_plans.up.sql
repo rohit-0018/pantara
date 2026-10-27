@@ -11,6 +11,13 @@ alter table companies add column hide_connections boolean not null default false
 -- A shortlist belongs to one member of a company. Each company-wide list is copied to every current member of that company, so nobody
 -- loses a company they could see on it; the person who added each one stays on the row.
 alter table shortlists add column person_id uuid null references persons(id);
+-- a company with two lists (the old act read, then inserted, so two adds at once could make a second): its items move to its earliest
+-- list and the others go, or the copies below would give a member two lists and the unique index at the end would fail (review W3-close)
+create temporary table shortlist_keep on commit drop as select distinct on (company_id) company_id, id from shortlists order by company_id, created_at, id;
+insert into shortlist_items (shortlist_id, company_id, note, added_by, added_at)
+  select k.id, i.company_id, i.note, i.added_by, i.added_at from shortlist_items i join shortlists s on s.id = i.shortlist_id join shortlist_keep k on k.company_id = s.company_id
+  where s.id <> k.id on conflict (shortlist_id, company_id) do nothing;
+delete from shortlists s using shortlist_keep k where s.company_id = k.company_id and s.id <> k.id;
 create temporary table shortlist_moves on commit drop as
   select s.id as old_id, m.person_id, s.company_id, s.name, s.created_at,
     -- a uuidv7 (ms time, then random), as core/ids makes them

@@ -4,7 +4,7 @@ import type { Actor } from "@/core/session";
 
 const as = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/core/session")>()), viewer: async () => as.actor, deviceFromRequest: async () => ({ country: null }) }));
-vi.mock("@/core/views", () => ({ noteRecordView: async () => {}, admitRecordView: async () => true }));
+vi.mock("@/core/views", () => ({ noteRecordView: async () => {}, admitRecordView: async () => true, browseNote: async () => null, VIEW_LIMIT: 120 }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); }, permanentRedirect: () => { throw new Error("redirect"); }, usePathname: () => "/", useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 
 import Record from "@/app/(public)/record/[handle]/page";

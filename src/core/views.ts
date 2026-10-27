@@ -20,6 +20,16 @@ export async function browseModeOf(personId: string, companyId: string | null): 
   return plan && featuresOf(plan.features).browse_private ? (p.browse_mode as BrowseMode) : "visible";
 }
 
+/** When a person chose to browse privately but the company they act for now has no plan for it, they are shown by name: said on the record
+ *  page before they read on, never silently (review W3-close: switching to a Free company quietly turned "Fully private" visible). */
+export async function browseNote(personId: string, companyId: string | null): Promise<string | null> {
+  const p = await db().selectFrom("persons").select("browse_mode").where("id", "=", personId).executeTakeFirst();
+  if (!p || p.browse_mode === "visible") return null;
+  if ((await browseModeOf(personId, companyId)) !== "visible") return null;
+  const co = companyId ? await db().selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select(["companies.name", "plans.name as plan"]).where("companies.id", "=", companyId).executeTakeFirst() : null;
+  return `You chose to browse ${p.browse_mode === "partly" ? "partly" : "fully"} privately, but ${co ? `${co.name} is on ${co.plan}, which does not include it` : "you are not acting for a company"}, so this record's owners on Operator or House can see that you opened it, by name. Switch to a company on Operator or House to browse privately.`;
+}
+
 /** Fire-and-forget from a page; returns the promise so a test can await it. */
 export function noteRecordView(companyId: string, kind: ViewerKind, country: string | null, by: Actor | null = null): Promise<void> {
   if (kind === "self" || kind === "operator") return Promise.resolve();
@@ -58,7 +68,9 @@ export async function admitRecordView(companyId: string, kind: ViewerKind, count
     if (!ok) await flagViews(by.personId);
     return ok;
   } catch (e) {
+    // fails closed, and the page says Pantara has been told: so it is (review W3-close)
     log.warn({ err: String(e) }, "record view not counted; refused");
+    await recordFault({ route: "record.views", message: `A record view could not be counted: ${String(e).slice(0, 200)}`, personId: by.personId }).catch(() => {});
     return false;
   }
 }
@@ -77,5 +89,7 @@ async function flagViews(personId: string) {
 /** nightly: views and search appearances are deleted after a year (Plans p4 "Records of views are deleted after 365 days") */
 export async function sweepViews() {
   await sql`delete from record_views where at < now() - make_interval(days => ${VIEWS_KEPT_DAYS})`.execute(db());
+  // a fully private view only counts: who opened it is kept only as long as the hourly limit needs it (review W3-close; Plans p4)
+  await sql`update record_views set viewer_person_id = null, viewer_company_id = null where viewer_mode = 'private' and viewer_person_id is not null and at < now() - interval '1 hour'`.execute(db());
   await sql`delete from record_appearances where day < current_date - ${VIEWS_KEPT_DAYS}::int`.execute(db());
 }

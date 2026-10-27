@@ -26,7 +26,17 @@ export const capSays = (plan: string, max: number, what: string, current: number
 
 /** Refuse with the cap and the plan named (design/06 §20 tests). `adding` checks room for several at once (a Studio plan, a scan's
  *  picks) before any is written, and says how many it needs and how many fit. Sentences carry no paths: the page links Premium. */
-export async function underCap(q: Kysely<DB>, companyId: string, cap: keyof Caps, current: number, what: string, adding?: Adding): Promise<void> {
+/** The company's row locked for the rest of the transaction: every capped write takes it before it counts, so two at once count one after
+ *  the other and a cap is never passed by sending twice (review W3-close: two posts on Free both read 2 open jobs and made 4). The same
+ *  lock the seats (societies/doors seatsFull) and introductions take. */
+export async function lockForCaps(q: Kysely<DB>, companyId: string): Promise<void> {
+  await q.selectFrom("companies").select("id").where("id", "=", companyId).forNoKeyUpdate().execute();
+}
+
+/** `count` runs after the company is locked: pass how to count, never a number counted before (the race above). */
+export async function underCap(q: Kysely<DB>, companyId: string, cap: keyof Caps, count: () => Promise<number>, what: string, adding?: Adding): Promise<void> {
+  await lockForCaps(q, companyId);
+  const current = await count();
   const plan = await planFor(q, companyId);
   const max = plan.caps[cap];
   if (current + (adding?.n ?? 1) <= max) return;
@@ -50,6 +60,16 @@ export async function openJobsOf(q: Kysely<DB>, companyId: string): Promise<numb
 export async function openProjectsOf(q: Kysely<DB>, companyId: string): Promise<number> {
   return Number((await q.selectFrom("projects").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", companyId)
     .where((eb) => eb.exists(eb.selectFrom("jobs").select("jobs.id").whereRef("jobs.project_id", "=", "projects.id").where("jobs.state", "=", "open"))).executeTakeFirstOrThrow()).n);
+}
+
+/** A job going open into a project: a project counts once it has an open job, so one that had none takes a place under the cap. Checked
+ *  wherever an open job reaches a project (attach, post into, re-post a step), not only when a project is made: else empty projects made
+ *  first and filled after passed Free's one (review W3-close). Under the company's lock, so "has none open" is read after any other. */
+export async function intoProject(q: Kysely<DB>, companyId: string, projectId: string): Promise<void> {
+  await lockForCaps(q, companyId);
+  const open = await q.selectFrom("jobs").select("id").where("project_id", "=", projectId).where("state", "=", "open").executeTakeFirst();
+  if (open) return;
+  await underCap(q, companyId, "projects", () => openProjectsOf(q, companyId), "open projects at once", openProjectsNeeded);
 }
 
 /** "Free allows 1 open project at once; you have 1. Close the jobs of one, or move to Operator on Plans." */

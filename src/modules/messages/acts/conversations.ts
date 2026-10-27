@@ -237,7 +237,10 @@ export const report = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
-    const other = await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("left_at", "is", null).executeTakeFirst();
+    // the report is about a company only in a thread of two, where the other side is the sender; in a room or a job's thread any other
+    // member could have written it, and an upheld report takes 5 off its subject's score, so none is named (review W3-close)
+    const others = c.kind === "direct" ? await tx.selectFrom("conversation_members").select("company_id").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).where("left_at", "is", null).execute() : [];
+    const other = others.length === 1 ? others[0] : null;
     const last = await tx.selectFrom("messages").select("body").where("conversation_id", "=", c.id).where("company_id", "<>", actor.companyId!).orderBy("created_at", "desc").limit(3).execute();
     const id = await fileReport(tx, actor, "conversation", c.id, input.reason, { kind: c.kind, recent: last.map((m) => m.body.slice(0, 300)) }, other?.company_id ?? null);
     await emit({ name: "report.filed", subjectType: "report", subjectId: id, data: { kind: "conversation", conversationId: c.id } });

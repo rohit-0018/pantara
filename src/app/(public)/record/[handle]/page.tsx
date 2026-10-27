@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { viewer, deviceFromRequest } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { admitRecordView, noteRecordView, VIEW_LIMIT } from "@/core/views";
+import { admitRecordView, noteRecordView, browseNote, VIEW_LIMIT } from "@/core/views";
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { drawnSections, type Section } from "@/modules/records/schema";
@@ -62,6 +62,7 @@ export default async function Record({ params, searchParams }: { params: Promise
     </PRoom>
   );
   if (counted && !actor) void noteRecordView(r.company.id, r.viewerKind, country);
+  const seenAs = counted && actor ? await browseNote(actor.personId, actor.companyId) : null;
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
@@ -133,6 +134,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   ];
   return (
     <div className="grid gap-8 pt-2 min-w-0">
+      {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-deep px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
       {(self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
           <Label>Seeing it as {previewAs ?? "yourself"}</Label>

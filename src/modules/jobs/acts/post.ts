@@ -7,7 +7,7 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { closeHandOns, closeWaiting } from "./move";
-import { underCap, openJobsOf } from "@/core/plans";
+import { underCap, openJobsOf, intoProject } from "@/core/plans";
 import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
@@ -26,7 +26,7 @@ export function bodyOf(raw: Record<string, unknown>): Body {
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
-  await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once");
+  await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once");
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
@@ -74,6 +74,7 @@ export const post = defineAct({
     if (input.projectId) { // a job joins only a project of the poster's
       const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
       if (!pr || pr.company_id !== actor.companyId) throw new Refused("That project is not yours.", "not-yours");
+      await intoProject(tx, actor.companyId!, input.projectId); // the new open job opens the project: Free's one project holds here too
     }
     // offered to one company: never on the open market. `direct` keeps it to the companies it is offered to (C.md C6: members-only alone
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
@@ -209,6 +210,7 @@ export const repost = defineAct({
     const criteria = input.criteria?.length ? input.criteria : job.criteria;
     const body = bodyOf({ title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline, criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id });
     // a direct offer re-posts as one: it never lands on the market because the company it was offered to gave it back
+    if (job.project_id) await intoProject(tx, actor.companyId!, job.project_id); // a step re-posted re-opens its project (review W3-close)
     const out = await writeJob(tx, actor, body, { repostedFrom: job.id, projectId: job.project_id ?? undefined, direct: job.direct });
     // a project step re-posts in its place: its position and both ends of its dependencies pass to the new job, so the project lists it,
     // the steps after it wait on it, and it waits on the steps before it (the waiting-step rule, 26 C-12) (27 S-3)
@@ -231,9 +233,8 @@ export const saveTemplate = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    const kept = await tx.selectFrom("job_templates").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow();
-    // Free keeps 3 templates (Plans p2 "Templates and drafts")
-    await underCap(tx, actor.companyId!, "templates", Number(kept.n), "templates", { n: 1, say: ({ plan, max, current, bigger }) => `${plan} keeps ${max} templates; you have ${current}. Remove one on Post a job, or move to ${bigger} on Plans.` });
+    // Free keeps 3 templates (Plans p2 "Templates and drafts"), counted under the company's lock
+    await underCap(tx, actor.companyId!, "templates", async () => Number((await tx.selectFrom("job_templates").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", actor.companyId!).executeTakeFirstOrThrow()).n), "templates", { n: 1, say: ({ plan, max, current, bigger }) => `${plan} keeps ${max} templates; you have ${current}. Remove one on Post a job, or move to ${bigger} on Plans.` });
     const id = uuidv7();
     const body = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
     await tx.insertInto("job_templates").values({ id, company_id: actor.companyId!, name: input.name, body: JSON.stringify(body) }).execute();

@@ -1,6 +1,6 @@
 // Reads for the market, a job, drafts and templates. Visibility is SQL (SPEC §The market · U1).
 import { cache } from "react";
-import { sql, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
+import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { trustOf, type Trust } from "@/core/trust";
@@ -147,8 +147,11 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);
     if (params.shape === "project") c.push(sql<boolean>`exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     if (params.shape === "solo") c.push(sql<boolean>`not exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
-    if (params.posterScore) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and pc.score >= ${params.posterScore})`);
-    if (params.paysOnTime) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and coalesce((pc.score_components->'paying'->>'points')::int, 0) >= ${PAYS_ON_TIME_POINTS})`);
+    // a filter on the score reads only scores this viewer may see, as the directory orders (orderableScoreFor): else trying thresholds read
+    // off a members-only or counterparty-only score from which jobs stayed (review W3-close). Paying on time is a part of the score: the same
+    const seenScore = viewer?.operator ? sql<boolean>`true` : sql<boolean>`(pc.score_audience in (${sql.join((viewer ? ["public", "members"] : ["public"]).map((a) => sql.lit(a)))})${viewer?.companyId ? sql` or pc.id = ${viewer.companyId}` : sql``})`;
+    if (params.posterScore) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and ${seenScore} and pc.score >= ${params.posterScore})`);
+    if (params.paysOnTime) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and ${seenScore} and coalesce((pc.score_components->'paying'->>'points')::int, 0) >= ${PAYS_ON_TIME_POINTS})`);
     if (params.newPosters) c.push(sql<boolean>`exists (select 1 from companies pc where pc.id = jobs.company_id and pc.created_at > now() - make_interval(days => ${NEW_POSTER_DAYS}))`);
     if (params.shape === "ready") c.push(sql<boolean>`not exists (select 1 from project_dependencies d join jobs x on x.id = d.depends_on_job_id where d.job_id = jobs.id and x.state not in ('confirmed', 'paid'))`);
     return eb.and(c);
@@ -167,14 +170,16 @@ function afterCursor(keys: [(t: string) => RawBuilder<unknown>, "asc" | "desc"][
 /** ONE query serves the market: filters, search, sort, paging, visibility (SPEC §The market · 1–4, 8, U1, U2, U5). */
 /** A saved search run as its saver, read the way the Market reads the same address: "due by" a day takes in that whole day, a price range
  *  is in one currency, several fields match any of them. The count Saved shows and the alert a new match sends both come from here. */
-export async function searchMatches(p: SavedSearchParams, viewer: Viewer) {
-  const { rows } = await market({ q: p.q, ...fieldsOf(p.field), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, viewer);
+/** `on`: the transaction to read in, when the caller holds one (jobs.saveSearch): a second connection taken while a transaction waits on
+ *  a lock starved the pool when saves queued (review W3-close). */
+export async function searchMatches(p: SavedSearchParams, viewer: Viewer, on: Kysely<DB> = db()) {
+  const { rows } = await market({ q: p.q, ...fieldsOf(p.field), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, viewer, on);
   return rows;
 }
 
-export async function market(params: MarketParams, viewer: Viewer) {
+export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB> = db()) {
   const limit = Math.min(params.limit ?? 30, 100);
-  let q = db().selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
+  let q = on.selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep"])
@@ -196,7 +201,7 @@ export async function market(params: MarketParams, viewer: Viewer) {
   if (params.cursor && UUID.test(params.cursor)) q = q.where(afterCursor(keys, params.cursor));
   const rows = await q.limit(limit + 1).execute();
   // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
-  const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
+  const seen = new Map((await redactForViewer(on, viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   const page = rows.slice(0, limit).map((r) => ({ ...r, poster_score: seen.get(r.company_id) ?? null, price: BigInt(r.price), paymentTerms: r.payment_terms as PaymentTerms }));
   return { rows: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
 }

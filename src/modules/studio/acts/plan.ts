@@ -14,7 +14,7 @@ import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import type { Viewer } from "@/modules/jobs/queries";
 import { fmt, CURRENCIES } from "@/core/money";
-import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan } from "@/core/plans";
+import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan, intoProject } from "@/core/plans";
 import { capWord } from "@/core/plan-shape";
 import { acyclic } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
@@ -217,7 +217,7 @@ export const postPlan = defineAct({
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the
     // plan's own first rows and said "you have 10" when 8 were open (verify-CD COULD-5)
-    await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
+    await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded(chosen.length === all.length ? "This plan posts" : "These rows post", chosen.length, "Post fewer rows"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const r of chosen) {
       const parsed = JobBody.safeParse({ title: r.title, description: r.scope ? `${r.scope}\n\nFrom the objective: ${p.objective}` : p.objective, fieldId: r.fieldId, jobTypeCode: r.typeCode ?? undefined, price: r.price!.toString(), currency: r.currency, deadline: input.deadline ?? null, criteria: r.criteria.map((text) => ({ text })), paymentTerms: input.hold ? { hold: input.hold } : {}, visibility: input.visibility ?? "public" });
@@ -233,6 +233,7 @@ export const postPlan = defineAct({
     let project: { id: string; code: string } | null = null;
     if (p.project_id && posted.length > 0) {
       project = await tx.selectFrom("projects").select(["id", "code"]).where("id", "=", p.project_id).executeTakeFirstOrThrow();
+      await intoProject(tx, actor.companyId!, p.project_id); // rows going out into a project whose jobs had all closed re-open it (review W3-close)
       // the project already exists: the rows posted now join it after the ones already there
       const last = await tx.selectFrom("project_jobs").select((eb) => eb.fn.max("position").as("m")).where("project_id", "=", p.project_id).executeTakeFirst();
       const position = Number(last?.m ?? 0);

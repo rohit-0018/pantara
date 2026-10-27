@@ -114,6 +114,8 @@ export async function suggestedRooms(viewer: Actor, chosen: string[]) {
       eb.exists(eb.selectFrom("society_members as m").innerJoin("company_fields as cf", "cf.company_id", "m.company_id").select("m.company_id").whereRef("m.society_id", "=", "s.id").where("m.left_at", "is", null).where("cf.field_id", "in", fieldIds))]))
     .where(sql<boolean>`not exists (select 1 from society_members x where x.society_id = s.id and x.company_id = ${companyId} and x.left_at is null)`)
     .where(sql<boolean>`not exists (select 1 from society_applications a where a.society_id = s.id and a.company_id = ${companyId} and a.state = 'waiting')`)
+    // a demonstration room is never suggested to a real company at sign-up (review W3-close)
+    .where(sql<boolean>`(not s.demo or coalesce((select c.demo from companies c where c.id = ${companyId}), false))`)
     .orderBy("s.member_count", "desc").orderBy("s.name").limit(SUGGESTED * 5).execute();
   const out = [];
   for (const s of rows) {

@@ -45,7 +45,7 @@ export const postProposed = defineAct({
     if (!chosen.length) throw new Refused("Tick at least one proposed job.", "none");
     if (input.price <= 0n) throw new Refused("Set a price for each job; the scan never invents one.", "unpriced");
     // room for every pick, checked once before any is written (verify-CD COULD-5)
-    await underCap(tx, actor.companyId!, "open_jobs", await openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded("These picks post", chosen.length, "Tick fewer"));
+    await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once", openJobsNeeded("These picks post", chosen.length, "Tick fewer"));
     const posted: { seq: number; jobId: string; code: string }[] = [];
     for (const p of chosen) {
       const body = bodyOf({ title: p.title, description: `From the visibility scan of ${s.site}: ${(p.from ?? []).join(", ") || "the checklist"}.`, fieldId: p.field ?? p.fieldId, jobTypeCode: p.typeCode, price: input.price.toString(), currency: "GBP", criteria: p.criteria.map((text) => ({ text })), paymentTerms: {}, visibility: "public" });

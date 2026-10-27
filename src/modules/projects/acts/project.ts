@@ -6,7 +6,7 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import { notifyCompany } from "@/core/notify";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { underCap, openProjectsOf, openProjectsNeeded } from "@/core/plans";
+import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/core/plans";
 import { tellUnblocked } from "../events";
 import { CreateProjectInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
 
@@ -20,7 +20,7 @@ async function own(tx: Tx, actor: Actor, projectId: string) {
 /** Make a project and attach jobs (used by the form and the Studio in one transaction). */
 export async function createProject(tx: Tx, actor: Actor, input: { title: string; objective?: string; jobIds: string[] }) {
   may(actor, "job.post", null);
-  await underCap(tx, actor.companyId!, "projects", await openProjectsOf(tx, actor.companyId!), "open projects at once", openProjectsNeeded);
+  await underCap(tx, actor.companyId!, "projects", () => openProjectsOf(tx, actor.companyId!), "open projects at once", openProjectsNeeded);
   const id = uuidv7();
   const code = publicCode("P", "RJ", await nextSequence(tx, "projects"));
   await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null }).execute();
@@ -29,9 +29,10 @@ export async function createProject(tx: Tx, actor: Actor, input: { title: string
 }
 
 async function attach(tx: Tx, actor: Actor, projectId: string, jobId: string, position: number) {
-  const job = await tx.selectFrom("jobs").select(["id", "company_id", "project_id"]).where("id", "=", jobId).executeTakeFirst();
+  const job = await tx.selectFrom("jobs").select(["id", "company_id", "project_id", "state"]).where("id", "=", jobId).executeTakeFirst();
   if (!job || job.company_id !== actor.companyId) throw new Refused("Only your own jobs can go in your project.", "not-yours");
   if (job.project_id && job.project_id !== projectId) throw new Refused("That job is already in another project.", "in-project");
+  if (job.state === "open" && job.project_id !== projectId) await intoProject(tx, actor.companyId!, projectId); // an open job opens the project
   await tx.insertInto("project_jobs").values({ project_id: projectId, job_id: jobId, position }).onConflict((oc) => oc.columns(["project_id", "job_id"]).doUpdateSet({ position })).execute();
   await tx.updateTable("jobs").set({ project_id: projectId }).where("id", "=", jobId).execute();
 }

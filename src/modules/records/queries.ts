@@ -205,10 +205,13 @@ async function traceFor(companyId: string, rules: number, viewer: Viewer | "all"
     conduct: viewer === "all" ? newest(t.conduct) : [], // the dates for the company itself; anyone else reads the count alone, and nobody the reporter (Capital Tab p4)
     // a private job says only whether it counted and its month: its day and nth-for-this-client would tie it to a client (review W3-close)
     delivery: delivery.map((x) => { const j = job(x.jobId, viewer === "all" || wall.has(x.jobId)); return j ? { job: j, at: x.at, k: x.k, counted: x.counted } : { job: null, month: x.at && new Date(Date.UTC(x.at.getUTCFullYear(), x.at.getUTCMonth(), 15, 12)) /* mid-month reads the same month in every zone */, counted: x.counted }; }),
-    failures: failures.map((x) => ({ job: job(x.jobId), at: x.at, why: x.name === "job.handed_back" ? "handed back" : "refunded on an operator's decision" })),
-    paying: paying.map((x) => ({ job: job(x.jobId), at: x.at, onTime: x.onTime })),
+    // failures and paying the same: a private job's day would tie it to its client as surely as a delivery's (review W3-close)
+    failures: failures.map((x) => { const j = job(x.jobId); return { job: j, at: j ? x.at : null, month: j ? null : midMonth(x.at), why: x.name === "job.handed_back" ? "handed back" : "refunded on an operator's decision" }; }),
+    paying: paying.map((x) => { const j = job(x.jobId); return { job: j, at: j ? x.at : null, month: j ? null : midMonth(x.at), onTime: x.onTime }; }),
   };
 }
+/** Mid-month reads the same month in every zone. */
+const midMonth = (at: Date | null | undefined) => (at ? new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 15, 12)) : null);
 export type ScoreTrace = Awaited<ReturnType<typeof traceFor>>;
 
 export async function credentialByToken(token: string) {

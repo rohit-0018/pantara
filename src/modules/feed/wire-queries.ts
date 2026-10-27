@@ -89,8 +89,9 @@ export async function wireFlank(viewer: Actor | null) {
 
   // topics and fields people posted under in the last thirty days
   const [topics, fieldPosts, follows] = await Promise.all([
-    db().selectFrom("posts").select(["topic", sql<number>`count(*)`.as("n")]).where("topic", "is not", null).where("deleted_at", "is", null).where("parent_id", "is", null).where(sql<boolean>`created_at >= now() - interval '30 days'`).groupBy("topic").orderBy("n", "desc").orderBy("topic").limit(8).execute(),
-    db().selectFrom("posts").select(["field_id", sql<number>`count(*)`.as("n")]).where("field_id", "is not", null).where("deleted_at", "is", null).where("parent_id", "is", null).where(sql<boolean>`created_at >= now() - interval '30 days'`).groupBy("field_id").execute(),
+    // only posts this reader could read count: a suspended company's tag and count are not shown signed out (review W3-close)
+    db().selectFrom("posts").select(["topic", sql<number>`count(*)`.as("n")]).where(sql<boolean>`exists (select 1 from companies c where c.id = posts.company_id and ${readable(viewer, "c")})`).where("topic", "is not", null).where("deleted_at", "is", null).where("parent_id", "is", null).where(sql<boolean>`created_at >= now() - interval '30 days'`).groupBy("topic").orderBy("n", "desc").orderBy("topic").limit(8).execute(),
+    db().selectFrom("posts").select(["field_id", sql<number>`count(*)`.as("n")]).where(sql<boolean>`exists (select 1 from companies c where c.id = posts.company_id and ${readable(viewer, "c")})`).where("field_id", "is not", null).where("deleted_at", "is", null).where("parent_id", "is", null).where(sql<boolean>`created_at >= now() - interval '30 days'`).groupBy("field_id").execute(),
     cid ? db().selectFrom("topic_follows").select("topic").where("company_id", "=", cid).execute().then((r) => r.map((t) => t.topic)) : Promise.resolve([] as string[]),
   ]);
 
@@ -106,6 +107,7 @@ export async function wireFlank(viewer: Actor | null) {
     .select(["jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.field_id", "f.hue_room", "f.hue_deep",
       sql<number>`count(*) filter (where p.created_at >= now() - interval '1 day')`.as("d1"), sql<number>`count(*) filter (where p.created_at >= now() - interval '7 days')`.as("d7"), sql<number>`count(*)`.as("d30")])
     .where(visibleTo(viewer)).where("p.deleted_at", "is", null).where(sql<boolean>`p.created_at >= now() - interval '30 days'`)
+    .where(sql<boolean>`exists (select 1 from companies c where c.id = p.company_id and ${readable(viewer, "c")})`) // named by posts this reader could read
     .groupBy(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.field_id", "f.hue_room", "f.hue_deep"]).execute();
   const windows: FlankWindow[] = ([["24h", "24 hours", "d1"], ["7d", "7 days", "d7"], ["30d", "30 days", "d30"]] as const).map(([id, label, k]) => {
     const rows = named.map((r) => ({ code: r.code, title: r.title, state: r.state, price: String(r.price), currency: r.currency, field_id: r.field_id, hue_room: r.hue_room, hue_deep: r.hue_deep, n: Number(r[k]) }))

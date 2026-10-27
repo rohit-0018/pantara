@@ -176,7 +176,7 @@ Phases 0–2 are on main: the tiers and proposals, the conversation screen with 
 agent (`converse` on `claude`; the floor on `rules`). Seen working on localhost with the model: a trade picked → cut card → Confirm → 8 bricks
 on the canvas; "rename step 6 and price every step at £2,000" → the model read the plan and saved it as a draft, the canvas redrawn;
 "Post the plan" → a card, nothing posted until Confirm → project posted. Tool catalogue: 13 reads + 10 acts; the rest of the acts are
-phase 3. While a tool's input is written the screen says what it is doing ("Writing the plan").
+phase 3. Week 3 (#13, #14) added six acts, tiered on merge: calls and releasing a held message commit; dismissing one and a society role money. While a tool's input is written the screen says what it is doing ("Writing the plan").
 
 ## The work, in order
 

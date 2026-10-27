@@ -58,7 +58,11 @@ describe("accepting", () => {
     if (!refused.ok) expect(refused.says).toContain("sra licence");
     await db().insertInto("licences").values({ id: crypto.randomUUID(), company_id: firm.co.id, kind: "sra", number: "SRA-1", confirmed_at: null, confirmed_by_person_id: null }).execute();
     expect(await accept({ jobId: job.jobId }, { actor: firm.actor })).toMatchObject({ ok: false, code: "not-allowed" }); // declared is not confirmed
+    // a confirmation counts only from a company that settled work with the holder (Milestones p1 §5): an outsider's word is not one
     await db().updateTable("licences").set({ confirmed_at: new Date(), confirmed_by_person_id: outsider.id }).where("company_id", "=", firm.co.id).execute();
+    expect(await accept({ jobId: job.jobId }, { actor: firm.actor })).toMatchObject({ ok: false, code: "not-allowed" });
+    await db().insertInto("jobs").values({ id: crypto.randomUUID(), code: `J-PR${crypto.randomUUID().slice(0, 5).toUpperCase()}`, company_id: poster.co.id, holder_company_id: firm.co.id, field_id: "PR", title: "Earlier work together", price: 1000n, currency: "GBP", state: "confirmed", confirmed_at: new Date() }).execute();
+    await db().updateTable("licences").set({ confirmed_by_person_id: poster.p.id, confirmed_by_company_id: poster.co.id }).where("company_id", "=", firm.co.id).execute();
     expect((await accept({ jobId: job.jobId }, { actor: firm.actor })).ok).toBe(true);
   });
 

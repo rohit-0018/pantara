@@ -14,7 +14,9 @@ onEvent("settings.changed", "messages.releaseHeld", async (e, tx) => {
     for (const h of held) {
       const a = await mayWrite(tx, h.company_id, company_id);
       if (!a.ok) continue;
-      await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).execute();
+      // released only if still held and not dismissed now: a dismiss committed after the read above must win (review W3-close)
+      const r = await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).where("state", "=", "held").where("dismissed_at", "is", null).executeTakeFirst();
+      if (Number(r.numUpdatedRows) === 0) continue;
       await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", h.conversation_id).execute();
       await unarchive(tx, h.conversation_id, [company_id]); // delivered now: out of the archive like any new message
       await notifyCompany(tx, company_id, { category: "messages", kind: "message.released", title: `${h.sender}'s message reached you`, body: h.body.slice(0, 160), href: `/inbox/${h.conversation_id}`, names: [h.sender], quoted: true, grouped: true, eventId: e.id }); // who sent it (26 N-24)
@@ -34,7 +36,9 @@ for (const name of ["job.accepted", "job.confirmed"]) onEvent(name, "messages.re
     for (const h of held) {
       const a = await mayWrite(tx, from, to);
       if (!a.ok) continue;
-      await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).execute();
+      // released only if still held and not dismissed now: a dismiss committed after the read above must win (review W3-close)
+      const r = await tx.updateTable("messages").set({ state: "released", held_reason: null, delivered_at: new Date() }).where("id", "=", h.id).where("state", "=", "held").where("dismissed_at", "is", null).executeTakeFirst();
+      if (Number(r.numUpdatedRows) === 0) continue;
       await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", h.conversation_id).execute();
       await unarchive(tx, h.conversation_id, [to]);
       await notifyCompany(tx, to, { category: "messages", kind: "message.released", title: `${h.sender}'s message reached you`, body: h.body.slice(0, 160), href: `/inbox/${h.conversation_id}`, names: [h.sender], quoted: true, grouped: true }); // 26 N-24

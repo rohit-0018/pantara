@@ -17,7 +17,7 @@ export default async function Race({ searchParams }: { searchParams: Promise<{ b
   const id = isBoard(sp.b) ? sp.b : "height"; // an unknown board reads Height, never a crash
   const boards = boardsFor({ weighted: id === "height" && sp.w === "1", cur: sp.cur, currencies: r.currencies });
   const board = boards.find((b) => b.id === id)!;
-  const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
+  const canAct = allowed(actor, "company.record", null); // joining or leaving publishes payouts and the face: an owner; others read the reason
   return (
     <div className="grid gap-8 pt-2">
       <Hero r={r} board={board} boards={boards} more={sp.more} canAct={canAct} />

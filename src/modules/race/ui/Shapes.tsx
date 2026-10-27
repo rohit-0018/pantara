@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
+import { DemoMark } from "@/ui/prim";
 import { inkOn } from "@/ui/proto";
 import type { RaceBoard, RaceRow } from "../race-queries";
 import { type BoardMeta, pastEnd } from "./boards";
@@ -14,6 +15,7 @@ function Name({ e }: { e: RaceRow }) {
     <Link href={`/record/${e.handle}`} className="inline-flex items-center gap-2 min-w-0 hover:underline">
       <IdentitySquare handle={e.handle} size={20} />
       <span className="text-[13px] font-semibold truncate min-w-0" style={{ color: "var(--color-oink)" }}><Faced face={e.face} onDark>{e.name}</Faced></span>
+      {e.demo && <span className="shrink-0"><DemoMark /></span>}{/* a demonstration company says so on every board, as on the Field (review W3-close) */}
     </Link>
   );
 }

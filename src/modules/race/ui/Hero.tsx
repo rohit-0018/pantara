@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PRoom, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { optInAction, optOutAction } from "@/app/_actions/race";
+import { DemoMark } from "@/ui/prim";
 import type { RaceBoard } from "../race-queries";
 import { type BoardMeta, ordinal, listOf, placeOn, pastEnd } from "./boards";
 import { IdentitySquare } from "@/ui/IdentitySquare";
@@ -82,7 +83,7 @@ export function Hero({ r, board, boards, more, canAct }: { r: RaceBoard; board: 
           {podium.map((e) => { const n = top.indexOf(e) + 1; const h = Math.max(36, (board.num(e) / lead) * 150); return (
             <Link key={e.id} href={`/record/${e.handle}`} className="grid gap-2 justify-items-center content-end text-center min-w-0 hover:opacity-95">
               <span className="rounded-[10px] bg-surface p-1"><IdentitySquare handle={e.handle} size={n === 1 ? 38 : 30} /></span>
-              <span className="text-[13px] font-semibold break-words"><Faced face={e.face} onDark>{e.name}</Faced></span>
+              <span className="text-[13px] font-semibold break-words"><Faced face={e.face} onDark>{e.name}</Faced>{e.demo && <> <DemoMark /></>}</span>
               <span className={n === 1 ? "font-display font-[800] text-[26px] md:text-[36px] leading-none" : "font-display font-[800] text-[20px] md:text-[28px] leading-none"}>{board.value(e)}</span>
               <span className="w-full rounded-t-[20px] grid justify-items-center pt-3" style={{ height: h, background: n === 1 ? board.hue.solid : "var(--color-brand-deep2)" }}>
                 <span className="font-display font-[800] text-[18px]" style={{ color: n === 1 ? "var(--color-ink)" : "var(--color-oink-2)" }}>{ordinal(n)}</span>

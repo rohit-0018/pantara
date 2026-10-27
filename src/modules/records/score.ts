@@ -103,9 +103,13 @@ export async function computeScore(q: Kysely<DB>, companyId: string, rules = SCO
   const payingPoints = posted.length >= 3 ? Math.round(25 * onTime / posted.length) : 0;
 
   // conduct: a report about a message it sent counts only once an operator upholds it, and not after an appeal reverses it (Capital Tab p4; DEVIATIONS)
-  const upheld = rules < 4 ? [] : await q.selectFrom("reports").select(["id", "decided_at"]).where("kind", "=", "conversation").where("subject_company_id", "=", companyId).where("decision", "=", "upheld")
-    .where("decided_at", ">=", new Date(Date.now() - CONDUCT.days * 86400_000))
-    .where((eb) => eb.not(eb.exists(eb.selectFrom("appeals").select("appeals.id").whereRef("appeals.report_id", "=", "reports.id").where("appeals.decision", "=", "upheld")))).orderBy("decided_at").execute();
+  // one conversation counts once however many reports name it (four reports of one thread were the whole −20), and a demo company's
+  // report never moves a real company's score (review W3-close)
+  const reported = rules < 4 ? [] : await q.selectFrom("reports").innerJoin("companies as by", "by.id", "reports.by_company_id").select(["reports.id", "reports.decided_at", "reports.subject_id"])
+    .where("reports.kind", "=", "conversation").where("reports.subject_company_id", "=", companyId).where("reports.decision", "=", "upheld")
+    .where("reports.decided_at", ">=", new Date(Date.now() - CONDUCT.days * 86400_000)).$if(!co.demo, (x) => x.where("by.demo", "=", false))
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("appeals").select("appeals.id").whereRef("appeals.report_id", "=", "reports.id").where("appeals.decision", "=", "upheld")))).orderBy("reports.decided_at").execute();
+  const upheld = reported.filter((r, i) => reported.findIndex((x) => x.subject_id === r.subject_id) === i);
   const conductPoints = 0 - Math.min(CONDUCT.most, CONDUCT.each * upheld.length);
 
   const selfSupplied = identityPoints + profilePoints;

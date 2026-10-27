@@ -77,6 +77,10 @@ export const setDoor = defineAct({
   async run({ input, actor, tx, emit }) {
     const { s } = await runs(tx, actor, input.societyId);
     const params = await doorParams(tx, input.door);
+    // the same door saved again changes nothing: no event, so a refusal that stands until the door changes is not lifted by a re-save (review W3-close)
+    const canon = (v: unknown) => JSON.stringify(v ?? {}, (_, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x); // jsonb keeps its own key order
+    const same = s.door_kind === input.door.kind && canon(s.door_params) === canon(params);
+    if (same) return did(`The door is already ${DOORS[input.door.kind]!.setTo}.`, { href: `/societies/${s.slug}` });
     await tx.updateTable("societies").set({ door_kind: input.door.kind, door_params: JSON.stringify(params) }).where("id", "=", s.id).execute();
     await emit({ name: "society.door_changed", subjectType: "society", subjectId: s.id, data: { door: input.door.kind, params } });
     return did(`The door is now ${DOORS[input.door.kind]!.setTo}.`, { href: `/societies/${s.slug}` });
