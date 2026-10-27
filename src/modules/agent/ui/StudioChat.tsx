@@ -108,7 +108,8 @@ export function StudioChat(p: {
       edit((t) => ({ ...t, parts: [...t.parts, { type: "text", text: (e as Error).name === "AbortError" ? "Stopped. Nothing more was done, and a stopped turn is not charged." : "The connection dropped. Anything already shown above was kept; try again." }] }));
     } finally {
       edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
-      router.replace(tid ? `/studio?c=${tid}` : "/studio", { scroll: false }); // the canvas, the cards' states and the balance, from the server
+      // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
+      if (tid) router.replace(`/studio?c=${tid}`, { scroll: false });
     }
   }, [busy, threadId, as, p.gate.ok, router]);
 

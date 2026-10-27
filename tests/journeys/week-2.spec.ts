@@ -157,6 +157,8 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
   // a new conversation: work it can cut lands on the canvas as bricks
   await page.getByRole("link", { name: "+ New conversation" }).click();
+  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible(); // the new, empty conversation is drawn before typing
   await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("combobox", { name: "Message the Studio" }).press("Enter");
   const card = page.getByRole("region", { name: "Proposed: Break this into jobs" });
