@@ -72,6 +72,9 @@ const envSchema = z.object({
   LOGIN_TEST_PROVIDER: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   IDENTITY_ADAPTER: z.enum(["manual"]).default("manual"), // only the manual adapter exists; a provider adds its value with its adapter (26 Q-8)
   INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // While testing is open (Rohit 2026-10-27): every company on Free is moved to House, the caps and features of the top plan and its month's
+  // credits, so testers reach everything. Turned off, nothing moves back by itself; `npm run open-access -- --close` returns them to Free.
+  OPEN_ACCESS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   CRON_SECRET: z.string().min(8).default("local-cron-secret"),
   /** Which proxy may name the client address: vercel (x-vercel-id marks the request), forwarded (X-Forwarded-For, the rightmost entry, the one our proxy appended: Render and most proxies; review 2026-10-17 S6), off (none, local) */
   TRUST_PROXY: z.enum(["off", "vercel", "forwarded"]).default("off"),

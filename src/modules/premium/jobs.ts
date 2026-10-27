@@ -7,6 +7,8 @@ import { db, tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
 import { notifyCompany } from "@/core/notify";
 import { settleCreditsToPlan } from "@/core/ports/engine";
+import { openAccess } from "@/core/plans";
+import { env } from "@/core/env";
 
 registerJob("premium.expire", async () => {
   const due = await db().selectFrom("subscriptions").select(["id", "company_id", "plan_code", "period_end", "cancelled_at"]).where("state", "=", "active").where("period_end", "<", new Date()).execute();
@@ -22,4 +24,12 @@ registerJob("premium.expire", async () => {
       await notifyCompany(t, s.company_id, { category: "money", kind: "plan.expired", title: `${name} ended; you are on Free`, body: asked ? "The month you paid for is over, as you asked when you cancelled. Free's caps and credits apply from now." : "Confirm the next payment to carry on; caps apply from now.", href: "/premium", eventId: ev.id }, { roles: ["owner"] }); // owners only, on purpose (26 N-22)
     });
   }
+});
+
+// premium.openAccess — hourly, and once at each release: while testing is open every company on Free is on House (OPEN_ACCESS). One a
+// lapsed subscription just put back on Free goes back up within the hour. Off, it does nothing.
+registerJob("premium.openAccess", async () => {
+  if (!env().OPEN_ACCESS) return;
+  const free = await db().selectFrom("companies").select("id").where("plan", "=", "standard").limit(5000).execute();
+  for (const c of free) await tx((t) => openAccess(t, c.id));
 });

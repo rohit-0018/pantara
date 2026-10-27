@@ -2,7 +2,7 @@
 // The Studio as a conversation (design/29 §The screen): conversations on the left, the thread in the middle, the plan on the canvas at
 // the right once there is one. The composer is the one control: `/` for what the agent can do, `@` a company, `J-` a job, `#` a field or
 // a trade; Enter sends, Shift+Enter breaks the line, Esc stops a turn. Words stream as they are written; a write is a card to confirm.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
@@ -13,6 +13,7 @@ import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
 import type { Suggestion } from "../suggest";
+import type { Opening } from "../next";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Thread = { id: string; title: string | null };
@@ -23,7 +24,7 @@ const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
-  starters: Suggestion[]; cost: { turn: number; cut: number; balance: number }; gate: Gate;
+  starters: Opening[]; cost: { turn: number; cut: number; balance: number }; gate: Gate;
   canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[];
 }) {
   const router = useRouter();
@@ -61,11 +62,11 @@ export function StudioChat(p: {
       try {
         const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}`, { cache: "no-store" });
         const j = (await r.json()) as { items: Suggestion[] };
-        if (n === asked.current) { setItems(slash && !q.slice(1).trim() ? p.starters.filter((s) => s.kind === "do") : j.items); setPick(-1); }
+        if (n === asked.current) { setItems(j.items); setPick(-1); }
       } catch { /* a missed lookup is no suggestion, never an error */ }
     }, slash ? 0 : 140);
     return () => clearTimeout(t);
-  }, [text, p.starters]);
+  }, [text]);
 
   const send = useCallback(async (raw: string, template?: string) => {
     const message = raw.trim();
@@ -155,25 +156,67 @@ export function StudioChat(p: {
     </form>
   );
 
+  // the screen's own width, the page's centred column broken out of: rail to window edge, measured so no scrollbar makes it overflow
+  const frame = useRef<HTMLDivElement>(null);
+  const [bleed, setBleed] = useState<{ width: number; left: number } | null>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = frame.current?.parentElement; if (!el) return;
+      const rail = window.matchMedia("(min-width: 768px)").matches ? 72 : 0;
+      const vw = document.documentElement.clientWidth;
+      setBleed({ width: vw - rail, left: rail - (el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft || "0")) }); // from the content edge, inside the page's padding
+    };
+    // re-measured whenever the page's width moves: a vertical scrollbar appearing after the first measure made it a few pixels too wide
+    fit(); window.addEventListener("resize", fit);
+    const ro = new ResizeObserver(fit); ro.observe(document.documentElement);
+    return () => { window.removeEventListener("resize", fit); ro.disconnect(); };
+  }, []);
+  // the sides fold away and the canvas widens by dragging its edge; kept per browser, a convenience only
+  const [left, setLeft] = useState(true);
+  const [right, setRight] = useState(true);
+  const [cw, setCw] = useState(440);
+  useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
+  useEffect(() => { try { localStorage.setItem("studio.layout", JSON.stringify({ left, right, cw })); } catch { /* not kept */ } }, [left, right, cw]);
+  const drag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const edge = frame.current!.getBoundingClientRect().right;
+    const move = (m: PointerEvent) => setCw(Math.min(900, Math.max(320, edge - m.clientX)));
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  const cols = `${left ? "248px" : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
+
   return (
-    <div className="studio-chat grid md:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-6.5rem)] -mx-4 md:-mx-6 border-t border-line">
-      {/* conversations: a column on a wide screen, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:w-[240px] md:border-r md:border-line md:p-3 overflow-y-auto`}>
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <Link href="/studio" onClick={() => setSide(false)} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-ink text-paper text-[13px] font-semibold">+ New conversation</Link>
-          <button type="button" onClick={() => setSide(false)} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
-        </div>
-        <nav aria-label="Your conversations" className="grid gap-0.5">
-          {p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
-          {p.threads.map((t) => (
-            <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
-              className={`rounded-[12px] px-3 py-2 text-[13px] truncate ${t.id === threadId ? "bg-sunk font-semibold text-ink" : "text-ink-2 hover:bg-sunk"}`}>{t.title || "A conversation"}</Link>
-          ))}
-        </nav>
-        {p.plans.length > 0 && (
-          <div className="mt-5 grid gap-0.5">
-            <span className="px-2 pb-1 text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
-            {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
+    <div ref={frame} className="studio-chat grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-6.5rem)] border-t border-line bg-paper"
+      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ["--md-cols" as string]: `${left ? "248px" : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
+      {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto`}>
+        {left || side ? (
+          <>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <Link href="/studio" onClick={() => setSide(false)} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-ink text-paper text-[13px] font-semibold">+ New conversation</Link>
+              <button type="button" onClick={() => setSide(false)} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
+              <button type="button" onClick={() => setLeft(false)} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full hover:bg-sunk text-ink-3">«</button>
+            </div>
+            <nav aria-label="Your conversations" className="grid gap-0.5">
+              {p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
+              {p.threads.map((t) => (
+                <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
+                  className={`rounded-[12px] px-3 py-2 text-[13px] truncate ${t.id === threadId ? "bg-sunk font-semibold text-ink" : "text-ink-2 hover:bg-sunk"}`}>{t.title || "A conversation"}</Link>
+              ))}
+            </nav>
+            {p.plans.length > 0 && (
+              <div className="mt-5 grid gap-0.5">
+                <span className="px-2 pb-1 text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
+                {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="grid gap-2 justify-items-center">
+            <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">»</button>
+            <Link href="/studio" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none">+</Link>
           </div>
         )}
       </aside>
@@ -186,7 +229,7 @@ export function StudioChat(p: {
         {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan</button>}
         <div className="flex-1 overflow-y-auto min-h-0">
           {empty ? (
-            <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[720px] mx-auto">
+            <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
               <div className="grid gap-2 text-center">
                 <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">The Studio</span>
                 <h1 className="font-display font-[800] tracking-[-0.035em] leading-[1] text-[34px] md:text-[46px]">What are we building?</h1>
@@ -194,15 +237,17 @@ export function StudioChat(p: {
               </div>
               {composer}
               <div className="flex gap-2 flex-wrap justify-center">
-                {p.starters.map((s) => (
-                  <button key={`${s.kind}-${s.label}`} type="button" onClick={() => (s.kind === "start" ? void send(s.fill, s.template) : accept(s))} disabled={!p.gate.ok}
+                {p.starters.map((s) => s.href ? (
+                  <Link key={s.label} href={s.href} className="rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
+                ) : (
+                  <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok}
                     className="rounded-full border border-line bg-surface px-3.5 py-2 text-[13px] text-ink-2 hover:bg-sunk hover:text-ink max-w-full truncate disabled:opacity-50">{s.label}</button>
                 ))}
               </div>
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
-              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId))).map((t) => t.role === "member"
+              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</li>
                 : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />{t.live && <span className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />{status ?? (t.parts.length ? "Working" : "Thinking")}… {secs > 2 && `${secs}s`}</span>}</li>)}
               <div ref={end} />
@@ -211,16 +256,30 @@ export function StudioChat(p: {
         </div>
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
-            {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk">{c}</button>)}</div>}
+            {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk">{c}</button>)}</div>}
             {composer}
           </div>
         )}
       </section>
 
       {p.canvas && (
-        <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:static lg:block lg:w-[420px] lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line overflow-y-auto p-5`}>
+        <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
+          {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
+          {right && <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" onPointerDown={drag} className="hidden lg:block absolute left-0 inset-y-0 w-2 -ml-1 z-10 cursor-col-resize hover:bg-brand/40" />}
+          <div className={`h-full overflow-y-auto p-5 ${right ? "" : "lg:p-1.5"}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
-          {p.canvas}
+          {right ? (
+            <>
+              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={() => setRight(false)} aria-label="Fold the plan away" title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              {p.canvas}
+            </>
+          ) : (
+            <>
+              <div className="hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label="Show the plan" title="Show the plan" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
+              <div className="lg:hidden">{p.canvas}</div>
+            </>
+          )}
+          </div>
         </aside>
       )}
     </div>

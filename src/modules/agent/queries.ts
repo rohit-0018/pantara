@@ -1,4 +1,5 @@
 // The Studio's conversations (design/29 §Data): each person's own, inside their company, readable by nobody else, as the assistant's are.
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
@@ -6,10 +7,11 @@ import type { Source } from "@/core/ports/engine";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function studioThreads(actor: Actor) {
+/** `planId`: only the conversations that made that plan. */
+export async function studioThreads(actor: Actor, planId?: string) {
   if (!actor.companyId) return [];
   return db().selectFrom("assistant_threads").select(["id", "title", "created_at"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
-    .where("surface", "=", "studio").orderBy("created_at", "desc").limit(60).execute();
+    .where("surface", "=", "studio").$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(plan_ids)`)).orderBy("created_at", "desc").limit(60).execute();
 }
 
 export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
@@ -34,4 +36,11 @@ export async function conversation(id: string, actor: Actor) {
     turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
     proposals,
   };
+}
+
+/** The conversation a proposal of this person's belongs to, and that conversation's plans, newest last. */
+export async function proposalThread(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return null;
+  return (await db().selectFrom("agent_proposals as p").innerJoin("assistant_threads as t", "t.id", "p.thread_id").select(["t.id", "t.plan_ids"])
+    .where("p.id", "=", id).where("p.person_id", "=", actor.personId).where("p.company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
 }

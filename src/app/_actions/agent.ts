@@ -7,6 +7,9 @@ import { viewer } from "@/core/session";
 import { within } from "@/core/rate";
 import { confirmProposal, declineProposal } from "@/core/agent/proposals";
 import { actOf } from "@/modules/agent/catalogue";
+import { proposalThread } from "@/modules/agent/queries";
+import { nextSteps } from "@/modules/agent/next";
+import { appendChips } from "@/core/agent/turns";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : "");
 
@@ -21,7 +24,11 @@ async function who() {
 export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
   const { actor, out } = await who();
   if (!actor) return out!;
-  return confirmProposal(str(d, "proposalId"), actor, actOf);
+  const done = await confirmProposal(str(d, "proposalId"), actor, actOf);
+  // what to do next, from what the press changed: the plan it made or sent, on the conversation's newest answer (next.ts)
+  const t = await proposalThread(str(d, "proposalId"), actor);
+  if (t) await appendChips(t.id, await nextSteps(actor, { planId: (t.plan_ids as string[]).at(-1) ?? null })).catch(() => {});
+  return done;
 }
 
 export async function declineProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

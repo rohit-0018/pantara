@@ -1,0 +1,51 @@
+// While testing is open (OPEN_ACCESS, Rohit 2026-10-27) every company on Free is on House with House's credits for the month; a paid or
+// operator-set plan is left as it is; off, nothing moves.
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { db, tx } from "@/core/db/client";
+import { _resetEnvForTests } from "@/core/env";
+import { openAccess } from "@/core/plans";
+import { creditsAvailable } from "@/core/ports/engine";
+import { enqueue, runOnce } from "@/core/jobs";
+import { createCompany } from "@/modules/companies/acts/create";
+import "../jobs";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+const planOf = async (id: string) => (await db().selectFrom("companies").select("plan").where("id", "=", id).executeTakeFirstOrThrow()).plan;
+const open = (on: boolean) => { vi.stubEnv("OPEN_ACCESS", on ? "true" : "false"); _resetEnvForTests(); };
+afterEach(() => { vi.unstubAllEnvs(); _resetEnvForTests(); });
+
+describe("open access for testing", () => {
+  it("off, nothing moves", async () => {
+    open(false);
+    const p = await makePerson(); const co = await makeCompany(p.id);
+    expect(await tx((t) => openAccess(t, co.id))).toBe(false);
+    expect(await planOf(co.id)).toBe("standard");
+  });
+
+  it("on, a Free company goes to House with House's month of credits, once; the hourly job moves the rest; Operator is left alone", async () => {
+    open(true);
+    const p = await makePerson(); const co = await makeCompany(p.id);
+    const before = await creditsAvailable(db(), co.id);
+    expect(await tx((t) => openAccess(t, co.id))).toBe(true);
+    expect(await planOf(co.id)).toBe("house");
+    const house = (await db().selectFrom("plans").select("credits_monthly").where("code", "=", "house").executeTakeFirstOrThrow()).credits_monthly;
+    expect(await creditsAvailable(db(), co.id)).toBe(house);
+    expect(house).toBeGreaterThan(before);
+    expect(await tx((t) => openAccess(t, co.id))).toBe(false); // never twice
+    expect(await creditsAvailable(db(), co.id)).toBe(house);
+
+    const q = await makePerson(); const other = await makeCompany(q.id);
+    const r = await makePerson(); const paid = await makeCompany(r.id);
+    await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", paid.id).execute();
+    await enqueue("premium.openAccess"); await runOnce(10_000, "test");
+    expect(await planOf(other.id)).toBe("house");
+    expect(await planOf(paid.id)).toBe("operator");
+  });
+
+  it("on, a company made now starts on House", async () => {
+    open(true);
+    const p = await makePerson();
+    const out = shows(await createCompany({ kind: "company", name: "Open Testing Co", handle: `open-testing-${Date.now() % 1e6}` }, { actor: await actorFor(p.id) })) as { companyId: string };
+    expect(await planOf(out.companyId)).toBe("house");
+  });
+});

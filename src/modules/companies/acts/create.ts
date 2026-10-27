@@ -1,6 +1,7 @@
 // companies.create — the person's own record or a company they set up, with them as owner (Kirill 2026-10-21, stage 3)
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
+import { openAccess } from "@/core/plans";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
@@ -33,6 +34,7 @@ export const createCompany = defineAct({
       registered_in: input.registeredIn || null, website: input.website || null, registration_number: input.registrationPending ? null : input.registrationNumber || null, registration_pending: !!input.registrationPending,
     }).execute();
     await tx.insertInto("memberships").values({ id: uuidv7(), person_id: actor.personId, company_id: companyId, role: "owner", created_by: actor.personId }).execute();
+    await openAccess(tx, companyId); // while testing is open, a new company starts on House (OPEN_ACCESS)
     await tx.updateTable("sessions").set({ company_id: companyId, moved_from_company_id: null }).where("id", "=", actor.sessionId).execute();
     await tx.updateTable("invite_uses").set({ company_id: companyId }).where("person_id", "=", actor.personId).where("company_id", "is", null).execute(); // the operator's link page counts what it produced
     await emit({ name: "company.created", subjectType: "company", subjectId: companyId, data: { handle, personId: actor.personId, kind: input.kind } });

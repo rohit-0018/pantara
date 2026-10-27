@@ -13,7 +13,7 @@ import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { notifyCompany } from "@/core/notify";
 import { platformText } from "@/modules/admin/queries";
-import { creditBalance, settleCreditsToPlan } from "@/core/ports/engine";
+import { creditBalance, settleCreditsToPlan, topUpCreditsToPlan } from "@/core/ports/engine";
 import { capsOf, featuresOf } from "@/core/plan-shape";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
 
@@ -108,19 +108,8 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000), cancelled_at: null }).where("id", "=", s.id).execute();
   await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
   await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
-  // an upgrade mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice;
-  // the same lock metered() takes, so a model call at the same moment cannot write a second month's grant (review 2026-10-17 S5)
-  await sql`select pg_advisory_xact_lock(hashtext(${s.company_id}))`.execute(tx);
-  await creditBalance(tx, s.company_id); // writes this month's grant on the old plan if none yet
-  const month = now.toISOString().slice(0, 7);
-  const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", s.plan_code).executeTakeFirstOrThrow();
-  // what this month granted, net of anything given back on a move down (settle:, 25 T-24), so a second upgrade tops up again
-  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", s.company_id).where((eb) => eb.or([eb("reason", "like", `grant:${month}%`), eb("reason", "like", `settle:${month}%`)])).executeTakeFirstOrThrow();
-  const topUp = plan.credits_monthly - Number(grants.n);
-  if (topUp > 0) {
-    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${s.company_id}`.execute(tx); // the ledger's sum, never the newest row's
-    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.company_id, delta: topUp, balance_after: (sum.rows[0]?.bal ?? 0) + topUp, reason: `grant:${month}:${s.plan_code}` }).execute();
-  }
+  // an upgrade mid-month tops the month up to the new plan's grant, never twice (review 2026-10-17 S5; core/ports/engine)
+  await topUpCreditsToPlan(tx, s.company_id, s.plan_code);
   if (actor) await audit(tx, actor, "admin.activateSubscription", "company", s.company_id, reference, { plan: s.plan_code, subscriptionId: s.id });
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
   // owners only, on purpose: the plan is what the owner pays for (26 N-22). Always from the operator or the payment rail, never the reader's

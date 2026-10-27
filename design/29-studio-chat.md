@@ -68,7 +68,11 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 4. **Completions** for a started sentence from the templates' `matches` terms ("audit our sm…" → "audit our smart contracts before
    mainnet").
 
-**Next-step chips** after each turn are worked out from what the turn's tools returned, not written by the model: after a cut, post
+**Next-step chips** after each turn, and after a Confirm (`modules/agent/next.ts`, 2026-10-27), are worked out from what changed, never a
+fixed list and never written by the model: the plan on the canvas (its unpriced steps by count, the steps that can start now, the field
+of its dearest step), and what the turn read. Only sentences the floor answers are offered when no model is set; plan edits need the
+model. The empty Studio opens on the company's own state: its newest plan not posted ("Carry on: …"), what waits on it (with the count),
+then its own trades. Earlier wording, kept for the record: after a cut, post
 or change a step; after `job_status` on an open job, invite or edit; after `my_money` with something to fund, fund it. Each chip is a
 pre-filled message, so pressing one is the same as typing it, and the agent still decides.
 
@@ -147,6 +151,18 @@ text are wrapped as data in the prompt (`<record from="…">`), and the system p
   whole screen still works. Free text goes through today's question shapes (`answer-rules`) and the template cutter.
 - **Credits**: one turn costs `answer` (1). A tool that's metered on its own (a decompose costs 4, a visibility scan 12) is a
   proposal that shows its cost, so the member never pays for a step they didn't see coming. The refund rules don't change.
+
+## The frame (2026-10-27)
+
+The Studio takes the window's width from the rail to the edge, measured, not the page's 1600px column. The conversations fold to a strip
+(», +); the canvas folds to a strip (« ») and widens by dragging its edge (320–900px). Each choice is kept per browser. The chat column
+stays at most 760px wide, centred in what is left. On a phone the two sides are sheets.
+
+## When the model is out of reach (2026-10-27)
+
+`core/engine/unavailable.ts`: no credit on the account, a refused key, overloaded or down. A Studio turn then answers through the floor
+and says so in a line; the assistant's answers, drafts and cuts use the rules as with no key; an operator is told in Faults once an hour.
+Before, prod said "No answer was reached" to every turn while the Anthropic account had no credit.
 
 ## Retrieval ("RAG")
 

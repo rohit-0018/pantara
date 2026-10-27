@@ -8,6 +8,7 @@ import { cutFromTemplates, refusal, fits } from "./rules";
 import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude } from "./converse";
+import { modelError, isUnavailable } from "./unavailable";
 
 const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
 
@@ -91,7 +92,7 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
       method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: 1200, tools: req.tools, messages, system: [{ type: "text", text: answerSystem(req.screen), cache_control: { type: "ephemeral" } }] }),
     });
-    if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) { const e = await modelError(res); if (isUnavailable(e) && turn === 0) return { ...(await answerByRules(req)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; throw e; } // out of reach: the rules answer
     const body = (await res.json()) as { content: { type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
     usage = { inputTokens: usage.inputTokens + (body.usage?.input_tokens ?? 0), outputTokens: usage.outputTokens + (body.usage?.output_tokens ?? 0), model };
     const uses = body.content.filter((c) => c.type === "tool_use");
@@ -143,7 +144,7 @@ async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
       messages: [{ role: "user", content: req.brief.slice(0, 2000) }],
     }),
   });
-  if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) { const e = await modelError(res); if (isUnavailable(e)) return draftByRules(req); throw e; } // out of reach: the rules draft
   const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
   const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
   const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
@@ -166,11 +167,12 @@ export const claudeEngine: DecisionEngine = {
     const fromTemplates = cutFromTemplates(req, "strong"); // a template that truly fits beats a model call: cheaper, and the same every time
     if (fromTemplates) return { ...fromTemplates, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
     const key = env().ANTHROPIC_API_KEY;
-    if (!key) {
+    const noModel = () => {
       const floor = cutFromTemplates(req, "floor"); // no model: the prototype's bar, so a near fit still beats a refusal
       if (floor) return { ...floor, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
       return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), undefined, req.fields), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
-    }
+    };
+    if (!key) return noModel();
     const model = env().ENGINE_MODEL;
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
@@ -183,7 +185,7 @@ export const claudeEngine: DecisionEngine = {
         messages: [{ role: "user", content: req.objective.slice(0, 4000) }],
       }),
     });
-    if (!res.ok) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) { const e = await modelError(res); if (isUnavailable(e)) return noModel(); throw e; } // out of reach: cut as with no key
     const body = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
     const usage = { inputTokens: body.usage?.input_tokens ?? 0, outputTokens: body.usage?.output_tokens ?? 0, model };
     const text = body.stop_reason === "refusal" ? "" : (body.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");

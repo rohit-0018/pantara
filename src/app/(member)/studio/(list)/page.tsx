@@ -8,7 +8,8 @@ import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation } from "@/modules/agent/queries";
-import { VERBS, type Suggestion } from "@/modules/agent/suggest";
+import { openings } from "@/modules/agent/next";
+import { workFigures } from "@/modules/jobs/queries";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
@@ -19,19 +20,18 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   if (!actor) redirect("/enter?to=/studio");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const sp = await searchParams;
-  const [threads, convo, q, trades, desk] = await Promise.all([
-    studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId),
+  const [threads, convo, q, trades, desk, work] = await Promise.all([
+    studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
   ]);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
   const [plan, hues] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues()]) : [null, null];
   const tabs = planIds.length > 1 ? await Promise.all(planIds.map(async (id) => ({ id, label: (await planById(id, actor.companyId!))?.objective.slice(0, 40) ?? "a plan" }))) : [];
   const gate = allowed(actor, "company.act", null);
-  // the trades a conversation can start from: the company's own first, then three of the platform's, and two questions
-  const starters: Suggestion[] = [
-    ...trades.slice(0, 4).map((t) => ({ kind: "start" as const, label: t.title, fill: t.title, template: t.label, hint: t.own ? "your trade" : undefined })),
-    ...VERBS.filter((v) => !v.fill.endsWith(" ") && (!v.gate || allowed(actor, v.gate as never, null).ok)).slice(0, 2).map((v) => ({ kind: "do" as const, label: v.label, fill: v.fill })),
-  ];
+  // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
+  const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
+  const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.slice(0, 4).map((t) => ({ label: t.label, title: t.title, own: t.own })) });
   const inConvo = new Set(planIds);
   return (
     <StudioChat key={convo?.id ?? "new"}

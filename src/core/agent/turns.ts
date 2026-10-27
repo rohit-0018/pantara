@@ -27,3 +27,15 @@ export async function keepConfirmed(threadId: string, act: string, out: { ok: bo
     if (planId) await t.updateTable("assistant_threads").set({ plan_ids: sql`array_append(array_remove(plan_ids, ${planId}::uuid), ${planId}::uuid)` }).where("id", "=", threadId).execute();
   });
 }
+
+/** Next steps onto the conversation's newest answer, after a Confirm moved things (a cut made the plan, a post sent it out): worked out by
+ *  the agent module from what changed, written here. Replaces any the turn had. */
+export async function appendChips(threadId: string, items: string[]) {
+  await tx(async (t) => {
+    const last = await t.selectFrom("assistant_turns").select(["id", "parts"]).where("thread_id", "=", threadId).where("role", "=", "assistant").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).forUpdate().executeTakeFirst();
+    if (!last) return;
+    const parts: Part[] = ((last.parts as Part[] | null) ?? []).filter((p) => p.type !== "chips");
+    if (items.length) parts.push({ type: "chips", items });
+    await t.updateTable("assistant_turns").set({ parts: JSON.stringify(parts) }).where("id", "=", last.id).execute();
+  });
+}

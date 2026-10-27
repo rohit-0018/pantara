@@ -101,6 +101,20 @@ export async function settleCreditsToPlan(tx: Tx, companyId: string, planCode: s
   return bal - back;
 }
 
+/** A move up mid-month tops the month up to the new plan's grant: what this month already granted is counted, never granted twice, net of
+ *  anything given back on a move down (settle:, 25 T-24). Under the lock metered() takes, so a model call cannot write a second grant. */
+export async function topUpCreditsToPlan(tx: Tx, companyId: string, planCode: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);
+  await creditBalance(tx, companyId); // writes this month's grant on the old plan if none yet
+  const month = new Date().toISOString().slice(0, 7);
+  const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", planCode).executeTakeFirstOrThrow();
+  const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", companyId).where((eb) => eb.or([eb("reason", "like", `grant:${month}%`), eb("reason", "like", `settle:${month}%`)])).executeTakeFirstOrThrow();
+  const topUp = plan.credits_monthly - Number(grants.n);
+  if (topUp <= 0) return;
+  const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx); // the ledger's sum, never the newest row's
+  await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: topUp, balance_after: (sum.rows[0]?.bal ?? 0) + topUp, reason: `grant:${month}:${planCode}` }).execute();
+}
+
 /** What a company has to spend this month, read-only: the ledger plus the grant the first metered call will write. */
 export async function creditsAvailable(q: Tx | Db, companyId: string): Promise<number> {
   const month = new Date().toISOString().slice(0, 7);

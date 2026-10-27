@@ -9,11 +9,12 @@ import { rulesEngine } from "@/core/engine/rules";
 import { readMessageStream } from "@/core/engine/converse";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import { sameOrigin } from "@/core/same-origin";
-import { runTurn, chipsFor, type TurnEvent } from "../loop";
+import { runTurn, type TurnEvent } from "../loop";
 import { actOf } from "../catalogue";
 import { say } from "../acts/say";
 import { conversation } from "../queries";
 import { suggest } from "../suggest";
+import { nextSteps } from "../next";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
@@ -65,7 +66,7 @@ describe("with a model", () => {
     expect(card).toMatchObject({ type: "proposal", act: "jobs.post", tier: "commit" });
     expect(r.events.some((e) => e.type === "part" && e.part.type === "proposal")).toBe(true);
     expect(r.events.filter((e) => e.type === "text").map((e) => (e as { delta: string }).delta).join("")).toContain("Here it is to confirm.");
-    expect(chipsFor(r.parts)).toEqual([]); // a card waiting is the next step; no chips beside it
+    expect(r.parts.some((p) => p.type === "chips")).toBe(false); // a card waiting is the next step; no chips beside it
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", co.id).execute()).toHaveLength(0);
   });
 
@@ -103,6 +104,13 @@ describe("with no model (the floor)", () => {
     expect(c!.plan_ids).toHaveLength(1);
     expect(c!.turns.at(-1)).toMatchObject({ role: "assistant", body: expect.stringMatching(/^Done: /) });
     expect(c!.proposals[(card as { id: string }).id]).toMatchObject({ state: "done" });
+    // the next steps come from that plan: its real fields, its unpriced steps; the same every time, never a fixed list (Rohit 2026-10-27)
+    const steps = await nextSteps(actor, { planId: c!.plan_ids[0]! });
+    const fields = (await db().selectFrom("fields").select("name").execute()).map((f) => f.name);
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.every((x) => fields.some((f) => x.includes(f)) || /step/.test(x))).toBe(true);
+    expect(await nextSteps(actor, { planId: c!.plan_ids[0]! })).toEqual(steps);
+    expect(await nextSteps(actor, { planId: null, parts: [] })).toEqual([]); // nothing changed, nothing suggested
   });
 
   it("a question the rules know reads its tool and shows the working; one they do not is a plain refusal, not a cut", async () => {

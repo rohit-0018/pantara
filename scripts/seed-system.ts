@@ -46,6 +46,7 @@ const schedules = [
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
   { name: "records.reportsAge", cron: "25 3 * * *", kind: "records.reportsAge" }, // an upheld report about a message counts for a year (Capital Tab p4)
   { name: "records.rulesRecount", cron: "35 * * * *", kind: "records.rulesRecount" }, // a score counted under older rules is counted again
+  { name: "premium.openAccess", cron: "40 * * * *", kind: "premium.openAccess" }, // while testing is open, every company on House (OPEN_ACCESS)
   { name: "fx.refresh", cron: "15 17 * * *", kind: "fx.refresh" }, // the ECB publishes its reference rates about 16:00 CET
   { name: "terms.announce", cron: "*/15 * * * *", kind: "terms.announce" }, // a newly published material version is told to everyone once (26 N-7)
 ];
@@ -57,6 +58,11 @@ for (const s of schedules) {
 if (!(await d.selectFrom("fx_rates").select("currency").limit(1).executeTakeFirst()) && !(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "fx.refresh").where("done_at", "is", null).where("failed_at", "is", null).limit(1).executeTakeFirst())) {
   const { uuidv7 } = await import("../src/core/ids");
   await d.insertInto("jobs_queue").values({ id: uuidv7(), kind: "fx.refresh", payload: "{}" }).execute();
+}
+// while testing is open, companies move to House at the release, not at the next twenty to the hour
+if (!(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "premium.openAccess").where("done_at", "is", null).where("failed_at", "is", null).limit(1).executeTakeFirst())) {
+  const { uuidv7 } = await import("../src/core/ids");
+  await d.insertInto("jobs_queue").values({ id: uuidv7(), kind: "premium.openAccess", payload: "{}" }).execute();
 }
 // scores counted under older rules are counted again at every release, not at the next half past: once a release, unless one waits already
 if (!(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "records.rulesRecount").where("done_at", "is", null).where("failed_at", "is", null).limit(1).executeTakeFirst())) {

@@ -7,6 +7,7 @@ import { engine } from "@/core/ports/engine";
 import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/engine/answer-rules";
 import type { Part } from "@/core/agent/turns";
 import { callTool, specs, type Called, type TurnContext } from "./catalogue";
+import { nextSteps } from "./next";
 
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
@@ -48,20 +49,6 @@ const LINE: Record<string, (n: number) => string> = {
   suppliers_for_field: (n) => `read ${n} suppliers`, search: (n) => `searched: ${n} found`, top_open_jobs: (n) => `read ${n} open jobs`,
   job_status: () => "read the job", company: () => "read the record", compare: () => "read both records", screen_help: () => "read the guide", studio_plan: () => "read the plan", draft_job: () => "drafted a job",
 };
-
-/** Next steps from what the turn did, not from the model: each is a message the member can send as it stands. */
-export function chipsFor(parts: Part[]): string[] {
-  const out: string[] = [];
-  for (const p of parts) {
-    if (p.type === "did" && p.ok && p.act === "studio_savePlan") out.push("Post the plan", "What does each step wait on?");
-    if (p.type === "tool" && p.name === "waiting_on_me" && p.rows > 0) out.push("Do the first of those");
-    if (p.type === "tool" && p.name === "my_money" && p.rows > 0) out.push("What is waiting on me?");
-    if (p.type === "tool" && p.name === "studio_plan") out.push("Make it cheaper", "Post the first step");
-    if (p.type === "tool" && p.name === "market_prices") out.push("Who could do it?");
-  }
-  if (parts.some((p) => p.type === "proposal")) return [];
-  return [...new Set(out)].slice(0, 3);
-}
 
 const QUESTION = /^\s*(what|how|who|why|when|where|which|is|are|can|could|do|does|did|should|show|tell|list)\b|\?\s*$/i;
 
@@ -127,14 +114,18 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
     });
     if (res.outcome === "error" && res.reason === "no-model") res = null;
   }
+  const modelOut = !res && eng.name === "claude"; // the model is configured but out of reach (no credit, refused key, overloaded)
   if (!res) {
     by = "floor";
     res = await floor(a.message, a.history, ctx, push);
     const said = res.outcome === "answered" ? res.text : res.reason;
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
+  if (modelOut) { const note = "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
-  const chips = chipsFor(parts);
+  // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
+  const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
+  const chips = await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts });
   if (chips.length) { const c: Part = { type: "chips", items: chips }; parts.push(c); a.emit({ type: "part", part: c }); }
   const body = parts.filter((p): p is Extract<Part, { type: "text" }> => p.type === "text").map((p) => p.text).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");

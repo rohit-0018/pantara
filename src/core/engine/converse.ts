@@ -3,6 +3,7 @@
 // every turn. With no key it says so, and the agent answers through its floor instead.
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Usage } from "../ports/engine";
+import { modelError, isUnavailable } from "./unavailable";
 
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
 export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number } };
@@ -60,7 +61,12 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       method: "POST", signal: req.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: 2000, stream: true, tools, messages, system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] }),
     });
-    if (!res.ok || !res.body) throw new Error(`anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok || !res.body) {
+      const e = await modelError(res);
+      // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
+      if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
+      throw e;
+    }
     const m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool);
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");

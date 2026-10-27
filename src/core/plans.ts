@@ -2,6 +2,9 @@
 import type { Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { Refused } from "./errors";
+import { env } from "./env";
+import { topUpCreditsToPlan } from "./ports/engine";
+import type { Tx } from "./db/client";
 import { capsOf, featuresOf, type Caps, type Features } from "./plan-shape";
 
 export { capsOf, featuresOf, DEFAULT_CAPS, DEFAULT_FEATURES, DEFAULT_FEE_BPS, type Caps, type Features } from "./plan-shape";
@@ -77,3 +80,13 @@ export const openProjectsNeeded: Adding = {
   n: 1,
   say: ({ plan, max, current, bigger }) => `${plan} allows ${max} open project${max === 1 ? "" : "s"} at once; you have ${current}. Close the jobs of one, or move to ${bigger} on Plans.`,
 };
+
+/** While testing is open (OPEN_ACCESS): a company on Free goes to House, with House's credits for the month. A paid plan, or one an
+ *  operator set, is left as it is. True when it moved. Called when a company is made, and hourly by premium.openAccess. */
+export async function openAccess(tx: Tx, companyId: string): Promise<boolean> {
+  if (!env().OPEN_ACCESS) return false;
+  const r = await tx.updateTable("companies").set({ plan: "house" }).where("id", "=", companyId).where("plan", "=", "standard").executeTakeFirst();
+  if (Number(r.numUpdatedRows) === 0) return false;
+  await topUpCreditsToPlan(tx, companyId, "house");
+  return true;
+}

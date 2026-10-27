@@ -24,6 +24,7 @@
     "reset:local": "tsx scripts/reset-local.ts",
     "seed:local": "tsx scripts/seed-local.ts",
     "seed:testers": "tsx scripts/seed-testers.ts",
+    "open-access": "tsx scripts/open-access.ts",
     "worker": "tsx scripts/worker.ts",
     "backup": "tsx scripts/backup.ts",
     "restore-drill": "tsx scripts/restore-drill.ts",

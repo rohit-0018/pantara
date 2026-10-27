@@ -166,3 +166,5 @@ in `core/public-routes.ts` plus every member route as a fresh member, asserting 
 the presence of an `EmptyState`. `seed:demo` loads the named demonstration dataset
 (ported from the prototype's generator, reduced to ~60 companies / ~1,500 jobs / ~800
 edges) with `demo=true`; `DemoMark` renders on every row with that flag.
+
+**OPEN_ACCESS** (2026-10-27): `true` while testing is open; every company on Free is on House (`premium.openAccess`, hourly and at release). Closing: set it `false`, then `npm run open-access -- --close`.
