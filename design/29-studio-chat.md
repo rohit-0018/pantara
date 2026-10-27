@@ -57,8 +57,8 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   Above the bricks: jobs, cost (how many of the jobs are priced) and time, pinned while the bricks scroll, with "Price the rest" and
   "Open all", and the jobs by phase. Each brick opens in place (its arrow) to show the job's scope, what done
   means as checks, its phase of four, its kind of work by name, who does it, what it waits on and unlocks (links to those bricks), its price (set
-  there, saved through `studio.savePlan` with where the suggestion came from beside it; an empty box takes the figure out, and a saved
-  price opens the next job without one), and questions that fill the composer without sending ("What should it pay?", "Change this job"), since a turn costs a credit.
+  there, saved through `studio.savePlan` with where the suggestion came from beside it; an empty box takes the member's figure out and the suggested one comes back where settled work gives one, as on the board; a save from a plan
+  that changed since it was drawn is refused under the plan's lock and the canvas redrawn; a saved price opens the next job without one), and questions that fill the composer without sending ("What should it pay?", "Change this job"), since a turn costs a credit.
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation

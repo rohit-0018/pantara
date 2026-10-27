@@ -118,6 +118,10 @@ describe("the Studio", () => {
     // a new title renames the plan; it used to write the old objective back
     expect((await savePlan({ planId, rows: edited, title: "Token launch, renamed" }, { actor: me.actor })).ok).toBe(true);
     expect((await db().selectFrom("studio_plans").select("objective").where("id", "=", planId).executeTakeFirstOrThrow()).objective).toBe("Token launch, renamed");
+    // a save carrying the plan as it was drawn is refused once the plan has changed since; the current one goes through (design/29 §Canvas)
+    const drawn = (await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at;
+    expect((await savePlan({ planId, rows: edited, at: new Date(drawn).toISOString() }, { actor: me.actor })).ok).toBe(true);
+    expect(await savePlan({ planId, rows: edited, at: new Date(drawn).toISOString() }, { actor: me.actor })).toMatchObject({ ok: false, code: "stale" });
     const self = await savePlan({ planId, rows: edited.map((r) => (r.seq === 2 ? { ...r, dependsOn: [2] } : r)) }, { actor: me.actor });
     expect(self).toMatchObject({ ok: false, code: "bad-dependency" });
     if (!self.ok) expect(self.says).toContain("Row 2 waits on itself");

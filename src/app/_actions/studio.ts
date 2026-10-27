@@ -36,17 +36,19 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
   }
   return savePlan({ planId: str(d, "planId"), title: opt(d, "title") ?? undefined, rows });
 }
-/** One row's price from the canvas (empty clears it): the stored plan saved as it stands with that figure changed, so savePlan checks it like any edit. */
+/** One row's price from the canvas: the stored plan saved as it stands with that figure changed, so savePlan checks it like any edit. An empty box
+ *  takes the member's figure out; savePlan's estimate then puts the suggested one back where settled work gives one, as on the board. */
 export async function priceRowAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const id = PlanIdInput.safeParse({ planId: str(d, "planId") }); const actor = await viewer();
   const p = id.success && actor?.companyId ? await planById(id.data.planId, actor.companyId) : null;
   if (!p) return { ok: false, refused: true, says: "No such plan.", code: "not-found" };
-  // the rows as drawn are saved back whole, so a plan changed since (another tab, a turn) is redrawn rather than overwritten
-  if (new Date(p.updated_at).toISOString() !== str(d, "at")) return { ok: false, refused: true, says: "This plan changed since it was drawn; here it is now. Set the price again.", code: "stale", href: `/studio/${p.id}` };
+  // the rows are saved back whole: a plan changed since it was drawn is refused here, and again by savePlan under its lock for a change landing in between
+  const at = str(d, "at") ?? "";
+  if (new Date(p.updated_at).toISOString() !== at) return { ok: false, refused: true, says: "This plan changed since it was drawn; here it is now. Set the price again.", code: "stale", href: `/studio/${p.id}` };
   const seq = Number(str(d, "seq")); const row = p.rows.find((r) => r.seq === seq);
   if (!row || row.postedJobId) return { ok: false, refused: true, says: row ? "This job is posted; change its price on the job itself." : "No such job in this plan.", code: row ? "posted-row" : "not-found" }; const typed = opt(d, "price")?.trim(); const minor = typed ? toMinor(typed) : null; // empty takes the figure out
   if (typed && (minor === null || minor <= 0n)) return { ok: false, refused: true, says: "Write the price as a number, like 1200 or 1,200.50.", code: "bad-price", field: "price" };
-  return savePlan({ planId: p.id, rows: p.rows.map((r) => ({ ...r, price: (r.seq === seq ? minor : r.price)?.toString() ?? null })) });
+  return savePlan({ planId: p.id, at, rows: p.rows.map((r) => ({ ...r, price: (r.seq === seq ? minor : r.price)?.toString() ?? null })) });
 }
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));

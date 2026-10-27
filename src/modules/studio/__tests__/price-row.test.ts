@@ -15,7 +15,7 @@ describe("A job's price set from the canvas (design/29 §Canvas)", () => {
   beforeEach(() => { seen.length = 0; stored = { id: PLAN, updated_at: AT, rows: [{ seq: 1, price: 10000n }, { seq: 2, price: 20000n }, { seq: 3, price: 5000n, postedJobId: "00000000-0000-4000-8000-0000000000aa" }] }; });
   it("saves the plan with only that row's price changed", async () => {
     await priceRowAction(null, form(PLAN, 2, "1,750"));
-    expect(seen.at(-1)).toMatchObject({ planId: PLAN, rows: [{ seq: 1, price: "10000" }, { seq: 2, price: "175000" }, { seq: 3, price: "5000" }] });
+    expect(seen.at(-1)).toMatchObject({ planId: PLAN, at: AT.toISOString(), rows: [{ seq: 1, price: "10000" }, { seq: 2, price: "175000" }, { seq: 3, price: "5000" }] });
   });
   it("an empty box takes the figure out of that row alone", async () => {
     await priceRowAction(null, form(PLAN, 1, ""));
