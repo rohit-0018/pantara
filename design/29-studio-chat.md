@@ -41,6 +41,8 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 └──────┴──────────────────────────────────────────────┴──────────────────────────┘
 ```
 
+- **Fit**: the header, the three panes and the page's foot (What we promise · Reach a person) fill the window at any size, measured
+  as drawn; each pane scrolls on its own and the page itself never scrolls.
 - **Empty state**: one line ("What are we building?"), the composer in the middle, four starters below it (from `startingTrades`
   and the member's own trades), and nothing else. The three-step explainer and the cut list leave the page. Old plans are in
   the conversation list.
@@ -52,6 +54,11 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 - **Canvas** (right; a sheet on a phone): opens once the conversation has a plan or a set of bricks, like a Claude artifact. It's
   the PlanBoard: rows as bricks, drag to reorder, edit in place. A hand edit shows up in the thread as a short note ("you set the
   audit to £8k"), so the agent always knows what's on the canvas. With several plans in one conversation, the canvas has tabs.
+  Above the bricks: jobs, cost (how many of the jobs are priced) and time, pinned while the bricks scroll, with "Price the rest" and
+  "Open all", and the jobs by phase. Each brick opens in place (its arrow) to show the job's scope, what done
+  means as checks, its phase of four, its kind of work by name, who does it, what it waits on and unlocks (links to those bricks), its price (set
+  there, saved through `studio.savePlan` with where the suggestion came from beside it; an empty box takes the figure out, and a saved
+  price opens the next job without one), and questions that fill the composer without sending ("What should it pay?", "Change this job"), since a turn costs a credit.
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation

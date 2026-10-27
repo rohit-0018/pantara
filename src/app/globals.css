@@ -5565,3 +5565,8 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 @keyframes wiz-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
 @keyframes wiz-step { from { opacity: 0; transform: translateX(14px); } }
 @media (prefers-reduced-motion: reduce) { .wiz-backdrop, .wiz-card, .wiz-step { animation: none; } }
+
+/* the Studio fits the window with the page's foot under it (design/29): the room below the foot is only the phone's tab bar */
+main:has(.studio-chat) { padding-bottom: 3.5rem; }
+main:has(.studio-chat) > footer { margin-top: 0.5rem; }
+@media (min-width: 768px) { main:has(.studio-chat) { padding-bottom: 0.75rem; } }

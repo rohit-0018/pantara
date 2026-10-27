@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `planId`: only the conversations that made that plan. */
 export async function studioThreads(actor: Actor, planId?: string) {
   if (!actor.companyId) return [];
-  return db().selectFrom("assistant_threads").select(["id", "title", "created_at"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
+  return db().selectFrom("assistant_threads").select(["id", "title", "created_at", "plan_ids"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
     .where("surface", "=", "studio").$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(plan_ids)`)).orderBy("created_at", "desc").limit(60).execute();
 }
 

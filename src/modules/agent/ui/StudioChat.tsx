@@ -12,11 +12,12 @@ import { Icon } from "@/ui/icons";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
+import { STUDIO_SAY } from "./AskAbout";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
-type Thread = { id: string; title: string | null };
+type Thread = { id: string; title: string | null; when: string; state: string | null };
 type Gate = { ok: true } | { ok: false; why: string };
 
 const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
@@ -25,7 +26,7 @@ const uid = () => crypto.randomUUID();
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   starters: Opening[]; cost: { turn: number; cut: number; balance: number }; gate: Gate;
-  canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[];
+  canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[]; planSays?: string;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -44,19 +45,24 @@ export function StudioChat(p: {
   const end = useRef<HTMLDivElement>(null);
   const stop = useRef<AbortController | null>(null);
   const asked = useRef(0);
+  const filled = useRef(false); // a question a brick put in the box is already worded: no typeahead over it
 
   // the server's conversation is the truth once a turn is over: a refresh after a Confirm or a turn brings its parts and cards back
   useEffect(() => { if (!busy) { setTurns(p.turns); setThreadId(p.threadId); } }, [p.turns, p.threadId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
   useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
   useEffect(() => { box.current?.focus(); }, [threadId]);
+  useEffect(() => {
+    const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
+    window.addEventListener(STUDIO_SAY, say); return () => window.removeEventListener(STUDIO_SAY, say);
+  }, []);
   useEffect(() => { const b = box.current; if (!b) return; b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 220)}px`; }, [text]);
 
   // the typeahead: a lookup a pause, the latest answer wins
   useEffect(() => {
     const q = text;
     const slash = q.startsWith("/");
-    if (!q.trim() && !slash) { setItems([]); setPick(-1); return; }
+    if (filled.current || (!q.trim() && !slash)) { filled.current = false; setItems([]); setPick(-1); return; }
     const n = ++asked.current;
     const t = setTimeout(async () => {
       try {
@@ -148,7 +154,7 @@ export function StudioChat(p: {
           placeholder={empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11.5px] text-ink-3 truncate">{p.gate.ok ? `${p.cost.turn ? `${p.cost.turn} credit a turn` : "Free"} · ${p.cost.balance} left · a cut costs ${p.cost.cut}, shown before it is spent` : p.gate.why}</span>
+          <span className="text-[11.5px] text-ink-3 truncate">{p.gate.ok ? `${p.cost.turn ? `${p.cost.turn} credit a turn` : "Free"} · ${p.cost.balance} left` : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs {p.cost.cut}, shown before it is spent</span>}</span>
           {busy
             ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full bg-ink text-paper grid place-items-center disabled:opacity-30"><Icon name="arrow" size={16} /></button>}
@@ -160,12 +166,17 @@ export function StudioChat(p: {
   // the screen's own width, the page's centred column broken out of: rail to window edge, measured so no scrollbar makes it overflow
   const frame = useRef<HTMLDivElement>(null);
   const [bleed, setBleed] = useState<{ width: number; left: number } | null>(null);
+  const [span, setSpan] = useState<{ top: number; tail: number } | null>(null);
   useLayoutEffect(() => {
     const fit = () => {
       const el = frame.current?.parentElement; if (!el) return;
       const rail = window.matchMedia("(min-width: 768px)").matches ? 72 : 0;
       const vw = document.documentElement.clientWidth;
       setBleed({ width: vw - rail, left: rail - (el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft || "0")) }); // from the content edge, inside the page's padding
+      // header and foot as drawn, so the page itself never scrolls (design/29 §Fit)
+      const box = frame.current!.getBoundingClientRect(), foot = frame.current!.closest("main")?.querySelector(":scope > footer")?.getBoundingClientRect();
+      const top = Math.round(box.top + window.scrollY), tail = foot ? Math.round(foot.bottom - box.bottom) : 0;
+      setSpan((s) => (s?.top === top && s.tail === tail ? s : { top, tail }));
     };
     // re-measured whenever the page's width moves: a vertical scrollbar appearing after the first measure made it a few pixels too wide
     fit(); window.addEventListener("resize", fit);
@@ -189,10 +200,10 @@ export function StudioChat(p: {
   const cols = `${left ? "248px" : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
 
   return (
-    <div ref={frame} className="studio-chat grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-6.5rem)] border-t border-line bg-paper"
-      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ["--md-cols" as string]: `${left ? "248px" : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
+    <div ref={frame} className="studio-chat grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
+      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? "248px" : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto`}>
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto overscroll-contain`}>
         {left || side ? (
           <>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -204,7 +215,10 @@ export function StudioChat(p: {
               {p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
               {p.threads.map((t) => (
                 <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
-                  className={`rounded-[12px] px-3 py-2 text-[13px] truncate ${t.id === threadId ? "bg-sunk font-semibold text-ink" : "text-ink-2 hover:bg-sunk"}`}>{t.title || "A conversation"}</Link>
+                  title={t.title ?? undefined} className={`rounded-[12px] px-3 py-2 grid gap-0.5 ${t.id === threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
+                  <span className={`text-[13px] truncate ${t.id === threadId ? "font-semibold text-ink" : "text-ink-2"}`}>{t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"}</span>
+                  <span className="text-[11px] text-ink-3">{t.when}{t.state && <> · <span className={t.state === "posted" ? "text-verified-deep font-semibold" : ""}>{t.state === "posted" ? "Posted" : "Draft"}</span></>}</span>
+                </Link>
               ))}
             </nav>
             {p.plans.length > 0 && (
@@ -225,10 +239,10 @@ export function StudioChat(p: {
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
         <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
-          {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan</button>}
+          {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>
-        {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan</button>}
-        <div className="flex-1 overflow-y-auto min-h-0">
+        {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty ? (
             <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
               <div className="grid gap-2 text-center">
@@ -266,8 +280,8 @@ export function StudioChat(p: {
       {p.canvas && (
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
-          {right && <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" onPointerDown={drag} className="hidden lg:block absolute left-0 inset-y-0 w-2 -ml-1 z-10 cursor-col-resize hover:bg-brand/40" />}
-          <div className={`h-full overflow-y-auto p-5 ${right ? "" : "lg:p-1.5"}`}>
+          {right && <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" onPointerDown={drag} className="hidden lg:block absolute left-0 inset-y-0 w-2 -ml-1 z-20 cursor-col-resize hover:bg-brand/40" />}
+          <div className={`h-full overflow-y-auto overscroll-contain p-5 ${right ? "" : "lg:p-1.5"}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
           {right ? (
             <>
