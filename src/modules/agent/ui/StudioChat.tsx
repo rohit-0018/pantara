@@ -280,7 +280,16 @@ export function StudioChat(p: {
       {p.canvas && (
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
-          {right && <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" onPointerDown={drag} className="hidden lg:block absolute left-0 inset-y-0 w-2 -ml-1 z-20 cursor-col-resize hover:bg-brand/40" />}
+          {right && (
+            <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" tabIndex={0} aria-valuenow={cw} aria-valuemin={320} aria-valuemax={900}
+              onPointerDown={drag} onKeyDown={(e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); setCw((c) => Math.min(900, Math.max(320, c + (e.key === "ArrowLeft" ? 24 : -24)))); }}
+              className="group hidden lg:block absolute left-0 inset-y-0 w-3 -ml-1.5 z-20 cursor-col-resize" style={{ outline: "none" }} /* the line and the grip show focus */>
+              <span aria-hidden className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 transition-colors group-hover:bg-brand/50 group-focus-visible:bg-brand" />
+              <span aria-hidden className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-4 h-10 rounded-full bg-surface border border-line shadow-[0_1px_4px_rgba(29,19,32,0.12)] text-ink-3 transition-colors group-hover:text-ink group-hover:border-ink/30 group-focus-visible:border-brand group-focus-visible:text-ink">
+                <svg width="6" height="14" viewBox="0 0 6 14" fill="currentColor"><circle cx="1" cy="2" r="1" /><circle cx="5" cy="2" r="1" /><circle cx="1" cy="7" r="1" /><circle cx="5" cy="7" r="1" /><circle cx="1" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
+              </span>
+            </div>
+          )}
           <div className={`h-full overflow-y-auto overscroll-contain p-5 ${right ? "" : "lg:p-1.5"}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
           {right ? (
