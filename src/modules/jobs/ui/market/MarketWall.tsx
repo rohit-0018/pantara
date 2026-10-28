@@ -1,7 +1,7 @@
-// The wall (prototype · BrickWall), recut as a ledger (2026-10-28): each project these jobs belong to as one block, its dark card and
-// under it its steps on this page as rows in step order, then the jobs that stand alone, every one a row. A step is never drawn away
-// from its project (walkthrough 2026-10-26). Rows replaced the brick grid and the In brief tail: one shape for every job, so the eye
-// learns it once and runs down the page. A row says a thing once: no description that only repeats the title.
+// The wall (prototype · BrickWall), recut as a ledger (2026-10-28): a project is ONE card: its dark head on top and its steps nested
+// inside the same card underneath, numbered in order, so a bundle of work never reads as loose rows. Then the jobs that stand alone,
+// every one a row. A step is never drawn away from its project (walkthrough 2026-10-26). Rows replaced the brick grid and the In brief
+// tail: one shape for every job, so the eye learns it once and runs down the page.
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { hueOf, typicalLine, type CardRow, type Facts } from "./MarketCard";
@@ -28,28 +28,43 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
 }) {
   const { groups, alone } = wallGroups(rows, facts.steps);
   const byId = new Map(projects.map((p) => [p.id, p]));
-  const row = (j: CardRow) => <MarketRow j={j} solids={solids} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!canSave && canSave !== j.company_id} />;
+  // every step's number by its job code, so a row can say "starts after Step 1 is finished" instead of a bare code
+  const stepOf = new Map<string, number>();
+  for (const r of rows) { const s = facts.steps.get(r.id); if (s) stepOf.set(r.code, s.step); }
+  const row = (j: CardRow) => <MarketRow j={j} solids={solids} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!canSave && canSave !== j.company_id} stepOf={stepOf} />;
   return (
     <div className="grid gap-8">
       {groups.map(({ projectId, rows: mine }) => {
         const p = byId.get(projectId);
         const of = facts.steps.get(mine[0]!.id)!.of;
         return (
-          <section key={projectId} className="grid gap-2.5 min-w-0" aria-label={p ? `Project ${p.title}` : "A project"}>
-            {p && <ProjectCard p={p} />}
-            <div className="flex items-center justify-between gap-3 px-1">
-              <span className="text-[12.5px] text-ink-3">
-                {mine.length === of ? `All ${of} steps, in order` : `${mine.length} of its ${of} steps here, in order`}
-                {p?.opens && <> · <Link href={`/projects/${p.code}`} className="underline font-semibold text-ink-2">Open the project</Link></>}
+          // one card for the whole project: the dark head, and its steps inside the same card under it
+          <section key={projectId} className="rounded-[24px] overflow-hidden min-w-0 bg-sunk" aria-label={p ? `Project ${p.title} and its steps` : "A project and its steps"}>
+            {p && <ProjectCard p={p} flush />}
+            <div className="grid gap-2.5 p-3 sm:p-4 min-w-0">
+              <span className="text-[12.5px] text-ink-2 px-1">
+                {mine.length === of ? `Its ${of === 1 ? "step" : `${of} steps`}, first to last` : `${mine.length} of its ${of} steps ${mine.length === 1 ? "is" : "are"} on this page; the rest are taken or filtered out`}
+                {p?.opens && <> · <Link href={`/projects/${p.code}`} className="underline font-semibold text-ink-2">See the whole project</Link></>}
               </span>
+              <ol className="grid gap-2 min-w-0">
+                {mine.map((j) => {
+                  const n = facts.steps.get(j.id)!.step;
+                  return (
+                    <li key={j.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 items-center min-w-0">
+                      <span aria-hidden className="w-7 h-7 rounded-full grid place-items-center bg-ink text-paper font-mono text-[12.5px] font-bold" title={`Step ${n} of ${of}`}>{n}</span>
+                      <span className="sr-only">Step {n} of {of}:</span>
+                      <div className="grid min-w-0">{row(j)}</div>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-            <div className="grid gap-2">{mine.map((j) => <div key={j.id} className="grid min-w-0">{row(j)}</div>)}</div>
           </section>
         );
       })}
       {alone.length > 0 && (
         <section className="grid gap-2.5 min-w-0" aria-label="Jobs on their own">
-          {groups.length > 0 && <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"}</div>}
+          {groups.length > 0 && <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"} · each is a whole job of its own, not a step of a project</div>}
           <div className="grid gap-2">
             {alone.map((j) => <div key={j.id} className="grid min-w-0">{row(j)}</div>)}
           </div>

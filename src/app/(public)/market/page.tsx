@@ -117,8 +117,9 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
       <OverdueStrip jobs={overdue} />
 
-      {/* the bar keeps to the top of the screen while the list scrolls under it: what is on never leaves sight (2026-10-28 recut) */}
-      <div className="sticky top-0 z-40 -my-2 py-2" style={{ background: "var(--color-paper)" }}>
+      {/* the bar keeps to the top of the screen while the list scrolls under it: what is on never leaves sight (2026-10-28 recut).
+          Only past 640px: on a phone the wrapped bar would stand a third of the screen tall, so there it scrolls with the page. */}
+      <div className="sm:sticky top-0 z-40 -my-2 py-2" style={{ background: "var(--color-paper)" }}>
         <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
           right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
       </div>
