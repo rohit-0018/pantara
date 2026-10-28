@@ -111,16 +111,17 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         <LensHead readings={readings} lens={lens} figure={words.figure} label={words.label} fact={words.fact}
           fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id || several.includes(f.id), href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
       ) : (
-        <MarketDoor door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings}
+        <MarketDoor door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings} q={sp.q}
           fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))} />
       )}
 
       <OverdueStrip jobs={overdue} />
-      {/* the price against its field's typical one, only for a real row and only where that figure exists */}
-      <SettledTape rows={tape} typical={all} />
 
-      <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
-        right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
+      {/* the bar keeps to the top of the screen while the list scrolls under it: what is on never leaves sight (2026-10-28 recut) */}
+      <div className="sticky top-0 z-40 -my-2 py-2" style={{ background: "var(--color-paper)" }}>
+        <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
+          right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
+      </div>
 
       {matched.length > 0 && (
         <section className="grid gap-4 min-w-0" aria-label="Matched to you">
@@ -161,6 +162,14 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
           </div>
         )}
       </section>
+
+      {/* what settled lately, under the list: proof the market pays, kept out of the way of finding work (2026-10-28 recut) */}
+      {tape.length > 0 && (
+        <section className="grid gap-3 min-w-0" aria-label="Settled most recently">
+          <H level={3} sub="Jobs both sides ticked, newest first. Each price is what was really paid.">Settled most recently</H>
+          <SettledTape rows={tape} typical={all} />
+        </section>
+      )}
     </div>
   );
 }

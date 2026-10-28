@@ -94,15 +94,15 @@ export default async function Home() {
 
   return (
     <div className="grid gap-10 md:gap-[72px] pt-2 min-w-0">
-      {/* The hero room: the promise, the two doors, the member's own line, what the record holds */}
-      <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12">
-        <div className="grid gap-8">
-          <div className="grid gap-5 max-w-[1180px]">
-            <h1 className="display display-tight rise" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}>
+      {/* The hero room, kept short so the member's own work sits in the first screen: the promise, the two doors, the member's own line */}
+      <PRoom tone="dark" lit flush className="px-6 py-7 md:px-10 md:py-9">
+        <div className="grid gap-6">
+          <div className="grid gap-4 max-w-[1180px]">
+            <h1 className="display display-tight rise" style={{ fontSize: "clamp(28px, 4.2vw, 56px)" }}>
               <Rise text="Ask for anything. Offer anything back. Money moves when you both say so." from="when" />
             </h1>
             {/* the hero's parts come in one after another, as the prototype's Reveal does it: travel only, nothing hidden at rest */}
-            <p className="arrive text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]" style={{ "--delay": "60ms" } as React.CSSProperties}>You name the price. You name the deadline. Nobody else does.</p>
+            <p className="arrive text-oink-2 text-[15px] md:text-[17.5px] leading-[1.45] max-w-[54ch]" style={{ "--delay": "60ms" } as React.CSSProperties}>You name the price. You name the deadline. Nobody else does.</p>
             <div className="arrive flex gap-3 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
               <ButtonLink href="/market" size="lg">Browse the market</ButtonLink>
               {canPost.ok && <ButtonLink href="/studio" tone="quiet" size="lg">Describe what you need</ButtonLink>}
@@ -119,12 +119,12 @@ export default async function Home() {
               </Link>
             )}
           </div>
-          <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
-            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={44} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
-            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={44} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled, all time" size={44} sub="nothing has settled yet" />}
-            <Fig value={p.withRecord} label="companies with a record" size={44} />
-            <Fig value={p.relationships} label="confirmed working relationships" size={44} />
+          <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-[26px] border-t border-oline pt-5" style={{ "--delay": "220ms" } as React.CSSProperties}>
+            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={34} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
+            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={34} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+              : <Fig value="0" label="settled, all time" size={34} sub="nothing has settled yet" />}
+            <Fig value={p.withRecord} label="companies with a record" size={34} />
+            <Fig value={p.relationships} label="confirmed working relationships" size={34} />
             <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
@@ -153,14 +153,7 @@ export default async function Home() {
         </div>
       </PRoom>
 
-      {/* How a job travels, with how many are in each room now */}
-      <section className="grid gap-5">
-        <H>How a job travels</H>
-        <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
-        {demo.all > 0 && <p className="text-[12.5px] text-ink-3">Real jobs only; {plural(demo.all, "demonstration row is", "demonstration rows are")} not counted here.</p>}
-      </section>
-
-      {/* Waiting on you: the member's moves, soonest deadline first */}
+      {/* Waiting on you first: the one list a member came back for, their own moves, soonest deadline first */}
       <section className="grid gap-5">
         <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list ${work.ready === 1 ? "needs" : "need"} your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. ${work.waiting.length > 0 ? "Your moves first, then what waits on the other side, soonest deadline first." : "Soonest deadline first."}`
           : work && work.waiting.length > 0 ? "Nothing needs your move. These wait on the other side, soonest deadline first." : "Jobs you hold and jobs you posted, soonest deadline first."}
@@ -193,6 +186,13 @@ export default async function Home() {
             ))}
           </Shelf>
         )}
+      </section>
+
+      {/* How a job travels: the five rooms a job walks through, each a door to the jobs in it now */}
+      <section className="grid gap-5">
+        <H sub="Every job walks these five rooms, in this order. Press one to see the jobs in it now.">How a job travels</H>
+        <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
+        {demo.all > 0 && <p className="text-[12.5px] text-ink-3">Real jobs only; {plural(demo.all, "demonstration row is", "demonstration rows are")} not counted here.</p>}
       </section>
 
       {/* The market, your standing, every job */}

@@ -1,6 +1,9 @@
-// The Market's door (prototype legacy/src/app/market/page.tsx · Doorway + FieldBar): what you came for, one button, the two figures, the
-// five readings as doors with their marks and what is open in each field. Every figure comes from marketDoor().
+// The Market's door (prototype legacy/src/app/market/page.tsx · Doorway + FieldBar), recut as a counter rather than a hall: the name and
+// the claim on the left, the two figures on the right, one wide search box anybody can use, the five readings as chips that filter in
+// place, and what is open in each field. Every figure comes from marketDoor(). Nothing the hall said is lost: a reading's meaning sits
+// in its tooltip and is read aloud; the figures and the field bar keep their words.
 import Link from "next/link";
+import Form from "next/form";
 import { PRoom, Label, Fig, compact, cx, type Hue } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { LensIcon, type LensName } from "./LensIcon";
@@ -15,54 +18,65 @@ export const MARKET_HUE: Hue = { solid: "var(--color-d-pr)", room: "var(--color-
 type Door = Awaited<ReturnType<typeof marketDoor>>;
 export type Reading = { id: LensName; name: string; n: number | null; sub?: string; href?: string; tone: string; on?: boolean };
 
-export function MarketDoor({ door, signedIn, member, canPost = true, readings, fieldHref, activeField, currency, rates }: {
-  door: Door; /** the viewer's currency and the day's rates: the field bar's money is every open job, said in one currency */ currency: string; rates: Rates; signedIn: boolean; member: boolean; /** false for a viewer or a restricted company: the doors to posting would only refuse */ canPost?: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string;
+export function MarketDoor({ door, signedIn, member, canPost = true, readings, fieldHref, activeField, currency, rates, q }: {
+  door: Door; /** the viewer's currency and the day's rates: the field bar's money is every open job, said in one currency */ currency: string; rates: Rates; signedIn: boolean; member: boolean; /** false for a viewer or a restricted company: the doors to posting would only refuse */ canPost?: boolean; readings: Reading[]; fieldHref: (id: string) => string; activeField?: string; /** what the search box holds now */ q?: string;
 }) {
   const [main, ...others] = door.committed;
   const money = main ? compact(main.total, main.currency, false, true) : null;
   // the field bar's money is every open job in the viewer's currency, at the day's rate when more than one currency is open
   const converted = door.committed.some((c) => c.currency !== currency);
   return (
-    <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-8 md:gap-10">
-      <div className="grid justify-items-center text-center gap-3.5">
-        <div className="flex items-center gap-2">
-          <span aria-hidden className="w-[26px] h-[26px] rounded-[8px] grid place-items-center text-white" style={{ background: MARKET_HUE.solid }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>
-          </span>
-          <Label>The Market</Label>
+    <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-6 md:gap-7">
+      {/* the name and the claim on the left; the day's two figures on the right, where a counter keeps its till */}
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="grid gap-2.5 max-w-[56ch]">
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="w-[26px] h-[26px] rounded-[8px] grid place-items-center text-white" style={{ background: MARKET_HUE.solid }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>
+            </span>
+            <Label>The Market</Label>
+          </div>
+          <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[30px] md:text-[40px] [text-wrap:balance]">What are you looking for?</h1>
+          <p className="text-[14.5px] md:text-[15.5px] max-w-[52ch]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read the public ones; join to take one."}</p>
         </div>
-        <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px] [text-wrap:balance]">What are you looking for?</h1>
-        <p className="text-[16px] md:text-[17.5px] max-w-[46ch]">Say what you want, or take what somebody else wants done.{!signedIn && " Anyone can read the public ones; join to take one."}</p>
-        {/* one button on the door (prototype); posting and what you saved sit by the list */}
-        {(!member || canPost) && <div className="mt-1"><ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"}>Describe what you need</ButtonLink></div>}
+        <div className="flex gap-8 md:gap-12">
+          <Fig size={32} value={door.open} label={door.withheld > 0 ? `you can read, of ${door.open + door.withheld} open` : "open right now"}
+            sub={door.demo > 0 ? `${door.demo} demonstration ${door.demo === 1 ? "row" : "rows"} shown, not counted` : undefined} />{/* the landing page and home count the same (openJob, 26 C-4) */}
+          {money ? (
+            <Fig size={32} prefix={money.symbol} value={money.figure} unit={money.unit} label="committed and unclaimed" money={{ minor: main!.total, currency: main!.currency }}
+              sub={others.length ? `plus ${others.map((o) => { const c = compact(o.total, o.currency); return `${c.symbol}${c.figure}${c.unit}`; }).join(", ")}` : undefined} />
+          ) : (
+            <Fig size={32} value="0" label="committed and unclaimed" />
+          )}
+        </div>
       </div>
 
-      <div className="flex justify-center gap-10 md:gap-14 text-center flex-wrap">
-        <Fig size={34} value={door.open} label={door.withheld > 0 ? `you can read, of ${door.open + door.withheld} open` : "open right now"} className="justify-items-center"
-          sub={door.demo > 0 ? `${door.demo} demonstration ${door.demo === 1 ? "row" : "rows"} shown, not counted` : undefined} />{/* the landing page and home count the same (openJob, 26 C-4) */}
-        {money ? (
-          <Fig size={34} prefix={money.symbol} value={money.figure} unit={money.unit} label="committed and unclaimed" className="justify-items-center" money={{ minor: main!.total, currency: main!.currency }}
-            sub={others.length ? `plus ${others.map((o) => { const c = compact(o.total, o.currency); return `${c.symbol}${c.figure}${c.unit}`; }).join(", ")}` : undefined} />
-        ) : (
-          <Fig size={34} value="0" label="committed and unclaimed" className="justify-items-center" />
-        )}
+      {/* one wide box: type what you are after and press Search. The door's own search starts clean, with no filters carried in */}
+      <div className="flex gap-2.5 flex-wrap items-center">
+        <Form action="/market" scroll={false} role="search" className="flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[320px] h-12 rounded-full bg-surface pl-4 pr-1.5 gap-2">
+          <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 opacity-50"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input key={`q:${q ?? ""}`} name="q" type="search" defaultValue={q ?? ""} maxLength={120} aria-label="Search the market"
+            placeholder="Search jobs, e.g. token page, audit, landing copy…" className="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] placeholder:text-[color-mix(in_srgb,currentColor_45%,transparent)]" />
+          <button type="submit" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[13.5px] font-semibold cursor-pointer hover:opacity-90">Search</button>
+        </Form>
+        {/* the door's one button stands beside the box: say it in a sentence and the Studio cuts it into jobs */}
+        {(!member || canPost) && <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"} size="lg">Describe what you need</ButtonLink>}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-2 gap-y-3">
+      {/* the five readings, each a chip that filters this page in place; its meaning is the tooltip and is read aloud */}
+      <div className="flex gap-2 flex-wrap" role="group" aria-label="Quick readings of the market">
         {readings.map((r) => {
-          const ink = r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 34%, #1b1420)`;
+          const count = r.n === null ? (signedIn ? "needs a company" : "join to see") : r.n;
           const inner = (
-            <div className={cx("grid gap-2.5 h-full px-4 py-2.5 transition-colors", r.on ? "rounded-[20px] py-4" : "hover:bg-[color-mix(in_srgb,var(--color-surface)_45%,transparent)]")}
-              style={{ color: ink, background: r.on ? r.tone : undefined, boxShadow: r.on ? undefined : `inset 3px 0 0 ${r.tone}` }}>
-              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 62%, #1b1420)` }}><LensIcon name={r.id} size={22} /></span>
-              <span className="grid gap-0.5">
-                <span className="text-[15px] font-bold tracking-[-0.02em]">{r.name}</span>
-                <span className="font-mono font-bold text-[20px] tracking-[-0.03em] leading-tight">{r.n === null ? <span className="font-sans text-[12.5px] font-semibold">{signedIn ? "Needs a company" : "Join to see"}</span> : r.n}</span>
-                {r.sub && <span className="text-[11.5px] leading-[1.35]">{r.sub}</span>}
-              </span>
-            </div>
+            <span title={r.sub} className={cx("inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors", !r.on && "hover:bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)]")}
+              style={r.on ? { background: r.tone, color: "#fff" } : { background: "color-mix(in srgb, var(--color-surface) 45%, transparent)", color: `color-mix(in srgb, ${r.tone} 40%, #1b1420)`, boxShadow: `inset 3px 0 0 ${r.tone}` }}>
+              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 70%, #1b1420)` }}><LensIcon name={r.id} size={15} /></span>
+              <span>{r.name}</span>
+              <span className={cx("font-mono font-bold", r.n === null && "font-sans text-[11.5px] font-semibold opacity-80")}>{count}</span>
+              {r.sub && <span className="sr-only">({r.sub})</span>}
+            </span>
           );
-          return r.href ? <Link key={r.id} href={r.href} scroll={r.href.startsWith("/market") ? false : undefined} aria-current={r.on ? "true" : undefined} className="block min-w-0">{inner}</Link> : <div key={r.id} className="min-w-0">{inner}</div>;
+          return r.href ? <Link key={r.id} href={r.href} scroll={r.href.startsWith("/market") ? false : undefined} aria-current={r.on ? "true" : undefined} className="min-w-0">{inner}</Link> : <span key={r.id} className="min-w-0">{inner}</span>;
         })}
       </div>
 
@@ -70,7 +84,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
         <FieldBar currency={door.committed.length ? currency : null} converted={converted}
           fields={door.byField.map((f) => ({ id: f.id, name: f.name, n: f.n, hue: f.hue.solid, on: f.id === activeField, href: fieldHref(f.id), money: fieldMoneyIn(f.money, currency, rates).total.toString() }))} />
       ) : (
-        <span className="text-[13px] text-center">Nothing real is open yet, so there is no spread by field to draw.</span>
+        <span className="text-[13px]">Nothing real is open yet, so there is no spread by field to draw.</span>
       )}
     </PRoom>
   );
