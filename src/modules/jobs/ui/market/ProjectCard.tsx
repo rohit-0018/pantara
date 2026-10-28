@@ -12,21 +12,16 @@ type Project = Awaited<ReturnType<typeof wallProjects>>[number];
 const tone = (s: string | null) => s === null ? "color-mix(in srgb, var(--color-oink) 9%, transparent)"
   : s === "confirmed" || s === "paid" ? "var(--color-verified)" : s === "accepted" || s === "delivered" ? "var(--color-brand)" : s === "open" ? "var(--color-oink-3)" : "color-mix(in srgb, var(--color-oink) 18%, transparent)";
 
-export function ProjectCard({ p, flush }: { p: Project; flush?: boolean }) {
+export function ProjectCard({ p, flush, posted, due }: { p: Project; flush?: boolean; /** when its first step was posted and when its last is wanted done, said as the viewer reads dates */ posted?: string | null; due?: string | null }) {
   const of = p.steps.length; const hidden = p.steps.filter((s) => s === null).length;
   const pct = of ? Math.round((p.closed / of) * 100) : 0;
   const body = (
     <div className={clsx("relative overflow-hidden bg-brand-deep text-oink p-5 pl-7 grid gap-4", flush ? "content-start" : "h-full content-between rounded-[20px]")}>
       <span aria-hidden className="absolute left-0 inset-y-0 w-[5px] bg-brand" />
       <div className="grid gap-2.5">
-        <div className="flex items-center gap-2 flex-wrap text-[11.5px]">
-          <span className="rounded-full px-2 py-[1px] font-semibold uppercase tracking-[0.06em]" style={{ background: "color-mix(in srgb, var(--color-oink) 13%, transparent)" }}>A project · {of} {of === 1 ? "step" : "steps"}</span>
-          <span className="font-mono text-oink-2">{p.code}</span>
-          {p.open > 0 && <span className="text-oink-2">{p.open} open to take now</span>}
-          {p.demo && <span className="[&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}
-        </div>
-        <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere]">{p.title}</span>
+        <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere]">{p.title}{p.demo && <span className="ml-2 align-middle [&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}</span>
         <span className="text-[12.5px] text-oink-2 max-w-[64ch]">One bigger piece of work, split into {of === 1 ? "one step" : `${of} steps`} done in order. Each step is a job of its own: press it below to read or take it.</span>
+        {(posted || due) && <span className="text-[12.5px] text-oink-2">{posted && <>Posted {posted}</>}{posted && due && " · "}{due && <>wanted finished by {due}</>}</span>}
       </div>
       <div className="flex gap-[3px]" role="img" aria-label={`${p.closed} of ${of} steps finished${hidden ? `; ${hidden} not shown to you` : ""}`}>
         {p.steps.map((s, i) => <span key={i} className="flex-1 h-2 rounded-[2px]" style={{ background: tone(s) }} />)}

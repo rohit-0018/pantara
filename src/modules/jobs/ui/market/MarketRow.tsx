@@ -15,9 +15,8 @@ import type { Typical } from "@/modules/prices/queries";
 
 type Tz = Parameters<typeof fmtDate>[1];
 
-export function MarketRow({ j, solids, typical, facts, tz, canSave, stepOf }: {
+export function MarketRow({ j, solids, typical, facts, tz, canSave }: {
   j: CardRow; solids: Map<string, string>; typical?: Typical; facts: Facts; tz: Tz; /** a member who may act and did not post it */ canSave: boolean;
-  /** step numbers by job code, from the project this row sits under: lets the waits line say "Step 1" instead of a bare code */ stepOf?: Map<string, number>;
 }) {
   const hue = hueOf(j, solids);
   const looks = facts.looks.get(j.id) ?? 0;
@@ -53,7 +52,7 @@ export function MarketRow({ j, solids, typical, facts, tz, canSave, stepOf }: {
               <span aria-hidden className="w-1.5 h-1.5 rounded-[2px] bg-ink-4" />
               {/* said plainly when the thing it waits for is a numbered step of the same project; a bare code only for a job elsewhere */}
               Cannot start yet: it waits for
-              {waits.codes.slice(0, 2).map((c) => { const n = stepOf?.get(c); return <Link key={c} href={`/jobs/${c}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${n ? "" : "font-mono"}`}>{n ? `Step ${n}` : c}</Link>; })}
+              {waits.codes.slice(0, 2).map((c) => <Link key={c.code} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>)}
               {waits.codes.length > 2 && <span className="font-mono">+{waits.codes.length - 2}</span>}
               {waits.unseen > 0 && <span>{waits.codes.length ? `and ${waits.unseen} you cannot see` : `${waits.unseen} ${waits.unseen === 1 ? "job" : "jobs"} you cannot see`}</span>}
               {waits.depth > 1 && <span>· {waits.depth} in line before it</span>}

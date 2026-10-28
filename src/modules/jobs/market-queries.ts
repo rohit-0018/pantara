@@ -128,8 +128,10 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     !seesLooks ? [] : db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
       .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
-    // a project step still waiting on unconfirmed work: the card says on what (26 C-12)
-    db().selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select(["d.job_id", "x.id", "x.code"])
+    // a project step still waiting on unconfirmed work: the card says on what (26 C-12), by its step number when both sit in one project
+    db().selectFrom("project_dependencies as d").innerJoin("jobs as x", "x.id", "d.depends_on_job_id").select(["d.job_id", "x.id", "x.code",
+      sql<number | null>`(select (select count(*) from project_jobs o where o.project_id = pj.project_id and o.position <= pj.position)::int
+        from project_jobs pj where pj.job_id = x.id and pj.project_id = (select pj2.project_id from project_jobs pj2 where pj2.job_id = d.job_id limit 1) limit 1)`.as("step")])
       .where("d.job_id", "in", jobIds).where("x.state", "not in", ["confirmed", "paid"]).orderBy("x.code").execute(),
     // how deep the wait runs: the longest chain of unconfirmed work behind each step (prototype · Waits "3 deep")
     sql<{ root: string; depth: number }>`with recursive chain(root, job_id, depth) as (
@@ -151,7 +153,7 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const waits = new Map<string, Waits>();
   for (const b of blockers) {
     const w = waits.get(b.job_id) ?? { codes: [], unseen: 0, depth: deep.get(b.job_id) ?? 1 };
-    if (seen.has(b.id)) w.codes.push(b.code); else w.unseen += 1;
+    if (seen.has(b.id)) w.codes.push({ code: b.code, step: b.step === null ? null : Number(b.step) }); else w.unseen += 1;
     waits.set(b.job_id, w);
   }
   return {
@@ -160,7 +162,7 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
     recut: new Map(recut.map((r) => [r.id, { from: BigInt(r.price), currency: r.currency, at: r.posted_at }])),
   };
 }
-type Waits = { codes: string[]; unseen: number; depth: number };
+type Waits = { codes: { code: string; /** its step number, when it sits in the same project as the waiting job */ step: number | null }[]; unseen: number; depth: number };
 type Step = { projectId: string; code: string; step: number; of: number };
 type Recut = { from: bigint; currency: string; at: Date };
 
@@ -170,7 +172,7 @@ export async function wallProjects(projectIds: string[], viewer: Viewer) {
   if (!projectIds.length) return [];
   const [projects, steps, members] = await Promise.all([
     db().selectFrom("projects").select(["id", "code", "title", "company_id", "demo"]).where("id", "in", projectIds).execute(),
-    db().selectFrom("project_jobs as pj").innerJoin("jobs", "jobs.id", "pj.job_id").select(["pj.project_id", "jobs.id", "jobs.state", "jobs.price", "jobs.currency", "jobs.holder_company_id"])
+    db().selectFrom("project_jobs as pj").innerJoin("jobs", "jobs.id", "pj.job_id").select(["pj.project_id", "jobs.id", "jobs.state", "jobs.price", "jobs.currency", "jobs.holder_company_id", "jobs.posted_at", "jobs.deadline"])
       .where("pj.project_id", "in", projectIds).orderBy("pj.position").execute(),
     viewer?.companyId ? db().selectFrom("project_members").select("project_id").where("project_id", "in", projectIds).where("company_id", "=", viewer.companyId).where("state", "in", ["joined", "invited"]).execute() : [],
   ]);
@@ -183,11 +185,16 @@ export async function wallProjects(projectIds: string[], viewer: Viewer) {
     for (const s of shown) money.set(s.currency, (money.get(s.currency) ?? 0n) + BigInt(s.price));
     const [main] = [...money].sort((a, z) => (z[1] > a[1] ? 1 : z[1] < a[1] ? -1 : 0));
     const opens = !!viewer?.operator || viewer?.companyId === p.company_id || members.some((m) => m.project_id === p.id) || mine.some((s) => !!viewer?.companyId && s.holder_company_id === viewer.companyId);
+    // when it began and when its last step is wanted done, from the steps this viewer may see
+    const postedAts = shown.map((s) => s.posted_at).filter((d): d is Date => !!d);
+    const deadlines = shown.map((s) => s.deadline).filter((d): d is Date => !!d);
     return {
       id: p.id, code: p.code, title: p.title, demo: p.demo, opens,
       steps: mine.map((s) => (seen.has(s.id) ? s.state : null)), closed: mine.filter((s) => s.state === "confirmed" || s.state === "paid").length,
       open: shown.filter((s) => s.state === "open").length,
       money: main ? { currency: main[0], total: main[1], more: money.size - 1 } : null,
+      posted: postedAts.length ? postedAts.reduce((m, d) => (d < m ? d : m)) : null,
+      due: deadlines.length ? deadlines.reduce((m, d) => (d > m ? d : m)) : null,
     };
   });
 }

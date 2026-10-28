@@ -9,6 +9,8 @@ const { db, tx } = await import("../src/core/db/client");
 const { uuidv7 } = await import("../src/core/ids");
 const { hashPassword } = await import("../src/core/secret");
 const { post, withdraw } = await import("../src/modules/jobs/acts/post");
+const { accept } = await import("../src/modules/jobs/acts/accept");
+const { deliver, confirm } = await import("../src/modules/jobs/acts/move");
 const { create: createProject, setDependency } = await import("../src/modules/projects/acts/project");
 type Actor = import("../src/core/session").Actor;
 
@@ -16,6 +18,7 @@ const COMPANIES = [
   { handle: "atlas-labs", name: "Atlas Labs", trade: "Wallet and protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "FE"], description: "We build a self-custody wallet and the rails under it." },
   { handle: "fieldstone", name: "Fieldstone Interiors", trade: "Office fit-outs", location: "London", size: "11-50", fields: ["CT"], description: "Offices designed, built and handed over on a date." },
   { handle: "juniper-design", name: "Juniper Design Co", trade: "Brand and product design", location: "Manchester", size: "2-10", fields: ["DS", "FE"], description: "Identities and interfaces for companies that want to look like they mean it." },
+  { handle: "meridian-research", name: "Meridian Research", trade: "User and market research", location: "Remote", size: "2-10", fields: ["RS"], description: "Interviews, numbers and short reports people actually read." },
 ];
 
 type Spec = { field: string; title: string; description: string; price: number; days: number; criteria: string[]; upfrontPct?: number; hold?: "none" | "on_accept" };
@@ -26,15 +29,15 @@ const PROJECTS: { by: string; title: string; objective: string; steps: Spec[] }[
   {
     by: "fieldstone", title: "New website for Fieldstone", objective: "Replace the old site: first the design, then the build.",
     steps: [
-      { field: "DS", title: "Design our new website, 12 pages", description: "Our site is ten years old. Design a new one: home, about, eight project pages, contact and a page for careers. We have photography; you bring the layout and the type.", price: 350_000, days: 21, criteria: ["A clickable design for all 12 pages", "Looks right on a phone as well as a desktop", "One round of changes after our comments"] },
+      { field: "DS", title: "Design our new website, 12 pages", description: "Our site is ten years old. Design a new one: home, about, eight project pages, contact and a page for careers. We have photography; you bring the layout and the type.", price: 350_000, days: 21, hold: "none", criteria: ["A clickable design for all 12 pages", "Looks right on a phone as well as a desktop", "One round of changes after our comments"] },
       { field: "FE", title: "Build the website from the approved design", description: "Build the site exactly as the approved design shows, and connect the contact form to our inbox. We will point our domain at it when both sides have ticked.", price: 480_000, days: 45, criteria: ["Every page matches the approved design", "Loads in under two seconds on a phone", "We can edit the text ourselves without a developer"] },
     ],
   },
   {
     by: "atlas-labs", title: "Wallet app, design to launch", objective: "From user interviews to a launched, reviewed app.",
     steps: [
-      { field: "RS", title: "Talk to 20 of our users and write up what they need", description: "Twenty interviews with people who used our wallet this year: what they do with it, where they get stuck, what they would pay for. We introduce you; you run the calls and write it up.", price: 180_000, days: 14, criteria: ["20 interviews done and recorded", "A short report we can act on, with the five clearest asks"] },
-      { field: "DS", title: "Design every screen of the wallet app", description: "Design the whole app from the research report: onboarding, send, receive, history, settings. Follow our brand colours; everything else is yours to propose.", price: 420_000, days: 30, criteria: ["Every screen of the five flows covered", "A clickable walkthrough we can put in front of users", "One round of changes after testing"] },
+      { field: "RS", title: "Talk to 20 of our users and write up what they need", description: "Twenty interviews with people who used our wallet this year: what they do with it, where they get stuck, what they would pay for. We introduce you; you run the calls and write it up.", price: 180_000, days: 14, hold: "none", criteria: ["20 interviews done and recorded", "A short report we can act on, with the five clearest asks"] },
+      { field: "DS", title: "Design every screen of the wallet app", description: "Design the whole app from the research report: onboarding, send, receive, history, settings. Follow our brand colours; everything else is yours to propose.", price: 420_000, days: 30, hold: "none", criteria: ["Every screen of the five flows covered", "A clickable walkthrough we can put in front of users", "One round of changes after testing"] },
       { field: "FE", title: "Build the app from the designs", description: "Build the designed app for iPhone and Android. Our chain and signing libraries exist already; this job is the screens, the flows and the polish.", price: 950_000, days: 60, criteria: ["Matches the approved designs", "Works on iPhone and Android", "Passes our test checklist, which is part of the brief"] },
       { field: "SC", title: "Security review before launch", description: "Review the built app before it goes to the stores: key handling, signing, storage, the update path. Write the findings so our whole team can read them.", price: 600_000, days: 75, criteria: ["Every finding written up with how to reproduce it", "A fix list ordered by risk", "A re-check of the fixes before sign-off"] },
       { field: "IN", title: "Run the app's servers for the first six months", description: "Host and watch the app's backend for six months from launch: uptime, backups, alerts, and a monthly note telling us how it went.", price: 360_000, days: 90, criteria: ["Online 99.9% of the time, measured monthly", "A monthly health report in plain words", "An alert reaches us within five minutes of an outage"] },
@@ -128,5 +131,22 @@ for (const p of PROJECTS) {
 }
 for (const s of SOLO) if (await postOne(s.by, s)) jobsMade++;
 
-console.log(`seed:market ok — ${made} companies added, ${cleared} open jobs withdrawn to clear the floor, ${jobsMade} jobs posted (${projectsMade} projects wired). The market now shows 2 projects (2 and 5 steps) and 5 jobs that stand alone.`);
+// ── life on the road: one step finished, one being worked on, one delivered and waiting on ticks, so the page shows every colour ──
+const ADVANCE: { poster: string; title: string; holder: string; to: "accepted" | "delivered" | "confirmed" }[] = [
+  { poster: "atlas-labs", title: "Talk to 20 of our users and write up what they need", holder: "meridian-research", to: "confirmed" },
+  { poster: "atlas-labs", title: "Design every screen of the wallet app", holder: "juniper-design", to: "accepted" },
+  { poster: "fieldstone", title: "Design our new website, 12 pages", holder: "juniper-design", to: "delivered" },
+];
+let moved = 0;
+for (const a of ADVANCE) {
+  const poster = await actorFor(a.poster); const holder = await actorFor(a.holder);
+  const j = await db().selectFrom("jobs").select(["id", "state"]).where("company_id", "=", poster.companyId!).where("title", "=", a.title).executeTakeFirstOrThrow();
+  if (j.state !== "open" && j.state !== "accepted" && j.state !== "delivered") continue; // already where a past run left it
+  if (j.state === "open") must(await accept({ jobId: j.id }, { actor: holder }), `accept ${a.title}`);
+  if (a.to !== "accepted" && j.state !== "delivered") must(await deliver({ jobId: j.id }, { actor: holder }), `deliver ${a.title}`);
+  if (a.to === "confirmed") { must(await confirm({ jobId: j.id }, { actor: holder }), `confirm ${a.title}`); must(await confirm({ jobId: j.id }, { actor: poster }), `confirm ${a.title} by poster`); }
+  moved++;
+}
+
+console.log(`seed:market ok — ${made} companies added, ${cleared} open jobs withdrawn to clear the floor, ${jobsMade} jobs posted (${projectsMade} projects wired), ${moved} steps moved along the road. The market shows 2 projects (2 and 5 steps, one step finished, one in work, one delivered) and 5 jobs that stand alone.`);
 await db().destroy();

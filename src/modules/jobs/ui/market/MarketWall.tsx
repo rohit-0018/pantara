@@ -28,10 +28,7 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
 }) {
   const { groups, alone } = wallGroups(rows, facts.steps);
   const byId = new Map(projects.map((p) => [p.id, p]));
-  // every step's number by its job code, so a row can say "starts after Step 1 is finished" instead of a bare code
-  const stepOf = new Map<string, number>();
-  for (const r of rows) { const s = facts.steps.get(r.id); if (s) stepOf.set(r.code, s.step); }
-  const row = (j: CardRow) => <MarketRow j={j} solids={solids} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!canSave && canSave !== j.company_id} stepOf={stepOf} />;
+  const row = (j: CardRow) => <MarketRow j={j} solids={solids} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!canSave && canSave !== j.company_id} />;
   return (
     <div className="grid gap-8">
       {groups.map(({ projectId, rows: mine }) => {
@@ -40,7 +37,7 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
         return (
           // one card for the whole project: the dark head, and its steps inside the same card under it
           <section key={projectId} className="rounded-[24px] overflow-hidden min-w-0 bg-sunk" aria-label={p ? `Project ${p.title} and its steps` : "A project and its steps"}>
-            {p && <ProjectCard p={p} flush />}
+            {p && <ProjectCard p={p} flush posted={p.posted ? fmtDate(p.posted, tz) : null} due={p.due ? fmtDate(p.due, tz) : null} />}
             <div className="grid gap-2.5 p-3 sm:p-4 min-w-0">
               <span className="text-[12.5px] text-ink-2 px-1">
                 {mine.length === of ? `Its ${of === 1 ? "step" : `${of} steps`}, first to last` : `${mine.length} of its ${of} steps ${mine.length === 1 ? "is" : "are"} on this page; the rest are taken or filtered out`}

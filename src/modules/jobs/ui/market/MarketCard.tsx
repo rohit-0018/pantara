@@ -68,7 +68,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
           {waits && (
             <span className="flex items-center gap-1.5 flex-wrap text-[11.5px] text-ink-3">
               <span aria-hidden className="w-1.5 h-1.5 rounded-[2px] bg-ink-4" />Waits on
-              {waits.codes.slice(0, 2).map((c) => <Link key={c} href={`/jobs/${c}`} className="relative z-[1] font-mono font-semibold text-ink-2 hover:underline">{c}</Link>)}
+              {waits.codes.slice(0, 2).map((c) => <Link key={c.code} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>)}
               {waits.codes.length > 2 && <span className="font-mono">+{waits.codes.length - 2}</span>}
               {waits.unseen > 0 && <span>{waits.codes.length ? `+${waits.unseen} you cannot see` : `${waits.unseen} ${waits.unseen === 1 ? "job" : "jobs"} you cannot see`}</span>}
               {waits.depth > 1 && <span>· {waits.depth} deep</span>}
