@@ -21,6 +21,7 @@
     "release": "npm run migrate up && npm run seed:system",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:features": "tsx scripts/seed-features.ts",
+    "seed:market": "tsx scripts/seed-market.ts",
     "reset:local": "tsx scripts/reset-local.ts",
     "seed:local": "tsx scripts/seed-local.ts",
     "seed:testers": "tsx scripts/seed-testers.ts",
