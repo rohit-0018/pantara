@@ -171,7 +171,8 @@ type Recut = { from: bigint; currency: string; at: Date };
 export async function wallProjects(projectIds: string[], viewer: Viewer) {
   if (!projectIds.length) return [];
   const [projects, steps, members] = await Promise.all([
-    db().selectFrom("projects").select(["id", "code", "title", "company_id", "demo"]).where("id", "in", projectIds).execute(),
+    db().selectFrom("projects").innerJoin("companies", "companies.id", "projects.company_id")
+      .select(["projects.id", "projects.code", "projects.title", "projects.objective", "projects.company_id", "projects.demo", "companies.name as poster_name", "companies.handle as poster_handle"]).where("projects.id", "in", projectIds).execute(),
     db().selectFrom("project_jobs as pj").innerJoin("jobs", "jobs.id", "pj.job_id").select(["pj.project_id", "jobs.id", "jobs.state", "jobs.price", "jobs.currency", "jobs.holder_company_id", "jobs.posted_at", "jobs.deadline"])
       .where("pj.project_id", "in", projectIds).orderBy("pj.position").execute(),
     viewer?.companyId ? db().selectFrom("project_members").select("project_id").where("project_id", "in", projectIds).where("company_id", "=", viewer.companyId).where("state", "in", ["joined", "invited"]).execute() : [],
@@ -189,7 +190,7 @@ export async function wallProjects(projectIds: string[], viewer: Viewer) {
     const postedAts = shown.map((s) => s.posted_at).filter((d): d is Date => !!d);
     const deadlines = shown.map((s) => s.deadline).filter((d): d is Date => !!d);
     return {
-      id: p.id, code: p.code, title: p.title, demo: p.demo, opens,
+      id: p.id, code: p.code, title: p.title, objective: p.objective, poster: { name: p.poster_name, handle: p.poster_handle }, demo: p.demo, opens,
       steps: mine.map((s) => (seen.has(s.id) ? s.state : null)), closed: mine.filter((s) => s.state === "confirmed" || s.state === "paid").length,
       open: shown.filter((s) => s.state === "open").length,
       money: main ? { currency: main[0], total: main[1], more: money.size - 1 } : null,

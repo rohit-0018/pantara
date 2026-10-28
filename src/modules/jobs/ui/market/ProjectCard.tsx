@@ -19,9 +19,12 @@ export function ProjectCard({ p, flush, posted, due }: { p: Project; flush?: boo
     <div className={clsx("relative overflow-hidden bg-brand-deep text-oink p-5 pl-7 grid gap-4", flush ? "content-start" : "h-full content-between rounded-[20px]")}>
       <span aria-hidden className="absolute left-0 inset-y-0 w-[5px] bg-brand" />
       <div className="grid gap-2.5">
-        <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere]">{p.title}{p.demo && <span className="ml-2 align-middle [&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}</span>
-        <span className="text-[12.5px] text-oink-2 max-w-[64ch]">One bigger piece of work, split into {of === 1 ? "one step" : `${of} steps`} done in order. Each step is a job of its own: press it below to read or take it.</span>
-        {(posted || due) && <span className="text-[12.5px] text-oink-2">{posted && <>Posted {posted}</>}{posted && due && " · "}{due && <>wanted finished by {due}</>}</span>}
+        <div className="flex items-start justify-between gap-4 min-w-0">
+          <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere] min-w-0">{p.title}{p.demo && <span className="ml-2 align-middle [&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}</span>
+          <span className="shrink-0 text-[12.5px] font-semibold text-oink-2 max-w-[24ch] truncate" title={`Posted by ${p.poster.name}`}>{p.poster.name}</span>
+        </div>
+        {p.objective && <span className="text-[13px] text-oink-2 max-w-[70ch] leading-[1.45]">{p.objective}</span>}
+        {(posted || due) && <span className="text-[12.5px] text-oink-2">{[posted, due].filter(Boolean).join(" - ")}</span>}
       </div>
       <div className="flex gap-[3px]" role="img" aria-label={`${p.closed} of ${of} steps finished${hidden ? `; ${hidden} not shown to you` : ""}`}>
         {p.steps.map((s, i) => <span key={i} className="flex-1 h-2 rounded-[2px]" style={{ background: tone(s) }} />)}
@@ -29,7 +32,8 @@ export function ProjectCard({ p, flush, posted, due }: { p: Project; flush?: boo
       <div className="flex items-end justify-between gap-3">
         <span className="grid gap-0.5">
           {p.money ? <span className="font-mono text-[17.5px] font-bold">{fmt(p.money.total, p.money.currency)}</span> : <span className="text-[13px] font-semibold">Not priced for you</span>}
-          <span className="text-[11.5px] text-oink-2">{hidden ? `for the ${of - hidden} steps you can open` : "for all its steps together"}{p.money?.more ? `, plus ${p.money.more} more ${p.money.more === 1 ? "currency" : "currencies"}` : ""}</span>
+          {/* the figure stands alone; a caption only where something is genuinely partial: hidden steps, or money in another currency too */}
+          {(hidden > 0 || !!p.money?.more) && <span className="text-[11.5px] text-oink-2">{hidden ? `for the ${of - hidden} steps you can open` : ""}{p.money?.more ? `${hidden ? ", " : ""}plus ${p.money.more} more ${p.money.more === 1 ? "currency" : "currencies"}` : ""}</span>}
         </span>
         <span className="grid gap-0.5 justify-items-end">
           <span className="font-mono text-[17.5px] font-bold">{pct}%</span>

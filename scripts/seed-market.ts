@@ -11,7 +11,7 @@ const { hashPassword } = await import("../src/core/secret");
 const { post, withdraw } = await import("../src/modules/jobs/acts/post");
 const { accept } = await import("../src/modules/jobs/acts/accept");
 const { deliver, confirm } = await import("../src/modules/jobs/acts/move");
-const { create: createProject, setDependency } = await import("../src/modules/projects/acts/project");
+const { create: createProject, addJob, setDependency, removeDependency } = await import("../src/modules/projects/acts/project");
 type Actor = import("../src/core/session").Actor;
 
 const COMPANIES = [
@@ -24,23 +24,28 @@ const COMPANIES = [
 type Spec = { field: string; title: string; description: string; price: number; days: number; criteria: string[]; upfrontPct?: number; hold?: "none" | "on_accept" };
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
 
-// ── the two projects: each step is its own job, taken one after another ──
-const PROJECTS: { by: string; title: string; objective: string; steps: Spec[] }[] = [
+// ── the two projects: each step is its own job. `deps` is pairs of step numbers, [step, waitsOnStep]: a chain where the work
+// really is one-after-another, and a fork where two steps can run at the same time (the wallet's review and servers both
+// follow the build and wait on nothing else, so they are takeable together the moment the build is confirmed). ──
+const PROJECTS: { by: string; title: string; objective: string; steps: Spec[]; deps: [number, number][] }[] = [
   {
-    by: "fieldstone", title: "New website for Fieldstone", objective: "Replace the old site: first the design, then the build.",
+    by: "fieldstone", title: "New website for Fieldstone", objective: "Replace the old site: first the design, then the build.", deps: [[2, 1]],
     steps: [
       { field: "DS", title: "Design our new website, 12 pages", description: "Our site is ten years old. Design a new one: home, about, eight project pages, contact and a page for careers. We have photography; you bring the layout and the type.", price: 350_000, days: 21, hold: "none", criteria: ["A clickable design for all 12 pages", "Looks right on a phone as well as a desktop", "One round of changes after our comments"] },
       { field: "FE", title: "Build the website from the approved design", description: "Build the site exactly as the approved design shows, and connect the contact form to our inbox. We will point our domain at it when both sides have ticked.", price: 480_000, days: 45, criteria: ["Every page matches the approved design", "Loads in under two seconds on a phone", "We can edit the text ourselves without a developer"] },
     ],
   },
   {
-    by: "atlas-labs", title: "Wallet app, design to launch", objective: "From user interviews to a launched, reviewed app.",
+    // a real graph, not a chain: 1 → 2 → 3, then the review and the servers run SIDE BY SIDE off the build, and launch day
+    // needs BOTH of them finished — a step with two dependencies (the join), which the model carries as two rows
+    by: "atlas-labs", title: "Wallet app, design to launch", objective: "From user interviews to a launched, reviewed app.", deps: [[2, 1], [3, 2], [4, 3], [5, 3], [6, 4], [6, 5]],
     steps: [
       { field: "RS", title: "Talk to 20 of our users and write up what they need", description: "Twenty interviews with people who used our wallet this year: what they do with it, where they get stuck, what they would pay for. We introduce you; you run the calls and write it up.", price: 180_000, days: 14, hold: "none", criteria: ["20 interviews done and recorded", "A short report we can act on, with the five clearest asks"] },
       { field: "DS", title: "Design every screen of the wallet app", description: "Design the whole app from the research report: onboarding, send, receive, history, settings. Follow our brand colours; everything else is yours to propose.", price: 420_000, days: 30, hold: "none", criteria: ["Every screen of the five flows covered", "A clickable walkthrough we can put in front of users", "One round of changes after testing"] },
       { field: "FE", title: "Build the app from the designs", description: "Build the designed app for iPhone and Android. Our chain and signing libraries exist already; this job is the screens, the flows and the polish.", price: 950_000, days: 60, criteria: ["Matches the approved designs", "Works on iPhone and Android", "Passes our test checklist, which is part of the brief"] },
       { field: "SC", title: "Security review before launch", description: "Review the built app before it goes to the stores: key handling, signing, storage, the update path. Write the findings so our whole team can read them.", price: 600_000, days: 75, criteria: ["Every finding written up with how to reproduce it", "A fix list ordered by risk", "A re-check of the fixes before sign-off"] },
-      { field: "IN", title: "Run the app's servers for the first six months", description: "Host and watch the app's backend for six months from launch: uptime, backups, alerts, and a monthly note telling us how it went.", price: 360_000, days: 90, criteria: ["Online 99.9% of the time, measured monthly", "A monthly health report in plain words", "An alert reaches us within five minutes of an outage"] },
+      { field: "IN", title: "Run the app's servers for the first six months", description: "Host and watch the app's backend for six months from launch: uptime, backups, alerts, and a monthly note telling us how it went. Setting up can run alongside the security review; both only need the build.", price: 360_000, days: 90, criteria: ["Online 99.9% of the time, measured monthly", "A monthly health report in plain words", "An alert reaches us within five minutes of an outage"] },
+      { field: "FE", title: "Put the app in both stores and run launch day", description: "Submit to the App Store and Play Store, clear their reviews, and be on hand through launch day. Needs the security review signed off and the servers running, so it waits on both.", price: 120_000, days: 100, criteria: ["Live in both app stores", "The launch-day checklist all ticked, with us on the call"] },
     ],
   },
 ];
@@ -93,10 +98,14 @@ const must = <T,>(r: { ok: true; shows?: T } | { ok: false; says: string; code: 
 
 // ── clear the floor: every job still open comes off the market, through the act, with the reason recorded ──
 const mine = new Set([...PROJECTS.flatMap((p) => p.steps.map((s) => s.title)), ...SOLO.map((s) => s.title)]);
-const open = await db().selectFrom("jobs").innerJoin("companies", "companies.id", "jobs.company_id").select(["jobs.id as id", "jobs.title as title", "companies.handle as handle"]).where("jobs.state", "=", "open").execute();
+const open = await db().selectFrom("jobs").innerJoin("companies", "companies.id", "jobs.company_id").select(["jobs.id as id", "jobs.title as title", "jobs.company_id as company", "jobs.posted_at as at", "companies.handle as handle"]).where("jobs.state", "=", "open").execute();
 let cleared = 0;
 for (const j of open) {
-  if (mine.has(j.title)) continue; // a previous run of this seed stays
+  // a previous run of this seed stays — unless an older job with the same poster and title exists in any live state, which makes this one a duplicate
+  if (mine.has(j.title)) {
+    const older = await db().selectFrom("jobs").select("id").where("company_id", "=", j.company).where("title", "=", j.title).where("state", "not in", ["withdrawn", "expired"]).where("posted_at", "<", j.at!).executeTakeFirst();
+    if (!older) continue;
+  }
   const poster = await actorFor(j.handle);
   must(await withdraw({ jobId: j.id, reason: "Taken down to reset the market demonstration data." }, { actor: poster }), `withdraw ${j.title}`);
   cleared++;
@@ -106,7 +115,8 @@ for (const j of open) {
 const paid = (s: Spec) => ({ hold: s.hold ?? "on_accept" as const, kinds: ["fiat" as const], upfrontPct: s.upfrontPct ?? 0 });
 async function postOne(by: string, s: Spec): Promise<string | null> {
   const poster = await actorFor(by);
-  const done = await db().selectFrom("jobs").select("id").where("company_id", "=", poster.companyId!).where("title", "=", s.title).where("state", "=", "open").executeTakeFirst();
+  // whatever state a past run left it in (a moved step is no longer open), the job exists: never post the same title twice
+  const done = await db().selectFrom("jobs").select("id").where("company_id", "=", poster.companyId!).where("title", "=", s.title).where("state", "not in", ["withdrawn", "expired"]).executeTakeFirst();
   if (done) return null;
   const { jobId } = must<{ jobId: string }>(await post({ title: s.title, description: s.description, fieldId: s.field, price: s.price, currency: "GBP", deadline: day(s.days), criteria: s.criteria.map((text) => ({ text })), paymentTerms: paid(s), visibility: "public" }, { actor: poster }), `post ${s.title}`);
   return jobId;
@@ -115,19 +125,22 @@ async function postOne(by: string, s: Spec): Promise<string | null> {
 let jobsMade = 0; let projectsMade = 0;
 for (const p of PROJECTS) {
   const ids: string[] = [];
-  let fresh = false;
   for (const s of p.steps) {
     const id = await postOne(p.by, s);
-    if (id) { ids.push(id); fresh = true; jobsMade++; }
-    else { const row = await db().selectFrom("jobs").innerJoin("companies", "companies.id", "jobs.company_id").select("jobs.id as id").where("companies.handle", "=", p.by).where("jobs.title", "=", s.title).where("jobs.state", "=", "open").executeTakeFirstOrThrow(); ids.push(row.id); }
+    if (id) { ids.push(id); jobsMade++; }
+    else { const row = await db().selectFrom("jobs").innerJoin("companies", "companies.id", "jobs.company_id").select("jobs.id as id").where("companies.handle", "=", p.by).where("jobs.title", "=", s.title).where("jobs.state", "not in", ["withdrawn", "expired"]).orderBy("jobs.posted_at", "asc").executeTakeFirstOrThrow(); ids.push(row.id); }
   }
-  const have = await db().selectFrom("projects").select("id").where("title", "=", p.title).executeTakeFirst();
-  if (!have && fresh) {
-    const poster = await actorFor(p.by);
-    const proj = must<{ id: string }>(await createProject({ title: p.title, objective: p.objective, jobIds: ids }, { actor: poster }), `project ${p.title}`);
-    for (let i = 1; i < ids.length; i++) must(await setDependency({ projectId: proj.id, jobId: ids[i]!, dependsOnJobId: ids[i - 1]! }, { actor: poster }), `dependency ${p.title} step ${i + 1}`);
-    projectsMade++;
-  }
+  const poster = await actorFor(p.by);
+  let projectId = (await db().selectFrom("projects").select("id").where("title", "=", p.title).executeTakeFirst())?.id;
+  if (!projectId) { projectId = must<{ id: string }>(await createProject({ title: p.title, objective: p.objective, jobIds: ids }, { actor: poster }), `project ${p.title}`).id; projectsMade++; }
+  // a step added to the spec after the project was first made joins it here
+  const inProject = new Set((await db().selectFrom("project_jobs").select("job_id").where("project_id", "=", projectId).execute()).map((r) => r.job_id));
+  for (const id of ids) if (!inProject.has(id)) must(await addJob({ projectId, jobId: id }, { actor: poster }), `add step to ${p.title}`);
+  // the declared graph wins: links not declared are removed, links declared and missing are set, so a re-run converges
+  const want = new Set(p.deps.map(([a, b]) => `${ids[a - 1]}:${ids[b - 1]}`));
+  const links = await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", projectId).execute();
+  for (const l of links) if (!want.has(`${l.job_id}:${l.depends_on_job_id}`)) must(await removeDependency({ projectId, jobId: l.job_id, dependsOnJobId: l.depends_on_job_id }, { actor: poster }), `remove dependency ${p.title}`);
+  for (const w of want) { const [j, d] = w.split(":"); if (!links.some((l) => l.job_id === j && l.depends_on_job_id === d)) must(await setDependency({ projectId, jobId: j!, dependsOnJobId: d! }, { actor: poster }), `dependency ${p.title}`); }
 }
 for (const s of SOLO) if (await postOne(s.by, s)) jobsMade++;
 

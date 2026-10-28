@@ -153,7 +153,7 @@ describe("projects", () => {
     const { cardFacts } = await import("@/modules/jobs/market-queries");
     const facts = await cardFacts([a.jobId, b.jobId], taker.actor);
     expect([...facts.waits.keys()]).toEqual([b.jobId]); // the market card says what it waits on, and how deep
-    expect(facts.waits.get(b.jobId)).toEqual({ codes: [a.code], unseen: 0, depth: 1 });
+    expect(facts.waits.get(b.jobId)).toEqual({ codes: [{ code: a.code, step: 1 }], unseen: 0, depth: 1 }); // the blocker named by its step number, so the card can say "waits for Step 1"
     expect(facts.steps.get(b.jobId)).toMatchObject({ step: 2, of: 2 });
     // made to wait after it was taken: the holder is told the same, in the holder's words
     await removeDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
