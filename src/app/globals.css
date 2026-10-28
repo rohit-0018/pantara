@@ -5565,3 +5565,19 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 @keyframes wiz-rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
 @keyframes wiz-step { from { opacity: 0; transform: translateX(14px); } }
 @media (prefers-reduced-motion: reduce) { .wiz-backdrop, .wiz-card, .wiz-step { animation: none; } }
+
+/* ── The night room (hamilton/uiexperiment): the dark theme the home hero wears, tried on one page before it goes anywhere else.
+      Remapping the core tokens inside one wrapper recolours every component within it without touching any of them: the page ground
+      goes near-black violet, cards go ink-violet, the ink scale flips to the dark room's own, and persimmon stays persimmon. ── */
+.night {
+  --color-paper:   #120a1e;   /* page ground: deeper than the cards so they stand */
+  --color-surface: #211433;   /* card ground: ink-violet, never black */
+  --color-sunk:    #190e29;   /* recessed wells, tracks, inputs */
+  --color-ink:     #fdfbff;   /* primary type: the dark room's own white */
+  --color-ink-2:   #c6bdd6;
+  --color-ink-3:   #9d92b4;
+  --color-ink-4:   #4e4163;   /* marks and rules, never text */
+  --color-line:    #33254d;
+  --color-brand-soft: #38182a; /* the brand-tinted card, re-inked for the dark */
+  --color-verified-deep: #5fe0a1; /* a deep ink that stands as bare text on the page flips light to stay read */
+}

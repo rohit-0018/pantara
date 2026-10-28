@@ -26,7 +26,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
   // the field bar's money is every open job in the viewer's currency, at the day's rate when more than one currency is open
   const converted = door.committed.some((c) => c.currency !== currency);
   return (
-    <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-6 md:gap-7">
+    <PRoom tone="dark" lit className="grid gap-6 md:gap-7">
       {/* the name and the claim on the left; the day's two figures on the right, where a counter keeps its till */}
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="grid gap-2.5 max-w-[56ch]">
@@ -53,11 +53,12 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
 
       {/* one wide box: type what you are after and press Search. The door's own search starts clean, with no filters carried in */}
       <div className="flex gap-2.5 flex-wrap items-center">
-        <Form action="/market" scroll={false} role="search" className="flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[320px] h-12 rounded-full bg-surface pl-4 pr-1.5 gap-2">
+        {/* the one bright thing in the dark room is the box you type into: white on purpose, whatever theme stands around it */}
+        <Form action="/market" scroll={false} role="search" className="flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[320px] h-12 rounded-full pl-4 pr-1.5 gap-2" style={{ background: "#fff", color: "#1b1420" }}>
           <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 opacity-50"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input key={`q:${q ?? ""}`} name="q" type="search" defaultValue={q ?? ""} maxLength={120} aria-label="Search the market"
             placeholder="Search jobs, e.g. token page, audit, landing copy…" className="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] placeholder:text-[color-mix(in_srgb,currentColor_45%,transparent)]" />
-          <button type="submit" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[13.5px] font-semibold cursor-pointer hover:opacity-90">Search</button>
+          <button type="submit" className="shrink-0 h-9 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer hover:opacity-90" style={{ background: "#1b1420", color: "#fff" }}>Search</button>
         </Form>
         {/* the door's one button stands beside the box: say it in a sentence and the Studio cuts it into jobs */}
         {(!member || canPost) && <ButtonLink href={signedIn ? "/studio" : "/join?to=/studio"} size="lg">Describe what you need</ButtonLink>}
@@ -68,9 +69,10 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
         {readings.map((r) => {
           const count = r.n === null ? (signedIn ? "needs a company" : "join to see") : r.n;
           const inner = (
-            <span title={r.sub} className={cx("inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors", !r.on && "hover:bg-[color-mix(in_srgb,var(--color-surface)_70%,transparent)]")}
-              style={r.on ? { background: r.tone, color: "#fff" } : { background: "color-mix(in srgb, var(--color-surface) 45%, transparent)", color: `color-mix(in srgb, ${r.tone} 40%, #1b1420)`, boxShadow: `inset 3px 0 0 ${r.tone}` }}>
-              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 70%, #1b1420)` }}><LensIcon name={r.id} size={15} /></span>
+            // a quiet chip on the dark room: a breath of white for the ground, the reading's own colour lightened for its ink
+            <span title={r.sub} className={cx("inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors", !r.on && "hover:bg-[rgba(255,255,255,0.14)]")}
+              style={r.on ? { background: r.tone, color: "#fff" } : { background: "rgba(255,255,255,0.07)", color: `color-mix(in srgb, ${r.tone} 30%, #fdfbff)`, boxShadow: `inset 3px 0 0 ${r.tone}` }}>
+              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 55%, #fdfbff)` }}><LensIcon name={r.id} size={15} /></span>
               <span>{r.name}</span>
               <span className={cx("font-mono font-bold", r.n === null && "font-sans text-[11.5px] font-semibold opacity-80")}>{count}</span>
               {r.sub && <span className="sr-only">({r.sub})</span>}

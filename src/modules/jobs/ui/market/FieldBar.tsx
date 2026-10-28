@@ -1,40 +1,57 @@
 "use client";
-// The field spread (prototype · FieldBar): one bar, a segment per field in its own colour, each a door into that field. Two readings,
-// both true: where the money is and where the work is. Money is every open job in the viewer's currency, at the day's rate when several
-// are open (walkthrough 2026-10-23); the server converts and builds every href.
+// The field spread (prototype · FieldBar), recut with its own legend (2026-10-28): one bar, a segment per field in its own colour,
+// and under it every colour NAMED — the field, how many jobs are open in it and what they pay — so nobody has to guess what a stripe
+// means. Each chip and each segment is a door into that field. Two readings, both true: where the money is and where the work is.
+// Money is every open job in the viewer's currency, at the day's rate when several are open (walkthrough 2026-10-23).
 import Link from "next/link";
 import { useState } from "react";
 
 export type BarField = { id: string; name: string; n: number; /** open money in the bar's currency, minor units as text */ money: string; hue: string; href: string; on: boolean };
+
+/** £24k, £950, £1.2m: a legend figure, short enough to sit beside a name. */
+function short(minor: number, currency: string | null): string {
+  const sym = currency === "GBP" ? "£" : currency === "EUR" ? "€" : currency === "USD" ? "$" : "";
+  const v = minor / 100;
+  const f = v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1).replace(/\.0$/, "")}m` : v >= 1_000 ? `${(v / 1_000).toFixed(1).replace(/\.0$/, "")}k` : `${Math.round(v)}`;
+  return `${sym}${f}${currency === "USDC" ? " USDC" : ""}`;
+}
 
 export function FieldBar({ fields, currency, converted }: { fields: BarField[]; currency: string | null; /** jobs priced in other currencies were turned into this one at the day's rate */ converted: boolean }) {
   const [by, setBy] = useState<"money" | "jobs">(currency ? "money" : "jobs");
   const value = (f: BarField) => (by === "money" ? Number(f.money) : f.n);
   const total = fields.reduce((t, f) => t + value(f), 0);
   const shown = fields.filter((f) => value(f) > 0);
-  const lead = [...shown].sort((a, z) => value(z) - value(a))[0];
   const active = fields.find((f) => f.on);
   return (
-    <div className="grid gap-3 justify-items-center w-full">
-      <div className="flex gap-[3px] h-[10px] w-full max-w-[760px]">
-        {shown.map((f) => (
-          <Link key={f.id} href={f.href} scroll={false} title={`${f.name} · ${f.n} open`} aria-label={`${f.name}, ${f.n} open${f.on ? " (shown)" : ""}`}
-            className="block rounded-full min-w-[6px] transition-[flex-grow,opacity] duration-300 hover:scale-y-125" style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1 }} />
-        ))}
-      </div>
-      <div className="flex items-center gap-3 flex-wrap justify-center text-[12.5px]">
+    <div className="grid gap-3 w-full">
+      <div className="flex items-center gap-3 flex-wrap justify-between text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
+        <span>What is open, by field. {by === "money" ? <>Each width is that field&apos;s open money{converted ? `, in ${currency} at today's rate` : ""}.</> : "Each width is that field's open jobs."} Press one to see only that field.</span>
         {currency && (
-          <span role="group" aria-label="What the width means" className="inline-flex rounded-full p-[3px]" style={{ background: "color-mix(in srgb, var(--room-ink, var(--color-ink)) 8%, transparent)" }}>
+          <span role="group" aria-label="What the width means" className="inline-flex rounded-full p-[3px]" style={{ background: "rgba(255,255,255,.08)" }}>
             {(["money", "jobs"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setBy(k)} aria-pressed={by === k} className="rounded-full px-3 h-7 text-[12px] font-bold" style={by === k ? { background: "var(--color-surface)", color: "var(--color-ink)" } : undefined}>{k}</button>
+              <button key={k} type="button" onClick={() => setBy(k)} aria-pressed={by === k} className="rounded-full px-3 h-7 text-[12px] font-bold cursor-pointer" style={by === k ? { background: "#fff", color: "#1b1420" } : { color: "inherit" }}>{k}</button>
             ))}
           </span>
         )}
-        <span>
-          Width is {by === "money" ? `what is open in each field${converted ? `, in ${currency} at today's rate` : ""}` : "how many jobs are open in each field"}.
-          {lead && total > 0 && <> {lead.name} is {Math.round((value(lead) / total) * 100)}% of it.</>}
-        </span>
       </div>
+      <div className="flex gap-[3px] h-[10px] w-full">
+        {shown.map((f) => (
+          <Link key={f.id} href={f.href} scroll={false} title={`${f.name} · ${f.n} open · ${short(Number(f.money), currency)}`} aria-label={`${f.name}, ${f.n} open${f.on ? " (shown)" : ""}`}
+            className="block rounded-full min-w-[6px] transition-[flex-grow,opacity] duration-300 hover:scale-y-125" style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1 }} />
+        ))}
+      </div>
+      {/* the legend: every colour above, named, with its own two figures; the same door as its segment */}
+      <ul className="flex gap-x-4 gap-y-1.5 flex-wrap" aria-label="What each colour is">
+        {shown.map((f) => (
+          <li key={f.id}>
+            <Link href={f.href} scroll={false} aria-current={f.on ? "true" : undefined} className="inline-flex items-baseline gap-1.5 text-[12.5px] hover:underline" style={{ opacity: active && !f.on ? 0.45 : 1 }}>
+              <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0 self-center" style={{ background: f.hue }} />
+              <span className="font-semibold" style={{ color: "var(--room-ink, var(--color-ink))" }}>{f.name}</span>
+              <span style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{f.n} open · {short(Number(f.money), currency ?? "GBP")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

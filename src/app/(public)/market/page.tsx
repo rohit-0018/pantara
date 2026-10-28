@@ -106,7 +106,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const swipe = page.rows.filter((j) => j.state === "open").map((j) => ({ id: j.id, code: j.code, title: j.title, field: j.field_id, fieldName: j.field_name, hue: hueOf(j, solids), price: fmt(j.price, j.currency), due: j.deadline ? `due ${fmtDate(j.deadline, tz)}` : null, poster: j.poster_name, posterFace: j.poster_face, brief: briefOf(j.title, j.description, j.demo), saved: facts.saved.has(j.id) }));
 
   return (
-    <div className="grid gap-8 pt-2 min-w-0">
+    // the night room (hamilton/uiexperiment): the whole market inside one dark canvas, the home hero's theme tried on one page
+    <div className="night grid gap-8 min-w-0 rounded-[40px] px-4 py-6 md:px-8 md:py-8 -mx-2 md:-mx-4" style={{ background: "var(--color-paper)", color: "var(--color-ink)" }}>
       {lens && words ? (
         <LensHead readings={readings} lens={lens} figure={words.figure} label={words.label} fact={words.fact}
           fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id || several.includes(f.id), href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
