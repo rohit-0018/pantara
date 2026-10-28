@@ -42,7 +42,7 @@ describe("the market's wall", () => {
     expect(await codes({ q: tag, quiet: true }, taker.actor)).toEqual([`${tag} b`, `${tag} c`, `${tag} d`]);
 
     const facts = await cardFacts([a.jobId, b.jobId, c.jobId], taker.actor);
-    expect(facts.waits.get(c.jobId)).toEqual({ codes: [b.code], unseen: 0, depth: 2 });
+    expect(facts.waits.get(c.jobId)).toEqual({ codes: [{ code: b.code, step: 2 }], unseen: 0, depth: 2 }); // the blocker named by its step number, so the card can say "waits for Step 2"
     expect(facts.waits.has(a.jobId)).toBe(false);
     expect(facts.steps.get(c.jobId)).toMatchObject({ projectId: p.id, step: 3, of: 3 });
     expect(facts.looks.get(a.jobId)).toBe(1);
