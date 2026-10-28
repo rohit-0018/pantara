@@ -57,8 +57,9 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
         {/* the one bright thing in the dark room is the box you type into: white on purpose, whatever theme stands around it */}
         <Form action="/market" scroll={false} role="search" className="flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[320px] h-12 rounded-full pl-4 pr-1.5 gap-2" style={{ background: "#fff", color: "#1b1420" }}>
           <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 opacity-50"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          {/* no focus ring on the inner box: the white pill is itself the focus; the global :focus-visible ring drew a second frame inside it */}
           <input key={`q:${q ?? ""}`} name="q" type="search" defaultValue={q ?? ""} maxLength={120} aria-label="Search the market"
-            placeholder="Search jobs, e.g. token page, audit, landing copy…" className="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px] placeholder:text-[color-mix(in_srgb,currentColor_45%,transparent)]" />
+            placeholder="Search jobs, e.g. token page, audit, landing copy…" className="mk-doorsearch flex-1 min-w-0 h-full bg-transparent text-[15px] placeholder:text-[color-mix(in_srgb,currentColor_45%,transparent)]" />
           <button type="submit" className="shrink-0 h-9 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer" style={{ background: "#1b1420", color: "#fff" }}>Search</button>
         </Form>
         {/* the door's one button stands beside the box: say it in a sentence and the Studio cuts it into jobs */}

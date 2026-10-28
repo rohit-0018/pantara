@@ -5582,3 +5582,6 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
   --color-brand-soft: #38182a; /* the brand-tinted card, re-inked for the dark */
   --color-verified-deep: #5fe0a1; /* a deep ink that stands as bare text on the page flips light to stay read */
 }
+
+/* The market door's search box: the white pill is itself the focus, so the global ring would draw a second frame inside it. */
+.mk-doorsearch:focus-visible { outline: none; }
