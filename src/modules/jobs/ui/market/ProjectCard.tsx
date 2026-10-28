@@ -17,8 +17,7 @@ export function ProjectCard({ p, flush, posted, due }: { p: Project; flush?: boo
   const of = p.steps.length; const hidden = p.steps.filter((s) => s === null).length;
   const pct = of ? Math.round((p.closed / of) * 100) : 0;
   const body = (
-    <div className={clsx("relative overflow-hidden bg-brand-deep text-oink p-5 pl-7 grid gap-4", flush ? "content-start" : "h-full content-between rounded-[20px]")}>
-      <span aria-hidden className="absolute left-0 inset-y-0 w-[5px] bg-brand" />
+    <div className={clsx("relative overflow-hidden bg-brand-deep text-oink p-5 grid gap-4", flush ? "content-start" : "h-full content-between rounded-[20px]")}>
       <div className="grid gap-2.5">
         <div className="flex items-start justify-between gap-4 min-w-0">
           <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere] min-w-0">{p.title}{p.demo && <span className="ml-2 align-middle [&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}</span>
