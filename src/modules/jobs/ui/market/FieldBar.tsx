@@ -37,7 +37,7 @@ export function FieldBar({ fields, currency, converted }: { fields: BarField[]; 
       <div className="flex gap-[3px] h-[10px] w-full">
         {shown.map((f) => (
           <Link key={f.id} href={f.href} scroll={false} title={`${f.name} · ${f.n} open · ${short(Number(f.money), currency)}`} aria-label={`${f.name}, ${f.n} open${f.on ? " (shown)" : ""}`}
-            className="block rounded-full min-w-[6px] transition-[flex-grow,opacity] duration-300 hover:scale-y-125" style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1 }} />
+            className="block rounded-full min-w-[6px]" style={{ flexGrow: value(f) / (total || 1), flexBasis: 0, background: f.hue, opacity: active && !f.on ? 0.3 : 1 }} />
         ))}
       </div>
       {/* the legend: every colour above, named, with its own two figures; the same door as its segment */}

@@ -30,7 +30,7 @@ const PILL = "inline-flex items-center gap-2 h-[38px] px-3.5 rounded-full text-[
 function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode; children: React.ReactNode; right?: boolean; quiet?: boolean; wide?: boolean }) {
   return (
     <details data-menu className="group sm:relative">
-      <summary className={cx(PILL, "list-none [&::-webkit-details-marker]:hidden cursor-pointer", quiet ? "bg-sunk text-ink-2 hover:bg-line" : "border border-line text-ink-2 hover:bg-sunk group-open:bg-sunk")}>
+      <summary className={cx(PILL, "list-none [&::-webkit-details-marker]:hidden cursor-pointer", quiet ? "bg-sunk text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]" : "border border-line text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] group-open:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>
         {label}<span aria-hidden className="text-[10px] opacity-65 transition-transform group-open:rotate-180">▾</span>
       </summary>
       <div className={cx("absolute z-30 mt-1.5 left-0 right-0 rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[340px] overflow-y-auto border border-line", wide ? "sm:w-[340px]" : "sm:w-[248px]", right ? "sm:left-auto sm:right-0" : "sm:right-auto")}>
@@ -42,11 +42,11 @@ function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode;
 
 function Item({ href, on, children, count, hue, tick }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string; /** one of several that can be on together: a box that ticks */ tick?: boolean }) {
   return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-ink" : "hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>
       {tick && <span aria-hidden className={cx("grid place-items-center w-4 h-4 rounded-[4px] border text-[11px] leading-none shrink-0", on ? "border-paper" : "border-line")}>{on ? "✓" : ""}</span>}
       {hue && <span aria-hidden className="w-2 h-2 rounded-[2px] shrink-0" style={{ background: hue }} />}
       <span className="flex-1 min-w-0 truncate">{children}{tick && <span className="sr-only">{on ? " (picked; press to take it off)" : " (press to add)"}</span>}</span>
-      {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-paper" : "text-ink-3")}>{count}</span>}
+      {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-ink" : "text-ink-3")}>{count}</span>}
     </Link>
   );
 }
@@ -87,19 +87,19 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
   return (
     <section className="relative grid gap-3 min-w-0" aria-label="Filters">
       <MenuRow className="flex gap-2 flex-wrap items-center min-w-0">
-        <span className={cx(PILL, on.length ? "bg-ink text-paper" : "bg-sunk text-ink-2")}>
+        <span className={cx(PILL, on.length ? "bg-brand text-ink" : "bg-sunk text-ink-2")}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
           Filters{on.length > 0 && <span className="font-mono">({on.length})</span>}
         </span>
         {on.map(([label, extra]) => (
-          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-ink text-paper max-w-full")}>
+          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-brand text-ink max-w-full")}>
             <span className="truncate">{label}</span><span aria-hidden className="opacity-70 text-[15px] leading-none">×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}
         <Form action="/market" scroll={false} role="search" className={cx(PILL, "border border-line !px-1.5 !gap-1 min-w-0 max-w-full")}>{/* keyed so a removed filter empties its box (QA row 10) */}
           <Keep sp={sp} except={["q"]} />
           <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="!h-8 !border-0 !bg-transparent !px-2 w-[132px] min-w-0 text-[13px]" />
-          <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-3 h-[30px] text-[12.5px] font-semibold">Search</button>
+          <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] px-3 h-[30px] text-[12.5px] font-semibold">Search</button>
         </Form>
         <Menu label={picked.length ? `Fields · ${picked.length}` : "Field"}>
           <span className="px-2.5 pt-1 pb-1.5 text-[12px] text-ink-3">Pick one or more; a job in any of them shows.</span>
@@ -109,7 +109,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
         {(!sp.state || sp.state === "open") && (
           <Menu label="State">
             {STATES.map((s) => (
-              <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={(sp.state ?? "open") === s ? "true" : undefined} className={cx("flex items-center min-h-[36px] px-2 rounded-[10px]", (sp.state ?? "open") === s ? "bg-sunk" : "hover:bg-sunk")}><StateMark state={s} /></Link>
+              <Link key={s} href={off({ state: s === "open" ? undefined : s })} scroll={false} aria-current={(sp.state ?? "open") === s ? "true" : undefined} className={cx("flex items-center min-h-[36px] px-2 rounded-[10px]", (sp.state ?? "open") === s ? "bg-[color-mix(in_srgb,var(--color-brand)_26%,transparent)]" : "hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}><StateMark state={s} /></Link>
             ))}
           </Menu>
         )}
@@ -149,7 +149,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <div role="group" aria-label="Currency" className="grid gap-1.5">
               <span className="text-[12px] font-semibold text-ink-3">Currency</span>
               <div className="flex gap-1.5 flex-wrap">
-                {[undefined, ...currenciesOn()].map((c) => <Link key={c ?? "any"} href={off({ cur: c })} scroll={false} aria-current={sp.cur === c ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.cur === c ? "bg-ink text-paper" : "bg-sunk")}>{c ?? "Any"}</Link>)}
+                {[undefined, ...currenciesOn()].map((c) => <Link key={c ?? "any"} href={off({ cur: c })} scroll={false} aria-current={sp.cur === c ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.cur === c ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{c ?? "Any"}</Link>)}
               </div>
             </div>
             <Form action="/market" scroll={false} className="grid gap-1.5" aria-label="Price range">
@@ -159,14 +159,14 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
               <div className="flex gap-1.5 items-center">
                 <Input key={`min:${sp.min ?? ""}`} name="min" defaultValue={sp.min ?? ""} placeholder="from" inputMode="decimal" aria-label="Lowest price" className="!h-9 min-w-0 flex-1" />
                 <Input key={`max:${sp.max ?? ""}`} name="max" defaultValue={sp.max ?? ""} placeholder="up to" inputMode="decimal" aria-label="Highest price" className="!h-9 min-w-0 flex-1" />
-                <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-line px-3 h-9 text-[12.5px] font-semibold">Set</button>
+                <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] px-3 h-9 text-[12.5px] font-semibold">Set</button>
               </div>
             </Form>
             <div role="group" aria-label="Due within" className="grid gap-1.5">
               <span className="text-[12px] font-semibold text-ink-3">Due within</span>
               <div className="flex gap-1.5 flex-wrap">
-                {WITHIN.map((d) => { const v = isoIn(d); return <Link key={d} href={off({ due: v })} scroll={false} aria-current={sp.due === v ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.due === v ? "bg-ink text-paper" : "bg-sunk")}>{d} days</Link>; })}
-                <Link href={off({ due: undefined })} scroll={false} aria-current={!sp.due ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", !sp.due ? "bg-ink text-paper" : "bg-sunk")}>Any time</Link>
+                {WITHIN.map((d) => { const v = isoIn(d); return <Link key={d} href={off({ due: v })} scroll={false} aria-current={sp.due === v ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.due === v ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{d} days</Link>; })}
+                <Link href={off({ due: undefined })} scroll={false} aria-current={!sp.due ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", !sp.due ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>Any time</Link>
               </div>
             </div>
             {sort.startsWith("price") && !sp.cur && <p className="text-[12px] text-ink-3">By price within each currency, {priceCur} first; pick a currency to rank one alone.</p>}

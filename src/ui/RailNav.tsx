@@ -10,18 +10,8 @@ import { guideFor } from "@/modules/assistant/guide";
 
 export type RailPlace = { n: string; label: string; href: string; icon: IconName };
 
-// each place wears a hue from the field palette, as the prototype's SURFACE_HUE does; ink is dark on the light ones
-const HUE: Record<string, { solid: string; ink: string }> = {
-  "/": { solid: "#ff4d2e", ink: "#1b1420" },
-  "/market": { solid: "#2f6fed", ink: "#ffffff" },
-  "/work": { solid: "#ff4d2e", ink: "#1b1420" },
-  "/inbox": { solid: "#8b47e0", ink: "#ffffff" },
-  "/wire": { solid: "#e02b54", ink: "#ffffff" },
-  "/money": { solid: "#0a6e40", ink: "#ffffff" },
-  "/directory": { solid: "#0fa8a0", ink: "#ffffff" },
-  "/ops": { solid: "#160c27", ink: "#ffffff" },
-  "/settings": { solid: "#5f7392", ink: "#ffffff" },
-};
+// one hue for the rail (2026-10-28): the active place is persimmon with ink on it (design/11: white on persimmon fails AA),
+// and no place wears its own colour any more — colour on the rail meant nothing a member could use
 
 export function RailNav({ places, badges = {} }: { places: readonly RailPlace[]; badges?: Record<string, number> }) {
   const path = usePathname() ?? "/";
@@ -42,17 +32,15 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
     <nav aria-label="Places" className="grid gap-1 w-full px-2">
       {places.map((p, i) => {
         const active = p.href === "/" ? path === "/" : path === p.href || path.startsWith(`${p.href}/`);
-        const hue = HUE[p.href] ?? { solid: "#1b1420", ink: "#ffffff" };
         const badge = badges[p.href] ?? 0;
         return (
           <Link key={p.href} href={p.href} title={`${p.label}  ⌘${i + 1}`} aria-current={active ? "page" : undefined}
-            className="relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-sunk"
-            style={active ? { background: hue.solid, color: hue.ink } : { color: "var(--color-ink-2)" }}>
-            {!active && <span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full" style={{ background: hue.solid, opacity: 0.55 }} />}
+            className="relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]"
+            style={active ? { background: "var(--color-brand)", color: "#1b1420" } : { color: "var(--color-ink-2)" }}>
             <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
             {/* the badge on the icon, inverted on an active tile (Differences 11) */}
             <span className="relative grid"><Icon name={p.icon} />
-              {badge > 0 && <span className="absolute -top-1.5 left-[calc(100%-5px)] min-w-4 h-4 px-1 rounded-full text-[10px] font-bold grid place-items-center" style={active ? { background: hue.ink, color: hue.solid } : { background: "var(--color-brand)", color: "var(--color-ink)" }} aria-hidden>{badge > 99 ? "99+" : badge}</span>}
+              {badge > 0 && <span className="absolute -top-1.5 left-[calc(100%-5px)] min-w-4 h-4 px-1 rounded-full text-[10px] font-bold grid place-items-center" style={active ? { background: "#1b1420", color: "var(--color-brand)" } : { background: "var(--color-brand)", color: "var(--color-ink)" }} aria-hidden>{badge > 99 ? "99+" : badge}</span>}
             </span>
             <span className="text-[10px] font-semibold">{p.label}</span>
             {badge > 0 && <span className="sr-only">, {badge} waiting</span>}
