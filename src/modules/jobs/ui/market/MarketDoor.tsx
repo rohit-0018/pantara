@@ -26,7 +26,8 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
   // the field bar's money is every open job in the viewer's currency, at the day's rate when more than one currency is open
   const converted = door.committed.some((c) => c.currency !== currency);
   return (
-    <PRoom tone="dark" lit className="grid gap-6 md:gap-7">
+    // no `lit`: the pointer-following glow read as an orange blob chasing the mouse (feedback 2026-10-28); the room holds still
+    <PRoom tone="dark" className="grid gap-6 md:gap-7">
       {/* the name and the claim on the left; the day's two figures on the right, where a counter keeps its till */}
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="grid gap-2.5 max-w-[56ch]">
