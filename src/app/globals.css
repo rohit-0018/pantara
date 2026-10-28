@@ -5569,10 +5569,11 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 /* ── The night room (hamilton/uiexperiment): the dark theme the home hero wears, tried on one page before it goes anywhere else.
       Remapping the core tokens inside one wrapper recolours every component within it without touching any of them: the page ground
       goes near-black violet, cards go ink-violet, the ink scale flips to the dark room's own, and persimmon stays persimmon. ── */
-.night {
-  --color-paper:   #120a1e;   /* page ground: deeper than the cards so they stand */
-  --color-surface: #211433;   /* card ground: ink-violet, never black */
-  --color-sunk:    #190e29;   /* recessed wells, tracks, inputs */
+.night, [data-night] {
+  color-scheme: dark;         /* native controls and scrollbars follow */
+  --color-paper:   #0a060f;   /* page ground: near-black with a whisper of violet, so the cards stand */
+  --color-surface: #221534;   /* card ground: ink-violet, never black */
+  --color-sunk:    #150c21;   /* recessed wells, tracks, inputs */
   --color-ink:     #fdfbff;   /* primary type: the dark room's own white */
   --color-ink-2:   #c6bdd6;
   --color-ink-3:   #9d92b4;

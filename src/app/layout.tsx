@@ -32,7 +32,8 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const html = (inner: React.ReactNode) => (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+    // suppressHydrationWarning: a theme attribute (data-night) lands on the root before hydration, by design (ui/NightRoom)
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body><SkipLink /><RouteProgress />{inner}<MenuEscape /></body>
     </html>
   );
