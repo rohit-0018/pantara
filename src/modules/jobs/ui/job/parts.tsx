@@ -16,8 +16,9 @@ export function Section({ children, className, id }: { children: React.ReactNode
   return <section id={id} className={clsx("grid gap-3.5 min-w-0 scroll-mt-24", className)}>{children}</section>;
 }
 
-/** The rows a reader needs at the door: every criterion, the ticks, the release; how many are still open. */
-export function WhatIsLeft({ rows, end }: { rows: { key: string; label: React.ReactNode; done: boolean; who?: string; /** said instead of "waits on …" when nobody can be named yet */ say?: string }[]; end: string }) {
+/** The rows a reader needs at the door: every criterion, the ticks, the release; how many are still open.
+ *  `stack` keeps who it waits on under the label at every width: the list sits inside the door's narrow decision panel. */
+export function WhatIsLeft({ rows, end, stack }: { rows: { key: string; label: React.ReactNode; done: boolean; who?: string; /** said instead of "waits on …" when nobody can be named yet */ say?: string }[]; end: string; stack?: boolean }) {
   const left = rows.filter((r) => !r.done).length;
   return (
     <div className="grid gap-2.5">
@@ -25,10 +26,10 @@ export function WhatIsLeft({ rows, end }: { rows: { key: string; label: React.Re
       <ol className="grid gap-1.5">
         {rows.map((r) => (
           // on a phone who it waits on sits under the label rather than squeezing it into a column (26 V-10)
-          <li key={r.key} className="grid grid-cols-[14px_minmax(0,1fr)] sm:grid-cols-[14px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 items-baseline text-[13px] leading-[1.45]">
+          <li key={r.key} className={clsx("grid gap-x-2.5 gap-y-0.5 items-baseline text-[13px] leading-[1.45]", stack ? "grid-cols-[14px_minmax(0,1fr)]" : "grid-cols-[14px_minmax(0,1fr)] sm:grid-cols-[14px_minmax(0,1fr)_auto]")}>
             <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
             <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
-            <span className="col-start-2 sm:col-start-auto text-[12px] sm:text-right" style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : r.say ?? ""}</span>
+            <span className={clsx("col-start-2 text-[12px]", !stack && "sm:col-start-auto sm:text-right")} style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : r.say ?? ""}</span>
           </li>
         ))}
       </ol>
