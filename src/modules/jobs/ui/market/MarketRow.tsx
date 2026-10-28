@@ -6,7 +6,7 @@ import Link from "next/link";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock } from "@/ui/proto";
-import { IdentitySquare } from "@/ui/IdentitySquare";
+import { CompanyMark } from "@/ui/CompanyMark";
 import { Faced } from "@/ui/FaceName";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
@@ -37,7 +37,7 @@ export function MarketRow({ j, solids, typical, facts, tz, canSave }: {
           </span>
           <span className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11.5px] text-ink-3 min-w-0">
             <Link href={`/record/${j.poster_handle}`} className="relative z-[1] inline-flex items-center gap-1.5 min-w-0 font-semibold text-ink-2 hover:underline">
-              <IdentitySquare handle={j.poster_handle} size={16} /><span className="truncate max-w-[22ch]"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
+              <CompanyMark handle={j.poster_handle} logo={j.poster_logo} size={16} /><span className="truncate max-w-[22ch]"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
               {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-gold-deep)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
             <span className="font-mono">{j.code}</span>

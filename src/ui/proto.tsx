@@ -7,6 +7,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { Countdown, Lit } from "./proto-client";
 import { Approx } from "./Approx";
+import { fieldIcon } from "./field-icons";
 
 export type Hue = { solid: string; room: string; deep: string };
 
@@ -156,9 +157,14 @@ export function StateMark({ state, size = "md", showMeaning, className }: { stat
 
 /** A field, as the two-letter mark in its hue, with the name when asked. */
 export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: string; name?: string; hue: Hue; size?: number; withName?: boolean; href?: string }) {
+  // the field's own drawing where one exists (ui/field-icons); a field without one keeps its two letters, so new fields never break
+  const icon = fieldIcon(id);
   const inner = (
     <span className="inline-flex items-center gap-2 min-w-0">
-      <span className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>{id}</span>
+      <span title={name ?? undefined} className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>
+        {icon ? <svg aria-hidden width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} viewBox="0 0 24 24">{icon}</svg> : id}
+        {icon && <span className="sr-only">{id}</span>}
+      </span>
       {withName && name && <span className="text-[13px] font-semibold truncate" style={{ color: hue.deep }}>{name}</span>}
     </span>
   );

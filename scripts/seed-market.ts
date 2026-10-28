@@ -2,6 +2,7 @@
 // jobs that stand alone, posted through the real acts by three believable companies, every row readable by a stranger.
 // Anything open on the market beforehand is withdrawn first (through the withdraw act, reason recorded), so the page shows
 // only this set. Settled and taken jobs are left alone: the tape and the records keep their history. Safe to run twice.
+import { deflateSync } from "node:zlib";
 import { loadEnvFiles } from "../src/core/env-files";
 loadEnvFiles();
 await import("../src/registry/jobs");
@@ -11,6 +12,7 @@ const { hashPassword } = await import("../src/core/secret");
 const { post, withdraw } = await import("../src/modules/jobs/acts/post");
 const { accept } = await import("../src/modules/jobs/acts/accept");
 const { deliver, confirm } = await import("../src/modules/jobs/acts/move");
+const { uploadImage } = await import("../src/modules/records/acts/documents");
 const { create: createProject, addJob, setDependency, removeDependency } = await import("../src/modules/projects/acts/project");
 type Actor = import("../src/core/session").Actor;
 
@@ -161,5 +163,45 @@ for (const a of ADVANCE) {
   moved++;
 }
 
-console.log(`seed:market ok — ${made} companies added, ${cleared} open jobs withdrawn to clear the floor, ${jobsMade} jobs posted (${projectsMade} projects wired), ${moved} steps moved along the road. The market shows 2 projects (2 and 5 steps, one step finished, one in work, one delivered) and 5 jobs that stand alone.`);
+// ── a logo for each company, painted here as a real PNG and put on the record through the act (records.uploadImage) ──
+function crc32(buf: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) { c ^= buf[i]!; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+  return (c ^ 0xffffffff) >>> 0;
+}
+function pngOf(size: number, px: (x: number, y: number) => [number, number, number]): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const out = Buffer.alloc(8 + data.length + 4);
+    out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2; // 8-bit truecolour
+  const raw = Buffer.alloc(size * (1 + size * 3));
+  for (let y = 0; y < size; y++) { const row = y * (1 + size * 3); raw[row] = 0; for (let x = 0; x < size; x++) { const [r, g, b] = px(x, y); const o = row + 1 + x * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = b; } }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+const N = 128, mid = N / 2;
+const dist = (x: number, y: number) => Math.hypot(x - mid + 0.5, y - mid + 0.5);
+type RGB = [number, number, number];
+const LOGOS: Record<string, (x: number, y: number) => RGB> = {
+  // Atlas Labs: an orbit — a white ring and its moon on deep indigo
+  "atlas-labs": (x, y) => { const d = dist(x, y); const moon = Math.hypot(x - N * 0.72, y - N * 0.3) < N * 0.07; return moon || Math.abs(d - N * 0.3) < N * 0.035 ? [255, 255, 255] : [43, 38, 110]; },
+  // Fieldstone Interiors: courses of brick — white mortar lines on terracotta
+  "fieldstone": (x, y) => { const row = Math.floor(y / (N / 4)); const shift = row % 2 ? N / 4 : 0; const mortar = y % (N / 4) < N * 0.04 || (x + shift) % (N / 2) < N * 0.04; return mortar ? [251, 249, 247] : [168, 75, 44]; },
+  // Juniper Design Co: the diagonal cut — two inks meeting on one line
+  "juniper-design": (x, y) => (x + y < N ? [91, 46, 145] : y - x < N * 0.1 && x + y >= N ? [251, 249, 247] : [26, 18, 38]),
+  // Meridian Research: the meridian — one vertical line through a globe
+  "meridian-research": (x, y) => { const d = dist(x, y); const line = Math.abs(x - mid) < N * 0.03 && d < N * 0.38; const ring = Math.abs(d - N * 0.38) < N * 0.03; return line || ring ? [251, 249, 247] : [13, 108, 102]; },
+};
+let logos = 0;
+for (const handle of Object.keys(LOGOS)) {
+  const row = await db().selectFrom("companies").select(["id", "logo_file_id"]).where("handle", "=", handle).executeTakeFirst();
+  if (!row || row.logo_file_id) continue;
+  must(await uploadImage({ kind: "logo", file: pngOf(N, LOGOS[handle]!) }, { actor: await actorFor(handle) }), `logo ${handle}`);
+  logos++;
+}
+
+console.log(`seed:market ok — ${made} companies added, ${cleared} open jobs withdrawn to clear the floor, ${jobsMade} jobs posted (${projectsMade} projects wired), ${moved} steps moved along the road, ${logos} logos set. The market shows 2 projects (2 and 5 steps, one step finished, one in work, one delivered) and 5 jobs that stand alone.`);
 await db().destroy();

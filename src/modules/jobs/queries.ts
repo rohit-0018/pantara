@@ -182,7 +182,7 @@ export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB
   let q = on.selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
-      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep"])
+      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "poster.logo_file_id as poster_logo", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
   // each sort is a list of keys over the job row; the cursor row's own keys bound the next page (keyset, P2-7)

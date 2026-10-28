@@ -5,6 +5,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { fmt } from "@/core/money";
 import type { wallProjects } from "@/modules/jobs/market-queries";
+import { CompanyMark } from "@/ui/CompanyMark";
 import { Demo } from "./MarketCard";
 
 type Project = Awaited<ReturnType<typeof wallProjects>>[number];
@@ -21,7 +22,7 @@ export function ProjectCard({ p, flush, posted, due }: { p: Project; flush?: boo
       <div className="grid gap-2.5">
         <div className="flex items-start justify-between gap-4 min-w-0">
           <span className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-[1.15] [overflow-wrap:anywhere] min-w-0">{p.title}{p.demo && <span className="ml-2 align-middle [&>span]:text-oink-2 [&>span]:border-white/25"><Demo /></span>}</span>
-          <span className="shrink-0 text-[12.5px] font-semibold text-oink-2 max-w-[24ch] truncate" title={`Posted by ${p.poster.name}`}>{p.poster.name}</span>
+          <span className="shrink-0 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-oink-2 max-w-[26ch]" title={`Posted by ${p.poster.name}`}><CompanyMark handle={p.poster.handle} logo={p.poster.logo} size={18} /><span className="truncate">{p.poster.name}</span></span>
         </div>
         {p.objective && <span className="text-[13px] text-oink-2 max-w-[70ch] leading-[1.45]">{p.objective}</span>}
         {(posted || due) && <span className="text-[12.5px] text-oink-2">{[posted, due].filter(Boolean).join(" - ")}</span>}
