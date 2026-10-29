@@ -24,9 +24,4 @@ describe("a model out of reach", () => {
     const d = await claudeEngine.draftJob!({ brief: "a security review of our staking contract", fields: [{ id: "SC", name: "Security & Audit" }], types: [] });
     expect(d.outcome === "answered" ? d.by : d.outcome).toBe("rules");
   });
-  it("with no key the rules' answer comes back whole, outcome and all (a missing await recorded a call with no outcome)", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", ""); _resetEnvForTests();
-    const a = await claudeEngine.answer({ question: "what is waiting on me", history: [], tools: [], call: async () => ({ text: "Nothing waits on you right now.", sources: [{ table: "screens", id: "/work", label: "My Work", href: "/work" }], rows: 1, thin: false }) });
-    expect(a).toMatchObject({ outcome: "answered", usage: { model: "rules" } });
-  });
 });

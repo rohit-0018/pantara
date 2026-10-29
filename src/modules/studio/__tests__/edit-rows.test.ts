@@ -69,8 +69,9 @@ describe("studio.editRows", () => {
       editRows({ planId: s.id, at, set: [{ seq: 4, price: "100" }] }, { actor: s.actor }),
       savePlan({ planId: s.id, at, rows: rows0.map((r) => (r.seq === 5 ? { ...r, price: "9900" } : r)) }, { actor: s.actor }),
     ]);
-    await new Promise((r) => setTimeout(r, 150));
-    const waiting = (await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`.execute(db())).rows[0]!.n;
+    const queued = async () => (await sql<{ n: number }>`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`.execute(db())).rows[0]!.n;
+    let waiting = 0; // both reach the lock in their own time under a loaded run: wait for them, never for a guessed delay
+    for (let i = 0; i < 200 && waiting < 2; i++) { waiting = await queued(); if (waiting < 2) await new Promise((r) => setTimeout(r, 50)); }
     release(); await lock;
     const [a, b] = await both;
     expect(waiting).toBeGreaterThanOrEqual(2);

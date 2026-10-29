@@ -59,16 +59,17 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   means as checks, its phase of four, its kind of work by name, who does it, what it waits on and unlocks (links to those bricks), its price (set
   there, saved through `studio.savePlan` with where the suggestion came from beside it; an empty box takes the member's figure out and the suggested one comes back where settled work gives one, as on the board; a save from a plan
   that changed since it was drawn is refused under the plan's lock and the canvas redrawn; a saved price opens the next job without one), and questions that fill the composer without sending ("What should it pay?", "Change this job"), since a turn costs a credit.
-  A change said in the conversation ("price all jobs at 100", "drop the dashboard") goes through `studio.editRows` (2026-10-29): the model sends only what
-  changes (`set` by row, `add`, `drop`) with the `at` it read, and the act merges it onto the stored rows under the same lock and the same
-  checks as a save. A plan changed since that read is refused whole and read again; posted rows are left and named; prices are as said
-  (100 is 100.00); as on any save, a row left without a figure takes settled work's suggestion, and the reply names it. Before this the model rewrote every row through `savePlan`, and a 12-row plan ran past the reply's cap and was lost
-  without a word. The board's own save sends its `at` too, so a board drawn before a Studio change is refused, not saved over it.
-  A turn never claims a change it did not make: when the member asked for one (a change to the plan's jobs or prices, or a
-  go-ahead) and none went through, the server adds "No change was made to the plan this turn" whatever the model wrote; a reply
-  that reads as a save with no save behind it gets a note; and what was done or not is kept in the turn's words, so the next turn
-  reads it back. After every turn the
-  canvas is fetched again (a refresh on the conversation's own URL; a replace to it could come from the router's cache and show the old prices).
+  A change said in the conversation ("price all jobs at 100", "drop the dashboard") goes through `studio.editRows` (2026-10-29):
+  the model sends only what changes (`set` by row, `add`, `drop`) with the `at` it read, and the act merges it onto the stored rows
+  under the same lock and the same checks as a save. A plan changed since that read is refused whole and read again; posted rows
+  are left and named; prices are as said (100 is 100.00); as on any save, a row left without a figure takes settled work's
+  suggestion, and the reply names it. Before this the model rewrote every row through `savePlan`, and a 12-row plan ran past the
+  reply's cap and was lost without a word. The board's own save sends its `at` too, so a board drawn before a Studio change is
+  refused, not saved over it. A turn never claims a change it did not make: when the member asked for one (a change to the plan's
+  jobs or prices, or a go-ahead) and none went through, the server adds "No change was made to the plan this turn" whatever the
+  model wrote; a reply that reads as a save with no save behind it gets a note; and what was done or not is kept in the turn's
+  words, so the next turn reads it back. After every turn the canvas is fetched again (a refresh on the conversation's own URL;
+  a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
