@@ -63,7 +63,11 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   changes (`set` by row, `add`, `drop`) with the `at` it read, and the act merges it onto the stored rows under the same lock and the same
   checks as a save. A plan changed since that read is refused whole and read again; posted rows are left and named; prices are as said
   (100 is 100.00); as on any save, a row left without a figure takes settled work's suggestion, and the reply names it. Before this the model rewrote every row through `savePlan`, and a 12-row plan ran past the reply's cap and was lost
-  without a word. The board's own save sends its `at` too, so a board drawn before a Studio change is refused, not saved over it. After every turn the
+  without a word. The board's own save sends its `at` too, so a board drawn before a Studio change is refused, not saved over it.
+  A turn never claims a change it did not make: when the member asked for one (a change to the plan's jobs or prices, or a
+  go-ahead) and none went through, the server adds "No change was made to the plan this turn" whatever the model wrote; a reply
+  that reads as a save with no save behind it gets a note; and what was done or not is kept in the turn's words, so the next turn
+  reads it back. After every turn the
   canvas is fetched again (a refresh on the conversation's own URL; a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.

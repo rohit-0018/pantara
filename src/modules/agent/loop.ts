@@ -52,17 +52,23 @@ const LINE: Record<string, (n: number) => string> = {
 
 /** A reply that reads as a change already made ("I've updated…", "have been set", "now costs £…", "Done."): checked against what the tools did. */
 const SAID_SAVED = new RegExp([
-  String.raw`(?<!\b(?:shall|should|can|could|will|would|may|might|must|do|did)\s+)\bI(?:['’]ve| have)?\s+(?:now\s+|just\s+|also\s+)?(?:set|saved|updated|changed|priced|repriced|added|removed|applied|adjusted|raised|lowered|increased|reduced|dropped|deleted|moved|took\s+(?:it|them|rows?\s+\d+)\s+out|made\s+the\s+changes?)\b`,
+  String.raw`(?<!\b(?:shall|should|can|could|will|would|may|might|must|do|did)\s+)\bI(?:['’]ve| have)?\s+(?:now\s+|just\s+|also\s+)?(?:set|saved|updated|changed|priced|repriced|added(?!\s+up)|removed|applied|adjusted|raised|lowered|increased|reduced|dropped|deleted|moved|took\s+(?:it|them|rows?\s+\d+)\s+out|made\s+the\s+changes?)\b`,
   String.raw`\bI(?:['’]ve| have)?\s+(?:gone|went)\s+ahead\b`,
   String.raw`\b(?:has|have)\s+been\s+(?:set|saved|updated|changed|priced|repriced|added|removed|applied|adjusted|raised|lowered|increased|reduced|dropped|deleted|moved|taken\s+out)\b`,
   String.raw`\b(?:is|are|was|were)\s+(?:now\s+)?set\s+to\b`,
   String.raw`\b(?:is|are)\s+now\s+(?:at\s+|priced\s+at\s+)?(?:£|€|\$|\d)`,
   String.raw`\bnow\s+(?:costs?|priced\s+at|pays?)\s+(?:£|€|\$|\d)`,
   String.raw`\b(?:changes?|edits?)\s+(?:saved|applied|made)\b`,
-  String.raw`\b(?:new|updated)\s+(?:total|plan|prices?)\b`,
   String.raw`^\s*(?:Done|Saved|Updated|All\s+set|All\s+done|That['’]s\s+done)\b`,
 ].join("|"), "im");
 export const claimsSave = (text: string) => SAID_SAVED.test(text);
+// what the member asked for, read from their own words, never the model's: a go-ahead, or a change to the plan's jobs or prices
+const GO_AHEAD = /\b(?:go ahead|do it|save it|please do|proceed|apply it|confirm(?:ed)?)\b/i;
+const ACK = /^\s*(?:ok(?:ay)?|yes|yep|yeah|sure)\b/i; // a bare yes counts only after an offer or a stated next step; thanks alone asks for nothing
+const THANKS = /\b(?:thanks|thank you|thx|great|cool|nice|makes sense|got it|understood|perfect)\b/i;
+const OFFERED = /\b(?:shall I|should I|want me to|I['’]ll|I will|I['’]m going to|I am going to|I['’]m saving|saving them|confirm)\b/i;
+const CHANGE = /\b(?:set|make|change|price|reprice|add|remove|drop|take out|raise|lower|increase|reduce|update|rename|move|save)\b/i;
+const OF_THE_PLAN = /\b(?:prices?|costs?|jobs?|steps?|rows?|plan)\b|£|€|\$|\d/i;
 const QUESTION = /^\s*(what|how|who|why|when|where|which|is|are|can|could|do|does|did|should|show|tell|list)\b|\?\s*$/i;
 
 /** No model: the rules' question shapes, a draft on the member's words, and otherwise a cut of what they described. */
@@ -138,15 +144,20 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
   if (modelOut) { const note = "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused) push({ type: "did", act: x.tool, says: x.says, ok: false }, []);
+  // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)
+  const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal");
+  const asked = by === "model" && a.planIds.length > 0 && !QUESTION.test(a.message) && (GO_AHEAD.test(a.message) || (ACK.test(a.message) && !THANKS.test(a.message) && OFFERED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "")) || (CHANGE.test(a.message) && OF_THE_PLAN.test(a.message)));
+  if (asked && !madeOrDrawn && !parts.some((p) => p.type === "did")) push({ type: "did", act: "studio_editRows", says: "No change was made to the plan this turn.", ok: false }, []);
   // a model that says it saved what no tool saved this turn (seen 2026-10-29 on a free model) is corrected beside its words
-  if (by === "model" && !QUESTION.test(a.message) && SAID_SAVED.test(text) && !parts.some((p) => p.type === "did" && p.ok) && !parts.some((p) => p.type === "proposal")) { const note = "\n\n(Nothing was saved in this turn: no change went through. Ask again, or make it on the board.)"; text += note; a.emit({ type: "text", delta: note }); }
+  else if (by === "model" && !QUESTION.test(a.message) && SAID_SAVED.test(text) && !madeOrDrawn && !parts.some((p) => p.type === "did")) { const note = "\n\n(Nothing was saved in this turn: no change went through. Ask again, or make it on the board.)"; text += note; a.emit({ type: "text", delta: note }); }
   if (by === "model" && !text.trim() && !parts.length) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
   const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
   const chips = await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });
   if (chips.length) { const c: Part = { type: "chips", items: chips }; parts.push(c); a.emit({ type: "part", part: c }); }
-  const body = parts.filter((p): p is Extract<Part, { type: "text" }> => p.type === "text").map((p) => p.text).join("\n\n");
+  // what was done or not is kept in the words the next turn reads back, as a Confirm's note is (say.ts), not only on screen
+  const body = parts.map((p) => p.type === "text" ? p.text : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : "").filter(Boolean).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");
   // a model's answer that read nothing, drew nothing and did nothing is still an answer (brainstorming); the floor's refusal is a refusal
   if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason };

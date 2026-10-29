@@ -202,14 +202,37 @@ describe("the typeahead", () => {
   it.each([
     "All job prices are set to 100.", "Done. The 5 unpriced rows are now €1,000 each.", "I've updated the prices.", "I’ve updated the prices.",
     "The prices have been updated.", "All jobs now cost 100.", "Each job now costs £1,250.", "All set — every job is £100.", "Changes applied.",
-    "I went ahead and priced the remaining rows.", "Row 7 has been taken out.", "Here is the updated plan:", "New total: €10,000.",
+    "I went ahead and priced the remaining rows.", "Row 7 has been taken out.",
     "I've repriced rows 4 to 8.", "I raised step 2 to £2,000.", "I took row 7 out.", "I have made the changes.", "That’s done.", "Saved.",
   ])("reads %s as a claim that something was saved", (said) => expect(claimsSave(said)).toBe(true));
   it.each([
     "3 steps are priced and 4 are not.", "The price is set by settled work in the field.", "Prices are updated when you save.",
     "I can set them to 100 if you like.", "Shall I set all jobs to 100?", "Should I raise step 2?", "Do I set a price for row 4?", "I haven't saved anything yet.", "I'll update the prices once you confirm.",
-    "Nothing was saved.", "Row 4 costs 100 now.", "I took a look at the plan: rows 5 to 8 have no price.", "Rows 2 to 4 are priced at £1,325.",
+    "Nothing was saved.", "Row 4 costs 100 now.", "I took a look at the plan: rows 5 to 8 have no price.", "Rows 2 to 4 are priced at £1,325.", "The new total is £480.", "Here is the updated plan you asked about:", "I've added up the costs: £480.",
   ])("reads %s as no claim", (said) => expect(claimsSave(said)).toBe(false));
+  it("asked for a change and none went through, the server says so whatever the model wrote, and the next turn reads it back (review 2026-10-29)", async () => {
+    const { actor } = await company();
+    const planIds = [uuidv7()];
+    const run = async (message: string, reply: string) => {
+      setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { req.onText(reply); return { outcome: "answered", text: reply }; } });
+      const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+      return runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds, emit: () => {} });
+    };
+    for (const [message, reply] of [["change the price of all jobs to 100", "Prices are all 100 now."], ["ok save it", "Saving them now."], ["ok.. go ahead", "Good to go."]] as const) {
+      const r = await run(message, reply);
+      expect(r.parts.filter((p) => p.type === "did"), message).toEqual([{ type: "did", act: "studio_editRows", says: "No change was made to the plan this turn.", ok: false }]);
+      expect(r.text, message).toBe(`${reply}\n\nNot done: No change was made to the plan this turn.`); // kept as the turn's words, so the next turn reads it
+    }
+    for (const [message, reply] of [["which steps are priced?", "3 are priced."], ["we could add a mobile app later", "A good idea for later."], ["thanks", "Glad to help."], ["ok thanks", "Any time."], ["ok", "Noted."]] as const) {
+      expect((await run(message, reply)).parts.some((p) => p.type === "did"), message).toBe(false); // a question, talk, or thanks asks for nothing
+    }
+    // a bare "ok" after the Studio said what it would do is a go-ahead (the tester's own turn: "I'm saving them now at £1,000 each" → "ok")
+    const s = shows(await say({ threadId: null, message: "ok" }, { actor })) as { threadId: string };
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { req.onText("Done."); return { outcome: "answered", text: "Done." }; } });
+    const after = await runTurn({ actor, threadId: s.threadId, message: "ok", history: [{ role: "member", body: "price the rest at 1000" }, { role: "assistant", body: "I'm saving them now at £1,000 each." }], planIds, emit: () => {} });
+    expect(after.parts.filter((p) => p.type === "did")).toHaveLength(1); // one line, never the note beside it
+    expect(after.text).toBe("Done.\n\nNot done: No change was made to the plan this turn.");
+  });
   it("a model turn that comes back with nothing says so", async () => {
     const { actor } = await company();
     setEngineForTests({ ...rulesEngine, name: "claude", async converse() { return { outcome: "answered", text: "" }; } });
