@@ -43,7 +43,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
   const saved = facts.saved.has(j.id);
   const id = <input type="hidden" name="jobId" value={j.id} />;
   return (
-    <article className="relative h-full min-w-0 grid">
+    <article className="mk-card relative h-full min-w-0 grid rounded-[20px]" style={{ "--row-hue": hue.solid } as React.CSSProperties}>
       {cut && (
         <div className="rounded-t-[20px] px-4 py-2 flex justify-between gap-3 items-baseline text-white text-[12.5px]" style={{ background: "var(--color-disputed)" }}>
           <span className="font-bold">Re-cut · {fmtDate(cut.at, tz)}</span>

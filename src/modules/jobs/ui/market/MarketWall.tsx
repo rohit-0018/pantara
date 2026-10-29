@@ -29,14 +29,17 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
   const { groups, alone } = wallGroups(rows, facts.steps);
   const byId = new Map(projects.map((p) => [p.id, p]));
   const row = (j: CardRow) => <MarketRow j={j} solids={solids} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!canSave && canSave !== j.company_id} />;
+  // the entrance: each block rises in turn, the first dozen staggered and the rest together (design/11: stagger only the first 12)
+  let k = 0;
+  const step = () => ({ "--delay": `${120 + Math.min(k++, 12) * 30}ms` } as React.CSSProperties);
   return (
     <div className="grid gap-8">
       {groups.map(({ projectId, rows: mine }) => {
         const p = byId.get(projectId);
         const of = facts.steps.get(mine[0]!.id)!.of;
         return (
-          // one card for the whole project: the dark head, and its steps inside the same card under it
-          <section key={projectId} className="rounded-[24px] overflow-hidden min-w-0 bg-sunk" aria-label={p ? `Project ${p.title} and its steps` : "A project and its steps"}>
+          // one card for the whole project: the dark head, and its steps inside the same card under it; it answers a hovered step as one body (mk-proj)
+          <section key={projectId} className="mk-proj arrive rounded-[24px] overflow-hidden min-w-0 bg-sunk" style={step()} aria-label={p ? `Project ${p.title} and its steps` : "A project and its steps"}>
             {p && <ProjectCard p={p} flush posted={p.posted ? fmtDate(p.posted, tz) : null} due={p.due ? fmtDate(p.due, tz) : null} />}
             <div className="grid gap-2.5 p-3 sm:p-4 min-w-0">
               <span className="text-[12.5px] text-ink-2 px-1">
@@ -50,7 +53,7 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
                     <li key={j.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 items-center min-w-0">
                       <span aria-hidden className="w-7 h-7 rounded-full grid place-items-center bg-ink text-paper font-mono text-[12.5px] font-bold" title={`Step ${n} of ${of}`}>{n}</span>
                       <span className="sr-only">Step {n} of {of}:</span>
-                      <div className="grid min-w-0">{row(j)}</div>
+                      <div className="mk-rowwrap grid min-w-0">{row(j)}</div>
                     </li>
                   );
                 })}
@@ -61,9 +64,9 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
       })}
       {alone.length > 0 && (
         <section className="grid gap-2.5 min-w-0" aria-label="Jobs on their own">
-          {groups.length > 0 && <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"} · each is a whole job of its own, not a step of a project</div>}
+          {groups.length > 0 && <div className="arrive text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ ...step(), boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"} · each is a whole job of its own, not a step of a project</div>}
           <div className="grid gap-2">
-            {alone.map((j) => <div key={j.id} className="grid min-w-0">{row(j)}</div>)}
+            {alone.map((j) => <div key={j.id} className="mk-rowwrap arrive grid min-w-0" style={step()}>{row(j)}</div>)}
           </div>
         </section>
       )}

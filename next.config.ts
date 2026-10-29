@@ -12,6 +12,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // artifact directories the dev watcher must not see: stored uploads and backups (.data), browser-driver logs (.playwright-mcp) and
+  // dev screenshots (testing) all live in the repo root, and a write to any of them triggered a rebuild — the driver's console log
+  // grew on every rebuild, so the two fed each other and the page re-animated once a second (2026-10-29, "it keeps flashing")
+  watchOptions: { ignored: ["**/.data/**", "**/.playwright-mcp/**", "**/testing/**", "**/.claude/**"] },
   poweredByHeader: false, // no "X-Powered-By: Next.js" on every response (25 I-12)
   // a tab left open across a deploy runs the old build; with an id per deploy Next sees the mismatch and loads the page afresh instead of
   // failing on the new server ("This page did not load" right after a deploy, Rohit 2026-10-17). Render sets RENDER_GIT_COMMIT at build.

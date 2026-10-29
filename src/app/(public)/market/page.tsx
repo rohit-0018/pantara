@@ -110,6 +110,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     // the night room (hamilton/uiexperiment): the whole viewport goes dark while the Market is open, rail and bar included
     <div className="grid gap-8 pt-2 min-w-0">
       <NightRoom />
+      {/* the page walks in (design/11 motion): the door first, then the bar, then each section; travel only, nothing hidden at rest */}
+      <div className="arrive grid min-w-0">
       {lens && words ? (
         <LensHead readings={readings} lens={lens} figure={words.figure} label={words.label} fact={words.fact}
           fields={fields.filter((f) => (fieldCounts.get(f.id) ?? 0) > 0).map((f) => ({ id: f.id, name: f.name, n: fieldCounts.get(f.id)!, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }, on: sp.field === f.id || several.includes(f.id), href: qs({ field: sp.field === f.id ? undefined : f.id, cursor: undefined }) }))} />
@@ -117,23 +119,24 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
         <MarketDoor door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} signedIn={!!actor} member={member} canPost={allowed(actor, "job.post", null).ok} activeField={sp.field} readings={readings} q={sp.q}
           fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))} />
       )}
+      </div>
 
       <OverdueStrip jobs={overdue} />
 
       {/* the bar keeps to the top of the screen while the list scrolls under it: what is on never leaves sight (2026-10-28 recut).
           Only past 640px: on a phone the wrapped bar would stand a third of the screen tall, so there it scrolls with the page. */}
-      <div className="sm:sticky top-0 z-40 -my-2 py-2" style={{ background: "var(--color-paper)" }}>
+      <div className="arrive sm:sticky top-0 z-40 -my-2 py-2" style={{ background: "var(--color-paper)", "--delay": "60ms" } as React.CSSProperties}>
         <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
           right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
       </div>
 
       {matched.length > 0 && (
-        <section className="grid gap-4 min-w-0" aria-label="Matched to you">
+        <section className="arrive grid gap-4 min-w-0" style={{ "--delay": "90ms" } as React.CSSProperties} aria-label="Matched to you">
           <H right={<span className="flex items-center gap-3"><Link href={qs({ ...lensless, fits: "1" })} scroll={false} className="text-[13.5px] font-semibold underline">All {matchedAll}</Link>{matched.length > 3 && <ShelfArrows target="matched" label="Matched to you" />}</span>}
             sub="Open in a field your company has worked in, the soonest due first. Under each, what on your record it fits.">Matched to you</H>
           <Shelf id="matched">
             {matched.map((j) => (
-              <div key={j.id} className="grid gap-2 content-start min-w-0">
+              <div key={j.id} className="mk-cardwrap grid gap-2 content-start min-w-0">
                 <MarketCard j={j} hue={hueOf(j, solids)} typical={typical.get(`${j.field_id}:${j.currency}`)} facts={facts} tz={tz} canSave={!!saver && saver !== j.company_id} />
                 {(why.get(j.id) ?? []).length > 0 && <span className="flex gap-1.5 items-baseline text-[11.5px] font-semibold px-1" style={{ color: "var(--color-verified-deep)" }}><span aria-hidden>✓</span><span>{why.get(j.id)!.join(" · ")}</span></span>}
               </div>
@@ -143,7 +146,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       )}
 
       <section className="grid gap-5 min-w-0" aria-label="Every job">
-        <H level={2} sub={sub || undefined} right={member ? <span className="flex gap-2">{allowed(actor, "job.post", null).ok && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}<ButtonLink href="/market/saved" tone="line" size="sm">Saved</ButtonLink></span> : undefined}>
+        <H className="arrive" level={2} sub={sub || undefined} right={member ? <span className="flex gap-2">{allowed(actor, "job.post", null).ok && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}<ButtonLink href="/market/saved" tone="line" size="sm">Saved</ButtonLink></span> : undefined}>
           {total} {total === 1 ? "job" : "jobs"}
         </H>
         {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
@@ -169,7 +172,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
 
       {/* what settled lately, under the list: proof the market pays, kept out of the way of finding work (2026-10-28 recut) */}
       {tape.length > 0 && (
-        <section className="grid gap-3 min-w-0" aria-label="Settled most recently">
+        <section className="arrive grid gap-3 min-w-0" style={{ "--delay": "180ms" } as React.CSSProperties} aria-label="Settled most recently">
           <H level={3} sub="Jobs both sides ticked, newest first. Each price is what was really paid.">Settled most recently</H>
           <SettledTape rows={tape} typical={all} />
         </section>

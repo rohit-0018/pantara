@@ -5585,3 +5585,36 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 
 /* The market door's search box: the white pill is itself the focus, so the global ring would draw a second frame inside it. */
 .mk-doorsearch:focus-visible { outline: none; }
+
+/* ── The market's motion (hamilton/uiexperiment): entrance by `.arrive` on the sections and the first dozen rows; after that,
+      the hover grammar. A row lifts 2px, its field's bar widens and a ring in the field's own colour draws around it — depth by
+      colour and travel, never a drop shadow. A project is one body: hovering any step inside it warms the dark head toward the
+      brand and rings the whole card, so the group answers as a group. All on the house ease; the global reduced-motion clamp
+      kills the durations, and the rule at the foot stills the travel too. ── */
+/* Hover reads from the WRAPPER, whose layout box never moves, and only the visual inside lifts: a transform on the hovered element
+   itself slid it out from under a cursor at its edge, hover broke, it fell back, and the row flickered in a loop (feedback 2026-10-29). */
+.mk-row {
+  box-shadow: inset 5px 0 0 var(--row-hue, var(--color-line)), 0 0 0 0 transparent;
+  transition: transform .26s cubic-bezier(.16,1,.3,1), box-shadow .26s cubic-bezier(.16,1,.3,1), background-color .26s cubic-bezier(.16,1,.3,1);
+}
+.mk-rowwrap:hover .mk-row {
+  transform: translateY(-2px);
+  background-color: color-mix(in srgb, var(--color-surface) 92%, var(--color-ink) 8%);
+  box-shadow: inset 7px 0 0 var(--row-hue, var(--color-line)), 0 0 0 1.5px color-mix(in srgb, var(--row-hue, var(--color-line)) 60%, transparent);
+}
+.mk-card {
+  transition: transform .26s cubic-bezier(.16,1,.3,1), box-shadow .26s cubic-bezier(.16,1,.3,1);
+}
+.mk-cardwrap:hover .mk-card {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--row-hue, var(--color-line)) 60%, transparent);
+}
+.mk-proj {
+  transition: box-shadow .26s cubic-bezier(.16,1,.3,1);
+}
+.mk-projhead { transition: background-color .26s cubic-bezier(.16,1,.3,1); }
+.mk-proj:has(.mk-rowwrap:hover) { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-brand) 55%, transparent); }
+.mk-proj:has(.mk-rowwrap:hover) .mk-projhead { background-color: color-mix(in srgb, var(--color-brand-deep) 90%, var(--color-brand) 10%); }
+@media (prefers-reduced-motion: reduce) {
+  .mk-rowwrap:hover .mk-row, .mk-cardwrap:hover .mk-card { transform: none; }
+}

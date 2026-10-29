@@ -26,7 +26,7 @@ export function MarketRow({ j, solids, typical, facts, tz, canSave }: {
   const saved = facts.saved.has(j.id);
   const id = <input type="hidden" name="jobId" value={j.id} />;
   return (
-    <article className={`relative rounded-[14px] bg-surface min-w-0 overflow-hidden ${j.state === "paid" ? "!bg-sunk" : ""}`} style={{ boxShadow: `inset 5px 0 0 ${hue.solid}` }}>
+    <article className={`mk-row relative rounded-[14px] bg-surface min-w-0 overflow-hidden ${j.state === "paid" ? "!bg-sunk" : ""}`} style={{ "--row-hue": hue.solid } as React.CSSProperties}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-6 pr-4 py-3.5 min-w-0">
         <FieldMark id={j.field_id} hue={hue} size={30} />
 
