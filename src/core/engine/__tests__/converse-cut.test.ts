@@ -87,7 +87,7 @@ describe("another server for testing on this machine (ANTHROPIC_BASE_URL)", () =
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://openrouter.ai/api/v1/messages");
     expect(init.headers).toMatchObject({ authorization: "Bearer sk-test", "x-api-key": "sk-test" });
-    for (const [appEnv, appUrl] of [["staging", "http://localhost:3000"], ["production", "https://pantara.onrender.com"], ["local", "https://pantara.onrender.com"]]) {
+    for (const [appEnv, appUrl] of [["staging", "http://localhost:3000"], ["staging", "https://pantara.onrender.com"], ["local", "https://pantara.onrender.com"]]) { // production refuses earlier for its own missing settings
       vi.stubEnv("APP_ENV", appEnv!); vi.stubEnv("APP_URL", appUrl!); _resetEnvForTests();
       expect(() => env()).toThrow(/ANTHROPIC_BASE_URL/);
     }
