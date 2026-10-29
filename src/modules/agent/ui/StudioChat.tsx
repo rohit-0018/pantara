@@ -62,13 +62,13 @@ export function StudioChat(p: {
   useEffect(() => {
     const q = text;
     const slash = q.startsWith("/");
-    if (filled.current || (!q.trim() && !slash)) { filled.current = false; setItems([]); setPick(-1); return; }
+    if (filled.current || (!q.trim() && !slash)) { filled.current = false; asked.current++; setItems([]); setPick(-1); return; } // a lookup still out is dropped, never reopens the list
     const n = ++asked.current;
     const t = setTimeout(async () => {
       try {
         const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}`, { cache: "no-store" });
         const j = (await r.json()) as { items: Suggestion[] };
-        if (n === asked.current) { setItems(j.items); setPick(-1); }
+        if (n === asked.current && document.activeElement === box.current) { setItems(j.items); setPick(-1); } // only while the box is being typed in
       } catch { /* a missed lookup is no suggestion, never an error */ }
     }, slash ? 0 : 140);
     return () => clearTimeout(t);
@@ -77,7 +77,7 @@ export function StudioChat(p: {
   const send = useCallback(async (raw: string, template?: string) => {
     const message = raw.trim();
     if (message.length < 2 || busy || !p.gate.ok) return;
-    setText(""); setItems([]); setBusy(true);
+    setText(""); asked.current++; setItems([]); setBusy(true);
     const mine: ChatTurn = { id: uid(), role: "member", body: message, parts: [] };
     const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
     setTurns((t) => [...t, mine, live]);
@@ -134,7 +134,7 @@ export function StudioChat(p: {
   const composer = (
     <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {items.length > 0 && (
-        <ul role="listbox" aria-label="Suggestions" className="absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)] p-1.5 grid gap-0.5 max-h-[320px] overflow-y-auto">
+        <ul role="listbox" aria-label="Suggestions" className="absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)] p-1.5 grid gap-0.5 max-h-[min(320px,40dvh)] overflow-y-auto overscroll-contain">
           {items.map((s, i) => (
             <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => accept(s)} onMouseEnter={() => setPick(i)}
@@ -149,7 +149,7 @@ export function StudioChat(p: {
       )}
       <div className="rounded-[22px] border border-line bg-surface focus-within:border-ink transition-colors px-4 pt-3 pb-2.5 grid gap-2 shadow-[0_2px_16px_-8px_rgba(29,19,32,0.25)]">
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
-        <textarea id="studio-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={1} maxLength={4000} disabled={!p.gate.ok}
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />

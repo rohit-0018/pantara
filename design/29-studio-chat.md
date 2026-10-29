@@ -75,6 +75,9 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 4. **Completions** for a started sentence from the templates' `matches` terms ("audit our sm…" → "audit our smart contracts before
    mainnet").
 
+The list shows only while the box is being typed in: leaving the box, sending, or a lookup answering after either closes it, so it never
+sits over the answer above the composer (2026-10-29, prod).
+
 **Next-step chips** after each turn, and after a Confirm (`modules/agent/next.ts`, 2026-10-27), are worked out from what changed, never a
 fixed list and never written by the model: the plan on the canvas (its unpriced steps by count, the steps that can start now, the field
 of its dearest step), and what the turn read. Only sentences the floor answers are offered when no model is set; plan edits need the

@@ -148,6 +148,11 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("listbox", { name: "Suggestions" }).getByRole("option").first()).toBeVisible();
   await box.press("Escape");
   await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);
+  // leaving the box closes the list, so it never sits over the answer above it
+  await box.fill("#Secu");
+  await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeVisible();
+  await page.getByRole("heading", { name: "What are we building?" }).click();
+  await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);
   // work it cannot honestly cut: the card is drawn, nothing is spent until Confirm, and the refusal says why in plain words (26 C-5)
   await box.fill("open a vegan bakery in Lisbon");
   await box.press("Enter");
