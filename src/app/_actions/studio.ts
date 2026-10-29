@@ -7,6 +7,9 @@ import { saveAsTemplate, deleteTemplate } from "@/modules/studio/acts/templates"
 import { deadlineIn } from "@/modules/jobs/form";
 import { splitRow, mergeRows, inLine, dropRow } from "@/modules/studio/reshape";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
+import { viewer } from "@/core/session";
+import { planById } from "@/modules/studio/queries";
+import { PlanIdInput } from "@/modules/studio/schema";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -32,6 +35,20 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
     return out.ok ? { ...out, says: `${r.says} ${out.says}` } : out;
   }
   return savePlan({ planId: str(d, "planId"), title: opt(d, "title") ?? undefined, rows });
+}
+/** One row's price from the canvas: the stored plan saved as it stands with that figure changed, so savePlan checks it like any edit. An empty box
+ *  takes the member's figure out; savePlan's estimate then puts the suggested one back where settled work gives one, as on the board. */
+export async function priceRowAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const id = PlanIdInput.safeParse({ planId: str(d, "planId") }); const actor = await viewer();
+  const p = id.success && actor?.companyId ? await planById(id.data.planId, actor.companyId) : null;
+  if (!p) return { ok: false, refused: true, says: "No such plan.", code: "not-found" };
+  // the rows are saved back whole: a plan changed since it was drawn is refused here, and again by savePlan under its lock for a change landing in between
+  const at = str(d, "at") ?? "";
+  if (new Date(p.updated_at).toISOString() !== at) return { ok: false, refused: true, says: "This plan changed since it was drawn; here it is now. Set the price again.", code: "stale", href: `/studio/${p.id}` };
+  const seq = Number(str(d, "seq")); const row = p.rows.find((r) => r.seq === seq);
+  if (!row || row.postedJobId) return { ok: false, refused: true, says: row ? "This job is posted; change its price on the job itself." : "No such job in this plan.", code: row ? "posted-row" : "not-found" }; const typed = opt(d, "price")?.trim(); const minor = typed ? toMinor(typed) : null; // empty takes the figure out
+  if (typed && (minor === null || minor <= 0n)) return { ok: false, refused: true, says: "Write the price as a number, like 1200 or 1,200.50.", code: "bad-price", field: "price" };
+  return savePlan({ planId: p.id, at, rows: p.rows.map((r) => ({ ...r, price: (r.seq === seq ? minor : r.price)?.toString() ?? null })) });
 }
 export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const seqs = d.getAll("seqs").map(Number).filter((n) => Number.isInteger(n));

@@ -180,6 +180,8 @@ export const savePlan = defineAct({
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
+    // checked under the row lock: a turn or another tab saving between the form's read and this write would otherwise be lost
+    if (input.at && new Date(p.updated_at).toISOString() !== input.at) throw new Refused("This plan changed since it was drawn; here it is now. Set the price again.", "stale", { href: `/studio/${p.id}` });
     const seqs = new Set(input.rows.map((r) => r.seq));
     if (seqs.size !== input.rows.length) throw new Refused("Two rows share a number.", "dup-seq");
     for (const r of input.rows) for (const d of r.dependsOn) {

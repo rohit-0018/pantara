@@ -166,6 +166,11 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(card.getByText("Done", { exact: true })).toBeVisible();
   const canvas = page.getByRole("complementary", { name: "The canvas" });
   await expect(canvas.getByRole("list", { name: "The jobs, in order" }).getByRole("listitem")).toHaveCount(5);
+  await canvas.locator("#job-1 summary").click();
+  await expect(canvas.getByText("What done means").first()).toBeVisible();
+  await canvas.getByLabel("Job 1 price").fill("1500");
+  await canvas.locator("#job-1").getByRole("button", { name: "Set the price" }).click();
+  await expect(canvas.locator("#job-1 summary")).toContainText("1,500");
   await canvas.getByRole("link", { name: "Open the board" }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
