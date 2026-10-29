@@ -85,7 +85,7 @@ const tools = (list: AnswerRequest["tools"]) => list.map((t, i) => (i === list.l
 /** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
 async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
   const key = env().ANTHROPIC_API_KEY;
-  if (!key) return { ...answerByRules(req), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; // no key: the rules answered, and the call record says so
+  if (!key) return { ...(await answerByRules(req)), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; // no key: the rules answered, and the call record says so
   const model = env().ENGINE_MODEL_CHEAP;
   const messages: unknown[] = [...historyMessages(req.history), { role: "user", content: req.question.slice(0, 2000) }];
   const sources: Source[] = [];

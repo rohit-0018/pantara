@@ -237,6 +237,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "ss01", "cv05";
+  overflow-wrap: break-word; /* a word typed with no spaces wraps, never pushes the page sideways (tester 2026-10-29, a 600-letter summary) */
 }
 
 ::selection { background: var(--color-brand); color: #fff; }

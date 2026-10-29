@@ -7,7 +7,7 @@ import type { ConverseRequest, ConverseResult, Usage } from "../ports/engine";
 import { modelError, isUnavailable } from "./unavailable";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
-type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
+type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown>; /** its input did not parse */ bad?: true };
 export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number } };
 
 /** Pure over the bytes: one streamed message into its blocks, the stop reason and the usage, each text delta passed on as it comes. */
@@ -26,7 +26,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
       if (!b) return;
       if (d.type === "text_delta" && b.type === "text") { b.text += d.text ?? ""; onText(d.text ?? ""); }
       if (d.type === "input_json_delta" && b.type === "tool_use") b.json = (b.json ?? "") + (d.partial_json ?? "");
-    } else if (t === "content_block_stop") { const b = blocks[e.index as number]; if (b?.type === "tool_use") { try { b.input = b.json ? JSON.parse(b.json) : {}; } catch { b.input = {}; } delete b.json; } }
+    } else if (t === "content_block_stop") { const b = blocks[e.index as number]; if (b?.type === "tool_use") { try { b.input = b.json ? JSON.parse(b.json) : {}; } catch { b.input = {}; b.bad = true; } delete b.json; } }
     else if (t === "message_delta") { stop = (e.delta as { stop_reason?: string })?.stop_reason ?? stop; usage.output += (e.usage as { output_tokens?: number })?.output_tokens ?? 0; }
     else if (t === "error") throw new Error(`anthropic stream: ${JSON.stringify(e.error).slice(0, 300)}`);
   };
@@ -57,7 +57,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     return out;
   }, []);
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
-  let said = "";
+  let said = ""; let unread = false;
   for (let round = 0; round < (req.maxRounds ?? 8); round++) {
     const res = await anthropic({ model, max_tokens: 2000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
@@ -69,10 +69,25 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     const m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool);
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
-    if (!uses.length || m.stop !== "tool_use") return { outcome: "answered", text: said.trim(), usage };
+    if (m.stop === "max_tokens" && uses.length) {
+      // an earlier round's draft act has already run: only this cut-off step is undone
+      const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}${round === 0 ? "That was too long to write in one step, so nothing was saved or changed." : "That last step was too long to write, so it was not done; anything marked done above stands."} Ask for a smaller change, or make it on the board.`;
+      req.onText(note);
+      return { outcome: "answered", text: `${said}${note}`.trim(), usage };
+    }
+    // a reply that stopped before it finished (cut at the cap, declined, the stream dropped) says so, never ends as if it had
+    if (m.stop !== "end_turn" && m.stop !== "stop_sequence" && m.stop !== "tool_use") {
+      const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}The reply stopped before it finished${round === 0 ? ", so nothing was changed" : "; anything marked done above stands"}. Ask again in a moment.`;
+      req.onText(note);
+      return { outcome: "answered", text: `${said}${note}`.trim(), usage };
+    }
+    if (!uses.length || m.stop !== "tool_use") {
+      if (unread) { const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}One step could not be read, so that step was not done; anything marked done above stands.`; req.onText(note); said += note; }
+      return { outcome: "answered", text: said.trim(), usage };
+    }
     messages.push({ role: "assistant", content: m.content.filter((b) => b.type !== "text" || b.text.trim()) }); // an empty text block before a tool call is a 400
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: await req.call(u.name, u.input) });
+    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input) });
     messages.push({ role: "user", content: results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }

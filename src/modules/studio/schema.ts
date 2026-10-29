@@ -23,6 +23,13 @@ export const PlanRow = z.object({
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional(),
   /** the plan's updated_at as the form drew it: a save from rows read before a change is refused, not written over it (design/29 §Canvas) */ at: z.string().datetime().optional() });
+const typedPrice = z.union([z.number().nonnegative(), z.string().trim().max(24)]).nullable(); // as the member says it: "100" is 100.00, null clears it
+const editable = { price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), scope: z.string().trim().max(600).nullable().optional(), phase: z.enum(["ground", "build", "verify", "ship"]).nullable().optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional() };
+export const EditRowsInput = z.object({ planId: z.string().uuid(),
+  /** the plan's `at` as studio_plan read it: an edit on rows read before another change is refused, never merged over it */ at: z.string().datetime(),
+  set: z.array(z.object({ seq: z.number().int().min(1).max(60), title: z.string().trim().min(3).max(160).optional(), fieldId: z.string().trim().min(2).max(8).optional(), ...editable })).max(60).default([]),
+  add: z.array(z.object({ title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), ...editable })).max(60).default([]),
+  drop: z.array(z.number().int().min(1).max(60)).max(60).default([]) });
 export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional(),
   /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });

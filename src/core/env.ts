@@ -37,6 +37,8 @@ const envSchema = z.object({
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** Another server speaking Anthropic's Messages API (OpenRouter, Ollama) for testing on this machine; env() refuses it anywhere else. */
+  ANTHROPIC_BASE_URL: z.string().url().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
   // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
@@ -121,6 +123,7 @@ function read(): Env {
   // APP_ENV defaults to "local", so a host that forgot it would pass that test alone: the address must be this machine too
   const onThisMachine = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(env.APP_URL);
   if (env.LOGIN_TEST_PROVIDER && !(env.APP_ENV === "test" || (env.APP_ENV === "local" && onThisMachine))) throw new Error("LOGIN_TEST_PROVIDER signs anyone in as any address; it runs only in test, or local on localhost");
+  if (env.ANTHROPIC_BASE_URL && !(env.APP_ENV === "local" && onThisMachine)) throw new Error("ANTHROPIC_BASE_URL sends every prompt and the key to another server; it runs only local on localhost");
   // a mail adapter without its login would fail every send in the outbox, out of sight: refuse to start instead
   if (env.MAIL_ADAPTER === "smtp" && !(env.SMTP_USER && env.SMTP_PASS)) throw new Error("MAIL_ADAPTER=smtp needs SMTP_USER and SMTP_PASS");
   if (env.MAIL_ADAPTER === "gmail" && !(env.GMAIL_PSW && gmailUser(env))) throw new Error("MAIL_ADAPTER=gmail needs GMAIL_PSW, and GMAIL_USER or an address in MAIL_FROM");

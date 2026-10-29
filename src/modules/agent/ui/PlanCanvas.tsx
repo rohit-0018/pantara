@@ -187,7 +187,7 @@ function Brick({ r, hue, type, after, unlocks, planId, at, gate, priced, next }:
               <label className="grid gap-1.5">
                 <span className={eyebrow}>Price</span>
                 <span className="relative">
-                  <Input name="price" inputMode="decimal" aria-label={`Job ${r.seq} price, ${r.currency}`} defaultValue={r.price ? toDecimalString(r.price) : ""} placeholder="What it pays" className="font-mono pr-14" />
+                  <Input key={r.price?.toString() ?? ""} name="price" inputMode="decimal" aria-label={`Job ${r.seq} price, ${r.currency}`} defaultValue={r.price ? toDecimalString(r.price) : ""} placeholder="What it pays" className="font-mono pr-14" />
                   <span aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-ink-3">{r.currency}</span>
                 </span>
               </label>

@@ -115,7 +115,9 @@ export function StudioChat(p: {
     } finally {
       edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
       // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
-      if (tid) router.replace(`/studio?c=${tid}`, { scroll: false });
+      // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
+      const here = new URL(location.href);
+      if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
     }
   }, [busy, threadId, as, p.gate.ok, router]);
 

@@ -4,10 +4,10 @@
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
-import { fmt } from "@/core/money";
+import { fmt, toDecimalString } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
-import { decompose, savePlan, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
+import { decompose, editRows, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { planById } from "@/modules/studio/queries";
@@ -34,8 +34,8 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 export const ACT_TOOLS: ActTool[] = [
   defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs the Studio's credits; never posts.",
     async (i) => { const n = await priceOf("decompose"); return { title: "Break this into jobs", lines: [`"${String(i.objective ?? "")}"`, `Costs ${n} credit${n === 1 ? "" : "s"}; a cut that cannot be done honestly is refused and costs nothing.`] }; }),
-  defineTool(savePlan, "Replace a plan's rows: titles, fields, prices (in minor units), done criteria, order and what each waits on. The plan stays the company's own until posted.",
-    (i) => ({ title: "Save the plan", lines: [`${(i.rows as unknown[] | undefined)?.length ?? 0} rows`] })),
+  defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn), `add` adds rows (numbered on from the highest), `drop` takes rows out. Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
+    (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
@@ -53,14 +53,14 @@ export const ACT_TOOLS: ActTool[] = [
 
 /** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
 const PLAN_READ: ReadTool = {
-  name: "studio_plan", description: "One of this company's plans by id: its state and rows (seq, title, fieldId, typeCode, price in minor units, currency, criteria, scope, dependsOn, postedJobId). Read it before studio_savePlan, which replaces every row.",
+  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, criteria, scope, dependsOn, postedJobId). Read it before studio_editRows and pass its `at`.",
   input_schema: { type: "object", properties: { planId: { type: "string" } }, required: ["planId"] },
   async run(i, actor) {
     const id = String(i.planId ?? "");
     const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
     if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
-    const rows = p.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : String(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
-    return { rows: rows.length, thin: false, sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, objective: p.objective, rows }) };
+    const rows = p.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
+    return { rows: rows.length, thin: false, sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, rows }) };
   },
 };
 const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ]; // a cut is studio_decompose now: a proposal with its credits on it
