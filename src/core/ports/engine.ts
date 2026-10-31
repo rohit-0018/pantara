@@ -46,6 +46,7 @@ export type ConverseRequest = {
   tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
   call: (name: string, input: Record<string, unknown>) => Promise<string>;
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
+  /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
