@@ -21,7 +21,7 @@ export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
@@ -37,6 +37,18 @@ export async function conversation(id: string, actor: Actor) {
     turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
     proposals,
   };
+}
+
+/** The project a conversation is about, when it is this company's. */
+export async function projectScope(projectId: string | null, actor: Actor) {
+  if (!projectId || !actor.companyId) return null;
+  return (await db().selectFrom("projects").select(["id", "code", "title"]).where("id", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
+/** The job a conversation is about, while this company holds it. */
+export async function jobScope(jobId: string | null, actor: Actor) {
+  if (!jobId || !actor.companyId) return null;
+  return (await db().selectFrom("jobs").select(["id", "code", "title", "state", "deadline", "price", "currency", sql<number | null>`(deadline::date - current_date)`.as("days")]).where("id", "=", jobId).where("holder_company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
 }
 
 /** The conversation a proposal of this person's belongs to, and that conversation's plans, newest last. */

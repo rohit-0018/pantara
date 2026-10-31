@@ -47,7 +47,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
@@ -94,7 +94,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
-  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit",
+  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit",
 
   "race.optIn": "commit", "race.optOut": "commit",
 

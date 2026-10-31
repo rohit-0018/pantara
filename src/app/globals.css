@@ -5475,6 +5475,15 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .mark-loop:hover .mark-c { animation: mark-fill 0.9s ease 0.16s both; }
 @media (prefers-reduced-motion: reduce) { .mark-loop:hover rect { animation: none; } }
 
+/* Studio's waiting state: the mark's loop on repeat, a new word sliding in each time it changes. */
+@keyframes work-word { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.mark-live .mark-a { animation: mark-ask 1.8s ease infinite; }
+.mark-live .mark-d { animation: mark-blink 1.8s ease infinite; }
+.mark-live .mark-b { animation: mark-fill 1.8s ease 0.15s infinite; }
+.mark-live .mark-c { animation: mark-fill 1.8s ease 0.3s infinite; }
+.work-word { animation: work-word 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .mark-live rect, .work-word { animation: none; } }
+
 /* Welcome's settled strip (legacy SettledStrip): a row of bars that runs on its own when there are enough to run, and stops under the
    pointer or the keyboard; a reduced-motion reader gets a row that scrolls by hand. */
 .settled-strip { overflow-x: auto; scrollbar-width: none; }
@@ -5571,3 +5580,8 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 main:has(.studio-chat) { padding-bottom: 3.5rem; }
 main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 @media (min-width: 768px) { main:has(.studio-chat) { padding-bottom: 0.75rem; } }
+
+.dictate-on { position: relative; }
+.dictate-on::after { content: ""; position: absolute; inset: -2px; border-radius: 9999px; border: 2px solid var(--color-brand); animation: dictate-ring 1.4s var(--ease-out) infinite; pointer-events: none; }
+@keyframes dictate-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dictate-on::after { animation: none; opacity: .35; } }

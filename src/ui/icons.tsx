@@ -1,8 +1,11 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
 export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "money" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow" | "eye" | "eye-off" | "ask"
-  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search";
+  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help";
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  crown: <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01" /></>,
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   market: <><path d="M4 7h16l-1.2 11.2A2 2 0 0 1 16.8 20H7.2A2 2 0 0 1 5.2 18.2z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></>,
   work: <><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M8 6V4h8v2M3 12h18" /></>,
@@ -16,6 +19,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   out: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9" /></>,
   check: <path d="m5 12 5 5L20 7" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   ask: <><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" /><path d="M8 10h8M8 13h5" /></>,

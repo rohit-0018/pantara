@@ -264,7 +264,7 @@ export const editRows = defineAct({
       if (s.currency && s.currency !== r.currency && price === undefined && r.price) throw new Refused(`Row ${r.seq}: give the price with the new currency; ${fmt(r.price, r.currency)} is in ${r.currency}.`, "bad-price");
       const { seq: _seq, price: _price, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: null, gap: undefined } : {}) };
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}) };
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -276,7 +276,7 @@ export const editRows = defineAct({
     const added: number[] = [];
     for (const a of input.add) {
       if (next > 60) throw new Refused("A plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
-      rows.push({ seq: next, title: a.title, fieldId: a.fieldId, typeCode: null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [] });
+      rows.push({ seq: next, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [] });
       added.push(next++);
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));

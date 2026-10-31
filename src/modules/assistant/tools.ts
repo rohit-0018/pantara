@@ -23,9 +23,11 @@ import { workList, jobByCode, situationFacts } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
+import type { JobCard, PlanCard } from "@/core/agent/turns";
+import { ongoingCards } from "./job-cards";
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean };
+export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[] };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 async function fieldByName(nameOrId: string) {
@@ -122,6 +124,14 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "my_jobs", description: "The asking company's ongoing jobs, both the ones it posted and the ones it holds (open, taken, delivered, disputed), each with its deadline, price and state; the Studio shows them as cards. Optional: text to match in a title or code, state to narrow to one.", input_schema: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "accepted", "delivered", "disputed"] } } },
+    async run(i, actor) {
+      const jobs = await ongoingCards(actor.companyId!, { text: i.text ? String(i.text) : undefined, state: i.state ? String(i.state) : undefined });
+      if (!jobs.length) return { rows: 0, thin: true, sources: [], text: "No ongoing jobs match." };
+      return { rows: jobs.length, thin: false, jobs, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
+    },
+  },
+  {
     name: "job_status", description: `One job by its code: J-, the field's two letters, then five characters, like ${JOB_CODE_EXAMPLE} (seven after the dash; never reject a code by its length, look it up). Its state in words, who posted and who holds it, the money, and what happens next for the asking company.`, input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] },
     async run(i, actor) {
       const code = String(i.code ?? "").trim().toUpperCase();
@@ -153,7 +163,8 @@ export const TOOLS: Tool[] = [
       const share = released === null ? "" : j.viewerIsHolder ? `: ${fmt(BigInt(hold!.payee_minor ?? 0), hold!.currency)} to you after the fee, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to the poster` : `: ${fmt(released, hold!.currency)} released, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to you`;
       const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}${share}` : "";
       const shown = !party && j.state === "paid" ? "confirmed" : j.state; // settled is money: outside the two sides a paid job reads as confirmed, as the job page does (26 C-9)
-      return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[shown] ?? shown}: ${who}, ${holder}${money}. Next: ${next[shown] ?? "nothing"}.` };
+      const jobs = j.viewerIsPoster || j.viewerIsHolder ? await ongoingCards(actor.companyId!, { code: j.code }) : [];
+      return { rows: 1, thin: false, ...(jobs.length && { jobs }), sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[shown] ?? shown}: ${who}, ${holder}${money}. Next: ${next[shown] ?? "nothing"}.` };
     },
   },
   {

@@ -130,7 +130,7 @@ export const edit = defineAct({
     const job = await tx.selectFrom("jobs").selectAll().where("id", "=", input.jobId).forUpdate().executeTakeFirst();
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
-    if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody holds this job; it can no longer be edited. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
+    if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Someone is working on this job, so it can't be changed. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
     const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
     const merged = bodyOf({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
     const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };

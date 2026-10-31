@@ -7,10 +7,13 @@ import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, jobScope } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
-import { workFigures, jobTypes } from "@/modules/jobs/queries";
+import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
+import { ongoingProjects } from "@/modules/projects/queries";
+import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
+import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
@@ -21,8 +24,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   if (!actor) redirect("/enter?to=/studio");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const sp = await searchParams;
-  const [threads, convo, q, trades, desk, work] = await Promise.all([
+  const [threads, convo, q, trades, desk, work, ongoing, held] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
+    ongoingProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }),
   ]);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
@@ -36,14 +40,23 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
   const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
+  const projects = ongoing.map((r) => ({ id: r.id, title: r.title, open: r.open, working: r.working, due: r.due ? fmtDate(r.due, actor.settings) : null, dueAt: r.due ? +r.due : null, worth: r.worth.map(([c, v]) => fmt(v, c)).join(" + "), value: Number(r.worth.reduce((n, [, v]) => n + v, 0n)), done: r.done, jobs: r.jobs }));
+  const scoped = await projectScope(convo?.project_id ?? null, actor);
+  const scope = scoped ? projects.find((x) => x.id === scoped.id) ?? { id: scoped.id, title: scoped.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] } : null;
+  const heldJob = await jobScope(convo?.job_id ?? null, actor);
+  const days = heldJob?.days ?? null;
+  const jobView = heldJob ? { id: heldJob.id, title: heldJob.title, state: ({ accepted: "In progress", delivered: "Delivered", disputed: "Disputed" } as Record<string, string>)[heldJob.state] ?? heldJob.state, due: heldJob.deadline ? fmtDate(heldJob.deadline, actor.settings) : null, left: days === null ? null : days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`, worth: fmt(heldJob.price, heldJob.currency) } : null;
   return (
     <StudioChat key={convo?.id ?? "new"}
       threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); return { id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources }))}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
-      starters={starters} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
+      starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
       canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo!.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
+      projects={projects}
+      work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
+      scope={scope} jobScope={jobView}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />
   );

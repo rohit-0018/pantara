@@ -7,6 +7,8 @@ import { viewer } from "@/core/session";
 import { within } from "@/core/rate";
 import { confirmProposal, declineProposal } from "@/core/agent/proposals";
 import { actOf } from "@/modules/agent/catalogue";
+import { cardsAfter } from "@/modules/agent/cards";
+import { openProject, openJob } from "@/modules/agent/acts/open";
 import { proposalThread, memberSaid } from "@/modules/agent/queries";
 import { nextSteps } from "@/modules/agent/next";
 import { appendChips } from "@/core/agent/turns";
@@ -25,7 +27,7 @@ async function who() {
 export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
   const { actor, out } = await who();
   if (!actor) return out!;
-  const done = await confirmProposal(str(d, "proposalId"), actor, actOf);
+  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o) => cardsAfter(act, input, o.ok ? o.shows : undefined, actor));
   // what to do next, from what the press changed: the plan it made or sent, on the conversation's newest answer (next.ts)
   const t = await proposalThread(str(d, "proposalId"), actor);
   // the act has run: chips that fail to load are logged, never turned into a failed Confirm
@@ -38,3 +40,6 @@ export async function declineProposalAction(_: Outcome | null, d: FormData): Pro
   if (!actor) return out!;
   return (await declineProposal(str(d, "proposalId"), actor)) ? { ok: true, says: "Not now. Nothing was done." } : { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
 }
+
+export async function openProjectAction(projectId: string): Promise<Outcome> { return openProject({ projectId }); }
+export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }

@@ -6,3 +6,4 @@ export const ReorderInput = z.object({ projectId: z.string().uuid(), jobIds: z.a
 export const DependencyInput = z.object({ projectId: z.string().uuid(), jobId: z.string().uuid(), dependsOnJobId: z.string().uuid() });
 export const InviteInput = z.object({ projectId: z.string().uuid(), companyId: z.string().uuid(), part: z.string().trim().min(1).max(200) });
 export const RespondInput = z.object({ projectId: z.string().uuid(), decision: z.enum(["join", "decline"]) });
+export const RepriceInput = z.object({ projectId: z.string().uuid(), percent: z.number().int().min(-90).max(500).refine((n) => n !== 0, "Say how much: 10 for ten percent more, -10 for ten percent less.") });

@@ -74,8 +74,10 @@ export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
   id: string;
+  job_id: string | null;
   person_id: string;
   plan_ids: Generated<string[]>;
+  project_id: string | null;
   screen: string | null;
   surface: Generated<string>;
   title: string | null;
