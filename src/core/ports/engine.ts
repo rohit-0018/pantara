@@ -142,7 +142,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = await creditPrice(tx, kind);
     const balance = await creditBalance(tx, who.companyId);
-    if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan.`, "no-credits");
+    if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
     if (spendId) await tx.insertInto("credit_ledger").values({ id: spendId, company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
     return { price, balance, spendId };

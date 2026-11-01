@@ -95,6 +95,17 @@ describe("the assistant", () => {
     expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
   });
 
+  it("with no credits left a metered call is refused, says how to get more and links to the credits on Plans (QA STU-10)", async () => {
+    await fields();
+    const me = await company("Spent");
+    await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: 0, balance_after: 0, reason: `grant:${new Date().toISOString().slice(0, 7)}` }).execute();
+    let ran = false;
+    const r = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "x" }, async () => { ran = true; return { outcome: "answered" as const }; }).catch((e) => e);
+    expect(r).toMatchObject({ code: "no-credits", href: "/premium#credits" });
+    expect(String(r.why)).toMatch(/You have 0 credits; this costs \d+\. .*bigger plan has more/);
+    expect(ran).toBe(false);
+  });
+
   it("assistant.help answers from the screen guide for anyone signed in, with no company and no credit; an unknown screen is refused; a guest must sign in (26 Q-24)", async () => {
     // @spec §The assistant · 10; GUIDELINES §66
     const op = await actorFor((await makePerson({ operator: true })).id); // an operator, between companies

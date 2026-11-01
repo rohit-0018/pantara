@@ -105,7 +105,7 @@ export function StudioChat(p: {
         else if (event === "status") setStatus(String(data.line));
         else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const last = ps[ps.length - 1]; if (last?.type === "text") ps[ps.length - 1] = { type: "text", text: last.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
         else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
-        else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), { type: "text", text: String(data.says) }] }));
+        else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), typeof data.href === "string" ? { type: "did", act: "refused", says: String(data.says), ok: false, href: data.href } : { type: "text", text: String(data.says) }] }));
       };
       for (;;) {
         const { value, done } = await reader.read();

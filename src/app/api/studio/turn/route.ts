@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       // what reached the screen, kept even when the turn is stopped before it finishes: a card drawn is a card the member saw
       const shown: Part[] = []; let words = "";
       send("thread", { threadId });
-      let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, balance: number | null = null;
+      let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, refusalHref: string | undefined, balance: number | null = null;
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "answer", { q: message, screen: "/studio", adapter: eng.name }, (signal) =>
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
           refusal = (m.result as { reason?: string }).reason === "timeout" ? `No answer came within ${TURN_LIMIT_MS / 1000} seconds, so I stopped.${m.price ? " No credit was taken." : ""}` : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
         } else result = m.result;
       } catch (e) {
-        if (isRefused(e)) refusal = e.why;
+        if (isRefused(e)) { refusal = e.why; refusalHref = e.href; }
         else { log.error({ err: String(e), threadId }, "studio turn failed"); refusal = "Something failed on Pantara's side, and nothing was charged. Try again."; }
       }
       try {
@@ -68,11 +68,11 @@ export async function POST(req: Request) {
           await keepAnswer(threadId, { body: keepText || "(no words)", parts: result.parts, sources: result.sources, engineCallId: callId, credits });
         } else {
           if (words.trim()) shown.push({ type: "text", text: words.trim() });
-          const parts: Part[] = [...shown, { type: "text", text: refusal! }];
+          const parts: Part[] = [...shown, refusalHref ? { type: "did", act: "refused", says: refusal!, ok: false, href: refusalHref } : { type: "text", text: refusal! }]; // a refusal with a way out keeps its link (QA STU-10)
           await keepAnswer(threadId, { body: refusal!, parts, sources: [], engineCallId: callId, credits: 0 });
         }
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
-      if (refusal) send("refused", { says: refusal, threadId });
+      if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
       else send("done", { threadId, credits, balance, outcome: result!.outcome });
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },
