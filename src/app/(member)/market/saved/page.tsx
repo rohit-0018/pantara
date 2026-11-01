@@ -16,7 +16,7 @@ import { MarketCard, hueOf } from "@/modules/jobs/ui/market/MarketCard";
 import { typicalPrices } from "@/modules/prices/queries";
 import { ActForm } from "@/ui/ActForm";
 import { WhyNot } from "@/ui/WhyNot";
-import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketDoor";
+import { MARKET_HUE } from "@/modules/jobs/ui/market/MarketNav";
 import { unsaveJobAction, deleteSearchAction } from "@/app/_actions/jobs";
 import { marketHref } from "@/modules/jobs/search-href";
 import { fmt } from "@/core/money";

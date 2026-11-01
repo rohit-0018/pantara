@@ -26,6 +26,10 @@ function Keep({ sp, except }: { sp: SP; except: string[] }) {
 
 const PILL = "inline-flex items-center gap-2 h-[38px] px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap";
 
+/** The bar as a column (`stack`): every chip, menu, pill and the search box takes the column's width, a menu opens under its own chip at that
+ *  width, and at the foot the count sits beside the order, with saving the search on a row of its own. */
+const STACK = "grid gap-2 min-w-0 [&>*]:w-full [&>*]:max-w-full [&>details]:relative [&>details>summary]:w-full [&>details>summary]:justify-between [&>details>div]:!w-full [&>details>div]:!left-0 [&>details>div]:!right-0 [&>form_input]:flex-1 [&>span:last-child]:!ml-0 [&>span:last-child]:!grid [&>span:last-child]:grid-cols-[minmax(0,1fr)_auto] [&>span:last-child]:items-center [&>span:last-child>*:nth-child(n+3)]:col-span-2 [&>span:last-child_summary]:w-full [&>span:last-child_summary]:justify-between [&>span:last-child>details:nth-child(n+3)>div]:!w-full";
+
 /** One chip and the options it opens. `right`: the menu opens leftward, for the chips at the row's end. */
 function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode; children: React.ReactNode; right?: boolean; quiet?: boolean; wide?: boolean }) {
   return (
@@ -53,8 +57,9 @@ function Item({ href, on, children, count, hue, tick }: { href: string; on: bool
 
 const SCORES = ["40", "60", "80"] as const;
 
-export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, more, total, qs, right, fieldCounts, dueSaid }: {
-  dueSaid?: string;
+export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, more, total, qs, right, fieldCounts, dueSaid, searchClass, stack }: {
+  /** one filter to a row, each as wide as its column, its menu under it at the same width: the Market's side column */ stack?: boolean;
+  dueSaid?: string; /** classes for the bar's own search box: the Market hides it where its side column carries the wide one */ searchClass?: string;
   sp: SP; /** the currency a price range is read in */ priceCur: string; fields: (Opt & { hue_solid?: string })[]; rooms: Opt[]; societyId?: string; member: boolean; total: number; qs: (extra: SP) => string; right?: React.ReactNode;
   /** the plan opens the further filters: payment terms, society and the poster's (Plans p2 "Market filters") */ more: boolean;
   /** how many jobs each field holds under every other filter that is on */ fieldCounts?: Map<string, number>;
@@ -86,7 +91,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
 
   return (
     <section className="relative grid gap-3 min-w-0" aria-label="Filters">
-      <MenuRow className="flex gap-2 flex-wrap items-center min-w-0">
+      <MenuRow className={stack ? STACK : "flex gap-2 flex-wrap items-center min-w-0"}>
         <span className={cx(PILL, on.length ? "bg-brand text-ink" : "bg-sunk text-ink-2")}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
           Filters{on.length > 0 && <span className="font-mono">({on.length})</span>}
@@ -96,7 +101,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <span className="truncate">{label}</span><span aria-hidden className="opacity-70 text-[15px] leading-none">×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}
-        <Form action="/market" scroll={false} role="search" className={cx(PILL, "border border-line !px-1.5 !gap-1 min-w-0 max-w-full")}>{/* keyed so a removed filter empties its box (QA row 10) */}
+        <Form action="/market" scroll={false} role="search" className={cx(PILL, "border border-line !px-1.5 !gap-1 min-w-0 max-w-full", searchClass)}>{/* keyed so a removed filter empties its box (QA row 10) */}
           <Keep sp={sp} except={["q"]} />
           <Input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Search jobs" maxLength={120} aria-label="Search the market" className="!h-8 !border-0 !bg-transparent !px-2 w-[132px] min-w-0 text-[13px]" />
           <button type="submit" className="shrink-0 rounded-full bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] px-3 h-[30px] text-[12.5px] font-semibold">Search</button>

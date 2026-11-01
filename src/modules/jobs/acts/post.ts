@@ -48,6 +48,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null,
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
+    card_bg: body.cardBg ?? null,
   }).execute();
   return { jobId: id, code };
 }
@@ -131,9 +132,9 @@ export const edit = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody holds this job; it can no longer be edited. Talk to them in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be edited.`, "not-editable");
-    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id };
+    const before = { title: job.title, description: job.description, fieldId: job.field_id, jobTypeCode: job.job_type_code ?? undefined, price: job.price.toString(), currency: job.currency, deadline: job.deadline?.toISOString() ?? null, criteria: job.criteria, paymentTerms: job.payment_terms, visibility: job.visibility, societyId: job.society_id, cardBg: job.card_bg };
     const merged = bodyOf({ ...before, ...stripUndefined(input), price: input.price ?? job.price.toString() });
-    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null };
+    const after = { title: merged.title, description: merged.description, fieldId: merged.fieldId, jobTypeCode: merged.jobTypeCode, price: merged.price.toString(), currency: merged.currency, deadline: merged.deadline?.toISOString() ?? null, criteria: merged.criteria, paymentTerms: merged.paymentTerms, visibility: merged.visibility, societyId: merged.societyId ?? null, cardBg: merged.cardBg ?? null };
     const changed = diff(before, after);
     if (!Object.keys(changed).length) return did("Nothing changed.", { href: `/jobs/${job.code}` });
     // under a restriction a job already open keeps its price, dates and terms editable, and may be narrowed; rewriting what it says or
@@ -163,6 +164,7 @@ export const edit = defineAct({
     await tx.updateTable("jobs").set({
       title: merged.title, description: merged.description, field_id: merged.fieldId, job_type_code: merged.jobTypeCode ?? null, price: merged.price, currency: merged.currency,
       deadline: merged.deadline ?? null, criteria: JSON.stringify(merged.criteria), payment_terms: JSON.stringify(paidInFor(merged.currency, merged.paymentTerms as PaymentTerms)), visibility: merged.visibility, society_id: merged.visibility === "society" ? merged.societyId ?? null : null,
+      card_bg: merged.cardBg ?? null,
     }).where("id", "=", job.id).execute();
     await emit({ name: "job.edited", subjectType: "job", subjectId: job.id, data: { code: job.code, changed } });
     return did(`Saved. ${Object.keys(changed).length} thing${Object.keys(changed).length === 1 ? "" : "s"} changed; the history shows it.`, { href: `/jobs/${job.code}` });

@@ -1,10 +1,14 @@
-// The card the job becomes, drawn from what is typed so far: the field as its left rule and mark, Open as its state, the price at
-// the right, the deadline, the checks, and who sees it. Under it, what is still missing before Post can work.
+// The card the job becomes, drawn from what is typed so far: the picture face the Market feed draws (the chosen picture or the field's
+// colours, the title, Open, the price), then the checks and who sees it. Under it, what is still missing before Post can work.
 import { toMinor } from "@/core/money";
-import { FieldMark, Money, StateMark, Label, type Hue } from "@/ui/proto";
+import { Money, StateMark, Label, type Hue } from "@/ui/proto";
+import { PostFace } from "../market/PostFace";
 import { heldRailSays, type PaymentTerms } from "../../schema";
 
-export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string; /** "Offer it to one company instead", as typed, without the @ */ invite?: string };
+/** The face before a field is picked: a quiet slate. */
+const PREVIEW_HUE: Hue = { solid: "#5f7392", room: "#eaeef5", deep: "#2b3346" };
+
+export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string; /** "Offer it to one company instead", as typed, without the @ */ invite?: string; /** the card's picture, "" for the field's colours */ cardBg?: string };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** The deadline as it was typed (a wall time in the member's zone), never moved through the browser's zone. */
@@ -24,17 +28,14 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
   return (
     <div className="grid gap-3">
       <Label>How it shows on the market</Label>
-      <article className="rounded-[20px] bg-surface p-5 grid gap-3 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${field?.hue.solid ?? "var(--color-line)"}` }}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="w-[22px] h-[22px] rounded-[7px] bg-sunk" />}
-            <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{code ?? "new"}</span>
-            <StateMark state="open" size="sm" />
-          </div>
-          {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="text-[13px] text-ink-3">no price</span>}
-        </div>
-        <div className={`font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[20px] break-words ${live.title ? "" : "text-ink-3"}`}>{live.title || "Your title goes here"}</div>
-        {(field || typeName) && <div className="text-[12.5px] text-ink-2">{field?.name}{typeName && ` · ${typeName}`}</div>}
+      <article className="rounded-[24px] bg-surface overflow-hidden grid min-w-0">
+        {/* the picture face, as the Market feed draws it */}
+        <PostFace cardBg={live.cardBg || null} hue={field?.hue ?? PREVIEW_HUE} fieldId={field?.id ?? "··"} fieldName={field?.name ?? "Pick a field"}
+          title={live.title || "Your title goes here"}
+          corner={<StateMark state="open" size="sm" />}
+          money={minor !== null && minor > 0n ? <span className="text-white"><Money minor={minor} currency={live.currency} size={22} weight={800} tone="#fff" className="font-display" /></span> : <span className="text-[13px] text-white">no price yet</span>} />
+        <div className="p-5 grid gap-3">
+        <div className="flex items-center gap-2 text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}</div>
         {live.criteria.length > 0 && (
           <ul className="grid gap-1 text-[12.5px] text-ink-2">
             {live.criteria.slice(0, 4).map((c, i) => <li key={i} className="flex gap-2 items-start"><span aria-hidden className="mt-[3px] w-3 h-3 rounded-[4px] border-2 border-line shrink-0" /><span className="break-words min-w-0">{c}</span></li>)}
@@ -44,6 +45,7 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
         <div className="flex justify-between gap-2 flex-wrap text-[11.5px] text-ink-3 pt-2" style={{ boxShadow: "inset 0 1px 0 var(--color-line)" }}>
           <span>{due ? `due ${due}` : "no deadline"}</span>
           <span>{invite ? `Offered to @${invite} only` : live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · {HOLD[live.hold] ?? live.hold}</span>
+        </div>
         </div>
       </article>
       {invite && !own && <p className="text-[12.5px] text-ink-2">Not on the market: only @{invite} is offered it, and only they can take it.</p>}

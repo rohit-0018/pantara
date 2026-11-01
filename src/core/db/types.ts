@@ -564,6 +564,7 @@ export interface JobQuestions {
 
 export interface Jobs {
   accepted_at: Timestamp | null;
+  card_bg: number | null;
   code: string;
   company_id: string;
   confirmed_at: Timestamp | null;

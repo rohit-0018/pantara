@@ -15,6 +15,7 @@ import { PriceAndCurrency } from "../PriceAndCurrency";
 import { PaymentTermsFields } from "../PaymentTermsFields";
 import { Criteria } from "./Criteria";
 import { CardPreview, type Live } from "./CardPreview";
+import { CardBgPicker } from "./CardBgPicker";
 
 type FieldOpt = { id: string; name: string; open: boolean; hue: Hue };
 type TypeOpt = { code: string; field_id: string; name: string };
@@ -48,7 +49,7 @@ const readLive = (f: HTMLFormElement, price?: string): Live => {
   return {
     title: s("title").trim(), fieldId: s("fieldId"), typeCode: s("jobTypeCode"), price: price ?? s("price"), currency: s("currency") || "GBP", deadline: s("deadline"),
     criteria: d.getAll("criteria").map(String).map((c) => c.trim()).filter(Boolean), visibility: s("visibility") || "public", hold: s("hold") || "on_accept",
-    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"), invite: s("inviteCompany"),
+    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"), invite: s("inviteCompany"), cardBg: s("cardBg"),
   };
 };
 
@@ -81,7 +82,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
   const [live, setLive] = useState<Live>({
     title: values.title ?? "", fieldId: values.fieldId ?? "", typeCode: values.jobTypeCode ?? "", price: values.price ?? "", currency: values.currency ?? "GBP",
     deadline: values.deadline ?? "", criteria: (values.criteria ?? []).map((c) => c.text).filter(Boolean), visibility: values.visibility ?? "public",
-    hold: terms.hold ?? "on_accept", kinds: terms.kinds ?? ["fiat"], upfront: String(terms.upfrontPct ?? 0), societyId: values.societyId ?? "",
+    hold: terms.hold ?? "on_accept", kinds: terms.kinds ?? ["fiat"], upfront: String(terms.upfrontPct ?? 0), societyId: values.societyId ?? "", cardBg: values.cardBg ?? "",
   });
   const wrap = useRef<HTMLDivElement>(null);
   const read = useCallback((p?: string) => { const f = wrap.current?.querySelector("form"); if (f) setLive(readLive(f, p)); }, []);
@@ -127,6 +128,9 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             </div>
             <PaymentTermsFields terms={terms} fiatLabel={fiatLabel} crypto={crypto} />
           </div>
+        </Step>
+        <Step n={5} title="How its card looks" sub="Optional. The picture its card wears on the Market; none wears its field's own colours.">
+          <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />
         </Step>
         <div className="lg:hidden">{preview}</div>
       </ActForm>

@@ -9,6 +9,7 @@ import { PostDesk } from "./post/PostDesk";
 export type FormValues = {
   title?: string; description?: string; fieldId?: string; jobTypeCode?: string | null; price?: string; currency?: string; deadline?: string | null;
   criteria?: { text: string }[]; paymentTerms?: Partial<PaymentTerms>; visibility?: string; societyId?: string | null;
+  /** the card's picture on the Market, as its number in text; "" or absent is the field's own colours */ cardBg?: string | null;
 };
 
 type FieldRow = { id: string; name: string; open: boolean; hue_solid: string; hue_room: string; hue_deep: string };

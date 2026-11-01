@@ -3,6 +3,7 @@
 // Every step goes through the real acts, so the rows are exactly what members would have produced; demo companies' jobs are
 // marked demo, the member's own stay real. Usage: npm run seed:me -- <company-handle>   (re-runs skip finished steps)
 import { loadEnvFiles } from "../src/core/env-files";
+import { briefFor } from "./seed-briefs";
 loadEnvFiles();
 await import("../src/registry/jobs");
 const { env } = await import("../src/core/env");
@@ -63,7 +64,7 @@ const demoIds = new Set((await db().selectFrom("companies").select("id").where("
 
 const postJob = async (actor: Actor, b: { title: string; fieldId: string; price: number; hold?: "none" | "on_accept"; deadline?: Date }) => {
   const { jobId, code } = must<{ jobId: string; code: string }>(await J.post({
-    title: b.title, description: `${b.title}. Done means the checks below are met and both sides tick it.`,
+    title: b.title, description: briefFor(b.title),
     fieldId: b.fieldId, price: String(b.price), currency: "GBP", deadline: b.deadline ?? days(30),
     criteria: [{ text: "Delivered as described" }, { text: "Both sides tick it" }], paymentTerms: { hold: b.hold ?? "none", kinds: ["fiat"], upfrontPct: 0 },
     visibility: "public",

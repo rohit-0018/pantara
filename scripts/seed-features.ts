@@ -2,6 +2,7 @@
 // and as the operator (dev-ops@example.test). Local only. Every step goes through the real acts where one exists, so the rows are
 // exactly what members would have produced; each step is recorded in settings_kv(scope='demo', key='feat:<name>') and skipped on a re-run.
 import { loadEnvFiles } from "../src/core/env-files";
+import { briefFor } from "./seed-briefs";
 loadEnvFiles();
 await import("../src/registry/jobs");
 const { env } = await import("../src/core/env");
@@ -80,7 +81,7 @@ const demo = async (jobId: string) => { await db().updateTable("jobs").set({ dem
 const postJob = async (actor: Actor, b: { title: string; fieldId: string; price: number; hold?: "none" | "on_accept" | "on_post"; kinds?: ("fiat" | "usdc" | "other")[]; visibility?: "public" | "members" | "society"; societyId?: string; currency?: "GBP" | "USDC"; description?: string; criteria?: string[] }) => {
   const { jobId, code } = must<{ jobId: string; code: string }>(await J.post({
     // finished copy: it shows on the public market (26 C-24)
-    title: b.title, description: b.description ?? `${b.title}. Done means the checks below are met and both sides tick it.`,
+    title: b.title, description: b.description ?? briefFor(b.title),
     fieldId: b.fieldId, price: String(b.price), currency: b.currency ?? "GBP", deadline: days(30),
     criteria: (b.criteria ?? ["Delivered as described", "Both sides tick it"]).map((text) => ({ text })), paymentTerms: { hold: b.hold ?? "none", kinds: b.kinds ?? ["fiat"], upfrontPct: 0 },
     visibility: b.visibility ?? "public", societyId: b.societyId,

@@ -5628,3 +5628,25 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 @media (prefers-reduced-motion: reduce) {
   .mk-rowwrap:hover .mk-row, .mk-cardwrap:hover .mk-card { transform: none; }
 }
+
+/* ── The Market feed's depth (hamilton/uiexperiment): each post rises out of a backward lean as it enters from the foot of the screen,
+      hinged at its own foot like an album flipping up off a shelf, and tips back a little as it leaves the head. Driven by the scroll
+      itself (a view timeline), so there is no script and no work per card; a browser without view timelines shows the posts still.
+      At rest in the middle of the screen a post is flat and whole: the motion is travel through the edges, never a hidden state. ── */
+@supports (animation-timeline: view()) {
+  .feed-3d {
+    transform-origin: 50% 100%;
+    animation: feed-rise linear both, feed-leave linear forwards;
+    animation-timeline: view(), view();
+    animation-range: entry 0% entry 85%, exit 15% exit 100%;
+  }
+}
+@keyframes feed-rise {
+  from { transform: perspective(1400px) rotateX(24deg) translateY(56px) scale(.92); opacity: .35; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes feed-leave {
+  from { transform: none; }
+  to   { transform: perspective(1400px) rotateX(-12deg) scale(.95); opacity: .6; }
+}
+@media (prefers-reduced-motion: reduce) { .feed-3d { animation: none; } }

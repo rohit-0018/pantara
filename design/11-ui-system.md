@@ -78,6 +78,21 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   section at 60/90ms, then the first dozen rows or cards at 30ms steps from 120ms; the rest
   land together.
 
+- **The Market as a feed (2026-11-01).** Three columns like a social feed: the left rail
+  (`MarketNav`: the question, the readings, the brand button, the filters), the middle a
+  single column of job posts (`JobPost`), the right rail (`MarketAside`: the search pill,
+  the figures, the field spread, matched to you, settled lately; from `xl` only). Both
+  rails stick only when the window is tall enough (`min-height:860px`) so a tall rail never
+  traps its own content. Every open job is a post, inside a project or alone; projects are
+  not grouped here any more (`MarketWall` stays for now, its fate is the client's call).
+  The post's face (`PostFace`) wears the job's picture (`jobs.card_bg`, one of five in
+  `jobs/ui/card-bg`, picked in step 5 of posting) or its field's own colours with the
+  field's mark as a watermark. Depth: each post rises in on a scroll-driven 3D tilt
+  (`.feed-3d`, `animation-timeline: view()`, browsers without it simply show the post) and
+  tilts under a mouse (`TiltCard`, at most 4.5°, springs from `motion`). Reduced motion
+  stills both. The feed pages by cursor eight at a time through a server action
+  (`moreMarketAction`) that re-reads the filters from the URL, never from the client.
+
 If the experiment is kept, the night tokens become the lock and this section folds into the
 one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and
 the `.mk-*` grammar together.

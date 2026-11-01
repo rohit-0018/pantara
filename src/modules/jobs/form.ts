@@ -22,6 +22,8 @@ export function bodyFrom(d: FormData) {
     criteria: d.getAll("criteria").map(String).map((t) => t.trim()).filter(Boolean).map((text) => ({ text })),
     paymentTerms: termsFrom(d),
     visibility: str(d, "visibility") ?? "public", societyId: opt(d, "societyId") ?? null, inviteCompanyId: opt(d, "inviteCompanyId") || undefined,
+    // the picture is only said when the form has the picker; absent, an edit keeps what the job wears
+    cardBg: d.has("cardBg") ? opt(d, "cardBg") ?? null : undefined,
   };
 }
 
@@ -40,7 +42,7 @@ export function safeValues(body: unknown): Record<string, unknown> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return {};
   const b = body as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const k of ["title", "description", "fieldId", "jobTypeCode", "price", "currency", "deadline", "visibility", "societyId", "hold", "upfrontPct"]) if (typeof b[k] === "string" || typeof b[k] === "number") out[k] = String(b[k]);
+  for (const k of ["title", "description", "fieldId", "jobTypeCode", "price", "currency", "deadline", "visibility", "societyId", "hold", "upfrontPct", "cardBg"]) if (typeof b[k] === "string" || typeof b[k] === "number") out[k] = String(b[k]);
   if (Array.isArray(b.criteria)) out.criteria = b.criteria.map((c) => (typeof c === "string" ? { text: c } : c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string" ? { text: (c as { text: string }).text } : null)).filter(Boolean);
   if (Array.isArray(b.kinds)) out.kinds = b.kinds.filter((k) => typeof k === "string");
   if (b.paymentTerms && typeof b.paymentTerms === "object") out.paymentTerms = b.paymentTerms;

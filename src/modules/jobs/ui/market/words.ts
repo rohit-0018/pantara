@@ -11,6 +11,12 @@ export function briefOf(title: string, description: string | null, demo = false)
   return d.length > 2 ? d : null;
 }
 
+/** At most `max` words of a text, with an ellipsis when any were cut: a post's caption stays a caption. */
+export function wordsUpTo(text: string, max = 100) {
+  const words = text.trim().split(/\s+/);
+  return words.length <= max ? text.trim() : `${words.slice(0, max).join(" ").replace(/[\s.,;:!?]+$/, "")}…`;
+}
+
 /** A reading's head (prototype · LENSES question and fact): its one figure, what the figure is, and the rule that fills it. `taken` is
  *  what the re-cut jobs took off their price, formatted, when any did. */
 export function lensWords(lens: "fits" | "recut" | "quiet" | "soon", n: number, taken: string | null): { figure: string; label: string; fact: string } {
