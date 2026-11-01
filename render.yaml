@@ -92,6 +92,14 @@ services:
         value: rules           # claude once ANTHROPIC_API_KEY is set
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Studio mic fallback for browsers with no dictation (Brave, Arc, Firefox): any OpenAI-compatible /audio/transcriptions.
+      # Beta: Groq's free tier (shared: 20 requests a minute, ~8 h of audio a day); launch: the client's paid key, same three settings
+      - key: STT_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: STT_API_KEY
+        sync: false            # unset, the fallback is off (Firefox shows no mic; Brave/Arc say "try Chrome, Edge or Safari")
+      - key: STT_MODEL
+        value: whisper-large-v3-turbo
       - key: IDENTITY_ADAPTER
         value: manual
 
