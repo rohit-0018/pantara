@@ -10,7 +10,7 @@ import { keepAnswer, type Part } from "@/core/agent/turns";
 import { log } from "@/core/log";
 import { say } from "@/modules/agent/acts/say";
 import { runTurn, type TurnResult } from "@/modules/agent/loop";
-import { conversation } from "@/modules/agent/queries";
+import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -26,10 +26,15 @@ export async function POST(req: Request) {
   if (!b) return json({ ok: false, says: "That request is not right." }, 400);
   // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
   if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
+  const had = b.threadId ? await conversation(b.threadId, actor) : null;
+  if ((had?.project_id && !(await projectScope(had.project_id, actor))) || (had?.job_id && !(await jobScope(had.job_id, actor)))) return json({ ok: false, says: "This conversation is about a project or job you can no longer reach, so it cannot continue. Start a new conversation." }, 403);
   const said = await say({ threadId: b.threadId ?? null, message: b.message }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
-  const planIds = ((await conversation(threadId, actor))?.plan_ids ?? []) as string[];
+  const convo = await conversation(threadId, actor);
+  const planIds = (convo?.plan_ids ?? []) as string[];
+  const project = await projectScope(convo?.project_id ?? null, actor);
+  const job = await jobScope(convo?.job_id ?? null, actor);
   const message = String(b.message ?? "").trim();
   const enc = new TextEncoder();
 
@@ -44,7 +49,7 @@ export async function POST(req: Request) {
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "answer", { q: message, screen: "/studio", adapter: eng.name }, (signal) =>
-          runTurn({ actor, threadId, message, history, planIds, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+          runTurn({ actor, threadId, message, history, planIds, project, job, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }

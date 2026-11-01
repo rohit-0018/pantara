@@ -1,6 +1,7 @@
 // The agent's tools (design/29 §The tool layer): the assistant's read tools, and acts, each with what it does in a line and the card a
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
+import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
@@ -10,13 +11,19 @@ import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/module
 import { decompose, editRows, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
+import { repriceJobs } from "@/modules/projects/acts/reprice";
+import { projectJobs, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
+import { fieldHues } from "@/modules/studio/studio-queries";
+import { planCardsOf } from "./cards";
+import { editBlock, jobEditCard } from "./edit-card";
+import type { JobCard, ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
 import { creditPrice } from "@/core/ports/engine";
 import { tierOf, isNever, type Tier } from "./tiers";
 
-export type Card = { title: string; lines: string[] };
-export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>) => Card | Promise<Card> };
+export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
+export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card> };
 export type Spec = { name: string; description: string; input_schema: Record<string, unknown> };
 
 /** What a metered act costs, said on its card before it is spent. */
@@ -24,7 +31,7 @@ const priceOf = (kind: string) => creditPrice(db(), kind);
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
 
-function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>) => Card | Promise<Card>): ActTool {
+function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card>): ActTool {
   const t = tierOf(act.actName);
   if (!t || isNever(t)) throw new Error(`${act.actName} is not a tool (tiers.ts)`);
   return { name: act.actName.replace(".", "_"), act: act as Act<unknown, unknown>, tier: t, says, card };
@@ -45,8 +52,15 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),
   defineTool(postJob, "Post one job to the market. Price in minor units (pence, cents); at least one done criterion.",
     (i) => ({ title: `Post "${String(i.title ?? "")}"`, lines: [`${money(i.price, i.currency)} · field ${String(i.fieldId ?? "")}`, ...list(i.criteria).map((c) => `Done when: ${c}`), i.visibility === "members" ? "Seen by members only" : "On the public market"] })),
-  defineTool(editJob, "Change an open job the company posted.",
-    (i) => ({ title: "Change the job", lines: Object.entries(i).filter(([k]) => k !== "jobId").map(([k, v]) => `${k}: ${k === "price" ? money(v, i.currency) : Array.isArray(v) ? list(v).join("; ") : String(v)}`) })),
+  defineTool(editJob, "Change an open job the company posted, with nobody working on it. Read it first (my_jobs or job_status) to get its id as jobId, and send only the fields that change: title, description, fieldId, jobTypeCode (kind of work), price (minor units: pence, cents) with currency, deadline (a date, null clears), criteria (the whole list of done-when checks), paymentTerms, visibility (public, members or society) with societyId. The card shows each field before and after. Say nothing is changed until the member confirms.",
+    async (i, actor) => ({ ...(await jobEditCard(i, actor)), yes: "Update the live job", no: "Keep as is" })),
+  defineTool(repriceJobs, "Change the price of every job in this conversation's project by a whole percent (10 raises each by ten percent, -10 lowers each), rounded to the nearest minor unit with halves up. Only jobs nobody has picked up change; the rest are named and left as they are. One card for the whole batch.",
+    async (i, actor) => {
+      const plan = await repricePlan(actor.companyId!, String(i.projectId ?? ""), Number(i.percent));
+      const go = plan.filter((r) => r.to !== null);
+      return { title: go.length ? `Change ${go.length} job price${go.length === 1 ? "" : "s"}, ${Number(i.percent) > 0 ? "up" : "down"} ${Math.abs(Number(i.percent))}%` : "No job can change",
+        lines: [...plan.map((r) => r.to !== null ? `${r.code} ${r.title.slice(0, 40)}: ${fmt(r.from, r.currency)} to ${fmt(r.to, r.currency)}` : `${r.code}: stays as it is, ${r.why}`), "Rounded to the smallest unit, halves up. A job somebody has picked up is never changed."] };
+    }),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
   defineTool(withdrawJob, "Take an open job off the market, with the reason, which is recorded.", (i) => ({ title: "Take the job down", lines: [`Why: ${String(i.reason ?? "")}`, "Applications close. This cannot be undone."] })),
 ];
@@ -54,16 +68,77 @@ export const ACT_TOOLS: ActTool[] = [
 /** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
 const PLAN_READ: ReadTool = {
   name: "studio_plan", description: "One of this company's plans by id: its state, `at`, and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, criteria, scope, dependsOn, postedJobId). Read it before studio_editRows and pass its `at`.",
-  input_schema: { type: "object", properties: { planId: { type: "string" } }, required: ["planId"] },
+  input_schema: { type: "object", properties: { planId: { type: "string" }, seqs: { type: "array", items: { type: "number" }, description: "Only these rows (to show a row or two as cards). Never edit a plan from a read narrowed this way." } }, required: ["planId"] },
   async run(i, actor) {
     const id = String(i.planId ?? "");
+    const only = Array.isArray(i.seqs) ? new Set((i.seqs as unknown[]).map(Number)) : null;
     const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
     if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
-    const rows = p.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
-    return { rows: rows.length, thin: false, sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, rows }) };
+    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
+    // cards only for a row or two asked for, so a whole plan is not a wall of them
+    const plan = only || rows.length <= 3 ? await planCardsOf(p, new Set(rows.map((r) => r.seq))) : undefined;
+    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, rows }) };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+/** The project this conversation is about, with its jobs. */
+const PROJECT_READ: ReadTool = {
+  name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline) and what they add up to.",
+  input_schema: { type: "object", properties: {} },
+  async run(i, actor) {
+    const rows = await projectJobs(actor.companyId!, String(i.projectId ?? ""));
+    if (!rows.length) return { rows: 0, thin: true, sources: [], text: "This project has no jobs yet." };
+    const f = rows[0]!; const n = insight(rows);
+    return { rows: rows.length, thin: false, sources: [{ table: "projects", id: f.project_id, label: f.project_title, href: `/projects/${f.project_code}` }],
+      text: JSON.stringify({ project: { code: f.project_code, title: f.project_title }, open: n.open, inProgress: n.working, nearestDue: n.due, stillToPay: n.worth.map(([c, v]) => fmt(v, c)),
+        jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })) }) };
+  },
+};
+export const SKIP_ASK = "Skip — just break it into jobs";
+const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional() })) });
+/** The questions as the screen draws them: 1-3, each of 2-4 options, cut to length; none when nothing usable is left. */
+export function askOf(input: Record<string, unknown>): { q: string; options: string[]; multi?: boolean }[] {
+  const p = Ask.safeParse(input);
+  if (!p.success) return [];
+  return p.data.questions.map((x) => ({ q: x.q.trim().slice(0, 120), options: [...new Set(x.options.map((o) => o.trim().slice(0, 40)).filter(Boolean))].slice(0, 4), ...(x.multi && { multi: true }) })).filter((x) => x.q && x.options.length >= 2).slice(0, 3);
+}
+const ASK_READ: ReadTool = {
+  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (set multi only for a question whose options can be combined (features, platforms), never for either-or choices; question up to 120 characters, option up to 40). Free. They are shown with a skip choice; stop after calling it and wait for the answer.",
+  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", properties: { q: { type: "string", maxLength: 120 }, options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 40 } }, multi: { type: "boolean" } }, required: ["q", "options"] } } }, required: ["questions"] },
+  async run(i) { const n = askOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The questions are shown to the member. Stop and wait for their answer; do not cut yet." : "Not asked: send 1 to 3 questions, each with 2 to 4 options." }; },
+};
+const Replies = z.object({ replies: z.array(z.string()), planId: z.string().optional(), seq: z.coerce.number().int().optional() });
+const MONEY = /[£$€]|\d[\d,]{2,}|\d+[.,]\d{2}\b/; // a figure only the server's chip may carry
+const cleanReplies = (input: Record<string, unknown>) => { const p = Replies.safeParse(input); return p.success ? [...new Set(p.data.replies.map((r) => r.trim().slice(0, 80)).filter((r) => r && !MONEY.test(r)))].slice(0, 4) : []; };
+/** Likely answers the member can pick to fill the box: 2-4 of up to 80 characters, none with a price in them; none when fewer than two are usable. */
+export function repliesOf(input: Record<string, unknown>): string[] {
+  const out = cleanReplies(input);
+  return out.length >= 2 ? out : [];
+}
+/** The price chip for a plan row, from the plan's own estimate; null when the row is thin, unknown, or a posted job somebody holds. */
+async function priceChip(planId: string, seq: number, actor: Actor): Promise<string | null> {
+  const p = /^[0-9a-f-]{36}$/.test(planId) ? await planById(planId, actor.companyId!, actor) : null;
+  const r = p?.rows.find((x) => x.seq === seq);
+  const e = p?.estimate.priced?.[seq];
+  if (!p || !r || !e || e.thin || !e.p50) return null;
+  if (r.postedJobId && (await editBlock(r.postedJobId, actor))) return null;
+  return `Set job ${seq} to ${fmt(BigInt(e.p50), r.currency)} (what settled ${(await fieldHues())[r.fieldId]?.name ?? "this field's"} work pays)`;
+}
+/** What the screen draws for suggest_replies: the model's words, and for a plan row's price the server's own figure. */
+export async function replyChips(input: Record<string, unknown>, actor: Actor): Promise<string[]> {
+  const said = cleanReplies(input); const p = Replies.safeParse(input);
+  const chip = p.success && p.data.planId && p.data.seq !== undefined ? await priceChip(p.data.planId, p.data.seq, actor) : null;
+  return chip ? [chip, ...said].slice(0, 4) : said.length >= 2 ? said : [];
+}
+const REPLIES_READ: ReadTool = {
+  name: "suggest_replies", description: "When you ask the member for a missing value, give 2-4 likely answers written as they would send them (up to 80 characters each); picking one fills their message box, they edit and send. Free. For a plan row's price pass planId and seq: the server adds the real figure; write no prices yourself, any reply with one is dropped.",
+  input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
+  async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
+};
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+/** In a project conversation these tools and the job ones only; elsewhere none of these. */
+const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
+const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
+const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
 const DRAFT_READS = new Set(["draft_job"]); // a read tool that saves a draft: it runs at once, and needs the member's words like any draft
 
@@ -71,7 +146,8 @@ export const actToolOf = (name: string) => byName.get(name) ?? ACT_TOOLS.find((t
 /** For Confirm: an act is run only when it is one of the agent's tools. */
 export const actOf = (actName: string) => ACT_TOOLS.find((t) => t.act.actName === actName)?.act ?? null;
 
-const INTENT = { type: "string", description: "The member's own words that asked for this, quoted exactly from the conversation." };
+export const NOT_HEARD = "The member did not ask for this in their own words, so it is not done or proposed. Quote what they said in `intent`.";
+const INTENT = { type: "string", description: "The member's own words that asked for this, quoted exactly from the conversation; never your own rewording." };
 
 /** The act's input as JSON schema, without what only the server sets (the company, the op id). */
 export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
@@ -83,10 +159,11 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 }
 
 /** What the model is given. */
-export function specs(): Spec[] {
+export function specs(scoped: boolean | "job" = false, noAsk = false): Spec[] {
+  const has = (n: string) => !(noAsk && n === "ask_member") && (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) : !PROJECT_TOOLS.has(n));
   return [
-    ...READ_TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
-    ...ACT_TOOLS.map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
+    ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
+    ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
   ];
 }
 
@@ -96,24 +173,44 @@ export type Called =
   | { kind: "proposed"; tool: string; proposal: Proposal; card: Card }
   | { kind: "refused"; tool: string; says: string };
 
-export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean };
+export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null };
 
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
-  const { intent, ...input } = args;
+  const { intent, ...given } = args;
+  if (ctx.jobId) {
+    if (!JOB_SCOPE.has(name)) return { kind: "refused", tool: name, says: name === "jobs_edit" ? "Only the poster can change this job, so nothing is written." : "This conversation is about one job; that is outside it. Start a new conversation for that." };
+    const own = await db().selectFrom("jobs").select("code").where("id", "=", ctx.jobId).where("holder_company_id", "=", ctx.actor.companyId!).executeTakeFirst();
+    if (!own || (name === "job_status" && String(given.code ?? "").trim().toUpperCase() !== own.code)) return { kind: "refused", tool: name, says: "That job is not the one this conversation is about." };
+    const result = await READ_TOOLS.find((t) => t.name === name)!.run(given, ctx.actor);
+    if (name !== "my_jobs" || !result.jobs) return { kind: "read", result };
+    const jobs = result.jobs.filter((j) => j.id === ctx.jobId);
+    return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
+  }
+  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
+  const input = ctx.projectId && PROJECT_TOOLS.has(name) ? { ...given, projectId: ctx.projectId } : given;
+  const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
+  if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
+    return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };
   const read = READ_TOOLS.find((t) => t.name === name);
   if (read) {
     if (DRAFT_READS.has(name) && !intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: "Only the member can ask for a draft: quote their words in `intent`." };
-    return { kind: "read", result: await read.run(input, ctx.actor) };
+    const result = await read.run(input, ctx.actor);
+    if (mine && name === "my_jobs" && result.jobs) { // only this project's jobs
+      const ids = new Set(mine.map((r) => r.id)); const jobs = result.jobs.filter((j) => ids.has(j.id));
+      return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => ids.has(x.id)), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"} in this project: ${jobs.map((j) => `${j.code} "${j.title}"`).join(", ")}` } : { rows: 0, thin: true, sources: [], text: "No ongoing jobs in this project match." } };
+    }
+    return { kind: "read", result };
   }
   const t = byName.get(name);
   if (!t) return { kind: "refused", tool: name, says: `There is no tool called ${name}.` };
-  if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: "The member did not ask for this in their own words, so it is not done or proposed. Quote what they said in `intent`." };
+  if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
+  if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") return { kind: "did", tool: name, outcome: await t.act(input, { actor: ctx.actor, opId: null }) };
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
   const proposal = await propose(ctx.actor, ctx.threadId, { act: t.act.actName, input, tier: t.tier, intent: String(intent) });
   if (t.tier === "money") ctx.moneyDrawn = true;
-  return { kind: "proposed", tool: name, proposal, card: await t.card(input) };
+  return { kind: "proposed", tool: name, proposal, card: await t.card(input, ctx.actor) };
 }

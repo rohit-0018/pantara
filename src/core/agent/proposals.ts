@@ -8,7 +8,7 @@ import { db, tx } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { Act, Outcome } from "../act";
 import type { Actor } from "../session";
-import { keepConfirmed } from "./turns";
+import { keepConfirmed, type Part } from "./turns";
 
 export const PROPOSAL_TTL_MS = 30 * 60_000;
 
@@ -46,7 +46,7 @@ export async function propose(actor: Actor, threadId: string, p: { act: string; 
 const refused = (says: string, code: string): Outcome => ({ ok: false, refused: true, says, code });
 
 /** The member's press. `actOf` finds the act by name in the agent's catalogue; an act that is not there is never run. */
-export async function confirmProposal(id: string, actor: Actor, actOf: (name: string) => Act<unknown, unknown> | null): Promise<Outcome> {
+export async function confirmProposal(id: string, actor: Actor, actOf: (name: string) => Act<unknown, unknown> | null, after?: (act: string, input: Record<string, unknown>, out: Outcome) => Promise<Part | null>): Promise<Outcome> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return refused("No such proposal.", "not-found");
   if (!actor.personId || !actor.companyId) return refused("Sign in and act for a company to confirm this.", "auth");
   const row = await tx(async (t) => {
@@ -60,7 +60,7 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
     return seen ? { gone: seen.state === "pending" ? "expired" : seen.state } : null;
   });
   if (!row) return refused("No such proposal.", "not-found");
-  if ("gone" in row) return refused(row.gone === "expired" ? "This proposal ran out after 30 minutes. Ask again and a fresh one is drawn." : row.gone === "declined" ? "You said not now to this one." : "This proposal was already decided.", `proposal-${row.gone}`);
+  if ("gone" in row) return refused(row.gone === "expired" ? "This proposal ran out after 30 minutes. Ask again and a fresh one is drawn." : row.gone === "declined" ? "Not now: this one was passed over. Ask again and a fresh one is drawn." : "This proposal was already decided.", `proposal-${row.gone}`);
   const finish = (state: "done" | "refused", outcome: Outcome) => db().updateTable("agent_proposals").set({ state, outcome: JSON.stringify(outcome, (_, v) => typeof v === "bigint" ? v.toString() : v), decided_at: sql`now()` }).where("id", "=", id).execute();
   const input = row.input as Record<string, unknown>;
   if (hashInput(input) !== row.input_hash) { const o = refused("This proposal changed after it was drawn, so it was not run.", "proposal-changed"); await finish("refused", o); return o; }
@@ -68,7 +68,8 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
   if (!act) { const o = refused("The agent cannot do that.", "not-a-tool"); await finish("refused", o); return o; }
   const out = await act(input, { actor, opId: row.id });
   await finish(out.ok ? "done" : "refused", out);
-  await keepConfirmed(row.thread_id, row.act, out, row.id);
+  const card = out.ok && after ? await after(row.act, input, out).catch(() => null) : null; // cards are a courtesy: the act has run
+  await keepConfirmed(row.thread_id, row.act, out, row.id, card ? [card] : []);
   return out;
 }
 

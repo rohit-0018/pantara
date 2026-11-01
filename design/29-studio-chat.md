@@ -206,6 +206,7 @@ job when a row changes. Every retrieved row comes back as a source chip, so prov
 - `assistant_turns` + `parts jsonb` (text, tool, card, proposal, chips, note). `body` stays for search and for older turns.
 - New `agent_proposals(id, thread_id, turn_id, company_id, person_id, act, input jsonb, input_hash, tier, intent, state
   pending|done|refused|declined|expired, outcome jsonb, expires_at, decided_at)`. Visibility: only its own person and company.
+- `assistant_threads.project_id` (0068): a conversation opened from a project is about that project only.
 - `studio_plans` stays as the canvas's model. A conversation links to the plans it made.
 
 ## Where it stands (2026-10-27)
@@ -229,6 +230,53 @@ phase 3. Week 3 (#13, #14) added six acts, tiered on merge: calls and releasing 
 
 Each phase ships on its own and keeps the old Studio running until phase 1's screen replaces it.
 
+## Job cards
+
+Asked about its jobs, the Studio answers with cards, not a paragraph. `my_jobs` (a read in `modules/assistant/tools.ts`, so the agent and the
+Dock both have it) returns the company's ongoing jobs, open, taken, delivered or disputed, from the work list's rules (`workList`, hand-on
+offers left out): the ones it posted and the ones it holds, so another company's job never appears. Its `text` is for the model; its
+`jobs` (`JobCard`, `core/agent/turns.ts`) ride on the turn's `tool` part and are kept with it. `ui/JobCards.tsx` draws each as a card in the
+plan brick's own look: a countdown ring to the deadline (red in the last two days or when late, "!" once late), the price, and the state as
+a level chip (Open 1, Taken 2, Delivered 3, Settled 4; a dispute holds at 3). The fold is a native `<details>`, so Enter, Space and
+`aria-expanded` are the browser's, and opens to the scope, the move or who it waits on, the holder or poster, money held, the field, the
+done checks, the project and a link to the job. Cards rise in turn (`arrive`, `--delay`), and `prefers-reduced-motion` removes the rise.
+`job_status` stays text; one job by code is not a list.
+
+## Projects in the sidebar, and a conversation about one
+
+Under the latest conversations the sidebar lists **Projects**: the company's ongoing ones (`ongoingProjects`: a project it posted with a job
+open, taken, delivered or disputed; another company's are never read) and, under "You are working on", the jobs it holds (`workList`, held by
+it). Each project is a collapsible group (a tinted initial tile, the title, the live job count at the right, a chevron; open or closed is
+remembered per project in `localStorage`): a dot meter of done, moving and open jobs ("3/5 moving"), a due chip ("in 4d", amber within two
+days, red when late) and, opened, its live jobs as sub-rows (state dot, title, due chip) that open the project's conversation. Each list
+header ("Projects", "You are working on") has a filter box and a sort that cycles nearest due, value, name; ArrowRight and ArrowLeft open
+and close a group, which carries `aria-expanded`. The current scope is a soft filled pill; `prefers-reduced-motion` removes the lifts.
+Clicking one fires a short emoji burst from the row (`canvas-confetti` `shapeFromText`, a themed set for projects and another for held
+jobs, mixed with brand-colour particles; lazy-imported, `disableForReducedMotion`, debounced, never on load) and opens `agent.openProject`: the person's latest conversation for that project, or a new one with `project_id` set. The act
+locks the project row and refuses another company's.
+
+**Scope.** A scoped conversation has two tools and no others (`studio_project`, `projects_repriceJobs`); every other tool, read or write,
+is refused in it, and these two are refused anywhere else. The project is the thread's, never the model's: `callTool` overwrites any
+`projectId` the model gives. The system prompt names the project and says to answer about it alone. With no model the floor does the same
+(`projectFloor`): a price change is drawn as one card, anything else is answered from the project.
+
+**Bulk price change.** `projects.repriceJobs` (commit tier) takes `projectId` and a whole `percent` (-90 to 500, not 0). New price =
+`price x (100 + percent) / 100` in integer minor units, rounded half up (100, 200, 300 at 10% become 110, 220, 330; 105 becomes 116; a result
+of 0 or above the price cap leaves that job). It locks the project and then its jobs (`FOR UPDATE`, in id order), and changes only a job still
+`open` with no holder and no hold paid in or instructed, each with a `job.edited` event, so the money listener re-prices an unpaid hold as
+`jobs.edit` does. A job anybody has picked up, finished or closed is never changed: it is named in the reply and on the card. If no job can
+change the act refuses. The member sees one card for the batch (each job from and to, each job that stays and why) and confirms once.
+
+`studio_plan` takes optional `seqs`; asked for one or a few rows (or a plan of three or fewer), its result carries `PlanCard`s and the thread draws
+them with the canvas's own brick (`ui/BrickParts.tsx`, shared with `PlanCanvas`), folded to scope, done checks, phase, kind of work,
+currency and what each waits on and unlocks. `job_status` also carries the job's card for its two parties. When cards are drawn the
+model says one short lead line and does not list their fields again.
+
+After a change that went through (`studio_editRows`; `jobs_edit` and `projects_repriceJobs` once confirmed) the server adds the cards of exactly the
+rows or jobs it changed, from what is stored now (`agent/cards.ts`), whatever the model wrote; a refused or empty change adds none. `editRows`
+also sets `typeCode`; criteria are changed by sending the whole list, which covers add, remove, reorder and insert. `studio_savePlan` reports
+no changed rows, so it draws no cards.
+
 ## Tests that guard it
 
 - The model can't run a commit or money act without a Confirm; it can't Confirm (no such tool).
@@ -247,3 +295,29 @@ Each phase ships on its own and keeps the old Studio running until phase 1's scr
 - **The model is `ENGINE_MODEL_CHAT`** (Sonnet 5.5; Fable 5.1 until 2026-10-27, design/09 §What the model may spend) for turns, and
   `ENGINE_MODEL` (Fable 5.1) for a cut no template fits. Prod needs `ENGINE_ADAPTER=claude`
   and the key set in Render. Until then the screen runs on `rules`.
+- **Dictation** (browser Web Speech API, no server): a mic beside Send fills the box live with interim words appended to what was typed; it never sends, stops on click, Esc, send, window blur and unmount, and is hidden where the browser has no `SpeechRecognition`.
+  Where the browser has none, or its speech service fails (Brave, Arc, Firefox: `network`, `service-not-allowed`), and `STT_BASE_URL` + `STT_API_KEY` are set, the mic records with `MediaRecorder` (two minutes at most), cuts a phrase at each pause (600 ms of quiet after a second of speech, or at 12 s; silent phrases are not sent), and posts each phrase, a self-contained file, as it closes to `POST /api/studio/dictate` → act `agent.transcribe` (signed in, audio/* up to 10 MB, 120 an hour a person, free for now) → `core/ports/stt.ts`, any OpenAI-compatible `/audio/transcriptions`. The clip is sent on and dropped, never stored or logged; the words land in the box in order as each phrase comes back (a "…" shows while any are out; a provider 429 is retried once after 4 s, then "Busy — try again in a minute"), and are never sent. Unset, the mic behaves as above.
+
+- The conversations column is resizable like the plan: drag its right edge or use the arrow keys (240-420px, default 300, kept per browser with the fold state); headers never wrap and the sort label drops to its icon below 260px.
+
+## Editing a posted job by saying it (2026-10-31)
+
+- `jobs_edit` draws a rich card: the job's card, then each changed field as before → after (title, description, field, kind of work, price, deadline, done-when, payment terms, seen by). The before values are read from the row when the card is drawn (`edit-card.ts`), never from the model. Confirm reads "Update the live job", cancel "Keep as is"; the server-drawn updated job card follows the Confirm (`cards.ts`). The act still re-checks open and no holder inside its locked write.
+- A job somebody holds (or that is not open) is refused when the card would be drawn, and by the act: "Someone is working on this job, so it can't be changed." Nothing is written.
+- The tool lists every `EditInput` field, says prices are minor units, and tells the model to read the job first (`my_jobs`/`job_status`) for its id; the system prompt says never to claim a change before the member confirms.
+- After a successful `studio_editRows`, the server draws a `studio_postPlan` card ("Post this job now") for the changed rows that are complete enough to post (priced, a done-when, a title), from the member's last words as intent. It never posts by itself.
+
+## Brief before a cut (2026-10-31)
+
+- For a new objective (no plan in the conversation, no trade picked) the model may first call `ask_member`: 1-3 questions, each with 2-4 options (question cut to 120 characters, option to 40), a read tool in the turn's one credit. The server clamps it (`askOf`); a call with no usable question draws nothing and says so to the model.
+- It is drawn as an `ask` part under the thread: one click per question, the answers go as one message once all are chosen, and "Skip — just break it into jobs" sends at once. Text only. The next steps chips are not drawn beside it. A question may carry `multi` (features, platforms: answers not exclusive): its options toggle, several may be picked, and "Send answers" (enabled once every question has an answer) sends one message, multi picks joined by ", ". An "Other…" chip fills the box instead of sending.
+- The prompt tells the model to stop after asking, then call `studio_decompose` with the objective rewritten to include the answers, never to ask twice for one plan, and not to ask when the member said to skip or gave enough detail. The decompose card and its price are unchanged; project and job conversations, templates and the no-model floor do not use it.
+
+- While a turn is working and no text is streaming (before the first part and between cards), the thread shows the Pantara mark looping beside a word that changes every 2.4s, with the seconds elapsed (the server's status line when there is one); announced once as "Working…"; under reduced motion one still word.
+
+## Reply chips (2026-10-31)
+
+- When Studio asks the member for a missing value it may also call `suggest_replies` (free, read-only, in every kind of conversation): 2-4 distinct replies of up to 80 characters, written as the member would send them. The server clamps them (`repliesOf`); fewer than two usable draws nothing. Drawn as a `replies` part, text only.
+- For a plan row's price the model passes `planId` and `seq`. The server then drops any chip with a number the model wrote and adds "Set job N to £X (what settled <field> work pays)" from the plan's own estimate (`planById`); a thin row gets no price chip. A posted row gets it only while its job is open with no holder (`editBlock`).
+- On screen they sit above the box under "Pick and edit", only while that turn is the latest. Picking one fills the box, focuses it with the cursor at the end, and sends nothing; what the member sends is their own message, so the intent check holds. Next-step chips still send at once, and are not drawn beside reply chips.
+- Picks that contradict each other (React and Angular as the one framework) are not cut: by the prompt alone (no server parser) Studio says which conflict and why, offers one reply per option via `suggest_replies`, and calls no `studio_decompose` that turn. Single-choice questions are radios; `multi` is only for options that can combine. A model reply carrying a price is dropped always; only the server chip has one.

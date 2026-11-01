@@ -6,12 +6,30 @@ import { tx } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { Source } from "../ports/engine";
 
+/** One of the asking company's ongoing jobs, as the chat draws it (design/29 §Job cards). Money is minor units as text. */
+export type JobCard = {
+  id: string; code: string; title: string; href: string; state: string; stateWord: string; side: "posted" | "working"; field: string;
+  price: string; currency: string; deadline: string | null; posted: string; project: { code: string; title: string } | null;
+  other: string | null; about: string; checks: number; held: string | null; next: string | null;
+};
+
+/** One row of a plan, as the thread draws it in the plan brick's look; price is minor units as text. */
+export type PlanCard = {
+  planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; hue: { solid: string; room: string; deep: string };
+  typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
+  after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
+};
+
+export type ProposalChange = { label: string; before: string; after: string };
+
 export type Part =
   | { type: "text"; text: string }
-  | { type: "tool"; name: string; line: string; rows: number; sources: Source[] }
-  | { type: "proposal"; id: string; act: string; tier: "commit" | "money"; title: string; lines: string[] }
+  | { type: "tool"; name: string; line: string; rows: number; sources: Source[]; jobs?: JobCard[]; plan?: PlanCard[] }
+  | { type: "proposal"; id: string; act: string; tier: "commit" | "money"; title: string; lines: string[]; /** a job edit: the job and each field before and after, read by the server */ changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string }
   | { type: "did"; act: string; says: string; ok: boolean; href?: string; /** the card it answers, which shows it already */ proposalId?: string }
-  | { type: "chips"; items: string[] };
+  | { type: "chips"; items: string[] }
+  | { type: "replies"; items: string[] }
+  | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {
@@ -20,10 +38,10 @@ export async function keepAnswer(threadId: string, a: { body: string; parts: Par
 }
 
 /** After a Confirm: the outcome as a turn, so the conversation (and the model, next turn) knows what was done; a plan made is linked. */
-export async function keepConfirmed(threadId: string, act: string, out: { ok: boolean; says: string; href?: string; shows?: unknown }, proposalId?: string) {
+export async function keepConfirmed(threadId: string, act: string, out: { ok: boolean; says: string; href?: string; shows?: unknown }, proposalId?: string, extra: Part[] = []) {
   const planId = out.ok ? (out.shows as { planId?: string } | undefined)?.planId : undefined;
   await tx(async (t) => {
-    await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "assistant", body: `${out.ok ? "Done" : "Not done"}: ${out.says}`, parts: JSON.stringify([{ type: "did", act, says: out.says, ok: out.ok, ...(out.href ? { href: out.href } : {}), ...(proposalId ? { proposalId } : {}) }] satisfies Part[]), sources: "[]", credits: 0 }).execute();
+    await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "assistant", body: `${out.ok ? "Done" : "Not done"}: ${out.says}`, parts: JSON.stringify([{ type: "did", act, says: out.says, ok: out.ok, ...(out.href ? { href: out.href } : {}), ...(proposalId ? { proposalId } : {}) }, ...extra] satisfies Part[]), sources: "[]", credits: 0 }).execute();
     if (planId) await t.updateTable("assistant_threads").set({ plan_ids: sql`array_append(array_remove(plan_ids, ${planId}::uuid), ${planId}::uuid)` }).where("id", "=", threadId).execute();
   });
 }

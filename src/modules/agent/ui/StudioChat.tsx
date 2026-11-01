@@ -9,12 +9,19 @@ import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
+import { JobCards, PlanCards } from "./JobCards";
+import { DictateButton } from "./DictateButton";
+import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
+import { ResizeGrip } from "./projectParts";
+import { ProjectRows, ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
+import { answerMessage } from "../ask";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Thread = { id: string; title: string | null; when: string; state: string | null };
@@ -25,8 +32,9 @@ const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
-  starters: Opening[]; cost: { turn: number; cut: number; balance: number }; gate: Gate;
+  starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; balance: number }; gate: Gate;
   canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[]; planSays?: string;
+  projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -122,7 +130,8 @@ export function StudioChat(p: {
   }, [busy, threadId, as, p.gate.ok, router]);
 
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
-  const submit = () => { const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
+  const dict = useDictation(setText, !!p.serverDictation);
+  const submit = () => { dict.cut(); const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (items.length && e.key === "ArrowDown") { e.preventDefault(); setPick((i) => (i + 1) % items.length); return; }
     if (items.length && e.key === "ArrowUp") { e.preventDefault(); setPick((i) => (i <= 0 ? items.length - 1 : i - 1)); return; }
@@ -131,6 +140,9 @@ export function StudioChat(p: {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
   };
   const empty = turns.length === 0;
+  const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
+  const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
+  const fillBox = (m: string) => { filled.current = true; setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
   const lastChips = useMemo(() => { const a = [...turns].reverse().find((t) => t.role === "assistant"); return a && !a.live ? (a.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [] : []; }, [turns]);
 
   const composer = (
@@ -151,15 +163,18 @@ export function StudioChat(p: {
       )}
       <div className="rounded-[22px] border border-line bg-surface focus-within:border-ink transition-colors px-4 pt-3 pb-2.5 grid gap-2 shadow-[0_2px_16px_-8px_rgba(29,19,32,0.25)]">
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
-        <textarea id="studio-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           <span className="text-[11.5px] text-ink-3 truncate">{p.gate.ok ? `${p.cost.turn ? `${p.cost.turn} credit a turn` : "Free"} · ${p.cost.balance} left` : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs {p.cost.cut}, shown before it is spent</span>}</span>
+          <div className="flex items-center gap-2 shrink-0">
+          {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
             ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full bg-ink text-paper grid place-items-center disabled:opacity-30"><Icon name="arrow" size={16} /></button>}
+          </div>
         </div>
       </div>
     </form>
@@ -189,8 +204,9 @@ export function StudioChat(p: {
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [cw, setCw] = useState(440);
-  useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
-  useEffect(() => { try { localStorage.setItem("studio.layout", JSON.stringify({ left, right, cw })); } catch { /* not kept */ } }, [left, right, cw]);
+  const [lw, setLw] = useState(300);
+  useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.lw === "number") setLw(Math.min(420, Math.max(240, k.lw))); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
+  useEffect(() => { try { localStorage.setItem("studio.layout", JSON.stringify({ left, right, cw, lw })); } catch { /* not kept */ } }, [left, right, cw, lw]);
   const drag = (e: React.PointerEvent) => {
     e.preventDefault();
     const edge = frame.current!.getBoundingClientRect().right;
@@ -199,13 +215,21 @@ export function StudioChat(p: {
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
-  const cols = `${left ? "248px" : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
+  const dragLeft = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const edge = frame.current!.getBoundingClientRect().left;
+    const move = (m: PointerEvent) => setLw(Math.min(420, Math.max(240, m.clientX - edge)));
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
 
   return (
-    <div ref={frame} className="studio-chat grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
-      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? "248px" : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
+    <div ref={frame} className="studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
+      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto overscroll-contain`}>
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} @container md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto overscroll-contain`}>
         {left || side ? (
           <>
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -219,16 +243,17 @@ export function StudioChat(p: {
                 <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
                   title={t.title ?? undefined} className={`rounded-[12px] px-3 py-2 grid gap-0.5 ${t.id === threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
                   <span className={`text-[13px] truncate ${t.id === threadId ? "font-semibold text-ink" : "text-ink-2"}`}>{t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"}</span>
-                  <span className="text-[11px] text-ink-3">{t.when}{t.state && <> · <span className={t.state === "posted" ? "text-verified-deep font-semibold" : ""}>{t.state === "posted" ? "Posted" : "Draft"}</span></>}</span>
+                  <span className="text-[11px] text-ink-3 truncate">{t.when}{t.state && <> · <span className={t.state === "posted" ? "text-verified-deep font-semibold" : ""}>{t.state === "posted" ? "Posted" : "Draft"}</span></>}</span>
                 </Link>
               ))}
             </nav>
             {p.plans.length > 0 && (
               <div className="mt-5 grid gap-0.5">
-                <span className="px-2 pb-1 text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
+                <span className="px-2 pb-1 text-[11px] whitespace-nowrap truncate uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
                 {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
               </div>
             )}
+            <ProjectRows projects={p.projects} work={p.work} activeId={p.scope?.id ?? null} activeJobId={p.jobScope?.id ?? null} onOpen={() => setSide(false)} />
           </>
         ) : (
           <div className="grid gap-2 justify-items-center">
@@ -238,11 +263,15 @@ export function StudioChat(p: {
         )}
       </aside>
 
+      {left && <ResizeGrip label="Drag to widen the conversations" value={lw} min={240} max={420} edge="right" onChange={setLw} onDrag={dragLeft} className="hidden md:block" style={{ left: lw }} />}
+
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
         <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>
+        {p.scope && <ScopeBanner scope={p.scope} />}
+        {p.jobScope && <JobBanner job={p.jobScope} />}
         {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty ? (
@@ -266,13 +295,15 @@ export function StudioChat(p: {
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />{t.live && <span className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse" />{status ?? (t.parts.length ? "Working" : "Thinking")}… {secs > 2 && `${secs}s`}</span>}</li>)}
+                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               <div ref={end} />
             </ol>
           )}
         </div>
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
+            {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} fill={fillBox} />}
+            {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk">{c}</button>)}</div>}
             {composer}
           </div>
@@ -283,14 +314,7 @@ export function StudioChat(p: {
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
           {right && (
-            <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the plan" title="Drag to widen" tabIndex={0} aria-valuenow={cw} aria-valuemin={320} aria-valuemax={900}
-              onPointerDown={drag} onKeyDown={(e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); setCw((c) => Math.min(900, Math.max(320, c + (e.key === "ArrowLeft" ? 24 : -24)))); }}
-              className="group hidden lg:block absolute left-0 inset-y-0 w-3 -ml-1.5 z-20 cursor-col-resize" style={{ outline: "none" }} /* the line and the grip show focus */>
-              <span aria-hidden className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 transition-colors group-hover:bg-brand/50 group-focus-visible:bg-brand" />
-              <span aria-hidden className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center w-4 h-10 rounded-full bg-surface border border-line shadow-[0_1px_4px_rgba(29,19,32,0.12)] text-ink-3 transition-colors group-hover:text-ink group-hover:border-ink/30 group-focus-visible:border-brand group-focus-visible:text-ink">
-                <svg width="6" height="14" viewBox="0 0 6 14" fill="currentColor"><circle cx="1" cy="2" r="1" /><circle cx="5" cy="2" r="1" /><circle cx="1" cy="7" r="1" /><circle cx="5" cy="7" r="1" /><circle cx="1" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
-              </span>
-            </div>
+            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" />
           )}
           <div className={`h-full overflow-y-auto overscroll-contain p-5 ${right ? "" : "lg:p-1.5"}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
@@ -312,19 +336,56 @@ export function StudioChat(p: {
   );
 }
 
+const WORDS = ["Scoping", "Pricing", "Weighing", "Sketching", "Mapping the jobs", "Checking settled work", "Brewing", "Lining up the steps"];
+
+function Waiting({ status, secs }: { status: string | null; secs: number }) {
+  const [i, setI] = useState(0);
+  useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2400); return () => clearInterval(t); }, []);
+  const word = status ?? WORDS[i];
+  return (
+    <span role="status" className="text-[12.5px] text-ink-3 inline-flex items-center gap-2">
+      <span className="sr-only">Working…</span>
+      <Mark size={16} className="mark-live" />
+      <span aria-hidden key={word} className="work-word">{word}…{secs > 2 && ` ${secs}s`}</span>
+    </span>
+  );
+}
+
 function Turn({ t, proposals, onChip, busy }: { t: ChatTurn; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
   return (
     <>
       {t.parts.map((x, i) => {
         if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} /></div> : null;
-        if (x.type === "tool") return <Working key={i} line={x.line} sources={x.sources} />;
-        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} initial={proposals[x.id] ?? null} />;
+        if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
+        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
         if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}</p>;
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}
     </>
+  );
+}
+
+/** Single questions take one click, several-answer ones toggle; "Send answers" sends them as one message once each has an answer; skipping sends at once. */
+function AskChips({ ask, send, fill }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void; fill: (m: string) => void }) {
+  const [picked, setPicked] = useState<Record<number, string[]>>({});
+  const pick = (i: number, o: string, multi?: boolean) => setPicked((p) => ({ ...p, [i]: multi ? (p[i]?.includes(o) ? p[i]!.filter((x) => x !== o) : [...(p[i] ?? []), o]) : [o] }));
+  const ready = ask.questions.every((_, k) => picked[k]?.length);
+  return (
+    <div className="grid gap-3" aria-label="Questions before the cut">
+      {ask.questions.map((x, i) => (
+        <div key={i} role={x.multi ? "group" : "radiogroup"} aria-label={x.q} className="grid gap-1.5">
+          <p className="text-[13px] text-ink">{x.q}{x.multi && <span className="text-ink-3"> (pick any)</span>}</p>
+          <div className="flex gap-2 flex-wrap">{x.options.map((o) => <button key={o} type="button" {...(x.multi ? { "aria-pressed": !!picked[i]?.includes(o) } : { role: "radio", "aria-checked": !!picked[i]?.includes(o) })} onClick={() => pick(i, o, x.multi)} className={`rounded-full border px-3 py-1.5 text-[12.5px] ${picked[i]?.includes(o) ? "border-brand bg-sunk text-ink" : "border-line bg-surface text-ink-2 hover:bg-sunk"}`}>{o}</button>)}</div>
+        </div>
+      ))}
+      <div className="flex gap-3 flex-wrap items-center">
+        <button type="button" disabled={!ready} onClick={() => send(answerMessage(ask.questions, picked))} className="rounded-full bg-ink text-paper px-3.5 py-1.5 text-[12.5px] disabled:opacity-40">Send answers</button>
+        <button type="button" aria-label="Fill the reply box with your own answer" onClick={() => fill(`${ask.questions.find((_, k) => !picked[k]?.length)?.q ?? ask.questions[0]!.q} `)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>Other…</button>
+        <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
+      </div>
+    </div>
   );
 }
 

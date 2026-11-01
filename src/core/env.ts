@@ -36,6 +36,10 @@ const envSchema = z.object({
   CLAMAV_HOST: z.string().max(200).optional(),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
+  // speech to text for the Studio mic where the browser has none: any OpenAI-compatible /audio/transcriptions (Groq, OpenAI); unset, the mic stays the browser's own
+  STT_BASE_URL: z.string().url().optional(),
+  STT_API_KEY: z.string().optional(),
+  STT_MODEL: z.string().default("whisper-large-v3-turbo"),
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),

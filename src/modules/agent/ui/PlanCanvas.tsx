@@ -13,11 +13,11 @@ import { OpenJob, PriceForm, ToggleAll, PLAN_JOBS } from "./CanvasJobs";
 import { SampleLine } from "@/modules/studio/ui/SampleLine";
 import type { Estimate } from "@/modules/studio/acts/plan";
 import { AskAbout } from "./AskAbout";
+import { BrickShell, BrickHead, BrickBody, eyebrow, hueOf, type Ref } from "./BrickParts";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 type Row = Plan["rows"][number];
 
-const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
 const PHASE_INK = ["opacity-30", "opacity-50", "opacity-75", "opacity-100"];
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -95,89 +95,20 @@ export function PlanCanvas({ plan, hues, types, tabs, threadId, gate }: { plan: 
   );
 }
 
-type Ref = { seq: number; title: string };
-
 function Brick({ r, hue, type, after, unlocks, planId, at, gate, priced, next }: { r: Row; hue?: FieldHue; type?: string; after: Ref[]; unlocks: Ref[]; planId: string; at: string; gate: Gate; priced?: Estimate["priced"][number]; next: number | null }) {
-  const h = hue?.hue ?? QUIET_HUE;
-  const phase = r.phase ? PHASES.indexOf(r.phase) : -1;
+  const h = hueOf(hue);
   return (
-    <li id={`job-${r.seq}`} className="relative scroll-mt-60 rounded-[18px] bg-surface border border-line transition-shadow has-[details[open]]:shadow-[0_10px_30px_-14px_rgba(29,19,32,0.28)] target:border-(--hue) target:shadow-[0_0_0_3px_var(--room)]" style={{ "--hue": h.solid, "--room": h.room } as React.CSSProperties}>
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[17px]" style={{ boxShadow: `inset 4px 0 0 ${h.solid}` }} />
-      <details className="group">
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 items-center rounded-[18px] hover:bg-paper/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <span className="size-6 grid place-items-center rounded-full font-mono text-[11px] font-bold" style={{ background: h.room, color: h.deep }}>{r.seq}</span>
-          <span className="font-semibold text-[14px] leading-[1.3] break-words">{r.title}</span>
-          {r.price ? <span className="font-mono text-[13px] font-semibold whitespace-nowrap">{fmt(r.price, r.currency)}</span>
-            : <span className="text-[11px] font-semibold text-ink-3 rounded-full bg-sunk px-2 py-0.5 whitespace-nowrap">Unpriced</span>}
-          <span aria-hidden className="grid place-items-center size-7 rounded-full text-ink-3 group-hover:bg-sunk group-open:bg-sunk group-open:text-ink group-open:rotate-180 transition-[transform,background-color] motion-reduce:transition-none">
-            <Icon name="arrow" size={14} className="rotate-90" />
-          </span>
-          <span />
-          <span className="col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full" style={{ background: h.solid }} />{hue?.name ?? r.fieldId}</span>
-            <span aria-hidden>·</span><span>{after.length ? `after ${after.map((a) => a.seq).join(", ")}` : "can start now"}</span>
-            {r.criteria.length > 0 && <><span aria-hidden>·</span><span>{r.criteria.length} done check{r.criteria.length === 1 ? "" : "s"}</span></>}
-            {r.postedJobId && <span className="rounded-full bg-verified-room text-verified-deep px-2 py-0.5 text-[11px] font-semibold">Posted</span>}
-          </span>
-        </summary>
-
-        <div className="arrive px-3.5 pb-4 grid gap-4 text-[12.5px] text-ink-2" style={{ "--rise": "6px" } as React.CSSProperties}>
-          <div className="h-px bg-line-2" aria-hidden />
-          <p className="text-[13px] leading-[1.55] text-ink break-words">{r.scope || <span className="text-ink-3">No scope written yet. Say what is in and out, and the Studio writes it.</span>}</p>
-
-          {r.criteria.length > 0 && (
-            <section className="grid gap-2" aria-label="What done means">
-              <h3 className={`${eyebrow} flex items-center gap-2`}>What done means <span className="rounded-full bg-sunk px-1.5 text-ink-2 tracking-normal">{r.criteria.length}</span></h3>
-              <ul className="grid gap-1.5">
-                {r.criteria.map((c, i) => (
-                  <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 items-start">
-                    <span aria-hidden className="mt-px size-[18px] grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name="check" size={11} /></span>
-                    <span className="break-words leading-[1.45]">{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid gap-1.5 content-start">
-              <dt className={eyebrow}>Phase</dt>
-              {phase >= 0 ? (
-                <dd className="grid gap-1.5">
-                  <span className="flex gap-1" aria-hidden>{PHASES.map((ph, i) => <span key={ph} className={`h-1.5 flex-1 rounded-full ${i <= phase ? "" : "bg-line"}`} style={i <= phase ? { background: i === phase ? h.solid : h.room } : undefined} />)}</span>
-                  <span className="text-[12.5px] text-ink"><b className="capitalize font-semibold">{r.phase}</b> <span className="text-ink-3">· {phase + 1} of {PHASES.length}</span></span>
-                </dd>
-              ) : <dd className="text-ink-3">Not set</dd>}
-            </div>
-            <div className="rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid gap-1 content-start min-w-0">
-              <dt className={eyebrow}>Kind of work</dt>
-              <dd className="text-[12.5px] text-ink font-semibold break-words">{type ?? hue?.name ?? "General"}</dd>
-              {r.typeCode && <dd className="font-mono text-[10.5px] text-ink-3 truncate" title={r.typeCode}>{r.typeCode}</dd>}
-            </div>
-            <div className="col-span-2 rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 items-center">
-              <span aria-hidden className="row-span-2 size-8 grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name={r.postedJobId ? "market" : r.couldDoItself ? "people" : "building"} size={15} /></span>
-              <dt className="sr-only">Who does it</dt>
-              <dd className="text-[12.5px] font-semibold text-ink">{r.postedJobId ? "On the market" : r.couldDoItself ? "Your team can do this" : "Needs a supplier"}</dd>
-              <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : r.couldDoItself ? "you have delivered work in this field" : "it goes to the market when you post the plan"}</dd>
-            </div>
-          </dl>
-
-          {(after.length > 0 || unlocks.length > 0) && (
-            <div className="grid gap-2">
-              {([["Waits on", after], ["Unlocks", unlocks]] as [string, Ref[]][]).map(([k, list]) => list.length > 0 && (
-                <div key={k} className="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-1.5">
-                  <span className={`${eyebrow} whitespace-nowrap leading-7`}>{k}</span>
-                  <span className="flex flex-wrap gap-1.5 min-w-0">
-                  {list.map((a) => (
-                    <a key={a.seq} href={`#job-${a.seq}`} className="inline-flex items-center gap-1.5 max-w-[220px] h-7 px-2.5 rounded-full bg-sunk text-[12px] text-ink-2 hover:bg-line hover:text-ink">
-                      <b className="font-mono text-[11px]">{a.seq}</b><span className="truncate">{a.title}</span>
-                    </a>
-                  ))}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+    <BrickShell id={`job-${r.seq}`} hue={hue}>
+      <BrickHead r={r} hue={hue} after={after} />
+      <BrickBody r={r} hue={hue} type={type} after={after} unlocks={unlocks}
+        who={(
+              <div className="col-span-2 rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 items-center">
+                <span aria-hidden className="row-span-2 size-8 grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name={r.postedJobId ? "market" : r.couldDoItself ? "people" : "building"} size={15} /></span>
+                <dt className="sr-only">Who does it</dt>
+                <dd className="text-[12.5px] font-semibold text-ink">{r.postedJobId ? "On the market" : r.couldDoItself ? "Your team can do this" : "Needs a supplier"}</dd>
+                <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : r.couldDoItself ? "you have delivered work in this field" : "it goes to the market when you post the plan"}</dd>
+              </div>
+        )}>
 
           {!r.postedJobId && priced && (
             <PriceForm gate={gate} next={next}>
@@ -202,8 +133,7 @@ function Brick({ r, hue, type, after, unlocks, planId, at, gate, priced, next }:
               {r.criteria.length < 3 && <AskAbout say={`Add done checks to job ${r.seq} ("${r.title}")`}>Add done checks</AskAbout>}
             </div>
           )}
-        </div>
-      </details>
-    </li>
+      </BrickBody>
+    </BrickShell>
   );
 }

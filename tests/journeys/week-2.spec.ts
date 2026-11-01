@@ -201,5 +201,5 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio");
-  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production" })).toBeVisible(); // its own trade, first among the starters
+  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production", exact: true })).toBeVisible(); // its own trade, first among the starters
 });

@@ -83,4 +83,21 @@ describe("the assistant tells only what the record shows the asker", () => {
     expect(codes(await run("market_prices", { field: "PR" }, third.actor))).not.toContain(code);
     expect(codes(await run("compare_periods", { field: "PR", daysA: 30, daysB: 90 }, third.actor))).not.toContain(code);
   });
+  it("my jobs lists the ongoing jobs the company posted and holds, never another company's, and none that are finished", async () => {
+    await fields();
+    const a = await company("Jobs A"); const b = await company("Jobs B"); const c = await company("Jobs C");
+    const mk = async (who: typeof a, title: string, visibility: "public" | "members" = "public") => shows(await post({ title, description: "Scope", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 5 * 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility }, { actor: who.actor })) as { jobId: string; code: string };
+    const posted = await mk(a, "Posted by A"); const taken = await mk(b, "Taken by A"); const done = await mk(a, "Finished one"); const hidden = await mk(c, "Private of C", "members");
+    await accept({ jobId: taken.jobId }, { actor: a.actor });
+    await accept({ jobId: done.jobId }, { actor: b.actor }); await deliver({ jobId: done.jobId }, { actor: b.actor }); await confirm({ jobId: done.jobId }, { actor: b.actor }); await confirm({ jobId: done.jobId }, { actor: a.actor });
+    const r = await run("my_jobs", {}, a.actor);
+    expect(r.jobs?.map((j) => [j.code, j.side])).toEqual(expect.arrayContaining([[posted.code, "posted"], [taken.code, "working"]]));
+    expect(r.jobs).toHaveLength(2);
+    expect(r.text).not.toContain(done.code); expect(r.text).not.toContain(hidden.code);
+    expect((await run("job_status", { code: taken.code }, a.actor)).jobs?.[0]).toMatchObject({ code: taken.code, side: "working" });
+    expect((await run("job_status", { code: posted.code }, c.actor)).jobs).toBeUndefined();
+    expect((await run("my_jobs", { state: "accepted" }, a.actor)).jobs?.map((j) => j.code)).toEqual([taken.code]);
+    expect((await run("my_jobs", { text: "posted by" }, a.actor)).jobs?.map((j) => j.code)).toEqual([posted.code]);
+    expect((await run("my_jobs", {}, c.actor)).jobs?.map((j) => j.code)).toEqual([hidden.code]);
+  });
 });
